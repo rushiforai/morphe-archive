@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The AMOLED patch adds only colours. The resource adder expects a strings file for every
+        app id it is asked to bundle, so this file exists to satisfy it; it declares no strings.
+    -->
+</resources>

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.2** (`main`) · **70 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.3** (`main`) · **108 patches** across **12 apps** · back to [README](README.md)
 
 ---
 
@@ -64,6 +64,7 @@
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
+| **Disable haptic feedback** | Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it. |
 | **Disable History ads** | Forces Locket's History feed ads off. A Locket Extra switch can allow them again. |
 | **Enable unsend message** | Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend. |
 | **Extra caption presets** | Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker. |
@@ -74,11 +75,15 @@
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette.<br><sub>Options: Gold colour</sub> |
+| **Hide Locket in recents** | Adds a Privacy switch to hide Locket from the recents/overview screen. |
+| **Hide UI clutter & prompts** | Hides Gold upsell prompts and History friend-suggestion cards. |
+| **High refresh rate (120Hz)** | Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
+| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.2.0 instead of capping recordings at 10 seconds. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Music caption** | Brings back the Now Playing caption card on Android. Applies after restart. |
@@ -90,7 +95,9 @@
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.<br><sub>Options: Video size</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
+| **Unlock Groups, Rollcall & Birthday** | Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
@@ -163,6 +170,48 @@
 | **Remove video ads** | Removes pre-roll, mid-roll and welcome video ads. |
 | **Trust user certificates** | Trusts user-installed certificates for native traffic; Flutter keeps its own trust store. |
 | **Unlock 1080p quality** | Unlocks the app's FullHD (1080p) quality option without the premium package. |
+
+---
+
+<a id="w3schools-comw3schoolsappprod"></a>
+
+## <img src=".github/assets/apps/com.w3schools.app.prod.png" alt="" height="24"> W3Schools (com.w3schools.app.prod)
+
+**Supported versions:** `1.0.11`
+
+| Patch | Details |
+|---|---|
+| **Allow screen rotation** | Removes the portrait orientation lock on MainActivity in AndroidManifest.xml so W3Schools can rotate to landscape and display its responsive side navigation. Applied at APK build time (not runtime-toggleable).<br><sub>Options: Rotation mode</sub> |
+| **AMOLED dark theme** | Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.<br><sub>Options: Default dark palette</sub> |
+| **Bypass forced updates** | Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Clean top bar** | Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> W3Schools patches.<br><sub>Options: Hide XP, Hide Streak, Hide Energy</sub> |
+| **Code syntax theme** | Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> W3Schools patches.<br><sub>Options: Default syntax palette, Default code font size</sub> |
+| **Copy code button** | Adds a one-tap Copy button to lesson and quiz code blocks so snippets copy cleanly on mobile. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Custom font** | Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Can be switched live in Settings -> W3Schools patches.<br><sub>Options: UI & heading font, Code & body font</sub> |
+| **Custom text size** | Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.<br><sub>Options: Text scale</sub> |
+| **Customize navigation bar** | Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.<br><sub>Options: Hide Code Clash & Quests, Hide Leaderboard / League, Hide Certificates (tablet/landscape)</sub> |
+| **Default start tab** | Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Can be changed in Settings -> W3Schools patches.<br><sub>Options: Start tab</sub> |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched W3Schools, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Disable push notification prompts** | Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Disable tracking and analytics** | Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).<br><sub>Options: Disable Meta AppEvents & AdServices, Disable RevenueCat diagnostics & events, Disable Google Tag Manager</sub> |
+| **Enable developer tools** | Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.<br><sub>Options: Phaser map debug overlay</sub> |
+| **Enable pinch-to-zoom** | Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.<br><sub>Options: Max zoom scale</sub> |
+| **Fast startup** | Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Hide upgrade prompts** | Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> W3Schools patches. |
+| **High refresh rate** | Requests the highest supported Display.Mode matching the current resolution in BridgeActivity.onResume so W3Schools runs at 90Hz/120Hz+ instead of OEM 60Hz throttling. Applied at APK build time (not runtime-toggleable).<br><sub>Options: Refresh rate mode</sub> |
+| **Instant dialogue** | Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Keep screen awake** | Adds WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON in BridgeActivity.onResume so the screen stays awake while reading lessons and code examples. Applied at APK build time (not runtime-toggleable). |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID</sub> |
+| **Mute Code Duel music** | Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Quiz study helper** | Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Reduce motion** | Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Can be toggled live in Settings -> W3Schools patches.<br><sub>Options: Instant Lynx map snap</sub> |
+| **Remember lesson position** | Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Skip completion screens** | Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Skip onboarding tours** | Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.<br><sub>Options: Skip League join screen</sub> |
+| **Unlimited energy** | Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Unlock curriculum map** | Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Unlock Lynx Advent calendar** | Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Can be toggled on/off in Settings -> W3Schools patches. |
+| **W3Schools patches menu** | Adds a "W3Schools patches" menu in Profile -> Settings, matching the app UI, to turn installed runtime patches and sub-options on/off grouped by category, plus Export/Import backup and Debug info.<br><sub>Options: Start with patches enabled, Menu title</sub> |
 
 ---
 

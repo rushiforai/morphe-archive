@@ -17,13 +17,14 @@ Google's TTS app (most BYD units), the device voice stays silent.
   voice).
 - Maps chooses from its server settings whether directions come from Google's online voice, the device voice, or both.
   While another engine is chosen, the patch makes that choice "device voice only", so the chosen engine speaks every
-  prompt. This part is ported from fangkampanat's Navigation speech patch (GPLv3).
+  prompt. This part is based on fangkampanat's Navigation speech patch (GPLv3).
 
 **Limits**
 
-- Turn off fangkampanat's Navigation speech patch: both change the same code, so with both selected one fails.
-- The voice-choice part recognizes the Maps layouts fangkampanat's patch knows (26.36 to 26.43, checked against
-  26.10.120003.E). If Google changes that code, patching stops with "Unrecognized navigation TTS layout".
+- The voice choice is recognized by what the code does (the setting's default, its "local only" and "online only"
+  branches, and that "local only" creates the device voice alone), not by its exact layout, so small compiler changes
+  between Maps versions don't break it. Checked against 26.10.120003.E and 26.11.300002.E. If Google really changes
+  that code, patching stops with "Unrecognized navigation TTS layout" rather than change the wrong code.
 
 ## Saved Home and Work (Google Maps Automotive)
 
@@ -46,6 +47,12 @@ code, patching stops with a "Saved Home and Work" message.
   Assistant's assistant screen (its `ACTION_ASSIST` activity) while `com.overlay.byd.destroyer.assistant` is
   installed. Maps then shows its button, and a tap opens that screen with `ACTION_ASSIST`. Without the app, Maps
   looks for Google's assistant as before. Maps' manifest declares the package so Android 11+ lets Maps see it.
+- Its place: Maps shows its round buttons in the order of one column's children, with the assistant's place
+  (`one_bar_mic_view`) first (26.10's column: assistant, mute, compass, report incident, charging filters). The patch
+  moves it to the end of that column, below the compass (`map_buttons_view_compass_container`) and the report
+  incident button, when Maps builds the column (hook: the constructor that looks up both ids), and back to the end
+  whenever Maps adds or moves a button later. If a Maps version has no such column, the button stays where Maps puts
+  it, and the patch log says so.
 - If patching stops with an "Assistant button" message, Maps' assistant code has changed.
 - Its look: Maps draws the button as Gemini's (its own `product_logo_gemini_2025` logo and Gemini listening
   animation) when its Gemini check finds Gemini's car screen (26.10: `gzi.e()`, which looks for `RobinActivity` or
@@ -54,18 +61,26 @@ code, patching stops with a "Saved Home and Work" message.
   for Google's Gemini as before and shows the old mic. If patching stops with "unexpected Gemini check", Maps' code
   has changed.
 
-## Now playing card (Google Maps Automotive + YouTube Music)
+## Live card: Now playing (Google Maps Automotive) and its support patch (YouTube Music)
 
 **How it works**
 
-- Maps connects to YouTube Music's player the way Android Auto does (its media browser service) while Maps is on
-  screen, and lets it go 10 seconds after Maps leaves the screen.
+- Maps connects to the music apps' players the way Android Auto does (their media browser service) while Maps is on
+  screen, and lets them go 10 seconds after Maps leaves the screen. With several apps in the "Music apps" option it
+  connects to each and shows the one that started playing last (paused, the one shown stays).
 - YouTube Music only accepts apps on its allowlist. Google's Maps is on it by Google's signature, which a patched Maps
-  no longer has, so the YouTube Music half of the patch accepts Maps again (hook: the start of
+  no longer has, so "Live card: Now playing support" accepts Maps again (hook: the start of
   `AllowlistManager.isAllowlistedForMediaBrowser`).
-- Lyrics: YouTube Music copies the lyrics Morphe's Third-party lyrics found (every line and its time, with your
-  provider choice) and which line is being sung (with your lyrics offset) into its media session's extras, about five
-  times a second while a song plays. Maps shows them. Nothing else is looked up.
+- Lyrics, first choice: YouTube Music copies the lyrics Morphe's Third-party lyrics found (every line and its time,
+  with your provider choice) and which line is being sung (with your lyrics offset) into its media session's extras,
+  about five times a second while a song plays.
+- Lyrics, second choice (Third-party lyrics has none, isn't selected, or Settings → Lyrics → YouTube Music): Maps asks
+  YouTube Music's web service, as YouTube Music's website does: the song's video id (the media id YouTube Music gives
+  its player, else the first song a YouTube Music search for the title and artist finds), its "next" page's lyrics
+  tab, then that lyrics page: timed lines when it has them, else plain text. Only the title, artist and video id are
+  sent, to music.youtube.com. A failed lookup is tried again after 30 seconds.
+- The font: Maps asks Google Play services for Google Sans and uses a system font when it can't get it (as on a head
+  unit without Google services). The card copies the font of a text Maps shows, so it matches either way.
 - The card stays above Maps' Google logo (found by its id); if that logo is removed or renamed, the card keeps its
   usual space from the edge.
 - Map centre: Maps centres the map (and the car while navigating) in its "safe area", the part of the screen no
@@ -73,32 +88,134 @@ code, patching stops with a "Saved Home and Work" message.
   edges through the card (hook: the start of Maps' `SafeArea` constructor, found by its `toString`). While the card
   is open, they become the widest strip of the map nothing covers: the card, and while navigating Maps' navigation
   card, trip card and other panels, found on the screen (the outermost raised or solid views, 120 x 48 dp or more,
-  smaller than 60% of the screen across and 80% down), and its Re-center button (`recenter_button_container`). So
-  even with both cards on the same side, the centre goes to the part none covers. If that strip would be under a fifth
-  of the map, Maps keeps its own centre (never a strip that leaves Maps' panels out: that put the car under them). When anything moves, the card asks Maps to work out its safe area
-  again. Maps' own buttons follow the other (primary) bounds, and Maps' panels have fixed margins, so neither moves.
-  Settings → Now playing card → Map centre turns it off.
+  smaller than 60% of the screen across), and its Re-center button (`recenter_button_container`). If that strip would
+  be under a fifth of the map, Maps keeps its own centre (never a strip that leaves Maps' panels out: that put the car
+  under them). When anything moves, the card asks Maps to work out its safe area again. Maps' own buttons follow the
+  other (primary) bounds, and Maps' panels have fixed margins, so neither moves. Settings → Morphe BYD Settings → Live cards →
+  Move the map aside turns it off.
 - In 3D (tilted) view the road can lean a little when the centre moves sideways: Maps keeps the horizon's vanishing
   point in the middle of the screen.
 - The card's side isn't a setting: it keeps to the side away from Maps' own controls, measured where they are on the
   screen: the navigation card and the search box count most, then the round map buttons (settings, mute, zoom,
   compass). Anything as wide as half the screen (an open search) is skipped. When none is shown, the card keeps the
   side it found last. It springs over when Maps' controls change sides (say, navigation starts).
-- Dragged sideways past the middle, the card goes to the side of Maps' controls instead (kept): its outer edge lines
-  up with Maps' panels there (else just past the round buttons), and up and down it keeps to the tallest free space
-  between Maps' panels, buttons and logo there, 24 dp from each. If it doesn't fit there, it goes back to the other
-  side.
-- The large card's height: while navigating, the free space between Maps' panels on their side (between the
-  navigation card and the trip card) less 24 dp above and below, kept; 290 to 440 dp; 440 dp until it is measured.
-  The card is 400 dp wide at most (55% of a wide screen, not under 320 dp).
+- It keeps off Maps' panels and lists (search results, recent places, categories: found by their ids, however wide
+  they are). If the large card has no room for 0.3 seconds, it turns small; if the small one has none, it closes to
+  its bar. It goes back after 0.7 seconds with room. This isn't saved: the chosen size and closed state
+  stay. The Patch log says "card: closed for now", "card: small for now" or "card: as chosen again".
+- The large card is 480 dp tall (less on a shorter screen), never shorter than all it shows plus two lines of lyrics.
+  The lyrics are 20 sp where three lines fit, else 18 or 16 sp; the fade above and below them only takes the room past
+  two lines, so two whole lines always show. The card is 400 dp wide at most (55% of a wide screen, not under 320 dp).
+- The card is always in the middle of its room up and down (between Maps' panels on its side). Dragged up or down,
+  it gives a little and springs back.
+- Closed: a 6 x 72 dp bar 20 dp from the screen's edge, in the middle of its height (near black by day, light grey at
+  night), in a 72 x 160 dp touch area kept out of Android's back gesture (system gesture exclusion, Android 10+).
+  A short pull toward the map (20 dp, or a tap) opens the card at once, the bar growing into the card (Material 3
+  Expressive springs); the bar only comes half the finger's way. The open card has a 6 x 64 dp bar 3 dp beside it on
+  its map side (36 x 112 dp touch area): a 28 dp pull toward the edge, or a fling, closes the card at once; less, and
+  it springs back.
+  Closing uses a spring without bounce (damping 1), so the card slides into its bar and stops at the edge; opening
+  and size changes keep the expressive bounce.
+- Layouts of the large card (per app: Settings → Live cards → the app → Layouts, and the layout button for this Maps
+  session): Backdrop (the picture behind the whole
+  card) or Cover (a square cover in the middle with rounded corners, the music app's icon at the top left as in the
+  other layout; the lyrics under it, then the title; the card in the picture's colour). The cover is never under
+  112 dp and has 16 dp under it; the large card grows a little for it if needed.
+- Lyrics: a box of three lines at 20 sp (two with the cover; the same size, so switching layouts never rewraps
+  them or moves the line being sung), the line being sung in bold at its top and the
+  next ones dimmer under it, fading at the bottom. A line that wraps takes two of the box's lines.
+- Motion (Material 3 Expressive springs): lyrics on, the room opens (the cover shrinks to make it, the title and the
+  rest spring to their places) and the lyrics rise and fade in; off, they fade out fast, then the room closes. A
+  layout change is a container transform: going to Background, the cover grows from its place until it covers the
+  card with the same crop as the picture behind it, its corners becoming the card's, then fades into that picture;
+  going to Cover, the picture shrinks into the cover the same way. Everything else springs to its new place.
+- Page indicator (Material 3 Expressive): a pill of dots at the top middle, in the card's padding, showing which
+  app's card shows; a sideways swipe goes to the next or last one. It only appears with two or more cards (apps with
+  a song, playing or paused, whose card is on in Cards shown), when the card opens, is touched or switches, and fades
+  away 2.5 seconds later.
 
 **Limits**
 
-- No lyrics show (the song's picture shows instead) without Morphe's Third-party lyrics in YouTube Music, with its
-  lyrics turned off there, while it is still looking, or when it found none.
+- YouTube Music's own lyrics need an internet connection, and the search can pick another version of the song when
+  YouTube Music doesn't give its player the video id.
 - If Third-party lyrics' "lyrics in media session" setting is on, the card still shows the real title and artist.
+- Other music apps only work if their player lets Maps connect, and show no lyrics: only YouTube Music has them.
 - If the card never shows, turn on [Patch log](../README.md#patch-log) for Maps and look for `MapsNowPlaying` (for
-  example "refused the connection": YouTube Music was not patched with Now playing card).
+  example "refused the connection": YouTube Music was not patched with Live card: Now playing support).
+
+## BYD GPS stability (Google Maps Automotive)
+
+Based on fangkampanat's BYD GPS interval and BYD location flicker fix (GPLv3). Differences from his:
+
+- **Where it hooks**: his patch changes the one 100 ms "gps" request in Maps' guidance code (found by its literal
+  values). This one hooks Maps' location request wrapper itself, so every GPS request goes through `BydGps.interval`,
+  whatever part of Maps makes it and however a Maps update writes it.
+- **Which cars**: his asks every 500 ms on Android 10 BYDs only. This one uses 500 ms on DiLink 3 and, on other BYD
+  head units, measures the rate the car delivers (a passive listener reads the fixes Maps already gets for 40 gaps,
+  while Maps asks at its own rate) and uses it from then on; measured again every 30 days. Never slower than 1 s.
+- **Flicker**: the same 3 s hold on a location-off broadcast, but a broadcast held back is cancelled as soon as
+  location comes back, and it only runs on BYD head units.
+- Logs to the patch log under `BydGps`.
+
+## BYD navigation voice volume (Google Maps Automotive)
+
+Based on fangkampanat's BYD navigation volume (GPLv3). Maps plays its voice and alert sounds with MediaPlayer, as
+navigation guidance on the music stream, which DiLink routes by the media volume. Every `MediaPlayer.setAudioStreamType`
+and `setAudioAttributes` call in Maps' code goes to `BydNavigationVoice` (his finds three calls by their log
+messages), which gives the player BYD's navigation stream 14 when it has a volume range, checked once per process.
+If the player refuses it, Maps' own call runs, and later calls skip stream 14. Logs under `BydVoice`.
+
+With fangkampanat's own versions of these patches selected too, this one fails (his already changed the calls): select
+one or the other.
+
+## MicroG-RE support (Google Maps Automotive)
+
+What it does to Maps (`maps/microg/MapsMicroGPatch.kt`, runtime side `maps/MapsSupport`):
+
+- **Name**: the app becomes `app.morphe.android.apps.maps` (the way Morphe renames YouTube Music) with everything
+  Android keeps per app: its processes and task affinities, its own permissions, and every content provider name
+  (also the three that don't start with the package, `google_maps_settings` and co., which would clash with stock
+  Maps). Maps' shared user ID with phone Maps is removed. The names Maps' code uses (its `:horizon` process, those
+  providers) are renamed in the code too.
+- **Play services names**: every Play services package, permission, intent action, provider and the `com.google`
+  account type in the manifest and in Maps' code points at MicroG-RE (`app.revanced`). The location service is the
+  exception: MicroG-RE versions answer to Google's action or to their own, so `MapsSupport.locationAction` asks which
+  one the installed MicroG-RE has, each time.
+- **Checks**: Play services' version and availability checks pass. The manifest tells MicroG-RE the original package
+  and Google's Maps certificate, which Google's servers accept for Maps' key.
+- **Car service**: Android Automotive's car library (`android.car`) isn't on a BYD's plain Android. Each
+  `Car.createCar` call in Maps goes through a bridge in `MapsSupport` that answers "no car service" without it.
+- **System user**: on a device that says it is a car, Maps quits at start as user 0 (which Android Automotive keeps for
+  itself). A BYD runs everything as user 0, so that exit is skipped.
+- **Start-up check**: opening Maps says what to do if MicroG-RE is missing or turned off (once per start), and logs
+  under `MapsMicroG` when MicroG-RE may not run in the background.
+
+Tested with Maps 26.11 on the Android 17 emulator (map, tiles, onboarding) and Android 10 emulator (start-up,
+onboarding, settings). On the x86_64 Android 10 emulator the map stays empty: MicroG-RE's network library (Cronet)
+exists only for ARM, so Maps there has no connection. ARM head units have it; Android 14 and up use Android's own.
+
+Can't be combined with fangkampanat's Maps patches: nearly all of them depend on his MicroG-RE patch, and the second
+rename fails ("Expected com.google.android.apps.maps, found ...").
+
+## Android 10 support (Google Maps Automotive)
+
+Maps 26.11 has `minSdkVersion` 32. Its compiler (R8) therefore dropped every `SDK_INT` check for Android 12L and
+below, so Maps calls Android 11 and 12 members directly and uses classes Android 10 doesn't have. The patch
+(`maps/android10/Android10SupportPatch.kt`) lowers `minSdkVersion` to 29 and adds the **mapscompat** extension:
+
+- `app.mapsvoice.mapscompat.Api`: a static shim for each Android 11/12 member Maps uses on a class Android 10 has,
+  named `Owner_member` (the object as first parameter), `Owner_get_FIELD` or `Owner_new`. Each uses the real member
+  where Android has it and an Android 10 fallback below its level (`Fallbacks`: insets from the system UI flags, the
+  window size from the display, NetworkRequest capabilities read one by one, percent formatting, ...).
+- Stand-ins for the classes Android 10 lacks, under their `android.*` names (`android.view.WindowMetrics`,
+  `android.util.CloseGuard`, ...), with the members Maps uses. Android's own classes win where they exist, so newer
+  Android never sees them.
+- The patch rewrites every matching call, field read and `new` in Maps' code to the shim, whatever the call site.
+  Members still without a shim are listed in the patch log, so a newer Maps shows what is missing.
+- Cronet's telemetry (`android.net.http.EnableTelemetry`) is turned off in the manifest.
+
+mapscompat is generated from what Maps 26.11 uses and built outside Gradle (Gradle can't compile `android.*` class
+names): see `prebuilt/mapscompat/HANDOVER.md`; `build.sh` writes `patches/src/main/resources/extensions/mapscompat.mpe`.
 
 ## MicroG-RE support (Files by Google)
 
@@ -162,3 +279,31 @@ into the app's storage, up to about 4 MB (the oldest part is dropped). Nothing i
 
 Raise `version` in `gradle.properties` and push: GitHub builds and publishes the release, and Morphe Manager offers
 the update.
+
+
+## Code layout (developer)
+
+Patches: `patches/src/main/kotlin/app/mapsvoice/patches/`. The code they add to the apps:
+`extensions/extension/src/main/java/app/mapsvoice/extension/`. Folders, in both:
+
+- `assistant/`: Assistant button (Maps) and `SpotifyAutoplay` (Assistant autoplay, runs in Spotify).
+- `settings/`: Morphe BYD Settings: `BydSettings` (the one row in Maps' Settings and its list) and `SettingsPage` (the
+  panels, light or dark as the system is set). The patch side: `settings/BydSettingsRow.kt` (adds the row once, from
+  whichever selected patch has settings).
+- `livecard/`: the Live cards (Maps). Shared by every card: `MapCentre` (Maps' panels, moving the map aside) and
+  `Spring` (motion), `PageDots` (the page indicators), `PullBar` (the bar beside an open card) and `SkipMotion` (the previous / next buttons' press animation). The patches: `livecard/LiveCardNowPlayingPatch.kt` (both Now playing patches).
+  - `livecard/nowplaying/`: Live card: Now playing (the card, its settings, the connection to the music apps).
+  - `livecard/nowplaying/youtubemusic/`: YouTube Music only: `YouTubeMusicSupport` (Live card: Now playing support,
+    runs in YouTube Music) and `YouTubeLyrics` (YouTube Music's own lyrics, looked up by Maps).
+  - `livecard/nowplaying/spotify/`: Spotify only: `SpotifySupport` (Live card: Now playing support, runs in Spotify).
+- `maps/display/`: Display size (Maps): `DisplaySize`, based on fangkampanat's UI density.
+- `maps/byd/`: BYD GPS stability and BYD navigation voice volume (Maps). `BydCar` says whether the head unit is a
+  BYD and which DiLink.
+- `maps/microg/` and `maps/android10/` (patches only): MicroG-RE support and Android 10 support (Maps); `maps/MapsCode.kt`
+  holds what Maps' patches share. In the extension, `maps/MapsSupport` is MicroG-RE support's runtime side. Android 10
+  support's code is the separate mapscompat extension in `prebuilt/mapscompat/`.
+- `patchlog/`: Patch log.
+
+Not in folders yet: patches in `files/` (Files by Google) and `music/` (Assistant autoplay; `SpotifyRenamePatch.kt`: Rename Spotify; `SpotifyPlayerAccess.kt`: letting an app into Spotify's player, shared with Live card: Now playing support), Maps' voice and Home/Work
+patches at the top; in the extension, `FilesHide`, `FilesUsb`, `AssistantAutoplay`, `VoiceEngine*` and `SavedPlaces`
+at the top.

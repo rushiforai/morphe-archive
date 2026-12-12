@@ -61,7 +61,7 @@ val blockAdsPatch = featurePatch(
 @Suppress("unused")
 val hidePremiumOffersPatch = featurePatch(
     "Hide Premium offers",
-    "Hides offer pop-ups, the Premium tab, upgrade buttons, and audio quality upgrade prompts.",
+    "Hides offer pop-ups, Home and Library marketing cards, the Premium tab, upgrade buttons, and audio quality upgrade prompts.",
     studentOfferPatch,
     premiumTabPatch,
     downloadedMusicOfferPatch,

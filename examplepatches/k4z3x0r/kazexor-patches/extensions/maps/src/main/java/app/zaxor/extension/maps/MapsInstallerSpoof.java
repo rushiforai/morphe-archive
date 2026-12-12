@@ -11,8 +11,9 @@ package app.zaxor.extension.maps;
 import android.content.Context;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.SigningInfo;
 import android.os.Build;
-import java.lang.reflect.Constructor;
+import app.zaxor.aurora.AuroraReflectCache;
 
 /**
  * Shims PackageManager.getInstallerPackageName(String) so sideloaded/re-signed Maps
@@ -20,6 +21,7 @@ import java.lang.reflect.Constructor;
  */
 public final class MapsInstallerSpoof {
     public static final String PLAY_STORE_PACKAGE = "com.android.vending";
+    private static volatile boolean installSourceCtorBlocked = false;
 
     private MapsInstallerSpoof() {}
 
@@ -51,32 +53,26 @@ public final class MapsInstallerSpoof {
     }
 
     private static InstallSourceInfo buildSpoofedInstallSourceInfo() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Build.VERSION.SDK_INT >= 34 || installSourceCtorBlocked) {
+            return null;
+        }
         try {
-            for (Constructor<?> ctor : InstallSourceInfo.class.getDeclaredConstructors()) {
-                Class<?>[] p = ctor.getParameterTypes();
-                ctor.setAccessible(true);
-                if (p.length >= 4 && p[0] == String.class) {
-                    Object[] args = new Object[p.length];
-                    int strCount = 0;
-                    for (int i = 0; i < p.length; i++) {
-                        if (p[i] == String.class) {
-                            args[i] = PLAY_STORE_PACKAGE;
-                            strCount++;
-                        } else if (p[i] == int.class) {
-                            args[i] = 2; // PACKAGE_SOURCE_STORE
-                        } else if (p[i] == boolean.class) {
-                            args[i] = false;
-                        } else {
-                            args[i] = null;
-                        }
-                    }
-                    if (strCount >= 2) {
-                        return (InstallSourceInfo) ctor.newInstance(args);
-                    }
-                }
+            Object instance = AuroraReflectCache.newInstance(
+                    InstallSourceInfo.class,
+                    new Class<?>[]{String.class, SigningInfo.class, String.class, String.class, int.class},
+                    PLAY_STORE_PACKAGE, null, PLAY_STORE_PACKAGE, PLAY_STORE_PACKAGE, 2);
+            if (instance instanceof InstallSourceInfo) {
+                return (InstallSourceInfo) instance;
+            }
+            instance = AuroraReflectCache.newInstance(
+                    InstallSourceInfo.class,
+                    new Class<?>[]{String.class, SigningInfo.class, String.class, String.class},
+                    PLAY_STORE_PACKAGE, null, PLAY_STORE_PACKAGE, PLAY_STORE_PACKAGE);
+            if (instance instanceof InstallSourceInfo) {
+                return (InstallSourceInfo) instance;
             }
         } catch (Throwable ignored) {}
+        installSourceCtorBlocked = true;
         return null;
     }
 

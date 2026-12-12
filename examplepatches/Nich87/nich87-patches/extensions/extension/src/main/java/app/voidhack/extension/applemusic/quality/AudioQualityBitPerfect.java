@@ -11,12 +11,16 @@ import android.media.AudioTrack;
 import android.os.Build;
 import android.util.Log;
 
+import app.voidhack.extension.applemusic.quality.AudioQualityModels.MixerAttempt;
+
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Implements Android 14+ official USB Exclusive Bit-Perfect audio output
@@ -29,18 +33,56 @@ public final class AudioQualityBitPerfect {
     private static final String TAG = "VoidhackBitPerfect";
     private static final String PREFS_NAME = "voidhack_audio_quality";
     private static final String KEY_USB_EXCLUSIVE = "usb_exclusive_bit_perfect";
-    private static final int MAX_CHUNK_FRAMES = 4096;
+    private static final int LOGGED_RELEASED_WRITE = 1;
+    private static final int LOGGED_EMPTY_CONVERSION = 2;
 
     private static volatile Context appContext;
     private static volatile boolean prefLoaded;
     private static volatile boolean exclusiveUsbEnabled;
 
     private static final AtomicBoolean RECONFIGURE_REQUESTED = new AtomicBoolean(false);
-    private static volatile ActiveTrackSession activeSession;
+    private static final Map<AudioTrack, ActiveTrackSession> ACTIVE_SESSIONS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    // A trailing write after release still needs the conversion guard until the track is collected.
+    private static final Map<AudioTrack, Integer> CONVERTED_TRACK_ERRORS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     // Last configured preferred mixer state for clean teardown on disable / unplug
     private static volatile AudioAttributes lastConfiguredAttrs;
     private static volatile AudioDeviceInfo lastConfiguredUsbDevice;
+
+    private static final AtomicLong configGeneration = new AtomicLong();
+    private static volatile MixerAttempt lastAttempt = MixerAttempt.NONE;
+
+    static MixerAttempt getLastAttemptForDevice(int deviceId) {
+        return lastAttempt.forConfiguration(deviceId, configGeneration.get());
+    }
+
+    static void onPlaybackConfigurationChanged() {
+        configGeneration.incrementAndGet();
+    }
+
+    static long currentConfigGeneration() {
+        return configGeneration.get();
+    }
+
+    static int getLastAttemptOutcomeForDevice(int deviceId) {
+        return getLastAttemptForDevice(deviceId).outcome;
+    }
+
+    static int getLastAttemptSampleRateHz() {
+        MixerAttempt attempt = lastAttempt;
+        return attempt.forConfiguration(attempt.deviceId, configGeneration.get()).sampleRateHz;
+    }
+
+    static int getLastAttemptBitDepth() {
+        MixerAttempt attempt = lastAttempt;
+        return attempt.forConfiguration(attempt.deviceId, configGeneration.get()).bitDepth;
+    }
+
+    static AudioAttributes getLastConfiguredAudioAttributes() {
+        return lastConfiguredAttrs;
+    }
 
     private AudioQualityBitPerfect() {}
 
@@ -58,7 +100,7 @@ public final class AudioQualityBitPerfect {
         return exclusiveUsbEnabled;
     }
 
-    static void setExclusiveUsbEnabled(Context context, boolean enabled) {
+    static synchronized void setExclusiveUsbEnabled(Context context, boolean enabled) {
         if (context != null) {
             appContext = context.getApplicationContext();
         }
@@ -89,25 +131,25 @@ public final class AudioQualityBitPerfect {
     }
 
     static boolean isBitPerfectTrackActive(AudioTrack track) {
-        ActiveTrackSession s = activeSession;
-        return s != null && track != null && s.track == track && s.bitPerfect;
+        ActiveTrackSession s = ACTIVE_SESSIONS.get(track);
+        return s != null && s.bitPerfect;
     }
 
     static boolean isPreferredMixerTrackActive(AudioTrack track) {
-        ActiveTrackSession s = activeSession;
-        return s != null && track != null && s.track == track && !s.bitPerfect;
+        ActiveTrackSession s = ACTIVE_SESSIONS.get(track);
+        return s != null && !s.bitPerfect;
     }
 
     static void onAudioTrackReleased(AudioTrack released) {
-        ActiveTrackSession s = activeSession;
-        if (s != null && (released == null || s.track == released)) {
-            activeSession = null;
+        if (released != null) {
+            ACTIVE_SESSIONS.remove(released);
         }
     }
 
-    static void onUsbDeviceRemoved(AudioDeviceInfo removed) {
+    static synchronized void onUsbDeviceRemoved(AudioDeviceInfo removed) {
         AudioDeviceInfo prev = lastConfiguredUsbDevice;
-        if (prev != null && (removed == null || prev.getId() == removed.getId())) {
+        if (removed == null || (prev != null && prev.getId() == removed.getId())
+                || lastAttempt.deviceId == removed.getId()) {
             clearPreferredMixerSafely();
             requestReconfigure();
         }
@@ -126,122 +168,112 @@ public final class AudioQualityBitPerfect {
             return Collections.emptyList();
         }
         try {
-            List<AudioMixerAttributes> attrsList = am.getSupportedMixerAttributes(device);
-            if (attrsList == null || attrsList.isEmpty()) {
-                return Collections.emptyList();
-            }
-            List<AudioQualityModels.UsbMixerOption> result = new ArrayList<>(attrsList.size());
-            for (AudioMixerAttributes attrs : attrsList) {
-                if (attrs == null) continue;
-                AudioFormat fmt = attrs.getFormat();
-                if (fmt == null) continue;
-                result.add(new AudioQualityModels.UsbMixerOption(
-                        attrs.getMixerBehavior() == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT,
-                        fmt.getEncoding(),
-                        fmt.getSampleRate(),
-                        fmt.getChannelMask()
-                ));
-            }
-            return result;
+            return toMixerOptions(am.getSupportedMixerAttributes(device));
         } catch (Throwable t) {
             Log.w(TAG, "Failed to query supported USB mixer attributes", t);
             return Collections.emptyList();
         }
     }
 
+    private static List<AudioQualityModels.UsbMixerOption> toMixerOptions(List<AudioMixerAttributes> attributes) {
+        if (attributes == null || attributes.isEmpty()) return Collections.emptyList();
+        List<AudioQualityModels.UsbMixerOption> options = new ArrayList<>(attributes.size());
+        for (AudioMixerAttributes attr : attributes) {
+            if (attr == null || attr.getFormat() == null) continue;
+            AudioFormat f = attr.getFormat();
+            options.add(new AudioQualityModels.UsbMixerOption(
+                    attr.getMixerBehavior() == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT,
+                    f.getEncoding(), f.getSampleRate(), f.getChannelMask()));
+        }
+        return options;
+    }
+
     /**
      * Hooked into DefaultAudioSink$Configuration.createAudioTrackV21().
      * Attempts to configure Android 14+ MIXER_BEHAVIOR_BIT_PERFECT (or high-res USB preferred mixer)
-     * on the active USB DAC and open an exact-matching integer PCM AudioTrack.
+     * on the active USB DAC and open an exact-matching PCM AudioTrack.
      * Returns null on any unsupported condition or error so Apple Music falls back cleanly.
      */
-    public static AudioTrack tryCreateBitPerfectAudioTrack(
+    public static synchronized AudioTrack tryCreateBitPerfectAudioTrack(
             AudioAttributes audioAttributes,
             int sampleRateHz,
             int channelMask,
             int exoOutputEncoding,
             int exoBufferSizeBytes,
             int audioSessionId) {
-        if (Build.VERSION.SDK_INT < 34) return null;
+        // The initialization hook reports this same sink format after the fallback track opens.
+        long generation = AudioQualityMonitor.onSinkConfiguration(true, sampleRateHz, exoOutputEncoding, channelMask);
+        int sourceBits = AudioQualityMonitor.getCurrentSourceBitDepth(exoOutputEncoding);
+        String request = "rate=" + sampleRateHz + " mask=0x" + Integer.toHexString(channelMask)
+                + " encoding=" + exoOutputEncoding + " bits=" + sourceBits;
+        if (Build.VERSION.SDK_INT < 34) {
+            Log.i(TAG, "Preferred mixer needs Android 14: " + request);
+            return null;
+        }
         Context ctx = appContext;
         if (ctx == null || !isExclusiveUsbEnabled(ctx) || UsbDirectAudioEngine.isEnabled(ctx)) {
             clearPreferredMixerSafely();
+            String reason = ctx == null ? "Missing application context"
+                    : (exclusiveUsbEnabled ? "USB Direct enabled" : "USB preferred mixer disabled");
+            Log.i(TAG, reason + ": " + request);
             return null;
         }
         if (audioAttributes == null || audioAttributes.getUsage() != AudioAttributes.USAGE_MEDIA) {
+            Log.i(TAG, "Missing media audio attributes: " + request);
             return null;
         }
-        if (sampleRateHz <= 0 || channelMask == 0) return null;
-
         AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return null;
-
+        if (am == null) {
+            clearPreferredMixerSafely();
+            Log.w(TAG, "AudioManager unavailable: " + request);
+            return null;
+        }
         AudioDeviceInfo usbDevice = findActiveUsbOutputDevice(am, audioAttributes);
         if (usbDevice == null) {
             clearPreferredMixerSafely();
+            Log.i(TAG, "No routed USB output: " + request);
             return null;
         }
 
+        int deviceId = usbDevice.getId();
+        MixerAttempt attempt = new MixerAttempt(deviceId, generation, false, AudioQualityModels.USB_MIXER_ATTEMPT_NONE,
+                sampleRateHz, sourceBits);
+        request += " device=" + deviceId;
         List<AudioMixerAttributes> rawSupported;
         try {
             rawSupported = am.getSupportedMixerAttributes(usbDevice);
-        } catch (Throwable t) {
-            Log.w(TAG, "getSupportedMixerAttributes failed", t);
-            return null;
+        } catch (Throwable e) {
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED,
+                    "getSupportedMixerAttributes threw: " + request, e);
         }
-        if (rawSupported == null || rawSupported.isEmpty()) {
-            clearPreferredMixerSafely();
-            return null;
-        }
-
-        List<AudioQualityModels.UsbMixerOption> options = new ArrayList<>(rawSupported.size());
-        for (AudioMixerAttributes attr : rawSupported) {
-            if (attr == null || attr.getFormat() == null) continue;
-            AudioFormat f = attr.getFormat();
-            options.add(new AudioQualityModels.UsbMixerOption(
-                    attr.getMixerBehavior() == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT,
-                    f.getEncoding(),
-                    f.getSampleRate(),
-                    f.getChannelMask()
-            ));
-        }
-
-        int sourceBits = AudioQualityMonitor.getCurrentSourceBitDepth(exoOutputEncoding);
+        request += " rawSupported=" + rawSupported;
         AudioQualityModels.UsbMixerOption chosenOpt = AudioQualityModels.selectBestUsbMixerOption(
-                options, sampleRateHz, channelMask, sourceBits, true);
-        if (chosenOpt == null) {
-            clearPreferredMixerSafely();
-            return null;
+                toMixerOptions(rawSupported), sampleRateHz, channelMask, sourceBits, exoOutputEncoding, true);
+        if (chosenOpt == null || channelMask == 0 || AudioQualityModels.bytesPerSample(exoOutputEncoding) <= 0) {
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED,
+                    "No matching USB mixer profile: " + request, null);
         }
 
-        if (!AudioQualityModels.canConvertPcmLosslessly(exoOutputEncoding, chosenOpt.encoding)) {
-            clearPreferredMixerSafely();
-            return null;
-        }
-
+        attempt = new MixerAttempt(deviceId, generation, chosenOpt.bitPerfect, AudioQualityModels.USB_MIXER_ATTEMPT_NONE,
+                sampleRateHz, sourceBits);
         AudioMixerAttributes matchedPlatformAttr = findExactPlatformAttribute(rawSupported, chosenOpt);
         if (matchedPlatformAttr == null) {
-            AudioFormat builtFmt = new AudioFormat.Builder()
-                    .setEncoding(chosenOpt.encoding)
-                    .setSampleRate(chosenOpt.sampleRateHz)
-                    .setChannelMask(chosenOpt.channelMask != 0 ? chosenOpt.channelMask : channelMask)
-                    .build();
-            matchedPlatformAttr = new AudioMixerAttributes.Builder(builtFmt)
-                    .setMixerBehavior(chosenOpt.bitPerfect
-                            ? AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
-                            : AudioMixerAttributes.MIXER_BEHAVIOR_DEFAULT)
-                    .build();
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED,
+                    "Selected profile absent from platform attributes: " + request, null);
         }
-
-        boolean applied = false;
-        try {
-            applied = am.setPreferredMixerAttributes(audioAttributes, usbDevice, matchedPlatformAttr);
-        } catch (Throwable t) {
-            Log.w(TAG, "setPreferredMixerAttributes threw", t);
-        }
-        if (!applied) {
+        request += " selected=" + matchedPlatformAttr;
+        if (lastConfiguredUsbDevice != null && (lastConfiguredUsbDevice.getId() != deviceId
+                || !audioAttributes.equals(lastConfiguredAttrs))) {
             clearPreferredMixerSafely();
-            return null;
+        }
+        try {
+            if (!am.setPreferredMixerAttributes(audioAttributes, usbDevice, matchedPlatformAttr)) {
+                return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_SETTER_REJECTED,
+                        "setPreferredMixerAttributes returned false: " + request, null);
+            }
+        } catch (Throwable e) {
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_SETTER_REJECTED,
+                    "setPreferredMixerAttributes threw: " + request, e);
         }
 
         lastConfiguredAttrs = audioAttributes;
@@ -252,20 +284,20 @@ public final class AudioQualityBitPerfect {
         if (channelCount <= 0) channelCount = 2;
         int srcSampleBytes = AudioQualityModels.bytesPerSample(exoOutputEncoding);
         int dstSampleBytes = AudioQualityModels.bytesPerSample(targetFormat.getEncoding());
-        if (srcSampleBytes <= 0 || dstSampleBytes <= 0) {
-            clearPreferredMixerSafely();
-            return null;
-        }
         int srcFrameSize = srcSampleBytes * channelCount;
         int dstFrameSize = dstSampleBytes * channelCount;
 
-        int minBuf = AudioTrack.getMinBufferSize(
-                targetFormat.getSampleRate(),
-                targetFormat.getChannelMask(),
-                targetFormat.getEncoding());
+        int minBuf;
+        try {
+            minBuf = AudioTrack.getMinBufferSize(targetFormat.getSampleRate(),
+                    targetFormat.getChannelMask(), targetFormat.getEncoding());
+        } catch (Throwable e) {
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED,
+                    "getMinBufferSize threw: " + request, e);
+        }
         if (minBuf <= 0) {
-            clearPreferredMixerSafely();
-            return null;
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED,
+                    "getMinBufferSize returned " + minBuf + ": " + request, null);
         }
         long scaledBuf = ((long) Math.max(exoBufferSizeBytes, srcFrameSize) * dstFrameSize) / srcFrameSize;
         int targetBuf = (int) Math.max((long) minBuf * 2L, scaledBuf);
@@ -284,30 +316,40 @@ public final class AudioQualityBitPerfect {
             track = builder.build();
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
                 track.release();
-                clearPreferredMixerSafely();
-                return null;
+                return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED,
+                        "AudioTrack not initialized: " + request, null);
             }
-            activeSession = new ActiveTrackSession(
-                    track,
+            ActiveTrackSession session = new ActiveTrackSession(
                     exoOutputEncoding,
                     targetFormat.getEncoding(),
                     channelCount,
                     chosenOpt.bitPerfect
             );
+            if (session.conversion != null) {
+                CONVERTED_TRACK_ERRORS.put(track, 0);
+            }
+            ACTIVE_SESSIONS.put(track, session);
+            lastAttempt = attempt.withOutcome(AudioQualityModels.USB_MIXER_ATTEMPT_ACTIVE);
             Log.i(TAG, "Opened USB " + (chosenOpt.bitPerfect ? "BIT-PERFECT" : "PREFERRED-MIXER")
-                    + " AudioTrack: " + targetFormat.getSampleRate() + " Hz, enc=" + targetFormat.getEncoding());
+                    + " AudioTrack: " + request);
             return track;
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to build bit-perfect AudioTrack; falling back to default", t);
             if (track != null) {
                 try {
                     track.release();
                 } catch (Throwable ignored) {
                 }
             }
-            clearPreferredMixerSafely();
-            return null;
+            return mixerFallback(attempt, AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED,
+                    "AudioTrack creation failed: " + request, t);
         }
+    }
+
+    private static AudioTrack mixerFallback(MixerAttempt attempt, int outcome, String message, Throwable cause) {
+        Log.w(TAG, message, cause);
+        clearPreferredMixerSafely();
+        lastAttempt = attempt.withOutcome(outcome);
+        return null;
     }
 
     /**
@@ -317,11 +359,33 @@ public final class AudioQualityBitPerfect {
      * track uses a different PCM container width (e.g., Float -> 24-bit packed / 32-bit int).
      */
     public static int writeNonBlocking(AudioTrack track, ByteBuffer buffer, int size) {
-        ActiveTrackSession session = activeSession;
-        if (session == null || session.track != track || !session.needsConversion) {
+        if (track == null || buffer == null) return AudioTrack.ERROR_BAD_VALUE;
+        ActiveTrackSession session = ACTIVE_SESSIONS.get(track);
+        if (session == null) {
+            if (CONVERTED_TRACK_ERRORS.containsKey(track)) {
+                if (firstWriteError(track, LOGGED_RELEASED_WRITE)) {
+                    Log.e(TAG, "Blocked raw PCM write to converted track without active session: track=@"
+                            + Integer.toHexString(System.identityHashCode(track)) + " trackEnc=" + track.getAudioFormat());
+                }
+                return AudioTrack.ERROR_INVALID_OPERATION;
+            }
             return track.write(buffer, size, AudioTrack.WRITE_NON_BLOCKING);
         }
-        return session.writeConverted(buffer, size);
+        synchronized (session) {
+            if (session.conversion != null) return session.writeConverted(track, buffer, size);
+            int written = track.write(buffer, size, AudioTrack.WRITE_NON_BLOCKING);
+            session.logFirstWrite(track, buffer, size, 0, written);
+            return written;
+        }
+    }
+
+    private static boolean firstWriteError(AudioTrack track, int reason) {
+        synchronized (CONVERTED_TRACK_ERRORS) {
+            int logged = CONVERTED_TRACK_ERRORS.get(track);
+            if ((logged & reason) != 0) return false;
+            CONVERTED_TRACK_ERRORS.put(track, logged | reason);
+            return true;
+        }
     }
 
     private static AudioDeviceInfo findActiveUsbOutputDevice(AudioManager am, AudioAttributes attrs) {
@@ -374,6 +438,7 @@ public final class AudioQualityBitPerfect {
     }
 
     private static void clearPreferredMixerSafely() {
+        lastAttempt = MixerAttempt.NONE;
         AudioAttributes attrs = lastConfiguredAttrs;
         AudioDeviceInfo dev = lastConfiguredUsbDevice;
         lastConfiguredAttrs = null;
@@ -400,80 +465,54 @@ public final class AudioQualityBitPerfect {
     }
 
     private static final class ActiveTrackSession {
-        final AudioTrack track;
         final int srcEncoding;
         final int dstEncoding;
-        final int channelCount;
-        final int srcFrameSize;
-        final int dstFrameSize;
         final boolean bitPerfect;
-        final boolean needsConversion;
+        final AudioQualityModels.ConvertedPcmBuffer conversion;
 
-        private ByteBuffer pendingOut;
+        private boolean loggedFirstWrite;
 
         ActiveTrackSession(
-                AudioTrack track,
                 int srcEncoding,
                 int dstEncoding,
                 int channelCount,
                 boolean bitPerfect) {
-            this.track = track;
             this.srcEncoding = srcEncoding;
             this.dstEncoding = dstEncoding;
-            this.channelCount = channelCount;
-            this.srcFrameSize = AudioQualityModels.bytesPerSample(srcEncoding) * channelCount;
-            this.dstFrameSize = AudioQualityModels.bytesPerSample(dstEncoding) * channelCount;
             this.bitPerfect = bitPerfect;
-            this.needsConversion = srcEncoding != dstEncoding;
+            boolean needsConversion = AudioQualityModels.normalizePcmEncoding(srcEncoding)
+                    != AudioQualityModels.normalizePcmEncoding(dstEncoding);
+            conversion = needsConversion ? new AudioQualityModels.ConvertedPcmBuffer(srcEncoding, dstEncoding, channelCount) : null;
         }
 
-        int writeConverted(ByteBuffer src, int sizeBytes) {
-            // 1. Drain any tail left from a prior partial non-blocking write before consuming new input.
-            if (pendingOut != null && pendingOut.hasRemaining()) {
-                int drained = track.write(pendingOut, pendingOut.remaining(), AudioTrack.WRITE_NON_BLOCKING);
-                if (drained < 0) return drained;
-                if (pendingOut.hasRemaining()) return 0;
-            }
+        private void logFirstWrite(AudioTrack track, ByteBuffer src, int size, int converted, int written) {
+            if (loggedFirstWrite) return;
+            loggedFirstWrite = true;
+            Log.i(TAG, "First PCM write: track=@" + Integer.toHexString(System.identityHashCode(track))
+                    + " bitPerfect=" + bitPerfect + " srcEnc=" + srcEncoding + " dstEnc=" + dstEncoding
+                    + " needsConv=" + (conversion != null) + " trackEnc=" + track.getAudioFormat()
+                    + " trackRate=" + track.getSampleRate() + " trackCh=" + track.getChannelCount()
+                    + " srcOrder=" + src.order() + " srcDirect=" + src.isDirect()
+                    + " inBytes=" + size + " convBytes=" + converted + " written=" + written);
+        }
 
-            int availableBytes = Math.min(sizeBytes, src.remaining());
-            int frames = Math.min(availableBytes / srcFrameSize, MAX_CHUNK_FRAMES);
-            if (frames <= 0) return 0;
-
-            int dstBytes = frames * dstFrameSize;
-            if (pendingOut == null || pendingOut.capacity() < dstBytes) {
-                pendingOut = ByteBuffer.allocateDirect(dstBytes).order(ByteOrder.LITTLE_ENDIAN);
-            }
-            pendingOut.clear();
-            int writtenConverted = AudioQualityModels.convertPcmSamples(
-                    src, src.position(), srcEncoding, pendingOut, dstEncoding, frames * channelCount);
-            pendingOut.position(0);
-            pendingOut.limit(writtenConverted);
-
-            int written = track.write(pendingOut, writtenConverted, AudioTrack.WRITE_NON_BLOCKING);
-            if (written < 0) {
-                pendingOut.limit(0);
-                return written;
-            }
-            if (written == 0) {
-                pendingOut.limit(0);
+        int writeConverted(AudioTrack track, ByteBuffer src, int sizeBytes) {
+            ByteBuffer output = conversion.prepare(src, sizeBytes);
+            if (output == null) {
+                logFirstWrite(track, src, sizeBytes, 0, 0);
                 return 0;
             }
-            int fullFrames = written / dstFrameSize;
-            int partialTail = written % dstFrameSize;
-            if (partialTail == 0) {
-                // Exact frame boundary: discard unconverted remainder so DefaultAudioSink tracks exact written frames.
-                pendingOut.limit(0);
-                int consumedSrcBytes = fullFrames * srcFrameSize;
-                src.position(src.position() + consumedSrcBytes);
-                return consumedSrcBytes;
+            int bytesToWrite = output.remaining();
+            if (bytesToWrite == 0) {
+                if (firstWriteError(track, LOGGED_EMPTY_CONVERSION)) {
+                    Log.e(TAG, "PCM conversion produced no bytes: srcEnc=" + srcEncoding + " dstEnc=" + dstEncoding);
+                }
+                logFirstWrite(track, src, sizeBytes, 0, AudioTrack.ERROR_INVALID_OPERATION);
+                return AudioTrack.ERROR_INVALID_OPERATION;
             }
-            // Rare partial-frame write: keep only the remaining bytes of that single partial frame in pendingOut.
-            int frameEndByte = (fullFrames + 1) * dstFrameSize;
-            pendingOut.position(written);
-            pendingOut.limit(frameEndByte);
-            int consumedSrcBytes = (fullFrames + 1) * srcFrameSize;
-            src.position(src.position() + consumedSrcBytes);
-            return consumedSrcBytes;
+            int written = track.write(output, bytesToWrite, AudioTrack.WRITE_NON_BLOCKING);
+            logFirstWrite(track, src, sizeBytes, bytesToWrite, written);
+            return conversion.finishWrite(src, written);
         }
     }
 }

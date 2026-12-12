@@ -11,6 +11,8 @@ private const val APPLE_MUSIC_701 = "7.0.1"
 private const val APPLE_MUSIC_702 = "7.0.2"
 private const val APPLE_MUSIC_703 = "7.0.3"
 
+internal const val APPLE_MUSIC_710_BETA = "7.1.0-beta"
+
 internal fun uses701LibraryBindings(versionName: String?) =
     versionName == APPLE_MUSIC_701 || versionName == APPLE_MUSIC_702 || versionName == APPLE_MUSIC_703
 
@@ -27,13 +29,14 @@ internal val appleMusicCompatibility = Compatibility(
         AppTarget(version = APPLE_MUSIC_701, versionCode = 1622),
         AppTarget(version = APPLE_MUSIC_702, versionCode = 1624),
         AppTarget(version = APPLE_MUSIC_703, versionCode = 1626),
+        AppTarget(version = APPLE_MUSIC_710_BETA, versionCode = 1629),
     ),
 )
 
-private object LibraryClassName : Fingerprint(
+private object LibraryBinding : Fingerprint(
     definingClass = "Lapp/voidhack/extension/applemusic/library/MusicReflection;",
-    name = "classNameForVersion",
-    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    name = "binding",
+    parameters = List(3) { "Ljava/lang/String;" },
     returnType = "Ljava/lang/String;",
 )
 
@@ -41,8 +44,10 @@ internal val appleMusicLibraryBindings = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
     execute {
-        if (uses701LibraryBindings(packageMetadata.versionName)) {
-            LibraryClassName.method.replaceInstruction(0, "return-object p1")
+        val version = packageMetadata.versionName
+        when {
+            version == APPLE_MUSIC_710_BETA -> LibraryBinding.method.replaceInstruction(0, "return-object p2")
+            uses701LibraryBindings(version) -> LibraryBinding.method.replaceInstruction(0, "return-object p1")
         }
     }
 }

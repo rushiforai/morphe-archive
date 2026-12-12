@@ -23,6 +23,7 @@ SCENES.miniplayer = () => {
   const navGlass = glassNavOn();
   const glass = !!VE("morphe_miniplayer_glass") && navGlass && /^MINIMAL_BAR/.test(type);
   const docked = !!VE("morphe_miniplayer_docked");
+  // Overlay opacity: only the Modern 1 overlay (it once faded the whole miniplayer, so at 0 nothing was drawn)
   const op = slid("morphe_miniplayer_opacity", VE("morphe_miniplayer_opacity")) / 100;
   const w = Math.max(130, Math.min(260, Number(VE("morphe_miniplayer_width_dip")) || 192));
   const ttl = (extra = "") => C("miniplayer_hide_title", `<div style="min-width:0;${extra}"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:11px">${VIDEOS[0].c}</div></div>`, { style: "flex:1;min-width:0" });
@@ -41,7 +42,7 @@ SCENES.miniplayer = () => {
     const minimal = type !== "DEFAULT";
     const bar2 = type === "MINIMAL_BAR_2";
     const side = glass ? 12 : 8; // the glass bar lines up with the glass navigation bar (YouTubeGlassNavigationBar.MARGIN_HORIZONTAL)
-    mini = `<div class="mini" style="position:absolute;inset:0;${surface};border-radius:${docked ? 0 : radius}px;overflow:hidden;display:flex;align-items:center;gap:10px;padding-right:6px;opacity:${op};">
+    mini = `<div class="mini" style="position:absolute;inset:0;${surface};border-radius:${docked ? 0 : radius}px;overflow:hidden;display:flex;align-items:center;gap:10px;padding-right:6px;">
       ${glass && bar2 ? `<div style="position:absolute;inset:0;z-index:-1">${thumb(0, "border-radius:0;height:100%;aspect-ratio:auto")}</div>` : ""}
       <div style="width:${minimal ? (bar2 ? 0 : 64) : 96}px;flex:none;display:${bar2 ? "none" : "block"};${glass && !docked ? "margin-left:6px;border-radius:10px;overflow:hidden" : ""}">${thumb(0, "border-radius:0")}</div>
       ${bar2 ? `<div style="width:8px"></div>` : ""}${ttl()}
@@ -53,13 +54,14 @@ SCENES.miniplayer = () => {
   } else {
     // Floating miniplayers (Modern 1 to 4). Each type draws its controls differently.
     const ov = {
-      MODERN_1: `<div style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;justify-content:space-between;padding:4px">${ic("full", 18)}<div style="display:flex;gap:12px;align-self:center">${ic("prev")}${ic("pause", 28)}${ic("next")}</div>${ic("close", 18)}</div>`,
+      // Overlay opacity is the alpha of this overlay's image only (MiniplayerPatch.adjustMiniplayerOpacity, Modern 1)
+      MODERN_1: `<div style="position:absolute;inset:0;display:flex;justify-content:space-between;padding:4px"><div data-scrim style="position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:${op}"></div><span style="position:relative">${ic("full", 18)}</span><div style="position:relative;display:flex;gap:12px;align-self:center">${ic("prev")}${ic("pause", 28)}${ic("next")}</div><span style="position:relative">${ic("close", 18)}</span></div>`,
       MODERN_2: `<div style="position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),transparent 40%,transparent 60%,rgba(0,0,0,.55));padding:4px"><div style="display:flex;justify-content:space-between">${ic("full", 18)}${ic("close", 18)}</div><div style="position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:18px">${ic("reload", 18)}${ic("pause", 22)}${ic("reload", 18).replace("<svg", '<svg style="transform:scaleX(-1)"')}</div></div>`,
       MODERN_3: `<div style="position:absolute;right:4px;top:4px;display:flex;gap:6px;background:rgba(0,0,0,.45);border-radius:12px;padding:2px 6px">${ic("pause", 18)}${ic("close", 18)}</div>`,
       MODERN_4: `<div style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.25)"><div style="width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center">${ic("pause", 24)}</div><div style="position:absolute;right:4px;top:4px">${ic("close", 18)}</div><div style="position:absolute;left:4px;top:4px">${ic("full", 18)}</div></div>`,
     }[type === "TABLET" ? "MODERN_1" : type] || "";
     const below = type === "MODERN_3" ? `<div style="display:flex;align-items:center;gap:6px;padding:6px 8px">${ttl()}</div>` : type === "MODERN_2" ? `<div style="padding:4px 8px 6px">${ttl()}</div>` : "";
-    mini = `<div class="mini" style="position:relative;width:100%;opacity:${op};${type === "MODERN_2" || type === "MODERN_3" ? surface + ";" : ""}border-radius:${docked ? `${radius}px 0 0 0` : radius + "px"};overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.6)">
+    mini = `<div class="mini" style="position:relative;width:100%;${type === "MODERN_2" || type === "MODERN_3" ? surface + ";" : ""}border-radius:${docked ? `${radius}px 0 0 0` : radius + "px"};overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.6)">
       <div style="position:relative">${thumb(0, "border-radius:0")}${C("miniplayer_hide_overlay_buttons", ov, { style: "position:absolute;inset:0" })}${prog}</div>
       ${below}
       ${type === "MODERN_1" || type === "MODERN_4" ? C("miniplayer_hide_title", `<div style="position:absolute;left:0;right:0;bottom:2px;padding:10px 6px 4px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div>`, { style: "position:absolute;left:0;right:0;bottom:0" }) : ""}

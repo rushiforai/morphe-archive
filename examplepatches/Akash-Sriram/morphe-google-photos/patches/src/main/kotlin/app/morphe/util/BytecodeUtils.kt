@@ -73,11 +73,14 @@ import com.android.tools.smali.dexlib2.Opcode.RETURN_OBJECT
 import com.android.tools.smali.dexlib2.Opcode.RETURN_WIDE
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.MethodParameter
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -132,10 +135,17 @@ fun MutableMethod.injectHideViewCall(
     viewRegister: Int,
     classDescriptor: String,
     targetMethod: String,
-) = addInstruction(
-    insertIndex,
-    "invoke-static { v$viewRegister }, $classDescriptor->$targetMethod(Landroid/view/View;)V",
-)
+) {
+    val invoke = if (viewRegister < 16) {
+        "invoke-static { v$viewRegister }"
+    } else {
+        "invoke-static/range { v$viewRegister .. v$viewRegister }"
+    }
+    addInstruction(
+        insertIndex,
+        "$invoke, $classDescriptor->$targetMethod(Landroid/view/View;)V",
+    )
+}
 
 /**
  * Inserts instructions at a given index, using the existing control flow label at that index.
@@ -989,7 +999,7 @@ fun MutableMethod.returnEarly(value: Long) {
  */
 fun MutableMethod.returnEarly(value: Float) {
     check(returnType.first() == 'F') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
+    overrideReturnValue("0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), false)
 }
 
 /**
@@ -999,7 +1009,7 @@ fun MutableMethod.returnEarly(value: Float) {
  * @see returnLate
  */
 fun MutableMethod.returnEarly(value: Double) {
-    check(returnType.first() == 'J') { RETURN_TYPE_MISMATCH }
+    check(returnType.first() == 'D') { RETURN_TYPE_MISMATCH }
     overrideReturnValue(value.toString(), false)
 }
 
@@ -1028,7 +1038,7 @@ fun MutableMethod.returnEarly(value: String) {
  */
 fun MutableMethod.returnEarly(value: Void?) {
     val returnType = returnType.first()
-    check(returnType == 'L' || returnType != '[') {
+    check(returnType == 'L' || returnType == '[') {
         RETURN_TYPE_MISMATCH
     }
     overrideReturnValue(false.toHexString(), false)
@@ -1114,7 +1124,7 @@ fun MutableMethod.returnLate(value: Long) {
  */
 fun MutableMethod.returnLate(value: Float) {
     check(returnType.first() == 'F') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
+    overrideReturnValue("0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), true)
 }
 
 /**
@@ -1162,8 +1172,14 @@ fun MutableMethod.returnLate(value: Void?) {
 
 private fun MutableMethod.overrideReturnValue(value: String, returnLate: Boolean) {
     val instructions = if (returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;" ) {
+        val escaped = value
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("\t", "\\t")
         """
-            const-string v0, "$value"
+            const-string v0, "$escaped"
             return-object v0
         """
     } else when (returnType.first()) {
@@ -1225,7 +1241,8 @@ private fun MutableMethod.overrideReturnValue(value: String, returnLate: Boolean
  * Remove the given AccessFlags from the field.
  */
 internal fun MutableField.removeFlags(vararg flags: AccessFlags) {
-    val bitField = flags.map { it.value }.reduce { acc, flag -> acc and flag }
+    if (flags.isEmpty()) return
+    val bitField = flags.map { it.value }.reduce { acc, flag -> acc or flag }
     this.accessFlags = this.accessFlags and bitField.inv()
 }
 
@@ -1237,7 +1254,7 @@ internal fun BytecodePatchContext.addStaticFieldToExtension(
     smaliInstructions: String
 ) {
     val mutableClass = mutableClassDefBy(className)
-    val objectCall = "$mutableClass->$fieldName:$objectClass"
+    val objectCall = "${mutableClass.type}->$fieldName:$objectClass"
 
     mutableClass.apply {
         methods.first { method -> method.name == methodName }.apply {
@@ -1264,8 +1281,10 @@ internal fun BytecodePatchContext.addStaticFieldToExtension(
 }
 
 context(patchContext: BytecodePatchContext)
-internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) = with(patchContext) {
-    val methodName = "isPatchIncluded"
+internal fun setExtensionIsPatchIncluded(
+    patchExtensionClassType: String,
+    methodName: String = "isPatchIncluded",
+) = with(patchContext) {
     val returnType = "Z"
 
     val fingerprint = Fingerprint(
@@ -1319,6 +1338,130 @@ fun Fingerprint.matchAllMethodIndicesForEach(
         val method = match.method
         method.findInstructionIndicesReversedOrThrow(filter).forEach { index ->
             block(method, index)
+        }
+    }
+}
+
+/**
+ * Static D8/R8 parameter-register clobber checks for return-site bytecode hooks.
+ *
+ * D8/R8 frequently reuses incoming parameter registers (p0..pN) for unrelated temporaries
+ * after their last read. Injecting `invoke-static { pK }` right before a `return*` instruction
+ * will fail ART verification if `pK` was overwritten on any execution path reaching that return.
+ */
+object ReturnVoidSafety {
+    fun parameterRegister(method: Method, paramIndex: Int): Int? {
+        val impl = method.implementation ?: return null
+        val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
+        var paramRegCount = if (isStatic) 0 else 1
+        for (type in method.parameterTypes) {
+            paramRegCount += if (type == "J" || type == "D") 2 else 1
+        }
+        val firstParamReg = impl.registerCount - paramRegCount
+        val target = firstParamReg + paramIndex
+        return if (target in firstParamReg until impl.registerCount) target else null
+    }
+
+    /**
+     * Returns true iff incoming parameter register [paramIndex] (`pN`, 0-based including `this`
+     * on instance methods) is guaranteed un-overwritten along every CFG path reaching [insertIndex].
+     */
+    fun isParameterSafeAt(method: Method, insertIndex: Int, paramIndex: Int): Boolean {
+        val impl = method.implementation ?: return false
+        val insns = impl.instructions.toList()
+        if (insertIndex !in insns.indices) return false
+        val targetReg = parameterRegister(method, paramIndex) ?: return false
+
+        val n = insns.size
+        val insnOffset = IntArray(n)
+        val offsetToIdx = HashMap<Int, Int>(n * 2)
+        var pc = 0
+        for (i in 0 until n) {
+            insnOffset[i] = pc
+            offsetToIdx[pc] = i
+            pc += insns[i].codeUnits
+        }
+        val preds = Array(n) { ArrayList<Int>(2) }
+        for (i in 0 until n) {
+            val ins = insns[i]
+            val op = ins.opcode
+            val isPayload = op == Opcode.PACKED_SWITCH_PAYLOAD ||
+                op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD
+            if (isPayload) continue
+            val isTerminator = op == Opcode.RETURN_VOID || op == Opcode.RETURN ||
+                op == Opcode.RETURN_WIDE || op == Opcode.RETURN_OBJECT ||
+                op == Opcode.THROW || op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
+            if (!isTerminator && i + 1 < n) {
+                preds[i + 1].add(i)
+            }
+            if (op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH) {
+                val payloadIdx = offsetToIdx[insnOffset[i] + (ins as OffsetInstruction).codeOffset]
+                val payload = payloadIdx?.let { insns[it] as? SwitchPayload }
+                payload?.switchElements?.forEach { elem ->
+                    offsetToIdx[insnOffset[i] + elem.offset]?.let { preds[it].add(i) }
+                }
+            } else if (ins is OffsetInstruction) {
+                offsetToIdx[insnOffset[i] + ins.codeOffset]?.let { preds[it].add(i) }
+            }
+            for (tb in impl.tryBlocks) {
+                if (insnOffset[i] in tb.startCodeAddress until (tb.startCodeAddress + tb.codeUnitCount)) {
+                    for (eh in tb.exceptionHandlers) {
+                        offsetToIdx[eh.handlerCodeAddress]?.let { preds[it].add(i) }
+                    }
+                }
+            }
+        }
+
+        val visited = BooleanArray(n)
+        val queue = ArrayDeque<Int>()
+        for (p in preds[insertIndex]) {
+            if (!visited[p]) {
+                visited[p] = true
+                queue.add(p)
+            }
+        }
+        while (queue.isNotEmpty()) {
+            val idx = queue.removeFirst()
+            if (writesRegister(insns[idx], targetReg)) return false
+            for (p in preds[idx]) {
+                if (!visited[p]) {
+                    visited[p] = true
+                    queue.add(p)
+                }
+            }
+        }
+        return true
+    }
+
+    /**
+     * Returns all instruction indices with [returnOpcode] in descending order where every
+     * [paramIndices] is guaranteed un-clobbered (safe for reverse-order `addInstructions`).
+     */
+    fun findSafeReturnIndices(
+        method: Method,
+        returnOpcode: Opcode = Opcode.RETURN_VOID,
+        vararg paramIndices: Int,
+    ): List<Int> {
+        val insns = method.implementation?.instructions?.toList() ?: return emptyList()
+        val safe = ArrayList<Int>()
+        for (i in insns.indices.reversed()) {
+            if (insns[i].opcode == returnOpcode &&
+                paramIndices.all { isParameterSafeAt(method, i, it) }
+            ) {
+                safe.add(i)
+            }
+        }
+        return safe
+    }
+
+    private fun writesRegister(ins: Instruction, targetReg: Int): Boolean {
+        val op = ins.opcode
+        if (!op.setsRegister() && !op.setsWideRegister()) return false
+        val destReg = (ins as? OneRegisterInstruction)?.registerA ?: return false
+        return if (op.setsWideRegister()) {
+            destReg == targetReg || destReg + 1 == targetReg
+        } else {
+            destReg == targetReg
         }
     }
 }

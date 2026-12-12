@@ -9,6 +9,8 @@
 package app.zaxor.extension.netflix;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.InputType;
@@ -34,6 +36,7 @@ public final class NetflixPerTitleMemory {
     private NetflixPerTitleMemory() { }
 
     public static final int MAX_TITLES = 200;
+    public static final int ZOOM_UNSET = -1;
     private static final String KEY_PROFILES_STORE = "nf_per_title_profiles_v1";
 
     public static final class TitleProfile {
@@ -41,14 +44,38 @@ public final class NetflixPerTitleMemory {
         public final int speedX100;
         public final String dspPreset;
         public final int nightDimPct;
+        public final int audioBoostDb;
+        public final int videoZoomPct;
+        public final int darkLiftPct;
 
         public TitleProfile(String titleName, int speedX100, String dspPreset, int nightDimPct) {
+            this(titleName, speedX100, dspPreset, nightDimPct, 0, ZOOM_UNSET, 0);
+        }
+
+        public TitleProfile(
+                String titleName,
+                int speedX100,
+                String dspPreset,
+                int nightDimPct,
+                int audioBoostDb,
+                int videoZoomPct,
+                int darkLiftPct
+        ) {
             this.titleName = titleName != null ? titleName.trim() : "";
-            this.speedX100 = Math.max(50, Math.min(200, speedX100));
+            this.speedX100 = Math.max(50, Math.min(300, speedX100));
             this.dspPreset = dspPreset != null && !dspPreset.trim().isEmpty()
                 ? dspPreset.trim().toLowerCase(Locale.ROOT)
                 : NetflixAudioDsp.PRESET_OFF;
             this.nightDimPct = Math.max(0, Math.min(80, nightDimPct));
+            this.audioBoostDb = Math.max(0, Math.min(15, audioBoostDb));
+            if (videoZoomPct < 0) {
+                this.videoZoomPct = ZOOM_UNSET;
+            } else if (videoZoomPct == 0) {
+                this.videoZoomPct = 0;
+            } else {
+                this.videoZoomPct = Math.max(100, Math.min(135, videoZoomPct));
+            }
+            this.darkLiftPct = Math.max(0, Math.min(45, darkLiftPct));
         }
     }
 
@@ -80,7 +107,10 @@ public final class NetflixPerTitleMemory {
             sb.append(p.titleName.replace("|", " ").replace("\n", " "))
                 .append('|').append(p.speedX100)
                 .append('|').append(p.dspPreset)
-                .append('|').append(p.nightDimPct);
+                .append('|').append(p.nightDimPct)
+                .append('|').append(p.audioBoostDb)
+                .append('|').append(p.videoZoomPct)
+                .append('|').append(p.darkLiftPct);
             count++;
         }
         return sb.toString();
@@ -97,8 +127,11 @@ public final class NetflixPerTitleMemory {
                 int spd = Integer.parseInt(parts[1].trim());
                 String dsp = parts[2].trim();
                 int dim = Integer.parseInt(parts[3].trim());
+                int boost = parts.length >= 5 ? Integer.parseInt(parts[4].trim()) : 0;
+                int zoom = parts.length >= 6 ? Integer.parseInt(parts[5].trim()) : ZOOM_UNSET;
+                int lift = parts.length >= 7 ? Integer.parseInt(parts[6].trim()) : 0;
                 if (!name.isEmpty() && out.size() < MAX_TITLES) {
-                    out.put(normalizeKey(name), new TitleProfile(name, spd, dsp, dim));
+                    out.put(normalizeKey(name), new TitleProfile(name, spd, dsp, dim, boost, zoom, lift));
                 }
             } catch (NumberFormatException ignored) { }
         }
@@ -117,7 +150,10 @@ public final class NetflixPerTitleMemory {
             titleName.trim(),
             NetflixSettings.getPersistentSpeedX100(),
             NetflixSettings.getAudioDspPreset(),
-            NetflixSettings.getNightDimPercent());
+            NetflixSettings.getNightDimPercent(),
+            NetflixSettings.getAudioBoostDb(),
+            NetflixSettings.getVideoZoomPercent(),
+            NetflixSettings.getDarkSceneLiftPercent());
         LinkedHashMap<String, TitleProfile> updated = upsertLru(loadAll(ctx), profile);
         SharedPreferences sp = prefs(ctx);
         if (sp != null) {
@@ -129,11 +165,54 @@ public final class NetflixPerTitleMemory {
         if (p == null) return;
         NetflixRuntime.applyLivePlaybackSpeed(p.speedX100 / 100f);
         NetflixSettings.setAudioDspPreset(p.dspPreset);
+        NetflixSettings.setAudioBoostDb(p.audioBoostDb);
         NetflixAudioDsp.refresh();
         NetflixSettings.setNightDimPercent(p.nightDimPct);
+        NetflixSettings.setDarkSceneLiftPercent(p.darkLiftPct);
+        if (p.videoZoomPct != ZOOM_UNSET) {
+            NetflixSettings.setVideoZoomPercent(p.videoZoomPct);
+            NetflixRuntime.applyActiveVideoZoom();
+        }
         if (activity != null) {
             NetflixPlayerToolbox.refreshNightFilter(activity);
+            NetflixCinemaHud.refreshHud(activity);
         }
+    }
+
+    /** Formats a 100% local offline personal cinema watch-stats summary report (pure JVM testable). */
+    public static String formatWatchSummaryReport(
+            NetflixBingeAnalytics.WeeklySummary weekly,
+            long totalWatchSec,
+            int profileCount,
+            int quoteCount,
+            int bookmarkCount
+    ) {
+        long safeSec = Math.max(0L, totalWatchSec);
+        long hrs = safeSec / 3600L;
+        long mins = (safeSec % 3600L) / 60L;
+        int wTotal = weekly != null ? weekly.totalMinutes7d : 0;
+        int wAvg = weekly != null ? weekly.dailyAvgMinutes : 0;
+        int wPeak = weekly != null ? weekly.peakMinutes : 0;
+        String spark = (weekly != null && weekly.sparkline != null) ? weekly.sparkline : "▁▁▁▁▁▁▁";
+        return String.format(Locale.US,
+                "# Netflix X0R — Local Cinema Wrapped\n"
+                        + "- All-Time Local Watch Time: %dh %02dm\n"
+                        + "- Last 7 Days: %d min (Avg %d min/day, Peak %d min) [%s]\n"
+                        + "- Saved Per-Title Profiles: %d / %d\n"
+                        + "- Anki Study Quotes: %d\n"
+                        + "- Scene Bookmarks: %d\n",
+                hrs, mins, wTotal, wAvg, wPeak, spark,
+                Math.max(0, profileCount), MAX_TITLES,
+                Math.max(0, quoteCount), Math.max(0, bookmarkCount));
+    }
+
+    public static String buildWatchSummaryReport(Context ctx) {
+        NetflixBingeAnalytics.WeeklySummary weekly = NetflixBingeAnalytics.loadWeeklySummary(ctx);
+        long totalSec = NetflixSettings.getWatchSecondsTotal();
+        int profiles = loadAll(ctx).size();
+        int quotes = NetflixQuoteStudyLab.loadAll(ctx).size();
+        int bookmarks = NetflixSceneBookmarks.list().size();
+        return formatWatchSummaryReport(weekly, totalSec, profiles, quotes, bookmarks);
     }
 
     /** Opens the Per-Title Saved Player Profiles sheet inside Player Toolbox or Hub. */
@@ -146,10 +225,13 @@ public final class NetflixPerTitleMemory {
         List<AuroraComponents.SheetAction> actions = new ArrayList<>();
         actions.add(AuroraComponents.SheetAction.of(
             vi ? "+ Lưu Cấu Hình Hiện Tại Cho Bộ Phim..." : "+ Save Current Player Settings for a Show...",
-            String.format(Locale.US, "%.2fx \u2022 DSP:%s \u2022 Dim:%d%%",
+            String.format(Locale.US, "%.2fx \u2022 +%ddB %s \u2022 Zoom:%s \u2022 Dim:%d%% Lift:%d%%",
                 NetflixSettings.getPersistentSpeedX100() / 100f,
+                NetflixSettings.getAudioBoostDb(),
                 NetflixSettings.getAudioDspPreset(),
-                NetflixSettings.getNightDimPercent()),
+                NetflixCinemaHud.formatZoomLabel(NetflixSettings.getVideoZoomPercent()),
+                NetflixSettings.getNightDimPercent(),
+                NetflixSettings.getDarkSceneLiftPercent()),
             () -> AuroraComponents.showGlassInputModal(activity, brand,
                 vi ? "Tên Bộ Phim / Thể Loại" : "Show / Category Name",
                 vi ? "Ví dụ: One Piece (Anime), Phim Hành Động Đêm, Học Tiếng Anh..."
@@ -166,9 +248,26 @@ public final class NetflixPerTitleMemory {
                     if (onApplied != null) onApplied.run();
                 })));
 
+        actions.add(AuroraComponents.SheetAction.of(
+            vi ? "📋 Sao chép Báo cáo Thống kê Xem phim (Wrapped)" : "📋 Copy Local Cinema Watch Report (Wrapped)",
+            vi ? "Xuất biểu đồ 7 ngày + tổng giờ xem + số câu thoại Anki (100% nội bộ)"
+                : "Export 7-day sparkline + watch hours + Anki quote stats (100% offline)",
+            () -> {
+                String report = buildWatchSummaryReport(activity);
+                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("Netflix X0R Cinema Wrapped", report));
+                }
+                Toast.makeText(activity,
+                    vi ? "Đã chép Báo cáo Thống kê Xem phim vào Clipboard!"
+                        : "Copied Local Cinema Watch Report to Clipboard!",
+                    Toast.LENGTH_SHORT).show();
+            }));
+
         for (final TitleProfile p : map.values()) {
-            String sub = String.format(Locale.US, "%.2fx \u2022 DSP: %s \u2022 Night Dim: %d%%",
-                p.speedX100 / 100f, p.dspPreset, p.nightDimPct);
+            String zoomTxt = p.videoZoomPct == ZOOM_UNSET ? "Keep" : NetflixCinemaHud.formatZoomLabel(p.videoZoomPct);
+            String sub = String.format(Locale.US, "%.2fx \u2022 +%ddB %s \u2022 Zoom:%s \u2022 Dim:%d%% Lift:%d%%",
+                p.speedX100 / 100f, p.audioBoostDb, p.dspPreset, zoomTxt, p.nightDimPct, p.darkLiftPct);
             actions.add(AuroraComponents.SheetAction.of(p.titleName, sub, () -> {
                 applyProfileLive(activity, p);
                 Toast.makeText(activity,
@@ -181,8 +280,8 @@ public final class NetflixPerTitleMemory {
 
         AuroraComponents.showGlassActionSheet(activity, brand,
             vi ? "Nhớ Cấu Hình Riêng Từng Phim (LRU 200)" : "Per-Title Player Memory (LRU 200)",
-            vi ? "Tự lưu Tốc độ + Audio DSP + Độ tối đêm riêng từng bộ phim • Chuyển 1 chạm"
-                : "Saves Speed + Audio DSP + Night Dim per show • 1-tap instant switch",
+            vi ? "Lưu Tốc độ + Audio Boost/DSP + Zoom + Lọc đêm/Nâng sáng riêng từng phim • 1 chạm"
+                : "Saves Speed + Boost/DSP + Zoom + Night Dim/Dark Lift per show • 1-tap switch",
             actions, vi ? "Đóng" : "Close", null);
     }
 

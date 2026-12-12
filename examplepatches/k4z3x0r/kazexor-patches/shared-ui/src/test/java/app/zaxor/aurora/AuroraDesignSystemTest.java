@@ -643,8 +643,11 @@ public class AuroraDesignSystemTest {
         assertEquals("https://github.com/k4z3x0r/kazexor-patches", AuroraSupportConfig.GITHUB_REPO_URL);
         assertEquals("https://github.com/k4z3x0r/kazexor-patches/issues", AuroraSupportConfig.GITHUB_ISSUES_URL);
         assertEquals("nguyenngocanhtuwork@gmail.com", AuroraSupportConfig.DEVELOPER_EMAIL);
-        assertEquals("", AuroraSupportConfig.TELEGRAM_SUPPORT_URL);
-        assertFalse(AuroraSupportConfig.hasTelegramSupport());
+        assertEquals("https://t.me/NguyenNgocAnhTu", AuroraSupportConfig.TELEGRAM_SUPPORT_URL);
+        assertTrue(AuroraSupportConfig.hasTelegramSupport());
+        assertEquals("https://www.facebook.com/NguyenNgocAnhTu.VN", AuroraSupportConfig.FACEBOOK_URL);
+        assertEquals("https://www.instagram.com/k4z3x0r", AuroraSupportConfig.INSTAGRAM_URL);
+        assertEquals("https://www.tiktok.com/@k4z3or", AuroraSupportConfig.TIKTOK_URL);
 
         // Construct synthetic test secrets via concatenation (never literal credentials).
         String fakeJwt = "eyJhbGciOiJIUzI1NiJ9" + ".eyJzdWIiOiIxMjM0NTY3ODkwIn0" + ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";

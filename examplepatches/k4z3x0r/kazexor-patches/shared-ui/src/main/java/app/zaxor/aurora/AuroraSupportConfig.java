@@ -27,13 +27,15 @@ public final class AuroraSupportConfig {
     public static final String GITHUB_NEW_ISSUE_URL = "https://github.com/k4z3x0r/kazexor-patches/issues/new";
     public static final String GITHUB_RELEASES_URL = "https://github.com/k4z3x0r/kazexor-patches/releases";
 
+    public static final String AUTHOR_NAME = "Nguyễn Ngọc Anh Tú (k4z3x0r)";
+    public static final String FACEBOOK_URL = "https://www.facebook.com/NguyenNgocAnhTu.VN";
+    public static final String INSTAGRAM_URL = "https://www.instagram.com/k4z3x0r";
+    public static final String TIKTOK_URL = "https://www.tiktok.com/@k4z3or";
+
     public static final String DEVELOPER_EMAIL = "nguyenngocanhtuwork@gmail.com";
 
-    /**
-     * Official public Telegram support URL. Intentionally empty because this repository does not
-     * publish a public Telegram group, channel, handle, or support bot.
-     */
-    public static final String TELEGRAM_SUPPORT_URL = "";
+    /** Official Telegram support & contact URL from k4z3x0r/K4Z3X0R. */
+    public static final String TELEGRAM_SUPPORT_URL = "https://t.me/NguyenNgocAnhTu";
 
     /** Conservative URL length ceiling to guarantee browser & GitHub compatibility across Android 7–18. */
     public static final int MAX_GITHUB_URL_LENGTH = 3800;

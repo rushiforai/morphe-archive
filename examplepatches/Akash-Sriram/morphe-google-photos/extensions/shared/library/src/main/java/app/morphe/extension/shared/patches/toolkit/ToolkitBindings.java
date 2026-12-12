@@ -15,6 +15,8 @@ import java.util.Set;
 @SuppressWarnings({"unused", "SameReturnValue"})
 public final class ToolkitBindings {
 
+    public static boolean isPatchIncluded() { return false; }
+
     // Core infrastructure
     public static String getServiceLocatorClass() { return ""; }
     public static String getServiceLocatorMethod() { return ""; }
@@ -69,6 +71,16 @@ public final class ToolkitBindings {
     public static String getGlideSingletonClass() { return ""; }
     public static String getRemoteMediaModelClass() { return ""; }
     public static String getRemoteMediaOptionsClass() { return ""; }
+
+    // Manual backup upload scheduler
+    public static String getUploadSchedulerClass() { return ""; }
+    public static String getUploadScheduleMethod() { return ""; }
+    public static String getUploadCancelMethod() { return ""; }
+    public static String getUploadOptionsClass() { return ""; }
+    public static String getUploadAttributionClass() { return ""; }
+    public static String getUploadCancellationClass() { return ""; }
+    public static String getDedupKeyClass() { return ""; }
+    public static String getDedupKeyFactoryMethod() { return ""; }
 
     /**
      * Returns an ordered, deduplicated list of candidates with {@code bound} first (when non-empty),

@@ -6,8 +6,6 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
 import app.template.patches.telegram.Telegram1344DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1346DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1343DocumentIsMusicNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessageObjectIsMusicFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicWebFingerprint
@@ -27,11 +25,7 @@ val telegramVoiceToMusicPatch = bytecodePatch(
     description = "Plays voice notes through the music-player path while preserving Raise-to-Listen.",
     default = true,
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
 
     dependsOn(telegramSpoofDependency())
 

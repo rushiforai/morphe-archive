@@ -1,13 +1,10 @@
 package app.ckzombies.patches.compat
 
-import app.adebisi.patches.shared.rewriteOriginalDexThroughDexPool
 import app.ckzombies.patches.nativelib.deadServersNativePatch
+import app.ckzombies.patches.nativelib.jniGuardsPatch
 import app.ckzombies.patches.nativelib.networkAvailabilityPatch
 import app.ckzombies.patches.shared.Constants.COMPATIBILITY_CK_ZOMBIES
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 
@@ -61,27 +58,23 @@ internal object TapjoyConnectInstanceFingerprint : Fingerprint(
  * call the game makes into it first checks a flag that only a finished `initialize()` sets.
  * PlayHaven's two publisher requests are the same story ([deadServiceRequestsPatch]).
  *
- * The leftover SDK classes still carry their URL constants: Flurry, Tapjoy (except
- * [TAPJOY_CONNECT]), PlayHaven, Urban Airship, and OpenFeint. After the wrappers return,
- * those classes are empty shells ([emptyDeadSdks]). Urban Airship `takeOff` lives in
- * `GluApplication.onCreate`, which never calls `super.onCreate()`, so
- * returning there is enough. `GluPlatformActivity.onCreate` still reads the APID through
- * PushManager for JNI initialise, so that getter is put back as a stub.
- *
- * [rewriteOriginalDexThroughDexPool] so emptied URL constants do not stay in the
- * original DEX string pool.
+ * After the wrappers are stubbed, [emptyDeadSdks] deletes OpenFeint, PlayHaven,
+ * Flurry, Urban Airship, Tapjoy (except `TapjoyFeaturedAppObject`, which native
+ * still FindClass's), leftover protobuf, and loopj. [jniGuardsPatch] keeps
+ * `CFlurry::StartSession` from reaching Java after FlurryAgent is gone.
  */
 @Suppress("unused")
 val deadServersPatch = patch(
     name = "Stop requests to dead servers",
     description = "Removes the 30 second wait on the loading screen and the daily offline message, and stops " +
-        "the game from contacting Tapjoy, OpenFeint and Glu's dead servers.",
+        "the game from sending usage data to analytics and ad services.",
 ) {
     compatibleWith(COMPATIBILITY_CK_ZOMBIES)
 
     dependsOn(
         networkAvailabilityPatch,
         deadServersNativePatch,
+        jniGuardsPatch,
         openFeintPatch,
         deadServiceRequestsPatch,
         obbMessagePatch,
@@ -89,21 +82,8 @@ val deadServersPatch = patch(
 
     execute {
         // Find everything first, so an APK that differs from Glu's is refused before any edit.
-        val initialize = TapjoyInitializeFingerprint.method
-        val connect = TapjoyInitializeFingerprint.instructionMatches.first().index
-        val getter = TapjoyConnectInstanceFingerprint.method
+        TapjoyInitializeFingerprint.method
+        TapjoyConnectInstanceFingerprint.method
         emptyDeadSdks()
-
-        initialize.removeInstruction(connect)
-        initialize.addInstruction(connect, "nop")
-
-        getter.addInstructions(
-            0,
-            """
-                sget-object v0, $TAPJOY_CONNECT->tapjoyConnectInstance:$TAPJOY_CONNECT
-                return-object v0
-            """,
-        )
-        rewriteOriginalDexThroughDexPool()
     }
 }

@@ -39,6 +39,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
@@ -186,10 +187,34 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
-        if (LocketSettings.isCustomFontPatchApplied()) {
+        if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isDisableHapticsPatchApplied()
+                || LocketSettings.isHighRefreshRatePatchApplied()
+                || LocketSettings.isHideClutterPatchApplied()) {
             LinearLayout appearance = rows.card();
-            rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
-                    fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            if (LocketSettings.isCustomFontPatchApplied()) {
+                rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
+                        fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            }
+            if (LocketSettings.isDisableHapticsPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "Disable haptic feedback",
+                        "Turns off vibration feedback on taps and gestures. Applies after restart.",
+                        LocketSettings.isDisableHapticsEnabled(),
+                        enabled -> LocketSettings.setDisableHapticsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHighRefreshRatePatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "High refresh rate (120Hz)",
+                        "Uses the highest display refresh rate while Locket is open. Applies after restart.",
+                        LocketSettings.isHighRefreshRateEnabled(),
+                        enabled -> LocketSettings.setHighRefreshRateEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHideClutterPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Hide UI clutter",
+                        "Hides Gold upsell prompts and History friend-suggestion cards. " +
+                                "Applies after restart.",
+                        LocketSettings.isHideUiClutterEnabled(),
+                        enabled -> LocketSettings.setHideUiClutterEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
 
@@ -209,8 +234,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
-            }
-            if (LocketSettings.isBackCameraPatchApplied()) {
+            }            if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
                         "Starts the camera with the rear lens. Turn off to start with the "
@@ -292,6 +316,13 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
                 "Find a public celebrity by @username and open their invite.",
                 this::showCelebFinder);
+        if (LocketSettings.isUnlockSocialPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda, "Unlock Groups, Rollcall & Birthday",
+                    "Enables Groups chat and creation, Rollcall and Birthday frames. " +
+                            "Applies after restart.",
+                    LocketSettings.isUnlockSocial(),
+                    enabled -> LocketSettings.setUnlockSocial(activity, enabled));
+        }
         if (LocketSettings.isQrScannerPatchApplied()) {
             rows.switchRow(friends, android.R.drawable.ic_menu_camera, "QR code scanner",
                     "Enables the camera QR scanner and your profile QR sheet. " +
@@ -315,6 +346,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isTelemetryPatchApplied()
                 || LocketSettings.isGhostChatPatchApplied()
                 || LocketSettings.isGhostLocketsPatchApplied()
+                || LocketSettings.isHideFromRecentsPatchApplied()
+                || LocketSettings.isStreakSilencerPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isGhostChatPatchApplied()) {
@@ -358,6 +391,22 @@ public final class LocketExtraDialog extends Dialog {
                             LocketSettings.setTelemetryDisabled(activity, disabled);
                             LocketTelemetry.apply(activity);
                         });
+            }
+            if (LocketSettings.isHideFromRecentsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
+                        "Hide Locket in recents",
+                        "Blanks Locket's card in the recents/overview screen. Applies immediately.",
+                        LocketSettings.isHideFromRecentsEnabled(), enabled -> {
+                            LocketSettings.setHideFromRecentsEnabled(activity, enabled);
+                            LocketHideFromRecents.apply(activity);
+                        });
+            }
+            if (LocketSettings.isStreakSilencerPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Streak & nudge silencer",
+                        "Silences daily streak reminder nudges. Applies after restart.",
+                        LocketSettings.isStreakSilencerEnabled(),
+                        enabled -> LocketSettings.setStreakSilencerEnabled(activity, enabled));
             }
             addSection(column, "Privacy", privacy);
         }

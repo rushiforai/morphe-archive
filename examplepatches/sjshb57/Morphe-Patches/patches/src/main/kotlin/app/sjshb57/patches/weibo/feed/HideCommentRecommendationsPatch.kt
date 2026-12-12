@@ -1,11 +1,12 @@
 package app.sjshb57.patches.weibo.feed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 @Suppress("unused")
@@ -23,8 +24,8 @@ val hideCommentRecommendationsPatch = patch(
             AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.parameterTypes.map { it.toString() } == listOf(owner, "Z", "Lio/reactivex/Observable;") &&
                 method.returnType == "Lio/reactivex/ObservableSource;" &&
-                method.implementation?.instructions?.any {
-                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "detail_comment"
+                method.instructionsOrNull?.any {
+                    it.getReference<StringReference>()?.string == "detail_comment"
                 } == true
         }
         // 原始评论流直接传递，不执行推荐查询和插入。

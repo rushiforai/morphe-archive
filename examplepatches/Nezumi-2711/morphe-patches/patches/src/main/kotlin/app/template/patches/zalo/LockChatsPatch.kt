@@ -29,13 +29,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // Lock chats (issue 85, part A): per-chat lock with the device's biometrics / screen lock. "Always"
 // covers the chat with an authentication gate when it opens or comes back from the background; the
 // share sheet mode, notification masking and previews are separate parts.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ChatView.j5 / ChatView.z5 (Zalo 26.11.01).
+// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ChatView.k5 / ChatView.A5 (Zalo 26.12.01).
 private const val LOCK_CHAT_VIEW = "Lcom/zing/zalo/ui/chat/ChatView;"
 
 /**
- * `ChatView.j5(Bundle)`: the view's onCreate. Starts with `ka6.C("onCreate", 3)`, calls `super.j5`, then builds
- * the chat's `om4` model from the arguments (`extra_chat_profile_uid`, `extra_chat_profile_dpn`, ...).
- * `ChatView.T5(Bundle)` reads only the uid, so the dpn string tells them apart.
+ * `ChatView.k5(Bundle)`: the view's onCreate. Starts with `ag6.D("onCreate", 3)`, calls `super.k5`, then builds
+ * the chat's `hr4` model from the arguments (`extra_chat_profile_uid`, `extra_chat_profile_dpn`, ...).
+ * `ChatView.U5(Bundle)` reads only the uid, so the dpn string tells them apart.
  */
 private object ChatViewCreateFingerprint : Fingerprint(
     definingClass = LOCK_CHAT_VIEW,
@@ -50,8 +50,8 @@ private object ChatViewCreateFingerprint : Fingerprint(
 )
 
 /**
- * `ChatView.z5()`: the view's onResume. Calls `super.z5`, then registers the chat's event listeners
- * (`hn8.a().a(this, ...)`); the strings are in the order the method reads them (filters match in the order of the bytecode):
+ * `ChatView.A5()`: the view's onResume. Calls `super.A5`, then registers the chat's event listeners
+ * (`iv8.a().a(this, ...)`); the strings are in the order the method reads them (filters match in the order of the bytecode):
  * the contact-profile extra, the camera attachment parameters, then the group call member limit.
  */
 private object ChatViewResumeFingerprint : Fingerprint(
@@ -70,9 +70,9 @@ private const val LOCK_CONTACT_PROFILE = "Lcom/zing/zalo/control/ContactProfile;
 private const val LOCK_STRING = "Ljava/lang/String;"
 
 /**
- * `mcu.f(int, Notification, kbu)V`: every app notification is posted through it (same method as the keyword
+ * `pzu.f(int, Notification, myu)V`: every app notification is posted through it (same method as the keyword
  * filter's system hook; repeated here so the two patches stay independent). The hook sits right before the
- * `psh.d(int, Notification)` call, after any other patch's gate at the start of the method.
+ * `e7i.d(int, Notification)` call, after any other patch's gate at the start of the method.
  */
 private object LockNotificationPostFingerprint : Fingerprint(
     returnType = "V",
@@ -87,8 +87,8 @@ private object LockNotificationPostFingerprint : Fingerprint(
 )
 
 /**
- * `qwc.b(Object, Continuation)`: the in-app notification banner's state collector. Its chat branch shows
- * `bg8.A(ga20.x(contactProfile.C))`, the message text, under the `<b>name</b>` title.
+ * `k7d.b(Object, Continuation)`: the in-app notification banner's state collector. Its chat branch shows
+ * `tn8.A(f030.x(contactProfile.C))`, the message text, under the `<b>name</b>` title.
  */
 private object LockBannerFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -102,8 +102,8 @@ private object LockBannerFingerprint : Fingerprint(
 )
 
 /**
- * `TabMsgCommonItemModuleView.N(pup, int)`: binds a Messages tab row (title, avatar, time, then the preview
- * through `R(pup, Z)`); its only return is the last instruction.
+ * `TabMsgCommonItemModuleView.N(xeq, int)`: binds a Messages tab row (title, avatar, time, then the preview
+ * through `R(xeq, Z)`); its only return is the last instruction.
  */
 private object LockMessageRowFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/moduleview/message/TabMsgCommonItemModuleView;",
@@ -113,7 +113,7 @@ private object LockMessageRowFingerprint : Fingerprint(
 )
 
 /**
- * `uom.a(String, String, int, int, kb3)`: the database message search; returns a result object that wraps the
+ * `o6n.a(String, String, int, int, qf3)`: the database message search; returns a result object that wraps the
  * `ArrayList` of hits (one per conversation).
  */
 private object LockMessageSearchFingerprint : Fingerprint(
@@ -142,8 +142,8 @@ private object LockRetryPopupCreateFingerprint : Fingerprint(
 )
 
 /**
- * `ShareView.U7(npn)`: sends the message to the selected targets (`P2`). Every send path of the sheet ends
- * here (send button, single tap, confirm dialogs, `s7`/`V6`). Only it logs the `iqn.SEND_MSG` event.
+ * `ShareView.X7(j7o)`: sends the message to the selected targets (`P2`). Every send path of the sheet ends
+ * here (send button, single tap, confirm dialogs, `v7`/`W6`). Only it logs the `f8o.SEND_MSG` event.
  */
 private object LockShareSendFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/zviews/share/ShareView;",
@@ -255,7 +255,7 @@ val lockChatsPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(chatInfoRowsPatch)
@@ -282,7 +282,7 @@ val lockChatsPatch = patch(
         attach.addInstructions(attachReturn, "invoke-static {p0}, $CHAT_LOCK->install(Landroid/content/Context;)V")
         registerTouched(PatchId.LOCK_CHATS, attach)
 
-        // ---------- 1a. system notifications: mask just before psh.d(id, notification) posts them ----------
+        // ---------- 1a. system notifications: mask just before e7i.d(id, notification) posts them ----------
         check(LockNotificationPostFingerprint.matchAll(1..1).size == 1)
         val post = LockNotificationPostFingerprint.method
         val postCode = post.implementation!!.instructions.toList()
@@ -293,13 +293,13 @@ val lockChatsPatch = patch(
                 call.parameterTypes.map { it.toString() } == listOf("I", "Landroid/app/Notification;") &&
                 call.definingClass != "Landroid/app/NotificationManager;"
         }
-        check(notifyIndices.size == 1) { "mcu.f: expected one notification post call, found ${notifyIndices.size}" }
+        check(notifyIndices.size == 1) { "pzu.f: expected one notification post call, found ${notifyIndices.size}" }
         val notifyIndex = notifyIndices.single()
         val notifyCall = postCode[notifyIndex]
         val notificationRegister = when (notifyCall) {
             is FiveRegisterInstruction -> { check(notifyCall.registerCount == 3); notifyCall.registerE }
             is RegisterRangeInstruction -> { check(notifyCall.registerCount == 3); notifyCall.startRegister + 2 }
-            else -> error("mcu.f: unexpected post call shape")
+            else -> error("pzu.f: unexpected post call shape")
         }
         post.addInstructions(notifyIndex,
             if (notificationRegister < 16) "invoke-static {v$notificationRegister}, $LOCK_HOOKS->maskNotification(Landroid/app/Notification;)V"
@@ -319,7 +319,7 @@ val lockChatsPatch = patch(
                 read.definingClass == LOCK_CONTACT_PROFILE && read.type == LOCK_STRING && read.name == "C" &&
                 bannerCode.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
         }
-        check(bannerSites.size == 1) { "qwc: expected one ga20.x(contactProfile.C) site, found ${bannerSites.size}" }
+        check(bannerSites.size == 1) { "k7d: expected one f030.x(contactProfile.C) site, found ${bannerSites.size}" }
         val bannerIndex = bannerSites.single()
         val profileRegister = (bannerCode[bannerIndex - 1] as TwoRegisterInstruction).registerB
         val textRegister = (bannerCode[bannerIndex + 1] as OneRegisterInstruction).registerA
@@ -409,7 +409,7 @@ val lockChatsPatch = patch(
         val shareSendImpl = shareSend.implementation!!
         // Two parameter registers (this, message); the locals are all dead at entry.
         check(shareSendImpl.registerCount >= 3)
-        shareSend.lockDeadAt(0, setOf(0))?.let { error("ShareView.U7 scratch register is live at entry: $it") }
+        shareSend.lockDeadAt(0, setOf(0))?.let { error("ShareView.X7 scratch register is live at entry: $it") }
         shareSend.addInstructionsWithLabels(0, """
             invoke-static/range {p0 .. p1}, $LOCK_HOOKS->guardShareSend(Ljava/lang/Object;Ljava/lang/Object;)Z
             move-result v0

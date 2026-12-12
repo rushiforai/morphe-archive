@@ -23,6 +23,7 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
 final class LibraryDaap {
     private static final String BASE = "https://librarydaap.itunes.apple.com/WebObjects/MZDaap.woa/daap";
+    static final String TRANSPORT = MusicReflection.binding("com.apple.android.music.X0", "g7i");
     private static final String DATA = "com.apple.android.mediaservices.javanative.common.Data$DataPtr";
     private static final String VECTOR = "com.apple.android.mediaservices.javanative.common.StringVector$StringVectorNative";
     private static final int MAX_TRACKS = 100000;
@@ -300,7 +301,7 @@ final class LibraryDaap {
                          "Client-Cloud-DAAP-Version", "Accept-Language", "Content-Type", "Cache-Control"}));
                  MusicReflection.Handle values = new MusicReflection.Handle(create(VECTOR, (Object) new String[]{
                          "1.6/UnknownAndroid", "ja-JP", "application/x-dmap-tagged", "no-cache"}));
-                 MusicReflection.Handle response = new MusicReflection.Handle(call(create("com.apple.android.music.X0"),
+                 MusicReflection.Handle response = new MusicReflection.Handle(call(create(TRANSPORT),
                          "a", method, url, "", data.value, keys.value, values.value, timeoutSeconds, false))) {
                 int status = (Integer) call(response.value, "getHttpStatusCode");
                 if (shouldRetry(operation, method, status, attempt)) {

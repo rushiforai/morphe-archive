@@ -52,6 +52,36 @@ public class TwitchAsyncProbe {
         Object stream=make("Stream","https://usher.ttvnw.net/api/channel/hls/a.m3u8","a",variants);
         Object own=get(stream,"own"),known=make("Media",stream,rendition);
         call(TYPE,"onMedia",known,own,playlist(100,"own"));
+        if (scenario.equals("midroll")) {
+            Class<?> type = Class.forName(TYPE.getName() + "$Playlist");
+            String live = playlist(100, "live");
+            String cue = "#EXT-X-DATERANGE:ID=\"next\",CLASS=\"twitch-stitched-ad\",START-DATE=\"2026-01-01T00:00:00Z\"\n";
+            String prefetch = "#EXT-X-TWITCH-PREFETCH:next.ts\n";
+            Object upcoming = call(type, "parse", live + cue + prefetch);
+            check((Boolean) call(upcoming, "hasAdAfter", 101L), "a break announced before its first EXTINF was missed");
+            check(!(Boolean) call(upcoming, "hasAdAfter", 105L), "a stale response restarted a break");
+            for (String tail : List.of(prefetch, cue.replace("stitched-ad", "ad-quartile"),
+                    cue.replace("stitched-ad", "session"), cue.replace("CLASS=", "X-CLASS="))) {
+                Object clean = call(type, "parse", live + tail);
+                check(!(Boolean) call(clean, "hasAdAfter", 101L), "spurious break on " + tail);
+            }
+            Object lost = call(type, "parse", "#EXTM3U\n");
+            check(call(TYPE, "resume", variants, "m", upcoming, lost, 101L) == null,
+                "returned to the main playlist while an ad was pending");
+            String past = playlist(100, "ad").replace(",live", ",Amazon|123") + "#EXTINF:2,live\nresumed.ts\n";
+            Object resumed = call(TYPE, "resume", variants, "m", call(type, "parse", past), lost, 101L);
+            check(resumed != null, "could not resume after the break");
+            String result = (String) call(get(resumed, "first"), "text");
+            check(result.contains("resumed.ts") && !result.contains("Amazon") && !result.contains("ad1.ts"),
+                "resumed playlist retained media from the old break");
+            // A later break that has to play still needs its cues for Mute live ads.
+            set(stream, "current", resumed);
+            set(stream, "main", resumed);
+            Settings.values.put("avoid_stitched_ads", "false");
+            String fallback = (String) call(TYPE, "onMedia", known, resumed, live + cue + prefetch);
+            check(fallback.contains(cue), "lost the next break's mute cue after switching off");
+            return;
+        }
         if(scenario.equals("partial-stale")){String result=(String)call(TYPE,"onMedia",known,own,playlist(99,"late"));check(result!=null&&result.contains("#EXT-X-MEDIA-SEQUENCE:100\n"),"overlapping late playlist regressed sequence");return;}
         if(scenario.equals("same-stale")){String result=(String)call(TYPE,"onMedia",known,own,playlist(90,"late"));check(result!=null&&!result.contains("late1.ts"),"same-source stale response regressed the playlist");return;}
         if(scenario.equals("all-stale")){

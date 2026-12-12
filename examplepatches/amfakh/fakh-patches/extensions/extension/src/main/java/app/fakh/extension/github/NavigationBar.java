@@ -67,9 +67,11 @@ public final class NavigationBar {
     /** How far the pill stays in from the capsule's edges, and how far past its tab it reaches on either side. */
     private static final int PILL_INSET_DP = 4;
     private static final int PILL_GROW_DP = 4;
-    /** The rail's tabs are 56dp squares, 4dp apart, centered in the rail. */
+    /** The rail's tabs are 56dp squares, 4dp apart, centered in the rail; smaller when that many do not fit. */
     private static final int RAIL_TAB_DP = 56;
     private static final int RAIL_GAP_DP = 4;
+    /** Space the rail keeps above its first tab and below its last. */
+    private static final int RAIL_EDGE_DP = 8;
 
     /** The click lambda each tab was last drawn with, by its position in {@link #shownTabs}. */
     private static final java.util.Map<Integer, Object> tabClicks = new java.util.HashMap<>();
@@ -137,6 +139,34 @@ public final class NavigationBar {
         if (!drawn) pillBar.post(NavigationBar::finishDraw);
         drawn = true;
         if (selected) selectedIndex = index;
+    }
+
+    /**
+     * The size of each rail tab: 56dp, or less when that many tabs would not fit in the rail.
+     *
+     * @param railDp the height of the rail, in dp
+     * @param count how many tabs the rail shows
+     * @return the side of each tab, in dp
+     */
+    private static float railTabDp(float railDp, int count) {
+        if (count <= 0 || railDp <= 0) return RAIL_TAB_DP;
+        return Math.min(RAIL_TAB_DP, (railDp - 2 * RAIL_EDGE_DP - (count - 1) * RAIL_GAP_DP) / count);
+    }
+
+    /**
+     * Injected where the landscape rail sizes each tab, a 56dp square. Six tabs do not fit a phone's landscape
+     * rail at that size, and the last ones would be squeezed, so every tab shrinks until all of them fit. The rail's
+     * height is the bar's once it is laid out, the screen's before.
+     *
+     * @param size the side the app gives the tab, in dp
+     * @return the side that lets every tab fit
+     */
+    public static float railTabSize(float size) {
+        View bar = pillBar;
+        float railDp = vertical && bar != null && bar.getHeight() > 0
+                ? bar.getHeight() / bar.getResources().getDisplayMetrics().density
+                : AppRuntime.application().getResources().getConfiguration().screenHeightDp;
+        return Math.min(size, railTabDp(railDp, shownTabs.size()));
     }
 
     /** Injected before each tab of the landscape rail is drawn, which takes no label. */
@@ -218,9 +248,10 @@ public final class NavigationBar {
         if (bar == null || count == 0 || index < 0) return null;
         float density = bar.getResources().getDisplayMetrics().density;
         if (vertical) {
-            float step = (RAIL_TAB_DP + RAIL_GAP_DP) * density;
+            float tab = railTabDp(bar.getHeight() / density, count) * density;
+            float step = tab + RAIL_GAP_DP * density;
             float top = (bar.getHeight() - count * step + RAIL_GAP_DP * density) / 2 + index * step;
-            return new float[] {top, top + RAIL_TAB_DP * density};
+            return new float[] {top, top + tab};
         }
         float gap = 8 * density;
         float region = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
@@ -357,6 +388,7 @@ public final class NavigationBar {
         size.height = Math.round(heightDp * density) + 2 * vertical;
         bar.setLayoutParams(size);
         GlassCapsule.clearSystemBar(activity);
+        reachGestureArea(activity, bar, vertical, size.height);
         capsule = new GlassCapsule(barColor, density, new GlassCapsule.Layout() {
             private final RectF shape = new RectF();
 
@@ -399,8 +431,47 @@ public final class NavigationBar {
         View host = activity.findViewById(activity.getResources().getIdentifier(
                 "nav_host_fragment", "id", activity.getPackageName()));
         if (host != null) {
-            host.getViewTreeObserver().addOnGlobalLayoutListener(() -> padScrollers(host, host, bar.getHeight()));
+            host.getViewTreeObserver().addOnGlobalLayoutListener(
+                    () -> padScrollers(host, host, bar.isShown() ? bar.getHeight() : 0));
         }
+    }
+
+    /**
+     * Lets the screen reach the bottom edge of the display. The app pads its main container by the system navigation
+     * bar, so its background shows as a strip under the glass bar, and it pads it again while a list scrolls. The
+     * container's own insets listener takes that over: it pads by the status bar and the cutout, and at the bottom
+     * only by the keyboard, while the navigation bar's height goes into the bottom padding of the bar, which keeps
+     * the capsule above the gesture area while the page shows behind it.
+     *
+     * @param activity the activity of the bar
+     * @param bar the bottom bar
+     * @param vertical the bar's own top and bottom padding, in pixels
+     * @param height the bar's own height, in pixels
+     */
+    private static void reachGestureArea(Activity activity, View bar, int vertical, int height) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        View container = activity.findViewById(activity.getResources().getIdentifier(
+                "main_activity_container", "id", activity.getPackageName()));
+        if (container == null) return;
+        container.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            boolean keyboard = insets.isVisible(android.view.WindowInsets.Type.ime());
+            int bottom = keyboard ? insets.getInsets(android.view.WindowInsets.Type.ime()).bottom : 0;
+            if (v.getPaddingLeft() != bars.left || v.getPaddingTop() != bars.top || v.getPaddingRight() != bars.right
+                    || v.getPaddingBottom() != bottom) {
+                v.setPadding(bars.left, bars.top, bars.right, bottom);
+            }
+            int extra = keyboard ? 0 : bars.bottom;
+            if (bar.getPaddingBottom() != vertical + extra) {
+                bar.setPadding(bar.getPaddingLeft(), vertical, bar.getPaddingRight(), vertical + extra);
+                ViewGroup.LayoutParams size = bar.getLayoutParams();
+                size.height = height + extra;
+                bar.setLayoutParams(size);
+            }
+            return insets;
+        });
+        container.requestApplyInsets();
     }
 
     /** Whether the view is a scrolling list: a framework one, or an androidx RecyclerView or NestedScrollView. */
@@ -435,7 +506,7 @@ public final class NavigationBar {
     /** Sets the part of a view's bottom padding that belongs to the bar, keeping the padding the app gave it. */
     private static void addBottomPadding(ViewGroup view, int extra) {
         Integer added = (Integer) view.getTag(PADDED);
-        if (added != null && added == extra) return;
+        if (added == null ? extra == 0 : added == extra) return;
         int own = view.getPaddingBottom() - (added == null ? 0 : added);
         view.setClipToPadding(false);
         view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), own + extra);
@@ -444,25 +515,38 @@ public final class NavigationBar {
 
     /** Tag of a scroller that already has the bar's height added to its bottom padding, with that height. */
     private static final int PADDED = 0x46616b68;
+    /** Tag of a view pinned to the bottom of the screen that is lifted above the bar, with the height it is lifted by. */
+    private static final int LIFTED = 0x46616b69;
+
+    /**
+     * Called by the patched Material 3 Scaffold layout with each bottom inset it places the floating button and the
+     * snackbar by. While the glass bottom bar shows, raises it to the bar's height so both sit above the bar; the
+     * landscape rail is beside the screen and leaves it as it is.
+     *
+     * @param bottom the Scaffold's bottom inset, in pixels
+     * @return the inset that clears the bar, or {@code bottom} while there is no glass bar to clear
+     */
+    public static int scaffoldBottom(int bottom) {
+        View bar = pillBar;
+        return bar == null || vertical || !glass() || !bar.isShown() ? bottom : Math.max(bottom, bar.getHeight());
+    }
 
     /**
      * Keeps the bottom padding of every scrolling list under {@code root} at its own padding plus the height of
      * the bar, so the content stops above the bar and does not clip when it scrolls behind it. The height follows
-     * the bar, which is shorter without labels.
+     * the bar, which is shorter without labels, and is 0 while the bar is hidden, which takes the padding away.
      *
      * @param host the nav host, to tell a whole-screen ComposeView from a small one and to find what is pinned to its bottom
      */
     private static void padScrollers(View root, View host, int barHeight) {
-        if (barHeight <= 0) return;
         int hostHeight = host.getHeight();
         if (isScroller(root)) {
             addBottomPadding((ViewGroup) root, barHeight);
             return;
         }
         if (isScreenCompose(root, hostHeight)) {
-            // A Compose list cannot take padding inside itself, so the whole screen is padded from outside: its
-            // content, and buttons such as the floating one, stay above the bar and the feed ends in a cut there.
-            addBottomPadding((ViewGroup) root, barHeight);
+            // A Compose screen reaches down behind the bar; its Scaffold keeps the floating button above the bar
+            // through scaffoldBottom.
             return;
         }
         if (!(root instanceof ViewGroup)) return;
@@ -470,8 +554,12 @@ public final class NavigationBar {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (isBottomAnchored(child, host)) {
-                // A button or bar pinned to the bottom of the screen would sit behind the glass bar.
-                child.setTranslationY(-barHeight);
+                // A button or bar pinned to the bottom of the screen would sit behind the glass bar; one lifted
+                // before comes back down while the bar is hidden, as under the keyboard.
+                if (barHeight > 0 || child.getTag(LIFTED) != null) {
+                    child.setTranslationY(-barHeight);
+                    child.setTag(LIFTED, barHeight);
+                }
             } else {
                 padScrollers(child, host, barHeight);
             }
@@ -510,7 +598,8 @@ public final class NavigationBar {
             @Override
             public boolean capsule(RectF out) {
                 int count = shownTabs.size();
-                float contentHeight = (count > 0 ? count * (RAIL_TAB_DP + RAIL_GAP_DP) - RAIL_GAP_DP : 236) * density;
+                float tab = railTabDp(bar.getHeight() / density, count);
+                float contentHeight = (count > 0 ? count * (tab + RAIL_GAP_DP) - RAIL_GAP_DP : 236) * density;
                 float pad = (small ? 4 : 6) * density;
                 float height = Math.min(bar.getHeight() - 2 * VERTICAL_MARGIN_DP * density, contentHeight + 2 * pad);
                 float top = (bar.getHeight() - height) / 2f;

@@ -35,7 +35,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.17.0](https://github.com/RashKash103/sync-up/releases/tag/v1.17.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;66 patches total
+> **[v1.18.0](https://github.com/RashKash103/sync-up/releases/tag/v1.18.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;66 patches total
 <details open>
 <summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;65 patches</summary>
 <br>
@@ -81,6 +81,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Make room for a superscript](#make-room-for-a-superscript) | Stops a comment written as superscript being drawn with its top cut off by the author's name above it. |  |
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
 | [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
+| [Name the comment sort a thread is in](#name-the-comment-sort-a-thread-is-in) | Names the sort a thread's comments are actually in, and marks the sort the post suggests, where Sync showed Top for a thread in Best and put (suggested) on whichever sort was picked. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Open links from search](#open-links-from-search) | Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment. |  |
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
@@ -101,7 +102,6 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Show the feed while a post is swiped away](#show-the-feed-while-a-post-is-swiped-away) | Draws the screen behind a post as it is dragged aside, which is otherwise left black. |  |
 | [Show videos posted in comments](#show-videos-posted-in-comments) | Draws a video posted in a comment in the comment, and plays it when tapped. |  |
 | [Sign in again without a duplicate account](#sign-in-again-without-a-duplicate-account) | Signing in to an account Sync already has replaces it rather than adding a second copy, so the account list stays as it was and the newer sign-in is the one that is used. Without this, signing in again leaves two identical rows in the account switcher, one of them holding credentials that have been superseded. |  |
-| [Sort comments the way the subreddit asks](#sort-comments-the-way-the-subreddit-asks) | Reads a thread's comments in the sort its subreddit asks for, where your own sort is set to Suggested. Sync asks for no sort at all then, which lets only the post's own suggestion count and never the subreddit's. |  |
 | [Spoof client](#spoof-client) | Restores functionality of the app by using custom client ID. | • OAuth client ID<br>• Redirect URI<br>• User agent<br>• Imgur client ID |
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
 | [Stop comments ghosting as a thread folds](#stop-comments-ghosting-as-a-thread-folds) | Collapsing or expanding a comment draws the thread twice over for a moment, one copy sliding across the other. Compresses the comments being folded away or unfolded into the space they occupy, so nothing is ever drawn over anything. |  |
@@ -621,6 +621,12 @@ service being asked.
   which is what used to show through. Rotating or unfolding the phone, or opening another
   screen of Sync's over it, does not count as leaving.
 
+  Each change between see-through and opaque is a window animation of its own, so they are kept
+  out of the way of the animations that open and close screens. A screen is made see-through only
+  once it has finished sliding in, and is no longer made opaque just before it opens another
+  screen or closes. Otherwise a post could arrive half-transparent over a feed sliding away, or
+  the main feed could slide across a subreddit as a picture opened, every so often.
+
 #### Interface
 
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the
@@ -674,6 +680,17 @@ service being asked.
   untouched, and turning off Sync's *Animate comment collapse* still removes the animation
   entirely.
 
+- <a name="name-the-comment-sort-a-thread-is-in"></a>**Name the comment sort a thread is in** — With your
+  comment sort on *Suggested*, a thread is read in the sort its post suggests, which Reddit sets
+  from the subreddit's own suggestion where the post has none of its own. Sync sorts it that way
+  and then says something else: the toolbar showed Reddit's raw value, `new` or `confidence`, and
+  *Top* where nothing was suggested, which is a sort Reddit never applies by default. The sort
+  sheet put *(suggested)* on whichever sort was selected rather than on the one suggested, so
+  picking Best on a post suggesting New read *Best (suggested)*, and a post suggesting Best had
+  nothing selected at all. The toolbar now names the sort the comments are actually in, always
+  capitalised, the sheet selects it, and *(Suggested)* sits on the sort the post suggests, written
+  as the setting it stands for is. Which sort is asked
+  for is not changed.
 - <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
   replaces it instead of adding a second copy.
 
@@ -801,7 +818,10 @@ service being asked.
   keys, passwords, certificates, and the addresses of servers you run are taken out before you
   see it, and tags, filters, and drafts in the settings copy are only counted. While the screen
   is being recorded, your account names, keys, and servers are hidden wherever Sync draws them. A
-  floating Stop button sits on Sync's screens while it runs, needing no permission. You can then
+  floating button sits on Sync's screens while it runs, needing no permission: *Done* marks
+  the moment, records ten seconds more, and stops, and tapping it again stops at once. Once only
+  the last minute or so is being kept, the button says so above the time. The video
+  keeps the last minute or so however long the recording runs, from Android 8. You can then
   share it, save it to *Downloads/Sync Up*, look at it, or open a report with its last errors
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator

@@ -83,16 +83,17 @@ internal val fasterPhotoFallbackPatch = patch {
         val qualityPct = (defaultCameraJpegQuality ?: 85).coerceIn(60, 100)
         applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_JPEG_QUALITY_PCT, qualityPct.toString())
 
-        val getQualityMethod = photoOutputGetQualityFingerprint.method
-        if (getQualityMethod.localRegisterCount() < 2) {
-            throw PatchException(
-                "PhotoOutputOptions.getQuality() needs >= 2 local registers for live JPEG quality hook.",
-            )
-        }
-        getQualityMethod.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $LOCKET_PATCHES_SETTINGS_CLASS->isCameraFallbackJpegQualityOverridden()Z
+        val getQualityMethod = photoOutputGetQualityFingerprint.methodOrNull
+        if (getQualityMethod != null) {
+            if (getQualityMethod.localRegisterCount() < 2) {
+                throw PatchException(
+                    "PhotoOutputOptions.getQuality() needs >= 2 local registers for live JPEG quality hook.",
+                )
+            }
+            getQualityMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $LOCKET_PATCHES_SETTINGS_CLASS->isCameraFallbackJpegQualityOverridden()Z
                 move-result v0
                 if-eqz v0, :zaxor_stock_photo_quality
                 invoke-static {}, $LOCKET_PATCHES_SETTINGS_CLASS->getCameraFallbackJpegQuality()D
@@ -100,7 +101,8 @@ internal val fasterPhotoFallbackPatch = patch {
                 return-wide v0
                 :zaxor_stock_photo_quality
             """.trimIndent(),
-        )
+            )
+        }
 
         if (enableZslCapture == true) {
             queueBundleMutations(

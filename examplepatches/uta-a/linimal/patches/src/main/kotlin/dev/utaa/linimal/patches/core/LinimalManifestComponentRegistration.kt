@@ -8,6 +8,7 @@ import org.w3c.dom.Node
 object LinimalManifestComponentRegistration {
     private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
     private const val SETTINGS_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalSettingsActivity"
+    internal const val TUTORIAL_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalTutorialActivity"
     internal const val RESTART_ACTIVITY = "dev.utaa.linimal.extension.settings.LinimalRestartActivity"
     /** 再起動の中継画面は、LINE のプロセスが終了しても残るよう別のプロセスと task で動かします。 */
     internal const val RESTART_PROCESS = ":linimal_restart"
@@ -38,6 +39,9 @@ object LinimalManifestComponentRegistration {
         if (hasComponentNamed(application, SETTINGS_ACTIVITY)) {
             throw ManifestComponentRegistrationException("SettingsActivityAlreadyRegistered")
         }
+        if (hasComponentNamed(application, TUTORIAL_ACTIVITY)) {
+            throw ManifestComponentRegistrationException("TutorialActivityAlreadyRegistered")
+        }
         if (hasComponentNamed(application, RESTART_ACTIVITY)) {
             throw ManifestComponentRegistrationException("RestartActivityAlreadyRegistered")
         }
@@ -51,6 +55,14 @@ object LinimalManifestComponentRegistration {
         // ActionBar 付きのテーマでは android:label がタイトルとして重なり、ヘッダーを覆います。
         activity.setAttribute("android:theme", SETTINGS_ACTIVITY_THEME)
         application.appendChild(activity)
+
+        val tutorial = document.createElement("activity")
+        tutorial.setAttribute("android:name", TUTORIAL_ACTIVITY)
+        tutorial.setAttribute("android:exported", "false")
+        tutorial.setAttribute("android:excludeFromRecents", "true")
+        tutorial.setAttribute("android:label", "Linimal")
+        tutorial.setAttribute("android:theme", SETTINGS_ACTIVITY_THEME)
+        application.appendChild(tutorial)
 
         val restart = document.createElement("activity")
         restart.setAttribute("android:name", RESTART_ACTIVITY)

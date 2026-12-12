@@ -152,4 +152,77 @@ public class ZaloRecalledMessageVaultTest {
         assertTrue(resettable.contains(ZaxorPrefs.RECALLED_MESSAGE_VAULT));
         assertFalse(resettable.contains("recalled_ids_account123"));
     }
+
+    @Test
+    public void recalledMediaVaultClassifiesArchivesSurvivesSourceDeletionAndEnforcesLruCap() throws Exception {
+        // Granular media kind classification
+        assertEquals(ZaloRecalledVaultStore.CAT_TEXT, ZaloRecalledVaultStore.mediaKindOf(0, ""));
+        assertEquals(ZaloRecalledVaultStore.CAT_PHOTO_VIDEO, ZaloRecalledVaultStore.mediaKindOf(2, "/cache/p.jpg"));
+        assertEquals(ZaloRecalledVaultStore.CAT_VOICE, ZaloRecalledVaultStore.mediaKindOf(10, "/cache/v.m4a"));
+        assertEquals(ZaloRecalledVaultStore.CAT_STICKER_FILE, ZaloRecalledVaultStore.mediaKindOf(15, "/cache/doc.pdf"));
+
+        List<ZaloRecalledVaultStore.Entry> mixed = Arrays.asList(
+            new ZaloRecalledVaultStore.Entry("t1", 1000L, 1000L, "c", "u", "A", "", 0, "hello", "", "", 0),
+            new ZaloRecalledVaultStore.Entry("p1", 2000L, 2000L, "c", "u", "A", "", 2, "", "/x.jpg", "/a/p1.jpg", 0),
+            new ZaloRecalledVaultStore.Entry("v1", 3000L, 3000L, "c", "u", "A", "", 10, "", "/v.m4a", "/a/v1.m4a", 0),
+            new ZaloRecalledVaultStore.Entry("s1", 4000L, 4000L, "c", "u", "A", "", 15, "doc.pdf", "/d.pdf", "", 0)
+        );
+        assertEquals(1, ZaloRecalledVaultStore.filterEntries(mixed, ZaloRecalledVaultStore.CAT_PHOTO_VIDEO, "").size());
+        assertEquals(1, ZaloRecalledVaultStore.filterEntries(mixed, ZaloRecalledVaultStore.CAT_VOICE, "").size());
+        assertEquals(1, ZaloRecalledVaultStore.filterEntries(mixed, ZaloRecalledVaultStore.CAT_STICKER_FILE, "").size());
+        assertEquals(3, ZaloRecalledVaultStore.filterEntries(mixed, ZaloRecalledVaultStore.CAT_MEDIA, "").size());
+
+        // JSON preserves archivedMediaPath
+        List<ZaloRecalledVaultStore.Entry> parsed = ZaloRecalledVaultStore.fromJson(
+            ZaloRecalledVaultStore.toJson(mixed, false));
+        assertEquals("/a/p1.jpg", parsed.get(1).archivedMediaPath);
+        assertEquals("/a/v1.m4a", parsed.get(2).archivedMediaPath);
+        assertTrue(ZaloRecalledVaultStore.isImageLike(parsed.get(1)));
+        assertTrue(ZaloRecalledVaultStore.isVoiceLike(parsed.get(2)));
+
+        // Confined archiving + source deletion survival + oversized rejection + LRU eviction
+        java.io.File root = java.nio.file.Files.createTempDirectory("zaxor_rec_media_test").toFile();
+        java.io.File srcDir = new java.io.File(root, "zalo_cache");
+        java.io.File mediaDir = new java.io.File(root, ZaloRecalledVaultStore.MEDIA_DIR_NAME);
+        assertTrue(srcDir.mkdirs());
+        try {
+            java.io.File img1 = new java.io.File(srcDir, "photo1.jpg");
+            java.io.File img2 = new java.io.File(srcDir, "photo2.jpg");
+            java.io.File tooBig = new java.io.File(srcDir, "huge.mp4");
+            java.nio.file.Files.write(img1.toPath(), new byte[100]);
+            java.nio.file.Files.write(img2.toPath(), new byte[100]);
+            java.nio.file.Files.write(tooBig.toPath(), new byte[500]);
+
+            // Oversized file (> maxSingleBytes=250) must be rejected
+            assertNull(ZaloRecalledVaultStore.archiveMediaFileIntoDir(mediaDir, "big", tooBig, 6, 250, 1000));
+
+            // Archive img1, then delete original -> archived copy must survive intact!
+            java.io.File archived1 = ZaloRecalledVaultStore.archiveMediaFileIntoDir(mediaDir, "e1", img1, 2, 250, 150);
+            assertNotNull(archived1);
+            assertTrue(archived1.isFile());
+            assertTrue(ZaloRecalledVaultStore.isConfinedArchivedMediaInDir(mediaDir, archived1));
+            assertFalse(ZaloRecalledVaultStore.isConfinedArchivedMediaInDir(mediaDir, new java.io.File(root, "escape.jpg")));
+            assertTrue(img1.delete());
+            assertEquals(100L, archived1.length());
+            // Make archived1 clearly older so LRU evicts it when archived2 pushes total (200) over cap (150)
+            assertTrue(archived1.setLastModified(System.currentTimeMillis() - 60_000L));
+
+            java.io.File archived2 = ZaloRecalledVaultStore.archiveMediaFileIntoDir(mediaDir, "e2", img2, 2, 250, 150);
+            assertNotNull(archived2);
+            assertTrue(archived2.isFile());
+            assertFalse("LRU cap (150 bytes) should evict oldest archived file", archived1.exists());
+        } finally {
+            deleteRec(root);
+        }
+    }
+
+    private static void deleteRec(java.io.File f) {
+        if (f == null || !f.exists()) return;
+        java.io.File[] children = f.listFiles();
+        if (children != null) {
+            for (java.io.File c : children) deleteRec(c);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
 }

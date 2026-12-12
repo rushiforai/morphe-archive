@@ -15,6 +15,7 @@ APP_NAMES = {
     'remote-atv': 'Remote for Android TV',
     'wanderlog': 'Wanderlog',
     'linkedin': 'LinkedIn',
+    'wisprflow': 'Wispr Flow',
 }
 DISPLAY_NAMES = {
     'Remote ATV': APP_NAMES['remoteatv'],

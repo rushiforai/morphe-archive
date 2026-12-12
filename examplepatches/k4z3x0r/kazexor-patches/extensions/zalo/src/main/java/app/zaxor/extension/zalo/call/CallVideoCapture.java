@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 
 /**
  * Video track of a 1-1 video-call recording.
@@ -77,6 +78,16 @@ public final class CallVideoCapture {
 
     static {
         for (int index = 0; index < NAMES.length; index++) VIEWS[index] = new WeakReference<>(null);
+    }
+
+    /** Opt-in: records only the remote peer's full-screen video (omits self PiP overlay). */
+    public static boolean isRemoteOnlyEnabled(Context context) {
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_REMOTE_ONLY, false);
+    }
+
+    /** Pure-JVM helper determining whether to composite the local camera PiP onto the recording. */
+    public static boolean shouldDrawLocalPip(boolean hasLocalFrame, boolean remoteOnly) {
+        return hasLocalFrame && !remoteOnly;
     }
 
     /** Recording sessions turn the hook on; while off it returns after one volatile read. */
@@ -367,8 +378,9 @@ public final class CallVideoCapture {
                 return;
             }
             long now = System.nanoTime();
+            boolean remoteOnly = isRemoteOnlyEnabled(context);
             drawRemote = grab(live(REMOTE_FULL, REMOTE_MINI, now), true);
-            drawLocal = grab(live(LOCAL_FULL, LOCAL_MINI, now), false);
+            drawLocal = shouldDrawLocalPip(!remoteOnly && grab(live(LOCAL_FULL, LOCAL_MINI, now), false), remoteOnly);
             renderBusy = true;
             render.post(this::drawFrame);
         } catch (Throwable failure) {

@@ -466,8 +466,8 @@ module.exports = [
     },
   },
   {
-    name: "toggles-in-areas-hang-on-a-tree-line-at-the-usual-size",
-    report: "Dec 2 (Max, round 11): Why does channel page list sub settings like \"top area\" a) without the tree-like separation like \"explore button\" and b) the toggles in \"channel page\" are not the same size/dimension as the ones in \"explore menu\". this change is global.",
+    name: "toggles-in-areas-are-the-usual-size-under-a-section-band-without-the-tree-line",
+    report: "Dec 2 (Max, round 11): the toggles in \"channel page\" are not the same size/dimension as the ones in \"explore menu\". this change is global. Dec 11 (Max) replaced the Dec 2 tree line under area names: sections like \"youtube's entries\", \"toolbar\", \"on the player\" are highlighted (not a pill), the settings under them are not offset; the indent is kept for real parent and child settings.",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await sleep(800);
@@ -477,13 +477,18 @@ module.exports = [
           setPicker(false); quickSection(s.id); await new Promise(r => setTimeout(r, 200));
           document.querySelectorAll("#list .kids").forEach(k => k.classList.add("open"));
           document.querySelectorAll("#list .lt7").forEach(e => { if (e.offsetWidth) sizes.add(`${e.offsetHeight}/${getComputedStyle(e).fontSize}/${s.id}/${e.closest(".duo2, .lch2") ? "two" : "one"}`); });
-          document.querySelectorAll("#list .shared[data-area] > .kin").forEach(g => { const b = getComputedStyle(g, "::before"); if (b.content === "none" || parseFloat(b.width) < 1) lines.push(s.id + ": " + g.parentNode.dataset.area); });
+          document.querySelectorAll("#list .shared[data-area] > .kin").forEach(g => { const b = getComputedStyle(g, "::before"), h = g.parentNode.querySelector(":scope > .shead"), rows = [...g.querySelectorAll(":scope > .row .ttl")].filter(t => t.offsetWidth), lr = document.getElementById("list").getBoundingClientRect().left;
+            const band = h && getComputedStyle(h).backgroundColor, off = rows.length ? Math.min(...rows.map(t => t.getBoundingClientRect().left)) - lr : 16;
+            if (b.content !== "none" && b.display !== "none" && parseFloat(b.width) >= 1) lines.push(s.id + ": " + g.parentNode.dataset.area + " keeps the tree line");
+            if (!band || /rgba\(0, 0, 0, 0\)|transparent/.test(band)) lines.push(s.id + ": " + g.parentNode.dataset.area + " name has no band");
+            if (off > 22) lines.push(s.id + ": " + g.parentNode.dataset.area + " rows offset " + Math.round(off)); });
+          document.querySelectorAll("#list :is(.shared > .shead, .subhead, .gtitle)").forEach(h => { if (!h.offsetWidth) return; const cs = getComputedStyle(h); if (/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.fontSize) < 14) lines.push(s.id + ": heading \"" + h.textContent.trim() + "\" is small text, not a band"); });
         }
         const by = {}; sizes.forEach(x => { const [h, f] = x.split("/"); (by[h + "/" + f] ||= []).push(x); });
         return { kinds: Object.keys(by), sample: Object.values(by).map(v => v.slice(0, 3)), lines };
       });
       ok(r.kinds.length === 1, `toggles of different sizes on the list: ${JSON.stringify(r.sample)}`);
-      ok(!r.lines.length, `area boxes without the tree line: ${r.lines.join(", ")}`);
+      ok(!r.lines.length, `area sections not drawn as a band over flush rows: ${r.lines.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -770,11 +775,12 @@ module.exports = [
     report: "Dec 2 (Max, round 13): \"Dark theme background\", \"Light theme background\" the text of the target toggle turns green before the animation transition finished. check if this issue happen in other similar settings.",
     async run() {
       const { p, ctx, errors } = await open("index.html");
-      const K = "morphe_theme_color_dark";
+      // (the theme backgrounds are colour swatches since Dec 11; the same rule is checked on another grid of pills)
+      const K = "morphe_player_icon_style";
       await p.evaluate(async K => { setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1200)); }, K);
       const sample = p.evaluate(async K => {
         const t0 = performance.now(); let to = null;
-        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"][aria-pressed="true"]`); }
+        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="BOLD"][aria-pressed="true"]`); }
         if (!to) return { err: "the tapped pill was not picked" };
         const opts = [...to.parentElement.querySelectorAll(".opt")];
         const plain = opts.find(o => o !== to && o.getAttribute("aria-pressed") !== "true" && !o.classList.contains("def")), out = [];
@@ -782,7 +788,7 @@ module.exports = [
         await new Promise(r => setTimeout(r, 900));
         return { early: out, end: [getComputedStyle(to).color, getComputedStyle(plain).color] };
       }, K);
-      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"]`).click({ force: true });
+      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="BOLD"]`).click({ force: true });
       const r = await sample;
       ok(!r.err, r.err);
       if (!r.err) {

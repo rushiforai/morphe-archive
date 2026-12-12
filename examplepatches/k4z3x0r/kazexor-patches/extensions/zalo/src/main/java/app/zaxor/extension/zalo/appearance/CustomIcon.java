@@ -46,11 +46,17 @@ public final class CustomIcon {
 
     static final int CUSTOM = 9;
 
+    static final int DISGUISE_NOTES = 10;
+    static final int DISGUISE_CALCULATOR = 11;
+    static final int DISGUISE_CALENDAR = 12;
+    static final int DISGUISE_CUSTOM = 13;
+
     /** Preference values and resource-name keys, in display order. */
     static final String[] KEYS = {
         "original", "nature", "glitch", "pixel",
         "amoled", "cyberpunk", "gold", "minimal", "stealth",
         "custom",
+        "disguise_notes", "disguise_calculator", "disguise_calendar", "disguise_custom",
     };
 
     /** Alias class suffixes. Must match the patch. */
@@ -58,18 +64,31 @@ public final class CustomIcon {
         "Original", "Nature", "Glitch", "Pixel",
         "Amoled", "Cyberpunk", "Gold", "Minimal", "Stealth",
         "Custom",
+        "DisguiseNotes", "DisguiseCalculator", "DisguiseCalendar", "DisguiseCustom",
+    };
+
+    /** Notification drawable key prefix per preset (disguise presets reuse clean-room monochrome notification icons). */
+    private static final String[] NOTIF_KEYS = {
+        "", "nature", "glitch", "pixel",
+        "amoled", "cyberpunk", "gold", "minimal", "stealth",
+        "custom",
+        "stealth", "minimal", "amoled", "stealth",
     };
 
     static final String[] NAMES = {
         "Original", "Nature", "Glitch", "Pixel",
         "AMOLED Black", "Cyberpunk Neon", "Gold VIP", "Minimal White", "Stealth Notes",
         "Custom",
+        "Disguise: Notes (app name)", "Disguise: Calculator (app name)",
+        "Disguise: Calendar (app name)", "Disguise: Alternate Name",
     };
 
     private static final String[] NAMES_VI = {
         "Mặc định", "Thiên nhiên", "Nhiễu sóng", "Điểm ảnh",
         "Đen AMOLED", "Cyberpunk Neon", "Vàng VIP", "Tối giản Trắng", "Ngụy trang Ghi chú",
         "Tùy chỉnh",
+        "Ngụy trang tên: Notes", "Ngụy trang tên: Calculator",
+        "Ngụy trang tên: Calendar", "Ngụy trang tên riêng",
     };
 
     static String displayName(int preset, boolean vietnamese) {
@@ -77,11 +96,17 @@ public final class CustomIcon {
         return preset >= 0 && preset < list.length ? list[preset] : list[ORIGINAL];
     }
 
+    /** Returns true when {@code preset} switches both icon and launcher app name disguise. */
+    public static boolean isDisguisePreset(int preset) {
+        return preset >= DISGUISE_NOTES && preset <= DISGUISE_CUSTOM;
+    }
+
     /** Notification accent per preset; Original keeps Zalo's own color, so its value is unused. */
     private static final int[] ACCENTS = {
         0xFF0068FF, 0xFF5AA032, 0xFF003078, 0xFF0068FF,
         0xFF00B8D4, 0xFFE91E63, 0xFFD4AF37, 0xFF1F2937, 0xFF475569,
         0xFF0068FF,
+        0xFF475569, 0xFF1F2937, 0xFF00B8D4, 0xFF475569,
     };
 
     private static volatile Context appContext;
@@ -229,7 +254,8 @@ public final class CustomIcon {
         ids = new int[KEYS.length + 1];
         ids[0] = drawableId(context, STOCK_NOTIFICATION);
         for (int preset = 0; preset < KEYS.length; preset++) {
-            ids[preset + 1] = preset == ORIGINAL ? 0 : drawableId(context, "zaxor_icon_" + KEYS[preset] + "_notification");
+            String notifKey = NOTIF_KEYS[preset];
+            ids[preset + 1] = notifKey.isEmpty() ? 0 : drawableId(context, "zaxor_icon_" + notifKey + "_notification");
         }
         notificationIds = ids;
         return ids;

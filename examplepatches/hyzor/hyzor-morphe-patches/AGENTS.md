@@ -35,7 +35,7 @@ conventions the repository follows.
 | 1Weather | `com.handmark.expressweather` | `13.2.0` | `patches/.../oneweather/` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.18` | `patches/.../notesnook/` + `extensions/notesnook/` |
 | Projectivy Launcher | `com.spocky.projengmenu` | `4.74` | `patches/.../projectivy/` |
-| Solid Explorer | `pl.solidexplorer2` | `3.6.5` | `patches/.../solidexplorer/` |
+| Solid Explorer | `pl.solidexplorer2` | `3.7.0b` | `patches/.../solidexplorer/` |
 | nzb360 | `com.kevinforeman.nzb360` | `25.4` | `patches/.../nzb360/` |
 | Trakt | `tv.trakt.trakt` | `3.31.0` | `patches/.../trakt/` |
 | Sparkle TV | `se.hedekonsult.sparkle` | `2.4.0` | `patches/.../sparkle/` |
@@ -304,9 +304,9 @@ morphe patch \
   --keystore-entry-alias "$MORPHE_KEYSTORE_ALIAS" \
   --keystore-entry-password "$MORPHE_KEYSTORE_PASSWORD" \
   --keystore-password "$MORPHE_KEYSTORE_PASSWORD" \
-  --result-file .tmp/solid_explorer/3.6.5/out/apply-3.6.5.json \
-  -o .tmp/solid_explorer/3.6.5/out/solid-explorer-3.6.5-patched.apk \
-  .tmp/solid_explorer/3.6.5/in/pl.solidexplorer2_3.6.5-306051_4arch_…_apkmirror.com.apkm
+  --result-file .tmp/solid_explorer/3.7.0b/out/apply-3.7.0b.json \
+  -o .tmp/solid_explorer/3.7.0b/out/solid-explorer-3.7.0b-patched.apk \
+  .tmp/solid_explorer/3.7.0b/in/pl.solidexplorer2_3.7.0b-307003_1arch_…_apkmirror.com.apkm
 ```
 
 `--validate` makes every fingerprint fail unless it matched exactly once. `--exclusive`
@@ -318,7 +318,7 @@ Verify the output signer:
 ```bash
 APKSIGNER="${ANDROID_HOME:-/opt/android-sdk}/build-tools/36.0.0/apksigner"
 "$APKSIGNER" verify --min-sdk-version 24 --print-certs \
-  .tmp/solid_explorer/3.6.5/out/solid-explorer-3.6.5-patched.apk
+  .tmp/solid_explorer/3.7.0b/out/solid-explorer-3.7.0b-patched.apk
 # Signer #1 certificate SHA-256 digest: 07c15a63…
 ```
 

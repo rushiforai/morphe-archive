@@ -1,6 +1,8 @@
 package app.morphe.extension.shared.diagnostics;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -71,6 +73,8 @@ public final class SessionLogManager {
     private static volatile long sSessionStartTime = 0;
     private static volatile boolean sLastSessionCrashed = false;
     private static volatile String sLastCrashSummary = null;
+    private static volatile File sLastCrashFile = null;
+    private static volatile String sLastExitReasonSummary = null;
     private static volatile boolean sSessionFileSizeExceeded = false;
 
     private static final Deque<String> sRecentLogBuffer = new ArrayDeque<>();
@@ -285,6 +289,7 @@ public final class SessionLogManager {
                 File latest = files[0];
                 if (latest.getName().contains("_crashed")) {
                     sLastSessionCrashed = true;
+                    sLastCrashFile = latest;
                     sLastCrashSummary = readCrashSummary(latest);
                 } else {
                     // Check if file content contains crash marker
@@ -294,6 +299,7 @@ public final class SessionLogManager {
                             line = sanitize(line);
                             if (line.contains("[FATAL UNCAUGHT EXCEPTION]")) {
                                 sLastSessionCrashed = true;
+                                sLastCrashFile = latest;
                                 sLastCrashSummary = readCrashSummary(latest);
                                 break;
                             }
@@ -301,9 +307,84 @@ public final class SessionLogManager {
                     }
                 }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && sContext != null) {
+                String exitSummary = readHistoricalCrashReason(sContext);
+                if (exitSummary != null) {
+                    sLastExitReasonSummary = exitSummary;
+                    if (!sLastSessionCrashed) {
+                        sLastSessionCrashed = true;
+                        sLastCrashSummary = exitSummary;
+                    }
+                }
+            }
         } catch (Throwable t) {
             SafeLog.w(TAG, "Failed checking previous session", t);
         }
+    }
+
+    private static String readHistoricalCrashReason(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null) {
+            return null;
+        }
+        try {
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return null;
+            List<ApplicationExitInfo> reasons = am.getHistoricalProcessExitReasons(context.getPackageName(), 0, 5);
+            if (reasons == null) return null;
+            long now = System.currentTimeMillis();
+            for (ApplicationExitInfo info : reasons) {
+                if (info == null) continue;
+                int reason = info.getReason();
+                boolean isCrashReason = reason == ApplicationExitInfo.REASON_CRASH
+                        || reason == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        || reason == ApplicationExitInfo.REASON_ANR;
+                if (!isCrashReason) continue;
+                long ts = info.getTimestamp();
+                if (ts > 0 && (now - ts) > 24L * 60L * 60L * 1000L) continue;
+                String label = reason == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        ? "NATIVE_CRASH"
+                        : (reason == ApplicationExitInfo.REASON_ANR ? "ANR" : "JAVA_CRASH");
+                String desc = info.getDescription();
+                StringBuilder out = new StringBuilder();
+                out.append(label).append(" (status=").append(info.getStatus())
+                        .append(", at=").append(new Date(ts)).append(")");
+                if (desc != null && !desc.trim().isEmpty()) {
+                    out.append(": ").append(desc.trim());
+                }
+                return sanitize(out.toString());
+            }
+        } catch (Throwable t) {
+            SafeLog.w(TAG, "Failed reading historical exit reasons", t);
+        }
+        return null;
+    }
+
+    private static String readRecentCrashExcerpt(int maxLines) {
+        File crashFile = sLastCrashFile;
+        if (crashFile == null || !crashFile.exists()) return null;
+        StringBuilder sb = new StringBuilder();
+        boolean inCrash = false;
+        int count = 0;
+        try (BufferedReader br = new BufferedReader(new FileReader(crashFile))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (!inCrash) {
+                    if (line.contains("[FATAL UNCAUGHT EXCEPTION]")) {
+                        inCrash = true;
+                    } else {
+                        continue;
+                    }
+                }
+                sb.append(sanitize(line)).append("\n");
+                count++;
+                if (count >= maxLines || sb.length() >= 4096) {
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            SafeLog.w(TAG, "Failed reading recent crash excerpt", t);
+        }
+        return sb.length() > 0 ? sb.toString().trim() : null;
     }
 
     private static String readCrashSummary(File file) {
@@ -615,8 +696,8 @@ public final class SessionLogManager {
 
         StringBuilder headerSb = new StringBuilder();
         List<String> matchedLines = new ArrayList<>();
-        String q = filterQuery != null ? filterQuery.toLowerCase().trim() : "";
-        String lvl = levelFilter != null ? levelFilter.toUpperCase() : "ALL";
+        String q = filterQuery != null ? filterQuery.toLowerCase(java.util.Locale.ROOT).trim() : "";
+        String lvl = levelFilter != null ? levelFilter.toUpperCase(java.util.Locale.ROOT) : "ALL";
 
         try (BufferedReader br = new BufferedReader(new FileReader(session.file))) {
             String line;
@@ -650,7 +731,7 @@ public final class SessionLogManager {
                     }
                 }
 
-                if (!q.isEmpty() && !line.toLowerCase().contains(q)) {
+                if (!q.isEmpty() && !line.toLowerCase(java.util.Locale.ROOT).contains(q)) {
                     continue;
                 }
 
@@ -723,6 +804,17 @@ public final class SessionLogManager {
         if (session != null && session.isCrashed && session.crashSummary != null && !session.crashSummary.isEmpty()) {
             sb.append("### Crash Summary\n");
             sb.append("```\n").append(session.crashSummary.trim()).append("\n```\n\n");
+        } else if (sLastExitReasonSummary != null || sLastCrashFile != null) {
+            sb.append("### Previous Session Crash / Exit Info\n```\n");
+            if (sLastExitReasonSummary != null) {
+                sb.append(sLastExitReasonSummary).append("\n");
+            }
+            String excerpt = readRecentCrashExcerpt(60);
+            if (excerpt != null) {
+                if (sLastExitReasonSummary != null) sb.append("\n");
+                sb.append(excerpt);
+            }
+            sb.append("\n```\n\n");
         }
 
         sb.append("<details>\n");
@@ -748,8 +840,10 @@ public final class SessionLogManager {
                 text.setText(preview);
                 android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
                 scroll.addView(text);
-                new android.app.AlertDialog.Builder(activity).setTitle("Review diagnostics: technical device information remains")
-                    .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Continue", (d, w) -> action.accept(preview)).show();
+                app.morphe.extension.shared.settings.MorpheUiPrimitives.showStyledAlertDialog(
+                    activity,
+                    new android.app.AlertDialog.Builder(activity).setTitle("Review diagnostics: technical device information remains")
+                        .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Continue", (d, w) -> action.accept(preview)));
             });
         });
     }
@@ -771,7 +865,7 @@ public final class SessionLogManager {
             String ext = asMarkdown ? ".md" : ".log";
             String mimeType = asMarkdown ? "text/markdown" : "text/plain";
             String baseName = session.id.replace(".log", "");
-            String suffix = isFiltered ? ("_" + ((levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) ? levelFilter.toLowerCase() : "filtered")) : "";
+            String suffix = isFiltered ? ("_" + ((levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) ? levelFilter.toLowerCase(java.util.Locale.ROOT) : "filtered")) : "";
             String fileName = "morphe_photos_diagnostics_" + baseName + suffix + ext;
 
             Uri resultUri = null;

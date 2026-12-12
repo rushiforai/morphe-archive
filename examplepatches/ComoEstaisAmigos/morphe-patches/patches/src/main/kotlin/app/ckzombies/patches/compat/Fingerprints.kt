@@ -39,8 +39,9 @@ internal object GluOpenFeintInitializeFingerprint : Fingerprint(
 )
 
 /**
- * Starts Urban Airship. It never calls `super.onCreate()`, so returning here skips takeOff
- * without skipping Application setup. The body would otherwise hit emptied UA classes.
+ * Starts Urban Airship. It never calls `super.onCreate()`, so stubbing here skips takeOff
+ * without skipping Application setup. The old body named `UAirship` and
+ * `AirshipConfigOptions`; those types are deleted after the stub.
  */
 internal object GluApplicationOnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/glu/platform/android/GluApplication;",

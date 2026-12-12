@@ -482,13 +482,13 @@ module.exports = [
         const mid = key => { const row = document.querySelector(`[data-row="${key}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100); };
         setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await w(1500);
         const g = document.querySelector(`[data-row="${k}"] .goto`); out.text = g && g.textContent.trim(); g.click(); await w(1500);
-        out.sel1 = selected; out.mid1 = mid(par);
+        out.sel1 = selected; out.mid1 = mid(par); out.top1 = $("scroller").scrollTop < 1; // (Miniplayer type opens the tab since Dec 11: at the list's top, it can't go higher)
         const mo = [...document.querySelectorAll(`[data-row="${par}"] .opt`)].find(o => o.textContent.trim() === "Minimal"); mo.click(); await w(2500);
         out.sel2 = selected; out.mid2 = mid(k); out.ok = parentsOk(k);
         setPref(par, defaults[par]); renderAll(); return out;
       });
       ok(r.text === "Take me", `the button should read "Take me": ${JSON.stringify(r)}`);
-      ok(r.sel1 === "morphe_miniplayer_type" && r.mid1 >= 20 && r.mid1 <= 40, `Take me should land its target in the upper middle of the list (about 30%), not the middle: ${JSON.stringify(r)}`);
+      ok(r.sel1 === "morphe_miniplayer_type" && (r.mid1 >= 20 && r.mid1 <= 40 || r.top1 && r.mid1 < 20), `Take me should land its target in the upper middle of the list (about 30%), not the middle: ${JSON.stringify(r)}`);
       ok(r.ok && r.sel2 === "morphe_miniplayer_docked" && r.mid2 >= 42 && r.mid2 <= 58, `unlocking should bring you back to the unlocked card, centred: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

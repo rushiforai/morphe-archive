@@ -12,20 +12,20 @@ internal val displayAdsPatch = patch {
 
     execute {
         // Report display ads as disabled in the policy model.
-        val hasAdType = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;").methods.single {
-            it.name == "IIIIlIIllIIlIIIl" && it.parameterTypes == listOf("LIllllIlllllllIll;") && it.returnType == "Z"
+        val hasAdType = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;").methods.single {
+            it.name == "llIlIlIlIIllIl" && it.parameterTypes == listOf("LIlIlIlllIIlIllII;") && it.returnType == "Z"
         }
         check(
             checkNotNull(hasAdType.implementation).instructions.any { instruction ->
                 instruction.opcode == Opcode.IGET &&
                     (instruction as ReferenceInstruction).reference.toString() ==
-                    "Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;->lIlIIlIIlIlIll:I"
+                    "Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;->llIIIIlIlIlllll:I"
             },
         )
         hasAdType.addInstructionsWithLabels(
             0,
             """
-                sget-object v0, LIllllIlllllllIll;->lIIlIlIllIl:LIllllIlllllllIll;
+                sget-object v0, LIlIlIlllIIlIllII;->IlIIllllllIIIl:LIlIlIlllIIlIllII;
                 if-ne p1, v0, :original
                 const/4 v0, 0x0
                 return v0
@@ -35,9 +35,9 @@ internal val displayAdsPatch = patch {
         )
 
         // Disable banner placements and ad-unit path generation on album, playlist, and artist pages.
-        val displayAdHelper = mutableClassDefBy("LIIIlllIllllIllIl;")
+        val displayAdHelper = mutableClassDefBy("LIIIlIllIIlIIllII;")
         val isBannerEnabled = displayAdHelper.methods.single {
-            it.name == "lIIlIIlIlllllII" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+            it.name == "IIllIIllIlllIlII" && it.parameterTypes.isEmpty() && it.returnType == "Z"
         }
         check(
             checkNotNull(isBannerEnabled.implementation).instructions.any { instruction ->
@@ -54,7 +54,7 @@ internal val displayAdsPatch = patch {
         )
 
         val adUnitPath = displayAdHelper.methods.single {
-            it.name == "IllIlllIIIllIlII" && it.parameterTypes == listOf("Ljava/lang/String;") && it.returnType == "Ljava/lang/String;"
+            it.name == "lIIlllIllIll" && it.parameterTypes == listOf("Ljava/lang/String;") && it.returnType == "Ljava/lang/String;"
         }
         check(
             checkNotNull(adUnitPath.implementation).instructions.any { instruction ->
@@ -71,14 +71,14 @@ internal val displayAdsPatch = patch {
         )
 
         // Skip loading native ad cards on the home feed.
-        val homeNativeAdLoader = mutableClassDefBy("LIIIIIIlIllIIlIIl;").methods.single {
-            it.name == "lIIlIlIllIl" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        val homeNativeAdLoader = mutableClassDefBy("LIlIIIllllIlllIII;").methods.single {
+            it.name == "lIlIllIllIllIIl" && it.parameterTypes.isEmpty() && it.returnType == "V"
         }
         check(
             checkNotNull(homeNativeAdLoader.implementation).instructions.any { instruction ->
                 instruction.opcode == Opcode.IGET_OBJECT &&
                     (instruction as ReferenceInstruction).reference.toString() ==
-                    "LIIIIIIlIllIIlIIl;->lIIllIIlIlIllI:LIIIllIIlIIIIIIIl;"
+                    "LIlIIIllllIlllIII;->IIIIIIlllIIlIll:LIIlllIlIIIlIIIl;"
             },
         )
         homeNativeAdLoader.addInstructions(0, "return-void")

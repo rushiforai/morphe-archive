@@ -99,6 +99,7 @@ internal val googleMapsMicroGPatch = patch {
             MapsDynamiteLoaderFingerprint.method,
             EmbeddedMapCtorFingerprint.method,
         )
+        attachZaxorSettings("attachGoogleMapsMicroG")
     }
 }
 

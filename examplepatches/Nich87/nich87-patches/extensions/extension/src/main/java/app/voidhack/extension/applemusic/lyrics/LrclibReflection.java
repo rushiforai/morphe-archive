@@ -38,58 +38,10 @@ public final class LrclibReflection {
     private LrclibReflection() {}
 
     static LrclibModels.TrackQuery extractTrackQuery(Object playbackItem) {
-        if (playbackItem == null) return null;
         try {
-            if (Boolean.TRUE.equals(callNoArgs(playbackItem, "isLiveRadio"))) {
-                return null;
-            }
-            Object contentTypeObj = callNoArgs(playbackItem, "getContentType");
-            if (contentTypeObj instanceof Integer) {
-                int ct = (Integer) contentTypeObj;
-                // Exclude live radio (9), movies (30), TV episodes (27).
-                if (ct == 9 || ct == 27 || ct == 30) {
-                    return null;
-                }
-            }
-
-            String id = asString(callNoArgs(playbackItem, "getId"));
-            long persistentId = asLong(callNoArgs(playbackItem, "getPersistentId"), 0L);
-            long adamId = parseLongSafe(id, 0L);
-            long queueId = asLong(callNoArgs(playbackItem, "getQueueId"), 0L);
-
-            String title = firstNonEmpty(
-                    asString(callNoArgs(playbackItem, "getNowPlayingTitle")),
-                    asString(callNoArgs(playbackItem, "getTitle")),
-                    asString(callNoArgs(playbackItem, "getName"))
-            );
-            String artist = firstNonEmpty(
-                    asString(callNoArgs(playbackItem, "getArtistName")),
-                    asString(callNoArgs(playbackItem, "getNowPlayingSubtitle"))
-            );
-            String album = asString(callNoArgs(playbackItem, "getCollectionName"));
-
-            long rawDur = asLong(callNoArgs(playbackItem, "getPlaybackDuration"), 0L);
-            int durationSec = rawDur > 36000L ? (int) (rawDur / 1000L) : (int) rawDur;
-            if (durationSec < 0) durationSec = 0;
-
-            boolean hasLyrics = Boolean.TRUE.equals(callNoArgs(playbackItem, "hasLyrics"));
-            boolean hasCustom = Boolean.TRUE.equals(callNoArgs(playbackItem, "hasCustomLyrics"));
-            boolean hasTimeSynced = Boolean.TRUE.equals(callNoArgs(playbackItem, "hasTimeSyncedLyrics"));
-
-            String trackKey = !id.isEmpty()
-                    ? id
-                    : (persistentId != 0L ? "pid:" + persistentId : (LrclibMatcher.normalize(title) + "|" + LrclibMatcher.normalize(artist)));
-
-            if (title.isEmpty() && id.isEmpty() && persistentId == 0L) {
-                return null;
-            }
-
-            return new LrclibModels.TrackQuery(
-                    trackKey, adamId, queueId, title, artist, album, durationSec,
-                    hasLyrics, hasCustom, hasTimeSynced
-            );
-        } catch (Throwable t) {
-            Log.w(TAG, "Failed extracting TrackQuery", t);
+            return PlaybackTrackReader.read(playbackItem);
+        } catch (RuntimeException | LinkageError e) {
+            Log.w(TAG, "Failed extracting TrackQuery", e);
             return null;
         }
     }
@@ -613,21 +565,5 @@ public final class LrclibReflection {
     private static long asLong(Object obj, long fallback) {
         if (obj instanceof Number) return ((Number) obj).longValue();
         return fallback;
-    }
-
-    private static long parseLongSafe(String s, long fallback) {
-        if (s == null || s.isEmpty()) return fallback;
-        try {
-            return Long.parseLong(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    private static String firstNonEmpty(String... values) {
-        for (String v : values) {
-            if (v != null && !v.trim().isEmpty()) return v.trim();
-        }
-        return "";
     }
 }

@@ -43,12 +43,12 @@ public final class ZVaultBridge {
         return false;
     }
 
-    /** Zalo's time-based rolled test for a message ({@code m34.k}). */
+    /** Zalo's time-based rolled test for a message ({@code a84.k}). */
     public static boolean rolledByAge(Object message) {
         return false;
     }
 
-    /** Zalo's time-based rolled test on its request object ({@code m34.l(od7)}). */
+    /** Zalo's time-based rolled test on its request object ({@code a84.l(tk7)}). */
     public static boolean rolledByAgeRequest(Object request) {
         return false;
     }
@@ -88,51 +88,51 @@ public final class ZVaultBridge {
         return null;
     }
 
-    /** The message a chat row currently shows ({@code if4.getMessage()}). */
+    /** The message a chat row currently shows ({@code zj4.getMessage()}). */
     public static Object rowMessage(Object row) {
         return null;
     }
 
-    /** Zalo's play source for a chat video ({@code v9g.T(message)}): local file if saved, else the URL. */
+    /** Zalo's play source for a chat video ({@code nog.R(message)}): local file if saved, else the URL. */
     public static Object playSource(Object message) {
         return null;
     }
 
-    /** Opens the chat media viewer for a row ({@code mm4.S(delegate, row, source)}), main thread only. */
+    /** Opens the chat media viewer for a row ({@code fr4.S(delegate, row, source)}), main thread only. */
     public static void openMedia(Object delegate, Object row, Object source) {
     }
 
-    /** The local path or URL a play source plays ({@code m5s.a}). */
+    /** The local path or URL a play source plays ({@code hrs.a}). */
     public static String sourcePath(Object source) {
         return null;
     }
 
-    /** The video model a ZVideoView plays ({@code ZVideoView.getVideo()}, a {@code phu}); may be null. */
+    /** The video model a ZVideoView plays ({@code ZVideoView.getVideo()}, a {@code v4v}); may be null. */
     public static Object videoOf(Object view) {
         return null;
     }
 
-    /** Video model id ({@code phu.a}); the clientMsgId for chat videos. */
+    /** Video model id ({@code v4v.a}); the clientMsgId for chat videos. */
     public static String videoId(Object video) {
         return null;
     }
 
-    /** Video model uri ({@code phu.c}): local path or URL. */
+    /** Video model uri ({@code v4v.c}): local path or URL. */
     public static String videoUri(Object video) {
         return null;
     }
 
-    /** Video model type ({@code phu.h}); 9 for chat videos. */
+    /** Video model type ({@code v4v.h}); 9 for chat videos. */
     public static int videoType(Object video) {
         return -1;
     }
 
-    /** Video model uid ({@code phu.n}): owner or sender id of a chat video. */
+    /** Video model uid ({@code v4v.n}): owner or sender id of a chat video. */
     public static String videoUid(Object video) {
         return null;
     }
 
-    /** Points a video model at another source: {@code phu.c = uri}, {@code phu.d = hlsUrl}. */
+    /** Points a video model at another source: {@code v4v.c = uri}, {@code v4v.d = hlsUrl}. */
     public static void setVideoUri(Object video, String uri, String hlsUrl) {
     }
 
@@ -140,24 +140,24 @@ public final class ZVaultBridge {
     public static void openVideo(Object view, int seekMs) {
     }
 
-    /** The ZVideoView of a media-viewer video page holder ({@code j1g.D.a}). */
+    /** The ZVideoView of a media-viewer video page holder ({@code fgg.D.a}). */
     public static Object viewerPageView(Object holder) {
         return null;
     }
 
-    /** MessageId of a media-viewer page ({@code k1g.a.z}). */
+    /** MessageId of a media-viewer page ({@code ggg.a.z}). */
     public static Object pageMessageId(Object page) {
         return null;
     }
 
-    /** Cached message of a media-viewer page ({@code k1g.a.P}); often null. */
+    /** Cached message of a media-viewer page ({@code ggg.a.P}); often null. */
     public static Object pageMessage(Object page) {
         return null;
     }
 
     /**
      * Zalo's stored rolled threshold in days for a preference key such as
-     * {@code "ROLLED_MEDIA_THRESHOLD_${UserID}"} ({@code cfj.t(fallback, lrn.d(key), true)}).
+     * {@code "ROLLED_MEDIA_THRESHOLD_${UserID}"} ({@code avj.r(fallback, k9o.c(key), true)}).
      */
     public static int rolledThresholdDays(String key, int fallback) {
         return fallback;
@@ -176,7 +176,7 @@ public final class ZVaultBridge {
     // ==================== chat database (backfill) ====================
 
     /**
-     * True when Zalo's chat database is open for the logged-in account ({@code wv6.b().S()}); opens it
+     * True when Zalo's chat database is open for the logged-in account ({@code s17.b().R()}); opens it
      * first when logged in but not opened yet. Native I/O: never on the main thread.
      */
     public static boolean chatReady() {
@@ -189,7 +189,7 @@ public final class ZVaultBridge {
     }
 
     /**
-     * Every conversation of the logged-in account ({@code yv6.r()}) as Zalo pairs; read them with
+     * Every conversation of the logged-in account ({@code u17.q()}) as Zalo pairs; read them with
      * {@link #threadId} and {@link #threadGroupFlag}. Empty when the chat database is not open.
      */
     public static java.util.List<?> listThreads() {
@@ -209,7 +209,7 @@ public final class ZVaultBridge {
     /**
      * Messages of {@code owner} ({@code <uid>} or {@code group_<id>}, never null) of the given types
      * with a database timestamp (millis) above {@code sinceTs}, oldest rowid first, {@code limit} rows
-     * from row {@code offset} ({@code yv6.D}). Empty when nothing matches or the database is not open.
+     * from row {@code offset} ({@code u17.C}). Empty when nothing matches or the database is not open.
      */
     public static java.util.List<?> messagesSince(String owner, int offset, int limit, long[] types, long sinceTs) {
         return null;

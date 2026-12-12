@@ -32,8 +32,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //   song plays, so the music keeps going behind whatever was open before.
 // - YouTube Music's player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts BYD Destroyer
 //   Assistant, so it can play songs in the background with no YouTube Music screen at all, like Google Assistant.
+// Spotify: its player accepts the BYD Destroyer Assistant as the Google app (Google Assistant), so the assistant plays
+// songs in the background the same way (SpotifyPlayerAccess.kt; the extension's assistant/SpotifyAutoplay).
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/AssistantAutoplay;"
+private const val SPOTIFY_EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/SpotifyAutoplay;"
 private const val PLAY_FROM_SEARCH = "android.media.action.MEDIA_PLAY_FROM_SEARCH"
 private const val STRING = "Ljava/lang/String;"
 
@@ -76,22 +79,32 @@ private val everyRequestOption = booleanOption(
     key = "everyRequest",
     default = false,
     title = "Every request",
-    description = "Play the top result for every \"play from search\" request, not only the BYD Destroyer " +
-        "Assistant's (which asks for it with its AUTOPLAY extra).",
+    description = "YouTube Music: play the top result for every \"play from search\" request, not only the BYD " +
+        "Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
 )
 
 @Suppress("unused")
 val assistantAutoplayPatch = patch(
     name = "Assistant autoplay",
     description = "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube " +
-        "Music screen). Also plays the top result for its (or, optionally, any app's) play-from-search requests " +
-        "instead of only showing the search results.",
+        "Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any " +
+        "app's) play-from-search requests instead of only showing the search results.",
 ) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
+    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82) only, for now.
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD)
     extendWith("extensions/extension.mpe")
     everyRequestOption()
 
     execute {
+        // Spotify: the assistant connects to its player as Google Assistant.
+        spotifyOnGetRoot?.let { root ->
+            allowSpotifyCaller(root, SPOTIFY_EXTENSION_CLASS, "Assistant autoplay")
+            // Not in 8.9.76, whose manifest Morphe can't rebuild (see spotifyResourcesMismatch); binding to Spotify's
+            // player makes the assistant visible to it anyway.
+            if (!spotifyResourcesMismatch()) spotifySees("com.overlay.byd.destroyer.assistant")
+            return@execute
+        }
+
         if (everyRequestOption.value == true) {
             mutableClassDefBy(EXTENSION_CLASS).methods.single { it.name == "everyRequest" }
                 .addInstructions(0, "const/4 v0, 0x1\nreturn v0")

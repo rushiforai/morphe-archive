@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 final class ExportFormat {
     private ExportFormat() { }
 
-    // vv3.p, Zalo's content type (r9g's message-type table and vv3's own checks); 0 is a plain text message.
+    // h04.p, Zalo's content type (message-type table and h04's own checks); 0 is a plain text message.
     static final int TEXT = 0;
     static final int DOODLE = 2;
     static final int PHOTO = 3;
@@ -27,7 +27,7 @@ final class ExportFormat {
     static final int LIST_ACTION = 15;
     static final int LOCATION = 18;
     static final int VIDEO = 19;
-    /** System / info notice (group changes, call ended, ...): {@code vv3.a4()}. */
+    /** System / info notice (group changes, call ended, ...): {@code h04.a4()}. */
     static final int SYSTEM = 20;
     static final int ECARD = 21;
     static final int FILE = 22;
@@ -74,7 +74,7 @@ final class ExportFormat {
         String senderUid;
         /** Resolved display name of the sender, or null when unknown. */
         String senderName;
-        /** Message text ({@code vv3.f}); for non-text messages Zalo's own localized summary. */
+        /** Message text ({@code h04.f}); for non-text messages Zalo's own localized summary. */
         String text;
         /** Content title (caption, file name, card title). */
         String title;

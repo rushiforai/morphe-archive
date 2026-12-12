@@ -133,6 +133,9 @@ public final class GboardPatchesFeatureAvailability {
     public static final String FEATURE_PATCH_ADVISOR =
             "dev.jason.gboardpatches.feature.patch_advisor";
 
+    public static final String FEATURE_CUSTOM_SETTINGS =
+            "dev.jason.gboardpatches.feature.custom_settings";
+
     private static final String TAG = "GboardPatches";
 
     private GboardPatchesFeatureAvailability() {

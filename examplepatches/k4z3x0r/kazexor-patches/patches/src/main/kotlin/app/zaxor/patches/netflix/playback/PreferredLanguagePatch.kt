@@ -42,7 +42,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val preferredLanguagePatch = patch {
+@Suppress("unused")
+val preferredLanguagePatch = patch(
+    name = "Preferred Audio & Clean Non-SDH Subs",
+    description = "Persists your preferred audio and subtitle languages with automatic Clean Non-SDH track selection.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

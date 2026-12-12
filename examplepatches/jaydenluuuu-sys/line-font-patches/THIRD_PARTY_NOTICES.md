@@ -147,3 +147,12 @@ The upstream copyright and license are retained in the skill's
 [LICENSE](.agents/skills/apk-reverse/LICENSE). The imported files are unchanged;
 `UPSTREAM.json` records their provenance. This development tool is separate
 from the patch bundle and Android extension.
+
+## Twemoji (fonts/Twemoji.Mozilla.ttf)
+
+`fonts/Twemoji.Mozilla.ttf` is the unmodified v0.7.0 release of
+[mozilla/twemoji-colr](https://github.com/mozilla/twemoji-colr). It is not part of the patch bundle.
+
+- Emoji graphics: Twemoji, Copyright 2020 Twitter, Inc and other contributors, licensed under
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Font build code: Copyright 2016-2018 Mozilla Foundation, licensed under the Apache License 2.0.

@@ -4,7 +4,6 @@ import app.ckzombies.patches.compat.obbMessagePatch
 import app.ckzombies.patches.shared.Constants.COMPATIBILITY_CK_ZOMBIES
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
@@ -97,7 +96,7 @@ val soundCachePatch = patch(
         )
 
         // 1: the fast path, which falls through to the instruction the method used to start with.
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static {p1}, $SND_CACHE->get(Ljava/lang/String;)$MEDIA_PLAYER

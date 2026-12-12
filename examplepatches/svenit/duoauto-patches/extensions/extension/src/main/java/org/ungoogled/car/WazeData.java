@@ -71,7 +71,7 @@ final class WazeData {
         upcoming = upcomingList.subList(0, count);
     }
 
-    /** No Waze Mod data: the overlay then draws only what other sources (xADAS) give. */
+    /** No Waze Mod data. */
     static final WazeData NONE = new WazeData(-1, 0, false, false, null, Collections.emptyList());
 
     static WazeData from(Bundle snapshot) {

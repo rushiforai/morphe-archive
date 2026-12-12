@@ -21,10 +21,10 @@ private val PATCHES = listOf(
 
 class PatchListTest {
     @Test
-    fun `every Dead Crossing patch is on by default`() {
+    fun `unlimited currency starts off and the rest start on`() {
         assertEquals(
             mapOf(
-                "Unlimited currency" to true,
+                "Unlimited currency" to false,
                 "Disable telemetry" to true,
                 "Modern Android compatibility" to true,
                 "Remove unused permissions" to true,

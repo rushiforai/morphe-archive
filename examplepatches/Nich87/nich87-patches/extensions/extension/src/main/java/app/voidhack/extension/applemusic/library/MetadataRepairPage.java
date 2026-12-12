@@ -32,6 +32,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.MaterialYouAccent;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -404,7 +406,7 @@ final class MetadataRepairPage {
         return button;
     }
     private TextView action(String label, boolean filled) {
-        TextView text = text(label, 17, true, filled ? Color.WHITE : accent);
+        TextView text = text(label, 17, true, filled ? MaterialYouAccent.foregroundOnAccent(activity, accent) : accent);
         text.setGravity(Gravity.CENTER);
         text.setPadding(dp(8), 0, dp(8), 0);
         text.setBackground(ripple(filled ? round(accent, 10) : null));

@@ -7,6 +7,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
+import dev.jason.gboardpatches.extension.customsettings.CustomSettingsHelper;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -271,7 +272,19 @@ public final class GboardLongPressQuickActionsRuntime {
             if (connection == null) {
                 return false;
             }
-            return connection.performContextMenuAction(ordinal);
+            // The route carries a GboardEditingShortcutPolicy ordinal; the helper needs its own
+            // action id. Passing the ordinal to performContextMenuAction() reached no menu id.
+            int special = KeyShortcutHelper.specialForOrdinal(ordinal);
+            if (special == 0) {
+                logInfo(ACTION_LOG_COUNT, 30, "shortcut helper has no action for ordinal " + ordinal);
+                return false;
+            }
+            boolean performed = KeyShortcutHelper.perform(
+                    service, connection, special, selectAllWhenUnselected);
+            logInfo(ACTION_LOG_COUNT, 30,
+                    (performed ? "performed" : "skipped") + " helperAction=0x"
+                            + Integer.toHexString(special));
+            return performed;
         } catch (Throwable throwable) {
             logError("shortcut helper action failed", throwable);
             return false;
@@ -284,7 +297,11 @@ public final class GboardLongPressQuickActionsRuntime {
             if (connection == null) {
                 return false;
             }
-            return connection.commitText("★" + digit, 1);
+            if (!CustomSettingsHelper.hasDigitSnippet(digit)) {
+                return false;
+            }
+            return KeyShortcutHelper.perform(
+                    service, connection, KeyShortcutHelper.SPECIAL_DIGIT_SNIPPET_BASE + digit, false);
         } catch (Throwable throwable) {
             logError("snippet slot dispatch failed", throwable);
             return false;

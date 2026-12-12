@@ -99,6 +99,7 @@ val unlimitedCurrencyPatch = patch(
     name = "Unlimited currency",
     description = "A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. " +
         "If you install the patched app as an update, your current balance stays as it is.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_CK_ZOMBIES)
 
@@ -145,6 +146,7 @@ val unlimitedCurrencyPatch = patch(
 val protectCiviliansPatch = patch(
     name = "Disable friendly fire",
     description = "Makes civilians immune to the player's shots and explosions.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_CK_ZOMBIES)
 
@@ -183,6 +185,7 @@ val protectCiviliansPatch = patch(
 val disableExplosionShakePatch = patch(
     name = "Disable explosion shake",
     description = "Stops the player fov shaking when something explodes.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_CK_ZOMBIES)
 
@@ -323,6 +326,7 @@ internal val reloadHudPatch = patch {
 val unlimitedAmmoPatch = patch(
     name = "Unlimited ammo",
     description = "Ammo never decreases, and reloading still works.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_CK_ZOMBIES)
 

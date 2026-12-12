@@ -12,16 +12,16 @@ internal object AdUnitIfNeededFingerprint : Fingerprint(
     ),
 )
 
-// Obfuscated names change in every app build. These match 2.5.1 only.
+// Obfuscated names change in every app build. These match 2.5.2 only.
 internal object AdViewLoaderFingerprint : Fingerprint(
-    definingClass = "L_/Wn;",
+    definingClass = "L_/Xn;",
     name = "b",
-    returnType = "L_/Lh;",
+    returnType = "L_/Mh;",
     parameters = listOf("Ljava/lang/String;"),
 )
 
 internal object StartupAdLoaderFingerprint : Fingerprint(
-    definingClass = "L_/Wn;",
+    definingClass = "L_/Xn;",
     name = "e",
     returnType = "V",
     parameters = listOf(),

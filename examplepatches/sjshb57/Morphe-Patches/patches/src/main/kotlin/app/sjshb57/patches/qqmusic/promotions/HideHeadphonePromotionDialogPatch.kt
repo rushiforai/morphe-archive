@@ -51,7 +51,7 @@ val hideHeadphonePromotionDialogPatch = patch(
         HeadphoneDialogStartFingerprint.method.addInstructions(
             superCall.index + 1,
             """
-                invoke-virtual/range { p0 .. p0 }, $HEADPHONE_DIALOG->dismiss()V
+                invoke-virtual { p0 }, $HEADPHONE_DIALOG->dismiss()V
                 return-void
             """
         )

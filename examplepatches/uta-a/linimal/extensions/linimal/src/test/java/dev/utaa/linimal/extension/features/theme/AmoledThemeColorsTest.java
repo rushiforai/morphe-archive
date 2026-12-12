@@ -8,10 +8,17 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public final class AmoledThemeColorsTest {
     private static final int COLOR_TYPE = 0x06;
@@ -141,6 +148,74 @@ public final class AmoledThemeColorsTest {
         int[] pixels = {0xFF111111, 0xFFFFFFFF, 0x09C8C8C8, 0x00000000, 0xFE111111};
         AmoledThemeColors.blackenOpaquePixels(pixels);
         assertArrayEquals(new int[] {0xFF000000, 0xFF000000, 0x09C8C8C8, 0x00000000, 0xFE111111}, pixels);
+    }
+
+    /** resources.arsc と画像を無圧縮（STORED）で同梱した ZIP を組み立て、resources.arsc は 4 byte 境界に並ぶ。 */
+    @Test
+    public void buildsAnUncompressedApkArchiveWithTableAndImages() throws IOException {
+        AmoledThemeColors.Table table = AmoledThemeColors.buildTable(new FakeResolver());
+        assertNotNull(table);
+        byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+        Map<Integer, byte[]> images = Collections.singletonMap(0x7f081217, png);
+
+        byte[] apk = AmoledThemeColors.buildApk(table, images);
+        assertNotNull(apk);
+
+        // 先頭エントリの local file header: 30 bytes + nameLen + extraLen が 4 byte 境界であること。
+        ByteBuffer header = ByteBuffer.wrap(apk).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(0x04034b50, header.getInt(0));
+        assertEquals(ZipEntry.STORED, header.getShort(8) & 0xffff);
+        int dataOffset = 30 + (header.getShort(26) & 0xffff) + (header.getShort(28) & 0xffff);
+        assertEquals(0, dataOffset % 4);
+
+        Map<String, byte[]> entries = readZipEntries(apk);
+        assertEquals(2, entries.size());
+        assertArrayEquals(table.arsc, entries.get("resources.arsc"));
+        assertArrayEquals(png, entries.get("res/drawable-night/linimal_amoled_navi_bottom_bg_dark.png"));
+    }
+
+    @Test
+    public void buildsAColorOnlyApkArchiveWhenNoImagesAreIncluded() throws IOException {
+        FakeResolver resolver = new FakeResolver();
+        resolver.density = 0;
+        AmoledThemeColors.Table table = AmoledThemeColors.buildTable(resolver);
+        assertNotNull(table);
+
+        byte[] apk = AmoledThemeColors.buildApk(table, Collections.<Integer, byte[]>emptyMap());
+        assertNotNull(apk);
+
+        Map<String, byte[]> entries = readZipEntries(apk);
+        assertEquals(1, entries.size());
+        assertArrayEquals(table.arsc, entries.get("resources.arsc"));
+    }
+
+    @Test
+    public void returnsNullApkWhenTableOrReferencedImageIsMissing() throws IOException {
+        assertNull(AmoledThemeColors.buildApk(null, Collections.<Integer, byte[]>emptyMap()));
+
+        AmoledThemeColors.Table table = AmoledThemeColors.buildTable(new FakeResolver());
+        assertNotNull(table);
+        assertNull(AmoledThemeColors.buildApk(table, null));
+        assertNull(AmoledThemeColors.buildApk(table, Collections.<Integer, byte[]>emptyMap()));
+    }
+
+    private static Map<String, byte[]> readZipEntries(byte[] apk) throws IOException {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(apk))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                assertEquals(ZipEntry.STORED, entry.getMethod());
+                ByteArrayOutputStream content = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int read;
+                while ((read = zip.read(buffer)) != -1) {
+                    content.write(buffer, 0, read);
+                }
+                entries.put(entry.getName(), content.toByteArray());
+                zip.closeEntry();
+            }
+        }
+        return entries;
     }
 
     /** package 内の type string pool の件数。最後の type の ID と同じです。 */

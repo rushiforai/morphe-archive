@@ -13,11 +13,11 @@ import app.template.extension.zalo.chat.RecalledMessages;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * Reads a chat's locally stored messages from Zalo's message DAO ({@code wv6.b()} returns {@code yv6}) and turns
- * each {@code vv3} into an {@link ExportFormat.Entry}. All Zalo access is reflective; the obfuscated names are
- * Zalo 26.11.01's.
+ * Reads a chat's locally stored messages from Zalo's message DAO ({@code s17.b()} returns {@code u17}) and turns
+ * each {@code h04} into an {@link ExportFormat.Entry}. All Zalo access is reflective; the obfuscated names are
+ * Zalo 26.12.01's.
  *
- * <p>{@code yv6.T(fromIndex, loadSize, fromLast, threadId)} sorts the chat's rows by {@code TimeStamp}
+ * <p>{@code u17.S(fromIndex, loadSize, fromLast, threadId)} sorts the chat's rows by {@code TimeStamp}
  * ({@code fromLast} false: ascending, true: descending), skips {@code fromIndex} rows and returns up to
  * {@code loadSize}. Ascending pages are returned oldest first, so paging from 0 upward reads oldest to newest
  * and rows that arrive while exporting land after the last page.
@@ -49,10 +49,10 @@ final class ExportMessages {
 
     private void bind() throws ReflectiveOperationException {
         if (dao != null) return;
-        Object instance = Class.forName("wv6").getMethod("b").invoke(null);
+        Object instance = Class.forName("s17").getMethod("b").invoke(null);
         if (instance == null) throw new IllegalStateException("message database unavailable");
-        load = instance.getClass().getMethod("T", int.class, int.class, boolean.class, String.class);
-        count = instance.getClass().getMethod("i", String.class);
+        load = instance.getClass().getMethod("S", int.class, int.class, boolean.class, String.class);
+        count = instance.getClass().getMethod("h", String.class);
         dao = instance;
     }
 
@@ -63,7 +63,7 @@ final class ExportMessages {
             Object total = count.invoke(dao, threadId);
             return total instanceof Number ? ((Number) total).longValue() : -1;
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "message count unavailable (yv6.i)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "message count unavailable (u17.h)", failure);
             return -1;
         }
     }
@@ -104,7 +104,7 @@ final class ExportMessages {
             entry.quote = quote(type.getField("W1").get(message));
             if (ExportFormat.isPhoto(entry.type)) entry.localPath = photoPath(message);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "message fields unavailable (vv3 p/k/c/r/f/o)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "message fields unavailable (h04 p/k/c/r/f/o)", failure);
             entry.type = -1;
         }
         return entry;
@@ -114,12 +114,12 @@ final class ExportMessages {
         try {
             return ExportBridge.photoPath(message);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "photo path unavailable (vv3.S0)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "photo path unavailable (h04.S0)", failure);
             return null;
         }
     }
 
-    /** {@code vv3.F1} is the content object ({@code db4}): a = title, d = href, f = action; {@code lb4.l()} marks folders. */
+    /** {@code h04.F1} is the content object ({@code rf4}): a = title, d = href, f = action; {@code zf4.l()} marks folders. */
     private void content(Object message, Object content, ExportFormat.Entry entry) {
         if (content == null) return;
         try {
@@ -128,7 +128,7 @@ final class ExportMessages {
             entry.href = (String) type.getField("d").get(content);
             entry.action = (String) type.getField("f").get(content);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "content fields unavailable (db4 a/d/f)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "content fields unavailable (rf4 a/d/f)", failure);
         }
         if (entry.type == ExportFormat.FILE) {
             try {
@@ -140,7 +140,7 @@ final class ExportMessages {
         }
     }
 
-    /** {@code vv3.W1} is the quoted message ({@code sel}): f = quoted text, b = quoted message type. */
+    /** {@code h04.W1} is the quoted message ({@code gvl}): f = quoted text, b = quoted message type. */
     private String quote(Object quoted) {
         if (quoted == null) return null;
         try {
@@ -158,15 +158,15 @@ final class ExportMessages {
                 default: return vi ? "[Tin nhắn]" : "[Message]";
             }
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "quote fields unavailable (sel f/b)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "quote fields unavailable (gvl f/b)", failure);
             return vi ? "[Tin nhắn]" : "[Message]";
         }
     }
 
     /**
-     * Zalo's profile cache first ({@code huj.c(uid, null)}: memory, then the contact DB, never the network; then
-     * {@code ContactProfile.u0(true)}, alias before display name), then the display name stored in the message
-     * ({@code vv3.o}, which is how group members who are not contacts are named), else null.
+     * Zalo's profile cache first ({@code aak.c(uid, null)}: memory, then the contact DB, never the network; then
+     * {@code ContactProfile.C0(true)}, alias before display name), then the display name stored in the message
+     * ({@code h04.o}, which is how group members who are not contacts are named), else null.
      */
     private String senderName(String uid, String stored) {
         if (uid == null) return clean(stored);
@@ -180,7 +180,7 @@ final class ExportMessages {
     private String profileName(String uid) {
         try {
             if (lookup == null) {
-                for (Method candidate : Class.forName("huj").getMethods()) {
+                for (Method candidate : Class.forName("aak").getMethods()) {
                     Class<?>[] parameters = candidate.getParameterTypes();
                     if (candidate.getName().equals("c") && parameters.length == 2 && parameters[0] == String.class
                         && java.lang.reflect.Modifier.isStatic(candidate.getModifiers())) {
@@ -188,18 +188,18 @@ final class ExportMessages {
                         break;
                     }
                 }
-                if (lookup == null) throw new NoSuchMethodException("huj.c(String, TrackingSource)");
+                if (lookup == null) throw new NoSuchMethodException("aak.c(String, TrackingSource)");
             }
             Object profile = lookup.invoke(null, uid, null);
             if (profile == null) return null;
             if (displayName == null || !displayName.getDeclaringClass().isInstance(profile)) {
-                displayName = profile.getClass().getMethod("u0", boolean.class);
+                displayName = profile.getClass().getMethod("C0", boolean.class);
             }
             Object value = displayName.invoke(profile, true);
             String text = value instanceof String ? ((String) value).trim() : "";
             return text.isEmpty() || text.equals(uid) ? null : text;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "contact name unavailable (huj.c / u0)", failure);
+            NezumiLog.swallowedOnce(Patch.EXPORT_CHAT_HISTORY, TAG, "contact name unavailable (aak.c / C0)", failure);
             return null;
         }
     }

@@ -26,7 +26,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val RECYCLER = "Landroidx/recyclerview/widget/RecyclerView;"
 private const val ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$f;"
-private const val HOLDER = "Landroidx/recyclerview/widget/RecyclerView\$D;"
 private const val VIEW = "Landroid/view/View;"
 private const val GROUP = "Landroid/view/ViewGroup;"
 private const val HOOK = "Lapp/voidhack/extension/applemusic/lyrics/LyricsBlur;"
@@ -43,6 +42,7 @@ val lyricsBlurPatch = bytecodePatch(
     dependsOn(lyricsSettingsPatch)
 
     execute {
+        val holderType = lyricsViewHolderType()
         enableLyricsFeature("blur")
         optimizeKaraokeMask()
 
@@ -53,26 +53,26 @@ val lyricsBlurPatch = bytecodePatch(
         val setSong = timedBase.blurMethod(listOf(SONG_INFO_PTR), "V")
         val updateLines = timedBase.blurMethod(listOf("Ljava/util/List;", "I", "[Landroid/util/Pair;"), "V")
         val adapterBase = mutableClassDefBy(ADAPTER)
-        val holderClass = mutableClassDefBy(HOLDER)
+        val holderClass = mutableClassDefBy(holderType)
         val itemView = holderClass.fields.single { it.type == VIEW }
         val holderCallbacks = adapterBase.methods.filter {
-            it.parameterTypes == listOf(HOLDER) && it.returnType == "V"
+            it.parameterTypes == listOf(holderType) && it.returnType == "V"
         }
         val createHolder = adapterBase.methods.single {
-            it.parameterTypes == listOf(GROUP, "I") && it.returnType == HOLDER && it.implementation != null
+            it.parameterTypes == listOf(GROUP, "I") && it.returnType == holderType && it.implementation != null
         }
         val holderViewType = createHolder.instructions.filter { it.opcode == Opcode.IPUT }
             .map { (it as ReferenceInstruction).reference as FieldReference }
-            .single { it.definingClass == HOLDER && it.type == "I" }
+            .single { it.definingClass == holderType && it.type == "I" }
         val recycler = mutableClassDefBy(RECYCLER)
         val childPosition = recycler.methods.single {
             it.parameterTypes == listOf(VIEW) && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags)
         }
         val childHolder = childPosition.calls().single {
-            it.definingClass == RECYCLER && it.parameterTypes == listOf(VIEW) && it.returnType == HOLDER
+            it.definingClass == RECYCLER && it.parameterTypes == listOf(VIEW) && it.returnType == holderType
         }
         val holderPosition = childPosition.calls().single {
-            it.definingClass == HOLDER && it.parameterTypes.isEmpty() && it.returnType == "I"
+            it.definingClass == holderType && it.parameterTypes.isEmpty() && it.returnType == "I"
         }
         val (detach, attach) = recycler.blurMethod(listOf(ADAPTER, "Z", "Z"), "V").calls().filter {
             it.definingClass == ADAPTER && it.parameterTypes == listOf(RECYCLER) && it.returnType == "V"
@@ -184,8 +184,8 @@ val lyricsBlurPatch = bytecodePatch(
                 .addInstruction(0, "invoke-static/range {p0 .. p0}, $HOOK->detach($BRIDGE)V")
             adapter.overrideOf(setSong)
                 .addInstruction(0, "invoke-static/range {p0 .. p0}, $HOOK->resetSong($BRIDGE)V")
-            val bind = adapterBase.blurMethod(listOf(HOLDER, "I"), "V")
-            val bindPayloads = adapterBase.blurMethod(listOf(HOLDER, "I", "Ljava/util/List;"), "V")
+            val bind = adapterBase.blurMethod(listOf(holderType, "I"), "V")
+            val bindPayloads = adapterBase.blurMethod(listOf(holderType, "I", "Ljava/util/List;"), "V")
             adapter.overrideOf(updateLines).addInstruction(
                 0, "invoke-static/range {p0 .. p0}, $HOOK->onLinesUpdated($BRIDGE)V",
             )
@@ -194,7 +194,7 @@ val lyricsBlurPatch = bytecodePatch(
                 method.addInstruction(0, "invoke-static/range {p0 .. p0}, $HOOK->onRowsChanged($BRIDGE)V")
             }
             val recycle = adapter.methods.single { method ->
-                method.parameterTypes == listOf(HOLDER) && method.returnType == "V" && holderCallbacks.any { it.name == method.name }
+                method.parameterTypes == listOf(holderType) && method.returnType == "V" && holderCallbacks.any { it.name == method.name }
             }
             recycle.addInstructions(0,
                 """
@@ -205,9 +205,9 @@ val lyricsBlurPatch = bytecodePatch(
             val attachAndDetachRow = holderCallbacks.filter { it.name != recycle.name }
             check(attachAndDetachRow.size == 2) { "Expected RecyclerView holder attach and detach callbacks" }
             for (callback in attachAndDetachRow) {
-                adapter.addBlurMethod(callback.name, listOf(HOLDER), "V", 2,
+                adapter.addBlurMethod(callback.name, listOf(holderType), "V", 2,
                     """
-                        invoke-super {p0, p1}, ${timedBase.type}->${callback.name}($HOLDER)V
+                        invoke-super {p0, p1}, ${timedBase.type}->${callback.name}($holderType)V
                         invoke-static {p0}, $HOOK->onRowsChanged($BRIDGE)V
                         return-void
                     """)

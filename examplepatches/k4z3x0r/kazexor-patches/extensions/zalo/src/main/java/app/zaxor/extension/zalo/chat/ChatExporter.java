@@ -31,9 +31,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -65,6 +69,8 @@ public final class ChatExporter {
     public static final int MENU_ITEM_ID = 0x5A584558; // "ZXEX"
     public static final int CHAT_INFO_ROW_ID = 0x4e7f;
     public static final int MAX_EXPORT_LIMIT = 5000;
+    public static final long MAX_ZIP_TOTAL_BYTES = 100L * 1024L * 1024L; // 100 MB safety cap
+    public static final int MAX_ZIP_MEDIA_FILES = 300;
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "zaxor-chat-export");
@@ -84,12 +90,18 @@ public final class ChatExporter {
         public final boolean outgoing;
         public final long timestamp;
         public final String body;
+        public final String localPhotoPath;
 
         public Record(String sender, boolean outgoing, long timestamp, String body) {
+            this(sender, outgoing, timestamp, body, null);
+        }
+
+        public Record(String sender, boolean outgoing, long timestamp, String body, String localPhotoPath) {
             this.sender = sender == null ? "" : sender;
             this.outgoing = outgoing;
             this.timestamp = timestamp;
             this.body = body == null ? "" : body;
+            this.localPhotoPath = (localPhotoPath == null || localPhotoPath.trim().isEmpty()) ? null : localPhotoPath.trim();
         }
     }
 
@@ -147,7 +159,7 @@ public final class ChatExporter {
         StringBuilder sb = new StringBuilder(Math.max(1024, records.size() * 140));
         sb.append("<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\">")
             .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-            .append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';\">")
+            .append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';\">")
             .append("<title>").append(safeTitle).append(" - Zalo X0R Export</title>")
             .append("<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f1115;color:#e8ecf1;}")
             .append(".hdr{position:sticky;top:0;background:#161a22;padding:14px 16px;border-bottom:1px solid #262c38;z-index:2;}")
@@ -155,7 +167,8 @@ public final class ChatExporter {
             .append(".wrap{max-width:760px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:8px;}")
             .append(".m{max-width:82%;padding:10px 13px;border-radius:14px;line-height:1.45;word-break:break-word;}")
             .append(".in{align-self:flex-start;background:#1d2330;}.out{align-self:flex-end;background:#0052cc;}")
-            .append(".meta{font-size:11px;opacity:.75;margin-bottom:4px;}.txt{white-space:pre-wrap;font-size:14px;}</style></head><body>")
+            .append(".meta{font-size:11px;opacity:.75;margin-bottom:4px;}.txt{white-space:pre-wrap;font-size:14px;}")
+            .append(".ph{display:block;max-width:100%;max-height:360px;border-radius:10px;margin-top:6px;}</style></head><body>")
             .append("<div class=\"hdr\"><h1>").append(safeTitle).append(" (").append(records.size()).append(")</h1>")
             .append("<input id=\"q\" placeholder=\"Search messages...\" oninput=\"filter()\"/></div><div class=\"wrap\" id=\"list\">");
         for (Record r : records) {
@@ -164,12 +177,97 @@ public final class ChatExporter {
             String ts = r.timestamp > 0L ? fmt.format(new Date(r.timestamp)) : "";
             sb.append("<div class=\"").append(cls).append("\"><div class=\"meta\">")
                 .append(who).append(" · ").append(escapeHtml(ts)).append("</div><div class=\"txt\">")
-                .append(escapeHtml(r.body)).append("</div></div>");
+                .append(escapeHtml(r.body)).append("</div>");
+            if (r.localPhotoPath != null && r.localPhotoPath.startsWith("media/")) {
+                String safeRel = escapeHtml(r.localPhotoPath);
+                sb.append("<img class=\"ph\" loading=\"lazy\" src=\"").append(safeRel).append("\" alt=\"photo\"/>");
+            }
+            sb.append("</div>");
         }
         sb.append("</div><script>function filter(){var v=document.getElementById('q').value.toLowerCase();")
             .append("var els=document.querySelectorAll('.m');for(var i=0;i<els.length;i++){")
             .append("els[i].style.display=els[i].textContent.toLowerCase().indexOf(v)>=0?'':'none';}}</script></body></html>");
         return sb.toString();
+    }
+
+    /** Pure-JVM ZIP bundler: packs {@code index.html} + referenced local photos under {@code media/img_XXXX.<ext>}. */
+    public static byte[] buildZipArchive(String title, List<Record> records, long maxTotalBytes) throws Exception {
+        long byteCap = maxTotalBytes <= 0L ? MAX_ZIP_TOTAL_BYTES : maxTotalBytes;
+        List<Record> rewritten = new ArrayList<>(records == null ? 0 : records.size());
+        List<String> zipNames = new ArrayList<>();
+        List<File> zipFiles = new ArrayList<>();
+        long accumulated = 0L;
+        int mediaIdx = 0;
+
+        if (records != null) {
+            for (Record r : records) {
+                if (r == null) continue;
+                String relMedia = null;
+                if (r.localPhotoPath != null && mediaIdx < MAX_ZIP_MEDIA_FILES) {
+                    File f = resolveSafeExportPhoto(r.localPhotoPath);
+                    if (f != null && accumulated + f.length() <= byteCap) {
+                        String ext = detectImageExtension(f.getName());
+                        mediaIdx++;
+                        relMedia = String.format(Locale.US, "media/img_%04d.%s", mediaIdx, ext);
+                        zipNames.add(relMedia);
+                        zipFiles.add(f);
+                        accumulated += f.length();
+                    }
+                }
+                rewritten.add(new Record(r.sender, r.outgoing, r.timestamp, r.body, relMedia));
+            }
+        }
+
+        String html = renderHtml(title, rewritten);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(Math.max(4096, html.length() * 2));
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            zos.putNextEntry(new ZipEntry("index.html"));
+            zos.write(html.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            byte[] buf = new byte[16384];
+            for (int i = 0; i < zipNames.size(); i++) {
+                File f = zipFiles.get(i);
+                zos.putNextEntry(new ZipEntry(zipNames.get(i)));
+                try (FileInputStream in = new FileInputStream(f)) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        zos.write(buf, 0, n);
+                    }
+                }
+                zos.closeEntry();
+            }
+        }
+        return baos.toByteArray();
+    }
+
+    private static File resolveSafeExportPhoto(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty()) return null;
+        try {
+            String lower = rawPath.toLowerCase(Locale.ROOT);
+            if (!(lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp"))) {
+                return null;
+            }
+            if (rawPath.contains("..")) return null;
+            File f = new File(rawPath).getCanonicalFile();
+            if (!f.isFile() || f.length() <= 0L || f.length() > 25L * 1024L * 1024L) return null;
+            return f;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String detectImageExtension(String fileName) {
+        String lower = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".png")) return "png";
+        if (lower.endsWith(".webp")) return "webp";
+        return "jpg";
+    }
+
+    /** Public package-shared read-only local message reader used by {@link ChatPeekPreview} (zero read receipts). */
+    public static List<Record> loadRecentRecordsForPeek(Context context, String convId, int limit, boolean vi) throws Exception {
+        int clamped = Math.max(1, Math.min(limit, 30));
+        return loadRecordsFromZaloStore(context, convId, clamped, vi);
     }
 
     public static void registerConversationMenu() {
@@ -270,16 +368,19 @@ public final class ChatExporter {
 
         addOption(activity, box, darkMode,
             vi ? "HTML đẹp — 500 tin gần nhất" : "Styled HTML — last 500 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 500, true, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 500, 1, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "HTML đẹp — 3000 tin gần nhất" : "Styled HTML — last 3000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 3000, true, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 3000, 1, alreadyAuthorized); });
+        addOption(activity, box, darkMode,
+            vi ? "Gói ZIP kèm ảnh cục bộ (.zip) — 1000 tin" : "Portable ZIP + Local Photos (.zip) — 1000 msgs",
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 2, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Văn bản thuần (.txt) — 1000 tin gần nhất" : "Plain text (.txt) — last 1000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, false, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 0, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Văn bản thuần (.txt) — 5000 tin gần nhất" : "Plain text (.txt) — last 5000 messages",
-            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 5000, false, alreadyAuthorized); });
+            () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 5000, 0, alreadyAuthorized); });
 
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
@@ -307,7 +408,8 @@ public final class ChatExporter {
         parent.addView(btn, lp);
     }
 
-    private static void exportAsync(Context appContext, String convId, String label, int limit, boolean asHtml, boolean alreadyAuthorized) {
+    /** mode: 0 = TXT, 1 = HTML, 2 = ZIP (index.html + local cached photos). */
+    private static void exportAsync(Context appContext, String convId, String label, int limit, int mode, boolean alreadyAuthorized) {
         if (!alreadyAuthorized && BiometricLock.locksChats(appContext) && BiometricLock.isChatLocked(appContext, convId)) {
             return;
         }
@@ -325,12 +427,25 @@ public final class ChatExporter {
                             : "No local messages found for this conversation", Toast.LENGTH_LONG).show());
                     return;
                 }
-                String content = asHtml ? renderHtml(label, records) : renderPlainText(label, records);
-                String ext = asHtml ? "html" : "txt";
-                String mime = asHtml ? "text/html" : "text/plain";
+                byte[] payload;
+                String ext;
+                String mime;
+                if (mode == 2) {
+                    payload = buildZipArchive(label, records, MAX_ZIP_TOTAL_BYTES);
+                    ext = "zip";
+                    mime = "application/zip";
+                } else if (mode == 1) {
+                    payload = renderHtml(label, records).getBytes(StandardCharsets.UTF_8);
+                    ext = "html";
+                    mime = "text/html";
+                } else {
+                    payload = renderPlainText(label, records).getBytes(StandardCharsets.UTF_8);
+                    ext = "txt";
+                    mime = "text/plain";
+                }
                 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
                 String fileName = "ZaloChat_" + sanitizeFilename(label) + "_" + stamp + "." + ext;
-                boolean saved = writeToDownloads(appContext, content.getBytes(StandardCharsets.UTF_8), fileName, mime);
+                boolean saved = writeToDownloads(appContext, payload, fileName, mime);
                 if (saved) Hits.offlineChatExporter();
                 main.post(() -> Toast.makeText(appContext,
                     saved
@@ -381,10 +496,12 @@ public final class ChatExporter {
             String sender = outgoing
                 ? (vi ? "Tôi" : "Me")
                 : (!name.isEmpty() ? name : uid);
+            int msgType = MessageMenuRegistry.extractMessageType(m);
             String body = (text != null && !text.trim().isEmpty())
                 ? text.trim()
-                : describeNonTextType(MessageMenuRegistry.extractMessageType(m), vi);
-            out.add(new Record(sender, outgoing, ts, body));
+                : describeNonTextType(msgType, vi);
+            String localPhoto = (msgType == 3 || msgType == 4) ? MessageMenuRegistry.extractLocalMediaPath(m) : null;
+            out.add(new Record(sender, outgoing, ts, body, localPhoto));
         }
         Collections.sort(out, (a, b) -> Long.compare(a.timestamp, b.timestamp));
         return out;

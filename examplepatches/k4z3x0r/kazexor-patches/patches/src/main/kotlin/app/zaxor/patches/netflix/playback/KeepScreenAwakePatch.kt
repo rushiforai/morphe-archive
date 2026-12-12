@@ -26,7 +26,12 @@ internal object PlayerActivityFingerprint : Fingerprint(
     name = "onCreate",
 )
 
-internal val keepScreenAwakePatch = patch {
+@Suppress("unused")
+val keepScreenAwakePatch = patch(
+    name = "Keep Screen Awake & Sleep Timer",
+    description = "Keeps the screen awake during playback and adds an end-of-episode sleep timer.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

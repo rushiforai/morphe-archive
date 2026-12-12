@@ -157,44 +157,62 @@ public final class AudioQualityMonitor {
         notifyListeners();
     }
 
-    public static void onSinkConfigureInput(int inputEncoding, int inputChannelCount, int inputSampleRate) {
+    public static synchronized void onSinkConfigureInput(int inputEncoding, int inputChannelCount, int inputSampleRate) {
+        if (AudioQualityFeatures.usbDacOutput() && (sinkInputEncoding != inputEncoding
+                || sinkInputChannelCount != inputChannelCount || sinkInputSampleRate != inputSampleRate)) {
+            AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+        }
         sinkInputEncoding = inputEncoding;
         sinkInputChannelCount = inputChannelCount;
         sinkInputSampleRate = inputSampleRate;
     }
 
-    public static void onAudioTrackInitialized(
+    static synchronized long onSinkConfiguration(boolean isInputPcm, int rate, int encoding, int channelConfig) {
+        boolean changed = sinkIsInputPcm != isInputPcm || sinkConfigOutputSampleRate != rate
+                || sinkConfigOutputEncoding != encoding || sinkConfigOutputChannelConfig != channelConfig;
+        sinkIsInputPcm = isInputPcm;
+        sinkConfigOutputSampleRate = rate;
+        sinkConfigOutputEncoding = encoding;
+        sinkConfigOutputChannelConfig = channelConfig;
+        if (!AudioQualityFeatures.usbDacOutput()) return -1;
+        if (changed) AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+        return AudioQualityBitPerfect.currentConfigGeneration();
+    }
+
+    public static synchronized void onAudioTrackInitialized(
             AudioTrack audioTrack,
             boolean isInputPcm,
             int configInputSampleRate,
             int configOutputSampleRate,
             int configOutputEncoding,
             int configOutputChannelConfig) {
-        sinkIsInputPcm = isInputPcm;
+        onSinkConfiguration(isInputPcm, configOutputSampleRate, configOutputEncoding, configOutputChannelConfig);
         sinkConfigInputSampleRate = configInputSampleRate;
-        sinkConfigOutputSampleRate = configOutputSampleRate;
-        sinkConfigOutputEncoding = configOutputEncoding;
-        sinkConfigOutputChannelConfig = configOutputChannelConfig;
         activeTrackRef = new WeakReference<>(audioTrack);
         rebindTrackRoutingListener(audioTrack);
         notifyListeners();
     }
 
-    public static void onAudioTrackReleased(AudioTrack released) {
+    public static synchronized void onAudioTrackReleased(AudioTrack released) {
         AudioTrack current = activeTrackRef.get();
-        if (current != null && (released == null || current == released)) {
-            activeTrackRef = new WeakReference<>(null);
-        }
+        boolean currentReleased = current == null || released == null || current == released;
         if (AudioQualityFeatures.usbDacOutput()) {
             AudioQualityBitPerfect.onAudioTrackReleased(released);
+            if (currentReleased) AudioQualityBitPerfect.onPlaybackConfigurationChanged();
+        }
+        if (currentReleased) {
+            activeTrackRef = new WeakReference<>(null);
+            rebindTrackRoutingListener(null);
+            notifyListeners();
         }
     }
 
     static int getCurrentSourceBitDepth(int fallbackExoEncoding) {
         int fromSink = AudioQualityModels.bitDepthFromEncoding(sinkInputEncoding);
-        if (fromSink > 0) return fromSink;
+        if (fromSink > 0 && sinkInputEncoding != AudioQualityModels.ENCODING_PCM_FLOAT) return fromSink;
         if (decoderBitDepth > 0) return decoderBitDepth;
         if (exoBitDepth > 0) return exoBitDepth;
+        if (fromSink > 0) return fromSink;
         int fromFallback = AudioQualityModels.bitDepthFromEncoding(fallbackExoEncoding);
         return fromFallback > 0 ? fromFallback : 24;
     }
@@ -577,6 +595,7 @@ public final class AudioQualityMonitor {
             } catch (Throwable ignored) {
             }
         }
+        boolean liveFormatKnown = liveTrack != null && trackSampleRate > 0 && trackEncoding > 0;
         if (trackSampleRate <= 0 && sinkConfigOutputSampleRate > 0) {
             trackSampleRate = sinkConfigOutputSampleRate;
         }
@@ -619,10 +638,11 @@ public final class AudioQualityMonitor {
         boolean prefBitPerfect = false;
         int prefSampleRate = 0;
         int prefEncoding = 0;
-        if (Build.VERSION.SDK_INT >= 34 && am != null && routedDevice != null
+        if (liveFormatKnown && Build.VERSION.SDK_INT >= 34 && am != null && routedDevice != null
                 && AudioQualityModels.isUsbDeviceType(routedDevice.getType())) {
             try {
-                AudioMixerAttributes mixerAttrs = am.getPreferredMixerAttributes(MUSIC_ATTRIBUTES, routedDevice);
+                AudioAttributes attrs = preferredMixerLookupAttributes(liveTrack, usbDacEnabled);
+                AudioMixerAttributes mixerAttrs = am.getPreferredMixerAttributes(attrs, routedDevice);
                 if (mixerAttrs != null) {
                     prefBitPerfect = mixerAttrs.getMixerBehavior() == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT;
                     AudioFormat mf = mixerAttrs.getFormat();
@@ -635,6 +655,9 @@ public final class AudioQualityMonitor {
             }
         }
 
+        AudioQualityModels.MixerAttempt attempt = usbDacEnabled && routedDevice != null
+                ? AudioQualityBitPerfect.getLastAttemptForDevice(routedDevice.getId())
+                : AudioQualityModels.MixerAttempt.NONE;
         boolean bpTrackActive = usbDacEnabled && AudioQualityBitPerfect.isBitPerfectTrackActive(liveTrack);
         boolean prefTrackActive = usbDacEnabled && AudioQualityBitPerfect.isPreferredMixerTrackActive(liveTrack);
         boolean usbExclusiveSetting = usbDacEnabled && AudioQualityBitPerfect.isExclusiveUsbEnabled(app);
@@ -672,7 +695,7 @@ public final class AudioQualityMonitor {
 
         AudioQualityModels.PipelineInput pipelineInput = new AudioQualityModels.PipelineInput(
                 resolvePlaybackDeviceName(app),
-                liveTrack != null || sinkConfigOutputSampleRate > 0,
+                liveTrack != null,
                 sinkIsInputPcm,
                 sinkConfigInputSampleRate > 0 ? sinkConfigInputSampleRate : sinkInputSampleRate,
                 sinkInputEncoding,
@@ -693,7 +716,13 @@ public final class AudioQualityMonitor {
                 prefTrackActive,
                 supportedUsbMixers,
                 usbDirectState,
-                usbDacEnabled
+                usbDacEnabled,
+                attempt.outcome,
+                attempt.sampleRateHz,
+                attempt.bitDepth,
+                attempt.bitPerfect,
+                sinkConfigOutputEncoding,
+                sinkConfigOutputChannelConfig
         );
 
         // 3. Hardware output device capabilities
@@ -744,6 +773,19 @@ public final class AudioQualityMonitor {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static AudioAttributes preferredMixerLookupAttributes(AudioTrack track, boolean usbDacEnabled) {
+        if (Build.VERSION.SDK_INT >= 29 && track != null) {
+            try {
+                AudioAttributes attrs = track.getAudioAttributes();
+                if (attrs != null && attrs.getUsage() == AudioAttributes.USAGE_MEDIA) return attrs;
+            } catch (RuntimeException ignored) {
+                // The playback thread may have just released this track.
+            }
+        }
+        AudioAttributes configured = usbDacEnabled ? AudioQualityBitPerfect.getLastConfiguredAudioAttributes() : null;
+        return configured != null ? configured : MUSIC_ATTRIBUTES;
     }
 
     private static AudioDeviceInfo resolveActiveOutputDevice(AudioManager am, AudioTrack liveTrack) {

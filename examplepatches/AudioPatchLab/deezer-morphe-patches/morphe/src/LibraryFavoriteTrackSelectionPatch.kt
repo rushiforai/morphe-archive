@@ -11,17 +11,17 @@ internal val libraryFavoriteTrackSelectionPatch = patch {
     dependsOn(trackCellDisplayRightsPatch)
 
     execute {
-        mutableClassDefBy("LlIIlIlIIllllI;").methods.single {
+        mutableClassDefBy("LlIIlIIllIllllI;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.showSelectableTrackCellsBeforeMapping(expectedCount = 2)
 
-        val tap = mutableClassDefBy("LlIllllllllIIIII;").methods.single {
+        val tap = mutableClassDefBy("LlIIIlIlllIllI;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }
         val instructions = checkNotNull(tap.implementation).instructions
         val favoritePlayback = instructions.indices.single { index ->
             (instructions[index] as? ReferenceInstruction)?.reference.toString() ==
-                "LIlIIIIIIIllIIlII;->IllIlllIIIllIlII(LIlIIIIIIIllIIlII;Ljava/lang/String;LIIlllllIIIllll;LIIIllIlIIIIIIll;)Ljava/lang/Object;" &&
+                "LlIIllllIlIIlII;->lIIlllIllIll(LlIIllllIlIIlII;Ljava/lang/String;LIlIlIIlIIIlIIlll;LllIIlIlIlIIIlI;)Ljava/lang/Object;" &&
                 instructions.getOrNull(index - 3)?.opcode == Opcode.IF_EQZ
         }
         // Start the favorites queue at the tapped track through the native on-demand path.

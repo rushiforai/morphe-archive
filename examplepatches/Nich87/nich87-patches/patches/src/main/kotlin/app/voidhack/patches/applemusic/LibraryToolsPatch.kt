@@ -3,6 +3,7 @@ package app.voidhack.patches.applemusic
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -56,6 +57,23 @@ private class LibraryComposeMenuState(definingClass: String, stateType: String, 
     returnType = "V",
 )
 
+internal fun BytecodePatchContext.bindSettingsMutableState(owner: String) {
+    val (factory, methodName) = when (packageMetadata.versionName) {
+        "7.0.0" -> "LFi/N;" to "n"
+        "7.0.1" -> "LBh/b;" to "j"
+        APPLE_MUSIC_710_BETA -> "Ltw3;" to "c"
+        else -> "LC4/f;" to "h"
+    }
+    val mutableStateOf = mutableClassDefBy(factory).methods.single {
+        it.name == methodName && it.parameterTypes == listOf("Ljava/lang/Object;")
+    }
+    mutableClassDefBy(owner).methods.single { it.name == "mutableState" }.addInstructions(0, """
+        invoke-static {p0}, $mutableStateOf
+        move-result-object p0
+        return-object p0
+    """)
+}
+
 internal object LibrarySettingsCreated : Fingerprint(
     definingClass = "Lcom/apple/android/music/settings2/fragment/SettingsFragment;",
     name = "onCreate",
@@ -79,6 +97,7 @@ val libraryToolsPatch = bytecodePatch(
 
     execute {
         val versionName = packageMetadata.versionName
+        val beta = versionName == APPLE_MUSIC_710_BETA
         val use701Bindings = uses701LibraryBindings(versionName)
         listOf(
             "Lcom/apple/android/music/library3/LibraryComposeContentFragment;",
@@ -90,7 +109,7 @@ val libraryToolsPatch = bytecodePatch(
                 "invoke-static/range {p0 .. p1}, Lapp/voidhack/extension/applemusic/library/LibraryMenu;->addMenu(Ljava/lang/Object;Landroid/view/Menu;)V",
             )
         }
-        LibraryComposeMenu(if (use701Bindings) "LBa/T;" else "LAa/U;").method.addInstructions(
+        LibraryComposeMenu(if (beta) "Lmm0;" else if (use701Bindings) "LBa/T;" else "LAa/U;").method.addInstructions(
             0,
             """
                 invoke-static/range {p1 .. p2}, Lapp/voidhack/extension/applemusic/library/LibraryMenu;->withTools(Ljava/util/List;Landroid/content/Context;)Ljava/util/List;
@@ -98,9 +117,9 @@ val libraryToolsPatch = bytecodePatch(
             """,
         )
         LibraryComposeMenuState(
-            definingClass = if (use701Bindings) "LBa/C;" else "LAa/C;",
-            stateType = if (use701Bindings) "Lz0/t0;" else "Lz0/p0;",
-            composerType = if (uses702ComposeComposer(versionName)) "Lz0/n;" else "Lz0/m;",
+            definingClass = if (beta) "Lmn0;" else if (use701Bindings) "LBa/C;" else "LAa/C;",
+            stateType = if (beta) "Lsce;" else if (use701Bindings) "Lz0/t0;" else "Lz0/p0;",
+            composerType = if (beta) "Ly84;" else if (uses702ComposeComposer(versionName)) "Lz0/n;" else "Lz0/m;",
         ).method.addInstructions(
             0,
             """
@@ -114,7 +133,9 @@ val libraryToolsPatch = bytecodePatch(
         )
         LibrarySettingsItems.method.apply {
             checkNotNull(implementation).instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (index, instruction) ->
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .also { check(it.isNotEmpty()) { "No settings preference list return found" } }
+                .reversed().forEach { (index, instruction) ->
                     val register = (instruction as OneRegisterInstruction).registerA
                     addInstructions(
                         index,

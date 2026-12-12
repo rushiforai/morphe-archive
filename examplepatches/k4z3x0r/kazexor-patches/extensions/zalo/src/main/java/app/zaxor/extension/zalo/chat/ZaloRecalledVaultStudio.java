@@ -11,12 +11,16 @@
 
 package app.zaxor.extension.zalo.chat;
 
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,10 +34,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -109,13 +115,22 @@ public final class ZaloRecalledVaultStudio {
         String[] cats = {
             ZaloRecalledVaultStore.CAT_ALL,
             ZaloRecalledVaultStore.CAT_TEXT,
-            ZaloRecalledVaultStore.CAT_MEDIA
+            ZaloRecalledVaultStore.CAT_PHOTO_VIDEO,
+            ZaloRecalledVaultStore.CAT_VOICE,
+            ZaloRecalledVaultStore.CAT_STICKER_FILE
         };
         String[] catLabels = vietnamese
-            ? new String[] { "T\u1ea5t c\u1ea3", "V\u0103n b\u1ea3n", "\u1ea2nh & Media" }
-            : new String[] { "All", "Text", "Media" };
+            ? new String[] { "T\u1ea5t c\u1ea3", "V\u0103n b\u1ea3n", "\u1ea2nh & Video", "Ghi \u00e2m", "Sticker & T\u1ec7p" }
+            : new String[] { "All", "Text", "Photo & Video", "Voice", "Sticker & File" };
         String[] activeCategory = { ZaloRecalledVaultStore.CAT_ALL };
         TextView[] chips = new TextView[cats.length];
+
+        final MediaPlayer[] voicePlayer = { null };
+        final String[] playingEntryId = { null };
+        page.setOnDismissListener(d -> {
+            playingEntryId[0] = null;
+            releaseVoicePlayer(voicePlayer);
+        });
 
         HorizontalScrollView chipScroll = new HorizontalScrollView(context);
         chipScroll.setHorizontalScrollBarEnabled(false);
@@ -257,6 +272,68 @@ public final class ZaloRecalledVaultStudio {
                 bodyView.setPadding(0, ZaloUi.px(context, 6), 0, ZaloUi.px(context, 6));
                 card.addView(bodyView);
 
+                // Inline Recalled Media Vault preview / audio playback / save actions when local file survived
+                File mediaFile = ZaloRecalledVaultStore.resolveLocalMediaFile(context, entry);
+                if (mediaFile != null) {
+                    boolean imgLike = ZaloRecalledVaultStore.isImageLike(entry);
+                    boolean voiceLike = ZaloRecalledVaultStore.isVoiceLike(entry);
+
+                    if (imgLike) {
+                        Bitmap thumb = decodeSampledBitmap(mediaFile, 360);
+                        if (thumb != null) {
+                            ImageView thumbView = new ImageView(context);
+                            thumbView.setImageBitmap(thumb);
+                            thumbView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                            thumbView.setAdjustViewBounds(true);
+                            LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
+                                ZaloUi.px(context, 160), ZaloUi.px(context, 120));
+                            imgLp.bottomMargin = ZaloUi.px(context, 8);
+                            thumbView.setOnClickListener(v -> showImagePreviewDialog(context, mediaFile, darkMode, vietnamese));
+                            card.addView(thumbView, imgLp);
+                        }
+                    }
+
+                    LinearLayout mediaBar = new LinearLayout(context);
+                    mediaBar.setOrientation(LinearLayout.HORIZONTAL);
+                    mediaBar.setGravity(Gravity.CENTER_VERTICAL);
+                    LinearLayout.LayoutParams mbarLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    mbarLp.bottomMargin = ZaloUi.px(context, 8);
+
+                    if (voiceLike) {
+                        boolean isVoicePlaying = entry.id.equals(playingEntryId[0]) && voicePlayer[0] != null;
+                        TextView playVoiceBtn = makeActionPill(context,
+                            isVoicePlaying
+                                ? (vietnamese ? "\u23F9 D\u1eebng ghi \u00e2m" : "\u23F9 Stop voice")
+                                : (vietnamese ? "\u25B6 Nghe ghi \u00e2m" : "\u25B6 Play voice"),
+                            0xFF0068FF, 0xFFFFFFFF);
+                        playVoiceBtn.setOnClickListener(v -> toggleVoicePreview(
+                            context, entry.id, mediaFile, voicePlayer, playingEntryId, vietnamese, renderRef[0]));
+                        mediaBar.addView(playVoiceBtn);
+                    } else if (imgLike) {
+                        TextView previewBtn = makeActionPill(context,
+                            vietnamese ? "Xem \u1ea3nh" : "Preview",
+                            darkMode ? 0xFF1F3557 : 0xFFE6F0FF,
+                            darkMode ? 0xFF93C5FD : 0xFF0052CC);
+                        previewBtn.setOnClickListener(v -> showImagePreviewDialog(context, mediaFile, darkMode, vietnamese));
+                        mediaBar.addView(previewBtn);
+                    }
+
+                    TextView saveBtn = makeActionPill(context,
+                        vietnamese ? "L\u01b0u v\u1ec1 m\u00e1y" : "Save file",
+                        darkMode ? 0xFF1B3A2C : 0xFFE6F8EE,
+                        darkMode ? 0xFF4ADE80 : 0xFF15803D);
+                    saveBtn.setOnClickListener(v -> ZaloRecalledVaultStore.saveMediaToDownloads(
+                        context, entry, (savedPath, cnt) -> Toast.makeText(context,
+                            savedPath != null
+                                ? (vietnamese ? "\u0110\u00e3 l\u01b0u \u2192 " + savedPath : "Saved \u2192 " + savedPath)
+                                : (vietnamese ? "Kh\u00f4ng th\u1ec3 l\u01b0u t\u1ec7p" : "Could not save file"),
+                            Toast.LENGTH_LONG).show()));
+                    mediaBar.addView(saveBtn);
+
+                    card.addView(mediaBar, mbarLp);
+                }
+
                 LinearLayout metaRow = new LinearLayout(context);
                 metaRow.setOrientation(LinearLayout.HORIZONTAL);
                 metaRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -397,5 +474,134 @@ public final class ZaloRecalledVaultStudio {
         Toast.makeText(context,
             vietnamese ? "\u0110\u00e3 sao ch\u00e9p n\u1ed9i dung tin thu h\u1ed3i" : "Copied recalled message",
             Toast.LENGTH_SHORT).show();
+    }
+
+    private static TextView makeActionPill(Context context, String label, int bgColor, int textColor) {
+        TextView btn = new TextView(context);
+        btn.setText(label);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setTextColor(textColor);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(ZaloUi.px(context, 14));
+        bg.setColor(bgColor);
+        btn.setBackground(bg);
+        btn.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 5),
+            ZaloUi.px(context, 12), ZaloUi.px(context, 5));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(ZaloUi.px(context, 8));
+        btn.setLayoutParams(lp);
+        return btn;
+    }
+
+    private static Bitmap decodeSampledBitmap(File file, int maxSidePx) {
+        if (file == null || !file.isFile()) return null;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > maxSidePx) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            return BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+        } catch (OutOfMemoryError | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static void showImagePreviewDialog(Context context, File file, boolean darkMode, boolean vietnamese) {
+        Bitmap bmp = decodeSampledBitmap(file, 1440);
+        if (bmp == null) {
+            Toast.makeText(context, vietnamese ? "Kh\u00f4ng th\u1ec3 m\u1edf \u1ea3nh" : "Cannot decode image",
+                Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int theme = darkMode
+            ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+            : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        ImageView full = new ImageView(context);
+        full.setImageBitmap(bmp);
+        full.setAdjustViewBounds(true);
+        full.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int pad = ZaloUi.px(context, 12);
+        full.setPadding(pad, pad, pad, pad);
+        new AlertDialog.Builder(context, theme)
+            .setTitle(vietnamese ? "Xem \u1ea3nh \u0111\u00e3 thu h\u1ed3i" : "Recalled image preview")
+            .setView(full)
+            .setPositiveButton(vietnamese ? "\u0110\u00f3ng" : "Close", null)
+            .show();
+    }
+
+    private static void toggleVoicePreview(
+            Context context,
+            String entryId,
+            File mediaFile,
+            MediaPlayer[] holder,
+            String[] playingId,
+            boolean vietnamese,
+            Runnable refresh
+    ) {
+        if (entryId.equals(playingId[0]) && holder[0] != null) {
+            playingId[0] = null;
+            releaseVoicePlayer(holder);
+            if (refresh != null) refresh.run();
+            return;
+        }
+        playingId[0] = null;
+        releaseVoicePlayer(holder);
+        MediaPlayer mp = null;
+        try {
+            mp = new MediaPlayer();
+            mp.setDataSource(mediaFile.getAbsolutePath());
+            mp.setOnPreparedListener(p -> {
+                try {
+                    p.start();
+                } catch (RuntimeException ignored) {
+                    playingId[0] = null;
+                    releaseVoicePlayer(holder);
+                    if (refresh != null) refresh.run();
+                }
+            });
+            mp.setOnCompletionListener(p -> {
+                playingId[0] = null;
+                releaseVoicePlayer(holder);
+                if (refresh != null) refresh.run();
+            });
+            mp.setOnErrorListener((p, w, e) -> {
+                playingId[0] = null;
+                releaseVoicePlayer(holder);
+                if (refresh != null) refresh.run();
+                Toast.makeText(context, vietnamese ? "Kh\u00f4ng th\u1ec3 ph\u00e1t ghi \u00e2m" : "Cannot play audio",
+                    Toast.LENGTH_SHORT).show();
+                return true;
+            });
+            holder[0] = mp;
+            playingId[0] = entryId;
+            if (refresh != null) refresh.run();
+            mp.prepareAsync();
+        } catch (Exception ignored) {
+            if (mp != null && holder[0] != mp) {
+                try { mp.release(); } catch (RuntimeException ignored2) { }
+            }
+            playingId[0] = null;
+            releaseVoicePlayer(holder);
+            if (refresh != null) refresh.run();
+            Toast.makeText(context, vietnamese ? "Kh\u00f4ng th\u1ec3 ph\u00e1t ghi \u00e2m" : "Cannot play audio",
+                Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void releaseVoicePlayer(MediaPlayer[] holder) {
+        MediaPlayer mp = holder[0];
+        holder[0] = null;
+        if (mp != null) {
+            try { mp.stop(); } catch (RuntimeException ignored) { }
+            try { mp.release(); } catch (RuntimeException ignored) { }
+        }
     }
 }

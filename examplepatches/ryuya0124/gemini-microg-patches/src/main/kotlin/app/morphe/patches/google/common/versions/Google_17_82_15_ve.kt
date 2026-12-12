@@ -14,7 +14,8 @@ val google178215Ve = google178019Ve.copy(
     ),
     validation = listOf(
         "2026-12-10: Google-signed arm64-v8a standalone APK (API 30) and base + mdpi split (API 32); all 15 original DEX files match",
-        "2026-12-10: 18 default patches and static checks passed; Android 12 upgrade and Android 17 split build reached Gemini sign-in"
+        "2026-12-10: 18 default patches and static checks passed; Android 12 upgrade and Android 17 split build reached Gemini sign-in",
+        "2026-12-11: Enable assistant overlay applied and checked statically; not run on a device"
     ),
     hooks = previous + mapOf(
         HookId.GEMINI_LOCATION_FALLBACK to previous.getValue(HookId.GEMINI_LOCATION_FALLBACK).copy(
@@ -25,6 +26,11 @@ val google178215Ve = google178019Ve.copy(
                 "locationCall" to "Lftmh;->b(Lfugw;ILcom/google/android/gms/location/CurrentLocationRequest;)Lcom/google/common/util/concurrent/ListenableFuture;",
                 "exception" to "Ldyvd;"
             )
+        ),
+        HookId.GEMINI_ASSISTANT_ACTIVATION to assistantOverlayTarget("Lajbt;", "Lajbu;"),
+        HookId.GEMINI_MODEL_POLICY to modelPolicyTarget(
+            "Lakcg;", "Lakar;->r:Lhahq;", "Lakar;->e:Lhnrh;",
+            "Lgzqw;->o:Lhnrh;", "Lgzqw;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to previous.getValue(HookId.GEMINI_NATIVE_UI).copy(
             expectedMatches = 22,
@@ -177,6 +183,8 @@ val google178215Ve = google178019Ve.copy(
                 "vibrateReference" to "Lavu\$\$ExternalSyntheticApiModelOutline0;->m(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V"
             )
         ),
+        HookId.GEMINI_HAPTICS_GROUPED_SETTINGS to groupedHapticsSettings.copy(className = "Lckjd;"),
+
         HookId.GEMINI_HAPTICS_SETTINGS_LIST to previous.getValue(HookId.GEMINI_HAPTICS_SETTINGS_LIST).copy(
             methodSignatures = listOf(
                 "Lckhz;->k(Landroidx/preference/PreferenceGroup;Licej;)Ljava/lang/Object;",

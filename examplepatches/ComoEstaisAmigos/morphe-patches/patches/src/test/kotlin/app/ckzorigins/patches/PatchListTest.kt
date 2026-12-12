@@ -28,11 +28,11 @@ private val PATCHES = listOf(
 
 class PatchListTest {
     @Test
-    fun `every Origins patch is on by default`() {
+    fun `cheat patches start off and the rest start on`() {
         assertEquals(
             mapOf(
-                "Unlimited ammo" to true,
-                "Unlimited currency" to true,
+                "Unlimited ammo" to false,
+                "Unlimited currency" to false,
                 "Disable telemetry" to true,
                 "Modern Android compatibility" to true,
                 "Play intro once" to true,
@@ -121,8 +121,7 @@ class PatchListTest {
         assertEquals(zombiesUnusedPermissionsPatch.description, unusedPermissionsPatch.description)
         val telemetry = disableTelemetryPatch.description!!
         assertEquals(
-            "Stops the game from sending usage data to analytics and ad services, " +
-                "and from contacting Glu's servers at launch.",
+            "Stops the game from sending usage data to analytics and ad services.",
             telemetry,
         )
         assertFalse("backup" in telemetry, disableTelemetryPatch.name)

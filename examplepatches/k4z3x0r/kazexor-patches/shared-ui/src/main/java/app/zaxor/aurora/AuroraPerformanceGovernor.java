@@ -44,6 +44,8 @@ public final class AuroraPerformanceGovernor {
     private static volatile int lastResolvedTier = TIER_NONE;
     private static volatile int lastThermalStatus = THERMAL_NONE;
     private static volatile boolean lastPowerSaveMode = false;
+    private static volatile boolean thermalMethodResolved = false;
+    private static volatile Method cachedThermalStatusMethod = null;
 
     /** Immutable governance decision returned by {@link #evaluate}. */
     public static final class Decision {
@@ -183,7 +185,17 @@ public final class AuroraPerformanceGovernor {
         try {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (pm == null) return THERMAL_NONE;
-            Method m = PowerManager.class.getMethod("getCurrentThermalStatus");
+            Method m = cachedThermalStatusMethod;
+            if (m == null && !thermalMethodResolved) {
+                thermalMethodResolved = true;
+                try {
+                    m = PowerManager.class.getMethod("getCurrentThermalStatus");
+                    cachedThermalStatusMethod = m;
+                } catch (Throwable ignored) {
+                    return THERMAL_NONE;
+                }
+            }
+            if (m == null) return THERMAL_NONE;
             Object v = m.invoke(pm);
             return v instanceof Number ? ((Number) v).intValue() : THERMAL_NONE;
         } catch (Throwable ignored) {

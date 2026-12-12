@@ -46,7 +46,7 @@ private const val MESSAGE_ID = "Lcom/zing/zalo/data/entity/chat/message/MessageI
 private const val ZCLOUD_ALBUM_THUMB_REQUEST =
     "Lcom/zing/zalo/data/zalocloud/zalophoto/model/ZaloPhotoGenerateAlbumVideoThumbRequest;"
 
-/** T1, `vv3.E6(nq7, Z)`: the non-video chat download dispatch; also anchors the message class. */
+/** T1, `h04.E6(ay7, Z)`: the non-video chat download dispatch; also anchors the message class. */
 internal object MediaDownloadDispatchFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -62,7 +62,7 @@ internal object MediaDownloadDispatchFingerprint : Fingerprint(
     ),
 )
 
-/** T2, `vv3.D6(nq7, Z)`: the video (ZMedia) download dispatch. */
+/** T2, `h04.D6(ay7, Z)`: the video (ZMedia) download dispatch. */
 private object VideoDownloadDispatchFingerprint : Fingerprint(
     classFingerprint = MediaDownloadDispatchFingerprint,
     returnType = "V",
@@ -76,7 +76,7 @@ private object VideoDownloadDispatchFingerprint : Fingerprint(
     ),
 )
 
-/** T3, `m34.l(od7)`: the age-based rolled test (14 days, 7 days for large files). Also matches `m0v.e`; filtered in execute. */
+/** T3, `a84.l(tk7)`: the age-based rolled test (14 days, 7 days for large files). Also matches `dov.e`; filtered in execute. */
 private object RolledMediaCheckFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -88,7 +88,7 @@ private object RolledMediaCheckFingerprint : Fingerprint(
     ),
 )
 
-/** zCloud's ZaloPhoto album-thumbnail request, the one zCloud caller of `m34.l`; kept on the real answer. */
+/** zCloud's ZaloPhoto album-thumbnail request, the one zCloud caller of `a84.l`; kept on the real answer. */
 private object ZCloudAlbumThumbFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -99,7 +99,7 @@ private object ZCloudAlbumThumbFingerprint : Fingerprint(
     ),
 )
 
-/** T4, `vv3.V(I)`: the server-error rolled test (2510077 / 1505404 / HTTP 404). */
+/** T4, `h04.V(I)`: the server-error rolled test (2510077 / 1505404 / HTTP 404). */
 private object ServerRolledCheckFingerprint : Fingerprint(
     classFingerprint = MediaDownloadDispatchFingerprint,
     returnType = "Z",
@@ -113,7 +113,7 @@ private object ServerRolledCheckFingerprint : Fingerprint(
     ),
 )
 
-/** T5, `vv3.V6(String, Z, Z, Z, Z)`: writes rolled status 6/7; backstop only. */
+/** T5, `h04.V6(String, Z, Z, Z, Z)`: writes rolled status 6/7; backstop only. */
 private object MarkRolledFingerprint : Fingerprint(
     classFingerprint = MediaDownloadDispatchFingerprint,
     returnType = "V",
@@ -126,7 +126,7 @@ private object MarkRolledFingerprint : Fingerprint(
     ),
 )
 
-/** T7, `xvk.b(String, vv3, zo)`: per-message handler for every received message batch. */
+/** T7, `tbl.b(String, h04, zo)`: per-message handler for every received message batch. */
 private object IncomingMessageProcessFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -140,7 +140,7 @@ private object IncomingMessageProcessFingerprint : Fingerprint(
     ),
 )
 
-/** T8/T9, static `vv3.m(vv3, String, Z)`: video download success; gives `i7` and the tracker `fj0.N`. */
+/** T8/T9, static `h04.m(h04, String, Z)`: video download success; gives `i7` and the tracker `hk0.N`. */
 private object VideoDownloadSuccessFingerprint : Fingerprint(
     classFingerprint = MediaDownloadDispatchFingerprint,
     returnType = "V",
@@ -155,7 +155,7 @@ private object VideoDownloadSuccessFingerprint : Fingerprint(
     ),
 )
 
-/** T10, `jrb.E()Z`: group-type threshold; gives the group class and its member-count field. */
+/** T10, `a1c.E()Z`: group-type threshold; gives the group class and its member-count field. */
 private object GroupTypeThresholdFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -168,7 +168,7 @@ private object GroupTypeThresholdFingerprint : Fingerprint(
 )
 
 /**
- * Static `mm4.S(mm4, if4 row, m5s source)`: opens chat media (photo/video/file rows) in the viewer;
+ * Static `fr4.S(fr4, zj4 row, hrs source)`: opens chat media (photo/video/file rows) in the viewer;
  * a chat video is streamed from there, never downloaded first. Evidence: zvault-video-targets.md (R1).
  */
 private object ChatMediaOpenFingerprint : Fingerprint(
@@ -207,7 +207,7 @@ private object ZVideoOpenSeekFingerprint : Fingerprint(
 )
 
 /**
- * `j1g.b0(k1g)`: the media viewer (ChatDecorMediaViewer) prepares a video page; logs
+ * `fgg.b0(ggg)`: the media viewer (ChatDecorMediaViewer) prepares a video page; logs
  * "prepareVideo: msgId=". Evidence: zvault-video-targets-3.md (A1).
  */
 private object ViewerVideoPrepareFingerprint : Fingerprint(
@@ -221,7 +221,7 @@ private object ViewerVideoPrepareFingerprint : Fingerprint(
     ),
 )
 
-/** `ug4.c()`: name of the background task `ChatRowVideoInline.setVideo` runs; anchors `ug4`. */
+/** `nl4.c()`: name of the background task `ChatRowVideoInline.setVideo` runs; anchors `nl4`. */
 private object InlineVideoTaskNameFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
@@ -233,7 +233,7 @@ private const val ZDB_API_CODE = "Lcom/zing/zalo/db/zadb/wrapper/ZdbApiCode;"
 private const val CORE_UTILITY = "Lcom/zing/zalocore/CoreUtility;"
 
 /**
- * Backfill B1, static `yv6.D(yv6, owner, offset, limit, types, sinceTs, mask)`: media rows of one
+ * Backfill B1, static `u17.C(u17, owner, offset, limit, types, sinceTs, mask)`: media rows of one
  * conversation newer than sinceTs, `ORDER BY rowid ASC`. Evidence: zvault-backfill-targets.md.
  */
 private object MessagesSinceFingerprint : Fingerprint(
@@ -249,7 +249,7 @@ private object MessagesSinceFingerprint : Fingerprint(
     ),
 )
 
-/** Backfill B2, `yv6.r()`: every thread of the current user as (Integer id, Integer isGroup) pairs. */
+/** Backfill B2, `u17.q()`: every thread of the current user as (Integer id, Integer isGroup) pairs. */
 private object ChatThreadListFingerprint : Fingerprint(
     returnType = "Ljava/util/List;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -338,7 +338,7 @@ val mediaVaultPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch, vaultJobServicePatch, chatInfoRowsPatch)
@@ -365,47 +365,47 @@ val mediaVaultPatch = patch(
         val videoDispatch = VideoDownloadDispatchFingerprint.method
         check(videoDispatch.parameterTypes.map { it.toString() } == listOf(request, "Z"))
 
-        // m34.k: the invoke-static (message)Z right before `if-eqz` + `sget-object ROLLED` in E6.
+        // a84.k: the invoke-static (message)Z right before `if-eqz` + `sget-object ROLLED` in E6.
         val dispatchInstructions = dispatch.implementation!!.instructions.toList()
         val ageCheckCall = dispatchInstructions[rolledIndex - 3]
         val ageCheck = ageCheckCall.methodRef()
         check(ageCheckCall.opcode == Opcode.INVOKE_STATIC && ageCheck != null &&
             ageCheck.parameterTypes.map { it.toString() } == listOf(message) && ageCheck.returnType == "Z") {
-            "m34.k call not found before ROLLED"
+            "a84.k call not found before ROLLED"
         }
         check(dispatchInstructions[rolledIndex - 1].opcode == Opcode.IF_EQZ)
 
-        // m34.l shares its class with m34.k. 26.11.01 has a second match, m0v.e(message), which takes the
+        // a84.l shares its class with a84.k. 26.11.01 has a second match, dov.e(message), which takes the
         // message itself rather than a request object; both filters exclude it.
         val rolledMatch = RolledMediaCheckFingerprint.matchAll(1..4).filter {
             it.originalMethod.definingClass == ageCheck.definingClass &&
                 it.originalMethod.parameterTypes[0].toString() != message
         }
-        check(rolledMatch.size == 1) { "Expected one m34.l in ${ageCheck.definingClass}, found ${rolledMatch.size}" }
+        check(rolledMatch.size == 1) { "Expected one a84.l in ${ageCheck.definingClass}, found ${rolledMatch.size}" }
         val rolledCheck = rolledMatch.single().method
         val rolledRequest = rolledCheck.parameterTypes[0].toString()
         val rolledRequestMessageId = rolledMatch.single().instructionMatches[0].instruction.fieldRef()!!
         check(rolledRequestMessageId.definingClass == rolledRequest && rolledRequestMessageId.type == MESSAGE_ID)
 
-        // Threshold reads in m34.l: the const-string of the large-media key, then
-        // lrn.d(String)String (key for the user) and cfj.t(I, String, Z)I (stored value or fallback).
+        // Threshold reads in a84.l: the const-string of the large-media key, then
+        // k9o.c(String)String (key for the user) and avj.r(I, String, Z)I (stored value or fallback).
         val rolledInstructions = rolledMatch.single().originalMethod.implementation!!.instructions.toList()
         val thresholdKeyIndex = rolledInstructions.indexOfFirst {
             (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
                 ((it as ReferenceInstruction).reference as StringReference).string == "ROLLED_LARGE_MEDIA_THRESHOLD_\${UserID}"
         }
-        check(thresholdKeyIndex >= 0) { "rolled threshold key not found in m34.l" }
+        check(thresholdKeyIndex >= 0) { "rolled threshold key not found in a84.l" }
         val thresholdKeyCall = rolledInstructions[thresholdKeyIndex + 1].methodRef()
         check(rolledInstructions[thresholdKeyIndex + 1].opcode == Opcode.INVOKE_STATIC && thresholdKeyCall != null &&
             thresholdKeyCall.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
-            thresholdKeyCall.returnType == "Ljava/lang/String;") { "lrn.d not right after the threshold key" }
+            thresholdKeyCall.returnType == "Ljava/lang/String;") { "k9o.c not right after the threshold key" }
         val thresholdRead = rolledInstructions.drop(thresholdKeyIndex + 2).take(6).firstNotNullOfOrNull { instruction ->
             instruction.methodRef()?.takeIf {
                 instruction.opcode == Opcode.INVOKE_STATIC && it.returnType == "I" &&
                     it.parameterTypes.map { type -> type.toString() } == listOf("I", "Ljava/lang/String;", "Z")
             }
         }
-        check(thresholdRead != null) { "cfj.t not found after the threshold key" }
+        check(thresholdRead != null) { "avj.r not found after the threshold key" }
 
         // Message fields.
         val messageClass = classDefBy(message)
@@ -466,7 +466,7 @@ val mediaVaultPatch = patch(
         }
         val modeField = requestClass.fields.single { it.type == mode && !AccessFlags.STATIC.isSet(it.accessFlags) }
 
-        // Message cache: g9g.q(MessageId) and a static accessor of its singleton.
+        // Message cache: xng.l(MessageId) and a static accessor of its singleton.
         val messageLoader = object : Fingerprint(
             returnType = message,
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -492,8 +492,8 @@ val mediaVaultPatch = patch(
         val loaderGetter = loaderInstance.matchAll(1..8).first().originalMethod
 
         // Groups: member count field, and the cache lookup by id.
-        // 26.11.01 inlines the same threshold test in other classes (e.g. e94) reading jrb's field from
-        // outside; jrb.E is the one reading its own field.
+        // 26.11.01 inlines the same threshold test in other classes (e.g. rd4) reading a1c's field from
+        // outside; a1c.E is the one reading its own field.
         val groupMatch = GroupTypeThresholdFingerprint.matchAll(1..8).filter {
             it.instructionMatches[0].instruction.fieldRef()!!.definingClass == it.originalMethod.definingClass
         }
@@ -511,7 +511,7 @@ val mediaVaultPatch = patch(
         ) {}
         check(groupLookupFingerprint.matchAll(1..1).size == 1)
         val groupLookup = groupLookupFingerprint.originalMethod
-        // Group name: Conversation.c() reads it from the group it gets via f(Z) (`jrb.c`).
+        // Group name: Conversation.c() reads it from the group it gets via f(Z) (`a1c.c`).
         check(ConversationNameFingerprint.matchAll(1..1).size == 1)
         val conversationGroup = ConversationNameFingerprint.instructionMatches[0].instruction.methodRef()!!
         check(conversationGroup.returnType == groupClass) { "Conversation.f(Z) does not return the group class" }
@@ -530,7 +530,7 @@ val mediaVaultPatch = patch(
             .filter { it.opcode == Opcode.IPUT_OBJECT }.take(4).map { it.fieldRef()!! }
         check(messageIdParts.size == 4 && messageIdParts.all { it.type == "Ljava/lang/String;" })
 
-        // Viewer open: mm4.S(delegate, row, source), the row's getMessage(), and v9g.T(message) -> source.
+        // Viewer open: fr4.S(delegate, row, source), the row's getMessage(), and nog.R(message) -> source.
         check(ChatMediaOpenFingerprint.matchAll(1..1).size == 1)
         val mediaOpen = ChatMediaOpenFingerprint.method
         val mediaOpenRef = mediaOpen.smali()
@@ -538,7 +538,7 @@ val mediaVaultPatch = patch(
         val rowGetMessage = ChatMediaOpenFingerprint.instructionMatches[0].instruction.methodRef()!!
         check(ChatMediaOpenFingerprint.instructionMatches[0].instruction.opcode == Opcode.INVOKE_INTERFACE &&
             rowGetMessage.definingClass == openRow && rowGetMessage.returnType == message) {
-            "mm4.S does not start with row.getMessage()"
+            "fr4.S does not start with row.getMessage()"
         }
         val playSourceFingerprint = object : Fingerprint(
             definingClass = "Lcom/zing/zalo/ui/chat/chatrow/ChatRowVideo;",
@@ -552,7 +552,7 @@ val mediaVaultPatch = patch(
         val playSource = playSourceFingerprint.instructionMatches[0].instruction.methodRef()!!
         check(playSource.returnType == openSource && playSource.parameterTypes.map { it.toString() } == listOf(message))
 
-        // Play source path m5s.a: the setter v9g.T feeds with v9g.W's result (local file or URL).
+        // Play source path hrs.a: the setter nog.R feeds with nog.U's result (local file or URL).
         val playSourceBody = classDefBy(playSource.definingClass).methods.single { it.smali() == playSource.smali() }
             .implementation!!.instructions.toList()
         val pickIndex = playSourceBody.indexOfFirst { instruction ->
@@ -560,7 +560,7 @@ val mediaVaultPatch = patch(
             instruction.opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == "Ljava/lang/String;" &&
                 ref.parameterTypes.map { it.toString() } == listOf(message)
         }
-        check(pickIndex >= 0 && playSourceBody[pickIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT) { "v9g.T source pick moved" }
+        check(pickIndex >= 0 && playSourceBody[pickIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT) { "nog.R source pick moved" }
         val pickRegister = (playSourceBody[pickIndex + 1] as OneRegisterInstruction).registerA
         val sourceSetter = playSourceBody.drop(pickIndex + 2).firstNotNullOf { instruction ->
             instruction.methodRef()?.takeIf {
@@ -575,7 +575,7 @@ val mediaVaultPatch = patch(
         val sourcePathField = sourceSetterFirst.fieldRef()!!
         check(sourcePathField.definingClass == openSource && sourcePathField.type == "Ljava/lang/String;")
 
-        // Universal open (Z1): ZVideoView.m(), the `()V` call of n(I); the video model (phu) from getVideo().
+        // Universal open (Z1): ZVideoView.m(), the `()V` call of n(I); the video model (v4v) from getVideo().
         check(ZVideoOpenSeekFingerprint.matchAll(1..1).size == 1)
         val openVideo = ZVideoOpenSeekFingerprint.originalMethod
         val openCall = ZVideoOpenSeekFingerprint.instructionMatches[1].instruction.methodRef()!!
@@ -610,7 +610,7 @@ val mediaVaultPatch = patch(
             videoOpenFirst.registerB == parameterRegister(videoOpen, 0) && parameterRegister(videoOpen, 0) < 16) {
             "ZVideoView open no longer starts with `iget-object v0, p0, a`"
         }
-        // phu fields from its JSON constructor: `const-string key; invoke opt*; move-result; iput`.
+        // v4v fields from its JSON constructor: `const-string key; invoke opt*; move-result; iput`.
         val modelClass = classDefBy(videoModel)
         val modelInitBody = modelClass.methods.single {
             it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } == listOf("Lorg/json/JSONObject;")
@@ -621,11 +621,11 @@ val mediaVaultPatch = patch(
                 instruction.opcode == Opcode.CONST_STRING &&
                     ((instruction as ReferenceInstruction).reference as StringReference).string == key
             }
-            check(keyIndexes.size == 1) { "phu JSON key $key found ${keyIndexes.size} times" }
+            check(keyIndexes.size == 1) { "v4v JSON key $key found ${keyIndexes.size} times" }
             val store = modelInitBody[keyIndexes.single() + 3]
             val field = store.fieldRef()
             check(store.opcode == put && field != null && field.definingClass == videoModel && field.type == type) {
-                "phu JSON key $key is not stored right after its read"
+                "v4v JSON key $key is not stored right after its read"
             }
             return field
         }
@@ -636,11 +636,11 @@ val mediaVaultPatch = patch(
         val modelUidField = modelField("uid", Opcode.IPUT_OBJECT, "Ljava/lang/String;")
         listOf(modelUriField, modelHlsField).forEach { ref ->
             check(!AccessFlags.FINAL.isSet(modelClass.fields.single { it.name == ref.name && it.type == ref.type }.accessFlags)) {
-                "phu.${ref.name} became final"
+                "v4v.${ref.name} became final"
             }
         }
 
-        // Viewer page (A1): j1g.b0(k1g), "prepareVideo: msgId=", hooked at index 2 with v0 = this, v1 = page.
+        // Viewer page (A1): fgg.b0(ggg), "prepareVideo: msgId=", hooked at index 2 with v0 = this, v1 = page.
         check(ViewerVideoPrepareFingerprint.matchAll(1..1).size == 1)
         val viewerPrepare = ViewerVideoPrepareFingerprint.method
         val viewerHolder = viewerPrepare.definingClass
@@ -649,7 +649,7 @@ val mediaVaultPatch = patch(
         listOf(0, 1).forEach { index ->
             val copy = viewerInstructions[index]
             check(copy.opcode == Opcode.MOVE_OBJECT_FROM16 && (copy as TwoRegisterInstruction).registerA == index &&
-                copy.registerB == parameterRegister(viewerPrepare, index)) { "j1g.b0 prologue changed at $index" }
+                copy.registerB == parameterRegister(viewerPrepare, index)) { "fgg.b0 prologue changed at $index" }
         }
         val pageItemField = viewerInstructions.firstNotNullOf { instruction ->
             instruction.fieldRef()?.takeIf {
@@ -660,11 +660,11 @@ val mediaVaultPatch = patch(
         val mediaItemClass = classDefBy(MEDIA_ITEM)
         check(mediaItemClass.fields.count { it.type == MESSAGE_ID && !AccessFlags.STATIC.isSet(it.accessFlags) } == 1)
         val itemMessageField = mediaItemClass.fields.single { it.type == message && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        // Page video view: `iget-object vP, v0, j1g.<player>` then `iget-object vV, vP, <player>.<view>:ZVideoView`.
+        // Page video view: `iget-object vP, v0, fgg.<player>` then `iget-object vV, vP, <player>.<view>:ZVideoView`.
         val viewRead = viewerInstructions.indexOfFirst {
             it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type == ZVIDEO_VIEW
         }
-        check(viewRead > 0) { "j1g.b0 no longer reads the page video view" }
+        check(viewRead > 0) { "fgg.b0 no longer reads the page video view" }
         val pageViewField = viewerInstructions[viewRead].fieldRef()!!
         val playerRegister = (viewerInstructions[viewRead] as TwoRegisterInstruction).registerB
         val playerRead = viewerInstructions.subList(2, viewRead).last {
@@ -673,9 +673,9 @@ val mediaVaultPatch = patch(
         val pagePlayerField = playerRead.fieldRef()
         check(playerRead.opcode == Opcode.IGET_OBJECT && pagePlayerField != null &&
             pagePlayerField.definingClass == viewerHolder && pagePlayerField.type == pageViewField.definingClass &&
-            (playerRead as TwoRegisterInstruction).registerB == 0) { "j1g.b0 page player read moved" }
+            (playerRead as TwoRegisterInstruction).registerB == 0) { "fgg.b0 page player read moved" }
 
-        // Inline autoplay (I1): ug4.a(), right after `v9g.T(message)`'s move-result (non-zCloud path).
+        // Inline autoplay (I1): nl4.a(), right after `nog.R(message)`'s move-result (non-zCloud path).
         val inlineSourceFingerprint = object : Fingerprint(
             classFingerprint = InlineVideoTaskNameFingerprint,
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -710,14 +710,14 @@ val mediaVaultPatch = patch(
         val inlineFirst = inlineInstructions.first()
         check(inlineFirst.opcode == Opcode.MOVE_OBJECT_FROM16 &&
             (inlineFirst as TwoRegisterInstruction).registerA == inlineTaskRegister &&
-            inlineFirst.registerB == parameterRegister(inlineTask, 0)) { "ug4.a no longer copies this first" }
+            inlineFirst.registerB == parameterRegister(inlineTask, 0)) { "nl4.a no longer copies this first" }
         // Scratch: the join copy `move-object vX, vSource; goto` that both branches reach next writes it.
         val inlineJoins = (0 until inlineHookIndex).filter { index ->
             val instruction = inlineInstructions[index]
             instruction.opcode == Opcode.MOVE_OBJECT && (instruction as TwoRegisterInstruction).registerB == inlineSourceRegister &&
                 inlineInstructions[index + 1].opcode == Opcode.GOTO
         }
-        check(inlineJoins.size == 1) { "ug4.a source join moved" }
+        check(inlineJoins.size == 1) { "nl4.a source join moved" }
         val inlineScratch = (inlineInstructions[inlineJoins.single()] as TwoRegisterInstruction).registerA
         val inlineLive = setOf(inlineMessageRegister, inlineTaskRegister, inlineSourceRegister, inlineScratch)
         check(inlineLive.size == 4 && inlineLive.all { it < 16 })
@@ -726,7 +726,7 @@ val mediaVaultPatch = patch(
         check(MessagesSinceFingerprint.matchAll(1..1).size == 1)
         val messagesSince = MessagesSinceFingerprint.originalMethod
         val chatDb = messagesSince.parameterTypes[0].toString()
-        check(messagesSince.definingClass == chatDb) { "yv6.D is not on the chat database class" }
+        check(messagesSince.definingClass == chatDb) { "u17.C is not on the chat database class" }
         val sinceBody = messagesSince.implementation!!.instructions.toList()
         // Defaults mask: only bit 0x20 (sinceTs defaulted to 0) is tested, so mask 0 keeps sinceTs.
         val maskTest = sinceBody.first()
@@ -734,28 +734,28 @@ val mediaVaultPatch = patch(
             (maskTest as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral == 0x20 &&
             (maskTest as TwoRegisterInstruction).registerB ==
                 messagesSince.implementation!!.registerCount - parameterRegisters(messagesSince) + 7) {
-            "yv6.D defaults mask changed"
+            "u17.C defaults mask changed"
         }
-        // Rows become messages through qnx.i(row, Z), so the list holds the same message class as E6.
+        // Rows become messages through uty.j(row, Z), so the list holds the same message class as E6.
         check(sinceBody.any { instruction ->
             val ref = instruction.methodRef()
             instruction.opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == message &&
                 ref.parameterTypes.size == 2 && ref.parameterTypes[1].toString() == "Z"
-        }) { "yv6.D does not build $message rows" }
+        }) { "u17.C does not build $message rows" }
 
         check(ChatThreadListFingerprint.matchAll(1..1).size == 1)
         val threadList = ChatThreadListFingerprint.originalMethod
-        check(threadList.definingClass == chatDb) { "yv6.r is not on the chat database class" }
+        check(threadList.definingClass == chatDb) { "u17.q is not on the chat database class" }
         val threadMatches = ChatThreadListFingerprint.instructionMatches
         val uidField = threadMatches[0].instruction.fieldRef()!!
         check(uidField.definingClass == CORE_UTILITY && uidField.type == "Ljava/lang/String;")
-        // yv6.r starts with its "chat DB open for this uid" gate S(); yv6.D uses the same one.
+        // u17.q starts with its "chat DB open for this uid" gate R(); u17.C uses the same one.
         val readyCall = threadList.implementation!!.instructions.first()
         val ready = readyCall.methodRef()
         check(readyCall.opcode == Opcode.INVOKE_VIRTUAL && ready != null && ready.definingClass == chatDb &&
-            ready.parameterTypes.isEmpty() && ready.returnType == "Z") { "yv6.r no longer starts with S()" }
+            ready.parameterTypes.isEmpty() && ready.returnType == "Z") { "u17.q no longer starts with R()" }
         check(sinceBody.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.smali() == ready.smali() }) {
-            "yv6.D does not use the same ready check"
+            "u17.C does not use the same ready check"
         }
         // Thread pair (Kotlin Pair): fields in constructor order, first = Integer id, second = Integer group flag.
         val pairClass = threadMatches[4].instruction.methodRef()!!.definingClass
@@ -1011,7 +1011,7 @@ val mediaVaultPatch = patch(
             return-object v0
         """)
 
-        // Backfill bridges. wv6.b() opens the chat database first when logged in but not opened yet.
+        // Backfill bridges. s17.b() opens the chat database first when logged in but not opened yet.
         rewriteBridge("chatReady", 1, """
             invoke-static {}, ${chatDbGetter.smali()}
             move-result-object v0
@@ -1056,7 +1056,7 @@ val mediaVaultPatch = patch(
         """)
 
         // ---------- hooks ----------
-        // T1: E6, after `qwu.m()`'s move-result (local file missing, not downloading). Inserting at
+        // T1: E6, after `hkv.m()`'s move-result (local file missing, not downloading). Inserting at
         // :cond_96 itself would leave the branch target on the original call, skipping the hook.
         val ageCheckIndex = rolledIndex - 3
         val zCloudGates = (pathCall.index + 1 until ageCheckIndex).filter { index ->
@@ -1118,7 +1118,7 @@ val mediaVaultPatch = patch(
             return-void
         """.trimIndent(), ExternalLabel("zvault_original", videoFirst))
 
-        // T3: m34.l entry; v0/v1 are free (the original starts with `move-object/from16 v0, p0`).
+        // T3: a84.l entry; v0/v1 are free (the original starts with `move-object/from16 v0, p0`).
         check(rolledCheck.implementation!!.registerCount >= 3)
         val rolledFirst = rolledCheck.implementation!!.instructions.first()
         check(rolledFirst.opcode == Opcode.MOVE_OBJECT_FROM16 && (rolledFirst as TwoRegisterInstruction).registerA == 0)
@@ -1132,7 +1132,7 @@ val mediaVaultPatch = patch(
             return v0
         """.trimIndent(), ExternalLabel("zvault_original", rolledFirst))
 
-        // zCloud's own m34.l call keeps Zalo's real answer.
+        // zCloud's own a84.l call keeps Zalo's real answer.
         check(ZCloudAlbumThumbFingerprint.matchAll(1..1).size == 1)
         val zCloudThumb = ZCloudAlbumThumbFingerprint.method
         val zCloudCall = ZCloudAlbumThumbFingerprint.instructionMatches[1]
@@ -1184,11 +1184,11 @@ val mediaVaultPatch = patch(
         val openMessageRegister = (openInstructions[openMessageIndex] as OneRegisterInstruction).registerA
         val openNullCheck = openInstructions[openMessageIndex + 1]
         check(openNullCheck.opcode == Opcode.IF_NEZ &&
-            (openNullCheck as OneRegisterInstruction).registerA == openMessageRegister) { "mm4.S null check moved" }
+            (openNullCheck as OneRegisterInstruction).registerA == openMessageRegister) { "fr4.S null check moved" }
         // Scratch: the register `move-result` of B4() writes right at the null check's branch target.
         check(openInstructions[openMessageIndex + 2].opcode == Opcode.RETURN_VOID &&
             openInstructions[openMessageIndex + 3].opcode == Opcode.INVOKE_VIRTUAL &&
-            openInstructions[openMessageIndex + 4].opcode == Opcode.MOVE_RESULT) { "mm4.S rolled check moved" }
+            openInstructions[openMessageIndex + 4].opcode == Opcode.MOVE_RESULT) { "fr4.S rolled check moved" }
         val openScratch = (openInstructions[openMessageIndex + 4] as OneRegisterInstruction).registerA
         val openLive = setOf(openDelegateRegister, openRowRegister, openSourceRegister, openMessageRegister)
         check(openLive.size == 4 && openScratch !in openLive && (openLive + openScratch).all { it < 16 })

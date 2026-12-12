@@ -47,7 +47,12 @@ private val seekStepOption = intOption(
     required = true,
 ) { it in 3..60 }
 
-internal val customSeekStepPatch = patch {
+@Suppress("unused")
+val customSeekStepPatch = patch(
+    name = "Custom Double-Tap Seek Duration",
+    description = "Sets exact double-tap forward and backward seek intervals (5s–30s).",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

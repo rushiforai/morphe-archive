@@ -59,10 +59,10 @@ public final class ZaloMicroGSupport {
             Object target = reference.get();
             if (target == null) return;
             try {
-                java.lang.reflect.Method refresh = target.getClass().getMethod("R6", String.class);
+                java.lang.reflect.Method refresh = target.getClass().getMethod("S6", String.class);
                 refresh.invoke(target, accountName);
             } catch (ReflectiveOperationException | RuntimeException failure) {
-                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, "ZaloMicroGSupport", "account list refresh unavailable (R6)", failure);
+                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, "ZaloMicroGSupport", "account list refresh unavailable (S6)", failure);
             }
         }, 250);
     }

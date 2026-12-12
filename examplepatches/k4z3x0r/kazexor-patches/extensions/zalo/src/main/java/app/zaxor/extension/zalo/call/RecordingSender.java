@@ -182,6 +182,7 @@ public final class RecordingSender {
                 final Pending done = pending;
                 new Thread(() -> {
                     if (done.saved.delete(context)) {
+                        CallRecordingIndex.removeMatching(context, done.saved.uri, done.saved.file, done.saved.name);
                         done.progress.sent(true);
                     } else {
                         done.progress.sent(false);

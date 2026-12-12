@@ -5,17 +5,14 @@ on:
   push:
     branches:
       - main
-      - dev
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/workflows/format_issue_logs.yml'
-      - '.github/workflows/open_pull_request.yml'
   pull_request:
     branches:
       - main
-      - dev
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -47,13 +44,22 @@ jobs:
       - name: Fix regression checks
         run: sh tests/fixes/run.sh
 
+      - name: Toolkit & export failure-injection checks
+        run: sh tests/toolkit/run.sh
+
+      - name: Static AST & patch invariant bug finder
+        run: sh tests/bugfinder/run.sh
+
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
-      - name: Build MPP Bundle
+      - name: Build & Verify Patches (.mpp, Unit Tests, Lint)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test :patches:buildAndroid :extensions:shared:library:lintDebug generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Patch-to-extension contract checks
+        run: sh tests/contract/run.sh
 
       - name: Upload MPP Artifact
         uses: actions/upload-artifact@v4

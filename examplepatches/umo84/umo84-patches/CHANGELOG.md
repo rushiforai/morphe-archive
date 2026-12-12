@@ -1,3 +1,8 @@
+## [1.1.0](https://github.com/umo84/umo84-patches/compare/v1.0.0...v1.1.0) (2026-12-11)
+### 🔧 Improvements
+
+* Maintenance release.
+
 ## [1.19.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.18.0...v1.19.0) (2026-11-24)
 ### ✨ New Features
 

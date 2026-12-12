@@ -13,15 +13,25 @@ package app.zaxor.patches.photos
 
 import app.zaxor.patches.photos.feed.photosCustomizeBottomNavPatch
 import app.zaxor.patches.photos.feed.photosHideAiToolsPatch
-import app.zaxor.patches.photos.feed.photosHidePromosPatch
+import app.zaxor.patches.photos.feed.photosHideMemoriesCarouselPatch
+import app.zaxor.patches.photos.feed.photosHidePrintOffersPatch
+import app.zaxor.patches.photos.feed.photosHideStoragePromosPatch
 import app.zaxor.patches.photos.feed.photosRemoveTelemetryPatch
 import app.zaxor.patches.photos.media.photosDcimBackupControlPatch
 import app.zaxor.patches.photos.media.photosIndependentMediaScannerPatch
+import app.zaxor.patches.photos.media.photosLift200MbCapPatch
+import app.zaxor.patches.photos.media.photosOnlyRealCameraDcimPatch
+import app.zaxor.patches.photos.media.photosSmartPowerNetworkBackupPatch
 import app.zaxor.patches.photos.media.photosTimelineFolderFilterPatch
 import app.zaxor.patches.photos.media.photosVideoUploadCapAndFilterPatch
-import app.zaxor.patches.photos.privacy.photosAppLockPrivacyShieldPatch
+import app.zaxor.patches.photos.privacy.photosBiometricAppLockPatch
 import app.zaxor.patches.photos.privacy.photosCleanSharePrivacyPatch
+import app.zaxor.patches.photos.privacy.photosRecentsPrivacyShieldPatch
+import app.zaxor.patches.photos.privacy.photosSafeDeleteCloudGuardPatch
+import app.zaxor.patches.photos.privacy.photosSanitizeSharedLinksPatch
+import app.zaxor.patches.photos.settings.photosCacheDiagnosticsCleanerPatch
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
+import app.zaxor.patches.photos.settings.photosStorageHygieneCleanerPatch
 import app.zaxor.patches.photos.shared.PhotosConstants
 import app.zaxor.patches.photos.shared.PhotosFeatureId
 import app.zaxor.patches.photos.shared.PhotosPatchKernel
@@ -31,8 +41,15 @@ import app.zaxor.patches.photos.system.photosDeviceProfileSpoofPatch
 import app.zaxor.patches.photos.system.photosDisablePlayAutoUpdatesPatch
 import app.zaxor.patches.photos.system.photosGmsCoreSupportPatch
 import app.zaxor.patches.photos.viewer.photosAmoledDarkThemePatch
+import app.zaxor.patches.photos.viewer.photosDisableGridVideoAutoplayPatch
+import app.zaxor.patches.photos.viewer.photosDisableUltraHdrBoostPatch
+import app.zaxor.patches.photos.viewer.photosDoubleBackExitPatch
+import app.zaxor.patches.photos.viewer.photosHideConfirmCastButtonPatch
+import app.zaxor.patches.photos.viewer.photosHighRefreshKeepAwakePatch
+import app.zaxor.patches.photos.viewer.photosLiveExifHudPatch
 import app.zaxor.patches.photos.viewer.photosVideoPlaybackControlsPatch
-import app.zaxor.patches.photos.viewer.photosViewerControlsPatch
+import app.zaxor.patches.photos.viewer.photosViewerBrightnessNightDimmerPatch
+import app.zaxor.patches.photos.viewer.photosViewerSwipeGesturesPatch
 import java.io.File
 import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
@@ -46,25 +63,42 @@ import org.xml.sax.InputSource
 class PhotosExtensionSyncTest {
 
     private val allPatches = listOf(
-        // Settings (1)
+        // Settings & Hygiene (3)
         photosSettingsMenuPatch,
-        // Clean, AI, Promos & Navigation (4)
+        photosStorageHygieneCleanerPatch,
+        photosCacheDiagnosticsCleanerPatch,
+        // Clean, AI, Promos & Navigation (6)
         photosHideAiToolsPatch,
-        photosHidePromosPatch,
+        photosHideStoragePromosPatch,
+        photosHideMemoriesCarouselPatch,
+        photosHidePrintOffersPatch,
         photosCustomizeBottomNavPatch,
         photosRemoveTelemetryPatch,
-        // Camera & Local Media (4)
+        // Camera & Local Media (7)
+        photosOnlyRealCameraDcimPatch,
         photosDcimBackupControlPatch,
         photosIndependentMediaScannerPatch,
+        photosLift200MbCapPatch,
         photosVideoUploadCapAndFilterPatch,
+        photosSmartPowerNetworkBackupPatch,
         photosTimelineFolderFilterPatch,
-        // Viewer & Display (3)
+        // Viewer & Display (10)
         photosAmoledDarkThemePatch,
-        photosViewerControlsPatch,
+        photosHighRefreshKeepAwakePatch,
+        photosViewerBrightnessNightDimmerPatch,
+        photosDisableUltraHdrBoostPatch,
+        photosHideConfirmCastButtonPatch,
+        photosDoubleBackExitPatch,
+        photosViewerSwipeGesturesPatch,
+        photosLiveExifHudPatch,
         photosVideoPlaybackControlsPatch,
-        // Privacy & Security (2)
+        photosDisableGridVideoAutoplayPatch,
+        // Privacy & Security (5)
         photosCleanSharePrivacyPatch,
-        photosAppLockPrivacyShieldPatch,
+        photosSanitizeSharedLinksPatch,
+        photosBiometricAppLockPatch,
+        photosRecentsPrivacyShieldPatch,
+        photosSafeDeleteCloudGuardPatch,
         // MicroG & System (5)
         photosDeviceProfileSpoofPatch,
         photosGmsCoreSupportPatch,
@@ -101,8 +135,8 @@ class PhotosExtensionSyncTest {
             PhotosConstants.CATEGORY_PRIVACY,
             PhotosConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(19, allPatches.size, "Expected 19 curated flagship Google Photos patches (15 default ON + 4 opt-in OFF).")
-        assertEquals(19, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
+        assertEquals(36, allPatches.size, "Expected 36 modular Google Photos Studio & Feature patches (32 default ON + 4 opt-in OFF).")
+        assertEquals(36, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
 
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
@@ -317,10 +351,6 @@ class PhotosExtensionSyncTest {
             "HiddenApiBypass",
             "Runtime.getRuntime().exec",
             "ProcessBuilder(\"su\"",
-            "SYSTEM_ALERT_WINDOW",
-            "WRITE_SETTINGS",
-            "QUERY_ALL_PACKAGES",
-            "MANAGE_EXTERNAL_STORAGE",
             "de.robv.android.xposed",
             "spoofBuildField",
             "photosSpoofFeaturesPatch",

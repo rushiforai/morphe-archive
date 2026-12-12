@@ -2,9 +2,9 @@
 
 Each table lists an app's patches and the versions they were tested on. [What the patches do](patches.md) explains each patch. In the tables:
 
-- **Experimental** means the patch or version is still in testing and may not always work. If you run into an error, please [report it](https://github.com/semicoloncolonel/mobile-morphe-patches/issues/new/choose) with as much detail as you can.
+- **Experimental** means the patch or version is still in testing and may not always work. If you run into an error, please [report it](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new/choose) with as much detail as you can.
 - **Off by default** means the patch is applied only if you select it in Morphe Manager when you patch.
-- The Android TV apps are in their own source, [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches). [Android TV](android-tv.md) explains how to add it.
+- The Android TV apps are in their own source, [TV Stream Patches](https://github.com/semicoloncolonel/tv-stream-patches). [Android TV](android-tv.md) explains how to add it.
 
 **Which file to download.** The "Get it from" column says where each app can come from. The most reliable source is Google Play or Aurora Store: install the app, then patch the installed copy with "Use installed app" in Morphe Manager. That gives you the phone build Google Play currently serves. If you are in the app's beta program, Google Play can give you a newer version than the patches support. The column's other entries mean:
 
@@ -43,11 +43,11 @@ Whatever the source, check that the version and version code match the table. Th
 | NFL | Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default) | `61.0.23`<br>`61.0.22`<br>`61.0.21`<br>`61.0.19`<br>`61.0.18` | Google Play, or a full bundle. Not APKPure | 12/04/26 |
 | Paramount+ | Enable picture-in-picture (experimental)<br>Force highest quality<br>Skip ads<br>Skip launch video<br>Block analytics & tracking (experimental, off by default) | `17.5.0`<br>`17.4.1`<br>`17.3.0`<br>`17.2.0` | Google Play, or a full bundle. Outside the US, use the international app (`com.cbs.ca`), version `17.5.0` | 12/04/26 |
 | PBS | Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default) | `5.27.0` | Google Play, or a full bundle | 10/30/26 |
-| Peacock | Disable Xfinity auto sign-in<br>Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default) | `7.11.25`<br>`7.11.22`<br>`7.11.11` | Google Play, or a full bundle. Not APKPure | 12/03/26 |
+| Peacock | Disable Xfinity auto sign-in<br>Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default) | `7.12.12`<br>`7.11.25`<br>`7.11.22`<br>`7.11.11` | Google Play, or a full bundle. Not APKPure | 12/11/26 |
 | Plex | Hide sponsored content<br>Skip ads<br>Block analytics & tracking (off by default) | `2026.23.1`<br>`2026.23.0` (beta)<br>`2026.22.0` | Google Play, or a full bundle | 12/01/26 |
 | Pluto TV | Force highest quality (experimental)<br>Skip ads<br>Skip launch video<br>Block analytics & tracking (experimental, off by default) | `17.3.0` | Google Play, or a full bundle. Not APKPure | 12/01/26 |
-| Prime Video | Rename shared permissions<br>Skip ads<br>Block analytics & tracking (experimental, off by default)<br>Disable AI (experimental, off by default) | `3.0.483.1847`<br>`3.0.482.2447`<br>`3.0.482.2147`<br>`3.0.482.1447`<br>`3.0.481.2847`<br>`3.0.481.2447`<br>`3.0.481.1947`<br>`3.0.480.847`<br>`3.0.480.747`<br>`3.0.480.647`<br>`3.0.479.847`<br>`3.0.477.1447` | Any | 11/30/26 |
-| Shudder | Block analytics & tracking (off by default) | `10.1.1` | Google Play, or a full bundle | 11/05/26 |
+| Prime Video | Rename shared permissions<br>Skip ads<br>Block analytics & tracking (experimental, off by default)<br>Disable AI (experimental, off by default) | `3.0.484.2547`<br>`3.0.483.1847`<br>`3.0.482.2447`<br>`3.0.482.2147`<br>`3.0.482.1447`<br>`3.0.481.2847`<br>`3.0.481.2447`<br>`3.0.481.1947`<br>`3.0.480.847`<br>`3.0.480.747`<br>`3.0.480.647`<br>`3.0.479.847`<br>`3.0.477.1447` | Any | 12/11/26 |
+| Shudder | Block analytics & tracking (off by default) | `11.6.3`<br>`10.1.1` | Google Play, or a full bundle | 12/11/26 |
 | SiriusXM | Block analytics & tracking (off by default)<br>Hide content (experimental, off by default)<br>Hide Howard tab (off by default)<br>Mask live ad breaks (experimental, off by default) | `2611.2.1`, `2610.4.0` | Google Play, or a full bundle | 11/13/26 |
 | Starz | Remove social sign-in<br>Skip launch video<br>Skip pre-roll promo (experimental)<br>Block analytics & tracking (experimental, off by default) | `6.12.3`<br>`6.12.1`<br>`6.12.0`<br>`6.11.0` | Google Play, or a full bundle. Not APKPure | 12/02/26 |
 | Sundance Now | Block analytics & tracking (off by default) | `5.0.30.1`<br>`5.0.25.2` | Any | 11/24/26 |
@@ -116,7 +116,7 @@ Whatever the source, check that the version and version code match the table. Th
 | MyTSA | Block analytics & tracking (off by default) | `5.1.0` | Any | 11/02/26 |
 | National Forests & Grasslands | Disable Pairip license check<br>Block analytics & tracking (off by default)<br>Hide device identifiers (off by default) | `1.4.0`<br>`1.3.0` | Google Play, or a full bundle | 11/24/26 |
 | NPS | Block analytics & tracking (off by default)<br>Hide device identifiers (off by default) | `2.16.0`<br>`2.15.0` | Google Play, or a full bundle. Not APKPure | 11/14/26 |
-| Recreation.gov | Hide prompts and pop-ups<br>Skip location on open<br>Block analytics & tracking (off by default)<br>Show hidden details (off by default) | `2.2.70`<br>`2.2.69`<br>`2.2.67.1` | Google Play, or a full bundle | 12/02/26 |
+| Recreation.gov | Hide prompts and pop-ups<br>Skip location on open<br>Block analytics & tracking (off by default)<br>Show hidden details (off by default) | `2.2.71`<br>`2.2.70`<br>`2.2.69`<br>`2.2.67.1` | Google Play, or a full bundle | 12/11/26 |
 | White House | Disable Pairip license check<br>Remove microphone access<br>Skip launch video<br>Block analytics & tracking (off by default)<br>Hide promotions (off by default)<br>Hide social feeds (off by default)<br>Route traffic through a proxy (off by default) | `47.7.13`<br>`47.7.11` | Google Play, or a full bundle | 12/05/26 |
 
 ## Shopping
@@ -129,14 +129,14 @@ Whatever the source, check that the version and version code match the table. Th
 | Checkout 51 | Block ads (experimental)<br>Block location tracking (experimental)<br>Hide prompts and pop-ups (experimental)<br>Show gas offers on OpenStreetMap (experimental)<br>Dark mode (experimental, off by default)<br>GmsCore support (off by default)<br>Strip affiliate links (experimental, off by default) | `9.22.10` | Any | 11/11/26 |
 | Consumer Reports | Block analytics & tracking (experimental, off by default) | `5.25.0-1326` | Google Play, or a full bundle | 11/27/26 |
 | Costco | Hide sponsored products (experimental)<br>Block analytics & tracking (experimental, off by default) | `26.11.1`<br>`26.10.3` | Google Play, or a full bundle | 11/24/26 |
-| CVS | Hide sponsored listings (experimental)<br>Disable AI (experimental, off by default) | `26.11.31`<br>`26.11.30` (experimental)<br>`26.10.50` | Google Play, or a full bundle | 11/24/26 |
+| CVS | Hide sponsored listings (experimental)<br>Disable AI (experimental, off by default) | `26.12.20`<br>`26.11.31`<br>`26.11.30` (experimental)<br>`26.10.50` | Google Play, or a full bundle | 12/11/26 |
 | DealNews | Disable Pairip license check<br>Block ads<br>Hide prompts and pop-ups<br>Strip affiliate links<br>Block analytics & tracking (off by default) | `10.7.2`<br>`10.7.1` | Google Play, or a full bundle | 11/11/26 |
 | DealSeek | Disable Pairip license check<br>Hide editor articles (experimental)<br>Hide prompts and pop-ups<br>Strip affiliate links<br>Block analytics & tracking (experimental, off by default)<br>Dark mode (experimental, off by default) | `1.67.0`<br>`1.66.17`<br>`1.65.0` | Google Play, or a full bundle | 11/26/26 |
 | eBay | Hide live listings (experimental)<br>Strip affiliate links (experimental)<br>Block analytics & tracking (experimental, off by default) | `6.244.0.1` (experimental) | Google Play, or a full bundle | 11/27/26 |
 | Flipp | Block ads (experimental)<br>Skip tutorials (experimental)<br>Strip affiliate links (experimental)<br>GmsCore support (off by default) | `116.2.0`<br>`116.1.0`<br>`116.0.0`<br>`115.0.0` | Any | 11/26/26 |
 | GoWish | GmsCore support (experimental, off by default)<br>Block analytics & tracking (experimental, off by default) | `9.3.7` (experimental) | Google Play, or a full bundle | 11/29/26 |
 | Koupon | Strip affiliate links<br>Keep new-user promo codes<br>Hide promo code countdown<br>Show promo codes<br>Hide prompts and pop-ups<br>Hide rewards<br>Hide sponsored cards (experimental)<br>Block analytics & tracking (off by default)<br>Disable AI (off by default)<br>GmsCore support (off by default) | `3.1.9`<br>`3.1.8`<br>`3.1.6` | Google Play only | 11/27/26 |
-| Lowe's | Hide sponsored listings (experimental)<br>Disable AI (experimental, off by default) | `26.10.8`<br>`26.10.7` | Google Play, or a full bundle | 11/24/26 |
+| Lowe's | Hide sponsored listings (experimental)<br>Disable AI (experimental, off by default) | `26.11.3`<br>`26.10.8`<br>`26.10.7` | Google Play, or a full bundle | 12/11/26 |
 | RetailMeNot | Disable Pairip license check<br>Hide prompts and pop-ups (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Strip affiliate links (experimental, off by default)<br>Dark mode (experimental, off by default)<br>Remove location access (experimental, off by default) | `10.2.0`<br>`10.1.0`<br>`10.0.6` | Google Play, or a full bundle | 11/20/26 |
 | Sam's Club | Hide sponsored listings (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Disable AI (experimental, off by default) | `26.11.50` (experimental) | Google Play, or a full bundle | 12/06/26 |
 | Slickdeals | Block ads (experimental)<br>Hide sign-up prompts (experimental)<br>Strip affiliate links (experimental)<br>Block analytics & tracking (experimental, off by default)<br>GmsCore support (experimental, off by default) | `6.37.1`<br>`6.37.0`<br>`6.36.0` | Any | 11/25/26 |
@@ -154,7 +154,7 @@ Whatever the source, check that the version and version code match the table. Th
 | My Verizon | Block analytics & tracking<br>Disable AI (experimental, off by default) | `22.3.5` | Google Play, or a full bundle | 11/10/26 |
 | T-Life | Block analytics & tracking<br>Disable AI (off by default)<br>Mask device identity (off by default) | `12.4.0`<br>`12.3.1` | Google Play, or a full bundle | 11/12/26 |
 | T-Mobile Play | Block ads<br>Block analytics & tracking (off by default)<br>Block TV discovery (off by default)<br>Hide stories (off by default) | `19.5.2`<br>`19.4.4` | Any | 11/10/26 |
-| Visible | Block ads<br>Block analytics & tracking | `3.0.8`<br>`3.0.7`<br>`3.0.6` | Google Play, or a full bundle | 12/03/26 |
+| Visible | Block ads<br>Block analytics & tracking | `3.0.9`<br>`3.0.8`<br>`3.0.7`<br>`3.0.6` | Google Play, or a full bundle | 12/11/26 |
 | Xfinity | Block Advanced Security telemetry (off by default)<br>Block analytics & tracking (off by default)<br>Disable AI (off by default) | `6.16.1-4`<br>`6.16.0-2`<br>`6.14.0-2` | Google Play, or a full bundle | 12/04/26 |
 
 ## Utilities
@@ -163,7 +163,7 @@ Whatever the source, check that the version and version code match the table. Th
 |-----|---------|----------------|-------------|--------------|
 | Beta Maniac | Disable Pairip license check<br>GmsCore support (off by default)<br>Unlock Premium (off by default) | `0.17.0` | Google Play, or a full bundle | 11/29/26 |
 | NYT Cooking | Hide rating prompt (experimental)<br>Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Disable auto-updates (off by default)<br>GmsCore support (experimental, off by default)<br>Hide device identifiers (experimental, off by default) | `2.144.0` (experimental) | Google Play, or a full bundle | 12/05/26 |
-| NYT Games | Hide rating prompt (experimental)<br>Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Disable auto-updates (off by default)<br>GmsCore support (experimental, off by default)<br>Hide device identifiers (experimental, off by default)<br>Unlock premium features (experimental, off by default) | `6.51.0` (experimental) | Google Play, or a full bundle. Not APKPure | 12/05/26 |
+| NYT Games | Hide rating prompt (experimental)<br>Skip ads (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Disable auto-updates (off by default)<br>GmsCore support (experimental, off by default)<br>Hide device identifiers (experimental, off by default)<br>Unlock premium features (experimental, off by default) | `6.52.0`<br>`6.51.0` | Google Play, or a full bundle. Not APKPure | 12/11/26 |
 | Settings Home | Block ads<br>Disable Pairip license check<br>Block analytics & tracking (off by default)<br>Hide device identifiers (off by default) | `1.6.7`<br>`1.6.6`<br>`1.6.4` | Google Play, or a full bundle | 11/27/26 |
 | The Weather Channel | Hide premium upsells (experimental)<br>Block analytics & tracking (experimental)<br>Disable auto-updates (off by default)<br>Hide device identifiers (experimental, off by default)<br>Unlock premium features (experimental, off by default) | `16.31.0` (experimental) | Google Play, or a full bundle | 12/05/26 |
 | Watch Duty | Hide prompts and pop-ups (experimental)<br>Block analytics & tracking (experimental, off by default)<br>Disable auto-updates (off by default)<br>Hide device identifiers (experimental, off by default)<br>Unlock local features (experimental, off by default) | `2026.11.18` (experimental) | Google Play, or a full bundle | 12/04/26 |

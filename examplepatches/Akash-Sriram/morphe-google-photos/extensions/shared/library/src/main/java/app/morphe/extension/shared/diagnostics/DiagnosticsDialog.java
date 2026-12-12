@@ -21,8 +21,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
-import android.view.WindowInsets;
 import android.view.WindowManager;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
@@ -42,8 +42,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.MaterialVectorDrawable;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.MaterialVectorDrawable;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
  * Material 3 Diagnostics & Log Viewer Dialog.
@@ -79,44 +80,16 @@ public final class DiagnosticsDialog {
 
         Window window = dialog.getWindow();
         if (window != null && !isLarge) {
-            window.setBackgroundDrawable(new ColorDrawable(theme.surface));
+            MorpheUiPrimitives.applyWindowChrome(window, theme);
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                window.setStatusBarColor(theme.surface);
-                window.setNavigationBarColor(theme.surface);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                View decor = window.getDecorView();
-                int flags = decor.getSystemUiVisibility();
-                if (!theme.isDark) {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                } else {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                }
-                decor.setSystemUiVisibility(flags);
-            }
         }
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         if (isLarge) {
-            root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                root.setOutlineProvider(new ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view, Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                    }
-                });
-                root.setClipToOutline(true);
-            }
+            root.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                    theme.surface, theme.cardBorder, (int) Math.max(1, density), 28 * density));
+            MorpheUiPrimitives.clipToRoundedRect(root, 28 * density);
         } else {
             root.setBackgroundColor(theme.surface);
         }
@@ -124,40 +97,23 @@ public final class DiagnosticsDialog {
         root.setTag("no_avatar");
 
         // ─────────────────────────────────────────────────────────────────────
-        // 1. Top Bar (Tailor-made M3 title with vector icon and action buttons)
+        // 1. Top Bar (Tailor-made M3 title with vector icon and 48dp buttons)
         // ─────────────────────────────────────────────────────────────────────
         LinearLayout topBar = new LinearLayout(activity);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        int padH = (int) (18 * density);
+        int padH = (int) (16 * density);
         int initialTopPadding = isLarge ? (int) (12 * density) : (statusBarHeight + (int) (8 * density));
-        topBar.setPadding(padH, initialTopPadding, (int) (10 * density), (int) (8 * density));
+        topBar.setPadding(padH, initialTopPadding, padH, (int) (8 * density));
 
         if (!isLarge) {
-            FrameLayout btnBack = new FrameLayout(activity);
-            int btnBackSize = (int) (40 * density);
-            LinearLayout.LayoutParams btnBackLp = new LinearLayout.LayoutParams(btnBackSize, btnBackSize);
-            btnBackLp.setMargins(0, 0, (int) (8 * density), 0);
-            btnBack.setLayoutParams(btnBackLp);
-            btnBack.setClickable(true);
-            btnBack.setFocusable(true);
-            GradientDrawable backBg = new GradientDrawable();
-            backBg.setCornerRadius(20 * density);
-            backBg.setColor(theme.surfaceContainer);
-            btnBack.setBackground(backBg);
-            btnBack.setTag("no_avatar");
-
-            ImageView ivBack = new ImageView(activity);
             Drawable backDrawable = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
             if (backDrawable == null) {
                 backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
             }
-            ivBack.setImageDrawable(backDrawable);
-            int icBackSize = (int) (22 * density);
-            FrameLayout.LayoutParams ivBackLp = new FrameLayout.LayoutParams(icBackSize, icBackSize, Gravity.CENTER);
-            ivBack.setLayoutParams(ivBackLp);
-            btnBack.addView(ivBack);
-            btnBack.setOnClickListener(v -> dialog.dismiss());
+            View btnBack = MorpheUiPrimitives.createHeaderIconButton(
+                    activity, backDrawable, density, theme, "Navigate back", dialog::dismiss);
+            ((LinearLayout.LayoutParams) btnBack.getLayoutParams()).setMargins((int) (-8 * density), 0, (int) (4 * density), 0);
             topBar.addView(btnBack);
         } else {
             // Diagnostics leading vector icon in subtle tonal capsule
@@ -201,9 +157,10 @@ public final class DiagnosticsDialog {
         topBar.addView(titleCol);
 
         if (isLarge) {
-            // Header Action: Close (40dp touch target on tablets)
-            View btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-            btnClose.setOnClickListener(v -> dialog.dismiss());
+            View btnClose = MorpheUiPrimitives.createHeaderIconButton(
+                    activity,
+                    new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary),
+                    density, theme, "Close", dialog::dismiss);
             topBar.addView(btnClose);
         }
         root.addView(topBar);
@@ -232,8 +189,8 @@ public final class DiagnosticsDialog {
         sessionSelectorBox.setGravity(Gravity.CENTER_VERTICAL);
         sessionSelectorBox.setClickable(true);
         sessionSelectorBox.setFocusable(true);
-        int boxBgColor = theme.isDark ? 0xFF242728 : 0xFFFFFFFF;
-        sessionSelectorBox.setBackground(createRoundedCardDrawable(boxBgColor, theme.outline, 10 * density));
+        sessionSelectorBox.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                theme.card, theme.cardBorder, (int) Math.max(1, density), 12 * density));
         sessionSelectorBox.setPadding((int) (12 * density), (int) (9 * density), (int) (12 * density), (int) (9 * density));
         LinearLayout.LayoutParams ssbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ssbLp.topMargin = (int) (6 * density);
@@ -517,31 +474,10 @@ public final class DiagnosticsDialog {
         btnClear.addView(ivClear);
         root.addView(bottomDock);
 
-        final int finalSbHeight = statusBarHeight;
         if (!isLarge) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-                root.setOnApplyWindowInsetsListener((v, insets) -> {
-                    int top = finalSbHeight;
-                    int bottom = (int) (16 * density);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        int sbTop = insets.getInsets(WindowInsets.Type.statusBars()).top;
-                        int cutoutTop = insets.getInsets(WindowInsets.Type.displayCutout()).top;
-                        top = Math.max(top, Math.max(sbTop, cutoutTop));
-                        int navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                        int cutoutBottom = insets.getInsets(WindowInsets.Type.displayCutout()).bottom;
-                        bottom = Math.max(bottom, Math.max(navBottom, cutoutBottom));
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
-                        top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
-                        bottom = Math.max(bottom, Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom()));
-                    } else {
-                        top = Math.max(top, insets.getSystemWindowInsetTop());
-                        bottom = Math.max(bottom, insets.getSystemWindowInsetBottom());
-                    }
-                    topBar.setPadding(padH, top + (int) (8 * density), (int) (10 * density), (int) (8 * density));
-                    bottomDock.setPadding(padH, (int) (6 * density), padH, bottom + (int) (6 * density));
-                    return insets;
-                });
-            }
+            MorpheUiPrimitives.applyEdgeToEdgeInsets(
+                    root, topBar, null, bottomDock,
+                    padH, (int) (8 * density), (int) (16 * density), statusBarHeight);
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -584,6 +520,11 @@ public final class DiagnosticsDialog {
                     defaultIndex = i;
                     break;
                 }
+            }
+            if (defaultIndex + 1 < sessions.size()
+                    && !sessions.get(defaultIndex).isCrashed
+                    && sessions.get(defaultIndex + 1).isCrashed) {
+                defaultIndex = defaultIndex + 1;
             }
 
             activeSession[0] = sessions.get(defaultIndex);
@@ -973,6 +914,10 @@ public final class DiagnosticsDialog {
                     ? session.crashSummary
                     : "Crash detected in this session";
             bannerText.setText("🚨 " + summary);
+        } else if (session != null && session.isCurrent && SessionLogManager.didLastSessionCrash()) {
+            banner.setVisibility(View.VISIBLE);
+            String summary = SessionLogManager.getLastCrashSummary();
+            bannerText.setText("🚨 " + (summary != null && !summary.isEmpty() ? summary : "Previous session crashed"));
         } else {
             banner.setVisibility(View.GONE);
         }

@@ -22,7 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 // Backup Division pending time, restore/migration state) is left as is.
 
 /**
- * Chat DB auto-backup pre-check (b51.e(I)Z). Reads the SERVER_CONFIG_SYNC_MESSAGE_INTERVAL_<uid>
+ * Chat DB auto-backup pre-check (h81.e(I)Z). Reads the SERVER_CONFIG_SYNC_MESSAGE_INTERVAL_<uid>
  * pref (default 86400000 ms) through the generic pref-long getter and compares it with the time
  * since the last DB upload. Match index 3 is the move-result-wide holding the interval.
  */
@@ -46,7 +46,7 @@ private object DbBackupIntervalFingerprint : Fingerprint(
 )
 
 /**
- * Drive media (zip) backup decision of a backup session (pmp.d()V). The server auto_interval
+ * Drive media (zip) backup decision of a backup session (m6q.d()V). The server auto_interval
  * (seconds) is multiplied by 1000 and compared with the time since LAST_TIME_BACKUP_MEDIA_${UserID}.
  * Match index 6 is the mul-long/2addr whose first register holds the interval in ms. Four
  * instructions (config getter call and result moves) sit between the elapsed read and the iget-wide.
@@ -84,7 +84,7 @@ val backupFrequencyPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)

@@ -48,14 +48,14 @@ final class GroupVideoScene implements CallVideoCapture.Scene {
     private static final long STALE_NS = 1_000_000_000L;
     private static final int TILE_COLOR = 0xFF2C2C2E;
 
-    // Obfuscated Zalo 26.11.01 names (checked in CallRecordingPatch).
+    // Obfuscated Zalo 26.12.01 names (checked in CallRecordingPatch).
     private static final String RECYCLER_VIEW = "androidx.recyclerview.widget.RecyclerView";
     private static final String RECYCLER_HOLDER_OF = "o0";  // static ViewHolder o0(View)
-    private static final String TILE_HOLDER = "bis";        // VoIPRenderViewHolder
-    private static final String TILE_HOLDER_PARTICIPANT = "K"; // final udl
-    private static final String PARTICIPANT = "udl";
+    private static final String TILE_HOLDER = "b4t";        // VoIPRenderViewHolder
+    private static final String TILE_HOLDER_PARTICIPANT = "K"; // final iul
+    private static final String PARTICIPANT = "iul";
     private static final String PARTICIPANT_UID = "a";      // int
-    private static final String TILE_ADAPTER = "tdl";       // RenderGCallAdapter
+    private static final String TILE_ADAPTER = "hul";       // RenderGCallAdapter
     private static final String TILE_ADAPTER_OWN_UID = "m"; // static int, the signed-in user's uid
     /** Renderer names of the own camera outside the tile list (floating self view, minimised call). */
     private static final String[] OWN_RENDERERS = { "selfView", "capture_mini_view" };
@@ -296,7 +296,7 @@ final class GroupVideoScene implements CallVideoCapture.Scene {
         }
     }
 
-    /** The signed-in user's uid (tdl.m), or null when the names cannot be resolved (then told once). */
+    /** The signed-in user's uid (hul.m), or null when the names cannot be resolved (then told once). */
     private Integer ownUid(ViewGroup list) {
         if (hideSelfFailed) return null;
         try {

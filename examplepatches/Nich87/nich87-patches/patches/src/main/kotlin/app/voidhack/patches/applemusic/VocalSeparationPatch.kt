@@ -113,6 +113,7 @@ val vocalSeparationPatch = bytecodePatch(
                 AppTarget(version = "7.0.1", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1622)),
                 AppTarget(version = "7.0.2", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1624)),
                 AppTarget(version = "7.0.3", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1626)),
+                AppTarget(version = "7.1.0-beta", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1629)),
             ),
         ),
     )

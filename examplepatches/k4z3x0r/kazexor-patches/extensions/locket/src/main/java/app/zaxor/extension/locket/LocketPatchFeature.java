@@ -1723,6 +1723,97 @@ public enum LocketPatchFeature {
             true,
             "Gallery photo upload & Flash button swap",
             "Pick still photos from your device gallery to post on Locket, and optionally repurpose the camera Flash button into a 1-tap Gallery picker (hold Flash still toggles LED torch)"
+    ),
+    UNLOCK_LOCKET_GOLD(
+            "unlock_locket_gold",
+            "unlock_locket_gold",
+            "lp_unlock_locket_gold",
+            "android_gold_subscription_override",
+            false,
+            Section.GOLD_APPEARANCE,
+            ToggleMode.RESTART,
+            "ic_gold_crown",
+            false,
+            "Unlock Locket Gold entitlement",
+            "Treats your account as a Locket Gold subscriber locally (video recording, custom widget frames, icon picker & camera themes) across both Locket 1.247.3 and 2.2.3+"
+    ),
+    KEEP_DELETED_LOCKETS(
+            "keep_deleted_lockets",
+            "keep_deleted_lockets",
+            "lp_keep_deleted_lockets",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_history",
+            false,
+            "Keep deleted Lockets in History",
+            "Preserves locally cached History moments even after the sender deletes them"
+    ),
+    KEEP_UNSENT_MESSAGES(
+            "keep_unsent_messages",
+            "keep_unsent_messages",
+            "lp_keep_unsent_messages",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_chat",
+            false,
+            "Keep unsent chat messages",
+            "Retains locally cached chat message text after the sender unsends it"
+    ),
+    UNSEND_ANY_MESSAGE(
+            "unsend_any_message",
+            "unsend_any_message",
+            "lp_unsend_any_message",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_undo",
+            false,
+            "Unsend any message (bypass 24h limit)",
+            "Shows Undo Send for your own chat messages even after Locket's 24-hour window"
+    ),
+    SCREENSHOT_PRIVACY_UNBLOCK(
+            "screenshot_privacy_unblock",
+            "screenshot_privacy_unblock",
+            "lp_screenshot_privacy_unblock",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_photo_camera",
+            false,
+            "Screenshot & screen-record unblock",
+            "Clears FLAG_SECURE while Locket is in the foreground so screenshots and screen recordings work"
+    ),
+    BYPASS_PLAY_INTEGRITY(
+            "bypass_play_integrity",
+            "bypass_play_integrity",
+            "lp_bypass_play_integrity",
+            null,
+            false,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.RESTART,
+            "ic_shield",
+            false,
+            "Bypass Play Integrity & App Check",
+            "Provides a clean-room App Check placeholder fallback and fetchUserV2 friendship lookup on modified builds"
+    ),
+    BYPASS_SSL_PINNING(
+            "bypass_ssl_pinning",
+            "bypass_ssl_pinning",
+            "lp_bypass_ssl_pinning",
+            null,
+            false,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.RESTART,
+            "ic_lock_open",
+            false,
+            "Bypass SSL pinning (TLS inspection)",
+            "Disables OkHttp CertificatePinner checks so user-installed inspection certificates work"
     );
 
     public enum Section {

@@ -1,8 +1,11 @@
 package app.morphe.patches.googlephotos.misc.flags
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
+import app.morphe.patches.googlephotos.misc.flags.settingsPatch
+import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.returnEarly
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -44,16 +47,28 @@ private fun Method.fieldRefs(): Sequence<FieldReference> =
  * Dynamically resolves obfuscated Google Photos internal symbols at patch time
  * against the exact APK being patched and binds them into [ToolkitBindings].
  */
-val toolkitBindingsPatch = bytecodePatch {
-    dependsOn(sharedExtensionPatch)
+@Suppress("unused")
+val toolkitBindingsPatch = bytecodePatch(
+    name = "Google Photos toolkit",
+    description = "Enables the Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue " +
+        "inside Morphe Settings.",
+    default = true,
+) {
+    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
+    dependsOn(settingsPatch)
 
     execute {
         val logger = Logger.getLogger("ToolkitBindingsPatch")
         val bindingsClass = mutableClassDefBy(TOOLKIT_BINDINGS_CLASS)
 
         fun bind(methodName: String, value: String?) {
-            if (value.isNullOrEmpty()) return
-            bindingsClass.methods.firstOrNull { it.name == methodName }?.returnEarly(value)
+            if (value.isNullOrEmpty()) {
+                logger.warning("ToolkitBindingsPatch: unresolved binding for $methodName")
+                return
+            }
+            val getter = bindingsClass.methods.firstOrNull { it.name == methodName }
+                ?: throw PatchException("ToolkitBindings missing getter: $methodName")
+            getter.returnEarly(value)
         }
 
         // Build fast lookup tables excluding Morphe extension classes.
@@ -638,6 +653,78 @@ val toolkitBindingsPatch = bytecodePatch {
             }
         }
 
+        // 16. Manual Backup Upload Scheduler & DedupKey (StartBackgroundUpload / CancelBackgroundUpload)
+        val uploadAttrDesc = allClasses.values.firstOrNull { cd ->
+            cd.methods.any { m ->
+                m.name == "<clinit>" &&
+                    m.stringConstants().contains("MANUAL_BACKUP") &&
+                    m.stringConstants().contains("UNIDENTIFIED_PRIORITY_UPLOAD")
+            }
+        }?.type
+        if (!uploadAttrDesc.isNullOrEmpty()) {
+            bind("getUploadAttributionClass", descriptorToClassName(uploadAttrDesc))
+            val uploadOptionsDesc = allClasses.values.firstOrNull { cd ->
+                cd.methods.any { m -> m.name == "toString" && m.stringConstants().any { it.contains("UploadRequestOptions(uploadAttribution=") } } &&
+                    cd.methods.any { m ->
+                        m.name == "<init>" && m.parameters.size == 7 &&
+                            m.parameters[0].type == uploadAttrDesc &&
+                            m.parameters[1].type == "Z" &&
+                            m.parameters[2].type == "Z" &&
+                            m.parameters[3].type == "I" &&
+                            m.parameters[4].type == "Z" &&
+                            m.parameters[5].type == "Z" &&
+                            m.parameters[6].type == "I"
+                    }
+            }?.type
+            if (!uploadOptionsDesc.isNullOrEmpty()) {
+                bind("getUploadOptionsClass", descriptorToClassName(uploadOptionsDesc))
+                outerSched@ for (cd in allClasses.values) {
+                    val schedMethod = cd.methods.firstOrNull { m ->
+                        m.parameters.size == 3 &&
+                            m.parameters[0].type == "I" &&
+                            m.parameters[1].type == "Ljava/util/Collection;" &&
+                            m.parameters[2].type == uploadOptionsDesc &&
+                            m.returnType == "J"
+                    } ?: continue
+                    val cancelMethod = cd.methods.firstOrNull { m ->
+                        m.parameters.size == 4 &&
+                            m.parameters[0].type == "I" &&
+                            m.parameters[1].type == "Ljava/util/Collection;" &&
+                            m.parameters[2].type == "Z" &&
+                            m.parameters[3].type.startsWith("L") &&
+                            m.returnType == "V" &&
+                            (allClasses[m.parameters[3].type]?.methods?.any { cm ->
+                                cm.name == "<clinit>" && cm.stringConstants().contains("CANCELLED_BY_USER")
+                            } == true)
+                    } ?: continue
+                    bind("getUploadSchedulerClass", descriptorToClassName(cd.type))
+                    bind("getUploadScheduleMethod", schedMethod.name)
+                    bind("getUploadCancelMethod", cancelMethod.name)
+                    bind("getUploadCancellationClass", descriptorToClassName(cancelMethod.parameters[3].type))
+                    break@outerSched
+                }
+            }
+        }
+        outerDedup@ for (cd in allClasses.values) {
+            val hasNullMsg = cd.methods.any { m ->
+                m.name == "<init>" && m.parameters.size == 1 && m.parameters[0].type == "Ljava/lang/String;" &&
+                    m.stringConstants().contains("Null dedupKeyString")
+            }
+            if (!hasNullMsg) continue
+            val factoryMethod = cd.methods.firstOrNull { m ->
+                Modifier.isStatic(m.accessFlags) &&
+                    m.parameters.size == 1 &&
+                    m.parameters[0].type == "Ljava/lang/String;" &&
+                    m.returnType == cd.type
+            }
+            if (factoryMethod != null) {
+                bind("getDedupKeyClass", descriptorToClassName(cd.type))
+                bind("getDedupKeyFactoryMethod", factoryMethod.name)
+                break@outerDedup
+            }
+        }
+
         logger.info("Bound Toolkit symbols dynamically for target APK (serviceLocator=$serviceLocatorClass#$serviceLocatorMethod)")
+        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/toolkit/ToolkitBindings;")
     }
 }

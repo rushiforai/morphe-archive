@@ -522,10 +522,12 @@ internal object PageTransitionTopBarBackgroundFeatureFlagFingerprint : Fingerpri
 )
 
 /**
- * 21.35+ Makes the top bar transparent, and the page goes on below it.
+ * 21.39+ Sets the background of the tabs bar of a page, which is left transparent when the flag
+ * of the transparent top bar is on, so the page goes on below the tabs bar.
  */
-internal object TransparentTopBarFeatureFlagFingerprint : Fingerprint(
+internal object TabsBarTransparentTopBarFeatureFlagFingerprint : Fingerprint(
     filters = listOf(
+        methodCall(definingClass = "Lcom/google/android/libraries/youtube/rendering/ui/tabs/DefaultTabsBar;"),
         literal(45830993L)
     )
 )
@@ -537,6 +539,17 @@ internal object TransparentTopBarFeatureFlagFingerprint : Fingerprint(
 internal object ChannelHeaderBelowTopBarFeatureFlagFingerprint : Fingerprint(
     filters = listOf(
         literal(45850330L)
+    )
+)
+
+/**
+ * 21.44+ The status bar follows the color of the scrolling top bar only on a page with a header below
+ * the top bar, such as a channel page. On the other pages, such as the home feed, the status bar is
+ * dimmed with translucent black, unless the top bar is frosted.
+ */
+internal object StatusBarScrollColorOnlyWithHeaderFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45873130L)
     )
 )
 

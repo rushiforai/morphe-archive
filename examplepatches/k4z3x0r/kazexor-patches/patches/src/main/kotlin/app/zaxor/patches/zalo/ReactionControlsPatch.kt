@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -199,7 +200,52 @@ internal val reactionControlsPatch = patch {
             ExternalLabel("zaxor_allow_quick_heart_ctrl", qhFirst),
         )
 
-        registerHooks(PatchId.REACTION_CONTROLS, baseInit, onMeasure, onLayoutWrapper, quickHeart, containerHitTest)
+        // Structurally resolve Zalo's native expanded-reaction feature gate invoked inside
+        // ReactionPickerView.<init> right before storing the boolean expand-button flag
+        // (invoke-virtual ()Z -> move-result -> iput-boolean on ReactionPickerView; zero hardcoded R8 names).
+        val baseInsns = checkNotNull(baseInit.implementation).instructions.toList()
+        var expandGateMethod: MutableMethod? = null
+        for (idx in 0 until baseInsns.size - 2) {
+            val ins = baseInsns[idx]
+            if (ins.opcode != Opcode.INVOKE_VIRTUAL) continue
+            val mRef = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (mRef.returnType != "Z" || mRef.parameterTypes.isNotEmpty()) continue
+            if (mRef.definingClass.startsWith("Landroid/") || mRef.definingClass.startsWith("Ljava/")) continue
+            val next1 = baseInsns[idx + 1]
+            val next2 = baseInsns[idx + 2]
+            if (next1.opcode == Opcode.MOVE_RESULT && next2.opcode == Opcode.IPUT_BOOLEAN) {
+                val fRef = (next2 as? ReferenceInstruction)?.reference as? FieldReference
+                if (fRef != null && fRef.definingClass == ZALO_REACTION_PICKER_VIEW && fRef.type == "Z") {
+                    val gateCls = mutableClassDefBy(mRef.definingClass)
+                    expandGateMethod = gateCls.methods.singleOrNull { m ->
+                        m.name == mRef.name && m.returnType == "Z" && m.parameterTypes.isEmpty()
+                    }
+                    if (expandGateMethod != null) break
+                }
+            }
+        }
+        val registeredHooks = mutableListOf(baseInit, onMeasure, onLayoutWrapper, quickHeart, containerHitTest)
+        if (expandGateMethod != null) {
+            val gateImpl = checkNotNull(expandGateMethod.implementation)
+            check(gateImpl.registerCount >= 2 && ZaloPolicyKernel.isV0UnusedBeforeFirstWrite(expandGateMethod)) {
+                "Expand-reaction gate ${expandGateMethod.definingClass}->${expandGateMethod.name} cannot safely use v0"
+            }
+            val gateFirst = gateImpl.instructions.first()
+            expandGateMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $REACTION_CONTROLS->isNativeExpandReactionUnlocked()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_keep_native_expand_gate
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_keep_native_expand_gate", gateFirst),
+            )
+            registeredHooks.add(expandGateMethod)
+        }
+
+        registerHooks(PatchId.REACTION_CONTROLS, *registeredHooks.toTypedArray())
         attachZaxorSettings("attachReactionControls")
     }
 }

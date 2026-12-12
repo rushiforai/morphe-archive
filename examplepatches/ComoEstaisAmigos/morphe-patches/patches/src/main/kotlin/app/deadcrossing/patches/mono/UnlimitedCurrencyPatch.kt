@@ -11,6 +11,7 @@ val unlimitedCurrencyPatch = patch(
     name = "Unlimited currency",
     description = "A fresh install starts with 99,999,999 Glory and 99,999,999 Gold. " +
         "If you install the patched app as an update, your current balance stays as it is.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY)
     dependsOn(emptyYoumiSdksPatch)

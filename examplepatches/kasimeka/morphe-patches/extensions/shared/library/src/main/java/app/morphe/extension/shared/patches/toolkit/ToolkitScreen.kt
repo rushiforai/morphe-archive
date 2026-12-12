@@ -1,0 +1,261 @@
+package app.morphe.extension.shared.patches.toolkit
+
+import android.app.Activity
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.AccountInfo
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem
+import app.morphe.extension.shared.patches.toolkit.source.Purpose
+import app.morphe.extension.shared.patches.toolkit.source.Source
+import app.morphe.extension.shared.patches.toolkit.source.SourceLabels
+import app.morphe.extension.shared.patches.toolkit.source.SourcePicker
+import app.morphe.extension.shared.patches.toolkit.source.Sources
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme
+import app.morphe.extension.shared.ui.ListPage
+import app.morphe.extension.shared.ui.RadioChoice
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
+
+/** What the page knows of its source's items. */
+private sealed interface Found {
+    data object Reading : Found
+
+    data class Items(val items: List<MediaItem>) : Found
+}
+
+/**
+ * The Free up storage page: configure source, action, and metadata options via dropdowns and
+ * switches, then press the primary button to start.
+ */
+internal class ToolkitScreen(
+    private val activity: Activity,
+    private val io: Executor,
+    private val account: AccountInfo,
+) {
+    private val theme = Theme.get(activity)
+    private val page = ListPage(activity, theme)
+    private val rows = page.rows
+    private val main = Handler(Looper.getMainLooper())
+    private val launcher = ExportLauncher(activity, theme, account, io)
+    private val picker = SourcePicker(activity, io, account, LABELS)
+    private val reads = AtomicInteger()
+
+    private var source: Source = Source.Everything
+    private var action: OffloadAction = OffloadAction.FREE_UP
+    private var found: Found = Found.Reading
+
+    private val sourceField = rows.dropdown("Photos", LABELS.describe(source), onClick = ::pickSource)
+    private val actionField =
+        rows.dropdown("Action", action.title, action.summary(source), ::pickAction)
+
+    private val statusText =
+        TextView(activity).apply {
+            text = READING
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(theme.textPrimary)
+        }
+    private val progress =
+        (NativeWidgets.linearProgress(activity)
+                ?: ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal))
+            .apply { isIndeterminate = true }
+
+    private val runButton = rows.filledButton(action.title, ::runSelectedAction)
+
+    private val queueSummary =
+        TextView(activity).apply {
+            text = NOTHING_QUEUED
+            textSize = 13f
+            setTextColor(theme.textSecondary)
+            setPadding(0, rows.dip(2), 0, rows.dip(10))
+        }
+    private val queueButton =
+        rows.outlinedButton("Open export queue", ::openQueue).apply {
+            layoutParams =
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+        }
+
+    fun show() {
+        page.add(rows.header("Options"))
+        page.add(
+            rows.card {
+                addView(sourceField.view)
+                addView(actionField.view)
+            }
+        )
+
+        page.add(rows.header("Keep on the copy"))
+        page.add(
+            rows.card {
+                carryRows().forEach(::addView)
+            }
+        )
+
+        page.add(rows.header("Selection"))
+        page.add(
+            rows.card {
+                addView(statusText)
+                addView(
+                    progress,
+                    LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        )
+                        .apply { topMargin = rows.dip(8) },
+                )
+            }
+        )
+        page.add(runButton)
+
+        page.add(rows.header("Export queue"))
+        page.add(
+            rows.card {
+                addView(
+                    TextView(activity).apply {
+                        text = "Queue status"
+                        textSize = 15f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(theme.textPrimary)
+                    }
+                )
+                addView(queueSummary)
+                addView(queueButton)
+            }
+        )
+
+        renderAction()
+        page.show(TITLE, account.accountName) { reads.incrementAndGet() }
+        showQueue()
+        read()
+    }
+
+    private fun carryRows(): List<View> {
+        val prefs = OffloadPrefs(activity)
+        return CarryPart.entries.map { part ->
+            rows.switchRow(part.title, part.summary, part in prefs.carried()) { checked ->
+                val now = prefs.carried()
+                val next = if (checked) now + part else now - part
+                prefs.setCarried(next)
+            }
+        }
+    }
+
+    private fun pickSource() {
+        picker.pick("Which photos", source) { picked ->
+            source = picked
+            rows.setDropdownValue(sourceField, LABELS.describe(picked))
+            val allowed = OffloadAction.forSource(picked)
+            if (action !in allowed) {
+                action = allowed.first()
+            }
+            renderAction()
+            read()
+        }
+    }
+
+    private fun pickAction() {
+        val allowed = OffloadAction.forSource(source)
+        if (allowed.size == 1) {
+            toast("Phone folders can only free up storage")
+            return
+        }
+        rows.showRadioDialog(
+            title = "Action",
+            choices = allowed.map { RadioChoice(it.title, it.summary(source)) },
+            selectedIndex = allowed.indexOf(action).coerceAtLeast(0),
+        ) { which ->
+            action = allowed[which]
+            renderAction()
+        }
+    }
+
+    private fun renderAction() {
+        rows.setDropdownValue(actionField, action.title, action.summary(source))
+        runButton.text = action.title
+        val ready =
+            source is Source.Folder || ((found as? Found.Items)?.items?.isNotEmpty() == true)
+        rows.setButtonEnabled(runButton, ready)
+    }
+
+    private fun runSelectedAction() {
+        val items = (found as? Found.Items)?.items
+        val current = source
+        when {
+            // The folder's files are hashed one by one; the library's view of them may lag.
+            current is Source.Folder ->
+                launcher.offloadFolder(current.folder) { queueSummary.text = it }
+            items == null -> toast("Still reading your photos")
+            items.isEmpty() -> toast("Nothing here uses storage")
+            else ->
+                when (action) {
+                    OffloadAction.FREE_UP -> launcher.confirmSafeOffload(items)
+                    OffloadAction.SAVE_COPIES -> launcher.export(items, ExportMode.COPY)
+                }
+        }
+    }
+
+    private fun read() {
+        val seq = reads.incrementAndGet()
+        val reading = source
+        found = Found.Reading
+        statusText.text = READING
+        progress.visibility = View.VISIBLE
+        renderAction()
+        io.execute {
+            val items = Sources.itemsFor(account, reading, Purpose.OFFLOAD)
+            main.post {
+                if (seq == reads.get()) {
+                    found = Found.Items(items)
+                    progress.visibility = View.GONE
+                    statusText.text = OffloadAction.found(items)
+                    renderAction()
+                }
+            }
+        }
+    }
+
+    private fun showQueue() {
+        // The export ledger can be large: read it off the main thread.
+        io.execute {
+            val snap = MediaExportEngine.getInstance(activity).snapshot
+            val line =
+                ExportBannerText.lineFor(
+                    snap.state,
+                    snap.pendingCount + snap.activeCount,
+                    snap.downloadedBytes,
+                    snap.totalEstimatedBytes,
+                )
+            main.post { queueSummary.text = line?.text ?: NOTHING_QUEUED }
+        }
+    }
+
+    private fun openQueue() {
+        ExportQueueDialog.show(activity)
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        const val TITLE = "Free up Google storage"
+        private const val READING = "Reading…"
+        private const val NOTHING_QUEUED = "Nothing in progress"
+        private val LABELS =
+            SourceLabels(
+                everything = "Everything that uses storage",
+                album = "One album…",
+                folder = "Files in a phone folder…",
+            )
+    }
+}

@@ -1923,7 +1923,8 @@ public final class Shapes {
         }
         ClipColumn col = new ClipColumn(ctx);
         col.setOrientation(android.widget.LinearLayout.VERTICAL);
-        boolean zoom = NAV_ZOOM_BUTTONS, power = PowerSaving.navButton(), mute = VoiceMute.button();
+        // the mute button floats on its own (VoiceMute), in navigation too
+        boolean zoom = NAV_ZOOM_BUTTONS, power = PowerSaving.navButton(), mute = false;
         java.util.List<android.view.View> tiles = new java.util.ArrayList<>();
         // Top to bottom reset / + / -: "+" is the one nearer the top, as on Maps' own controls.
         // Power saving (Open without locking) goes on top of them in portrait, and below them
@@ -2288,7 +2289,7 @@ public final class Shapes {
                 // Power Saving Options: lower frame rate in navigation, auto-switch when idle.
                 PowerSaving.navTick(decor, navUp);
                 boolean power = PowerSaving.navButton();
-                boolean mute = VoiceMute.button();
+                boolean mute = false;   // VoiceMute floats on its own
                 boolean any = NAV_ZOOM_BUTTONS || power || mute;
                 if (!any && navTiles == null) { reschedule(); return; }  // nothing to do
                 boolean guidance = (android.os.SystemClock.uptimeMillis() - navCamAt) < 3000L;

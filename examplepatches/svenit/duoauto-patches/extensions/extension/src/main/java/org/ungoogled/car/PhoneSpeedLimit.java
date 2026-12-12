@@ -30,6 +30,8 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
     private static final String ALERT_RAIL = "phone_alert_rail";
     private static final String ALERT_SCALE = "phone_alert_scale";
     public static final String[] POSITION_LABELS = {"Top left", "Top right", "Bottom left", "Bottom right"};
+    /** Where the speed sign is drawn now (decor coordinates), empty when hidden: the mute button keeps clear of it. */
+    public static final Rect SIGN = new Rect();
     private static boolean installed;
     private Activity maps;
     private Session session;
@@ -148,6 +150,10 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
         private int limit, speed = -1;
         private boolean overspeed;
         private float drawDiameter, drawScale;
+        // the red edge that pulses while speeding, as on the car screen ("Flash red border when speeding")
+        private final boolean borderOn;
+        private final BorderLayer borderLayer = new BorderLayer();
+        private final OverspeedBorder border = new OverspeedBorder(borderLayer::invalidateSelf);
         private List<Rect> cards = Collections.emptyList();
         private List<WazeData.Alert> alerts = Collections.emptyList();
 
@@ -161,6 +167,8 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
             style = style(context);
             position = position(context);
             sizePercent = size(context);
+            borderOn = OverlaySettings.overspeedBorder(context);
+            if (borderOn) decor.getOverlay().add(borderLayer);   // first: under the sign and the alerts
             client = new WazeModClient(context, this);
             client.connect();
             // Show the sign right away, "--" until a source reads a limit
@@ -184,7 +192,10 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
                 overspeed = nextOverspeed;
                 if (alertsChanged) alerts = nextAlerts;
                 if (layoutChanged) layout();
-                if (speedChanged) invalidateSelf();
+                if (speedChanged) {
+                    invalidateSelf();
+                    border.setFlashing(borderOn && (limit >= 10 && speed > limit || overspeed));
+                }
                 if (alertsChanged) alertsOverlay.invalidateSelf();
             });
         }
@@ -204,6 +215,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
                 viewport.right -= insets.getSystemWindowInsetRight();
                 viewport.bottom -= insets.getSystemWindowInsetBottom();
             }
+            borderLayer.setBounds(0, 0, decor.getWidth(), decor.getHeight());
             int margin = Math.round(12 * density);
             boolean right = position == 1 || position == 3;
             boolean bottom = position >= 2;
@@ -228,6 +240,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
             drawDiameter = diameter;
             drawScale = result.scale;
             setBounds(result.bounds);
+            SIGN.set(result.bounds);
             if (!showing) decor.getOverlay().add(this);
             showing = true;
             return result.bounds;
@@ -240,6 +253,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
         }
 
         private void hideSpeedometer() {
+            SIGN.setEmpty();
             if (showing) decor.getOverlay().remove(this);
             showing = false;
         }
@@ -248,6 +262,8 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
             closed = true;
             main.removeCallbacksAndMessages(null);
             client.close();
+            border.clear();
+            if (borderOn) decor.getOverlay().remove(borderLayer);
             hideSpeedometer();
             alertsOverlay.hide();
         }
@@ -264,6 +280,14 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
         @Override public void setAlpha(int alpha) { }
         @Override public void setColorFilter(ColorFilter filter) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+
+        /** The whole map's edges, red while speeding (OverspeedBorder pulses it). */
+        private final class BorderLayer extends Drawable {
+            @Override public void draw(Canvas canvas) { border.draw(canvas, getBounds()); }
+            @Override public void setAlpha(int alpha) { }
+            @Override public void setColorFilter(ColorFilter filter) { }
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        }
 
         private final class Alerts extends Drawable {
             private final WazeAlertRail renderer;

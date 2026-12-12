@@ -15,8 +15,6 @@ import app.template.patches.telegram.Telegram1344MessageObjectIsSecretMediaNorma
 import app.template.patches.telegram.Telegram1346MessageObjectIsSecretMediaNormalFingerprint
 import app.template.patches.telegram.Telegram1343MessageObjectIsSecretMediaNormalFingerprint
 import app.template.patches.telegram.Telegram1343SecretMediaViewerCloseFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1331MessageObjectIsSecretMediaNormalFingerprint
 import app.template.patches.telegram.Telegram1331MessageObjectIsSecretMediaWebFingerprint
 import app.template.patches.telegram.TelegramR8MessageObjectIsSecretMediaStaticNormalFingerprint
@@ -99,11 +97,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
     name = "Anti-disappearing media",
     description = "Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
 
     execute {
         val current134xMethods = listOf(

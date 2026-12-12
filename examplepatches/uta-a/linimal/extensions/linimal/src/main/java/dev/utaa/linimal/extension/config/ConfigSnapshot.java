@@ -7,14 +7,17 @@ final class ConfigSnapshot {
     private final EnumMap<LinimalFeature, Boolean> featureStates;
     private final ReadReceiptMode readReceiptMode;
     private final boolean keepUnreadAfterSend;
+    private final String tutorialSeenVersion;
 
     ConfigSnapshot(
             EnumMap<LinimalFeature, Boolean> featureStates,
             ReadReceiptMode readReceiptMode,
-            boolean keepUnreadAfterSend) {
+            boolean keepUnreadAfterSend,
+            String tutorialSeenVersion) {
         this.featureStates = new EnumMap<>(featureStates);
         this.readReceiptMode = readReceiptMode;
         this.keepUnreadAfterSend = keepUnreadAfterSend;
+        this.tutorialSeenVersion = tutorialSeenVersion;
     }
 
     static ConfigSnapshot originalBehavior() {
@@ -22,7 +25,7 @@ final class ConfigSnapshot {
         for (LinimalFeature feature : LinimalFeature.values()) {
             featureStates.put(feature, false);
         }
-        return new ConfigSnapshot(featureStates, ReadReceiptMode.NORMAL, false);
+        return new ConfigSnapshot(featureStates, ReadReceiptMode.NORMAL, false, null);
     }
 
     boolean isEnabled(LinimalFeature feature) {
@@ -35,5 +38,9 @@ final class ConfigSnapshot {
 
     boolean keepUnreadAfterSend() {
         return keepUnreadAfterSend;
+    }
+
+    String tutorialSeenVersion() {
+        return tutorialSeenVersion;
     }
 }

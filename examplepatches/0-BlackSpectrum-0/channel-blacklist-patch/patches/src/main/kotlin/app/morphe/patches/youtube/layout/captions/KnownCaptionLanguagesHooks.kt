@@ -14,6 +14,7 @@ import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
@@ -21,6 +22,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patches.shared.CurrentAudioVideoFormatToStringFingerprint
@@ -105,6 +107,7 @@ internal fun installKnownCaptionDispatch(index: Int, resultRegister: Int): Strin
         move-result-object v0
         return-object v0
     """)
+    installCaptionPlayerScope(nonceGetter)
 
     val builder = CaptionTrackBuilderSetterFingerprint("Null videoId")
     val builderVideoId = Fingerprint(
@@ -145,17 +148,42 @@ internal fun installKnownCaptionDispatch(index: Int, resultRegister: Int): Strin
                 location = MatchAfterImmediately()),
             methodCall(parameters = listOf("Ljava/lang/String;"), returnType = trackType,
                 location = MatchAfterImmediately()),
+            opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
         ),
     )
+    val lookupResultIndex = audioChange.instructionMatches.last().index
+    val lookupResult = audioChange.method.getInstruction<OneRegisterInstruction>(lookupResultIndex).registerA
     val read = audioChange.instructionMatches[3]
     val registers = read.getInstruction<TwoRegisterInstruction>()
     val managerRegister = registers.registerB
     val remapRegister = registers.registerA
-    // Preserve native lookup and its null result if the new audio has no matching caption track.
+    check(audioChange.method.getInstruction(lookupResultIndex).opcode == Opcode.MOVE_RESULT_OBJECT &&
+            managerRegister == audioChange.method.p0Register && lookupResult != managerRegister) {
+        "Audio-change lookup must preserve its native manager receiver"
+    }
+    val interval = audioChange.method.implementation!!.instructions.subList(read.index + 1, lookupResultIndex + 1)
+    val written = interval.filter { it.opcode.setsRegister() }.map { (it as OneRegisterInstruction).registerA }
+    val candidate = audioChange.method.getFreeRegisterProvider(read.index + 1, 1,
+        written + listOf(managerRegister, remapRegister, lookupResult)).getFreeRegister4Bit()
+    // The local must survive the entire native lookup, not just be free at the first hook.
+    check(interval.none { it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA == candidate })
+    audioChange.method.addInstructions(lookupResultIndex + 1, """
+        if-eqz v$candidate, :unchanged
+        invoke-static { v$managerRegister, v$candidate, v$lookupResult }, $KNOWN_LANGUAGES->restoreTranslationAfterAudioChange($DISPATCHER$CAPTION_TRACK$CAPTION_TRACK)$CAPTION_TRACK
+        move-result-object v$lookupResult
+        check-cast v$lookupResult, $trackType
+        :unchanged
+        nop
+    """)
     audioChange.method.addInstructions(read.index + 1, """
+        const/4 v$candidate, 0x0
+        if-nez v$remapRegister, :native
         invoke-static { v$managerRegister, v$remapRegister }, $KNOWN_LANGUAGES->restoreSuppressedTrackForAudioChange($DISPATCHER$CAPTION_TRACK)$CAPTION_TRACK
         move-result-object v$remapRegister
         check-cast v$remapRegister, $trackType
+        move-object v$candidate, v$remapRegister
+        :native
+        nop
     """)
 
     val helper = "patch_disableKnownLanguageCaptions"
@@ -427,7 +455,8 @@ private fun hookAcceptedAudioBuffer() {
         isStatic = true,
         filters = listOf(
             fieldAccess(opcode = Opcode.IGET_OBJECT, type = "L"),
-            methodCall(definingClass = ownerTag.definingClass, parameters = listOf("L"), returnType = ownerType,
+            // The owner of the media item, or in 21.50+ the media item tag that holds it.
+            methodCall(definingClass = ownerTag.definingClass, parameters = listOf("L"),
                 location = MatchAfterImmediately()),
         ),
     ).originalMethod
@@ -438,8 +467,8 @@ private fun hookAcceptedAudioBuffer() {
         filters = listOf(
             methodCall(reference = getPeriod),
             fieldAccess(opcode = Opcode.IGET, definingClass = periodType, type = "I", location = MatchAfterImmediately()),
+            // Followed by the window owner call, which 21.50+ inlines.
             methodCall(definingClass = timeline.type, parameters = listOf("I", windowType, "J"), returnType = windowType),
-            methodCall(reference = windowOwner, location = MatchAfterImmediately()),
         ),
     ).instructionMatches
     val windowIndex = getOwner[1].fieldReference
@@ -583,9 +612,7 @@ private fun hookAcceptedAudioBuffer() {
     """)
     val result = matches[1]
     val written = result.getInstruction<OneRegisterInstruction>().registerA
-    // A non-range invoke can only address v0-v15.
-    check(thisRegister < 16 && written < 16) { "Audio sink registers out of invoke range" }
-    sinkMethod.addInstruction(result.index + 1,
+    sinkMethod.addInstructions(result.index + 1,
         "invoke-virtual { v$thisRegister, v$written }, ${output.classDef.type}->$helper(I)V")
 }
 
@@ -658,6 +685,6 @@ private fun hookPlaybackAudioFormat() {
         return-void
     """)
     event.method.addInstruction(
-        0, "invoke-virtual/range { p0 .. p1 }, ${event.classDef.type}->$helper(${format.definingClass})V"
+        0, "invoke-virtual { p0, p1 }, ${event.classDef.type}->$helper(${format.definingClass})V"
     )
 }

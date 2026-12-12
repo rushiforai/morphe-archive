@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.template.extension.zalo.appearance.AccentColor;
+import app.template.extension.zalo.modernui.ModernHeader;
 import app.template.extension.zalo.appearance.CustomFont;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -171,6 +172,10 @@ public final class ZaloUi {
 
     private static int headerColor(Context context, boolean darkMode) {
         return darkMode ? attrColor(context, "header_blue_container", HEADER_BLUE) : HEADER_BLUE;
+    }
+
+    private static int flatHeaderColor(Context context, boolean darkMode) {
+        return attrColor(context, "header_white_container", surfaceColor(context, darkMode));
     }
 
     private static int textColor(Context context, boolean darkMode) {
@@ -652,16 +657,18 @@ public final class ZaloUi {
     public static Dialog page(Context context, String title, boolean darkMode) {
         Dialog page = new Dialog(context);
         page.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // Modern UI: the flat theme header of Zalo's white headers, no accent (as on the main screen).
+        boolean flat = ModernHeader.pagesUseFlatHeader(context);
         // Light mode with a Custom accent color: Zalo's header gradient and its on-header content color.
-        int[] accentHeader = darkMode ? null : accentHeader();
-        int onHeader = accentHeader == null ? 0xFFFFFFFF : accentHeader[2];
+        int[] accentHeader = darkMode || flat ? null : accentHeader();
+        int onHeader = flat ? textColor(context, darkMode) : accentHeader == null ? 0xFFFFFFFF : accentHeader[2];
         LinearLayout screen = new LinearLayout(context);
         screen.setOrientation(LinearLayout.VERTICAL);
         if (accentHeader != null) {
             screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] { accentHeader[0], accentHeader[1] }));
         } else {
-            screen.setBackgroundColor(headerColor(context, darkMode));
+            screen.setBackgroundColor(flat ? flatHeaderColor(context, darkMode) : headerColor(context, darkMode));
         }
         screen.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(0, insets.getSystemWindowInsetTop(), 0, 0);
@@ -669,7 +676,9 @@ public final class ZaloUi {
         });
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        if (accentHeader == null) bar.setBackgroundColor(headerColor(context, darkMode));
+        if (accentHeader == null) {
+            bar.setBackgroundColor(flat ? flatHeaderColor(context, darkMode) : headerColor(context, darkMode));
+        }
         ImageView back = new ImageView(context);
         int backId = context.getResources().getIdentifier(
             "zds_ic_arrow_left_line_24", "drawable", context.getPackageName());
@@ -709,8 +718,8 @@ public final class ZaloUi {
         window.setStatusBarColor(0x00000000);
         int systemUi = (window.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        // Dark status bar icons over a light accent header.
-        if (onHeader != 0xFFFFFFFF) systemUi |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        // Dark status bar icons over a light accent or flat header.
+        if (onHeader != 0xFFFFFFFF && !darkMode) systemUi |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         window.getDecorView().setSystemUiVisibility(systemUi);
         return page;
     }
@@ -901,7 +910,7 @@ public final class ZaloUi {
         }
     }
 
-    static int attrColor(Context context, String name, int fallback) {
+    public static int attrColor(Context context, String name, int fallback) {
         int attribute = context.getResources().getIdentifier(name, "attr", context.getPackageName());
         return attribute == 0 ? fallback : themeColor(context, attribute, fallback);
     }

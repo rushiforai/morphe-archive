@@ -732,41 +732,41 @@ internal object RamblerDynamicResolver {
         )
     }
 
+    /**
+     * The lifecycle methods are matched by the marker string they log, not by arity: the 18.8.3 release
+     * added a parameter to `onVoiceStart` (`f([Lzhb;)V`) and `onVoiceError` (`d(Lsna;)V`), and the hook
+     * is inserted at index 0, so a static call does not depend on how many parameters the method takes.
+     */
     fun resolveVoiceLifecycleTargets(extensionClass: MutableClass): VoiceLifecycleTargets {
         val onVoiceStart = extensionClass.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.containsString("onVoiceStart")
         } ?: throw PatchException(
-            "Could not locate onVoiceStart()V on ${extensionClass.type}",
+            "Could not locate a void onVoiceStart method on ${extensionClass.type}",
         )
         val onListeningStop = extensionClass.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.containsString("onListeningStop")
         } ?: throw PatchException(
-            "Could not locate onListeningStop()V on ${extensionClass.type}",
+            "Could not locate a void onListeningStop method on ${extensionClass.type}",
         )
         val onVoiceStop = extensionClass.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.containsString("onVoiceStop")
         } ?: throw PatchException(
-            "Could not locate onVoiceStop()V on ${extensionClass.type}",
+            "Could not locate a void onVoiceStop method on ${extensionClass.type}",
         )
         val onVoiceError = extensionClass.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.containsString("onVoiceError")
         } ?: throw PatchException(
-            "Could not locate onVoiceError()V on ${extensionClass.type}",
+            "Could not locate a void onVoiceError method on ${extensionClass.type}",
         )
         val abortVoiceSession = extensionClass.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.containsString("abortVoiceSession")
         } ?: throw PatchException(
-            "Could not locate abortVoiceSession()V on ${extensionClass.type}",
+            "Could not locate a void abortVoiceSession method on ${extensionClass.type}",
         )
         return VoiceLifecycleTargets(
             onVoiceStartMethod = onVoiceStart,
@@ -777,17 +777,31 @@ internal object RamblerDynamicResolver {
         )
     }
 
-    fun resolveVoiceSoundManagerTargets(context: BytecodePatchContext): VoiceSoundManagerTargets {
+    fun resolveVoiceSoundManagerTargets(context: BytecodePatchContext): VoiceSoundManagerTargets? {
+        // The 18.8.3 release obfuscates the class descriptor, but its own class-name constant is
+        // still in the body, and the play method is the only one taking a single int.
+        var renamedVsm: ClassDef? = null
         val vsmClassDef = context.classDefByOrNull(VOICE_SOUND_MANAGER_TYPE)
-            ?: throw PatchException("Could not locate $VOICE_SOUND_MANAGER_TYPE in target APK")
+            ?: run {
+                context.classDefForEach { cls ->
+                    if (renamedVsm != null) return@classDefForEach
+                    val playsInt = cls.methods.any { method ->
+                        method.parameterTypes.map { it.toString() } == listOf("I") &&
+                            method.returnType == "V"
+                    }
+                    if (playsInt && cls.collectStrings().any { it.contains(VOICE_SOUND_MANAGER_TYPE) }) {
+                        renamedVsm = cls
+                    }
+                }
+                renamedVsm
+            }
+            ?: return null
         val vsmClass = context.mutableClassDefBy(vsmClassDef.type)
         val playSound = vsmClass.methods.singleOrNull { method ->
-            method.name == "playSound" &&
-                method.parameterTypes.map { it.toString() } == listOf("I") &&
-                method.returnType == "V"
-        } ?: throw PatchException(
-            "Could not locate playSound(I)V on $VOICE_SOUND_MANAGER_TYPE",
-        )
+            method.parameterTypes.map { it.toString() } == listOf("I") &&
+                method.returnType == "V" &&
+                (method.name == "playSound" || vsmClassDef.type != VOICE_SOUND_MANAGER_TYPE)
+        } ?: return null
         return VoiceSoundManagerTargets(playSoundMethod = playSound)
     }
 

@@ -43,7 +43,12 @@ private const val SLIDER_MIN_HALF_BITS = 0x3f000000L // 0.5f
 private const val SLIDER_MAX_ONE_HALF_BITS = 0x3fc00000L // 1.5f
 private const val EXO_TIME_UNSET = -9223372036854775807L
 
-internal val expandedPlaybackSpeedPatch = patch {
+@Suppress("unused")
+val expandedPlaybackSpeedPatch = patch(
+    name = "Persistent 3.0x Playback Speed",
+    description = "Expands playback speed range up to 3.0x and remembers your speed across episodes.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -1,3 +1,15 @@
+## [1.1.2](https://github.com/Saurabh825/morphe-patches/compare/v1.1.1...v1.1.2) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **Flipkart:** Add support for `9.18` ([fad5388](https://github.com/Saurabh825/morphe-patches/commit/fad5388570554183ab65d0c6213ac47bc0c5afe3))
+
+## [1.1.2-dev.1](https://github.com/Saurabh825/morphe-patches/compare/v1.1.1...v1.1.2-dev.1) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **Flipkart:** Add support for `9.18` ([fad5388](https://github.com/Saurabh825/morphe-patches/commit/fad5388570554183ab65d0c6213ac47bc0c5afe3))
+
 ## [1.1.1](https://github.com/Saurabh825/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 ### 🚀 Updated App Support

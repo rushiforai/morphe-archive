@@ -56,7 +56,7 @@ internal val widgetProAndEncryptedBackupPatch = patch {
             application.ensureQuickSettingsTileService(
                 serviceName = LOCKET_WIDGET_PRIVACY_TILE_SERVICE_NAME,
                 label = "Locket Blur",
-                iconRes = "@drawable/ic_locket_logomark",
+                iconRes = "@mipmap/ic_launcher",
             )
         }
     }

@@ -5,7 +5,7 @@
 //   - the starting values are the live values, not localStorage
 import "./tutorial.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, setInApp, ext, expose } from "./env.js";
-import { STALE_VALUES, dropHints, LS, store } from "./core.js";
+import { STALE_VALUES, dropHints, LS, LS_STATE, store } from "./core.js";
 import { RUNTIME_ENTRIES } from "./stories/version.js";
 import { SB_CATS } from "./stories/sponsorblock.js";
 import { hexHue } from "./stories/misc.js";
@@ -115,12 +115,15 @@ if (INAPP) {
   // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
   // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.
   if (LIVE && LIVE.device && typeof LIVE.device === "object") ext.device = LIVE.device;
+  const toOldList = () => { try { MorpheApp.fallback(); } catch (e) { try { MorpheApp.close(); } catch (e2) { /* ignore */ } } };
   if (!liveOk && !MorpheApp.preview) {
     LIVE = { values: {}, version: "" };
     window.MORPHE_STOP = true; // boot.js draws nothing while the app swaps in its regular list
-    try { MorpheApp.fallback(); } catch (e) { try { MorpheApp.close(); } catch (e2) { /* ignore */ } }
+    toOldList();
   }
-  try { localStorage.removeItem(LS + "-baseline"); } catch (e) { /* storage unavailable */ }
+  // the settings' catalogue could not be read (boot.js): Morphe's regular list too, not an empty editor
+  if (!MorpheApp.preview) ext.loadFailed = () => { toOldList(); return true; };
+  try { localStorage.removeItem(LS_STATE + "-baseline"); } catch (e) { /* storage unavailable */ }
   // Text read from Morphe's rows is cleaned before it is used: Morphe marks a new setting by appending
   // an invisible character (U+2060, with a dot drawn on it) to its title and to its screen's title,
   // which would end up in titles, in search and in the "Hide X" / "Show X" reading of the clean design.
@@ -202,7 +205,8 @@ if (INAPP) {
     const sbScreen = "morphe_sb_enabled" in meta;
     const sbKeys = new Set(SB_CATS.map(([c]) => "morphe_sb_" + c));
     bridgeRenames(cat, k => sbKeys.has(k));
-    const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values);
+    // (a key Morphe makes once per section, "morphe_captions_about_$section", is there when any of its sections is)
+    const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
     cat.preferences = cat.preferences.filter(p => exists(p.key));
     // the SponsorBlock scene draws only the categories this build has

@@ -44,6 +44,8 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.MaterialYouAccent;
+
 import java.lang.ref.WeakReference;
 import java.util.List;
 
@@ -172,6 +174,7 @@ final class AudioQualitySheet {
             String uiCodec,
             int uiCapabilities) {
         this.activity = activity;
+        int accent = MaterialYouAccent.forSurface(activity, true, APPLE_MUSIC_RED);
         this.badgeViewRef = new WeakReference<>(badgeView);
         this.uiVariant = uiVariant;
         this.uiBitDepth = uiBitDepth;
@@ -533,7 +536,7 @@ final class AudioQualitySheet {
         btTextParams.setMarginEnd(dp(12));
         btPermCard.addView(btPermTextCol, btTextParams);
 
-        TextView btPermAction = label(AudioQualityStrings.text(activity, "bt_perm_allow"), 13.5f, fontSemibold, APPLE_MUSIC_RED);
+        TextView btPermAction = label(AudioQualityStrings.text(activity, "bt_perm_allow"), 13.5f, fontSemibold, accent);
         btPermCard.addView(btPermAction, new LinearLayout.LayoutParams(-2, -2));
 
         LinearLayout.LayoutParams btPermParams = new LinearLayout.LayoutParams(-1, -2);
@@ -576,7 +579,7 @@ final class AudioQualitySheet {
         });
 
         ImageView settingsIcon = new ImageView(activity);
-        settingsIcon.setImageDrawable(AudioQualityIcons.create(AudioQualityIcons.Glyph.SETTINGS, APPLE_MUSIC_RED, dp(18)));
+        settingsIcon.setImageDrawable(AudioQualityIcons.create(AudioQualityIcons.Glyph.SETTINGS, accent, dp(18)));
         LinearLayout.LayoutParams siParams = new LinearLayout.LayoutParams(dp(20), dp(20));
         siParams.setMarginEnd(dp(10));
         footerBtn.addView(settingsIcon, siParams);
@@ -1058,6 +1061,22 @@ final class AudioQualitySheet {
         }
     }
 
+    private String unsupportedUsbHalFormat(AudioQualityModels.OutputPathEntry entry, int reason) {
+        if (reason == AudioQualityModels.USB_HAL_MISMATCH_NON_PCM) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_non_pcm");
+        }
+        if (reason == AudioQualityModels.USB_HAL_MISMATCH_CHANNELS) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_ch_unsupported");
+        }
+        String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
+        String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
+        if (entry.activeBits > 0 && entry.maxBits > 0) {
+            return AudioQualityStrings.text(activity, "path_sub_usb_hal_format_unsupported",
+                    entry.activeBits, rate, entry.maxBits, maxRate);
+        }
+        return AudioQualityStrings.text(activity, "path_sub_usb_hal_rate_unsupported", rate, maxRate);
+    }
+
     private String pathSubtitle(
             AudioQualityModels.OutputPathEntry entry,
             AudioQualityModels.ResolvedSignalPath data) {
@@ -1069,8 +1088,14 @@ final class AudioQualitySheet {
                     String rate = AudioQualityModels.formatSampleRateKHz(d.sampleRateHz);
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_active", uac, d.bitDepth, rate);
                 }
+                if (UsbDirectAudioEngine.ERR_RECOVERY_NEEDED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_recovery_needed");
+                }
                 if (!d.deviceAttached) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_no_usb");
+                }
+                if (UsbDirectAudioEngine.ERR_UAC3_UNSUPPORTED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_uac3");
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_RATE_UNSUPPORTED.equals(d.errorReason)) {
                     String badRate = AudioQualityModels.formatSampleRateKHz(d.errorRateHz);
@@ -1078,6 +1103,12 @@ final class AudioQualitySheet {
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_CHANNEL_UNSUPPORTED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_ch_fallback");
+                }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_SETUP_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_setup_failed");
+                }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_STREAM_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_stream_failed");
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_OPEN_FAILED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_open_failed");
@@ -1087,7 +1118,9 @@ final class AudioQualitySheet {
                 }
                 return AudioQualityStrings.text(activity, "path_sub_usb_direct_ready");
             }
-            case USB_BIT_PERFECT: {
+            case USB_BIT_PERFECT:
+            case USB_PREFERRED_MIXER: {
+                boolean bitPerfect = entry.id == AudioQualityModels.OutputPathId.USB_BIT_PERFECT;
                 if (Build.VERSION.SDK_INT < 34) {
                     return AudioQualityStrings.text(activity, "path_sub_need_android14");
                 }
@@ -1097,28 +1130,30 @@ final class AudioQualitySheet {
                 if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
                     String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
                     String enc = AudioQualityModels.pcmEncodingShortLabel(entry.activeEncoding);
-                    return AudioQualityStrings.text(activity, "path_sub_bp_active", enc, rate);
+                    return bitPerfect ? AudioQualityStrings.text(activity, "path_sub_bp_active", enc, rate)
+                            : enc + (rate.isEmpty() ? "" : " · " + rate);
                 }
-                if (entry.availability == AudioQualityModels.PathAvailability.AVAILABLE) {
-                    String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
-                    if (entry.maxBits > 0 && !maxRate.isEmpty()) {
-                        return AudioQualityStrings.text(activity, "cap_max_bits", entry.maxBits, maxRate);
+                int outcome = data.mixerAttemptForPath(entry.id);
+                if (outcome == AudioQualityModels.USB_MIXER_ATTEMPT_SETTER_REJECTED
+                        || outcome == AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED) {
+                    int rate = data.usbMixerAttemptSampleRateHz > 0
+                            ? data.usbMixerAttemptSampleRateHz : data.audioTrackSampleRateHz;
+                    String key = outcome == AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED
+                            ? "path_sub_usb_hal_track_failed" : "path_sub_usb_hal_rejected";
+                    return AudioQualityStrings.text(activity, key, AudioQualityModels.formatSampleRateKHz(rate));
+                }
+                if (entry.availability == AudioQualityModels.PathAvailability.UNAVAILABLE) {
+                    if (bitPerfect && !data.usbBitPerfectSupportedByHal) {
+                        return AudioQualityStrings.text(activity, "path_sub_bp_hal_unsupported");
                     }
-                    return AudioQualityStrings.text(activity, "path_sub_bp_ready");
-                }
-                return AudioQualityStrings.text(activity, "path_sub_bp_hal_unsupported");
-            }
-            case USB_PREFERRED_MIXER: {
-                if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
-                    String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
-                    String enc = AudioQualityModels.pcmEncodingShortLabel(entry.activeEncoding);
-                    return enc + (rate.isEmpty() ? "" : " · " + rate);
+                    return unsupportedUsbHalFormat(entry,
+                            bitPerfect ? data.usbBitPerfectMismatchReason : data.usbPreferredMixerMismatchReason);
                 }
                 String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
                 if (entry.maxBits > 0 && !maxRate.isEmpty()) {
                     return AudioQualityStrings.text(activity, "cap_max_bits", entry.maxBits, maxRate);
                 }
-                return AudioQualityStrings.text(activity, "path_sub_pref_ready");
+                return AudioQualityStrings.text(activity, bitPerfect ? "path_sub_bp_ready" : "path_sub_pref_ready");
             }
             case DIRECT_PLAYBACK: {
                 if (entry.availability == AudioQualityModels.PathAvailability.ACTIVE) {
@@ -1854,13 +1889,16 @@ final class AudioQualitySheet {
     private static final class AppleSwitchView extends View {
         private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int checkedTrack;
+        private final int checkedThumb;
         private boolean checked;
 
         AppleSwitchView(Context context) {
             super(context);
+            checkedTrack = MaterialYouAccent.forSurface(context, true, ACTIVE_DOT_GREEN);
+            checkedThumb = MaterialYouAccent.foregroundOnAccent(context, checkedTrack);
             trackPaint.setStyle(Paint.Style.FILL);
             thumbPaint.setStyle(Paint.Style.FILL);
-            thumbPaint.setColor(0xFFFFFFFF);
         }
 
         void setChecked(boolean checked) {
@@ -1876,7 +1914,8 @@ final class AudioQualitySheet {
             float h = getHeight();
             if (w <= 0 || h <= 0) return;
             float r = h * 0.5f;
-            trackPaint.setColor(checked ? ACTIVE_DOT_GREEN : 0xFF3A3A3C);
+            trackPaint.setColor(checked ? checkedTrack : 0xFF3A3A3C);
+            thumbPaint.setColor(checked ? checkedThumb : Color.WHITE);
             canvas.drawRoundRect(0f, 0f, w, h, r, r, trackPaint);
 
             float pad = h * 0.08f;

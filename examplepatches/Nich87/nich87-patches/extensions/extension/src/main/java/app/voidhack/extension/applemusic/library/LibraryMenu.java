@@ -13,7 +13,7 @@ import java.util.List;
 
 public final class LibraryMenu {
     private static final int MENU_ID = 0x766f6964;
-    private static final String COMPOSE_MENU_ITEM = MusicReflection.classNameForVersion("Aa.C$d", "Ba.C$d");
+    private static final String COMPOSE_MENU_ITEM = MusicReflection.binding("Aa.C$d", "Ba.C$d", "mn0$a");
 
     private LibraryMenu() {}
 

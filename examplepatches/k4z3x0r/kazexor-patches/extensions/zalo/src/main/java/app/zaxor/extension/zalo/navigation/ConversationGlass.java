@@ -11,7 +11,6 @@ package app.zaxor.extension.zalo.navigation;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,11 +48,9 @@ public final class ConversationGlass {
             glass.setCornerRadius(radiusPx);
             glass.setSampleNearestSourceEdge(true);
             LiquidGlassNav.styleOverlay(glass);
-            GradientDrawable rim = new GradientDrawable();
-            rim.setCornerRadius(radiusPx);
-            rim.setColor(0x00000000);
-            rim.setStroke(Math.max(1, Math.round(density)), dark ? 0x52FFFFFF : 0x48FFFFFF);
-            glass.setForeground(rim);
+            if (!ChatScreenGlass.isSoftBlurEnabled(popup.getContext())) {
+                glass.setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, false, radiusPx));
+            }
 
             int index = parent.indexOfChild(content);
             ViewGroup.LayoutParams placement = content.getLayoutParams();

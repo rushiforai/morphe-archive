@@ -46,7 +46,7 @@ public final class ZVault {
     private static final Map<String, Long> RECENT_FAILED = new ConcurrentHashMap<>();
     private static final long RETRY_AFTER_FAILURE_MS = 60_000L;
 
-    /** ZMedia's video type for chat videos ({@code phu.h}). */
+    /** ZMedia's video type for chat videos ({@code v4v.h}). */
     private static final int CHAT_VIDEO = 9;
     /** Chat videos seen bound to a message: clientMsgId -> {MessageId, message or null}. */
     private static final int VIDEO_REGISTRY_SIZE = 512;
@@ -215,7 +215,7 @@ public final class ZVault {
     // ==================== rolled checks ====================
 
     /**
-     * Start of Zalo's age-based rolled test ({@code m34.l}). True makes it answer "not rolled":
+     * Start of Zalo's age-based rolled test ({@code a84.l}). True makes it answer "not rolled":
      * only for media recorded in the vault, and never while ZVault asks for the real answer.
      */
     public static boolean suppressRolled(Object request, Object messageId) {
@@ -263,7 +263,7 @@ public final class ZVault {
     }
 
     /**
-     * Start of Zalo's server-error rolled test ({@code vv3.V(I)}). For vaulted media, a "deleted on
+     * Start of Zalo's server-error rolled test ({@code h04.V(I)}). For vaulted media, a "deleted on
      * server" error is remembered and answered "not rolled", so Zalo retries the download and the
      * dispatch hook restores it from the vault instead of marking it expired.
      */
@@ -286,7 +286,7 @@ public final class ZVault {
         }
     }
 
-    /** Backstop at the start of Zalo's "mark rolled" ({@code vv3.V6}): skip it for vaulted media. */
+    /** Backstop at the start of Zalo's "mark rolled" ({@code h04.V6}): skip it for vaulted media. */
     public static boolean keepUnrolled(Object message) {
         try {
             if (!VaultServices.active()) return false;
@@ -306,7 +306,7 @@ public final class ZVault {
     // ==================== restore side ====================
 
     /**
-     * Zalo's non-video download dispatch ({@code vv3.E6}), reached only when the local file is
+     * Zalo's non-video download dispatch ({@code h04.E6}), reached only when the local file is
      * missing and no download is running. True means ZVault took over: it restores {@code path}
      * from the vault in the background and then runs the dispatch again, which finds the file.
      */
@@ -345,7 +345,7 @@ public final class ZVault {
     }
 
     /**
-     * Start of Zalo's video download dispatch ({@code vv3.D6}, ZMedia). Restores into the path the
+     * Start of Zalo's video download dispatch ({@code h04.D6}, ZMedia). Restores into the path the
      * player reads, then reports it through Zalo's own video-download success path.
      */
     public static boolean interceptVideoDownload(Object message, Object request, boolean flag) {
@@ -387,7 +387,7 @@ public final class ZVault {
     }
 
     /**
-     * Start of Zalo's "open chat media in the viewer" ({@code mm4.S}, UI thread, before the rolled
+     * Start of Zalo's "open chat media in the viewer" ({@code fr4.S}, UI thread, before the rolled
      * check). A chat video is streamed from Zalo's server without a download, so a lost video is
      * restored here first: true consumes the tap, the file is restored in the background into the
      * path the player prefers, and the viewer is opened again on the same row once it is there.
@@ -445,7 +445,7 @@ public final class ZVault {
     }
 
     /**
-     * The media viewer prepares a video page ({@code j1g.b0(k1g)}, UI thread, "prepareVideo"). Records
+     * The media viewer prepares a video page ({@code fgg.b0(ggg)}, UI thread, "prepareVideo"). Records
      * the page's message for {@link #onVideoOpen} and marks the page's video view as a viewer view.
      */
     public static void onViewerPage(Object holder, Object page) {
@@ -664,7 +664,7 @@ public final class ZVault {
     }
 
     /**
-     * An autoplaying chat video row picked its play source ({@code ug4.a}, task
+     * An autoplaying chat video row picked its play source ({@code nl4.a}, task
      * "ChatRowVideoInline.setVideo", background thread). Always returns {@code source}: Zalo keeps
      * its own behaviour. The video is recorded for {@link #onVideoOpen}, and a lost one is restored
      * quietly so the file is ready when the row's player opens (it waits there if it opens first).

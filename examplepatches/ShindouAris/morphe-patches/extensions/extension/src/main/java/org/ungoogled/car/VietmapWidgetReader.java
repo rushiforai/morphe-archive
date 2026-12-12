@@ -27,6 +27,7 @@ final class VietmapWidgetReader {
     private static final int ICON_SIZE = 48;
 
     private final int speed, limit, distance, warningLimit, warningIcon;
+    private final int secondDistance, secondWarningLimit, secondWarningIcon;
     private final int[] firstAlert, secondAlert;
     private final LruCache<Bitmap, String> icons = new LruCache<>(12);
 
@@ -36,6 +37,9 @@ final class VietmapWidgetReader {
         distance = id(resources, "warning_speed_distance_text_view");
         warningLimit = id(resources, "warning_speed_limit_widget_text_view");
         warningIcon = id(resources, "warning_alert_image");
+        secondDistance = id(resources, "second_warning_speed_distance_text_view");
+        secondWarningLimit = id(resources, "second_speed_limit_widget_text_view");
+        secondWarningIcon = id(resources, "second_warning_alert_image");
         firstAlert = ids(resources, "al_upcoming_alert_left", "h_upcoming_alert_left", "u_upcoming_alert_left",
                 "sq_upcoming_alert_left", "v_upcoming_alert_left");
         secondAlert = ids(resources, "al_upcoming_alert_right", "h_upcoming_alert_right", "u_upcoming_alert_right",
@@ -58,20 +62,22 @@ final class VietmapWidgetReader {
         if (maximum >= 0) snapshot.putInt("speed_limit", maximum);
         snapshot.putBoolean("overspeed", maximum > 0 && current > maximum);
         snapshot.putParcelableArray("alerts", alerts.toArray(new Bundle[0]));
-        return WazeData.from(snapshot);
+        return WazeData.fromWidget(snapshot);
     }
 
     private void readAlert(View root, List<Bundle> alerts) {
-        int meters = meters(text(root, distance));
+        // The combined widget's right slot has its own IDs. Other layouts reuse the left slot's IDs.
+        boolean secondSlot = secondDistance != 0 && root.findViewById(secondDistance) != null;
+        int meters = meters(text(root, secondSlot ? secondDistance : distance));
         if (meters < 0) return;
-        int upcomingLimit = speed(text(root, warningLimit), 10, 160);
+        int upcomingLimit = speed(text(root, secondSlot ? secondWarningLimit : warningLimit), 10, 160);
         Bundle alert = new Bundle();
         alert.putInt("distance_m", meters);
         if (upcomingLimit > 0) {
             alert.putInt("type", 8);
             alert.putInt("value", upcomingLimit);
         } else {
-            View image = visible(root, warningIcon);
+            View image = visible(root, secondSlot ? secondWarningIcon : warningIcon);
             if (!(image instanceof ImageView)) return;
             String icon = icon(((ImageView) image).getDrawable());
             if (icon == null) return;

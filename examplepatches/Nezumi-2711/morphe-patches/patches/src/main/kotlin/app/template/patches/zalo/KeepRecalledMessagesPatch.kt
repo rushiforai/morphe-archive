@@ -22,8 +22,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 
-// 26.11.01: the "msgActionUndo" log string is gone; the undo handler is now
-// SpecialMessageProcessor.e(vv3), identified by the UNDO enum read plus its logger tag.
+// 26.12.01: the "msgActionUndo" log string is gone; the undo handler is now
+// SpecialMessageProcessor.e(h04), identified by the UNDO enum read plus its logger tag.
 private object IncomingUndoFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -54,7 +54,7 @@ val keepRecalledMessagesPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -68,24 +68,31 @@ val keepRecalledMessagesPatch = patch(
         val control = IncomingDeleteControlFingerprint.method
         check(undo.definingClass == control.definingClass)
 
-        // Obfuscated app types: message, control payload, control event, bind style type.
-        val message = "Lvv3;"
-        val controlPayload = "Lnw3;"
-        val controlEvent = "Lga7;"
-        val rowStyle = "Lmu3;"
-        check(undo.parameters.map { it.type } == listOf(message))
+        // Obfuscated app types, taken from the matched handlers so they follow R8 renames:
+        // message (26.12.01: h04), control payload (z04), control event (kh7).
+        val message = undo.parameters.single().type
+        val controlPayload = control.parameters[1].type
+        val controlEvent = control.parameters[2].type
         check(control.parameters.map { it.type } == listOf(message, controlPayload, controlEvent))
-        check(undo.implementation!!.registerCount == 13)
+        // SpecialMessageProcessor.e(message) reads message.H1 (holder: Z flag in b, MessageId in c).
+        val undoHolder = mutableClassDefBy(message).fields.single { it.name == "H1" }.type
+        check(undo.implementation!!.registerCount == 14)
         check(control.implementation!!.registerCount == 15)
+        val row = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRow;")
+        // ChatRow.p2(message, rowStyle): row bind; rowStyle (26.12.01: sy3) carries the grouped-row flag f.
+        val bind = row.methods.single {
+            it.name == "p2" && it.parameterTypes.size == 2 && it.parameterTypes[0] == message && it.returnType == "V"
+        }
+        val rowStyle = bind.parameterTypes[1].toString()
 
         listOf(undo, control).forEachIndexed { eventType, method ->
             val originalStart = method.implementation!!.instructions.first()
             val targetId = if (eventType == 0) """
-                iget-object v0, p1, Lvv3;->H1:Lmgj;
+                iget-object v0, p1, $message->H1:$undoHolder
                 if-eqz v0, :nezumi_skip_marker
-                iget-object v0, v0, Lmgj;->b:Ljava/lang/Object;
+                iget-object v0, v0, $undoHolder->c:Ljava/lang/Object;
             """.trimIndent() else """
-                iget-object v0, p3, Lga7;->b:Lcom/zing/zalo/data/entity/chat/message/MessageId;
+                iget-object v0, p3, $controlEvent->b:Lcom/zing/zalo/data/entity/chat/message/MessageId;
             """.trimIndent()
             method.addInstructionsWithLabels(0, """
                 iget-object v0, p1, $message->c:Ljava/lang/String;
@@ -100,7 +107,7 @@ val keepRecalledMessagesPatch = patch(
             """.trimIndent(), ExternalLabel("nezumi_original_recall", originalStart))
         }
 
-        // Diagnostics only: SpecialMessageProcessor.b(vv3, Z) with Z=true (socket batch commands)
+        // Diagnostics only: SpecialMessageProcessor.b(h04, Z) with Z=true (socket batch commands)
         // queues delete-control targets in the app's pending map without calling d(), so those
         // deletes skip the hook above. Log each batch so bug logs show when that path is taken.
         // b has 20 registers, so p1/p2 are v18/v19: needs the /range form.
@@ -111,7 +118,6 @@ val keepRecalledMessagesPatch = patch(
             invoke-static/range {p1 .. p2}, $RECALLED_MESSAGES->traceDeleteBatch(Ljava/lang/Object;Z)V
         """.trimIndent())
 
-        val row = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRow;")
         val timeText = row.methods.single {
             it.name == "getCurrentTimeText" && it.parameterTypes.isEmpty() &&
                 it.returnType == "Ljava/lang/String;"
@@ -158,9 +164,6 @@ val keepRecalledMessagesPatch = patch(
             return v1
         """.trimIndent(), ExternalLabel("nezumi_original_time_visibility", list[2]))
 
-        val bind = row.methods.single {
-            it.name == "p2" && it.parameterTypes == listOf(message, rowStyle) && it.returnType == "V"
-        }
         bind.addInstructions(0, "invoke-static {p0}, $RECALLED_MESSAGES->trackRecallRow(Landroid/view/View;)V")
 
         // ChatRow.c0(Canvas, Z): draws the footer time string (field A2, which carries the recall
@@ -200,7 +203,7 @@ val keepRecalledMessagesPatch = patch(
         // Two row types are not ChatRow subclasses and set their own time TextView, so the hooks
         // above miss them: ChatLeftRichMessageMC (chat.list.action) and ChatRowWebContentPlus
         // (chat.webcontent / v2). For each, show the time for marked messages even when the
-        // grouped-row flag (mu3.f) hides it, and pass the text through the label helper.
+        // grouped-row flag (sy3.f) hides it, and pass the text through the label helper.
         val setText = "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
         fun setTextIndices(method: MutableMethod) = method.implementation!!.instructions.withIndex()
             .filter { (_, instruction) ->
@@ -224,7 +227,7 @@ val keepRecalledMessagesPatch = patch(
             """.trimIndent())
         }
 
-        // ChatLeftRichMessageMC.i(vv3, Z): Z is the caller's mu3.f; one setText for the time view.
+        // ChatLeftRichMessageMC.i(h04, Z): Z is the caller's sy3.f; one setText for the time view.
         val richTime = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatLeftRichMessageMC;").methods.single {
             it.parameterTypes == listOf(message, "Z") && it.returnType == "V" &&
                 it.implementation != null && setTextIndices(it).size == 1
@@ -236,8 +239,8 @@ val keepRecalledMessagesPatch = patch(
             move-result p2
         """.trimIndent(), ExternalLabel("nezumi_rich_time_shown", richTime.implementation!!.instructions.first()))
 
-        // ChatRowWebContentPlus.setChatContent(vv3): `iget-boolean vX, style, mu3.f` gates the time
-        // view; the first setText after it fills that view with the ly6 time string.
+        // ChatRowWebContentPlus.setChatContent(h04): `iget-boolean vX, style, sy3.f` gates the time
+        // view; the first setText after it fills that view with the a47 time string.
         val webTime = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRowWebContentPlus;").methods.single {
             it.parameterTypes == listOf(message) && it.returnType == "V" && it.implementation != null &&
                 it.implementation!!.instructions.count { instruction ->

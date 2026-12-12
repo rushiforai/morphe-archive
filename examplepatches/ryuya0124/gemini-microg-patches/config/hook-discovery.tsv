@@ -18,4 +18,5 @@ gemini_task_history	java.lang.Object	*	Fetching NonPinned conversations because 
 gemini_task_list_rpc	java.lang.Object	*	ListRemyGoals
 gemini_fresh_location	java.lang.Object	*	LocationFetcher.fetchFreshLocation
 gemini_managed_profile_gate	boolean	0	#FCF: Managed profile check status : %s
+gemini_assistant_activation	java.lang.Object	1	#FCF MA:Tng is force enabled
 gemini_generated_gif_reader	*	*	45773888

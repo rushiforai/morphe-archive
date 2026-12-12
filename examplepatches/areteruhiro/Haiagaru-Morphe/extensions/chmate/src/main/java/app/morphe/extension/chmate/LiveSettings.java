@@ -82,7 +82,7 @@ final class LiveSettings {
     void toggle(Switch v,String key,Runnable effect){
         if(v==null)return;
         v.setTag(SettingLinkEntry.KEY_TAG,key);
-        if(prefs==SettingsProfiles.prefs(v.getContext())){SettingsProfiles.booleanKey(key);SettingsProfiles.defaultValue(key,v.isChecked());}
+        if(prefs==SettingsProfiles.prefs(v.getContext())){SettingsProfiles.booleanKey(key);SettingsProfiles.observedValue(key,v.isChecked());}
         final boolean[] previous={v.isChecked()};
         ((Toggle)v).changed=()->{boolean value=v.isChecked();if(previous[0]==value)return;previous[0]=value;
             prefs.edit().putBoolean(key,value).apply();if(effect!=null)effect.run();refreshed.run();SettingsEffects.changed(v.getContext(),key,value);};
@@ -91,7 +91,7 @@ final class LiveSettings {
     interface NumberValue { int value(int position); }
     void choice(Spinner v,String key,NumberValue value){
         if(v!=null)v.setTag(SettingLinkEntry.KEY_TAG,key);
-        if(v!=null&&prefs==SettingsProfiles.prefs(v.getContext())){java.util.Set<Integer> allowed=new java.util.HashSet<>();for(int i=0;i<v.getCount();i++)allowed.add(value.value(i));SettingsProfiles.choiceKey(key,allowed);SettingsProfiles.defaultValue(key,value.value(v.getSelectedItemPosition()));}
+        if(v!=null&&prefs==SettingsProfiles.prefs(v.getContext())){java.util.Set<Integer> allowed=new java.util.HashSet<>();for(int i=0;i<v.getCount();i++)allowed.add(value.value(i));SettingsProfiles.choiceKey(key,allowed);SettingsProfiles.observedValue(key,value.value(v.getSelectedItemPosition()));}
         choice(v,()->prefs.edit().putInt(key,value.value(v.getSelectedItemPosition())).apply());
     }
     void choice(Spinner v,Runnable save){

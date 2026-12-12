@@ -12,9 +12,9 @@
   ],
   "hooks": {
     "GEMINI_TARGET_REDIRECT": {
-      "className": null,
-      "methodName": null,
-      "methodDescriptor": null,
+      "className": "Lcom/google/android/apps/bard/shellapp/BardEntryPointActivity;",
+      "methodName": "onCreate",
+      "methodDescriptor": "(Landroid/os/Bundle;)V",
       "fieldName": null,
       "fieldType": null,
       "anchorStrings": [

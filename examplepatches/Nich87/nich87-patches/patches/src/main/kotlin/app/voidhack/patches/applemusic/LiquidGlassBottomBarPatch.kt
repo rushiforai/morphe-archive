@@ -24,7 +24,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -49,29 +48,10 @@ private object MusicContentViewCreated : Fingerprint(
     name = "onViewCreated",
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     returnType = "V",
-    strings = listOf("miniPlayerBlur", "getDecorView(...)"),
-)
-
-private object TopNavCompose : Fingerprint(
-    name = "invoke",
-    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    strings = listOf("\$this\$applyColorSchemeRoundRect"),
-)
-
-private object TopNavSearchIconCompose : Fingerprint(
-    name = "invoke",
-    strings = listOf("Filled.Search"),
-    custom = { _, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/common/fragment/MusicContentFragment\$")
-    },
-)
-
-private object TopNavTabLabelCompose : Fingerprint(
-    name = "invoke",
-    strings = listOf("\$this\$FilledTonalToggleButton"),
-    custom = { _, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/common/fragment/MusicContentFragment\$")
+    custom = { method, _ ->
+        method.implementation?.instructions?.count {
+            it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == BLUR_VIEW
+        } == 3
     },
 )
 
@@ -79,7 +59,6 @@ private object EpoxySwipeDraw : Fingerprint(
     returnType = "V",
     strings = listOf(
         "com.apple.android.music.playback.playbackstate.EXTRA_CAN_ADD_TO_QUEUE_SECTION",
-        "null cannot be cast to non-null type android.graphics.drawable.ColorDrawable",
     ),
     custom = { method, _ ->
         method.parameterTypes.size == 4 &&
@@ -93,8 +72,6 @@ private object LibrarySwipeDraw : Fingerprint(
     returnType = "V",
     strings = listOf(
         "com.apple.android.music.playback.playbackstate.EXTRA_CAN_ADD_TO_QUEUE_SECTION",
-        "null cannot be cast to non-null type android.graphics.drawable.ColorDrawable",
-        "itemView",
     ),
     custom = { method, _ ->
         method.parameterTypes.size == 7 &&
@@ -111,7 +88,15 @@ private object DropdownMenuCompose : Fingerprint(
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
-    strings = listOf("\$this\$DropdownMenu", "\$this\$applyColorSchemeRoundRect"),
+    custom = { method, _ ->
+        val body = method.implementation?.instructions ?: emptyList()
+        body.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == BLUR_TARGET } &&
+            body.any {
+                val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                call?.definingClass == "Lcom/apple/android/music/utils/ExtensionsKt;" &&
+                    call.parameterTypes.size == 3 && call.parameterTypes[1] == "F" && call.parameterTypes[0] == call.returnType
+            }
+    },
 )
 
 private object LayoutNodeInsertError : Fingerprint(
@@ -131,14 +116,18 @@ private object PopupLayoutVisibleBounds : Fingerprint(
 )
 
 private object PlayerSheetSlide : Fingerprint(
-    definingClass = "Lcom/apple/android/music/player/fragment/PlayerMainFragment\$i;",
+    custom = { method, owner ->
+        owner.superclass == "Lcom/google/android/material/bottomsheet/BottomSheetBehavior\$c;" &&
+            owner.instanceFields.any { it.type == "Lcom/apple/android/music/player/fragment/PlayerMainFragment;" } &&
+            method.implementation != null
+    },
     name = "b",
     parameters = listOf("Landroid/view/View;", "F"),
     returnType = "V",
     strings = listOf("View.NO_ID"),
 )
 
-private object MainActivityCreated : Fingerprint(
+internal object MainActivityCreated : Fingerprint(
     definingClass = "Lcom/apple/android/music/common/MainActivity;",
     name = "onCreate",
     parameters = listOf("Landroid/os/Bundle;"),
@@ -181,7 +170,7 @@ val liquidGlassBottomBarPatch = bytecodePatch(
     name = "Liquid Glass bottom bar",
     description = "Adds live refractive glass to Apple Music's mini-player, bottom tabs, tablet sidebar, top navigation and search bar, with an animated selection lens, and a glass transition between the mini-player and Now Playing. Refraction requires Android 13 or newer.",
 ) {
-    dependsOn(tabletDrawerResources)
+    dependsOn(tabletDrawerResources, playerTouchDispatch)
     compatibleWith(appleMusicCompatibility)
     extendWith("extensions/extension.mpe")
 
@@ -191,9 +180,13 @@ val liquidGlassBottomBarPatch = bytecodePatch(
             "invoke-static/range {p1 .. p1}, $EXTENSION->install(Landroid/view/View;)V",
         )
         val blur = mutableClassDefBy(BLUR_VIEW)
-        blur.methods.single { it.parameterTypes == listOf(BLUR_TARGET) }.addInstruction(
-            0, "invoke-static {p0, p1}, $TABLET_GLASS->bind(${VIEW}${VIEW})V",
-        )
+        val setup = blur.methods.singleOrNull { it.parameterTypes == listOf(BLUR_TARGET) } ?: run {
+            val helper = MusicContentViewCreated.method.instructions.mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            }.distinct().single { it.parameterTypes == listOf(BLUR_VIEW, BLUR_TARGET, "Landroid/app/Activity;") }
+            mutableClassDefBy(helper.definingClass).methods.single { it == helper && AccessFlags.STATIC.isSet(it.accessFlags) }
+        }
+        setup.addInstruction(0, "invoke-static/range {p0 .. p1}, $TABLET_GLASS->bind(${VIEW}${VIEW})V")
         val draw = blur.methods.single { it.name == "draw" && it.parameterTypes == listOf("Landroid/graphics/Canvas;") }
         draw.addInstructionsWithLabels(0,
             """
@@ -212,18 +205,13 @@ val liquidGlassBottomBarPatch = bytecodePatch(
         patchControlDrag()
 
         val activity = MainActivityCreated.classDef
-        check(activity.methods.none { it.name == "dispatchTouchEvent" && it.parameterTypes == listOf(TOUCH_EVENT) })
-        activity.addPlayerMethod("dispatchTouchEvent", listOf(TOUCH_EVENT), "Z", 3,
-            """
-                invoke-static {p0, p1}, $EXTENSION->onPlayerControlTouch(Landroid/app/Activity;${TOUCH_EVENT})Z
-                move-result v0
-                if-nez v0, :handled
-                invoke-super {p0, p1}, ${activity.superclass}->dispatchTouchEvent(${TOUCH_EVENT})Z
-                move-result v0
-                :handled
-                return v0
-            """,
-        )
+        val dispatch = activity.methods.single { it.name == "voidhackDispatchPlayerTouch" }
+        dispatch.addInstructionsWithLabels(0, """
+            invoke-static {p0, p1}, $EXTENSION->onPlayerControlTouch(Landroid/app/Activity;${TOUCH_EVENT})Z
+            move-result v0
+            if-eqz v0, :native
+            return v0
+        """, ExternalLabel("native", dispatch.getInstruction(0)))
     }
 }
 
@@ -237,7 +225,7 @@ private data class MaterialComposeRefs(
 )
 
 private fun BytecodePatchContext.patchTabletTopNav(): MaterialComposeRefs {
-    val topNav = TopNavCompose.method
+    val topNav = TabletNavTabs.method
     val insns = topNav.instructions.toList()
 
     // 1. Identify Compose Modifier material chain in top_nav_tabs Row composable (o.invoke).
@@ -408,7 +396,13 @@ private fun BytecodePatchContext.patchTabletTopNav(): MaterialComposeRefs {
 
     // 3b. Capture the actual Compose active tab color (AppleColors.keyColor) so the dragged
     // glass lens ink matches the resting selected tab color across dark/light themes.
-    for (colorMethod in listOf(TopNavSearchIconCompose.method, TopNavTabLabelCompose.method)) {
+    val constructors = g1Insns.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.name == "<init>" }
+    for ((capture, arity) in listOf(listOf("Z") to 2, listOf(MUSIC_CONTENT_FRAG, tabModelType, "Z") to 3)) {
+        val lambda = constructors.single { it.parameterTypes == capture }
+        val colorMethod = mutableClassDefBy(lambda.definingClass).methods.single {
+            it.name == "invoke" && it.parameterTypes == List(arity) { "Ljava/lang/Object;" }
+        }
         val colorInsns = colorMethod.instructions.toList()
         val selectedBoolIdx = colorInsns.indexOfFirst { insn ->
             insn.opcode == Opcode.IGET_BOOLEAN &&
@@ -559,12 +553,14 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
     check(androidViewIdx >= 0) { "DropdownMenuCompose: AndroidView call not found" }
     val androidViewRef = (dropInsns[androidViewIdx] as ReferenceInstruction).reference as MethodReference
 
-    val applyStrIdx = dropInsns.indexOfFirst { insn ->
-        insn.opcode == Opcode.CONST_STRING &&
-            ((insn as ReferenceInstruction).reference as StringReference).string == "\$this\$applyColorSchemeRoundRect"
+    // fillMaxWidth produces the clean dropdown modifier before Apple adds its
+    // color scheme, shadow, background and stroke (inlined on 7.0.x).
+    val cleanCall = (androidViewIdx + 1 until dropInsns.size).first { i ->
+        val ref = (dropInsns[i] as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.returnType == refs.modifierType && ref.parameterTypes == listOf(refs.modifierType, "F")
     }
-    check(applyStrIdx >= 0) { "DropdownMenuCompose: applyColorSchemeRoundRect string not found" }
-    val dropCleanReg = (dropInsns[applyStrIdx + 1] as FiveRegisterInstruction).registerC
+    check(dropInsns[cleanCall + 1].opcode == Opcode.MOVE_RESULT_OBJECT)
+    val dropCleanReg = (dropInsns[cleanCall + 1] as OneRegisterInstruction).registerA
     val dropBorderIdx = dropInsns.indexOfFirst { insn ->
         insn.opcode == Opcode.INVOKE_STATIC && (insn as ReferenceInstruction).reference == refs.borderRef
     }
@@ -581,7 +577,7 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
         """,
     )
     dropdown.addInstruction(
-        applyStrIdx,
+        cleanCall + 2,
         "invoke-static/range {v$dropCleanReg .. v$dropCleanReg}, $TABLET_GLASS->beginMaterialModifier(Ljava/lang/Object;)V",
     )
     dropdown.addInstruction(
@@ -611,38 +607,20 @@ private fun BytecodePatchContext.patchOptionBlurMaterial(refs: MaterialComposeRe
     )
 
     // 2. Floating circular/pill option buttons over option_button_blur (Ba/C.e).
-    val baPackage = DropdownMenuCompose.classDef.type.substringBeforeLast('/') + "/"
-    var optClassType: String? = null
-    var optMethodName: String? = null
-    var optMethodParams: List<CharSequence>? = null
+    // The native menu owner constructs this exact dropdown lambda and hosts
+    // the floating button composable. R8 flattens its package in 7.1.
+    val dropdownType = dropdown.definingClass
+    val owners = mutableListOf<String>()
     classDefForEach { cls ->
-        if (optClassType != null || !cls.type.startsWith(baPackage) || cls.type == DropdownMenuCompose.classDef.type) {
-            return@classDefForEach
-        }
-        for (method in cls.methods) {
-            val body = method.implementation?.instructions ?: continue
-            var hasAndroidView = false
-            var hasShadow = false
-            var hasBg = false
-            var hasBorder = false
-            for (insn in body) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref == androidViewRef) hasAndroidView = true
-                else if (ref == refs.shadowRef) hasShadow = true
-                else if (ref == refs.bgRef) hasBg = true
-                else if (ref == refs.borderRef) hasBorder = true
-            }
-            if (hasAndroidView && hasShadow && hasBg && hasBorder) {
-                optClassType = cls.type
-                optMethodName = method.name
-                optMethodParams = method.parameterTypes
-                return@classDefForEach
-            }
-        }
+        if (cls.methods.any { method -> method.implementation?.instructions?.any {
+                it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == dropdownType
+            } == true }) owners += cls.type
     }
-    val resolvedOptClass = checkNotNull(optClassType) { "OptionButtonCompose not found in $baPackage" }
-    val optMethod = mutableClassDefBy(resolvedOptClass).methods.single {
-        it.name == optMethodName && it.parameterTypes == optMethodParams
+    val optMethod = owners.flatMap { mutableClassDefBy(it).methods }.single { method ->
+        val calls = method.implementation?.instructions?.mapNotNull {
+            (it as? ReferenceInstruction)?.reference as? MethodReference
+        }.orEmpty()
+        calls.containsAll(listOf(androidViewRef, refs.shadowRef, refs.bgRef, refs.borderRef))
     }
     val optInsns = optMethod.instructions.toList()
     val optAndroidViewIdx = optInsns.indexOfFirst { (it as? ReferenceInstruction)?.reference == androidViewRef }
@@ -686,35 +664,41 @@ private fun BytecodePatchContext.patchPopupMultiWindowPosition(refs: MaterialCom
         .filter { it.parameterTypes == listOf("J") && it.returnType == "J" }
         .map { it.name }
         .toSet()
-    val localToWindowMethod = classDefBy(refs.nodeCoordType).methods.single { method ->
-        if (method.parameterTypes != listOf("J") || method.returnType != "J") return@single false
-        if (method.name !in layoutCoordsJMethods) return@single false
-        val body = method.implementation?.instructions ?: return@single false
-        var callsSelfLocalToRoot = false
-        var readsComposeMatrix = false
-        var mapsMatrixOffset = false
-        for (insn in body) {
-            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
-                val m = (insn as ReferenceInstruction).reference as MethodReference
-                if (m.definingClass == refs.nodeCoordType &&
-                    m.parameterTypes == listOf("J") &&
-                    m.returnType == "J"
-                ) {
-                    callsSelfLocalToRoot = true
-                }
-            } else if (insn.opcode == Opcode.IGET_OBJECT) {
-                val f = (insn as ReferenceInstruction).reference as FieldReference
-                if (f.definingClass.startsWith("Landroidx/compose/ui/platform/") && f.type == "[F") {
-                    readsComposeMatrix = true
-                }
-            } else if (insn.opcode == Opcode.INVOKE_STATIC) {
-                val m = (insn as ReferenceInstruction).reference as MethodReference
-                if (m.parameterTypes == listOf("J", "[F") && m.returnType == "J") {
-                    mapsMatrixOffset = true
+    // 7.0.x inlines the window transform in NodeCoordinator. On 7.1 it
+    // delegates to the Compose owner's matrix-only transform. The screen
+    // transform additionally reads and adds the window's screen offset.
+    fun mapsToWindow(body: Iterable<Instruction>) =
+        body.any { it.opcode == Opcode.IGET_OBJECT &&
+            ((it as ReferenceInstruction).reference as FieldReference).type == "[F" } &&
+        body.none { it.opcode == Opcode.IGET_WIDE } &&
+        body.any {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.parameterTypes == listOf("J", "[F") && ref.returnType == "J"
+        }
+    val candidates = classDefBy(refs.nodeCoordType).methods.filter { method ->
+        method.name in layoutCoordsJMethods && method.parameterTypes == listOf("J") && method.returnType == "J" &&
+            method.implementation?.instructions?.any {
+                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == refs.nodeCoordType && ref.parameterTypes == listOf("J") && ref.returnType == "J"
+            } == true
+    }
+    val localToWindowMethod = candidates.singleOrNull { mapsToWindow(it.implementation!!.instructions) } ?: run {
+        val transforms = mutableSetOf<MethodReference>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith("Landroidx/compose/ui/platform/") && cls.superclass == "Landroid/view/ViewGroup;") {
+                cls.methods.filter { it.parameterTypes == listOf("J") && it.returnType == "J" &&
+                    it.implementation?.instructions?.let(::mapsToWindow) == true }.forEach { transforms.add(it) }
+            }
+        }
+        candidates.single { method ->
+            method.implementation!!.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                insn.opcode == Opcode.INVOKE_INTERFACE && transforms.any {
+                    it.name == ref?.name && it.parameterTypes == ref.parameterTypes &&
+                        ref.definingClass in classDefBy(it.definingClass).interfaces
                 }
             }
         }
-        callsSelfLocalToRoot && readsComposeMatrix && mapsMatrixOffset
     }
 
     val popupClass = mutableClassDefBy(PopupLayoutVisibleBounds.classDef.type)

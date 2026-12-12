@@ -127,6 +127,23 @@ public final class HiddenCategoriesActivity extends Activity {
         headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(headerTitle);
 
+        Button lookup = new Button(this);
+        lookup.setText("IMDb");
+        lookup.setAllCaps(false);
+        lookup.setTextColor(TEXT_PRIMARY);
+        lookup.setBackground(pillDrawable(CHIP_IDLE, unit * 0.55f));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.rightMargin = dp(6);
+        lookup.setLayoutParams(llp);
+        lookup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                NetflixMediaLookup.openLookupDialog(HiddenCategoriesActivity.this, queryText);
+            }
+        });
+        header.addView(lookup);
+
         Button surprise = new Button(this);
         surprise.setText(NetflixI18n.t("Ngẫu nhiên", "Surprise Me"));
         surprise.setAllCaps(false);

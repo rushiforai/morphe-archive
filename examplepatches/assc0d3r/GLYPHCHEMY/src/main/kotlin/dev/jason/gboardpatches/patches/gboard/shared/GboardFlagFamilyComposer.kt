@@ -48,7 +48,7 @@ internal enum class GboardFlagFamilyFeature(
     INLINE_SUGGESTIONS(
         30,
         RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+        GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
     ),
     KEY_SHAPE_SELECTION(
         40,
@@ -145,14 +145,19 @@ internal enum class GboardFlagFamilyFeature(
         RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
-    CUSTOMSETTINGS_UNDO_SUPPRESS_APP_PATTERN(
-        1610,
-        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_SUPPRESS_APP_PATTERN,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
-    ),
     CUSTOMSETTINGS_EMOJI_PICKER_COLUMNS(
         1620,
         RuntimeCallId.CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    DISABLE_GIFS_STICKERS(
+        1630,
+        RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    EDGE_TO_EDGE_KEYBOARD(
+        1700,
+        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     ;
@@ -197,17 +202,17 @@ private fun projectedFlagStoreTargets() = GboardFlagStoreTargets(
 )
 
 /**
- * 18.8.3 flag-store shape: `Ladfs;->a:Ladej;` (static) holds the flag name, and `Lomn;->g()`
- * loads `Lomn;->f:Lomw;` then `Lomw;->a:Ljava/lang/Object;`. Audited against
- * rea-1883-release/apktool/smali/omn.smali and smali_classes2/adfs.smali.
+ * 18.8.3 flag-store shape: `Lomn;->g()` loads `Lomn;->f:Lomw;` then `Lomw;->a:Ljava/lang/Object;`,
+ * and the flag name is `Lomn;->a:Ljava/lang/String;` on the getter's own class, as it was on
+ * `Ladfs;` in 18.8.0. `Ladfs;->a:Ladej;` is a different static field (not a String) and cannot be
+ * passed to a runtime that expects the flag name.
  */
 private val GBOARD_FLAG_STORE_18_8 = GboardFlagStoreTargets(
     contractVersion = "18.8.3",
     flagNameField = GboardFieldTarget(
-        classType = "Ladfs;",
+        classType = "Lomn;",
         name = "a",
-        type = "Ladej;",
-        isStatic = true,
+        type = "Ljava/lang/String;",
     ),
     flagBoolGetter = GboardMethodTarget(
         classType = "Lomn;",
@@ -449,6 +454,8 @@ private data class GboardFlagFamilyTransformationPlan(
                     ) && method.hasGuardedFlagCalls() -> GboardFlagFamilyTransformationState.PATCHED
                 else -> error(
                     "Malformed or extraneous flag-family transformation before mutation: " +
+                        "${method.definingClass}->${method.name} registers=" +
+                        "${method.implementation?.registerCount}: " +
                         "receiverMoves=$receiverMoves, familyCalls=$familyCallIndices, " +
                         "returns=$returnIndices",
                 )
@@ -779,12 +786,20 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
             RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
             registers,
         )
+    RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
+        registers,
+    )
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
+        registers,
+    )
+    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
@@ -805,6 +820,14 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
     )
     RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE,
+        registers,
+    )
+    RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK,
+        registers,
+    )
+    RuntimeCallId.CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS,
         registers,
     )
     RuntimeCallId.RAMBLER_CLOUD_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
@@ -861,13 +884,17 @@ private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
     RuntimeCallId.CLIPBOARD_CONTENT_LIMIT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.CLOSE_PROACTIVE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+    RuntimeCallId.DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
+    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.GRAMMAR_CHECKER_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.KEY_SHAPE_SELECTION_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE,
+    RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK,
+    RuntimeCallId.CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS,
     RuntimeCallId.RAMBLER_CLOUD_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.RAMBLER_DICTIONARY_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.RAMBLER_CUSTOM_INSTRUCTIONS_RUNTIME_APPLY_FLAG_VALUE,

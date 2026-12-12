@@ -87,15 +87,17 @@ internal val fixWeatherLocationOverlaysPatch = patch {
             :zaxor_stock_callable
         """.trimIndent()
 
-        val callableMethod = httpsCallableFingerprint.method
-        val callableFromUrlMethod = httpsCallableFromUrlFingerprint.method
-        if (callableMethod.localRegisterCount() < 3 || callableFromUrlMethod.localRegisterCount() < 3) {
-            throw PatchException(
-                "$RNFB_FUNCTIONS_MODULE_CLASS httpsCallable methods require >= 3 local registers.",
-            )
+        val callableMethod = httpsCallableFingerprint.methodOrNull
+        val callableFromUrlMethod = httpsCallableFromUrlFingerprint.methodOrNull
+        if (callableMethod != null && callableFromUrlMethod != null) {
+            if (callableMethod.localRegisterCount() < 3 || callableFromUrlMethod.localRegisterCount() < 3) {
+                throw PatchException(
+                    "$RNFB_FUNCTIONS_MODULE_CLASS httpsCallable methods require >= 3 local registers.",
+                )
+            }
+            callableMethod.addInstructionsWithLabels(0, interceptSmali)
+            callableFromUrlMethod.addInstructionsWithLabels(0, interceptSmali)
         }
-        callableMethod.addInstructionsWithLabels(0, interceptSmali)
-        callableFromUrlMethod.addInstructionsWithLabels(0, interceptSmali)
 
         queueBundleMutations(
             "Reliable Weather & Location caption data",

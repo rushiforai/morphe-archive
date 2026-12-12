@@ -76,8 +76,9 @@ public final class NetflixLifecycleController implements Application.ActivityLif
                 Window w = activity.getWindow();
                 if (w != null) {
                     WindowManager.LayoutParams lp = w.getAttributes();
-                    if (lp.preferredDisplayModeId != 0) {
+                    if (lp != null && (lp.preferredDisplayModeId != 0 || lp.preferredRefreshRate != 0f)) {
                         lp.preferredDisplayModeId = 0;
+                        lp.preferredRefreshRate = 0f;
                         w.setAttributes(lp);
                     }
                 }
@@ -139,8 +140,10 @@ public final class NetflixLifecycleController implements Application.ActivityLif
             }
             if (best != null) {
                 WindowManager.LayoutParams lp = w.getAttributes();
-                if (lp.preferredDisplayModeId != best.getModeId()) {
+                if (lp != null && (lp.preferredDisplayModeId != best.getModeId()
+                        || Math.abs(lp.preferredRefreshRate - best.getRefreshRate()) > 0.5f)) {
                     lp.preferredDisplayModeId = best.getModeId();
+                    lp.preferredRefreshRate = best.getRefreshRate();
                     w.setAttributes(lp);
                     String sig = mode + ":" + Math.round(best.getRefreshRate()) + "Hz:" + isPlayer;
                     if (!sig.equals(lastRefreshLog)) {
@@ -190,6 +193,7 @@ public final class NetflixLifecycleController implements Application.ActivityLif
         NetflixAppLock.onActivityResumed(activity);
         applyRefreshRate(activity);
         NetflixWaveRStudio.applyBrowseWindowTweaks(activity);
+        NetflixSpoilerGuard.onActivityResumed(activity);
         syncPredictiveDoubleBack(activity);
         if (isPlayerActivity(activity)) {
             NetflixNoisyGuard.setPlayerForeground(!NetflixAppLock.isLocked());
@@ -198,6 +202,10 @@ public final class NetflixLifecycleController implements Application.ActivityLif
                 NetflixRotationLock.applyPreferredOrientationIfNeeded(activity);
                 NetflixPlayerToolbox.onPlayerResumed(activity);
                 NetflixWaveVController.onPlayerResumed(activity);
+                NetflixExternalSubtitles.onPlayerResumed(activity);
+                NetflixCinemaHud.onPlayerResumed(activity);
+                NetflixCinemaClock.onPlayerResumed(activity);
+                NetflixScreenOffGuard.onPlayerResumed(activity);
             }
         }
     }
@@ -226,12 +234,17 @@ public final class NetflixLifecycleController implements Application.ActivityLif
     public void onActivityDestroyed(Activity activity) {
         unregisterPredictiveDoubleBack(activity);
         NetflixAppLock.onActivityDestroyed(activity);
+        NetflixSpoilerGuard.onActivityDestroyed(activity);
         if (isPlayerActivity(activity)) {
             NetflixNoisyGuard.setPlayerForeground(false);
             NetflixVolumeKeySeek.cancelPending();
             NetflixRuntime.onPlayerDestroy(activity);
             NetflixPlayerToolbox.onPlayerDestroyed(activity);
             NetflixWaveVController.onPlayerDestroyed();
+            NetflixExternalSubtitles.onPlayerDestroyed(activity);
+            NetflixCinemaHud.onPlayerDestroyed(activity);
+            NetflixCinemaClock.onPlayerDestroyed(activity);
+            NetflixScreenOffGuard.onPlayerDestroyed();
         }
     }
 

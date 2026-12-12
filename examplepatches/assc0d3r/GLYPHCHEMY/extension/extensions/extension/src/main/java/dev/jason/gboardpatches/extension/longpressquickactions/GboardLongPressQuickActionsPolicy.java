@@ -2,6 +2,8 @@ package dev.jason.gboardpatches.extension.longpressquickactions;
 
 import android.content.res.Resources;
 
+import dev.jason.gboardpatches.extension.customsettings.CustomSettingsHelper;
+
 /**
  * Policy for long-press quick actions (editing shortcuts, KeyShortcut A–Z suite, snippet slots).
  *
@@ -69,9 +71,20 @@ public final class GboardLongPressQuickActionsPolicy {
         return routeCode & 0x0FFFFFFF;
     }
 
-    /** Extracts the ordinal (1–0x17) from a KeyShortcutHelper routeCode. */
+    /** Extracts the GboardEditingShortcutPolicy ordinal (0–25) from a helper routeCode. */
     public static int ordinalFromHelperRoute(int routeCode) {
         return routeCode & 0x0000001F;
+    }
+
+    /**
+     * Route for a 0–9 digit snippet, or null when the user has not configured that digit. Null
+     * leaves Gboard's stock long-press fractions and accents on the digit keys untouched.
+     */
+    public static Integer snippetRouteForDigit(int digit) {
+        if (digit < 0 || digit > 9 || !CustomSettingsHelper.hasDigitSnippet(digit)) {
+            return null;
+        }
+        return Integer.valueOf(ROUTE_SNIPPET_BASE | digit);
     }
 
     /** Extracts the digit (0–9) from a snippet slot routeCode, or -1. */
@@ -230,9 +243,13 @@ public final class GboardLongPressQuickActionsPolicy {
             this.debugName = shortcut.debugName;
             this.contextMenuActionId = dispatchThroughInputConnection
                     ? shortcut.contextMenuActionId : 0;
-            // routeCode defaults to contextMenuActionId for context-menu dispatch,
-            // or 0 for raw-dispatch shortcuts (callers override via setRouteCode if needed).
-            this.routeCode = this.contextMenuActionId;
+            // Native menu ids (select all, undo, copy, cut, paste, redo) keep their context-menu
+            // dispatch. The other shortcuts build keys have no menu id, so they route to
+            // KeyShortcutHelper; otherwise the dispatch fell through to
+            // performContextMenuAction(0) and did nothing.
+            this.routeCode = this.contextMenuActionId != 0
+                    ? this.contextMenuActionId
+                    : (ROUTE_SHORTCUT_HELPER | (shortcut.ordinal & 0x0000001F));
         }
     }
 }

@@ -309,6 +309,10 @@ public final class FeatureCatalog {
                     "プレビューの Premium 案内を非表示",
                     "プレビューにある LINE Premium の案内とメニューの行を消します。")
                     .blockedBy(LinimalFeature.PREVIEW_DISABLE, PREVIEW_DISABLED_SUMMARY),
+            new Entry(LinimalFeature.KEEP_UNSENT_MESSAGES, SettingsPage.TALK,
+                    SettingsSection.CHAT_MESSAGES,
+                    "送信取消メッセージを残す",
+                    "相手が送信を取り消したメッセージを端末に残し、時刻の下に「送信取消済」と表示します。自分が取り消したメッセージは通常どおり消えます。"),
             new Entry(LinimalFeature.EXTERNAL_BROWSER, SettingsPage.TALK,
                     SettingsSection.CHAT_LINKS,
                     "リンクを外部ブラウザで開く",

@@ -4,7 +4,7 @@ import "./list-search.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { motion } from "./motion.js";
-import { I, esc, PREF, state, setPref, LS, shownTitle } from "./core.js";
+import { I, esc, PREF, state, setPrefs, LS_STATE, shownTitle } from "./core.js";
 import { baseline, setBaseline } from "./scenes/sections.js";
 import { renderBar } from "./list.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
@@ -98,7 +98,25 @@ function openDialog(html, o = {}) {
   }
   paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; if (o.low) lowFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
-  setTimeout(() => { if (!box.contains(document.activeElement)) box.querySelector("button")?.focus(); }, 50); // (a field that took the keyboard keeps it: typeNow)
+  // (a field that took the keyboard keeps it: typeNow; a list opens on its picked choice, not back at its top)
+  if (!was) dlgOpener = document.activeElement;
+  clearTimeout(dlgFocusT);
+  dlgFocusT = setTimeout(() => { if (!box.contains(document.activeElement)) (box.querySelector('.chopt[aria-selected="true"]') || box.querySelector("button"))?.focus({ preventScroll: true }); }, 50);
+}
+// The keyboard stays in the dialog while one is open (Tab went on to the page behind it), and goes back to what opened
+// it when it closes (not to a text box: that would bring the phone's keyboard up).
+let dlgOpener = null, dlgFocusT = 0;
+document.addEventListener("keydown", e => {
+  const box = $("dlgBox"); if (e.key !== "Tab" || !$("dlg").classList.contains("open")) return;
+  const f = [...box.querySelectorAll("button, input, textarea, select, a[href], [tabindex]")].filter(x => !x.disabled && x.tabIndex >= 0 && x.offsetParent); if (!f.length) { e.preventDefault(); return; }
+  const at = f.indexOf(document.activeElement), to = at < 0 ? (e.shiftKey ? f.length - 1 : 0) : e.shiftKey ? (at ? -1 : f.length - 1) : at === f.length - 1 ? 0 : -1;
+  if (to >= 0) { e.preventDefault(); f[to].focus(); }
+}, true);
+function dlgFocusBack() {
+  clearTimeout(dlgFocusT);
+  const o = dlgOpener, a = document.activeElement; dlgOpener = null;
+  if (a !== document.body && !$("dlgBox").contains(a)) return; // the dialog's own button moved it on
+  if (o && o.isConnected && o !== document.body && !o.matches("input, textarea")) o.focus({ preventScroll: true }); else if (a !== document.body) a.blur();
 }
 // A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
 // up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
@@ -132,7 +150,7 @@ function closeDialog() {
   cardStop(); // measured at its open place, not mid-spring
   const r = !GLIDE_REDUCED.matches && cardRect(cardOrigin), f = r && cardFrames(box, r);
   cardOrigin = null;
-  dlg.classList.remove("open");
+  dlg.classList.remove("open"); dlgFocusBack();
   if (!f) return;
   dlg.classList.add("closing"); // stays visible while it shrinks back (taps already go through)
   cardPlay([{ ...f[1], opacity: 1 }, { offset: .55, opacity: .85 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: "cubic-bezier(.4, 0, .2, 1)" }, () => dlg.classList.remove("closing"));
@@ -165,13 +183,13 @@ const nSettings = n => `${n} setting${n > 1 ? "s" : ""}`;
 const leaveHost = {
   restart() { $("restarting").classList.add("on"); setTimeout(() => { setBaseline({ ...state }); storeBaseline(); savedPending(null); renderBar(); $("restarting").classList.remove("on"); snack("YouTube restarted. All changes are applied."); }, 1400); },
   saveForLater() { savedPending(pendingRestart()); webLeave("Saved. They apply the next time YouTube restarts"); },
-  reset(leaving) { for (const k of pendingRestart()) setPref(k, baseline[k]); savedPending(null); commit(); if (leaving) webLeave("Changes reset"); else snack("Changes reset"); },
+  reset(leaving) { setPrefs(Object.fromEntries(pendingRestart().map(k => [k, baseline[k]]))); savedPending(null); commit(); if (leaving) webLeave("Changes reset"); else snack("Changes reset"); },
 };
 function webLeave(msg) {
   const app = $("app"); app.classList.remove("exitflash"); void app.offsetWidth; app.classList.add("exitflash");
   setTimeout(() => snack(`${msg} (demo: the editor reopens)`), 350);
 }
-function savedPending(keys) { try { if (keys && keys.length) localStorage.setItem(LS + "-pending", JSON.stringify(keys)); else localStorage.removeItem(LS + "-pending"); } catch { /* storage unavailable */ } }
+function savedPending(keys) { try { if (keys && keys.length) localStorage.setItem(LS_STATE + "-pending", JSON.stringify(keys)); else localStorage.removeItem(LS_STATE + "-pending"); } catch { /* storage unavailable */ } }
 function resetConfirm(n, leaving, back) {
   openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset these changes?</h2>
     <p>${nSettings(n)} go${n > 1 ? "" : "es"} back to the value${n > 1 ? "s" : ""} YouTube is running with now.</p>
@@ -224,15 +242,17 @@ expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestar
   cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
   DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
   cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
-  dlgLeft: () => dlgLeft, openDialog: () => openDialog, lowFit: () => lowFit, SQ_MIN: () => SQ_MIN,
-  SQ_LAST: () => SQ_LAST, closeDialog: () => closeDialog, popFrom: () => popFrom, pendingList: () => pendingList,
-  nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave, savedPending: () => savedPending,
+  dlgLeft: () => dlgLeft, openDialog: () => openDialog, dlgOpener: () => dlgOpener, dlgFocusT: () => dlgFocusT,
+  dlgFocusBack: () => dlgFocusBack, lowFit: () => lowFit, SQ_MIN: () => SQ_MIN, SQ_LAST: () => SQ_LAST,
+  closeDialog: () => closeDialog, popFrom: () => popFrom, pendingList: () => pendingList, nSettings: () => nSettings,
+  leaveHost: () => leaveHost, webLeave: () => webLeave, savedPending: () => savedPending,
   resetConfirm: () => resetConfirm, restartDialog: () => restartDialog, pendingDialog: () => pendingDialog,
   DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS, SEG3_KEEP: () => SEG3_KEEP },
   { cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v),
   setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v),
   cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),
   setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v),
+  dlgOpener: v => (dlgOpener = v), dlgFocusT: v => (dlgFocusT = v), dlgFocusBack: v => (dlgFocusBack = v),
   lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v),
   webLeave: v => (webLeave = v), savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v),
   restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v) });

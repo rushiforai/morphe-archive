@@ -278,6 +278,7 @@ public final class VoiceNoteTools {
                         "zds_ic_download_line_24", "zds_ic_save_line_24", "zds_ic_microphone_line_24");
                     items.add(MessageMenuRegistry.createItem(menuView, MENU_ITEM_ID,
                         vi ? "Lưu tin nhắn thoại" : "Save voice note", icon));
+                    VoiceTranscriptTool.appendMenuItem(items, menuView, context, message);
                 } catch (Exception failure) {
                     ZaxorLog.swallowedOnce(Patch.VOICE_NOTE_TOOLS, TAG, "append voice save item failed", failure);
                 }
@@ -285,6 +286,7 @@ public final class VoiceNoteTools {
 
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
+                if (VoiceTranscriptTool.handleMenuClick(itemId, context, message)) return true;
                 if (itemId != MENU_ITEM_ID) return false;
                 if (context != null) {
                     String path = MessageMenuRegistry.extractLocalMediaPath(message);

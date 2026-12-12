@@ -1,11 +1,11 @@
 # ghostknow Patches for Morphe
 
-Unofficial patch bundle for the **穿梭**, **LIHKG** and **myTV SUPER** (mobile & Android TV) Android apps, built on the
+Unofficial patch bundle for the **穿梭**, **LIHKG**, **myTV SUPER** (mobile & Android TV) and **OpenRice 開飯喇** Android apps, built on the
 [Morphe](https://morphe.software) patcher. Not affiliated with Morphe.
 
 ## ❓ About
 
-Five patches targeting the free-tier limitations of these apps:
+Six patches targeting the free-tier limitations of these apps:
 
 **穿梭** (`com.fobwifi.normal`):
 
@@ -24,6 +24,10 @@ Five patches targeting the free-tier limitations of these apps:
 
 5. **Disable ads** — removes all client-side ads by reporting the account as a subscriber everywhere the app checks.
 
+**OpenRice 開飯喇** (`com.openrice.android`):
+
+6. **Disable ads** — removes all ads by disabling the full-screen and in-feed ad loaders.
+
 ### How to use these patches
 
 Add this repo URL to Morphe Manager:
@@ -34,7 +38,7 @@ Add this repo URL to Morphe Manager:
 </a>
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.1](https://github.com/ghostknow/morphe-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.3.0](https://github.com/ghostknow/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 LIHKG&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -87,6 +91,23 @@ Add this repo URL to Morphe Manager:
 </details>
 
 <details open>
+<summary>📦 OpenRice 開飯喇&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.openrice.android`
+
+**🎯 Supported versions:**
+
+| 7.22.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all ads by disabling the full-screen and in-feed ad loaders. |  |
+
+</details>
+
+<details open>
 <summary>📦 穿梭&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -132,6 +153,25 @@ Add this repo URL to Morphe Manager:
   `DISMISSED` — no ad is shown, but the reward call still goes out on every connect.
 - **The server enforces a daily cap on credited hours.** The patch does not bypass that limit.
 
+### Disable ads (OpenRice)
+
+- Target: `com.openrice.android`, tested against **7.22.1** (versionCode 7107, minSdk 24).
+- OpenRice has no client-side ad switch, so the patch neutralizes the three ad loader
+  entry points instead:
+  - `GoogleAdsManager.showInterstitial()` — every full-screen ad request (the splash ad
+    on app start and the in-app interstitials) funnels through this method, which loads a
+    TradPlus `TPInterstitial` or falls back to a DFP `AdManagerInterstitialAd`. Stubbing
+    it blocks both paths.
+  - `AdsManager.loadBanner()` (`chr_`) — the base banner dispatcher called by the in-feed
+    `ADListItem` row and the search/reel adapters. The `ad_row` layout is `wrap_content`,
+    so the emptied row collapses to zero height and no gap remains.
+  - `GoogleAdsManager.loadBanner()` (`chz_`) — the concrete TradPlus/DFP banner loader that
+    `chr_` delegates to, stubbed as well for direct callers.
+- With all three stubbed, the TradPlus mediation and the Google DFP/Ad Manager requests
+  never fire, and no ad view is ever attached to the UI.
+- **Server-side promoted content is not touched.** Restaurant listings marked as business
+  partners come from the server and are not ads in the app's ad system.
+
 ## 🛠 Files
 
 ```
@@ -146,6 +186,8 @@ patches/src/main/kotlin/app/ghostknow/patches/
   mytvsuper/Fingerprints.kt               fingerprints for the patched methods
   mytvsuper_atv/DisableAdsPatch.kt        reports account as subscriber to disable ads (Android TV)
   mytvsuper_atv/Fingerprints.kt           fingerprints for the patched methods
+  openrice/DisableAdsPatch.kt             disables the full-screen and in-feed ad loaders
+  openrice/Fingerprints.kt                fingerprints for the three ad loader methods
 ```
 
 ## 📄 License

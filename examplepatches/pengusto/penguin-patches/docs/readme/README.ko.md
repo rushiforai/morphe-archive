@@ -18,9 +18,9 @@ Penguin Patches는 기존 앱의 기능을 개선하거나 문제를 고치는 M
 
 ## 주요 기능
 
-읽기 쉬운 Calendar 설명, Feeder 이미지 확대, Finamp 설정, Infinity+에서 사용할 개인 Reddit OAuth 클라이언트 등의 패치를 제공합니다. 변경 사항과 지원되는 원본 버전은 패치 목록과 각 앱 안내서에서 확인하세요.
+읽기 쉬운 Calendar 설명, Finamp 설정, Infinity+에서 사용할 개인 Reddit OAuth 클라이언트 등의 패치를 제공합니다. 변경 사항과 지원되는 원본 버전은 패치 목록과 각 앱 안내서에서 확인하세요.
 
-**지원 앱:** [Feeder](../FEEDER.md) · [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
+**지원 앱:** [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
 
 [**지원 앱과 정확한 버전 →**](../../README.md#generated-patch-catalogue)
 
@@ -52,7 +52,6 @@ Penguin Patches는 기존 앱의 기능을 개선하거나 문제를 고치는 M
 - [검색 메뉴의 위젯 편집 복원](../../README.md#preview-restore-widget-editing-from-the-search-menu)
 - [하루 종일 일정의 기본 알림 분리](../../README.md#preview-separate-all-day-reminder-defaults)
 - [병합된 연락처의 이메일과 메모 표시](../../README.md#preview-show-emails-and-notes-from-merged-contacts)
-- [기사 이미지 확대](../../README.md#preview-zoom-article-images)
 
 ## 설치
 

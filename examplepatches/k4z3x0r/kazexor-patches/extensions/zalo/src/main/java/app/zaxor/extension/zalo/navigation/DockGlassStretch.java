@@ -108,11 +108,11 @@ final class DockGlassStretch {
         boolean dark = ZaloUi.isDarkMode(context, view);
         GradientDrawable capsule = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            dark ? new int[] { 0x6E2C3E58, 0x521E2A3C }
-                 : new int[] { 0x8CFFFFFF, 0x66EEF4FF });
+            dark ? new int[] { 0x1AFFFFFF, 0x06FFFFFF }
+                 : new int[] { 0x2CFFFFFF, 0x0CFFFFFF });
         capsule.setShape(GradientDrawable.RECTANGLE);
         capsule.setCornerRadius(ZaloUi.px(context, 999));
-        capsule.setStroke(Math.max(1, ZaloUi.px(context, 1)), dark ? 0x66FFFFFF : 0x36000000);
+        capsule.setStroke(Math.max(1, ZaloUi.px(context, 1)), dark ? 0x80FFFFFF : 0x3812243D);
         view.setBackground(capsule);
     }
 

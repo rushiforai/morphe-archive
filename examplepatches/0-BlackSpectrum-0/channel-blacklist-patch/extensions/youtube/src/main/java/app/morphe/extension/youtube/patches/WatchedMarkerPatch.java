@@ -16,11 +16,14 @@ import static app.morphe.extension.shared.StringRef.str;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -35,8 +38,11 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -75,7 +81,28 @@ public final class WatchedMarkerPatch {
     private static final Pattern VIDEO_ID_PATTERN = Pattern.compile("/vi(?:_\\w+)?/([\\w-]{11})/");
     private static final byte[] THUMBNAIL_PATH = "/vi".getBytes(StandardCharsets.US_ASCII);
 
-    private static final int MAX_PROGRESS_VIDEOS = 5000;
+    private static final int MAX_PROGRESS_VIDEOS = 20000;
+    /** The watch progress seen in the feeds is kept for the next start of the app. */
+    private static final String PROGRESS_FILE_NAME = "morphe_watched_marker_progress.txt";
+    private static final long PROGRESS_SAVE_MS = 60 * 1000L;
+    /** The player of the app is read this often, to record the part of a video that was played. */
+    private static final long PLAYBACK_POLL_MS = 5 * 1000L;
+
+    /**
+     * Looks up the like status of the videos that the Liked videos playlist does not list, such as the oldest
+     * likes, when their card is shown. Switched off for the session if the answers have no like status.
+     */
+    private static final boolean LIKE_LOOKUP = true;
+    private static final String LOOKUP_FILE_NAME = "morphe_watched_marker_liked_lookup.txt";
+    private static final int LOOKUP_MAX_QUEUE = 40;
+    private static final int LOOKUP_MAX_PER_SESSION = 400;
+    /** Without the field mask each answer is a few hundred KB. */
+    private static final int LOOKUP_MAX_PER_SESSION_UNMASKED = 100;
+    private static final int LOOKUP_MAX_FAILURES_IN_A_ROW = 8;
+    private static final long LOOKUP_GAP_MS = 300;
+    private static final long LOOKUP_LIKED_MS = 7 * 24 * 60 * 60 * 1000L;
+    private static final long LOOKUP_NOT_LIKED_MS = 12 * 60 * 60 * 1000L;
+    private static final long LOOKUP_RETRY_MS = 10 * 60 * 1000L;
     /** The liked videos are all fetched again after this long, to find the videos that are not liked anymore. */
     private static final long FULL_REFRESH_MS = 24 * 60 * 60 * 1000L;
     /** A failed fetch is tried again after this long. */
@@ -116,6 +143,23 @@ public final class WatchedMarkerPatch {
     private static String likedAccount;
 
     private static final Map<View, Marker> markers = new WeakHashMap<>();
+
+    private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static boolean progressLoaded;
+    private static boolean progressLoading;
+    @Nullable
+    private static String progressAccount;
+    private static volatile boolean progressDirty;
+    private static long progressSaveTime;
+    private static boolean playbackPolling;
+
+    /** Video id -> when the like status lookup found it liked, or did not. */
+    private static final Map<String, Long> lookupLiked = Collections.synchronizedMap(new HashMap<>());
+    private static final Map<String, Long> lookupChecked = Collections.synchronizedMap(new HashMap<>());
+    private static final Deque<String> lookupQueue = new ArrayDeque<>();
+    private static boolean lookupRunning; // Guarded by lookupQueue.
+    private static volatile boolean lookupDisabled;
+    private static int lookupCount;
 
     // ------------------------------------------------------------------ elements
 
@@ -176,6 +220,285 @@ public final class WatchedMarkerPatch {
         // so the progress seen before is kept.
         if (progress > 0) {
             progressVideos.put(videoId, progress);
+            progressDirty = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ progress cache and playback
+
+    @Nullable
+    private static String currentAccount() {
+        if (AuthUtils.isNotLoggedIn()) {
+            return null;
+        }
+        final Map<String, String> requestHeader = AuthUtils.getRequestHeader();
+        return Integer.toHexString((AuthUtils.getVisitorId() + '|' + requestHeader.get("X-Goog-PageId")).hashCode());
+    }
+
+    /**
+     * Reads the watch progress that was seen in the earlier starts of the app, and saves what was seen since.
+     * Called on the main thread.
+     */
+    private static void ensureProgress() {
+        final String account = currentAccount();
+        if (account == null) {
+            return;
+        }
+        if (progressLoaded && !account.equals(progressAccount)) {
+            progressVideos.clear();
+            progressLoaded = false;
+        }
+        if (!progressLoaded) {
+            if (progressLoading) {
+                return;
+            }
+            progressLoading = true;
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    loadProgressCache(account);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "loadProgressCache failure", ex);
+                } finally {
+                    Utils.runOnMainThread(() -> {
+                        progressAccount = account;
+                        progressLoaded = true;
+                        progressLoading = false;
+                        refreshMarkers();
+                    });
+                }
+            });
+            return;
+        }
+        final long now = SystemClock.elapsedRealtime();
+        if (progressDirty && now - progressSaveTime > PROGRESS_SAVE_MS) {
+            progressDirty = false;
+            progressSaveTime = now;
+            final Map<String, Float> snapshot;
+            synchronized (progressVideos) {
+                snapshot = new HashMap<>(progressVideos);
+            }
+            Utils.runOnBackgroundThread(() -> saveProgressCache(account, snapshot));
+        }
+    }
+
+    private static File progressFile() {
+        return new File(Utils.getContext().getCacheDir(), PROGRESS_FILE_NAME);
+    }
+
+    private static void loadProgressCache(String account) {
+        File file = progressFile();
+        if (!file.isFile()) {
+            return;
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            if (!String.valueOf(CACHE_VERSION).equals(reader.readLine())
+                    || !account.equals(reader.readLine())) {
+                return;
+            }
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                final int space = line.indexOf(' ');
+                if (space == 11) {
+                    final String videoId = line.substring(0, 11);
+                    final float progress = Integer.parseInt(line.substring(12)) / 100f;
+                    // What the feeds showed in this start of the app is newer.
+                    synchronized (progressVideos) {
+                        if (!progressVideos.containsKey(videoId)) {
+                            progressVideos.put(videoId, progress);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not read the watch progress cache", ex);
+        }
+    }
+
+    private static void saveProgressCache(String account, Map<String, Float> progress) {
+        try (FileWriter writer = new FileWriter(progressFile())) {
+            writer.write(CACHE_VERSION + "\n" + account + "\n");
+            for (Map.Entry<String, Float> entry : progress.entrySet()) {
+                writer.write(entry.getKey() + ' ' + Math.round(entry.getValue() * 100) + "\n");
+            }
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not write the watch progress cache", ex);
+        }
+    }
+
+    private static final Runnable PLAYBACK_POLL = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                recordPlayback();
+            } catch (Exception ex) {
+                Logger.printException(() -> "recordPlayback failure", ex);
+            }
+            handler.postDelayed(this, PLAYBACK_POLL_MS);
+        }
+    };
+
+    /**
+     * Records the part of the video of the player that was played, for the videos that the feeds
+     * do not send a watch progress for.
+     */
+    private static void recordPlayback() {
+        if (!Settings.WATCHED_MARKER_WATCHED.get() || !PlayerType.getCurrent().isMaximizedOrFullscreen()
+                || VideoInformation.isLiveStream()) {
+            return;
+        }
+        final String videoId = VideoInformation.getVideoId();
+        final long length = VideoInformation.getVideoLength();
+        final long time = VideoInformation.getVideoTime();
+        if (!VideoInformation.isVideoId(videoId) || length <= 0 || time <= 0) {
+            return;
+        }
+        final float progress = Math.min(1f, (float) time / length);
+        synchronized (progressVideos) {
+            Float known = progressVideos.get(videoId);
+            if (known == null || progress > known) {
+                progressVideos.put(videoId, progress);
+                progressDirty = true;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ like status lookup
+
+    private static boolean isLookupLiked(String videoId) {
+        Long time = lookupLiked.get(videoId);
+        if (time == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() - time > LOOKUP_LIKED_MS) {
+            lookupLiked.remove(videoId);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Asks for the like status of a video that no list says is liked. Called on the main thread.
+     */
+    private static void requestLikeLookup(String videoId) {
+        if (!LIKE_LOOKUP || lookupDisabled || likedFetching || likedFetchTime == 0
+                || !Settings.WATCHED_MARKER_LIKED.get() || AuthUtils.isNotLoggedIn()
+                || likedVideos.contains(videoId) || isLookupLiked(videoId)
+                || (Settings.WATCHED_MARKER_LIKED_NEEDS_WATCHED.get() && !isWatched(videoId))) {
+            return;
+        }
+        final Long checked = lookupChecked.get(videoId);
+        if (checked != null && System.currentTimeMillis() - checked < LOOKUP_NOT_LIKED_MS) {
+            return;
+        }
+        synchronized (lookupQueue) {
+            if (lookupQueue.contains(videoId)) {
+                return;
+            }
+            // The cards that were laid out last are the ones on the screen.
+            lookupQueue.addFirst(videoId);
+            while (lookupQueue.size() > LOOKUP_MAX_QUEUE) {
+                lookupQueue.removeLast();
+            }
+            if (lookupRunning) {
+                return;
+            }
+            lookupRunning = true;
+        }
+        Utils.runOnBackgroundThread(WatchedMarkerPatch::runLikeLookups);
+    }
+
+    private static void runLikeLookups() {
+        int failuresInARow = 0;
+        try {
+            while (!lookupDisabled) {
+                final String videoId;
+                synchronized (lookupQueue) {
+                    videoId = lookupQueue.pollFirst();
+                    if (videoId == null) {
+                        lookupRunning = false;
+                        return;
+                    }
+                }
+                final int maxLookups = LikedVideosRequest.isLikeStatusMasked()
+                        ? LOOKUP_MAX_PER_SESSION : LOOKUP_MAX_PER_SESSION_UNMASKED;
+                if (++lookupCount > maxLookups) {
+                    Logger.printInfo(() -> "Like status lookups of this session are used up");
+                    lookupDisabled = true;
+                    break;
+                }
+                final Map<String, String> requestHeader = AuthUtils.getRequestHeader();
+                final LikedVideosRequest.LikeStatus status = LikedVideosRequest.fetchLikeStatus(requestHeader, videoId);
+                final long now = System.currentTimeMillis();
+                if (status == LikedVideosRequest.LikeStatus.LIKED) {
+                    failuresInARow = 0;
+                    lookupLiked.put(videoId, now);
+                    saveLookupCache();
+                    Utils.runOnMainThread(WatchedMarkerPatch::refreshMarkers);
+                } else if (status == LikedVideosRequest.LikeStatus.NOT_LIKED) {
+                    failuresInARow = 0;
+                    lookupChecked.put(videoId, now);
+                } else {
+                    // No answer, or an answer without a like status. Tried again later.
+                    lookupChecked.put(videoId, now - LOOKUP_NOT_LIKED_MS + LOOKUP_RETRY_MS);
+                    if (++failuresInARow >= LOOKUP_MAX_FAILURES_IN_A_ROW) {
+                        Logger.printInfo(() -> "Like status lookups gave no like status, they are off for this session");
+                        lookupDisabled = true;
+                        break;
+                    }
+                }
+                Thread.sleep(LOOKUP_GAP_MS);
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ex) {
+            Logger.printException(() -> "runLikeLookups failure", ex);
+        }
+        synchronized (lookupQueue) {
+            lookupQueue.clear();
+            lookupRunning = false;
+        }
+    }
+
+    private static File lookupFile() {
+        return new File(Utils.getContext().getCacheDir(), LOOKUP_FILE_NAME);
+    }
+
+    private static void loadLookupCache(String account) {
+        File file = lookupFile();
+        if (!file.isFile()) {
+            return;
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            if (!String.valueOf(CACHE_VERSION).equals(reader.readLine())
+                    || !account.equals(reader.readLine())) {
+                return;
+            }
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                final int space = line.indexOf(' ');
+                if (space == 11) {
+                    lookupLiked.putIfAbsent(line.substring(0, 11), Long.parseLong(line.substring(12)));
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not read the like lookup cache", ex);
+        }
+    }
+
+    private static void saveLookupCache() {
+        final String account = likedAccount;
+        if (account == null) {
+            return;
+        }
+        final Map<String, Long> snapshot;
+        synchronized (lookupLiked) {
+            snapshot = new HashMap<>(lookupLiked);
+        }
+        try (FileWriter writer = new FileWriter(lookupFile())) {
+            writer.write(CACHE_VERSION + "\n" + account + "\n");
+            for (Map.Entry<String, Long> entry : snapshot.entrySet()) {
+                writer.write(entry.getKey() + ' ' + entry.getValue() + "\n");
+            }
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not write the like lookup cache", ex);
         }
     }
 
@@ -197,6 +520,8 @@ public final class WatchedMarkerPatch {
         }
         if (accountChanged) {
             likedVideos = Collections.emptySet();
+            lookupLiked.clear();
+            lookupChecked.clear();
             likedFullFetchEpoch = 0;
             likedCacheLoaded = false;
         }
@@ -208,6 +533,7 @@ public final class WatchedMarkerPatch {
                 if (!likedCacheLoaded) {
                     likedCacheLoaded = true;
                     loadLikedCache(account);
+                    loadLookupCache(account);
                     Utils.runOnMainThread(WatchedMarkerPatch::refreshMarkers);
                 }
                 final boolean full = likedVideos.isEmpty()
@@ -315,7 +641,7 @@ public final class WatchedMarkerPatch {
 
     private static State getState(String videoId) {
         final boolean watched = Settings.WATCHED_MARKER_WATCHED.get() && isWatched(videoId);
-        if (Settings.WATCHED_MARKER_LIKED.get() && likedVideos.contains(videoId)
+        if (Settings.WATCHED_MARKER_LIKED.get() && (likedVideos.contains(videoId) || isLookupLiked(videoId))
                 && (watched || !Settings.WATCHED_MARKER_LIKED_NEEDS_WATCHED.get())) {
             return State.LIKED;
         }
@@ -353,7 +679,15 @@ public final class WatchedMarkerPatch {
                     && !(host instanceof ComponentHost componentHost
                     && (FeedVideoCardsPatch.isInDialog(componentHost) || FeedVideoCardsPatch.isLiveVideo(videoId)))) {
                 ensureLikedVideos();
+                ensureProgress();
+                if (!playbackPolling) {
+                    playbackPolling = true;
+                    handler.postDelayed(PLAYBACK_POLL, PLAYBACK_POLL_MS);
+                }
                 state = getState(videoId);
+                if (state != State.LIKED) {
+                    requestLikeLookup(videoId);
+                }
             }
             if (state == State.NONE) {
                 if (marker != null) {
@@ -427,7 +761,10 @@ public final class WatchedMarkerPatch {
          */
         boolean confirmed = true;
         private boolean added;
-        private float cornerRadius;
+        private float topRadius;
+        private float bottomRadius;
+        private final Path path = new Path();
+        private final float[] radii = new float[8];
 
         Marker(View host) {
             hostRef = new WeakReference<>(host);
@@ -453,7 +790,11 @@ public final class WatchedMarkerPatch {
                 return;
             }
             // The thumbnails of the cards are inset and rounded. The ones of the classic layout are not.
-            cornerRadius = host.getWidth() - thumbnail.width() > 0 ? DIM_CORNER_DP * density : 0;
+            // The thumbnails of the cards of the card layouts have square bottom corners, as the card
+            // goes on below them.
+            final boolean inset = host.getWidth() - thumbnail.width() > 0;
+            topRadius = inset ? DIM_CORNER_DP * density : 0;
+            bottomRadius = inset && !FeedCardLayoutPatch.feedShowsCards() ? DIM_CORNER_DP * density : 0;
             setBounds(thumbnail);
             if (!added) {
                 host.getOverlay().add(this);
@@ -509,7 +850,16 @@ public final class WatchedMarkerPatch {
             dimPaint.setColor(0xFF000000);
             dimPaint.setAlpha(Math.round(255 * dim / 100f));
             rect.set(bounds);
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, dimPaint);
+            if (topRadius == bottomRadius) {
+                canvas.drawRoundRect(rect, topRadius, topRadius, dimPaint);
+            } else {
+                // Top left, top right, bottom right and bottom left corners.
+                radii[0] = radii[1] = radii[2] = radii[3] = topRadius;
+                radii[4] = radii[5] = radii[6] = radii[7] = bottomRadius;
+                path.rewind();
+                path.addRoundRect(rect, radii, Path.Direction.CW);
+                canvas.drawPath(path, dimPaint);
+            }
 
             final String label = str(state == State.LIKED
                     ? "morphe_watched_marker_liked" : "morphe_watched_marker_watched").toString();

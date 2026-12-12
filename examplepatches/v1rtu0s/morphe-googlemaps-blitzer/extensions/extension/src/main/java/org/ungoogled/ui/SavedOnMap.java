@@ -44,6 +44,12 @@ public final class SavedOnMap {
     private static final List<WeakReference<Object>> generators = new ArrayList<>(4);
     /** Our synthetic places per generator instance: taken out before the next ones go in. */
     private static final Map<Object, Set<Object>> oursByGenerator = new WeakHashMap<>();
+    /** Generators Maps wants hidden for a route (Directions / Navigation), kept shown for warning pins. */
+    private static final Set<Object> routeOnly = Collections.newSetFromMap(new WeakHashMap<Object, Boolean>());
+    /** Generators currently turned on (to avoid redundant redraws while visible() keeps them on). */
+    private static final Set<Object> generatorsOn = Collections.newSetFromMap(new WeakHashMap<Object, Boolean>());
+    /** Each generator's own Maps places (stripped of ours), restored by placesFor() when the route closes. */
+    private static final Map<Object, Object> mapsPlaces = new WeakHashMap<>();
     private static final Map<String, Object> cachedListInfos = new HashMap<>();
     private static final Map<String, Object> cachedItems = new HashMap<>();
     private static final Map<Object, String> listInfoToKey = new IdentityHashMap<>();
@@ -141,20 +147,37 @@ public final class SavedOnMap {
     }
 
     private static boolean isRoutePreviewActiveNow() {
-        return Steer.sessionOpen();
+        return Steer.sessionOpen() || isRouteDrawn();
+    }
+
+    /** True whenever Google Maps' own route-visibility toggle has marked a route as drawn. */
+    static boolean isRouteDrawn() {
+        synchronized (routeOnly) {
+            return !routeOnly.isEmpty();
+        }
+    }
+
+    /** Whether any warning pin (Blitzer.de, OSM/Flock, or Waze) should stay shown on a route. */
+    private static boolean pinsOnRoute() {
+        if (Steer.isPublicTransportSuppressed()) return false;
+        return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON
+                    && (MobileSpeedCameras.MAP || MobileSpeedCameras.NAV || MobileSpeedCameras.WATCHER
+                        || MobileSpeedCameras.hasScannedInSession()))
+                || (Shapes.speedCamerasPatched() && ((SpeedCameras.ON && SpeedCameras.MAP)
+                    || (SpeedCameras.FLOCK && SpeedCameras.FLOCK_MAP)))
+                || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
     }
 
     private static boolean shouldForceNavMarkers() {
+        if (Steer.isPublicTransportSuppressed()) return false;
         return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON && MobileSpeedCameras.NAV)
-                || (Shapes.speedCamerasPatched() && SpeedCameras.ON && SpeedCameras.MAP)
+                || (Shapes.speedCamerasPatched() && ((SpeedCameras.ON && SpeedCameras.MAP)
+                    || (SpeedCameras.FLOCK && SpeedCameras.FLOCK_MAP)))
                 || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
     }
 
     static boolean shouldForceRoutePreviewMarkers() {
-        return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON
-                    && (MobileSpeedCameras.MAP || MobileSpeedCameras.NAV || MobileSpeedCameras.WATCHER))
-                || (Shapes.speedCamerasPatched() && SpeedCameras.ON && SpeedCameras.MAP)
-                || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
+        return pinsOnRoute();
     }
 
     private static boolean shouldForceKeepShownNow() {
@@ -173,8 +196,47 @@ public final class SavedOnMap {
     }
 
     /**
-     * From the start of PersonalPlaceLabelGenerator.<switch>(boolean): keeps native personal-place
-     * symbols ON throughout Turn-by-Turn Navigation and Directions Route Preview whenever any road/camera overlay is active.
+     * From the start of Google Maps' route-visibility toggle controller ((Z)V): Maps [wanted] the
+     * personal-place layer shown, or hidden because a route is drawn (Directions preview or Navigation).
+     * Returns true whenever warning pins can be drawn so Maps calls owner.enable() instead of
+     * owner.disable(), while recording the generator in routeOnly so withLocal() strips personal saved places.
+     */
+    public static boolean visible(Object labels, boolean wanted) {
+        if (labels == null) return wanted;
+        try {
+            trackGenerator(labels);
+            boolean changed;
+            synchronized (routeOnly) {
+                if (wanted) {
+                    changed = routeOnly.remove(labels);
+                } else if (pinsOnRoute()) {
+                    changed = routeOnly.add(labels);
+                } else {
+                    routeOnly.remove(labels);
+                    return false;
+                }
+            }
+            if (changed) {
+                refresh();
+            }
+            return true;
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "saved places on the map", t);
+            return wanted;
+        }
+    }
+
+    /** From uaRefresh(): returns Maps' own places list rather than a route-only list so saved places return. */
+    public static Object placesFor(Object labels, Object current) {
+        synchronized (routeOnly) {
+            Object kept = mapsPlaces.get(labels);
+            return kept != null ? kept : current;
+        }
+    }
+
+    /**
+     * Fallback hook for PersonalPlaceLabelGenerator.<switch>(boolean) if the route-visibility toggle
+     * controller wasn't matched.
      */
     public static boolean overrideShown(Object labels, boolean on) {
         try {
@@ -189,21 +251,29 @@ public final class SavedOnMap {
         return on;
     }
 
-    /** From the start of the generator's place setter: [places] (the account's) with the phone's added. */
+    /**
+     * From the start of the generator's place setter: [places] (the account's) with the phone's added --
+     * only the warning pins while a route is drawn.
+     */
     public static Object withLocal(Object labels, Object places) {
         try {
             trackGenerator(labels);
-            List<Object> mine = Shapes.localSavedPatched() ? localPlaces() : Collections.emptyList();
-            List<Object> cameras = Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
-            List<Object> mobile = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
-            List<Object> waze = Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
+            boolean route;
+            synchronized (routeOnly) {
+                route = routeOnly.contains(labels);
+            }
+            boolean suppressTraps = Steer.isPublicTransportSuppressed();
+            List<Object> mine = !route && Shapes.localSavedPatched() ? localPlaces() : Collections.emptyList();
+            List<Object> cameras = !suppressTraps && Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> mobile = !suppressTraps && Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> waze = !suppressTraps && Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
 
-            List<Object> out = new ArrayList<>();
+            List<Object> maps = new ArrayList<>();
             synchronized (oursByGenerator) {
                 Set<Object> ours = oursSetFor(labels);
                 if (places instanceof Iterable) {
                     for (Object o : (Iterable<?>) places) {
-                        if (!ours.contains(o)) out.add(o);
+                        if (!ours.contains(o)) maps.add(o);
                     }
                 }
                 ours.clear();
@@ -212,6 +282,10 @@ public final class SavedOnMap {
                 ours.addAll(mobile);
                 ours.addAll(waze);
             }
+            synchronized (routeOnly) {
+                mapsPlaces.put(labels, immutable(new ArrayList<>(maps)));
+            }
+            List<Object> out = route ? new ArrayList<Object>() : maps;
             out.addAll(mine);
             out.addAll(cameras);
             out.addAll(mobile);
@@ -225,16 +299,12 @@ public final class SavedOnMap {
 
     /** From the generator turning on or off, with the map: on, it draws the phone's places too. */
     public static void shown(Object labels, boolean on) {
-        boolean isNew = trackGenerator(labels);
-        if (!on) {
-            if (shouldForceKeepShownNow()) {
-                refresh();
-            }
-            return;
+        trackGenerator(labels);
+        synchronized (routeOnly) {
+            if (on ? !generatorsOn.add(labels) : !generatorsOn.remove(labels)) return;
         }
-        if (isNew || isOursEmpty(labels)) {
-            refresh();
-        }
+        if (!on) return;
+        refresh();
     }
 
     /** Ensures live nav/preview generators are refreshed if they currently hold zero synthetic items. */

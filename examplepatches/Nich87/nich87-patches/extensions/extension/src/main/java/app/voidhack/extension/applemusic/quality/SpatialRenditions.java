@@ -11,6 +11,7 @@ public final class SpatialRenditions {
     private static final LruCache<Long, Boolean> playingMix = new LruCache<>(32);
     private static final LruCache<String, Boolean> manifests = new LruCache<>(32);
     private static long currentId = -1;
+    private static boolean hasSeenCurrentItem;
     private static String storeId;
     private static int traits;
     private static SharedPreferences options;
@@ -24,6 +25,7 @@ public final class SpatialRenditions {
     public static synchronized void onCurrentItem(long id, int capabilities, String catalogId) {
         if (id == currentId && capabilities == traits && Objects.equals(catalogId, storeId)) return;
         currentId = id;
+        if (id != -1) hasSeenCurrentItem = true;
         traits = capabilities;
         storeId = catalogId;
         refreshCurrentEntry();
@@ -98,5 +100,15 @@ public final class SpatialRenditions {
 
     static synchronized boolean trackHasAtmos(long openingId, boolean initial) {
         return (traits & AudioQualityModels.CAP_DOLBY_ATMOS) != 0 || (initial && currentId == openingId);
+    }
+
+    static synchronized boolean playingBinauralForBadge(long boundQueueId) {
+        return currentId == -1 && !hasSeenCurrentItem
+                ? LastPlaybackQuality.restoredBinaural(boundQueueId) : playingBinaural();
+    }
+
+    static synchronized boolean matchesBadgeQueue(long boundQueueId) {
+        if (currentId != -1) return boundQueueId == currentId;
+        return !hasSeenCurrentItem && boundQueueId != -1 && boundQueueId != 0;
     }
 }

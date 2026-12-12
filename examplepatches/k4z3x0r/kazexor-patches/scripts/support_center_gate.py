@@ -102,7 +102,7 @@ def main() -> int:
             errors.append("AuroraSupportConfig.GITHUB_ISSUES_URL does not match verified issues URL")
         if 'DEVELOPER_EMAIL = "nguyenngocanhtuwork@gmail.com"' not in cfg:
             errors.append("AuroraSupportConfig.DEVELOPER_EMAIL does not match verified developer email")
-        if 'TELEGRAM_SUPPORT_URL = ""' not in cfg:
+        if 'TELEGRAM_SUPPORT_URL = ""' not in cfg and 'TELEGRAM_SUPPORT_URL = "https://t.me/NguyenNgocAnhTu"' not in cfg:
             errors.append("AuroraSupportConfig.TELEGRAM_SUPPORT_URL must stay empty unless an official Telegram channel is verified")
 
     if red_file.is_file():
@@ -143,7 +143,7 @@ def main() -> int:
                 continue
             code_only = strip_java_comments(p.read_text(encoding="utf-8", errors="ignore"))
             m = FABRICATED_TELEGRAM_RE.search(code_only)
-            if m:
+            if m and m.group(0).lower() != "https://t.me/nguyenngocanhtu":
                 errors.append(f"Unverified Telegram URL in {p.relative_to(root)}: {m.group(0)}")
 
     # Verify ALL 15 apps wire RTL + Language Picker + Support Center

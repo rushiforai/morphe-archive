@@ -103,6 +103,8 @@ public final class ZaloRecalledMessageKeeper {
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_BADGE_ENABLED = true;
     public static final boolean DEFAULT_VAULT_LOG_ENABLED = true;
+    public static final boolean DEFAULT_MEDIA_ARCHIVE_ENABLED = true;
+    public static final boolean DEFAULT_KEEP_OWN_ENABLED = false;
 
     public static boolean isEnabled(Context context) {
         return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT, DEFAULT_ENABLED);
@@ -118,35 +120,56 @@ public final class ZaloRecalledMessageKeeper {
         return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG, DEFAULT_VAULT_LOG_ENABLED);
     }
 
+    /** Child toggle: whether to preserve local copies of recalled photos, voice notes, stickers & files. */
+    public static boolean isMediaArchiveEnabled(Context context) {
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_MEDIA_ARCHIVE, DEFAULT_MEDIA_ARCHIVE_ENABLED);
+    }
+
+    /** Opt-in child toggle: also keep & archive messages recalled by the signed-in account itself. */
+    public static boolean isKeepOwnEnabled(Context context) {
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.RECALLED_KEEP_OWN, DEFAULT_KEEP_OWN_ENABLED);
+    }
+
     /**
      * Pure decision helper for unit tests and single recall/delete-control interception:
-     * only preserves incoming messages from another user (never suppresses the user's own recalls).
+     * preserves incoming messages from another user by default (preserves own recalls only when
+     * {@code keepOwn} is explicitly enabled).
      */
     public static boolean shouldKeepIncoming(boolean enabled, String senderId, String currentAccount) {
-        return enabled
-            && currentAccount != null && !currentAccount.isEmpty()
-            && senderId != null && !senderId.isEmpty() && !"0".equals(senderId)
-            && !currentAccount.equals(senderId);
+        return shouldKeepIncoming(enabled, false, senderId, currentAccount);
+    }
+
+    /** Pure decision helper supporting optional self-recall retention ({@code keepOwn}). */
+    public static boolean shouldKeepIncoming(boolean enabled, boolean keepOwn, String senderId, String currentAccount) {
+        if (!enabled || currentAccount == null || currentAccount.isEmpty()) return false;
+        if (senderId == null || senderId.isEmpty() || "0".equals(senderId)) return false;
+        return keepOwn || !currentAccount.equals(senderId);
     }
 
     /**
      * Pure decision helper for unit tests and deferred batch delete interception:
-     * intercepts only when {@code deferred == true}, feature is enabled, and sender is another user.
+     * intercepts only when {@code deferred == true}, feature is enabled, and sender matches policy.
      */
     public static boolean shouldInterceptDeferredBatch(
             boolean deferred, boolean keepEnabled, String senderId, String currentAccount) {
-        return deferred && shouldKeepIncoming(keepEnabled, senderId, currentAccount);
+        return shouldInterceptDeferredBatch(deferred, keepEnabled, false, senderId, currentAccount);
+    }
+
+    public static boolean shouldInterceptDeferredBatch(
+            boolean deferred, boolean keepEnabled, boolean keepOwn, String senderId, String currentAccount) {
+        return deferred && shouldKeepIncoming(keepEnabled, keepOwn, senderId, currentAccount);
     }
 
     /** Hooked at entry of Zalo's incoming undo (eventType=0) and delete-control (eventType=1) handlers. */
     public static boolean shouldKeepIncomingRecall(String senderId, int eventType) {
         Context context = ZaloEnv.appContext(Patch.RECALLED_MESSAGE_VAULT);
         boolean enabled = isEnabled(context);
+        boolean keepOwn = isKeepOwnEnabled(context);
         String account = ZaloEnv.currentAccount(Patch.RECALLED_MESSAGE_VAULT);
-        boolean keep = shouldKeepIncoming(enabled, senderId, account);
+        boolean keep = shouldKeepIncoming(enabled, keepOwn, senderId, account);
         if (keep) {
             ZaxorLog.i(Patch.RECALLED_MESSAGE_VAULT, TAG,
-                "keeping incoming recall event=" + eventName(eventType));
+                "keeping recall event=" + eventName(eventType) + " own=" + keepOwn);
         }
         return keep;
     }
@@ -161,11 +184,12 @@ public final class ZaloRecalledMessageKeeper {
             Context context = ZaloEnv.appContext(Patch.RECALLED_MESSAGE_VAULT);
             boolean enabled = isEnabled(context);
             if (!enabled) return false;
+            boolean keepOwn = isKeepOwnEnabled(context);
 
             String senderField = bakedSenderField();
             String sender = readStringField(message, senderField.isEmpty() ? "c" : senderField);
             String account = ZaloEnv.currentAccount(Patch.RECALLED_MESSAGE_VAULT);
-            if (!shouldInterceptDeferredBatch(true, true, sender, account)) return false;
+            if (!shouldInterceptDeferredBatch(true, true, keepOwn, sender, account)) return false;
 
             Collection<?> targets = extractBatchTargets(message);
             String eventMsgIdField = bakedControlEventMsgIdField();

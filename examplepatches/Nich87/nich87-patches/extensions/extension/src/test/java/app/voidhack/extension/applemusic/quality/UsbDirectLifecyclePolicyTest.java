@@ -2,11 +2,82 @@ package app.voidhack.extension.applemusic.quality;
 
 import org.junit.Test;
 
+import java.util.Set;
+
+import app.voidhack.extension.applemusic.quality.UsbDirectLifecyclePolicy.RetryState;
+import app.voidhack.extension.applemusic.quality.UsbDirectLifecyclePolicy.SinkFormat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class UsbDirectLifecyclePolicyTest {
+
+    @Test
+    public void onlyLatestDisableMayStartRecovery() {
+        assertTrue(UsbDirectLifecyclePolicy.shouldRunDisable(1, 1, false));
+        assertFalse(UsbDirectLifecyclePolicy.shouldRunDisable(1, 2, true));
+        assertFalse(UsbDirectLifecyclePolicy.shouldRunDisable(1, 3, false));
+        assertFalse(UsbDirectLifecyclePolicy.shouldRunDisable(2, 2, true));
+        assertTrue(UsbDirectLifecyclePolicy.shouldRunDisable(3, 3, false));
+    }
+
+    @Test
+    public void fallbackReleasesRetainedClaimForReplacementSinkAndProtectsActiveOwner() {
+        assertTrue(UsbDirectLifecyclePolicy.shouldReleaseForFallback(true, false, false));
+        assertTrue(UsbDirectLifecyclePolicy.shouldReleaseForFallback(true, true, true));
+        assertFalse(UsbDirectLifecyclePolicy.shouldReleaseForFallback(true, true, false));
+        assertFalse(UsbDirectLifecyclePolicy.shouldReleaseForFallback(false, false, true));
+    }
+
+    @Test
+    public void intentional24BitTo16BitConversionReusesNegotiatedStream() {
+        assertTrue(UsbDirectLifecyclePolicy.canReuseBitDepth(16, 24, 24));
+        assertTrue(UsbDirectLifecyclePolicy.canReuseBitDepth(16, 24, 16));
+        assertFalse(UsbDirectLifecyclePolicy.canReuseBitDepth(16, 24, 32));
+        assertTrue(UsbDirectLifecyclePolicy.canReuseBitDepth(32, 16, 24));
+    }
+
+    @Test
+    public void failedPreparationRemainsSuppressedAcrossIdenticalConfigureAndSinkRecreation() {
+        RetryState retry = new RetryState();
+        SinkFormat original = new SinkFormat(2, 2, 48_000);
+        SinkFormat same = new SinkFormat(2, 2, 48_000);
+        retry.recordFailure(7, original);
+        retry.onConfigured(original, same);
+        retry.onConfigured(null, same);
+        assertTrue(retry.shouldSuppressRetry(same));
+        assertTrue(retry.failedOnDevice(7));
+        assertFalse(retry.failedOnDevice(8));
+        retry.clear();
+        assertFalse(retry.shouldSuppressRetry(same));
+        assertFalse(retry.failedOnDevice(7));
+    }
+
+    @Test
+    public void changedEncodingChannelsOrRateAllowsAnotherAttemptEvenAfterReturningToFailedFormat() {
+        SinkFormat original = new SinkFormat(2, 2, 48_000);
+        for (SinkFormat changed : new SinkFormat[]{
+                new SinkFormat(4, 2, 48_000), new SinkFormat(2, 6, 48_000), new SinkFormat(2, 2, 96_000)
+        }) {
+            RetryState retry = new RetryState();
+            retry.recordFailure(7, original);
+            assertFalse(retry.shouldSuppressRetry(changed));
+            retry.onConfigured(original, changed);
+            assertFalse(retry.shouldSuppressRetry(original));
+        }
+    }
+
+    @Test
+    public void recoveryRequiresOriginallyBoundInterfacesAndOnlyAttemptedUnknownBindings() {
+        UsbDirectLifecyclePolicy.DriverBindings bindings = new UsbDirectLifecyclePolicy.DriverBindings();
+        bindings.remember(0, -1); // control, snapshot unavailable
+        bindings.remember(1, 1);  // bound streaming interface
+        bindings.remember(2, 0);  // unbound or held by usbfs
+        bindings.remember(3, -1); // untouched auxiliary interface
+        assertEquals(Set.of(0, 1), bindings.recoveryInterfaces(Set.of(0, 2)));
+        assertEquals(Set.of(0, 1, 3), bindings.recoveryInterfaces(Set.of(0, 2, 3)));
+    }
 
     @Test
     public void disablesWhenLastUsbAudioDeviceDetaches() {

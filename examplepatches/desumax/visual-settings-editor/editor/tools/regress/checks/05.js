@@ -11,7 +11,7 @@ module.exports = [
     async run() {
       for (const theme of ["m3", "glass", "yt"]) {
         const { p, ctx, errors } = await open("app/index.html");
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t })); }, theme);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_guidelines"); }); await sleep(1200);
         const r = await p.evaluate(() => {
@@ -76,7 +76,7 @@ module.exports = [
     async run() {
       for (const theme of ["glass", "m3", "yt"]) {
         const { p, ctx, errors } = await open("app/index.html");
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
         await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting("morphe_live_chat_translate_bold"); }); await sleep(1200);
         const r = await p.evaluate(() => {
           const gap = row => { const t = row && row.querySelector(":scope > .side > :is(.lt7, .sw)"); if (!t) return null; return row.getBoundingClientRect().right - t.getBoundingClientRect().right; };
@@ -96,7 +96,7 @@ module.exports = [
     report: "Dec 1 (Max, round 4): the glass effect on setting unlock doesn't have glass like refraction on the animation, just looks frosted; we want a similar glass effect as for toggles and tabs",
     async run() {
       const { p, ctx, errors } = await open("app/index.html");
-      await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
+      await p.evaluate(() => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
       await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", false); renderAll(); goToSetting("morphe_live_chat_translate"); }); await sleep(1200);
       const r = await p.evaluate(async () => {
         const seen = { copies: 0, lens: false }; const obs = new MutationObserver(() => { const c = document.querySelectorAll("#list .lk7.go .lkh .lkcopy"); seen.copies = Math.max(seen.copies, c.length); if ([...c].some(e => /url\(/.test(getComputedStyle(e).filter) || e.querySelector("[style*='url(']"))) seen.lens = true; });
@@ -138,7 +138,7 @@ module.exports = [
     report: "Dec 1 (Max, round 4): Translation provider: \"Google Translate\" should be a single line; at the end of the glide the bubble expands over the borders of the static pill, which breaks the motion (global glass effect)",
     async run() {
       const { p, ctx, errors } = await open("app/index.html");
-      await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
+      await p.evaluate(() => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
       const k = "morphe_live_chat_translate_provider";
       await p.evaluate(k => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting(k); }, k); await sleep(1200);
       const r = await p.evaluate(async k => {
@@ -262,7 +262,7 @@ module.exports = [
     async run() {
       for (const theme of ["glass", "m3"]) {
         const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
         const k = "morphe_playback_speed_channel_whitelist", sel = `[data-lin="${k}"]`;
         await p.evaluate(k => { setPicker(false); goToSetting(k); }, k); await sleep(1400);
         await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 120; }, sel); await sleep(500);

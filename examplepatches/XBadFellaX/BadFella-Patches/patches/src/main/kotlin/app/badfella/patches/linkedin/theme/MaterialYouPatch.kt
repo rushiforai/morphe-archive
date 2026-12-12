@@ -1,3 +1,6 @@
+/* Missing-spacer handling adapted from Loki Patches, copyright 2026 Lokesh Sparrow.
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
 package app.badfella.patches.linkedin.theme
 
 import app.badfella.patches.linkedin.shared.Constants.COMPATIBILITY_LINKEDIN
@@ -340,7 +343,8 @@ private val removeGapsResourcePatch = resourcePatch {
                 }
             }
         }
-        if (gapViews == 0) throw PatchException("No gap views found")
+        // Builds without these legacy spacers still use the Compose color hooks below.
+        if (gapViews == 0) return@execute
     }
 }
 

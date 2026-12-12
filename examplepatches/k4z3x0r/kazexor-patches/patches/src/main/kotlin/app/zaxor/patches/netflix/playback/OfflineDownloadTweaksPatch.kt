@@ -32,7 +32,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-internal val offlineDownloadTweaksPatch = patch {
+@Suppress("unused")
+val offlineDownloadTweaksPatch = patch(
+    name = "Offline Download & Surround Tweaks",
+    description = "Unlocks multi-channel surround audio for offline downloads and keeps download features enabled.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

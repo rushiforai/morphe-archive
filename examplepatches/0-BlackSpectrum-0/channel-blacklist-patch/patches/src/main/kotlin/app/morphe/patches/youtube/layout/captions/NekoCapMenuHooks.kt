@@ -8,7 +8,6 @@
 
 package app.morphe.patches.youtube.layout.captions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -42,9 +41,16 @@ internal fun hookCommunityCaptionMenu() {
 
     hookLithoSpannableString(EXTENSION_CLASS, "onCaptionMenuText")
 
-    MainActivityStartActivityForResultFingerprint.method.addInstruction(
+    MainActivityStartActivityForResultFingerprint.method.addInstructions(
         0,
-        "invoke-static { p0, p1 }, $EXTENSION_CLASS->redirectAppearanceIntent(Landroid/content/Context;Landroid/content/Intent;)V"
+        """
+            invoke-static { p0, p1 }, $EXTENSION_CLASS->openAppearanceEditor(Landroid/content/Context;Landroid/content/Intent;)Z
+            move-result t0
+            if-eqz t0, :start
+            return-void
+            :start
+            nop
+        """
     )
 
     // Use the native bottom sheet state setter once the extra caption rows are installed.
@@ -85,7 +91,7 @@ internal fun hookCommunityCaptionMenu() {
     availability.method.addInstructions(
         availabilityMatches[1].index + 1,
         """
-            invoke-static/range { v$provideRegister .. v$provideRegister }, $EXTENSION_CLASS->bindWatchEntry($EXTENSION_WATCH_ENTRY_INTERFACE)V
+            invoke-static { v$provideRegister }, $EXTENSION_CLASS->bindWatchEntry($EXTENSION_WATCH_ENTRY_INTERFACE)V
             return-void
         """
     )

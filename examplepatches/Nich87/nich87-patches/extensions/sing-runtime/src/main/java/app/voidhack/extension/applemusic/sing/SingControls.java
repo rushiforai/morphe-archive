@@ -3,12 +3,9 @@ package app.voidhack.extension.applemusic.sing;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,13 +13,13 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import app.voidhack.extension.applemusic.sing.SingPanelState.Panel;
 
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -31,8 +28,9 @@ public final class SingControls {
     private static final int PLAYER_PLATTER = 0x2effffff;
     private static final int PLAYER_FOREGROUND = 0xf0ffffff;
     private static final int SHEET_SURFACE = 0xf0262528;
-    private static final int SYMBOL_ON_FILL = 0xff29272b;
+    private static int lastActiveMix = -100;
     private static final ConcurrentHashMap<String, Integer> RESOURCE_IDS = new ConcurrentHashMap<>();
+    private static final SingPanelState<Control> PANEL_STATE = new SingPanelState<>();
     private static boolean preparationFailed;
 
     private SingControls() {}
@@ -87,8 +85,6 @@ public final class SingControls {
                 && (SingPlayback.isPreparing() || control.keepsControlsVisible());
     }
 
-    private enum Panel { MIX, SETUP, PREPARING, ERROR, FORMAT }
-
     private static final class Control implements View.OnAttachStateChangeListener,
             ViewTreeObserver.OnPreDrawListener {
         private final FrameLayout slot;
@@ -97,17 +93,15 @@ public final class SingControls {
         private final View loading;
         private final PlayerControls playerControls;
         private final Context context;
-        private final ImageButton button;
-        private final int icon;
+        private final SingMixSlider button;
         private final int platter;
         private final int foreground;
         private final Runnable refreshPanel = this::refreshPanel;
+        private boolean observingPreparation;
         private PopupWindow popup;
         private Panel panel;
         private boolean buttonSynced;
         private int lastMix;
-        private boolean lastSelected;
-        private float lastButtonAlpha = Float.NaN;
 
         Control(FrameLayout slot, View controls, View nativeVocal, View loading, int icon,
                 PlayerControls playerControls) {
@@ -116,30 +110,38 @@ public final class SingControls {
             this.nativeVocal = nativeVocal;
             this.loading = loading;
             this.playerControls = playerControls;
-            this.icon = icon;
             context = slot.getContext();
             platter = color(context, "player_vibrant_tertiary", PLAYER_PLATTER);
             foreground = color(context, "player_vibrant_primary", PLAYER_FOREGROUND);
 
-            button = new ImageButton(context);
+            button = new SingMixSlider(context, icon, platter, foreground);
             button.setTag(BUTTON_TAG);
-            button.setImageResource(icon);
-            button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int inset = dp(context, 6);
-            button.setPadding(inset, inset, inset, inset);
-            button.setBackground(buttonBackground());
-            button.setImageTintList(new ColorStateList(
-                    new int[][]{{android.R.attr.state_selected}, {}},
-                    new int[]{SYMBOL_ON_FILL, foreground}));
             button.setContentDescription(text(context, "title"));
-            button.setOnClickListener(view -> togglePanel());
-            button.setOnLongClickListener(view -> {
-                if (SingPlayback.mix() == 0) return false;
-                SingPlayback.setMix(0);
-                syncButton();
-                return true;
+            button.setOnClickListener(view -> {
+                Panel mode = currentPanel();
+                mode = PANEL_STATE.onTap(this, mode, mode == Panel.SETUP && SingPlayback.hasInstalledModel(context));
+                switch (mode) {
+                    case MIX -> setMix(SingPlayback.mix() == 0 ? lastActiveMix : 0);
+                    case PREPARING -> prepareModel();
+                    default -> openPanel(mode);
+                }
             });
-            slot.addView(button, new FrameLayout.LayoutParams(-1, -1));
+            button.setOnMixChanged(this::setMix);
+            button.setOnTrackingChanged(tracking -> {
+                if (playerControls == null) return;
+                if (tracking) playerControls.voidhackShowControls();
+                else if (!keepsControlsVisible()) playerControls.voidhackResumeControlsFade();
+            });
+
+            // Keep the track's bottom end fixed while the child grows. Empty space in
+            // this non-clickable slot passes touches through to the player underneath.
+            slot.setPadding(0, 0, 0, 0);
+            ViewGroup.LayoutParams bounds = slot.getLayoutParams();
+            bounds.width = button.expandedWidth;
+            bounds.height = button.expandedHeight;
+            slot.setLayoutParams(bounds);
+            slot.addView(button, new FrameLayout.LayoutParams(button.touchSize, button.touchSize,
+                    Gravity.BOTTOM | Gravity.END));
             slot.addOnAttachStateChangeListener(this);
             syncButton();
         }
@@ -151,79 +153,86 @@ public final class SingControls {
 
         @Override
         public void onViewDetachedFromWindow(View view) {
+            PANEL_STATE.cancelActivation(this);
             slot.getViewTreeObserver().removeOnPreDrawListener(this);
             closePanel(false);
+        }
+
+        private boolean isControlVisible() {
+            return isControlVisible(nativeVocal == null ? controls.getAlpha() : nativeVocal.getAlpha());
+        }
+
+        private boolean isControlVisible(float alpha) {
+            return controls.isShown() && controls.getAlpha() > 0.01f && alpha > 0.01f
+                    && (nativeVocal == null || nativeVocal.getVisibility() != View.VISIBLE)
+                    && (loading == null || loading.getVisibility() != View.VISIBLE);
         }
 
         @Override
         public boolean onPreDraw() {
             float alpha = nativeVocal == null ? controls.getAlpha() : nativeVocal.getAlpha();
-            boolean visible = controls.isShown() && controls.getAlpha() > 0.01f && alpha > 0.01f
-                    && (nativeVocal == null || nativeVocal.getVisibility() != View.VISIBLE)
-                    && (loading == null || loading.getVisibility() != View.VISIBLE);
+            boolean visible = isControlVisible(alpha);
             int visibility = visible ? View.VISIBLE : View.INVISIBLE;
             if (slot.getVisibility() != visibility) slot.setVisibility(visibility);
             if (slot.getAlpha() != alpha) slot.setAlpha(alpha);
-            if (!visible && popup != null) closePanel();
+            if (!visible) {
+                PANEL_STATE.cancelActivation(this);
+                if (popup != null) closePanel();
+            }
             syncButton();
             return true;
         }
 
         private void syncButton() {
             int mix = SingPlayback.mix();
-            boolean selected = SingPlayback.streamSupported() && mix != 0;
-            float alpha = panel == Panel.MIX && popup != null ? 0f : 1f;
-            if (!buttonSynced || selected != lastSelected) {
-                button.setSelected(selected);
-                lastSelected = selected;
-            }
+            boolean available = SingPlayback.isReady() && SingPlayback.streamSupported();
+            button.sync(available, mix);
             if (!buttonSynced || mix != lastMix) {
-                String description = mixLabel(mix);
-                if (!TextUtils.equals(button.getStateDescription(), description)) {
-                    button.setStateDescription(description);
-                }
+                button.setStateDescription(mixLabel(mix));
                 lastMix = mix;
+                buttonSynced = true;
             }
-            if (!buttonSynced || alpha != lastButtonAlpha) {
-                if (button.getAlpha() != alpha) button.setAlpha(alpha);
-                lastButtonAlpha = alpha;
-            }
-            buttonSynced = true;
         }
 
-        private void togglePanel() {
-            if (popup != null) closePanel();
-            else openPanel(currentPanel());
+        private void setMix(int mix) {
+            SingPlayback.setMix(mix);
+            if (mix != 0) lastActiveMix = mix;
+            syncButton();
         }
 
         private Panel currentPanel() {
-            if (SingPlayback.isReady()) return SingPlayback.streamSupported() ? Panel.MIX : Panel.FORMAT;
-            if (SingPlayback.isPreparing()) return Panel.PREPARING;
-            return preparationFailed ? Panel.ERROR : Panel.SETUP;
+            return SingPanelState.current(SingPlayback.isReady(), SingPlayback.streamSupported(),
+                    SingPlayback.isPreparing(), preparationFailed);
         }
 
         private void refreshPanel() {
-            if (popup == null) return;
             Panel next = currentPanel();
-            if (next != panel) openPanel(next);
-            else slot.postDelayed(refreshPanel, 400);
+            boolean visible = slot.isAttachedToWindow() && isControlVisible();
+            if (!visible) PANEL_STATE.cancelActivation(this);
+            boolean activate = visible && PANEL_STATE.consumeActivation(this, next);
+            if (next == Panel.MIX) {
+                closePanel();
+                if (activate && SingPlayback.mix() == 0) setMix(lastActiveMix);
+            } else if (popup != null) {
+                if (!visible) closePanel();
+                else if (next != panel) openPanel(next);
+                else slot.postDelayed(refreshPanel, 400);
+            }
         }
 
         private boolean keepsControlsVisible() {
-            return (panel == Panel.MIX || panel == Panel.PREPARING)
-                    && popup != null && popup.isShowing();
+            return button.isTracking() || (panel == Panel.PREPARING && popup != null && popup.isShowing());
         }
 
         private void openPanel(Panel mode) {
             closePanel(false);
             if (!slot.isAttachedToWindow() || slot.getVisibility() != View.VISIBLE) return;
             View root = slot.getRootView();
-            int gap = mode == Panel.MIX ? 0 : dp(context, 8);
+            int gap = dp(context, 8);
             int[] location = new int[2];
-            slot.getLocationInWindow(location);
-            int maxHeight = Math.max(dp(context, 72), location[1] - gap
-                    + (mode == Panel.MIX ? button.getHeight() : 0));
-            View content = mode == Panel.MIX ? mixContent(maxHeight) : statusContent(mode);
+            button.getLocationInWindow(location);
+            int maxHeight = Math.max(dp(context, 72), location[1] - gap);
+            View content = statusContent(mode);
             content.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.AT_MOST),
                     View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
             int width = content.getMeasuredWidth();
@@ -236,13 +245,16 @@ public final class SingControls {
             window.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
             window.setAnimationStyle(0);
             window.setOnDismissListener(() -> {
-                if (popup == window) releasePanel(true);
+                if (popup == window) {
+                    if (mode == Panel.PREPARING) PANEL_STATE.cancelActivation(this);
+                    releasePanel(true);
+                }
             });
             panel = mode;
             popup = window;
-            int offset = mode == Panel.MIX ? -height : -height - button.getHeight() - gap;
+            int offset = -height - button.getHeight() - gap;
             window.showAsDropDown(button, 0, offset, Gravity.END);
-            if ((mode == Panel.MIX || mode == Panel.PREPARING) && playerControls != null) {
+            if ((mode == Panel.PREPARING) && playerControls != null) {
                 playerControls.voidhackShowControls();
             }
             syncButton();
@@ -269,7 +281,7 @@ public final class SingControls {
         }
 
         private void releasePanel(boolean resumeFade) {
-            boolean heldFade = panel == Panel.MIX || panel == Panel.PREPARING;
+            boolean heldFade = panel == Panel.PREPARING;
             popup = null;
             panel = null;
             slot.removeCallbacks(refreshPanel);
@@ -277,80 +289,6 @@ public final class SingControls {
                 playerControls.voidhackResumeControlsFade();
             }
             syncButton();
-        }
-
-        private View mixContent(int maxHeight) {
-            LinearLayout content = new LinearLayout(context);
-            content.setGravity(Gravity.BOTTOM | Gravity.END);
-            content.setLayoutDirection(slot.getLayoutDirection());
-            int width = dimen(context, "lyrics_vocal_attenuation_width_dragging", 72);
-            int height = Math.min(maxHeight, dimen(context, "lyrics_vocal_attenuation_height_dragging", 156));
-            int iconSize = dimen(context, "lyrics_vocal_attenuation_drawable_size_dragging", 56);
-
-            TextView reset = action(text(context, "reset"), 13);
-            reset.setBackground(ripple(SHEET_SURFACE, dp(context, 18)));
-            reset.setPadding(dp(context, 12), 0, dp(context, 12), 0);
-            reset.setMaxLines(1);
-            reset.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams resetPlacement = new LinearLayout.LayoutParams(-2, dp(context, 48));
-            resetPlacement.setMarginEnd(dp(context, 8));
-            content.addView(reset, resetPlacement);
-
-            FrameLayout capsule = new FrameLayout(context);
-            SingMixSlider slider = new SingMixSlider(context, platter, foreground, 0x9b8b878d);
-            slider.setContentDescription(text(context, "mix"));
-            capsule.addView(slider, new FrameLayout.LayoutParams(-1, -1));
-
-            ImageView light = micSymbol(iconSize, foreground);
-            ImageView dark = micSymbol(iconSize, SYMBOL_ON_FILL);
-            addSymbol(capsule, light, iconSize);
-            addSymbol(capsule, dark, iconSize);
-            Rect lightClip = new Rect();
-            Rect darkClip = new Rect();
-            Runnable render = () -> {
-                int mix = SingPlayback.mix();
-                slider.setMix(mix);
-                slider.setStateDescription(mixLabel(mix));
-                reset.setVisibility(mix == 0 ? View.INVISIBLE : View.VISIBLE);
-                int boundary = Math.round(slider.getHeight() * ((100 - mix) / 200f));
-                int split = Math.max(0, Math.min(light.getHeight(), boundary - light.getTop()));
-                lightClip.set(0, 0, light.getWidth(), split);
-                darkClip.set(0, split, dark.getWidth(), dark.getHeight());
-                light.setClipBounds(lightClip);
-                dark.setClipBounds(darkClip);
-                syncButton();
-            };
-            capsule.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> render.run());
-            slider.setOnMixChanged(value -> {
-                SingPlayback.setMix(value);
-                render.run();
-            });
-            reset.setOnClickListener(view -> {
-                SingPlayback.setMix(0);
-                render.run();
-                slider.requestFocus();
-            });
-            content.addView(capsule, new LinearLayout.LayoutParams(width, height));
-            render.run();
-            return content;
-        }
-
-        private void addSymbol(FrameLayout capsule, ImageView symbol, int iconSize) {
-            FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(
-                    iconSize, iconSize, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            position.bottomMargin = dp(context, 3);
-            capsule.addView(symbol, position);
-        }
-
-        private ImageView micSymbol(int size, int tint) {
-            ImageView image = new ImageView(context);
-            image.setImageResource(icon);
-            image.setImageTintList(ColorStateList.valueOf(tint));
-            image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int inset = Math.max(0, (size - dp(context, 42)) / 2);
-            image.setPadding(inset, inset, inset, inset);
-            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            return image;
         }
 
         private View statusContent(Panel mode) {
@@ -403,18 +341,23 @@ public final class SingControls {
         }
 
         private void prepareModel() {
-            if (SingPlayback.isPreparing()) return;
+            if (panel != Panel.PREPARING || popup == null || !popup.isShowing()) {
+                if (playerControls != null) playerControls.voidhackShowControls();
+                openPanel(Panel.PREPARING);
+            }
+            if (observingPreparation) return;
+            observingPreparation = true;
             preparationFailed = false;
-            if (playerControls != null) playerControls.voidhackShowControls();
             SingPlayback.prepare(context, error -> {
+                observingPreparation = false;
                 preparationFailed = error != null;
+                if (preparationFailed) PANEL_STATE.cancelActivation(this);
                 slot.removeCallbacks(refreshPanel);
                 refreshPanel();
                 if (slot.isAttachedToWindow() && playerControls != null && !keepsControlsVisible()) {
                     playerControls.voidhackResumeControlsFade();
                 }
             });
-            openPanel(Panel.PREPARING);
         }
 
         private TextView action(String title, int size) {
@@ -432,14 +375,6 @@ public final class SingControls {
                 }
             });
             return action;
-        }
-
-        private StateListDrawable buttonBackground() {
-            int radius = dimen(context, "lyrics_vocal_attenuation_platter_corner_radius", 11);
-            StateListDrawable background = new StateListDrawable();
-            background.addState(new int[]{android.R.attr.state_selected}, ripple(foreground, radius));
-            background.addState(new int[]{}, ripple(platter, radius));
-            return background;
         }
 
         private TextView label(String title, int size, int color) {
@@ -483,11 +418,6 @@ public final class SingControls {
     private static int color(Context context, String name, int fallback) {
         int id = resource(context, "color", name);
         return id != 0 ? context.getColor(id) : fallback;
-    }
-
-    private static int dimen(Context context, String name, int fallback) {
-        int id = resource(context, "dimen", name);
-        return id != 0 ? context.getResources().getDimensionPixelSize(id) : dp(context, fallback);
     }
 
     private static String text(Context context, String name, Object... args) {

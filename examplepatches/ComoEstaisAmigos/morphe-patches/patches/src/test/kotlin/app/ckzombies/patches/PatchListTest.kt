@@ -33,21 +33,21 @@ private val PATCHES = listOf(
 /** What a player sees in the patch list: the names, and which ones start switched on. */
 class PatchListTest {
     @Test
-    fun `every patch is on by default`() {
+    fun `cheat patches start off and the rest start on`() {
         assertEquals(
             mapOf(
                 "Show hidden weapons" to true,
                 "Hide Daily Deal popup" to true,
                 "Modern Android compatibility" to true,
                 "Play intro once" to true,
-                "Disable friendly fire" to true,
-                "Disable explosion shake" to true,
+                "Disable friendly fire" to false,
+                "Disable explosion shake" to false,
                 "Remove unused permissions" to true,
                 "Render menus at 720p" to true,
                 "Smooth sound" to true,
                 "Stop requests to dead servers" to true,
-                "Unlimited ammo" to true,
-                "Unlimited currency" to true,
+                "Unlimited ammo" to false,
+                "Unlimited currency" to false,
             ),
             PATCHES.associate { it.name!! to it.default },
         )

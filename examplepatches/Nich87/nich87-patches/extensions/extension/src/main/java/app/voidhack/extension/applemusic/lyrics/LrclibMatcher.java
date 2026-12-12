@@ -20,6 +20,108 @@ final class LrclibMatcher {
 
     private LrclibMatcher() {}
 
+    static String metadataTrackKey(String title, String artist) {
+        String normalized = normalize(title);
+        return normalized.isEmpty() ? "" : "meta:" + normalized + "|" + normalize(artist);
+    }
+
+    // Native property 1 is the subscription store ID. Library getId() can
+    // instead represent a purchase or cloud-library ID for the same recording.
+    static String assignmentKey(String subscriptionId, String playbackKey) {
+        return subscriptionId == null || subscriptionId.isEmpty() || "0".equals(subscriptionId)
+                ? playbackKey : subscriptionId;
+    }
+
+    static String persistentAliasKey(String key) {
+        if (key == null || key.isEmpty()) return "";
+        if (key.startsWith("pid:")) {
+            String bare = key.substring(4);
+            return isNonZeroInteger(bare) ? bare : "";
+        }
+        return isNonZeroInteger(key) ? "pid:" + key : "";
+    }
+
+    private static boolean isNonZeroInteger(String value) {
+        if (value == null || value.isEmpty() || "0".equals(value)) return false;
+        try {
+            return Long.parseLong(value) != 0L;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean matchesLegacyZeroOverride(LrclibModels.TrackOverride zero, LrclibModels.TrackQuery query) {
+        if (zero == null || query == null || query.title.isEmpty() || zero.trackTitle.isEmpty()) return false;
+        if (!normalize(zero.trackTitle).equals(normalize(query.title))) return false;
+        if (zero.artistName.isEmpty() || query.artist.isEmpty()) return true;
+        return normalize(zero.artistName).equals(normalize(query.artist));
+    }
+
+    static LrclibModels.TrackOverride findExactOverride(
+            java.util.Map<String, LrclibModels.TrackOverride> overrides, LrclibModels.TrackQuery query) {
+        if (overrides == null || query == null) return null;
+        LrclibModels.TrackOverride match = overrides.get(query.assignmentKey);
+        if (match != null) return match;
+        match = overrides.get(query.trackKey);
+        if (match != null) return match;
+        String alias = persistentAliasKey(query.trackKey);
+        if (!alias.isEmpty()) {
+            match = overrides.get(alias);
+            if (match != null) return match;
+        }
+        if (query.persistentId != 0L) {
+            String pidKey = "pid:" + query.persistentId;
+            match = overrides.get(pidKey);
+            if (match != null) return match;
+            match = overrides.get(Long.toString(query.persistentId));
+            if (match != null) return match;
+        }
+        return null;
+    }
+
+    static boolean isExactKeyOf(String key, LrclibModels.TrackQuery query) {
+        if (query == null || key == null || key.isEmpty()) return false;
+        if (key.equals(query.assignmentKey) || key.equals(query.trackKey)) return true;
+        String alias = persistentAliasKey(query.trackKey);
+        if (!alias.isEmpty() && key.equals(alias)) return true;
+        if (query.persistentId != 0L) {
+            if (key.equals("pid:" + query.persistentId) || key.equals(Long.toString(query.persistentId))) return true;
+        }
+        return false;
+    }
+
+    static boolean matchesAssignment(java.util.Map<String, LrclibModels.TrackOverride> overrides,
+            String key, LrclibModels.TrackQuery query) {
+        if (query == null || key == null || key.isEmpty()) return false;
+        if (isExactKeyOf(key, query)) return true;
+        if (findExactOverride(overrides, query) != null) return false;
+        if ("0".equals(key)) return matchesLegacyZeroOverride(overrides.get("0"), query);
+        if (query.trackKey.startsWith("meta:") || !key.startsWith("meta:")) {
+            return false;
+        }
+        String artistKey = metadataTrackKey(query.title, query.artist);
+        return key.equals(artistKey)
+                || (!overrides.containsKey(artistKey) && key.equals(metadataTrackKey(query.title, "")));
+    }
+
+    static LrclibModels.TrackOverride findOverride(
+            java.util.Map<String, LrclibModels.TrackOverride> overrides, LrclibModels.TrackQuery query) {
+        if (query == null) return null;
+        LrclibModels.TrackOverride exact = findExactOverride(overrides, query);
+        if (exact != null || query.trackKey.startsWith("meta:")) return exact;
+        String key = metadataTrackKey(query.title, query.artist);
+        if (!key.isEmpty()) {
+            LrclibModels.TrackOverride matched = overrides.get(key);
+            if (matched != null) return matched;
+            if (!query.artist.isEmpty()) {
+                matched = overrides.get(metadataTrackKey(query.title, ""));
+                if (matched != null) return matched;
+            }
+        }
+        LrclibModels.TrackOverride legacyZero = overrides.get("0");
+        return matchesLegacyZeroOverride(legacyZero, query) ? legacyZero : null;
+    }
+
     static String normalize(String input) {
         if (input == null) return "";
         String value = Normalizer.normalize(input, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);

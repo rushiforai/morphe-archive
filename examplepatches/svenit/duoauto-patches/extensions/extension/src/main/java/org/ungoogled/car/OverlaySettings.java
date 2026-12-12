@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 public final class OverlaySettings implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final String PREFERENCES = "ungoogled_car_overlay";
     private static final String ENABLED = "enabled", POSITION = "position", SCALE = "scale", STYLE = "style";
-    private static final String XADAS = "xadas";
     private static final String ALERT_RAIL = "alert_rail";
     private static final String ALERT_SCALE = "alert_scale";
     private static final String OVERSPEED_BORDER = "overspeed_border";
@@ -72,15 +71,6 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
 
     public static void setIgnoreSpeedometerSafeZone(Context context, boolean enabled) {
         preferences(context).edit().putBoolean(IGNORE_SPEEDOMETER_SAFE_ZONE, enabled).apply();
-    }
-
-    /** Whether the distance to the vehicle ahead from xADAS Pro shows too. */
-    public static boolean xadas(Context context) {
-        return preferences(context).getBoolean(XADAS, true);
-    }
-
-    public static void setXadas(Context context, boolean on) {
-        preferences(context).edit().putBoolean(XADAS, on).apply();
     }
 
     /** Aligned left, with room for Maps' controls on wide displays. */
@@ -150,7 +140,6 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     volatile int position;
     volatile int scale;
     volatile int style;
-    volatile boolean xadas;
     volatile boolean alertRail;
     volatile int alertScale;
     volatile boolean overspeedBorder;
@@ -175,7 +164,6 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         position = position(context);
         scale = scale(context);
         style = style(context);
-        xadas = xadas(context);
         alertRail = alertRail(context);
         alertScale = alertScale(context);
         overspeedBorder = overspeedBorder(context);

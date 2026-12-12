@@ -1,3 +1,9 @@
+## [1.14.1](https://github.com/ShindouAris/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **maps:** correct VML alert display ([8e47c05](https://github.com/ShindouAris/morphe-patches/commit/8e47c05536bbdfabdde6996325afd50b8fe16d94))
+
 ## [1.14.0](https://github.com/ShindouAris/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-11)
 
 ### ✨ New Features

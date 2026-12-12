@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import check_release
 
-REPO = "semicoloncolonel/tv-morphe-patches"
+REPO = "semicoloncolonel/tv-stream-patches"
 KEY = Ed25519PrivateKey.generate()
 PUBLIC = base64.b64encode(KEY.public_key().public_bytes(
     serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
@@ -29,7 +29,7 @@ def make_mpp(version, signed=True, key=KEY, dex=True):
     """An .mpp signed the way the Morphe Gradle plugin signs it."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("META-INF/MANIFEST.MF", f"Manifest-Version: 1.0\nName: TV Morphe Patches\nVersion: {version}\n")
+        z.writestr("META-INF/MANIFEST.MF", f"Manifest-Version: 1.0\nName: TV Stream Patches\nVersion: {version}\n")
         if dex:
             z.writestr("classes.dex", b"dex\n035\0")
     data = buf.getvalue()

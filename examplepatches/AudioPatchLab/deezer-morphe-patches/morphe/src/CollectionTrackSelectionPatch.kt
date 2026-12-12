@@ -30,16 +30,16 @@ internal val deezerCompatibility = Compatibility(
     packageName = "deezer.android.app",
     apkFileType = ApkFileType.APKM_REQUIRED,
     targets = listOf(
-        AppTarget(version = "9.0.27.4", minSdk = 26),
+        AppTarget(version = "9.0.28.3", minSdk = 29),
     ),
 )
 
-private const val TRACK_RIGHTS = "LIlllllIllIlIII;"
+private const val TRACK_RIGHTS = "LlIllIlIIllIIIll;"
 private const val DISPLAY_RIGHTS = "morpheCollectionDisplayRights"
-private const val TRACK_ROW_CONSTRUCTOR = "LIllIlIIIlIIlIllI;-><init>(" +
+private const val TRACK_ROW_CONSTRUCTOR = "LIIlIllIllIIIlll;-><init>(" +
     "Ljava/lang/String;Ljava/lang/String;$TRACK_RIGHTS" +
     "Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;IZZIIZ" +
-    "LIIIIlIIIIIlIlll;FZLIlllIlIIIlllIlIl;Ljava/lang/Integer;I)V"
+    "LlIlllIlIlIIllIl;FZLlIIIIllIIlllIlIl;Ljava/lang/Integer;I)V"
 
 private fun collectionDisplayRightsMethod(): MutableMethod {
     val method = MutableMethod(
@@ -52,9 +52,9 @@ private fun collectionDisplayRightsMethod(): MutableMethod {
     method.addInstructionsWithLabels(
         0,
         """
-            sget-object v0, LIlllllIllIlIII;->lIIlIlIllIl:$TRACK_RIGHTS
+            sget-object v0, LlIllIlIIllIIIll;->IlIIllllllIIIl:$TRACK_RIGHTS
             if-ne p0, v0, :keep_rights
-            sget-object p0, LIlllllIllIlIII;->lIlIIIlIllI:$TRACK_RIGHTS
+            sget-object p0, LlIllIlIIllIIIll;->llllIIIIlIIIlI:$TRACK_RIGHTS
             :keep_rights
             return-object p0
         """.trimIndent(),
@@ -148,7 +148,7 @@ private fun MutableMethod.useSelectedTrackAction() {
     val rightsRead = instructions.indices.single { index ->
         val instruction = instructions[index]
         instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction)
-            .reference.toString() == "LIIIllIlllIlIII;->IllIlllIIIllIlII:LIlllllIllIlIII;"
+            .reference.toString() == "LlIllIIIIIlllIII;->lIIlllIllIll:LlIllIlIIllIIIll;"
     }
     check(instructions[rightsRead + 1].opcode == Opcode.INVOKE_VIRTUAL)
     check(instructions[rightsRead + 2].opcode == Opcode.MOVE_RESULT)
@@ -163,10 +163,10 @@ private fun MutableMethod.useSelectedTrackAction() {
         BuilderInstruction22t(noOnDemand.opcode, noOnDemand.registerA, noOnDemand.registerB, readable.target),
     )
 
-    val playbackPolicy = instructions.indices.single { index ->
+    val playbackPolicy = instructions.indices.first { index ->
         val instruction = instructions[index]
-        instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction)
-            .reference.toString() == "LllIllIIlllIlII;->lIIlIIlIlllllII(Ljava/lang/String;)LlIIIIIlIIIllllll;"
+        index > rightsRead && instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction)
+            .reference.toString() == "LIllIIlIllIIlIIII;->IIllIIllIlllIlII(Ljava/lang/String;)LIllllIIllIlIIl;"
     }
     val policyResult = instructions[playbackPolicy + 1] as OneRegisterInstruction
     check(policyResult.opcode == Opcode.MOVE_RESULT_OBJECT)
@@ -174,7 +174,7 @@ private fun MutableMethod.useSelectedTrackAction() {
     replaceInstruction(playbackPolicy, "nop")
     replaceInstruction(
         playbackPolicy + 1,
-        "sget-object v${policyResult.registerA}, LIIIIIIIlllIlIIIl;->lIIIIIlllllIIIII:LIIIIIIIlllIlIIIl;",
+        "sget-object v${policyResult.registerA}, LIlllIlllIllIIll;->lIIIIIlIllIIlIll:LIlllIlllIllIIll;",
     )
 }
 
@@ -185,57 +185,57 @@ internal val collectionTrackSelectionPatch = patch {
     execute {
         // The album page combines the preview flag with the user's playback mode.
         // When that combination selects TrackPreview, use the Tracks state instead.
-        val albumTrackState = "LIIlIIIIlIlIlIIl;"
-        mutableClassDefBy("LIIIllllIlIIllIIl;").methods.single {
+        val albumTrackState = "LIIlllIIIIlIIll;"
+        mutableClassDefBy("LllllIlIlIllIIIl;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
-        }.replaceField(Opcode.SGET_OBJECT, albumTrackState, "lIIlIlIllIl", albumTrackState, "lIlIIIlIllI")
+        }.replaceField(Opcode.SGET_OBJECT, albumTrackState, "IlIIllllllIIIl", albumTrackState, "llllIIIIlIIIlI")
 
         // The playlist view model has separate data flows for inline tracks and the preview card.
-        mutableClassDefBy("LIlIlIIIIllIl;").methods.single {
+        mutableClassDefBy("LlIllIlllIlIllll;").methods.single {
             it.name == "invoke" && it.parameterTypes.isEmpty()
         }.replaceField(
-            Opcode.IGET_OBJECT, "LIlIlIIllIlIIIll;", "IIlIlIlllllIlIll",
-            "LlIlllIIllIllll;", "IIlllIlllIllIllI",
+            Opcode.IGET_OBJECT, "LllIlllIIIlIllIl;", "IllIIlllllllllI",
+            "LllIlIIIlIlllIII;", "IllIlIlIlIII",
         )
 
         check(mutableClassDefBy(TRACK_RIGHTS).methods.add(collectionDisplayRightsMethod()))
         check(mutableClassDefBy(TRACK_ROW_CONSTRUCTOR.substringBefore("->")).methods.add(collectionNumberedTitleMethod()))
-        mutableClassDefBy("LIlIIIIlIlIlIIll;").methods.single {
+        mutableClassDefBy("LIlIIIlllIlIllI;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.showSelectableRows(numberedTitle = true)
         // Album and playlist row constructors now share this merged coroutine.
 
-        mutableClassDefBy("LIIIlllIlIlllllII;").methods.single {
+        mutableClassDefBy("LIIIlIlIlIllIIIll;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.useSelectedTrackAction()
-        mutableClassDefBy("LIIlIIIlllIlllI;").methods.single {
-            it.name == "llIlIllIllIIlll" && it.parameterTypes == listOf("Ljava/lang/Object;")
+        mutableClassDefBy("LIllIllIllllIIIl;").methods.single {
+            it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.useSelectedTrackAction()
 
         // Starting a collection and starting a selected track share the same router.
         // Only the FromTrack requests use the direct queue action on ad-supported accounts.
-        mutableClassDefBy("LllIIlIIlIIllIl;").methods.single {
-            it.name == "lIIlIIlIlllllII" && it.parameterTypes == listOf("LlIIIIIlIIIIlllII;")
+        mutableClassDefBy("LIIllIlIIIlIIIIll;").methods.single {
+            it.name == "IIllIIllIlllIlII" && it.parameterTypes == listOf("LIIIIIlllIlllIlI;")
         }.addInstructionsWithLabels(
             0,
             """
-                iget-object v0, p0, LllIIlIIlIIllIl;->IIllIIlIIIlIIlll:LllIIIIlIIlIlI;
-                iget-object v1, v0, LllIIIIlIIlIlI;->lIIIlIlIIIIIlII:LIIllIIIlIIlIIlIl;
-                instance-of v1, v1, LIIlIlllIIlIlIlII;
+                iget-object v0, p0, LIIllIlIIIlIIIIll;->lIlIIIIllllII:LIllIlIlIlIlIllII;
+                iget-object v1, v0, LIllIlIlIlIlIllII;->IIlllllIIIII:LIIllIIIIIIlIIIIl;
+                instance-of v1, v1, LllIIllIIIIIIl;
                 if-eqz v1, :original
                 return-object v0
                 :original
                 nop
             """.trimIndent(),
         )
-        mutableClassDefBy("LIIllIIIllllIlIlI;").methods.single {
-            it.name == "lIIlIIlIlllllII" && it.parameterTypes == listOf("LlIIIIIlIIIIlllII;")
+        mutableClassDefBy("LIlIIlIlIIIlllI;").methods.single {
+            it.name == "IIllIIllIlllIlII" && it.parameterTypes == listOf("LIIIIIlllIlllIlI;")
         }.addInstructionsWithLabels(
             0,
             """
-                iget-object v0, p0, LIIllIIIllllIlIlI;->lIIlIIlIlllllII:LllIllIIlIlllll;
-                iget-object v1, v0, LllIllIIlIlllll;->lIIIlIlIIIIIlII:LIlllllIllllIIIIl;
-                instance-of v1, v1, LIIIIIlIllIlIllI;
+                iget-object v0, p0, LIlIIlIlIIIlllI;->IIllIIllIlllIlII:LllllIIllIIIlIl;
+                iget-object v1, v0, LllllIIllIIIlIl;->IIlllllIIIII:LIIIIIlllllllll;
+                instance-of v1, v1, LIlIIIIIlIIlIlIl;
                 if-eqz v1, :original
                 return-object v0
                 :original
@@ -244,16 +244,16 @@ internal val collectionTrackSelectionPatch = patch {
         )
 
         // Do not downgrade normal album/playlist playback to a radio mix when MOD is false.
-        mutableClassDefBy("LllllIlIIIIIIlll;").methods.single {
-            it.name == "lIlIIlIllIIIlI" &&
-                it.parameterTypes == listOf("LlllllIIlIIlIIl;", "LlIIllIIlIlIlIll;") &&
+        mutableClassDefBy("LIllIllllllIlllIl;").methods.single {
+            it.name == "IlIIllIIlIlIIIIl" &&
+                it.parameterTypes == listOf("LlllllllIlllIIl;", "LIIIlIlllIIIlll;") &&
                 it.returnType == "Z"
         }.apply {
             val instructions = checkNotNull(implementation).instructions
             val modCheck = instructions.indices.first { index ->
                 instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
                     (instructions[index] as ReferenceInstruction).reference.toString() ==
-                    "LllIIlIllIIllII;->lIIIIIlllllIIIII(I)Z"
+                    "LIIIllIllIIIIIIl;->lIIIIIlIllIIlIll(I)Z"
             }
             val moveResult = instructions[modCheck + 1] as OneRegisterInstruction
             check(moveResult.opcode == Opcode.MOVE_RESULT)
@@ -269,20 +269,20 @@ internal val collectionTrackSelectionPatch = patch {
         // Bypass JukeboxService's MOD/RADIO rights bitmask gate when starting selected tracks.
         val jukeboxService = mutableClassDefBy("Lcom/deezer/core/jukebox/JukeboxService;")
         jukeboxService.methods.single {
-            it.name == "IIIlIIIIIIIlIl" && it.parameterTypes == listOf("LlllIIIlIlIlIIlI;") && it.returnType == "V"
+            it.name == "IlIIlIlllIlIlIl" && it.parameterTypes == listOf("LIlIIlIlIIIlIlIIl;") && it.returnType == "V"
         }.apply {
             val instructions = checkNotNull(implementation).instructions
             val blockCall = instructions.indices.single { index ->
                 instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
                     (instructions[index] as ReferenceInstruction).reference.toString() ==
-                    "Lcom/deezer/core/jukebox/JukeboxService;->lIIlIIlIlllllII(I)V"
+                    "Lcom/deezer/core/jukebox/JukeboxService;->IIllIIllIlllIlII(I)V"
             }
             val branch = instructions[blockCall - 1] as BuilderInstruction21t
             check(branch.opcode == Opcode.IF_EQZ)
             replaceInstruction(blockCall - 1, BuilderInstruction10t(Opcode.GOTO, branch.target))
         }
         jukeboxService.methods.single {
-            it.name == "lIIIIIlllllIIIII" && it.parameterTypes == listOf("LIIIIIIllIIIllIIl;") && it.returnType == "Z"
+            it.name == "lIIIIIlIllIIlIll" && it.parameterTypes == listOf("LIIIlIIIlIIllIllI;") && it.returnType == "Z"
         }.addInstructions(
             0,
             """

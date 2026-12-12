@@ -169,12 +169,13 @@ tasks.named<JavaCompile>("compileTestJava") {
             "UnavailableModels.java", "UnavailableMatcher.java", "UnavailableCatalog.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/lyrics") {
-        include("LrclibModels.java", "LrclibMatcher.java", "LrclibParser.java", "LrclibApiClient.java",
-            "LocalLrcParser.java", "LocalLrcMatcher.java", "LyricsLrcExporter.java",
+        include("LrclibModels.java", "LrclibMatcher.java", "TrackPickerModel.java", "PlaybackTrackReader.java", "LrclibParser.java", "LrclibApiClient.java",
+            "LocalLrcParser.java", "LocalLrcMatcher.java", "LocalTtmlLyrics.java", "LyricsLrcExporter.java",
             "OfficialLyricsTtml.java", "LyricsEditTtml.java", "LyricsEditorModel.java", "LyricsInterludes.java",
-            "LyricsFeatures.java", "LyricsBlurPolicy.java", "TimedPronunciation.java", "LyricsScrollHost.java",
+            "LyricsFeatures.java", "ExternalLyricsPolicy.java", "LyricsBlurPolicy.java", "TimedPronunciation.java", "LyricsScrollHost.java",
             "LyricsScrollSyncPolicy.java", "LyricsPillVisibilityPolicy.java")
     })
+    source(project(":extensions:extension").file("src/main/java/app/voidhack/extension/applemusic/immersive/ImmersivePolicy.java"))
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/tablet") {
         include("SplitControlsPolicy.java")
     })
@@ -193,8 +194,12 @@ tasks.named<JavaCompile>("compileTestJava") {
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/twitter/spaces/mute") {
         include("SpaceLocalMuteLogic.java")
     })
+    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/discord/translation") {
+        include("TranslationClient.java")
+    })
     source(project(":extensions:sing-runtime").fileTree("src/main/java/app/voidhack/extension/applemusic/sing") {
-        include("SingBackendPolicy.java", "StereoResampler.java", "MdxSpectrum.java", "MultichannelMixer.java")
+        include("SingBackendPolicy.java", "StereoResampler.java", "MdxSpectrum.java", "MultichannelMixer.java",
+            "SingModelFiles.java", "SingPanelState.java")
     })
 }
 

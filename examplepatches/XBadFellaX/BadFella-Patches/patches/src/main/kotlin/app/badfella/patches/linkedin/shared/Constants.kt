@@ -57,6 +57,16 @@ object Constants {
                 versionCode = 218900,
                 description = "Version 4.1.1281 beta, build 218900.",
             ),
+            AppTarget(
+                version = "4.1.1282.1",
+                versionCode = 219001,
+                description = "Version 4.1.1282.1, build 219001.",
+            ),
+            AppTarget(
+                version = "4.1.1284",
+                versionCode = 219200,
+                description = "Version 4.1.1284 beta, build 219200.",
+            ),
             // Every patch resolves its targets by class, method and instruction shape rather than by
             // offsets or a version pin, so later LinkedIn builds can be patched without a code change.
             // Morphe flags this target as experimental and still checks each patch's own anchors.

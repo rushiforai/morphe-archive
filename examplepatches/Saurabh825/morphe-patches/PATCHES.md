@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.1** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.2** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -16,7 +16,7 @@
 
 ## Flipkart (com.flipkart.android)
 
-**Supported versions:** `9.16`
+**Supported versions:** `9.18`
 
 | Patch | Details |
 |---|---|

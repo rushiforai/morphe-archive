@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/haiagaru_settings_entry">
+    <Preference android:key="haiagaru.settings.version" android:order="1" android:title="Haiagaru" />
+    <Preference android:key="haiagaru.settings.updates" android:order="2" android:title="Haiagaru更新履歴"
+        android:summary="バージョンごとの変更点と追加機能を確認します" />
+    <PreferenceCategory android:key="haiagaru.settings.THREADS" android:order="20" android:title="閲覧・書き込み">
+        <Preference android:key="haiagaru.settings.DISPLAY" android:title="スレッド・HOME" />
+        <Preference android:key="haiagaru.settings.SOCIAL" android:title="リンクカード・X" />
+        <Preference android:key="haiagaru.settings.MEDIA" android:title="画像・動画を見る" />
+        <Preference android:key="haiagaru.settings.POSTING" android:title="書き込む" />
+        <Preference android:key="haiagaru.settings.UPLOAD" android:title="画像・ファイルを投稿する" />
+    </PreferenceCategory>
+    <PreferenceCategory android:key="haiagaru.settings.TOOLS" android:order="30" android:title="検索・管理">
+        <Preference android:key="haiagaru.settings.NG" android:title="NG・ミュート" />
+        <Preference android:key="haiagaru.settings.ARCHIVE" android:title="過去ログ・保存レス" />
+        <Preference android:key="haiagaru.settings.CHECKER" android:title="ID・ワッチョイ検索" />
+        <Preference android:key="haiagaru.settings.HISTORY" android:title="履歴・コピーした文章" />
+        <Preference android:key="haiagaru.settings.BACKUP" android:title="バックアップ・機種変更" />
+    </PreferenceCategory>
+    <PreferenceCategory android:key="haiagaru.settings.APP" android:order="40" android:title="アプリ・通信">
+        <Preference android:key="haiagaru.settings.GENERAL" android:title="アプリの基本設定" />
+        <Preference android:key="haiagaru.settings.ADVANCED" android:title="通信・外部板" />
+        <Preference android:key="haiagaru.settings.THEME" android:title="テーマ" />
+        <Preference android:key="haiagaru.settings.EXPERT" android:title="エキスパート設定" />
+    </PreferenceCategory>
+    <PreferenceCategory android:key="haiagaru.settings.quick" android:order="90" android:title="その他">
+        <Preference android:key="haiagaru.settings.appearance" android:title="設定画面の表示方式" />
+        <Preference android:key="haiagaru.settings.preset" android:title="プリセットを選び直す"
+            android:summary="おすすめ構成または広告削除だけの構成を選びます" />
+        <Preference android:key="haiagaru.settings.share" android:title="設定を共有"
+            android:summary="設定リンクまたは設定ファイルを作成します" />
+        <Preference android:key="haiagaru.settings.import" android:title="設定を読み込む"
+            android:summary="設定リンクまたは.haiagaruファイルから復元します" />
+        <Preference android:key="haiagaru.settings.support" android:title="サポート板"
+            android:summary="Haiagaruのサポートスレッドを開きます" />
+        <Preference android:key="haiagaru.settings.faq" android:title="よくある質問"
+            android:summary="GitHubのFAQをアプリ内で開きます" />
+    </PreferenceCategory>
+    <Preference android:key="haiagaru.settings.more" android:order="100" android:title="設定の詳細表示" />
+</PreferenceScreen>

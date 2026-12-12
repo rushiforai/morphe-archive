@@ -47,7 +47,7 @@ private object SfTypefaceBuild : Fingerprint(
         string("opsz"),
     ),
     custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/utils/") &&
+        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
             method.parameterTypes.size == 4 &&
             method.parameterTypes[0] == "Landroid/content/Context;"
     },
@@ -60,7 +60,7 @@ private object SfLetterSpacing : Fingerprint(
         string("getSfLetterSpacing(): calculated letter spacing is null. This should never happen!"),
     ),
     custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/utils/") &&
+        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
             method.parameterTypes.size == 5 &&
             method.parameterTypes[0] == "Landroid/content/Context;"
     },
@@ -82,7 +82,7 @@ private object SfTextViewApply : Fingerprint(
         ),
     ),
     custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/utils/") &&
+        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
             method.parameterTypes.size == 5 &&
             method.parameterTypes[0] == "Landroid/widget/TextView;"
     },
@@ -101,6 +101,11 @@ val customFontPatch = bytecodePatch(
         // 1. Wrap central SF Typeface builder (m1.B / l1.B / i1.B).
         val fontClass = SfTypefaceBuild.classDef
         val buildMethod = SfTypefaceBuild.method
+        val spacingMethod = SfLetterSpacing.method
+        val applyMethod = SfTextViewApply.method
+        check(spacingMethod.definingClass == fontClass.type && applyMethod.definingClass == fontClass.type) {
+            "SF typography methods belong to different classes"
+        }
         val origBuildName = buildMethod.name
         val origBuildAccess = buildMethod.accessFlags
         val buildDesc = buildMethod.parameterTypes.joinToString("")
@@ -130,7 +135,6 @@ val customFontPatch = bytecodePatch(
         fontClass.methods.add(buildWrapper)
 
         // 2. Wrap SF letter-spacing calculator (m1.A / l1.A / i1.A).
-        val spacingMethod = SfLetterSpacing.method
         val origSpacingName = spacingMethod.name
         val origSpacingAccess = spacingMethod.accessFlags
         val spacingDesc = spacingMethod.parameterTypes.joinToString("")
@@ -160,7 +164,6 @@ val customFontPatch = bytecodePatch(
         fontClass.methods.add(spacingWrapper)
 
         // 3. Wrap TextView apply helper (m1.q / l1.q / i1.q) to tag lyrics TextViews in ThreadLocal scope.
-        val applyMethod = SfTextViewApply.method
         val origApplyName = applyMethod.name
         val origApplyAccess = applyMethod.accessFlags
         val applyDesc = applyMethod.parameterTypes.joinToString("")
@@ -195,7 +198,9 @@ val customFontPatch = bytecodePatch(
         )
         LibrarySettingsItems.method.apply {
             checkNotNull(implementation).instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (index, instruction) ->
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .also { check(it.isNotEmpty()) { "No settings preference list return found" } }
+                .reversed().forEach { (index, instruction) ->
                     val register = (instruction as OneRegisterInstruction).registerA
                     addInstructions(
                         index,

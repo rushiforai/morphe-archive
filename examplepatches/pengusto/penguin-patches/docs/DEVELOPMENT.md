@@ -24,7 +24,7 @@ python3 .github/scripts/generate_patches_readme.py pengusto/penguin-patches main
 
 The English root README is canonical. The seven localized introductions in
 `docs/readme/` cover purpose, installation, signing, limitations, a translated
-overview of every released patch and one real comparison. They link to the
+overview of supported apps and available real comparisons. They link to the
 shared English catalogue and evidence gallery for the full technical details.
 When shared claims, patch lists or setup instructions change, review and update
 every translation, link and screenshot caption. Translations are AI-assisted

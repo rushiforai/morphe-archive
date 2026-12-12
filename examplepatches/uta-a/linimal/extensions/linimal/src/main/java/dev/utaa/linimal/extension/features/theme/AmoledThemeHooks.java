@@ -3,9 +3,7 @@ package dev.utaa.linimal.extension.features.theme;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
-import android.content.res.AssetFileDescriptor;
 import android.content.res.Resources;
-import android.content.res.loader.AssetsProvider;
 import android.content.res.loader.ResourcesLoader;
 import android.content.res.loader.ResourcesProvider;
 import android.graphics.Bitmap;
@@ -79,20 +77,15 @@ public final class AmoledThemeHooks {
         }
         AndroidResolver resolver = new AndroidResolver(resources, application.getPackageName());
         AmoledThemeColors.Table table = AmoledThemeColors.buildTable(resolver);
-        if (table == null) {
+        byte[] apk = AmoledThemeColors.buildApk(table, resolver.images);
+        if (apk == null) {
             return null;
         }
-        Map<String, ParcelFileDescriptor> files = new HashMap<>();
-        for (Map.Entry<String, Integer> file : table.files.entrySet()) {
-            byte[] png = resolver.images.get(file.getValue());
-            if (png == null) {
-                return null;
-            }
-            files.put(file.getKey(), openDetached(directory, ".png", png));
-        }
-        try (ParcelFileDescriptor descriptor = openDetached(directory, ".arsc", table.arsc)) {
+        try (ParcelFileDescriptor descriptor = openDetached(directory, ".apk", apk)) {
             // provider は file descriptor を複製して読むため、閉じても参照は残ります。
-            ResourcesProvider provider = ResourcesProvider.loadFromTable(descriptor, new ImageAssets(files));
+            // AssetsProvider を渡すとネイティブ側に LoaderAssetsProvider が作られ、JVM 未アタッチの
+            // ネイティブスレッド（カメラの Elsa 等）からの AAssetManager_open で SIGABRT するため使いません。
+            ResourcesProvider provider = ResourcesProvider.loadFromApk(descriptor);
             ResourcesLoader loader = new ResourcesLoader();
             loader.addProvider(provider);
             return loader;
@@ -114,28 +107,6 @@ public final class AmoledThemeHooks {
         } finally {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
-        }
-    }
-
-    /** loader の table が参照する画像だけを返します。それ以外は LINE の元の resource から読みます。 */
-    private static final class ImageAssets implements AssetsProvider {
-        private final Map<String, ParcelFileDescriptor> files;
-
-        ImageAssets(Map<String, ParcelFileDescriptor> files) {
-            this.files = files;
-        }
-
-        @Override
-        public AssetFileDescriptor loadAssetFd(String path, int accessMode) {
-            ParcelFileDescriptor file = files.get(path);
-            if (file == null) {
-                return null;
-            }
-            try {
-                return new AssetFileDescriptor(file.dup(), 0, file.getStatSize());
-            } catch (IOException ignored) {
-                return null;
-            }
         }
     }
 

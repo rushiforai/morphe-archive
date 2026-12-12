@@ -19,18 +19,40 @@ final class AppRestarter {
     }
 
     static void confirm(Activity activity) {
+        confirm(activity, null);
+    }
+
+    /**
+     * 再起動の確認を表示し、「あとで」またはキャンセルで閉じられたときに {@code onLater} を呼びます。
+     * ダイアログを出せなかった場合も {@code onLater} を呼び、呼び出し元が処理を続けられるようにします。
+     */
+    static void confirm(Activity activity, Runnable onLater) {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) {
+                runSafely(onLater);
                 return;
             }
-            new AlertDialog.Builder(activity)
+            AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(LinimalText.t(TITLE))
                     .setMessage(LinimalText.t(MESSAGE))
-                    .setPositiveButton(LinimalText.t("再起動"), (dialog, which) -> restart(activity))
-                    .setNegativeButton(LinimalText.t("あとで"), null)
-                    .show();
+                    .setPositiveButton(LinimalText.t("再起動"), (d, which) -> restart(activity))
+                    .setNegativeButton(LinimalText.t("あとで"), (d, which) -> runSafely(onLater))
+                    .setOnCancelListener(d -> runSafely(onLater))
+                    .create();
+            dialog.show();
         } catch (Throwable ignored) {
             // 確認を出せなくても、保存した設定は次回の起動で反映されます。
+            runSafely(onLater);
+        }
+    }
+
+    private static void runSafely(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        try {
+            action.run();
+        } catch (Throwable ignored) {
         }
     }
 

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.22.1** (`main`) · **57 patches** across **15 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.22.2** (`main`) · **57 patches** across **15 apps** · back to [README](README.md)
 
 ---
 
@@ -190,7 +190,7 @@
 
 <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="48" height="48" alt="">
 
-**Supported versions:** `3.6.5`
+**Supported versions:** `3.7.0b`
 
 | Patch | Details |
 |---|---|

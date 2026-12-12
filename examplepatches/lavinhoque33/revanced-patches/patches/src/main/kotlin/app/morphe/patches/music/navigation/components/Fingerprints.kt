@@ -11,6 +11,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-10-21.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -105,6 +106,32 @@ internal object TabLayoutTextFingerprint : Fingerprint(
         ),
         opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
         methodCall(name = "getVisibility")
+    )
+)
+
+/**
+ * Sets the icon of every navigation button, the filled icon for the selected one. The app shows which button is
+ * selected only with its icon, and the tab layout selects a tab only when it is tapped, so the glass navigation bar
+ * asks this method which button is selected.
+ */
+internal object NavigationButtonIconsFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(smali = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+        resourceLiteral(ResourceType.ID, "icon"),
+        methodCall(
+            smali = "Landroid/view/View;->findViewById(I)Landroid/view/View;",
+            location = MatchAfterWithin(5)
+        ),
+        checkCast(
+            type = "Landroid/widget/ImageView;",
+            location = MatchAfterWithin(5)
+        ),
+        methodCall(smali = "Ljava/util/EnumMap;->containsKey(Ljava/lang/Object;)Z"),
+        methodCall(smali = "Landroid/widget/ImageView;->setImageResource(I)V")
     )
 )
 

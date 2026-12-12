@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-20.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -34,6 +35,7 @@ import app.morphe.extension.youtube.settings.Settings;
 final class WatchCountText {
     private final ReturnYouTubeDislikePatch.WatchBinding watch;
     private volatile boolean hasSegmentedText;
+    private volatile boolean hasRollingText;
 
     // Only the native model owns the String used as the key. Equal text from another model
     // (including another rolling number on the same page) must not acquire this binding.
@@ -57,6 +59,14 @@ final class WatchCountText {
         }
         hasSegmentedText = true;
         return new SegmentedSource(this, original);
+    }
+
+    /**
+     * Whether the native segmented like/dislike label already shows the counts of this watch session.
+     * Separate count overlays under the buttons must not be drawn next to it.
+     */
+    boolean hasSegmentedLabels() {
+        return hasSegmentedText || hasRollingText;
     }
 
     void refreshSegmentedViews() {
@@ -132,6 +142,7 @@ final class WatchCountText {
         if (original.isEmpty()) {
             return original;
         }
+        hasRollingText = true;
         rollingModels.removeIf(model -> model.get() == null);
         String modelText = new String(original);
         rollingModels.add(new RollingModel(modelText, original));

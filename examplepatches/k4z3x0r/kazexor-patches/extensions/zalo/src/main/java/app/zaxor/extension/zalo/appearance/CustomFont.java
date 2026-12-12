@@ -69,12 +69,19 @@ public final class CustomFont extends Fragment {
         }
     }
 
+    /** Clamps a Typeface weight to Android API 28+ Typeface.create valid bounds [1, 1000]. */
+    public static int clampWeight(int weight, boolean bold) {
+        if (weight < 1) return bold ? 700 : 400;
+        if (weight > 1000) return 1000;
+        return weight;
+    }
+
     public static Typeface forMessageModule(Context context, Typeface original) {
         Typeface font = getTypeface(context, 0);
         if (font == null) return original;
         if (original == null) return font;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return Typeface.create(font, original.getWeight(), original.isItalic());
+            return Typeface.create(font, clampWeight(original.getWeight(), original.isBold()), original.isItalic());
         }
         return Typeface.create(font, original.getStyle());
     }
@@ -100,7 +107,7 @@ public final class CustomFont extends Fragment {
             if (current == font || current == chatPaintFonts.get(paint)) return;
         }
         if (current != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            font = Typeface.create(font, current.getWeight(), current.isItalic());
+            font = Typeface.create(font, clampWeight(current.getWeight(), current.isBold()), current.isItalic());
         } else if (current != null) {
             font = Typeface.create(font, current.getStyle());
         }

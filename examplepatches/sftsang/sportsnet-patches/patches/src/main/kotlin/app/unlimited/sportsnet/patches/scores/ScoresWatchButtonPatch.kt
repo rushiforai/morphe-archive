@@ -35,6 +35,11 @@ private object ContentRepositoryWrapperFingerprint : Fingerprint(
     name = "<init>",
 )
 
+private object PlayerDataFactoryFingerprint : Fingerprint(
+    definingClass = "Lcom/rogers/sportsnet/feature/snplus/ui/page/factory/PlayerDataFactory;",
+    name = "<init>",
+)
+
 private object EntitlementStateFactoryFingerprint : Fingerprint(
     definingClass = "/EntitlementStateFactory;",
     name = "invoke",
@@ -151,6 +156,11 @@ val scoresWatchButtonPatch = bytecodePatch(
         ContentRepositoryWrapperFingerprint.method.apply {
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
             addInstruction(returnIndex, "invoke-static {p1}, $BUTTON->contentRepository(Ljava/lang/Object;)V")
+        }
+        // And the factory that turns a Sportsnet+ item into player data, for events with no page.
+        PlayerDataFactoryFingerprint.method.apply {
+            val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            addInstruction(returnIndex, "invoke-static {p0}, $BUTTON->playerDataFactory(Ljava/lang/Object;)V")
         }
         EntitlementStateFactoryFingerprint.method.addInstruction(
             0,

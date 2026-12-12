@@ -183,13 +183,13 @@ Each listed version passed patching and verification. Other versions may fail to
 |---|---|---|
 | Anytype | `io.anytype.app` | `0.48.10` `0.49.0` `0.50.4` |
 | Bare Browser | `org.barebrowser` | `2.0.8` `2.0.9` `2.0.10` |
-| Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` |
+| Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` `2026.12.0` |
 | Brave Browser | `com.brave.browser` | `1.100.59` `1.101.62` `1.101.63` |
 | Brave Nightly | `com.brave.browser_nightly` | Any version |
 | Joplin | `net.cozic.joplin` | `3.7.10` `3.7.11` `3.7.12` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
 | OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
-| Orca | `dev.orca.app` | `0.0.73` `0.0.75` `0.0.76` |
+| Orca | `dev.orca.app` | `0.0.75` `0.0.76` `0.0.77` |
 | Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.92` `158.0.8127.107` `159.0.8154.58` |
 <!-- VERSIONS_END -->
 
@@ -199,7 +199,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.5.4](../../releases/tag/v0.5.4)**&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
+> **[v0.5.7](../../releases/tag/v0.5.7)**&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -239,8 +239,8 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 2026.10.1 | 2026.11.1 |
-| :---: | :---: |
+| 2026.10.1 | 2026.11.1 | 2026.12.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -333,7 +333,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 0.0.73 | 0.0.75 | 0.0.76 |
+| 0.0.75 | 0.0.76 | 0.0.77 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

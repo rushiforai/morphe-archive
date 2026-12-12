@@ -12,17 +12,21 @@ final class MusicReflection {
 
     interface Action { void run() throws ReflectiveOperationException; }
 
-    // The library bindings patch selects the second argument for Apple Music 7.0.1, 7.0.2, and 7.0.3.
-    static String classNameForVersion(String version700, String version701) {
+    // The patch selects the binding once for the target APK.
+    static String binding(String version700, String version701, String version710) {
         return version700;
     }
 
+    static String binding(String version70, String version710) {
+        return binding(version70, version70, version710);
+    }
+
     static Object action(Action action) throws ReflectiveOperationException {
-        return callback(classNameForVersion("pi.a", "oi.a"), args -> action.run());
+        return callback(binding("pi.a", "oi.a", "um8"), args -> action.run());
     }
 
     static Object toggle(Consumer<Boolean> onChange) throws ReflectiveOperationException {
-        return callback(classNameForVersion("pi.l", "oi.l"), args -> onChange.accept((Boolean) args[0]));
+        return callback(binding("pi.l", "oi.l", "wm8"), args -> onChange.accept((Boolean) args[0]));
     }
 
     private interface Callback { void invoke(Object[] args) throws ReflectiveOperationException; }

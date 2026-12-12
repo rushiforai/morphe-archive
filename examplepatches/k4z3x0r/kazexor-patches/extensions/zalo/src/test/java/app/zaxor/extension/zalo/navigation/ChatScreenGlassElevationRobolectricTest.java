@@ -8,13 +8,17 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
+import app.zaxor.extension.zalo.appearance.ChatTextColor;
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.ui.ZaloUi;
@@ -183,5 +187,92 @@ public class ChatScreenGlassElevationRobolectricTest {
         refreshAll();
         assertSame(barBackground, bar.getBackground());
         assertEquals(0f, bar.getElevation(), 0f);
+    }
+
+    @Test
+    public void deferredAttachChatRootAppliesBubbleGlassImmediatelyWithoutRotation() {
+        ZaxorPrefs.of(activity).edit()
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            .putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, true)
+            .commit();
+
+        // Simulate Mini Chat / ChatView.o5 returning root BEFORE attaching to window (#78).
+        root = new FrameLayout(activity);
+        ScrollView list = new ScrollView(activity);
+        FrameLayout row = new FrameLayout(activity);
+        View bubble = new View(activity);
+        GradientDrawable stockBubble = new GradientDrawable();
+        bubble.setBackground(stockBubble);
+        row.addView(bubble, new FrameLayout.LayoutParams(420, 140));
+        list.addView(row, new FrameLayout.LayoutParams(1000, 180));
+        root.addView(list, new FrameLayout.LayoutParams(1000, 800));
+
+        // Attach hook while detached — previously dropped forever until screen rotation.
+        ChatScreenGlass.attachChat(root);
+        ShadowLooper.idleMainLooper();
+
+        // Now attach root to the Activity window and lay it out.
+        activity.setContentView(root);
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1000, 800);
+        ShadowLooper.idleMainLooper();
+
+        assertTrue("ChatTextColor cache must reflect Bubble Glass immediately on attach",
+            ChatTextColor.isBubbleGlassCachedEnabled());
+        assertTrue("Bubble must be frosted immediately on window attach without rotation",
+            bubble.getBackground() instanceof ChatBubbleGlass.GlassBubbleDrawable);
+    }
+
+    @Test
+    public void togglingBubbleGlassLiveUpdatesOpenChatAndNeverStaysStuckFrosted() {
+        ZaxorPrefs.of(activity).edit()
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            .putBoolean(ZaxorPrefs.CHAT_SCREEN_GLASS, false)
+            .putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
+            .commit();
+
+        root = new FrameLayout(activity);
+        ScrollView list = new ScrollView(activity);
+        FrameLayout row = new FrameLayout(activity);
+        View bubble = new View(activity);
+        final int[] stockDraws = new int[] { 0 };
+        GradientDrawable stockBubble = new GradientDrawable() {
+            @Override public void draw(Canvas canvas) {
+                stockDraws[0]++;
+                super.draw(canvas);
+            }
+        };
+        bubble.setBackground(stockBubble);
+        row.addView(bubble, new FrameLayout.LayoutParams(420, 140));
+        list.addView(row, new FrameLayout.LayoutParams(1000, 180));
+        root.addView(list, new FrameLayout.LayoutParams(1000, 800));
+        activity.setContentView(root);
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1000, 800);
+
+        // Chat opened while BOTH ChatScreenGlass and BubbleGlass were OFF.
+        attachChat();
+        assertSame(stockBubble, bubble.getBackground());
+        assertFalse(ChatTextColor.isBubbleGlassCachedEnabled());
+
+        // Turn Bubble Glass ON live and refreshAll -> must frost immediately without rotation.
+        ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, true).commit();
+        refreshAll();
+        assertTrue(ChatTextColor.isBubbleGlassCachedEnabled());
+        assertTrue(bubble.getBackground() instanceof ChatBubbleGlass.GlassBubbleDrawable);
+        ChatBubbleGlass.GlassBubbleDrawable wrapped = (ChatBubbleGlass.GlassBubbleDrawable) bubble.getBackground();
+
+        // Turn Bubble Glass OFF -> restored on live view AND even a stale wrapped drawable delegates to stock!
+        ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.CHAT_BUBBLE_GLASS, false).commit();
+        refreshAll();
+        assertFalse(ChatTextColor.isBubbleGlassCachedEnabled());
+        assertSame(stockBubble, bubble.getBackground());
+        wrapped.setBounds(0, 0, 420, 140);
+        wrapped.draw(new Canvas());
+        assertTrue("Disabled GlassBubbleDrawable must delegate directly to stock original", stockDraws[0] > 0);
     }
 }

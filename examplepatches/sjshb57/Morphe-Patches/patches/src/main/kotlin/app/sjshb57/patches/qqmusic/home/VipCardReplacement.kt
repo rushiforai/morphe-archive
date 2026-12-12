@@ -5,8 +5,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.sjshb57.patches.shared.registerName
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.*
-import com.android.tools.smali.dexlib2.iface.reference.*
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal fun replaceVipCard(
     creation: MutableMethod, constructor: Int, layout: Int,
@@ -14,22 +16,23 @@ internal fun replaceVipCard(
 ) {
     val code = creation.implementation!!.instructions.toList()
     val start = (constructor downTo 0).first {
-        code[it].opcode == Opcode.NEW_INSTANCE &&
-            ((code[it] as ReferenceInstruction).reference as TypeReference).type == card
+        code[it].opcode == Opcode.NEW_INSTANCE && code[it].getReference<TypeReference>()?.type == card
     }
-    val init = code[constructor] as FiveRegisterInstruction
-    val params = code[layout] as FiveRegisterInstruction
-    check(init.registerC == params.registerC)
+    val initRegisters = code[constructor].registersUsed
+    val paramsRegisters = code[layout].registersUsed
+    check(initRegisters.size == 2 && paramsRegisters.size == 2 && initRegisters[0] == paramsRegisters[0])
+    val viewRegister = initRegisters[0]
+    val contextRegister = initRegisters[1]
+    val layoutParamsRegister = paramsRegisters[1]
     val margin = (constructor + 1 until layout).first {
         val ins = code[it]
-        ins.opcode == Opcode.IPUT &&
-            ((ins as ReferenceInstruction).reference as FieldReference).name == "leftMargin"
+        ins.opcode == Opcode.IPUT && ins.getReference<FieldReference>()?.name == "leftMargin"
     }
-    val zero = (code[margin] as TwoRegisterInstruction).registerA
-    check(zero !in listOf(init.registerC, params.registerD))
-    val view = creation.registerName(init.registerC)
-    val context = creation.registerName(init.registerD)
-    val lp = creation.registerName(params.registerD)
+    val zero = code[margin].registersUsed.first()
+    check(zero !in listOf(viewRegister, layoutParamsRegister))
+    val view = creation.registerName(viewRegister)
+    val context = creation.registerName(contextRegister)
+    val lp = creation.registerName(layoutParamsRegister)
     val z = creation.registerName(zero)
     val layoutType = $$"Landroidx/recyclerview/widget/RecyclerView$LayoutParams;"
     val replacement = listOf(
@@ -45,13 +48,13 @@ internal fun replaceVipCard(
     val bindStart = (bind downTo 0).first {
         val ins = bindCode[it]
         ins.opcode == Opcode.IGET_OBJECT &&
-            ((ins as ReferenceInstruction).reference as FieldReference).let { ref ->
+            ins.getReference<FieldReference>()?.let { ref ->
                 ref.definingClass == $$"Landroidx/recyclerview/widget/RecyclerView$ViewHolder;" && ref.name == "itemView"
-            }
+            } == true
     }
     check((bindStart until bind).any {
         bindCode[it].opcode == Opcode.CHECK_CAST &&
-            ((bindCode[it] as ReferenceInstruction).reference as TypeReference).type == card
+            bindCode[it].getReference<TypeReference>()?.type == card
     })
     check(layout - start >= replacement.size)
     check(bindCode[bind + 1].opcode in listOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))

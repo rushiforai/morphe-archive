@@ -6,8 +6,7 @@ import app.sjshb57.patches.shared.compat.AppCompatibilities
 import app.sjshb57.patches.weibo.referenceIndices
 import app.sjshb57.patches.weibo.weiboMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 
 @Suppress("unused")
 val defaultWeiboHomeTabPatch = patch(
@@ -24,9 +23,9 @@ val defaultWeiboHomeTabPatch = patch(
         val instructions = method.implementation!!.instructions
         check(defaults.size == 2)
         val index = defaults.first()
-        val register = (instructions[index] as TwoRegisterInstruction).registerA
+        val register = instructions[index].registersUsed.first()
         check(instructions[index + 1].opcode == Opcode.RETURN &&
-            (instructions[index + 1] as OneRegisterInstruction).registerA == register)
-        method.replaceInstruction(index, "const/16 v$register, 0x1")
+            instructions[index + 1].registersUsed.single() == register)
+        method.replaceInstruction(index, "const/4 v$register, 0x1")
     }
 }

@@ -160,27 +160,27 @@ public final class VaultChatRow {
     }
 
     /**
-     * {@code huj.l(uid)} (profile cache, the lookup OfficialAccounts also uses; not {@code huj.n}, which caches
-     * blank profiles) then {@code ContactProfile.u0(true)} (alias when set, else the display name).
+     * {@code aak.l(uid)} (profile cache, the lookup OfficialAccounts also uses; not {@code aak.n}, which caches
+     * blank profiles) then {@code ContactProfile.C0(true)} (alias when set, else the display name).
      */
     private static String contactName(String uid) {
         try {
             Method lookup = profileLookup;
             if (lookup == null) {
-                lookup = Class.forName("huj").getMethod("l", String.class);
+                lookup = Class.forName("aak").getMethod("l", String.class);
                 profileLookup = lookup;
             }
             Object profile = lookup.invoke(null, uid);
             if (profile == null) return null;
             Method name = profileName;
             if (name == null || !name.getDeclaringClass().isInstance(profile)) {
-                name = profile.getClass().getMethod("u0", boolean.class);
+                name = profile.getClass().getMethod("C0", boolean.class);
                 profileName = name;
             }
             Object value = name.invoke(profile, true);
             return value instanceof String && !uid.equals(value) ? (String) value : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "contact name unavailable (huj.l / u0)", failure);
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "contact name unavailable (aak.l / C0)", failure);
             return null;
         }
     }

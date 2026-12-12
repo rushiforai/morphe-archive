@@ -1,0 +1,307 @@
+{
+  "generatedAt": "2026-12-12T03:15:00Z",
+  "headCodeCommit": "114a0db7",
+  "signingKeyIdentity": {
+    "alias": "kazexor-local-test",
+    "certSha256": "8bb99386fa22c88b796f90b9e0d035c2af015ea62df4e1e596ba208fb01e17d0",
+    "scheme": "APK Signature Scheme v3 (zipalign -p 4 + apksigner verify PASS)",
+    "note": "Private keystore stored strictly outside Git under ~/.kazexor/signing/."
+  },
+  "stockBaselines": {
+    "maps_26.49.00": {
+      "file": "maps.apks",
+      "packageName": "com.google.android.apps.maps",
+      "versionName": "26.49.00.1032234246",
+      "versionCode": 1068916962,
+      "minSdk": 32,
+      "targetSdk": 37,
+      "bytes": 123375981,
+      "inputSha256": "ed1f2139c276eda09d1c300f88d9a8047edaec8ac5e8666bd39cd55decc61f80",
+      "publisherCertSha256V31": "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+      "publisherCertSha256V3": "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+    },
+    "photos_8.3.0": {
+      "file": "photos.apks",
+      "packageName": "com.google.android.apps.photos",
+      "versionName": "8.3.0.1035852144",
+      "versionCode": 52801725,
+      "minSdk": 32,
+      "targetSdk": 37,
+      "bytes": 105593346,
+      "inputSha256": "79319f293003bc069cad67309c2b2ececf7bd59f557b744a338b5170a32c1fe9",
+      "publisherCertSha256V31": "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+      "publisherCertSha256V3": "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+    },
+    "photos_8.4.0": {
+      "file": "com.google.android.apps.photos_8.4.0.1038368332-52841751_minAPI24(arm64-v8a)(nodpi)_apkmirror.com.apk",
+      "packageName": "com.google.android.apps.photos",
+      "versionName": "8.4.0.1038368332",
+      "versionCode": 52841751,
+      "minSdk": 24,
+      "targetSdk": 37,
+      "bytes": 186824430,
+      "inputSha256": "7ae6a0cf7006e3cb819551e151aca7d5315839938452df2abfbb130880640a2f",
+      "publisherCertSha256V31": "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+      "publisherCertSha256V3": "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+    },
+    "zalo_26.12.01": {
+      "file": "zalo.apks",
+      "packageName": "com.zing.zalo",
+      "versionName": "26.12.01",
+      "versionCode": 261201901,
+      "minSdk": 32,
+      "targetSdk": 37,
+      "bytes": 151103998,
+      "inputSha256": "636f5c8c4e4bfbcc7e76e2e9211e829ad999af349a1cdcd01f351af3f4ad4c1e",
+      "publisherCertDn": "CN=zingtalk",
+      "publisherCertSha256": "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+    },
+    "locket_1.247.3": {
+      "file": "locket.apks",
+      "packageName": "com.locket.Locket",
+      "versionName": "1.247.3",
+      "versionCode": 636,
+      "minSdk": 27,
+      "targetSdk": 36,
+      "bytes": 104439295,
+      "inputSha256": "1fdd4693e0969dd01e58db2f6af3a63f708382a534de7a20f3d6f1f2158000ed",
+      "publisherCertSha256": "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+    },
+    "netflix_9.95.0": {
+      "file": "netflix.apks",
+      "packageName": "com.netflix.mediaclient",
+      "versionName": "9.95.0 build 3 74836",
+      "versionCode": 74836,
+      "minSdk": 28,
+      "targetSdk": 37,
+      "bytes": 63585375,
+      "inputSha256": "7b0c6ddbaaaedc446eb449ae006557bb6ae8d169bd110db60c8aca1942ae78a2",
+      "publisherCertSha256V31": "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+      "publisherCertSha256V3": "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+    }
+  },
+  "artifacts": {
+    "patches-1.115.1-dev.1.mpp": "0300acc99a7e9cf0e6e0138ca345bba6e908914267539cdf85793efbc351515d",
+    "maps_26.49.00_signed_titanqa_r4": "0c678b33199a3dd81b17f0aff2d36ebe71e59a8c5775f2d6d573ead5095ba2a2",
+    "photos_8.4.0_signed_titanqa_r4": "496f4397a7d80df8c67460ed4900427293d143c37020b74f082c6f3f29c3a480",
+    "photos_8.3.0_signed_titanqa83_r4": "4052e653ceab9b5b514e17e0ec73c3ce29d3f4fa2573a7830bb76a284efe4a70",
+    "zalo_26.12.01_signed_clone_r4": "746ce202b345ce54c46404da85e8449160a659d7cb27f6be015ac7c680158131",
+    "locket_1.247.3_signed_rn_r4": "40360595465396d26b7bf789a99aa6c0f9ef56e79c17d3a1b228c32f11c64d79",
+    "netflix_9.95.0_signed_r4": "3568a25ff398e21f85f892e8ee148d8bc9ffc99993d40343e4f7654bda131bfd"
+  },
+  "performanceBenchmarks": {
+    "device": "49d8c506 (Xiaomi 22081212G, Android 15 / API 35, 12GB RAM)",
+    "measurements": [
+      {
+        "label": "Google Maps Stock 26.49.00",
+        "package": "com.google.android.apps.maps (temp isolated)",
+        "coldMs": [
+          1803,
+          867,
+          666
+        ],
+        "coldAvgMs": 1112.0,
+        "warmMs": [
+          666,
+          975,
+          586
+        ],
+        "warmAvgMs": 742.3,
+        "pssKb": 418590,
+        "rssKb": 595840,
+        "frames": 99,
+        "jankyFrames": "24 (24.24%)",
+        "p90Ms": 85,
+        "p99Ms": 550,
+        "thermalC": 40.7,
+        "apkBytes": 123375981
+      },
+      {
+        "label": "Google Maps Patched 26.49.00",
+        "package": "com.google.android.apps.maps.titanqa",
+        "coldMs": [
+          749,
+          370,
+          423
+        ],
+        "coldAvgMs": 514.0,
+        "warmMs": [
+          204,
+          257,
+          193
+        ],
+        "warmAvgMs": 218.0,
+        "pssKb": 542926,
+        "rssKb": 675536,
+        "frames": 296,
+        "jankyFrames": "19 (6.42%)",
+        "p90Ms": 10,
+        "p99Ms": 150,
+        "thermalC": 41.8,
+        "apkBytes": 91340443
+      },
+      {
+        "label": "Google Photos Stock 8.3.0",
+        "package": "com.google.android.apps.photos (read-only)",
+        "coldMs": [
+          656,
+          367,
+          447
+        ],
+        "coldAvgMs": 490.0,
+        "warmMs": [
+          205,
+          139,
+          177
+        ],
+        "warmAvgMs": 173.7,
+        "pssKb": 293717,
+        "rssKb": 445368,
+        "frames": 177,
+        "jankyFrames": "30 (16.95%)",
+        "p90Ms": 34,
+        "p99Ms": 133,
+        "thermalC": 36.1,
+        "apkBytes": 105593346
+      },
+      {
+        "label": "Google Photos Patched 8.4.0",
+        "package": "com.google.android.apps.photos.titanqa",
+        "coldMs": [
+          498,
+          376,
+          392
+        ],
+        "coldAvgMs": 422.0,
+        "warmMs": [
+          169,
+          138,
+          155
+        ],
+        "warmAvgMs": 154.0,
+        "pssKb": 591388,
+        "rssKb": 747180,
+        "frames": 170,
+        "jankyFrames": "44 (25.88%)",
+        "p90Ms": 73,
+        "p99Ms": 200,
+        "thermalC": 37.6,
+        "apkBytes": 192923377
+      },
+      {
+        "label": "Zalo Patched 26.12.01",
+        "package": "com.zing.zalo.titanqa",
+        "coldMs": [
+          708,
+          709
+        ],
+        "coldAvgMs": 708.5,
+        "warmMs": [
+          366,
+          93,
+          97
+        ],
+        "warmAvgMs": 185.3,
+        "pssKb": 185837,
+        "rssKb": 314096,
+        "frames": 35,
+        "jankyFrames": "3 (8.57%)",
+        "p90Ms": 44,
+        "p99Ms": 150,
+        "thermalC": 41.3,
+        "apkBytes": 129329817
+      },
+      {
+        "label": "Netflix Patched 9.95.0",
+        "package": "com.netflix.mediaclient",
+        "coldMs": [
+          907,
+          790,
+          716
+        ],
+        "coldAvgMs": 804.3,
+        "warmMs": [
+          204,
+          184,
+          176
+        ],
+        "warmAvgMs": 188.0,
+        "pssKb": 212651,
+        "rssKb": 413800,
+        "frames": 104,
+        "jankyFrames": "9 (8.65%)",
+        "p90Ms": 15,
+        "p99Ms": 150,
+        "thermalC": 41.3,
+        "apkBytes": 67667859
+      }
+    ],
+    "soakTest": {
+      "scenario": "Maps X0R Hub 10x repeated deep-link launch & dismiss cycle on com.google.android.apps.maps.titanqa",
+      "postSoakPssKb": 644434,
+      "postSoakRssKb": 713416,
+      "criticalErrors": 0,
+      "status": "PASS"
+    }
+  },
+  "githubIssuesTriaged": [
+    {
+      "issue": 102,
+      "app": "Zalo",
+      "status": "FIXED_AND_VERIFIED_ON_DEVICE",
+      "fixCommit": "f1738830, 4a0502e3",
+      "note": "Root cause proven in Zalo DEX (PopoverConfig.i -> PopoverView.n1 -> Ljnj; slide-to-select calling performClick() on release during expanded menu scroll). Fixed structurally via ConversationMenuRegistry.shouldEnableSlideToSelect(boolean) preserving stock false + ConversationContextMenuHook.kt (Z)Z; verified live on 49d8c506 com.zing.zalo.clone."
+    },
+    {
+      "issue": 90,
+      "app": "Portfolio",
+      "status": "MONITORED",
+      "note": "Automated Downstream Watch bot report (HIGH=0, MEDIUM=1, LOW=1)."
+    },
+    {
+      "issue": 88,
+      "app": "Locket Widget",
+      "status": "AWAITING_USER_CONFIRMATION",
+      "note": "1.247.3 Chat Ghost Mode DM badge fix shipped in v1.106.2; 1.247.3 dual-arch patching restored & validated (63/63, 86dba650)."
+    },
+    {
+      "issue": 85,
+      "app": "Google Maps",
+      "status": "FIXED_AND_VERIFIED_ON_DEVICE",
+      "fixCommit": "8465736e, 37cd5618, ce66ebb3, 36820b0d",
+      "note": "AMOLED Black + M3 unified 4-mode theme, live Hero sync, non-root zaxor-maps://settings deep link, 120Hz lock/clear, Quick Sheet live Master Pause sync (BUG-MAPS-16), and full 248-locale AuroraConfig sync with zero VI leak (BUG-MAPS-15) verified live on 49d8c506."
+    },
+    {
+      "issue": 84,
+      "app": "Google Maps",
+      "status": "FIXED_AND_VERIFIED_ON_DEVICE",
+      "fixCommit": "8465736e, 37cd5618, ce66ebb3",
+      "note": "Multi-type gRPC/Cronet header-key bridge (6 active normalizeGenericHeaderString hooks in Lbquk; verified via dexdump -d) + Morphe --validate 0 errors + live GPS/120Hz/ART PASS on 49d8c506."
+    },
+    {
+      "issue": 83,
+      "app": "Locket Widget",
+      "status": "ROOT_CAUSE_FIXED_REPATCH_BLOCKED_BY_MISSING_STOCK_2_2_3_APK",
+      "fixCommit": "68bdbe56, b7dee2fc, 86dba650, 114a0db7",
+      "note": "10 Locket defects fixed (BUG-LOCKET-01..10): live-gated GoldAccess.d, leaf RemoteViews hook pre-Map-wrap, Hero parity, tk5.D0 10000ms clamp + aligned Native 2.2.3+ UI picker/formatter/isOptionModified, inverted android_feature_gates_override, 11-key feature_gates map, dual-arch 1.247.3/2.2.3 entrypoints (1.247.3 63/63 PASS), Api30Display outlining. Requires stock 2.2.3 APK repatch + Android 17 confirmation."
+    },
+    {
+      "issue": 82,
+      "app": "Zalo",
+      "status": "VERIFIED_LIVE_IN_HUB_AWAITING_USER",
+      "note": "Custom Unicode Emoji Reaction switch & description verified live in com.zing.zalo.clone."
+    },
+    {
+      "issue": 78,
+      "app": "Zalo",
+      "status": "VERIFIED_LIVE_IN_HUB_AWAITING_USER",
+      "note": "Bubble Glass AMOLED-safe toggle + live Hero/search-filter counter parity (BUG-ZALO-04/05/06) verified live in com.zing.zalo.clone."
+    },
+    {
+      "issue": 77,
+      "app": "Zalo",
+      "status": "USER_CONFIRMED_WORKING",
+      "note": "Reporter @ahgm0 confirmed on 2026-12-12T01:43:23Z: 'Cảm ơn bạn nhiều, tính năng hoạt động rất tốt' (Legacy Mini Chat toggle restores stock Android Bubbles cleanly)."
+    }
+  ]
+}

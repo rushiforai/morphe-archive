@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.widget.Toast;
@@ -16,7 +17,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Headless Fragment hosting SAF file/folder pickers and document creation for local LRC import/export.
+ * Hosts the SAF pickers for local lyrics and LRC export.
  */
 @SuppressWarnings("deprecation")
 public final class LrcPickerFragment extends Fragment {
@@ -26,20 +27,16 @@ public final class LrcPickerFragment extends Fragment {
     private static final int REQ_PICK_FOLDER = 0x564D;
     private static final int REQ_CREATE_FILE = 0x564E;
 
-    interface FileCallback {
-        void onFilePicked(String fileName, LocalLrcParser.DecodedText decoded);
-    }
-
-    interface FolderCallback {
-        void onFolderPicked(Uri treeUri, String displayLabel);
-    }
-
     interface SaveCallback {
         void onFileSaved(String fileName);
     }
 
-    private FileCallback pendingFileCallback;
-    private FolderCallback pendingFolderCallback;
+    private LrclibModels.TrackQuery fileTrack;
+    private Uri pickedFile;
+    private boolean previewOpen;
+    private Object playerFragment;
+    private Runnable afterFileApplied;
+    private Runnable afterFolderPicked;
     private SaveCallback pendingSaveCallback;
     private String pendingSaveContent;
 
@@ -59,11 +56,44 @@ public final class LrcPickerFragment extends Fragment {
         return frag;
     }
 
-    static void pickFile(Activity activity, FileCallback callback) {
+    @Override
+    public void onCreate(Bundle savedState) {
+        super.onCreate(savedState);
+        if (savedState != null) {
+            fileTrack = (LrclibModels.TrackQuery) savedState.getSerializable("fileTrack");
+            pickedFile = savedState.getParcelable("pickedFile");
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putSerializable("fileTrack", fileTrack);
+        state.putParcelable("pickedFile", pickedFile);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        openPickedFile();
+    }
+
+    private void clearFileRequest() {
+        fileTrack = null;
+        pickedFile = null;
+        previewOpen = false;
+        playerFragment = null;
+        afterFileApplied = null;
+    }
+
+    static void pickFile(Activity activity, Object playerFragment, LrclibModels.TrackQuery track, Runnable onApplied) {
         LrcPickerFragment frag = obtain(activity);
         if (frag == null) return;
-        frag.pendingFileCallback = callback;
-        frag.pendingFolderCallback = null;
+        frag.clearFileRequest();
+        frag.fileTrack = track;
+        frag.playerFragment = playerFragment;
+        frag.afterFileApplied = onApplied;
+        frag.afterFolderPicked = null;
         frag.pendingSaveCallback = null;
         frag.pendingSaveContent = null;
 
@@ -73,15 +103,16 @@ public final class LrcPickerFragment extends Fragment {
         try {
             frag.startActivityForResult(intent, REQ_PICK_FILE);
         } catch (ActivityNotFoundException e) {
+            frag.clearFileRequest();
             Toast.makeText(activity, LrclibStrings.text(activity, "local_picker_unavailable"), Toast.LENGTH_SHORT).show();
         }
     }
 
-    static void pickFolder(Activity activity, FolderCallback callback) {
+    static void pickFolder(Activity activity, Runnable onPicked) {
         LrcPickerFragment frag = obtain(activity);
         if (frag == null) return;
-        frag.pendingFolderCallback = callback;
-        frag.pendingFileCallback = null;
+        frag.afterFolderPicked = onPicked;
+        frag.clearFileRequest();
         frag.pendingSaveCallback = null;
         frag.pendingSaveContent = null;
 
@@ -101,8 +132,8 @@ public final class LrcPickerFragment extends Fragment {
         if (frag == null || lrcContent == null || lrcContent.isEmpty()) return;
         frag.pendingSaveCallback = callback;
         frag.pendingSaveContent = lrcContent;
-        frag.pendingFileCallback = null;
-        frag.pendingFolderCallback = null;
+        frag.clearFileRequest();
+        frag.afterFolderPicked = null;
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -123,19 +154,16 @@ public final class LrcPickerFragment extends Fragment {
         super.onActivityResult(requestCode, resultCode, data);
         Activity act = getActivity();
         if (requestCode == REQ_PICK_FILE) {
-            FileCallback cb = pendingFileCallback;
-            pendingFileCallback = null;
-            if (act == null || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
-                return;
-            }
-            handlePickedFile(act, data.getData(), cb);
+            pickedFile = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+            if (pickedFile == null) clearFileRequest();
+            else openPickedFile();
         } else if (requestCode == REQ_PICK_FOLDER) {
-            FolderCallback cb = pendingFolderCallback;
-            pendingFolderCallback = null;
+            Runnable onPicked = afterFolderPicked;
+            afterFolderPicked = null;
             if (act == null || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
                 return;
             }
-            handlePickedFolder(act, data, cb);
+            handlePickedFolder(act, data, onPicked);
         } else if (requestCode == REQ_CREATE_FILE) {
             SaveCallback cb = pendingSaveCallback;
             String content = pendingSaveContent;
@@ -174,7 +202,10 @@ public final class LrcPickerFragment extends Fragment {
         }
     }
 
-    private void handlePickedFile(Activity act, Uri uri, FileCallback cb) {
+    private void openPickedFile() {
+        Activity act = getActivity();
+        if (!isResumed() || act == null || fileTrack == null || pickedFile == null || previewOpen) return;
+        Uri uri = pickedFile;
         try (InputStream in = act.getContentResolver().openInputStream(uri)) {
             if (in == null) {
                 Toast.makeText(act, LrclibStrings.text(act, "local_read_error"), Toast.LENGTH_LONG).show();
@@ -194,20 +225,19 @@ public final class LrcPickerFragment extends Fragment {
                 Toast.makeText(act, LrclibStrings.text(act, "local_invalid_file"), Toast.LENGTH_LONG).show();
                 return;
             }
-            LrclibParser.PreparedRecord check = LocalLrcParser.prepareLocalLrc(decoded.text, 0, true, false);
-            if (check.parsed == null || check.parsed.lines.isEmpty()) {
-                Toast.makeText(act, LrclibStrings.text(act, "local_invalid_file"), Toast.LENGTH_LONG).show();
-                return;
-            }
             String fileName = queryFileName(act, uri);
-            if (cb != null) cb.onFilePicked(fileName, decoded);
+            previewOpen = true;
+            LrclibUi.openLocalLrcPreview(act, playerFragment, fileTrack, fileName, decoded,
+                    afterFileApplied, this::clearFileRequest);
         } catch (IOException | RuntimeException e) {
-            Log.w(LOG_TAG, "Failed reading picked local LRC file", e);
+            Log.w(LOG_TAG, "Failed reading picked local lyrics file", e);
             Toast.makeText(act, LrclibStrings.text(act, "local_read_error"), Toast.LENGTH_LONG).show();
+        } finally {
+            if (!previewOpen) clearFileRequest();
         }
     }
 
-    private void handlePickedFolder(Activity act, Intent data, FolderCallback cb) {
+    private void handlePickedFolder(Activity act, Intent data, Runnable onPicked) {
         Uri treeUri = data.getData();
         if (treeUri == null) return;
         try {
@@ -217,8 +247,9 @@ public final class LrcPickerFragment extends Fragment {
         } catch (SecurityException e) {
             Log.w(LOG_TAG, "Could not persist URI permission for local LRC folder", e);
         }
-        String label = LocalLrcFolder.describeTreeUri(treeUri);
-        if (cb != null) cb.onFolderPicked(treeUri, label);
+        LrclibPrefs.setLocalFolder(act, treeUri.toString(), LocalLrcFolder.describeTreeUri(treeUri));
+        if (onPicked != null) onPicked.run();
+        else LrclibUi.rescanPickedFolder(act);
     }
 
     private static String queryFileName(Activity act, Uri uri) {

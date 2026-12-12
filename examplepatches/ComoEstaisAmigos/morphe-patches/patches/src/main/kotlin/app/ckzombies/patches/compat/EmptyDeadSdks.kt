@@ -1,206 +1,166 @@
 package app.ckzombies.patches.compat
 
-import app.adebisi.patches.shared.CONSTRUCTOR
-import app.adebisi.patches.shared.PUBLIC
-import app.adebisi.patches.shared.STATIC
 import app.adebisi.patches.shared.addStub
-import app.adebisi.patches.shared.emptySdkPrefixes
+import app.adebisi.patches.shared.collectSdkPrefixTypes
+import app.adebisi.patches.shared.doomedSdkType
+import app.adebisi.patches.shared.dropFieldsOf
+import app.adebisi.patches.shared.emptyClasses
+import app.adebisi.patches.shared.neutralizeAllReferencesTo
+import app.adebisi.patches.shared.removeExactClasses
+import app.adebisi.patches.shared.removeMethod
+import app.adebisi.patches.shared.removeSdkPrefixes
+import app.adebisi.patches.shared.removeWrapperInners
+import app.adebisi.patches.shared.replaceBodyWithStub
+import app.adebisi.patches.shared.requireNoRefsTo
+import app.adebisi.patches.shared.retargetSuperToObject
+import app.adebisi.patches.shared.rewriteWrapperDroppingDoomedProtos
+import app.adebisi.patches.shared.stripClassToInit
+import app.adebisi.patches.shared.stubAllMethodsExceptInit
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
-import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 
 internal const val TAPJOY_CONNECT = "Lcom/tapjoy/TapjoyConnect;"
+internal const val TAPJOY_FEATURED_APP = "Lcom/tapjoy/TapjoyFeaturedAppObject;"
+internal const val TAPJOY_INTERFACE = "Lcom/glu/tools/tapjoy/TapjoyInterface;"
+internal const val FLURRY_AGENT = "Lcom/flurry/android/FlurryAgent;"
+internal const val OPENFEINT_DELEGATE = "Lcom/openfeint/api/OpenFeintDelegate;"
+internal const val PUSH_MANAGER = "Lcom/urbanairship/push/PushManager;"
+internal const val PUSH_PREFS = "Lcom/urbanairship/push/PushPreferences;"
+internal const val UA_PREFS = "Lcom/urbanairship/Preferences;"
+internal const val GLU_OPENFEINT = "Lcom/glu/android/tools/community/GluOpenFeint;"
+internal const val GLU_OPENFEINT_INNER = "Lcom/glu/android/tools/community/GluOpenFeint\$1;"
+internal const val GLU_PLAYHAVEN = "Lcom/glu/android/GluPlayHaven;"
+internal const val GWALLET_JNI = "Lcom/glu/platform/gwallet/GWalletJNI;"
+internal const val GWALLET_JNI_HANDLER = "Lcom/glu/platform/gwallet/GWalletJNI\$1;"
 
-private const val FLURRY_AGENT = "Lcom/flurry/android/FlurryAgent;"
-private const val UAIRSHIP = "Lcom/urbanairship/UAirship;"
-private const val PUSH_MANAGER = "Lcom/urbanairship/push/PushManager;"
-private const val PUSH_PREFS = "Lcom/urbanairship/push/PushPreferences;"
-private const val UA_PREFS = "Lcom/urbanairship/Preferences;"
+internal val PLAYHAVEN_DELEGATES = listOf(
+    "Lcom/glu/android/GluPlayHaven\$PublisherContentRequest;",
+    "Lcom/glu/android/GluPlayHaven\$PublisherOpenRequest;",
+    "Lcom/glu/android/GluPlayHaven\$ContentRequest;",
+)
+
+/**
+ * Native `FindClass` still looks up [TAPJOY_FEATURED_APP]. Everything else under the
+ * dead SDK prefixes is deleted after the Glu wrappers drop those types.
+ */
+internal val DEAD_SDK_KEEP = setOf(TAPJOY_FEATURED_APP)
+
+internal val DEAD_SDK_STUB_SHELLS = DEAD_SDK_KEEP
+
+internal const val TAPJOY_INTERFACE_STUBBED_METHODS = 43
+internal const val TAPJOY_INTERFACE_REMOVED_METHODS = 0
+internal const val TAPJOY_INTERFACE_INNERS = 3
+internal const val GLU_OPENFEINT_STUBBED_METHODS = 13
+internal const val GLU_PLAYHAVEN_STUBBED_METHODS = 35
+
+/**
+ * Prefixes whose remaining bytecode no longer names them after [rewriteDeadSdkCallers].
+ * Counts are stock classes under the prefix minus [DEAD_SDK_KEEP].
+ */
+internal val DEAD_SDK_REMOVE_PREFIXES = listOf(
+    OPENFEINT_PACKAGE to 319,
+    "Lcom/flurry/" to 49,
+    "Lcom/playhaven/" to 92,
+    "Lcom/urbanairship/" to 95,
+    "Lcom/tapjoy/" to 57,
+    "Lcom/google/protobuf/" to 17,
+    "Lcom/loopj/android/" to 14,
+)
+
+internal val DEAD_SDK_EMPTY_PREFIXES = emptyList<Pair<String, Int>>()
+
+internal val DEAD_SDK_PREFIXES = DEAD_SDK_REMOVE_PREFIXES + DEAD_SDK_EMPTY_PREFIXES
+
+private val isRemovedSdkType = doomedSdkType(DEAD_SDK_REMOVE_PREFIXES, DEAD_SDK_KEEP)
 
 /**
  * Java ad/push SDKs whose method and field string constants still hold their hosts.
- * OpenFeint is already dead after [openFeintPatch]; the rest still sit in classes.dex until
- * [emptyDeadSdks] runs. `TapjoyConnect` stays: the getter patch reads `tapjoyConnectInstance`.
+ * OpenFeint, PlayHaven, Flurry, Urban Airship, Tapjoy (except [TAPJOY_FEATURED_APP]),
+ * leftover OpenFeint protobuf, and gWallet's loopj client are deleted.
+ * Native still constructs [TAPJOY_INTERFACE] and looks up [TAPJOY_FEATURED_APP].
  */
-internal val DEAD_SDK_PREFIXES = listOf(
-    OPENFEINT_PACKAGE to OPENFEINT_CLASSES,
-    "Lcom/flurry/" to 49,
-    "Lcom/tapjoy/" to 57,
-    "Lcom/playhaven/" to 92,
-    "Lcom/urbanairship/" to 95,
-)
-
-internal val DEAD_SDK_KEEP = setOf(TAPJOY_CONNECT)
-
 internal fun emptyDeadSdks() {
-    GluApplicationOnCreateFingerprint.method.returnEarly()
-    GluApplicationOnTerminateFingerprint.method.returnEarly()
-    GluPlayHavenInitFingerprint.method.returnEarly()
-    GluPushHandlerOnReceiveFingerprint.method.returnEarly()
+    rewriteDeadSdkCallers()
+    rewriteTapjoySurface()
+    rewriteOpenFeintSuper()
+    rewriteGWalletLoopj()
+    val doomed = collectSdkPrefixTypes(DEAD_SDK_REMOVE_PREFIXES, DEAD_SDK_KEEP).toSet()
+    neutralizeAllReferencesTo(doomed)
+    requireNoRefsTo(doomed, DEAD_SDK_KEEP)
+    removeSdkPrefixes(DEAD_SDK_REMOVE_PREFIXES, DEAD_SDK_KEEP)
+    emptyClasses(DEAD_SDK_STUB_SHELLS.map { mutableClassDefBy(it) })
+}
 
-    emptySdkPrefixes(DEAD_SDK_PREFIXES, DEAD_SDK_KEEP)
-    stubFlurryAgent()
-    stubUrbanAirship()
+internal fun rewriteDeadSdkCallers() {
+    GluApplicationOnCreateFingerprint.method.replaceBodyWithStub()
+    GluApplicationOnTerminateFingerprint.method.replaceBodyWithStub()
+    GluPlayHavenInitFingerprint.method.replaceBodyWithStub()
+    GluPushHandlerOnReceiveFingerprint.method.replaceBodyWithStub()
+    rewriteOpenFeintSurface()
+    rewritePlayHavenSurface()
 }
 
 /**
- * IAP verify still calls `logEvent`. Native `CFlurry::StartSession` still reaches Java when
- * [jniGuardsPatch] is off. The emptied class has neither method until these go back in.
+ * `GluOpenFeint` no longer extends [OPENFEINT_DELEGATE]; [rewriteOpenFeintSuper] points
+ * `<init>` at Object. `$1` extends `Achievement$ListCB` and is only allocated from
+ * `initialize`; stub the wrapper methods and delete the inner class.
  */
-private fun stubFlurryAgent() {
-    val c = mutableClassDefBy(FLURRY_AGENT)
-    c.addStub(
-        name = "logEvent",
-        parameters = listOf("Ljava/lang/String;", "Ljava/util/Map;"),
-        access = PUBLIC or STATIC,
-        registerCount = 2,
-        smali = "return-void",
-    )
-    c.addStub(
-        name = "onStartSession",
-        parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-        access = PUBLIC or STATIC,
-        registerCount = 2,
-        smali = "return-void",
-    )
-    c.addStub(
-        name = "onEndSession",
-        parameters = listOf("Landroid/content/Context;"),
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = "return-void",
-    )
+private fun rewriteOpenFeintSurface() {
+    stubAllMethodsExceptInit(GLU_OPENFEINT, expected = GLU_OPENFEINT_STUBBED_METHODS)
+    removeExactClasses(listOf(GLU_OPENFEINT_INNER))
+}
+
+private fun rewriteOpenFeintSuper() {
+    mutableClassDefBy(GLU_OPENFEINT).retargetSuperToObject(OPENFEINT_DELEGATE)
 }
 
 /**
- * `GluPlatformActivity.onCreate` reads the APID through PushManager for the JNI initialise
- * args, so those three calls have to resolve. `GluNotificationService` still toggles push.
- * `UAirship.shared()` returns null: the Application wrapper already returned, and the
- * push handler's `onReceive` returned before it asked for a context.
+ * The three inner classes implement PlayHaven delegates; those interfaces sit in
+ * method prototypes, so they have to be dropped, not stubbed. Native JNI still
+ * constructs the outer wrapper, so `<init>` stays.
  */
-private fun stubUrbanAirship() {
-    val airship = mutableClassDefBy(UAIRSHIP)
-    airship.addStub(
-        name = "shared",
-        returnType = UAIRSHIP,
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = """
-            const/4 v0, 0x0
-            return-object v0
-        """,
-    )
-    airship.addStub(
-        name = "takeOff",
-        parameters = listOf("Landroid/app/Application;", "Lcom/urbanairship/AirshipConfigOptions;"),
-        access = PUBLIC or STATIC,
-        registerCount = 2,
-        smali = "return-void",
-    )
-    airship.addStub(
-        name = "land",
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = "return-void",
-    )
-    airship.addStub(
-        name = "isFlying",
-        returnType = "Z",
-        registerCount = 1,
-        smali = """
-            const/4 v0, 0x0
-            return v0
-        """,
-    )
+private fun rewritePlayHavenSurface() {
+    stubAllMethodsExceptInit(GLU_PLAYHAVEN, expected = GLU_PLAYHAVEN_STUBBED_METHODS)
+    for (type in PLAYHAVEN_DELEGATES) stripClassToInit(type)
+}
 
-    val prefs = mutableClassDefBy(UA_PREFS)
-    stubPreferenceGetters(prefs)
-    stubPreferenceGetters(mutableClassDefBy(PUSH_PREFS))
+/**
+ * Native still FindClass [TAPJOY_FEATURED_APP] and constructs [TAPJOY_INTERFACE].
+ * Drop the Tapjoy notifier ifaces and inner Runnables so the rest of `Lcom/tapjoy/`
+ * has no remaining name. [TAPJOY_CONNECT] goes with them.
+ */
+private fun rewriteTapjoySurface() {
+    rewriteWrapperDroppingDoomedProtos(
+        TAPJOY_INTERFACE,
+        stubExpected = TAPJOY_INTERFACE_STUBBED_METHODS,
+        removeExpected = TAPJOY_INTERFACE_REMOVED_METHODS,
+        isDoomed = isRemovedSdkType,
+    )
+    removeWrapperInners(TAPJOY_INTERFACE, TAPJOY_INTERFACE_INNERS)
+}
 
-    val manager = mutableClassDefBy(PUSH_MANAGER)
-    val instance = ImmutableField(
-        PUSH_MANAGER,
-        "instance",
-        PUSH_MANAGER,
-        PUBLIC or STATIC,
-        null,
-        null,
-        null,
-    ).toMutable()
-    manager.fields.add(instance)
-    manager.staticFields.add(instance)
-    manager.addStub(
-        name = "<clinit>",
-        access = STATIC or CONSTRUCTOR,
-        registerCount = 1,
+/**
+ * [deadServiceRequestsPatch] already prepends an empty `onHandleResponse` on GetContent.
+ * The leftover body still names loopj; replace it so the 14-class client can go.
+ */
+private fun rewriteGWalletLoopj() {
+    val c = mutableClassDefBy(GWALLET_JNI)
+    val getContent = c.methods.singleOrNull { it.name == "GetContent" && it.implementation != null }
+        ?: throw PatchException("$GWALLET_JNI GetContent missing")
+    val access = getContent.accessFlags
+    c.removeMethod(getContent)
+    c.addStub(
+        name = "GetContent",
+        parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+        access = access,
+        registerCount = 3,
         smali = """
-            new-instance v0, $PUSH_MANAGER
-            invoke-direct {v0}, $PUSH_MANAGER-><init>()V
-            sput-object v0, $PUSH_MANAGER->instance:$PUSH_MANAGER
+            const-string v0, ""
+            const/4 v1, 0x0
+            invoke-static {v0, v1}, $GWALLET_JNI->onHandleResponse(Ljava/lang/String;I)V
             return-void
         """,
     )
-    manager.addStub(
-        name = "shared",
-        returnType = PUSH_MANAGER,
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = """
-            sget-object v0, $PUSH_MANAGER->instance:$PUSH_MANAGER
-            return-object v0
-        """,
-    )
-    manager.addStub(
-        name = "getPreferences",
-        returnType = PUSH_PREFS,
-        registerCount = 2,
-        smali = """
-            new-instance v0, $PUSH_PREFS
-            invoke-direct {v0}, $PUSH_PREFS-><init>()V
-            return-object v0
-        """,
-    )
-    manager.addStub(
-        name = "setIntentReceiver",
-        parameters = listOf("Ljava/lang/Class;"),
-        registerCount = 2,
-        smali = "return-void",
-    )
-    manager.addStub(
-        name = "enablePush",
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = "return-void",
-    )
-    manager.addStub(
-        name = "disablePush",
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = "return-void",
-    )
-}
-
-private fun stubPreferenceGetters(c: MutableClass) {
-    c.addStub(
-        name = "getString",
-        parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-        returnType = "Ljava/lang/String;",
-        registerCount = 3,
-        smali = """
-            move-object v0, p2
-            return-object v0
-        """,
-    )
-    c.addStub(
-        name = "getBoolean",
-        parameters = listOf("Ljava/lang/String;", "Z"),
-        returnType = "Z",
-        registerCount = 3,
-        smali = """
-            move v0, p2
-            return v0
-        """,
-    )
+    c.dropFieldsOf(isRemovedSdkType)
+    removeExactClasses(listOf(GWALLET_JNI_HANDLER))
 }

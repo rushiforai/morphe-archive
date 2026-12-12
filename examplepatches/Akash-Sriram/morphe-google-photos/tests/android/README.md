@@ -31,7 +31,13 @@ Run:
 ```sh
 adb shell am instrument -w app.morphe.securityprobe/app.morphe.securityprobe.SecurityProbe
 adb shell am instrument -w -e mode cloud app.morphe.securityprobe/app.morphe.securityprobe.SecurityProbe
+adb shell am instrument -w -e mode stress app.morphe.securityprobe/app.morphe.securityprobe.SecurityProbe
 ```
+
+The optional `stress` mode verifies >4 GB 64-bit `DedupBreaker` tagging on Android
+storage, benchmarks 8 MiB sequential stage-cache `fsync` write throughput (`MB/s`),
+and validates `TimelineSqlRewriter` inside the live patched app without modifying
+any existing user photos or databases.
 
 `INSTRUMENTATION_CODE: -1` and a PASS/successful cloud result indicate success.
 Android's shell command exit status alone is insufficient. The number of local

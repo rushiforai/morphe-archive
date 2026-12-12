@@ -121,6 +121,11 @@ public final class NezumiSettingsPage {
     static final int FEATURE_CONVERSATION_FOLDERS = 1 << 29;
 
     static final int FEATURE_AUTO_SKIN_FILTER = 1 << 30;
+    /** Modern UI; the last free bit. */
+    static final int FEATURE_MODERN_UI = 1 << 31;
+    /** Everything shown on the "Customize appearance" sub-page. */
+    private static final int FEATURES_APPEARANCE = FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV
+        | FEATURE_MODERN_UI | FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR;
 
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
@@ -297,30 +302,13 @@ public final class NezumiSettingsPage {
                 NezumiLog.e(Patch.MESSAGE_INPUT_LINES, "NezumiSettingsPage", "message input lines row failed", failure);
             }
         }
-        if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV)) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng" : "Navigation", darkMode);
-        }
-        if ((features & FEATURE_NAVIGATION_TABS) != 0) {
-            try {
-                list.addView(NavigationTabsPage.settingsRow(context, darkMode, vietnamese,
-                    () -> navigationTabsChanged[0] = true));
-            } catch (RuntimeException | LinkageError failure) {
-                NezumiLog.e(Patch.CUSTOMIZE_NAVIGATION_TABS, "NezumiSettingsPage", "navigation tabs row failed", failure);
-            }
-        }
-        if ((features & FEATURE_LIQUID_GLASS_NAV) != 0) {
-            String liquidGlassLabel = vietnamese ? "Thanh điều hướng kính lỏng" : "Liquid glass navigation bar";
-            LinearLayout glassGroup = ZaloUi.linkedRows(list, context, darkMode);
-            View[] customizeItem = { null };
-            ZaloUi.toggleRow(glassGroup, context, liquidGlassLabel, "magic_stick",
-                prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true), darkMode, (button, checked) -> {
-                if (customizeItem[0] != null) ZaloUi.setChildRowVisible(list, customizeItem[0], checked, true);
-                if (prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) == checked) return;
-                prefs.edit().putBoolean(NezumiPrefs.LIQUID_GLASS_NAV, checked).apply();
-                liquidGlassChanged[0] = true;
-            });
-            customizeItem[0] = addLiquidGlassCustomizeRow(glassGroup, context, darkMode, vietnamese);
-            customizeItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) ? View.VISIBLE : View.GONE);
+        if ((features & FEATURES_APPEARANCE) != 0) {
+            ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
+            View appearanceRow = ZaloUi.row(context, vietnamese ? "Tùy chỉnh giao diện" : "Customize appearance",
+                ZaloUi.zdsIcon(context, "magic_stick", darkMode), true, darkMode, null);
+            appearanceRow.setOnClickListener(view -> showAppearance(context, darkMode, vietnamese, features, prefs,
+                navigationTabsChanged, liquidGlassChanged));
+            list.addView(appearanceRow);
         }
         if ((features & FEATURE_FEED_ADS) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Bảng tin" : "Feed", darkMode);
@@ -400,52 +388,6 @@ public final class NezumiSettingsPage {
                 prefs.edit().putBoolean(NezumiPrefs.HIDE_MESSAGE_ADS, checked).apply();
                 MessagesTab.refreshList(Patch.HIDE_ADS_IN_MESSAGES);
             });
-        }
-        if ((features & (FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR)) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
-        }
-        if ((features & FEATURE_APP_ICON) != 0) {
-            AppIconPage.addRows(list, context, darkMode, vietnamese);
-        }
-        if ((features & FEATURE_ACCENT_COLOR) != 0) {
-            try {
-                AccentColorPage.addRows(list, context, darkMode, vietnamese);
-            } catch (RuntimeException | LinkageError failure) {
-                NezumiLog.e(Patch.CUSTOM_ACCENT_COLOR, "NezumiSettingsPage", "accent color rows failed", failure);
-            }
-        }
-        if ((features & FEATURE_CUSTOM_FONT) != 0) {
-            String fontTitle = vietnamese ? "Phông chữ tùy chọn" : "Custom font";
-            View fontItem = ZaloUi.row(context, fontTitle, ZaloUi.zdsIcon(context, "edit_text", darkMode), true, darkMode, null);
-            TextView fontLabel = ZaloUi.rowTitle(fontItem);
-            View resetFont = ZaloUi.row(context, vietnamese ? "Dùng phông chữ mặc định" : "Restore default font",
-                ZaloUi.zdsIcon(context, "auto_counter_clockwise", darkMode), false, darkMode, null);
-            // The restore row is linked under the font row and only appears once a custom font is chosen;
-            // it expands in or collapses out (no animation on first render, before the page is attached).
-            Runnable updateFontLabel = () -> {
-                boolean selected = CustomFont.isSelected(context);
-                ZaloUi.setChildRowVisible(list, resetFont, selected, true);
-                String label = fontTitle + (selected ? (vietnamese ? " (đã chọn)" : " (selected)") : "");
-                boolean pending = RestartPrompt.isPending(CustomFont.FONT);
-                String note = pending ? (vietnamese ? "Đang chờ khởi động lại" : "Waiting for restart")
-                    : (vietnamese ? "Cần khởi động lại để áp dụng" : "Restart required to apply");
-                ZaloUi.setRowNote(fontLabel, label, note, pending ? ZaloUi.accentColor(darkMode)
-                    : (ZaloUi.secondaryText(darkMode)));
-            };
-            fontItem.setOnClickListener(view -> {
-                if (!CustomFont.pick(context, updateFontLabel)) {
-                    Toast.makeText(context, vietnamese ? "Không thể mở trình chọn phông chữ" : "Cannot open font picker",
-                        Toast.LENGTH_SHORT).show();
-                }
-            });
-            resetFont.setOnClickListener(view -> {
-                CustomFont.reset(context);
-                updateFontLabel.run();
-            });
-            LinearLayout fontGroup = ZaloUi.linkedRows(list, context, darkMode);
-            fontGroup.addView(fontItem);
-            fontGroup.addView(resetFont);
-            updateFontLabel.run();
         }
         if ((features & FEATURE_CUSTOM_SOUNDS) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Âm thanh" : "Sounds", darkMode);
@@ -932,6 +874,115 @@ public final class NezumiSettingsPage {
         item.setOnClickListener(view -> BackupFrequencyDialog.show(context, darkMode, vietnamese, updateNote));
         list.addView(item);
         updateNote.run();
+    }
+
+    /**
+     * The "Customize appearance" sub-page: navigation, header and appearance rows in one place.
+     * Changes are recorded in the caller's flags and applied when Nezumi's Settings closes.
+     */
+    private static void showAppearance(Context context, boolean darkMode, boolean vietnamese, int features,
+            SharedPreferences prefs, boolean[] navigationTabsChanged, boolean[] liquidGlassChanged) {
+        Dialog page = ZaloUi.page(context, vietnamese ? "Giao diện" : "Appearance", darkMode);
+        LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
+        if ((features & FEATURE_MODERN_UI) != 0) {
+            ZaloUi.addGroup(list, context, "Modern UI", darkMode);
+            LinearLayout headerGroup = ZaloUi.linkedRows(list, context, darkMode);
+            View[] glassItem = { null };
+            ZaloUi.toggleRow(headerGroup, context, vietnamese ? "Header chính" : "Main header", "search",
+                prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER, true), darkMode, (button, checked) -> {
+                if (glassItem[0] != null) ZaloUi.setChildRowVisible(list, glassItem[0], checked, true);
+                if (prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER, true) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI_HEADER, checked).apply();
+                liquidGlassChanged[0] = true;
+            });
+            ZaloUi.toggleRow(headerGroup, context, vietnamese ? "Màn hình chat" : "Chat", "chat",
+                prefs.getBoolean(NezumiPrefs.MODERN_UI_CHAT, true), darkMode, (button, checked) -> {
+                // Read when a chat row is bound: applies the next time a chat is opened.
+                if (prefs.getBoolean(NezumiPrefs.MODERN_UI_CHAT, true) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI_CHAT, checked).apply();
+            });
+            glassItem[0] = ZaloUi.toggleRow(headerGroup, context, vietnamese ? "Hiệu ứng kính cho header" : "Glass header",
+                "magic_stick", prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER_GLASS, false), darkMode, (button, checked) -> {
+                if (prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER_GLASS, false) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI_HEADER_GLASS, checked).apply();
+                liquidGlassChanged[0] = true;
+            });
+            glassItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER, true) ? View.VISIBLE : View.GONE);
+        }
+        if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV)) != 0) {
+            ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng" : "Navigation", darkMode);
+        }
+        if ((features & FEATURE_NAVIGATION_TABS) != 0) {
+            try {
+                list.addView(NavigationTabsPage.settingsRow(context, darkMode, vietnamese,
+                    () -> navigationTabsChanged[0] = true));
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.CUSTOMIZE_NAVIGATION_TABS, "NezumiSettingsPage", "navigation tabs row failed", failure);
+            }
+        }
+        if ((features & FEATURE_LIQUID_GLASS_NAV) != 0) {
+            String liquidGlassLabel = vietnamese ? "Thanh điều hướng kính lỏng" : "Liquid glass navigation bar";
+            LinearLayout glassGroup = ZaloUi.linkedRows(list, context, darkMode);
+            View[] customizeItem = { null };
+            ZaloUi.toggleRow(glassGroup, context, liquidGlassLabel, "magic_stick",
+                prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true), darkMode, (button, checked) -> {
+                if (customizeItem[0] != null) ZaloUi.setChildRowVisible(list, customizeItem[0], checked, true);
+                if (prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.LIQUID_GLASS_NAV, checked).apply();
+                liquidGlassChanged[0] = true;
+            });
+            customizeItem[0] = addLiquidGlassCustomizeRow(glassGroup, context, darkMode, vietnamese);
+            customizeItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) ? View.VISIBLE : View.GONE);
+        }
+        if ((features & (FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR)) != 0) {
+            ZaloUi.addGroup(list, context, vietnamese ? "Màu sắc & phông chữ" : "Colors & font", darkMode);
+        }
+        if ((features & FEATURE_APP_ICON) != 0) {
+            AppIconPage.addRows(list, context, darkMode, vietnamese);
+        }
+        if ((features & FEATURE_ACCENT_COLOR) != 0) {
+            try {
+                AccentColorPage.addRows(list, context, darkMode, vietnamese);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.CUSTOM_ACCENT_COLOR, "NezumiSettingsPage", "accent color rows failed", failure);
+            }
+        }
+        if ((features & FEATURE_CUSTOM_FONT) != 0) {
+            String fontTitle = vietnamese ? "Phông chữ tùy chọn" : "Custom font";
+            View fontItem = ZaloUi.row(context, fontTitle, ZaloUi.zdsIcon(context, "edit_text", darkMode), true, darkMode, null);
+            TextView fontLabel = ZaloUi.rowTitle(fontItem);
+            View resetFont = ZaloUi.row(context, vietnamese ? "Dùng phông chữ mặc định" : "Restore default font",
+                ZaloUi.zdsIcon(context, "auto_counter_clockwise", darkMode), false, darkMode, null);
+            // The restore row is linked under the font row and only appears once a custom font is chosen;
+            // it expands in or collapses out (no animation on first render, before the page is attached).
+            Runnable updateFontLabel = () -> {
+                boolean selected = CustomFont.isSelected(context);
+                ZaloUi.setChildRowVisible(list, resetFont, selected, true);
+                String label = fontTitle + (selected ? (vietnamese ? " (đã chọn)" : " (selected)") : "");
+                boolean pending = RestartPrompt.isPending(CustomFont.FONT);
+                String note = pending ? (vietnamese ? "Đang chờ khởi động lại" : "Waiting for restart")
+                    : (vietnamese ? "Cần khởi động lại để áp dụng" : "Restart required to apply");
+                ZaloUi.setRowNote(fontLabel, label, note, pending ? ZaloUi.accentColor(darkMode)
+                    : (ZaloUi.secondaryText(darkMode)));
+            };
+            fontItem.setOnClickListener(view -> {
+                if (!CustomFont.pick(context, updateFontLabel)) {
+                    Toast.makeText(context, vietnamese ? "Không thể mở trình chọn phông chữ" : "Cannot open font picker",
+                        Toast.LENGTH_SHORT).show();
+                }
+            });
+            resetFont.setOnClickListener(view -> {
+                CustomFont.reset(context);
+                updateFontLabel.run();
+            });
+            LinearLayout fontGroup = ZaloUi.linkedRows(list, context, darkMode);
+            fontGroup.addView(fontItem);
+            fontGroup.addView(resetFont);
+            updateFontLabel.run();
+        }
+        ZaloUi.trimGroupDividers(list);
+        page.show();
+        page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     private static View addLiquidGlassCustomizeRow(LinearLayout group, Context context, boolean darkMode, boolean vietnamese) {

@@ -207,14 +207,17 @@ final class LocketOptionPickerDialog extends Dialog {
             ui.addSection(body, LocketI18n.tr("MỨC GHI NHẬT KÝ", "LOGGING LEVEL"), modeCard);
         } else {
             boolean matchedPreset = false;
+            boolean native223Host = LocketLifecycle.isNative223Host();
+            int effectiveMax = option.effectiveMaxValue(native223Host);
+            LocketPatchOption.Preset[] effectivePresets = option.effectivePresets(native223Host);
             // 1. Presets card
-            if (option.presets.length > 0) {
+            if (effectivePresets.length > 0) {
                 LinearLayout presetCard = ui.buildCard();
                 String currentRaw = option.isNumeric()
-                        ? Integer.toString(LocketPatchesSettings.getOptionInt(option))
+                        ? Integer.toString(Math.min(LocketPatchesSettings.getOptionInt(option), effectiveMax))
                         : LocketPatchesSettings.getOptionString(option);
 
-                for (LocketPatchOption.Preset preset : option.presets) {
+                for (LocketPatchOption.Preset preset : effectivePresets) {
                     boolean selected = preset.value.equals(currentRaw);
                     if (selected) {
                         matchedPreset = true;
@@ -232,11 +235,11 @@ final class LocketOptionPickerDialog extends Dialog {
                 customCard.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
                 String activeSuffix = matchedPreset ? "" : LocketI18n.tr(" · ĐANG DÙNG", " · ACTIVE");
                 if (option.isNumeric()) {
-                    buildCustomNumberSection(customCard);
+                    buildCustomNumberSection(customCard, effectiveMax);
                     String u = LocketI18n.unitLabel(option.unit);
                     ui.addSection(
                             body,
-                            LocketI18n.tr("TÙY CHỈNH", "CUSTOM") + " (" + option.minValue + "–" + option.maxValue
+                            LocketI18n.tr("TÙY CHỈNH", "CUSTOM") + " (" + option.minValue + "–" + effectiveMax
                                     + (u.isEmpty() ? "" : " " + u) + ")" + activeSuffix,
                             customCard
                     );
@@ -478,14 +481,15 @@ final class LocketOptionPickerDialog extends Dialog {
         card.addView(divider);
     }
 
-    private void buildCustomNumberSection(LinearLayout container) {
+    private void buildCustomNumberSection(LinearLayout container, int effectiveMax) {
         LinearLayout inputRow = new LinearLayout(hostActivity);
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
 
+        int initialVal = Math.min(LocketPatchesSettings.getOptionInt(option), effectiveMax);
         EditText input = buildStyledInput(
-                Integer.toString(LocketPatchesSettings.getOptionInt(option)),
-                option.minValue + "–" + option.maxValue,
+                Integer.toString(initialVal),
+                option.minValue + "–" + effectiveMax,
                 option.minValue < 0
                         ? (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED)
                         : InputType.TYPE_CLASS_NUMBER
@@ -507,17 +511,17 @@ final class LocketOptionPickerDialog extends Dialog {
             String text = input.getText().toString().trim();
             if (text.isEmpty()) {
                 setError(errorView, saveBtn, LocketI18n.tr(
-                        "Nhập một số từ " + option.minValue + " đến " + option.maxValue + ".",
-                        "Enter a number between " + option.minValue + " and " + option.maxValue + "."
+                        "Nhập một số từ " + option.minValue + " đến " + effectiveMax + ".",
+                        "Enter a number between " + option.minValue + " and " + effectiveMax + "."
                 ));
                 return;
             }
             try {
                 int val = Integer.parseInt(text);
-                if (val < option.minValue || val > option.maxValue) {
+                if (val < option.minValue || val > effectiveMax) {
                     setError(errorView, saveBtn, LocketI18n.tr(
-                            "Giá trị phải nằm trong khoảng " + option.minValue + "–" + option.maxValue + ".",
-                            "Must be between " + option.minValue + " and " + option.maxValue + "."
+                            "Giá trị phải nằm trong khoảng " + option.minValue + "–" + effectiveMax + ".",
+                            "Must be between " + option.minValue + " and " + effectiveMax + "."
                     ));
                 } else {
                     clearError(errorView, saveBtn);
@@ -532,7 +536,7 @@ final class LocketOptionPickerDialog extends Dialog {
             String text = input.getText().toString().trim();
             try {
                 int val = Integer.parseInt(text);
-                if (val < option.minValue || val > option.maxValue) {
+                if (val < option.minValue || val > effectiveMax) {
                     validate.run();
                     return;
                 }

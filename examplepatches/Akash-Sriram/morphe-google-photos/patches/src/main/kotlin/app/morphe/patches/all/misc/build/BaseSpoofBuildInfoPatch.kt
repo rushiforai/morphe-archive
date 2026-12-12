@@ -39,15 +39,31 @@ private val DYNAMIC_FIELD_GETTERS = mapOf(
     "PRODUCT"      to "getProduct",
 )
 
+private val AI_DYNAMIC_FIELD_GETTERS = mapOf(
+    "BRAND"        to "getAiBrand",
+    "DEVICE"       to "getAiDevice",
+    "FINGERPRINT"  to "getAiFingerprint",
+    "MANUFACTURER" to "getAiManufacturer",
+    "MODEL"        to "getAiModel",
+    "PRODUCT"      to "getAiProduct",
+)
+
 /** Class-type prefixes where Build spoofing must be suppressed (codec / media stack). */
 private val EXCLUDED_TYPE_PREFIXES = listOf(
     "Lapp/morphe/",
     "Landroidx/media",
     "Lcom/google/android/exoplayer2",
     "Lcom/google/android/apps/photos/videoplayer",
-    "Lcom/google/android/apps/photos/photoeditor",
 )
 private val EXCLUDED_TYPE_SEGMENTS = listOf("/media/", "/video/", "/videoplayer/", "/codec/")
+
+private val AI_EDITOR_TYPE_SEGMENTS = listOf(
+    "/photoeditor", "/editing/", "/eraser/", "/sky/", "/fondue/", "/udon/", "/nixie/", "/collageeditor/", "/collage/",
+)
+
+private fun String.isAiEditorClass() =
+    !contains("/backup/") && !contains("/upload/") && !contains("/quota/") &&
+        AI_EDITOR_TYPE_SEGMENTS.any { contains(it) }
 
 private fun String.isSpoofExcluded() =
     EXCLUDED_TYPE_PREFIXES.any { startsWith(it) } ||
@@ -86,7 +102,7 @@ fun baseSpoofBuildInfoPatch(buildInfoSupplier: () -> BuildInfo) = bytecodePatch 
         // Pass 1: const-string replacement for non-dynamic Build fields (BOARD, TAGS, …)
         transformInstructionsPatch(
             filterMap = filterMap@{ classDef, _, instruction, instructionIndex ->
-                if (classDef.type.isSpoofExcluded()) return@filterMap null
+                if (classDef.type.isSpoofExcluded() || classDef.type.isAiEditorClass()) return@filterMap null
 
                 val reference = instruction.getReference<FieldReference>() ?: return@filterMap null
                 if (reference.definingClass != BUILD_CLASS_DESCRIPTOR) return@filterMap null
@@ -118,7 +134,8 @@ fun baseSpoofBuildInfoPatch(buildInfoSupplier: () -> BuildInfo) = bytecodePatch 
 
                 val reference = instruction.getReference<FieldReference>() ?: return@filterMap null
                 if (reference.definingClass != BUILD_CLASS_DESCRIPTOR) return@filterMap null
-                val getter = DYNAMIC_FIELD_GETTERS[reference.name] ?: return@filterMap null
+                val getters = if (classDef.type.isAiEditorClass()) AI_DYNAMIC_FIELD_GETTERS else DYNAMIC_FIELD_GETTERS
+                val getter = getters[reference.name] ?: return@filterMap null
 
                 return@filterMap instructionIndex to getter
             },

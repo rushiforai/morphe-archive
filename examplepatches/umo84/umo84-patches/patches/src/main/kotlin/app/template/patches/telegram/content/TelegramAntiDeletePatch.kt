@@ -9,8 +9,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.DeleteMessagesByPushFingerprint
 import app.template.patches.telegram.Telegram1343DeleteMessagesByPushNormalFingerprint
 import app.template.patches.telegram.Telegram1343ProcessUpdateArrayNormalFingerprint
@@ -141,11 +139,7 @@ val telegramAntiDeletePatch = bytecodePatch(
     name = "Anti-delete messages",
     description = "Ignores incoming remote deletion updates while leaving the local delete action path intact.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     // Lets you apply the two independent halves separately (useful to find which one misbehaves).

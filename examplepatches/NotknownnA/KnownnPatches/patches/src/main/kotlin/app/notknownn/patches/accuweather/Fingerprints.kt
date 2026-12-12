@@ -10,16 +10,26 @@ import com.android.tools.smali.dexlib2.Opcode
 // PATCH A - Disable ads
 // ============================================================
 
-// Lpn9;->a(Ln32;)Ljava/lang/Object;  (smali/pn9.smali:31, .locals 4)
-// The ad gate: returns Boolean "showAds" (TRUE only when the active set is exactly {FREE}).
-// Sole consumers (HomeActivity.E, Let4, Llc5.a) check-cast to java.lang.Boolean and call
-// booleanValue(), so Boolean.FALSE is type-safe; null would NPE and COROUTINE_SUSPENDED would
-// hang. pn9 has no unique string, so the class is pinned by shape: the only (Ln32;)Object method
-// that reads the subscription flow (Lbj4;->d) and then builds the FREE probe
-// (sget-object Lo8b;->b + Lyb.<init>) within 60 instructions.
+// The ad gate: a suspend lambda returning Boolean "showAds" (TRUE only when the active set is
+// exactly {FREE}). It has no unique string, so it is pinned by shape: the only method that reads
+// the subscription flow (subscription manager `d()`) and then builds the FREE tier probe
+// (sget-object <tier enum>.b) a few instructions later.
+//
+// Consumers check-cast the result to java.lang.Boolean and call booleanValue(), so returning
+// Boolean.FALSE is type-safe; null would NPE and COROUTINE_SUSPENDED would hang.
+//
+// 21.2.1: Lpn9;->a(Ln32;)Ljava/lang/Object;  (smali/pn9.smali:31, .locals 4)
+//   Lbj4;->d(Lbj4;)Le14;  +  sget-object Lo8b;->b:Lo8b;   (opcode distance 17)
+// 21.2.2: Ldv9;->a(Lp42;)Ljava/lang/Object;  (smali/dv9.smali, .locals 4)
+//   Lzk4;->d(Lzk4;)Lu24;  +  sget-object Llfb;->b:Llfb;   (opcode distance 17)
+//
+// Uniqueness (measured per method on both pristine trees): exactly one method in the whole app
+// contains both instructions in either build. No other method calling the subscription `d()`
+// reads the tier field, so MatchAfterWithin(30) keeps 13 instructions of headroom.
 object AdsGateFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ln32;"),
+    // One obfuscated Continuation parameter (Ln32; in 21.2.1, Lp42; in 21.2.2).
+    parameters = listOf("L"),
     filters = listOf(
         methodCall(definingClass = "Lbj4;", name = "d"),
         fieldAccess(
@@ -31,45 +41,73 @@ object AdsGateFingerprint : Fingerprint(
     )
 )
 
-// Fallback: obfuscated-name anchor, valid for the pinned 21.2.1 build.
+// Same gate under the 21.2.2 R8 map (subscription manager bj4 -> zk4, tier enum o8b -> lfb).
+object AdsGateV2Fingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(definingClass = "Lzk4;", name = "d"),
+        fieldAccess(
+            definingClass = "Llfb;",
+            name = "b",
+            opcode = Opcode.SGET_OBJECT,
+            location = InstructionLocation.MatchAfterWithin(30)
+        )
+    )
+)
+
+// Name-pinned last resorts, valid for the exact builds they name. The 21.2.2 `pn9` is an empty
+// class (no methods), so this resolves to null there instead of matching the wrong class.
 object AdsGateFallbackFingerprint : Fingerprint(
     definingClass = "Lpn9;",
     name = "a",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ln32;")
+    parameters = listOf("L")
+)
+
+// 21.2.1 `dv9` is an unrelated synthetic class whose `a` is
+// (ILandroid/view/View;Landroid/view/ViewGroup;)V, so this cannot match 21.2.1.
+object AdsGateV2FallbackFingerprint : Fingerprint(
+    definingClass = "Ldv9;",
+    name = "a",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("L")
 )
 
 // ============================================================
 // PATCH C - Reduce telemetry
 // ============================================================
 
-// Lkw3 (analytics facade). Anchored on its unique startup log literal (:721).
+// Analytics facade. Anchored on its unique startup log literal (kw3:721 / dy3:721).
 object AnalyticsFacadeClassFingerprint : Fingerprint(
     strings = listOf("setup - Firebase Analytics Startup Started")
 )
 
-// Lkw3;->b(Lv75;Landroid/content/Context;)V  (:686, .locals 2) - event-send facade.
+// Analytics facade .b(Object, Context)V  (kw3:686 / dy3:686, .locals 2) - event-send facade.
+// The event-object class rotates between builds (Lv75; -> Lhb5;), so the parameter is a wildcard;
+// arity and the trailing Context parameter keep the match unique inside the class.
 object AnalyticsEventFingerprint : Fingerprint(
     classFingerprint = AnalyticsFacadeClassFingerprint,
     returnType = "V",
-    parameters = listOf("Lv75;", "Landroid/content/Context;")
+    parameters = listOf("L", "Landroid/content/Context;")
 )
 
-// Lkw3;->i(Lkr;Ljava/lang/String;)Z  (:762, .locals 9) - user-property writer. Returns Z.
+// Analytics facade .i(Object, String)Z  (kw3:762 / dy3:762, .locals 9) - user-property writer.
+// The enum parameter rotates (Lkr; -> Lls;); the String parameter and the Z return keep it unique.
 object UserPropertyFingerprint : Fingerprint(
     classFingerprint = AnalyticsFacadeClassFingerprint,
     returnType = "Z",
-    parameters = listOf("Lkr;", "Ljava/lang/String;")
+    parameters = listOf("L", "Ljava/lang/String;")
 )
 
-// Lqw3 (Crashlytics non-fatal sink). Anchored on its unique "component is not present" literal
-// (:41).
+// Crashlytics non-fatal sink. Anchored on its unique "component is not present" literal
+// (qw3:41 / jy3:41).
 object CrashlyticsClassFingerprint : Fingerprint(
     strings = listOf("FirebaseCrashlytics component is not present.")
 )
 
-// Lqw3;->c(Ljava/lang/Throwable;)V  (:84, .locals 2) - non-fatal sink.
-// Never target qw3.a(): its callers do not null-check.
+// Crashlytics .c(Throwable)V  (:84, .locals 2) - non-fatal sink.
+// Never target the Crashlytics a() log path: its callers do not null-check.
 object NonFatalSinkFingerprint : Fingerprint(
     classFingerprint = CrashlyticsClassFingerprint,
     returnType = "V",
@@ -98,24 +136,25 @@ object SubscriptionCombineMethodFingerprint : Fingerprint(
 // PATCH C (continued) - Ketch consent
 // ============================================================
 
-// Lgq5 (Ketch manager). Anchored on its unique SharedPreferences init log literal.
+// Ketch manager. Anchored on its unique SharedPreferences init log literal.
 object KetchManagerClassFingerprint : Fingerprint(
     strings = listOf("Initialized KetchSharedPreferences")
 )
 
-// Lgq5;->b()Ltq5;  (smali_classes2/gq5.smali:195, .locals 4)
-// The only factory that builds the Ketch v3 consent WebView. Both callers null-check the
-// result, and the method already returns null on its own "already showing" path.
+// Ketch manager .b() - the only factory that builds the Ketch v3 consent WebView
+// (gq5:195 / zu5:195, .locals 4). Both callers null-check the result, and the method already
+// returns null on its own "already showing" path. The returned WebView type rotates
+// (Ltq5; -> Llv5;), so only "returns an object" is pinned.
 object KetchExperienceFactoryFingerprint : Fingerprint(
     classFingerprint = KetchManagerClassFingerprint,
     name = "b",
-    returnType = "Ltq5;",
+    returnType = "L",
     parameters = emptyList()
 )
 
-// La9 (the app's main WebViewClient, .super Landroid/webkit/WebViewClient;). Anchored on its
-// unique Auth0 logout log literals. It has no shouldInterceptRequest in 21.2.1, so the patch
-// adds one to drop the web-side Ketch tag.
+// The app's main WebViewClient (.super Landroid/webkit/WebViewClient;), anchored on its unique
+// Auth0 logout log literals (a9 in 21.2.1, z9 in 21.2.2). Neither build has
+// shouldInterceptRequest, so the telemetry patch adds one to drop the web-side Ketch tag.
 object WebViewClientClassFingerprint : Fingerprint(
     strings = listOf(
         "Completed Auth0 web logout URL",

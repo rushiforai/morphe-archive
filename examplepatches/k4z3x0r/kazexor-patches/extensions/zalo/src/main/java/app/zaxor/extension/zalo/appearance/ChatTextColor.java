@@ -427,16 +427,31 @@ public final class ChatTextColor {
         }
     }
 
-    private static void ensurePrefsCached(Context context) {
-        if (prefsRegistered) return;
+    /**
+     * Synchronously refreshes cached text/bubble-glass flags from {@link ZaxorPrefs} so live toggles
+     * inside Zaxor Settings take effect on the very next frame without waiting for rotation (#78).
+     */
+    public static void syncFromPrefs(Context context) {
+        if (context == null) return;
         synchronized (ChatTextColor.class) {
-            if (prefsRegistered) return;
             Context appCtx = context.getApplicationContext();
             SharedPreferences prefs = ZaxorPrefs.of(appCtx != null ? appCtx : context);
             syncCacheFrom(prefs);
-            prefs.registerOnSharedPreferenceChangeListener(PREF_LISTENER);
-            prefsRegistered = true;
+            if (!prefsRegistered) {
+                prefs.registerOnSharedPreferenceChangeListener(PREF_LISTENER);
+                prefsRegistered = true;
+            }
         }
+    }
+
+    /** Returns the live cached Bubble Glass flag for diagnostics and Robolectric tests. */
+    public static boolean isBubbleGlassCachedEnabled() {
+        return cachedBubbleGlassEnabled;
+    }
+
+    private static void ensurePrefsCached(Context context) {
+        if (prefsRegistered) return;
+        syncFromPrefs(context);
     }
 
     private static void syncCacheFrom(SharedPreferences prefs) {

@@ -233,10 +233,13 @@ final class YouTubeLibraryIconHelper {
         if (enumName == null) {
             return false;
         }
-        return "PIVOT_HOME".equals(enumName)
-                || "TAB_HOME".equals(enumName)
-                || "HOME".equals(enumName)
-                || "HOME_CAIRO".equals(enumName);
+        String upper = enumName.toUpperCase(java.util.Locale.US);
+        return "HOME".equals(upper)
+                || upper.contains("PIVOT_HOME")
+                || upper.contains("TAB_HOME")
+                || upper.contains("HOME_CAIRO")
+                || upper.startsWith("HOME_")
+                || upper.contains("WHAT_TO_WATCH");
     }
 
     private static boolean isShortsTabEnum(String enumName, View tabView) {

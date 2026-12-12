@@ -18,6 +18,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +27,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -51,6 +53,7 @@ final class LocketAccentColorStudioDialog extends Dialog {
     private FrameLayout previewAvatarRing;
     private TextView previewBadgePill;
     private TextView previewColorMeta;
+    private EditText customHexInput;
     private TextView saveBtn;
 
     LocketAccentColorStudioDialog(Activity activity, LocketTheme theme, Runnable onChanged) {
@@ -175,9 +178,9 @@ final class LocketAccentColorStudioDialog extends Dialog {
         pLp.bottomMargin = theme.dp(14);
         content.addView(previewBox, pLp);
 
-        // 2x4 Palette Grid
+        // 3x4 Palette Grid (12 curated swatches)
         TextView lbl = new TextView(hostActivity);
-        lbl.setText(LocketI18n.tr("CHỌN TÔNG MÀU CHỦ ĐẠO (8 MÀU CHUẨN LOCKET)", "PICK ACCENT PALETTE (8 LOCKET COLORS)"));
+        lbl.setText(LocketI18n.tr("CHỌN TÔNG MÀU CHỦ ĐẠO (12 MÀU & MÃ HEX TỰ DO)", "PICK ACCENT PALETTE (12 COLORS & CUSTOM HEX)"));
         lbl.setTextColor(LocketTheme.COLOR_WHITE_50);
         lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         lbl.setTypeface(Typeface.DEFAULT_BOLD);
@@ -187,11 +190,15 @@ final class LocketAccentColorStudioDialog extends Dialog {
         content.addView(lbl, lLp);
 
         boolean isVi = LocketI18n.isVietnamese();
-        for (int rIdx = 0; rIdx < 2; rIdx++) {
+        int totalRows = (LocketAccentColorEngine.PALETTE_HEX.length + 3) / 4;
+        for (int rIdx = 0; rIdx < totalRows; rIdx++) {
             LinearLayout row = new LinearLayout(hostActivity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 4; c++) {
                 int idx = rIdx * 4 + c;
+                if (idx >= LocketAccentColorEngine.PALETTE_HEX.length) {
+                    continue;
+                }
                 final String hex = LocketAccentColorEngine.PALETTE_HEX[idx];
                 LinearLayout tile = new LinearLayout(hostActivity);
                 tile.setOrientation(LinearLayout.VERTICAL);
@@ -219,6 +226,9 @@ final class LocketAccentColorStudioDialog extends Dialog {
 
                 tile.setOnClickListener(v -> {
                     selectedHex = hex;
+                    if (customHexInput != null) {
+                        customHexInput.setText(hex);
+                    }
                     refreshPreview();
                 });
 
@@ -233,10 +243,61 @@ final class LocketAccentColorStudioDialog extends Dialog {
             content.addView(row, rowLp);
         }
 
+        // Custom #RRGGBB hex input
+        LinearLayout hexRow = new LinearLayout(hostActivity);
+        hexRow.setOrientation(LinearLayout.HORIZONTAL);
+        hexRow.setGravity(Gravity.CENTER_VERTICAL);
+        customHexInput = new EditText(hostActivity);
+        customHexInput.setHint("#FF55AA");
+        customHexInput.setText(selectedHex);
+        customHexInput.setSingleLine(true);
+        customHexInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        customHexInput.setTextColor(LocketTheme.COLOR_WHITE);
+        customHexInput.setHintTextColor(LocketTheme.COLOR_WHITE_50);
+        customHexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        customHexInput.setPadding(theme.dp(12), theme.dp(10), theme.dp(12), theme.dp(10));
+        GradientDrawable inBg = new GradientDrawable();
+        inBg.setColor(0xFF1F1E24);
+        inBg.setCornerRadius(theme.dp(12));
+        inBg.setStroke(theme.dp(1), 0x33FFFFFF);
+        customHexInput.setBackground(inBg);
+        hexRow.addView(customHexInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView previewHexBtn = new TextView(hostActivity);
+        previewHexBtn.setText(LocketI18n.tr("Xem mã Hex", "Preview Hex"));
+        previewHexBtn.setTextColor(LocketTheme.COLOR_WHITE);
+        previewHexBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        previewHexBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        previewHexBtn.setPadding(theme.dp(12), theme.dp(11), theme.dp(12), theme.dp(11));
+        GradientDrawable phBg = new GradientDrawable();
+        phBg.setColor(0x2AFFFFFF);
+        phBg.setCornerRadius(theme.dp(12));
+        previewHexBtn.setBackground(phBg);
+        previewHexBtn.setOnClickListener(v -> {
+            String raw = customHexInput.getText() != null ? customHexInput.getText().toString().trim() : "";
+            String valid = LocketAccentColorEngine.normalizeValidHexOrNull(raw);
+            if (valid == null) {
+                Toast.makeText(hostActivity,
+                        LocketI18n.tr("Mã màu không hợp lệ! Ví dụ: #FF4081", "Invalid hex! Example: #FF4081"),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            selectedHex = valid;
+            refreshPreview();
+        });
+        LinearLayout.LayoutParams phLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        phLp.leftMargin = theme.dp(8);
+        hexRow.addView(previewHexBtn, phLp);
+        LinearLayout.LayoutParams hrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hrLp.bottomMargin = theme.dp(8);
+        content.addView(hexRow, hrLp);
+
         TextView note = new TextView(hostActivity);
         note.setText(LocketI18n.tr(
-                "Áp tức thì cho viền VIP Widget Glow & Studio X0R; màu Gold của Locket gốc cũng đổi được ngay khi vá APK trên Morphe.",
-                "Applies live to VIP Widget Glow & X0R Studios; Locket's built-in Gold theme palette is also customizable at Morphe patch time."
+                "Áp dụng trực tiếp lên nút, huy hiệu, viền Gold trên giao diện Jetpack Compose 2.2.3+ & VIP Widget (0 cần khởi động lại).",
+                "Applies live across Locket 2.2.3+ Jetpack Compose Gold buttons, rings, badges & VIP Widget Glow (zero restart)."
         ));
         note.setTextColor(LocketTheme.COLOR_WHITE_50);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
@@ -251,8 +312,15 @@ final class LocketAccentColorStudioDialog extends Dialog {
         saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
         saveBtn.setPadding(theme.dp(14), theme.dp(13), theme.dp(14), theme.dp(13));
         saveBtn.setOnClickListener(v -> {
+            if (customHexInput != null && customHexInput.getText() != null) {
+                String typed = LocketAccentColorEngine.normalizeValidHexOrNull(customHexInput.getText().toString());
+                if (typed != null) {
+                    selectedHex = typed;
+                }
+            }
             LocketPatchesSettings.setOptionString(hostActivity, LocketPatchOption.GOLD_ACCENT_COLOR, selectedHex);
             LocketPatchesSettings.setEnabled(hostActivity, LocketPatchFeature.CUSTOM_GOLD_COLOR, true);
+            LocketComposeThemeEngine.refreshLiveHostUi(hostActivity);
             LocketPatchesLogger.info("AccentColor", "Applied live accent color=" + selectedHex);
             if (onChanged != null) onChanged.run();
             Toast.makeText(hostActivity,

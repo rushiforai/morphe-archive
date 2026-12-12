@@ -91,7 +91,7 @@ Morphe で再署名した APK の署名は `CN=Morphe`（SHA-256 `24b512b8…`�
 - 契約は `be3.k.j(se3.b.FONT)` が判定する。未契約・期限切れ・ファイル欠損では、起動時の検証（`usecase.d`、`fx4.k0`、`fx4.d0`）が選択を `"Default"` へ書き戻す
 - ダウンロードには、サーバー（`/EXT/talk/asset-meta-server/thrift/fontService` の `getAccessToken`）が出すトークンが要る
 
-どれも署名には依存しない。照合を直しても、未契約の利用者がプレミアムフォントを使えるようにはならない。
+どれも署名には依存しない。
 
 ## 書き換え
 

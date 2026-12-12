@@ -52,8 +52,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
+      # Sigstore outages must not block the ticket steps below.
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
+        continue-on-error: true
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'

@@ -32,13 +32,13 @@ public final class ZaloVideoSave {
 
     private static final String TAG = "ZaloVideoSave";
     private static final int ITEM_TYPE = 9001;
-    private static final int ICON_DOWNLOAD = 0x7f080c21; // vkk.ic_bottom_sheet_menu_download (26.11.01)
+    private static final int ICON_DOWNLOAD = 0x7f080dfb; // p0l.ic_bottom_sheet_menu_download (26.12.01)
     private static final String CONTENT = "com.zing.zalo.shortvideo.domain.entity.content.Content";
     private static final String VIDEO = "com.zing.zalo.shortvideo.domain.entity.content.Video";
-    private static final String ITEM = "ok7"; // obfuscated action-sheet row model, pinned (checked by the patch)
+    private static final String ITEM = "yr7"; // obfuscated action-sheet row model, pinned (checked by the patch)
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** z6() hook: appends the Save row when the current video has an mp4 or HLS link. */
+    /** A6() hook: appends the Save row when the current video has an mp4 or HLS link. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static void addItem(Object sheet, ArrayList list) {
         try {
@@ -53,10 +53,11 @@ public final class ZaloVideoSave {
             Class<?> itemClass = Class.forName(ITEM, false, sheet.getClass().getClassLoader());
             for (Constructor<?> constructor : itemClass.getDeclaredConstructors()) {
                 Class<?>[] types = constructor.getParameterTypes();
-                if (types.length == 6 && types[0] == int.class && types[2] == Integer.class
-                    && types[3] == String.class && types[4] == String.class && types[5] == String.class) {
+                // yr7(type, title, value, iconRes, iconUrl, action); fields a..f in constructor order.
+                if (types.length == 6 && types[0] == int.class && types[1] == String.class && types[2] == String.class
+                    && types[3] == Integer.class && types[4] == String.class && types[5] != String.class) {
                     constructor.setAccessible(true);
-                    list.add(constructor.newInstance(ITEM_TYPE, null, Integer.valueOf(ICON_DOWNLOAD), text("Tải video về máy", "Download video"), null, null));
+                    list.add(constructor.newInstance(ITEM_TYPE, text("Tải video về máy", "Download video"), null, Integer.valueOf(ICON_DOWNLOAD), null, null));
                     return;
                 }
             }
@@ -66,7 +67,7 @@ public final class ZaloVideoSave {
         }
     }
 
-    /** x2() hook: returns true when the click was ours (the original handler must be skipped). */
+    /** A2() hook: returns true when the click was ours (the original handler must be skipped). */
     public static boolean onItemClick(Object sheet, Object item) {
         try {
             if (item == null || !ITEM.equals(item.getClass().getName())) return false;
@@ -91,7 +92,7 @@ public final class ZaloVideoSave {
 
     private static void dismiss(Object sheet) {
         try {
-            Method method = sheet.getClass().getMethod("w6");
+            Method method = sheet.getClass().getMethod("x6");
             method.invoke(sheet);
         } catch (Throwable failure) {
             NezumiLog.w(Patch.SAVE_MEDIA, TAG, "dismiss", failure);
@@ -140,8 +141,8 @@ public final class ZaloVideoSave {
     }
 
     /**
-     * c1s.l hook (long-press / share gate of the Zalo Video player): true forces the native VideoActionBottomSheet
-     * (which carries our download row) instead of the server Zinstant sheet. Only for the long-press kind (b59.SHARE_MORE)
+     * tms.l hook (long-press / share gate of the Zalo Video player): true forces the native VideoActionBottomSheet
+     * (which carries our download row) instead of the server Zinstant sheet. Only for the long-press kind (od9.SHARE_MORE)
      * and only when the video has an mp4 or HLS link; anything else (share arrow, no link, Photo, failure) keeps
      * the original Zinstant sheet.
      */

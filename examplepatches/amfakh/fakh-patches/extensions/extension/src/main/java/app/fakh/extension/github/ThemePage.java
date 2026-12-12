@@ -334,7 +334,7 @@ final class ThemePage {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         texts.addView(title);
         TextView line = new TextView(from);
-        line.setText(I18n.tr("Black backgrounds in dark mode, with any colors."));
+        line.setText(I18n.tr("Black backgrounds in dark mode, with any theme."));
         line.setTextColor(colors[2]);
         line.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         texts.addView(line);

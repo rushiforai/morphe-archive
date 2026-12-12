@@ -4,6 +4,15 @@ extension {
 
 android {
     namespace = "dev.utaa.linimal.extension"
+    buildFeatures {
+        buildConfig = true
+    }
+    defaultConfig {
+        val linimalVersion = rootProject.version.toString()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "LINIMAL_VERSION", "\"$linimalVersion\"")
+    }
 }
 
 dependencies {

@@ -44,7 +44,7 @@ internal val quickSettingsTileAndShortcutsPatch = patch {
             application.ensureQuickSettingsTileService(
                 serviceName = LOCKET_QUICK_SNAP_TILE_SERVICE_NAME,
                 label = "Locket Snap",
-                iconRes = "@drawable/ic_locket_logomark",
+                iconRes = "@mipmap/ic_launcher",
             )
         }
     }

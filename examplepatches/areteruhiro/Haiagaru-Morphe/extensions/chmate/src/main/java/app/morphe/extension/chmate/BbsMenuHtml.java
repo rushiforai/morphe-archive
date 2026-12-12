@@ -9,6 +9,8 @@ import java.util.regex.*;
 public final class BbsMenuHtml {
  private static final Pattern RAW=Pattern.compile("(?is)<!--.*?(?:-->|\\z)|<(script|style)\\b[^>]*>.*?(?:</\\1\\s*>|\\z)");
  private static final Pattern TITLE=Pattern.compile("(?is)<title\\b[^>]*>(.*?)</title\\s*>");
+ private static final Pattern DOCUMENT_URL=Pattern.compile("(?is)<(?:link|meta)\\b[^>]*\\b(?:canonical|og:url)\\b[^>]*>");
+ private static final Pattern THREAD_ADDRESS=Pattern.compile("(?i)/(?:test|bbs)/read\\.cgi/[^\\s'\"<>]+/[0-9]{9,}(?=[/'\"?#\\s>]|$)");
  static String siteKey(String server){
   String host=server.toLowerCase(Locale.ROOT);
   if(host.equals("jbbs.livedoor.jp"))return "shitaraba.net";
@@ -78,13 +80,22 @@ public final class BbsMenuHtml {
   boolean edge="bbs.eddibb.cc".equalsIgnoreCase(board.getHost())&&path.equals("liveedge");
   if(!boardPage&&!edge)return clean;
   String title=null;Matcher matcher=TITLE.matcher(clean);
-  if(matcher.find())title=decode(matcher.group(1).replaceAll("(?is)<[^>]+>","").trim());
+  if(!isThreadDocument(clean)&&matcher.find())title=decode(matcher.group(1).replaceAll("(?is)<[^>]+>","").trim());
   if(siteTitle(board.getHost()).equals("エッヂ")&&path.equals("liveedge"))title="エッヂ";
   if(title==null||title.isEmpty()||scriptCategory(title))title=path;
   // Native readers test links before headings on each line. Keep them separate.
   return "<html><body>\n<B>"+escape(siteTitle(board.getHost()))+"</B><BR>\n<A HREF=\""+escape(board.toASCIIString())+"\">"+escape(title)+"</A><BR>\n</body></html>";
  }
  public static int countForValidation(int count,String url){return count==1&&menuBoard(url)!=null?2:count;}
+ static boolean isThreadDocument(String html){
+  if(html==null)return false;
+  Matcher markers=DOCUMENT_URL.matcher(html);
+  while(markers.find())if(THREAD_ADDRESS.matcher(markers.group()).find())return true;
+  return false;
+ }
+ public static String boardDocument(String html,String board){
+  return isThreadDocument(html)?"<title>"+escape(board)+"</title>":html;
+ }
  private static String decode(String text){
   Matcher m=Pattern.compile("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);").matcher(text);StringBuffer out=new StringBuffer();
   while(m.find()){String token=m.group(1),value=m.group();

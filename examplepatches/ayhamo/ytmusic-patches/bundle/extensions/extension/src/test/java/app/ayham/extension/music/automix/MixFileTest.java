@@ -127,8 +127,8 @@ public class MixFileTest {
                 MixFile.read("{\"format\":\"vivi-mix\",\"version\":2,\"mixes\":[]}").refused);
         assertEquals("the mix file has no mixes", MixFile.read(file("")).refused);
         String one = mix(A, B, "{\"bars\":8}");
-        String many = String.join(",", Collections.nCopies(501, one));
-        assertEquals("the mix file has 501 mixes: 500 is the most", MixFile.read(file(many)).refused);
+        // over 5 MB: refused whole (mix-file.md rule 1)
+        assertEquals("the file is over 5 MB: not a Vivimusic mix file", MixFile.read(file(one) + " ".repeat(MixFile.MAX_BYTES)).refused);
         // a BOM and unknown fields are fine
         MixFile.Read r = MixFile.read("\uFEFF" + "{\"format\":\"vivi-mix\",\"version\":1,\"by\":\"x\",\"mixes\":[" + one + "]}");
         assertNull(r.refused);
@@ -140,16 +140,15 @@ public class MixFileTest {
         return String.format(java.util.Locale.ROOT, "%c%010d", side, n);
     }
 
-    /** mix-file.md rule 1: up to 500 mixes (300 until 2026-11-28), each pair its own; 501 is refused whole. */
+    /** mix-file.md rule 1: any number of mixes (no cap since 2026-12-11; 500 until then), each pair its own. */
     @Test
-    public void fiveHundredMixesImportAndTheFiveHundredAndFirstIsRefused() {
+    public void anyNumberOfMixesImports() {
         List<String> mixes = new ArrayList<>();
-        for (int i = 0; i < 501; i++) mixes.add(mix(id('a', i), id('b', i), "{\"bars\":8}"));
-        MixFile.Read r = MixFile.read(file(String.join(",", mixes.subList(0, 500))));
+        for (int i = 0; i < 1200; i++) mixes.add(mix(id('a', i), id('b', i), "{\"bars\":8}"));
+        MixFile.Read r = MixFile.read(file(String.join(",", mixes)));
         assertNull(r.refused);
-        assertEquals(500, r.mixes.size());
+        assertEquals(1200, r.mixes.size());
         assertTrue(r.skipped.isEmpty());
-        assertEquals("the mix file has 501 mixes: 500 is the most", MixFile.read(file(String.join(",", mixes))).refused);
     }
 
     /** mix-file.md rule 1, editor.md §1: an import of 500 mixes keeps all 500, saved as one batch (Automix.setOverrides). */
@@ -349,7 +348,7 @@ public class MixFileTest {
         assertEquals(Arrays.asList("aaaaaaaaaaa", "bbbbbbbbbbb"), MixFile.playQueue(r));
     }
 
-    /** Seconds-only positions (editor.md §6, mix-file.md rule 2): read, kept without a bar, played at the nearest beat. */
+    /** Seconds-only positions (editor.md §6, mix-file.md rule 2): read, kept without a bar, played at the second as saved. */
     @Test
     public void secondsOnlyPositions() {
         MixFile.Read r = MixFile.read(file(mix(A, B, "{\"v\":1,\"bars\":4,\"window\":{\"out\":{\"sec\":218.142},\"in\":{\"sec\":0,\"nudgeMs\":20}},\"gridBpm\":96.78}")));
@@ -361,24 +360,19 @@ public class MixFileTest {
         // written back without a bar
         assertEquals("{\"v\":1,\"bars\":4,\"window\":{\"out\":{\"sec\":218.142},\"in\":{\"nudgeMs\":20,\"sec\":0}},\"gridBpm\":96.78}",
                 Json.write(o.toJson()));
-        // the nearest beat to sec - nudge, the nudge on top, never moved
+        // played at the second as saved (the nudge is in it), never snapped to our grid nor moved (editor.md §6,
+        // ruled 2026-12-11: snapped, B came in 0.1-0.2 s off Spotify's on 4 of 12 recorded pairs)
         double beat = 60 / 96.78, down = 0.4;
         MixOverride.Resolved w = MixOverride.resolveWindow(o.out, down, beat);
-        long j = Math.round((218.142 - down) / beat);
-        assertEquals(down + j * beat, w.sec, 1e-6);
-        assertTrue(!w.moved);
-        assertTrue(Math.abs(w.sec - 218.142) <= beat / 2 + 1e-9);
+        assertEquals(218.142, w.sec, 1e-9);
+        assertTrue(!w.moved && !w.snapped);
         MixOverride.Resolved in = MixOverride.resolveWindow(o.in, down, beat);
-        // (its nearest beat is before 0:00: the second as saved, not snapped and clamped to the first
-        // downbeat; editor.md §6, ruled 2026-12-08 [all] on Spotify's SexyBack -> Gimme More)
-        assertTrue(down + Math.round((0 - 0.02 - down) / beat) * beat + 0.02 < 0);
         assertEquals(0, in.sec, 1e-9);
         assertTrue(!in.moved && !in.snapped);
-        // a mix-in whose nearest beat is at or after 0:00 still snaps
         MixOverride.Position late = MixOverride.fromJson(Json.parse("{\"window\":{\"in\":{\"sec\":1.0}}}")).in;
         MixOverride.Resolved l = MixOverride.resolveWindow(late, down, beat);
-        assertTrue(l.snapped);
-        assertEquals(down + beat, l.sec, 1e-6);
+        assertTrue(!l.snapped);
+        assertEquals(1.0, l.sec, 1e-9);
         // no grid: at sec
         assertEquals(218.142, MixOverride.resolveWindow(o.out, Double.NaN, Double.NaN).sec, 1e-9);
         // a bar-only change line names the seconds

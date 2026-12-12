@@ -31,7 +31,7 @@ private val unsendPromotionDialogFingerprint = Fingerprint(
 )
 
 /**
- * 表示だけを行う短いメソッドを対象にします。資格判定、課金 API、通信は含まれません。
+ * 表示だけを行う短いメソッドを対象にします。通信は含まれません。
  */
 internal val unsendPromotionShowFingerprint = Fingerprint(
     classFingerprint = unsendPromotionDialogFingerprint,
@@ -54,7 +54,7 @@ internal val unsendPromotionShowFingerprint = Fingerprint(
 
 /**
  * 送信取消の Premium 案内表示だけを、実行時設定で抑制します。
- * 呼び出し元の資格判定と通信経路は変更しません。
+ * 呼び出し元の通信経路は変更しません。
  */
 val premiumUnsendPromotionPatch = bytecodePatch(
     name = "Premium prompt on unsend",

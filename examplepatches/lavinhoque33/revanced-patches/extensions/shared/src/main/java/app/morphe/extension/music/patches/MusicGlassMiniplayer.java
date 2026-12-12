@@ -8,6 +8,7 @@
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-08.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-13.
  */
 
@@ -690,7 +691,7 @@ public final class MusicGlassMiniplayer {
      * @return The room between the ends of the card and the ends of the miniplayer. Without margins of
      *         its own, the miniplayer is as wide as the screen and the card gets the room of the pages.
      */
-    private static int getHorizontalInset(View miniplayer) {
+    static int getHorizontalInset(View miniplayer) {
         final int roomOnSides = miniplayer.getRootView().getWidth() - miniplayer.getWidth();
         return roomOnSides < MusicGlassNavigationBar.MARGIN_HORIZONTAL ? MusicGlassNavigationBar.MARGIN_HORIZONTAL : 0;
     }

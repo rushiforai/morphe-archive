@@ -4,7 +4,7 @@ import app.ckzombies.patches.compat.obbMessagePatch
 import app.ckzombies.patches.shared.Constants.COMPATIBILITY_CK_ZOMBIES
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
@@ -59,7 +59,7 @@ internal fun playIntroOnce(onCreate: MutableMethod, finish: MutableMethod) {
     }
 
     finish.addInstruction(0, "invoke-static {p0}, $INTRO_ONCE->markSeen(Landroid/content/Context;)V")
-    onCreate.addInstructionsWithLabels(
+    onCreate.addInstructions(
         last,
         """
             invoke-static {p0}, $INTRO_ONCE->skip(Landroid/content/Context;)Z

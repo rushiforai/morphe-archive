@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.NetflixPolicyBinder.bindTrailingBooleanF
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val backgroundPlaybackPatch = patch {
+@Suppress("unused")
+val backgroundPlaybackPatch = patch(
+    name = "Background Audio Playback",
+    description = "Keeps audio playing in the background with optional Auto-Pause on Screen Off.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

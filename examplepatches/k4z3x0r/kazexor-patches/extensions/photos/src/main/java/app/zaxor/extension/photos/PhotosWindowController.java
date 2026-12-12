@@ -73,6 +73,7 @@ public final class PhotosWindowController {
     private static final long THERMAL_CACHE_TTL_MS = 30_000L;
 
     private static final Set<Window> OWNED_KEEP_SCREEN_ON = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<Window> OWNED_HIGH_REFRESH_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Window> OWNED_AMOLED_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Window> OWNED_SDR_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final WeakHashMap<Window, Float> OWNED_BRIGHTNESS_ORIG = new WeakHashMap<>();
@@ -334,6 +335,9 @@ public final class PhotosWindowController {
             synchronized (OWNED_KEEP_SCREEN_ON) {
                 OWNED_KEEP_SCREEN_ON.remove(w);
             }
+            synchronized (OWNED_HIGH_REFRESH_WINDOWS) {
+                OWNED_HIGH_REFRESH_WINDOWS.remove(w);
+            }
             synchronized (OWNED_BRIGHTNESS_ORIG) {
                 OWNED_BRIGHTNESS_ORIG.remove(w);
             }
@@ -380,30 +384,61 @@ public final class PhotosWindowController {
         }
     }
 
-    // ---- High Refresh Rate (90/120/144Hz with 30s-cached thermal/battery safety) ----
+    // ---- High Refresh Rate (90/120/144Hz with 30s-cached thermal/battery safety & live OFF cleanup) ----
+
+    private static final class Api30Display {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Display resolveDisplayCompat(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            Display d = Api30Display.getDisplay(activity);
+            if (d != null) return d;
+        }
+        WindowManager wm = activity.getWindowManager();
+        return wm != null ? wm.getDefaultDisplay() : null;
+    }
+
+    static boolean needsHighRefreshApply(int currentModeId, float currentPrefHz, int targetModeId, float targetHz) {
+        if (targetModeId <= 0 || targetHz <= 0f) return false;
+        return currentModeId != targetModeId || Math.abs(currentPrefHz - targetHz) > 0.5f;
+    }
+
+    private static void clearHighRefreshIfOwned(Window w) {
+        if (w == null) return;
+        boolean owned;
+        synchronized (OWNED_HIGH_REFRESH_WINDOWS) {
+            owned = OWNED_HIGH_REFRESH_WINDOWS.remove(w);
+        }
+        if (!owned) return;
+        try {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (lp != null && (lp.preferredDisplayModeId != 0 || lp.preferredRefreshRate != 0f)) {
+                lp.preferredDisplayModeId = 0;
+                lp.preferredRefreshRate = 0f;
+                w.setAttributes(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static void applyHighRefreshRate(Activity activity) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HIGH_REFRESH_RATE)) return;
-        if (isThermallyOrBatteryConstrainedCached(activity)) {
-            PhotosHooks.recordHit("thermal_battery_governor");
-            Window gw = activity.getWindow();
-            if (gw != null) {
-                try {
-                    WindowManager.LayoutParams glp = gw.getAttributes();
-                    if (glp != null && (glp.preferredDisplayModeId != 0 || glp.preferredRefreshRate != 0f)) {
-                        glp.preferredDisplayModeId = 0;
-                        glp.preferredRefreshRate = 0f;
-                        gw.setAttributes(glp);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            return;
-        }
         Window w = activity.getWindow();
         if (w == null) return;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HIGH_REFRESH_RATE)) {
+            clearHighRefreshIfOwned(w);
+            return;
+        }
+        if (isThermallyOrBatteryConstrainedCached(activity)) {
+            PhotosHooks.recordHit("thermal_battery_governor");
+            clearHighRefreshIfOwned(w);
+            return;
+        }
         try {
-            Display display = Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+            Display display = resolveDisplayCompat(activity);
             if (display == null) return;
             Display.Mode current = display.getMode();
             Display.Mode[] modes = display.getSupportedModes();
@@ -417,11 +452,16 @@ public final class PhotosWindowController {
                 }
             }
             WindowManager.LayoutParams lp = w.getAttributes();
-            if (lp != null && lp.preferredDisplayModeId != best.getModeId()) {
-                lp.preferredDisplayModeId = best.getModeId();
-                lp.preferredRefreshRate = best.getRefreshRate();
-                w.setAttributes(lp);
-                PhotosHooks.recordHit("high_refresh_rate");
+            if (lp != null) {
+                if (needsHighRefreshApply(lp.preferredDisplayModeId, lp.preferredRefreshRate, best.getModeId(), best.getRefreshRate())) {
+                    lp.preferredDisplayModeId = best.getModeId();
+                    lp.preferredRefreshRate = best.getRefreshRate();
+                    w.setAttributes(lp);
+                    PhotosHooks.recordHit("high_refresh_rate");
+                }
+                synchronized (OWNED_HIGH_REFRESH_WINDOWS) {
+                    OWNED_HIGH_REFRESH_WINDOWS.add(w);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -528,7 +568,8 @@ public final class PhotosWindowController {
                 || r.contains("featured_memories")
                 || r.contains("stories_carousel")
                 || r.contains("memories_bar")
-                || r.contains("memory_carousel")) {
+                || r.contains("memory_carousel")
+                || r.contains("gridhighlights_carousel")) {
             return true;
         }
         return (d.contains("memories carousel")
@@ -593,6 +634,7 @@ public final class PhotosWindowController {
         return r.contains("media_route")
                 || r.contains("cast_button")
                 || r.contains("action_cast")
+                || r.contains("action_bar_cast")
                 || r.equals("cast")
                 || d.equals("cast")
                 || d.contains("cast to")

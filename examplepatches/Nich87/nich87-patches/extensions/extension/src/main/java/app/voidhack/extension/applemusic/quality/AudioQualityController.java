@@ -30,7 +30,7 @@ public final class AudioQualityController {
             () -> BOUND_ENTRIES.forEach(AudioQualityController::renderQualityEntry);
 
     private static final class EntryState {
-        boolean trackHasAtmos;
+        long queueId;
         boolean aac;
     }
 
@@ -63,12 +63,11 @@ public final class AudioQualityController {
         }
     }
 
-    public static void updateQualityEntry(View badge, int capabilities, String codec) {
-        if (!AudioQualityFeatures.playbackQualitySwitch() || badge == null
-                || !(badge.getParent() instanceof View parent)) return;
+    public static void updateQualityEntry(View badge, String codec, long queueId) {
+        if (badge == null || !(badge.getParent() instanceof View parent)) return;
         if (!(parent.findViewWithTag("voidhack_quality_action") instanceof TextView entry)) return;
         EntryState state = BOUND_ENTRIES.computeIfAbsent(entry, unused -> new EntryState());
-        state.trackHasAtmos = (capabilities & AudioQualityModels.CAP_DOLBY_ATMOS) != 0;
+        state.queueId = queueId;
         state.aac = "AAC".equals(AudioQualityModels.normalizeCodecLabel(codec));
         renderQualityEntry(entry, state);
     }
@@ -84,10 +83,10 @@ public final class AudioQualityController {
         Context context = parent.getContext();
         View nativeLabel = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_with_text"));
         View nativeIcon = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_no_text"));
-        boolean spatial = state.trackHasAtmos
-                || Boolean.TRUE.equals(SpatialRenditions.binauralAvailable());
-        boolean binaural = SpatialRenditions.playingBinaural();
-        boolean show = spatial && (binaural || state.aac) && nativeIcon != null && nativeIcon.getVisibility() != View.VISIBLE
+        boolean binaural = AudioQualityFeatures.playbackQualitySwitch()
+                && SpatialRenditions.playingBinauralForBadge(state.queueId);
+        boolean aac = state.aac && SpatialRenditions.matchesBadgeQueue(state.queueId);
+        boolean show = (binaural || aac) && nativeIcon != null && nativeIcon.getVisibility() != View.VISIBLE
                 && nativeLabel != null && nativeLabel.getVisibility() != View.VISIBLE;
         if (show) {
             String label = binaural ? AudioQualityStrings.text(context, "playback_mode_binaural") : "AAC";

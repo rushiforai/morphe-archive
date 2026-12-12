@@ -16,10 +16,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-private const val TAB_ENUM = "LIIlIIIIIIllllI;"
-private const val PREMIUM_TAB_FIELD = "LIIlIIIIIIllllI;->llIIIlIIIIIlIll:$TAB_ENUM"
+private const val TAB_ENUM = "LlIlllIIIllIlIll;"
+private const val PREMIUM_TAB_FIELD = "LlIlllIIIllIlIll;->lIIIlIIlIlllIll:$TAB_ENUM"
 private const val ARRAY_LIST_ADD = "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
-private const val CONVERSION_ENTRYPOINTS = "LlIlIllIIllllI;"
+private const val CONVERSION_ENTRYPOINTS = "LIlIllIlllllIllll;"
 private const val CONVERSION_ENTRYPOINT = "Lcore/auth/module/models/AppConversionEntrypoint;"
 private const val FILTER_OFFER = "morpheFilterContextualOffer"
 
@@ -36,7 +36,16 @@ private fun filterContextualOffer(): MutableMethod {
             const-string v0, "CONTEXTUAL_MENU_ADS_FREE"
             invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
             move-result v0
+            if-nez v0, :blocked
+            const-string v0, "CONVERSION_BANNER_HOME"
+            invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-nez v0, :blocked
+            const-string v0, "CONVERSION_BANNER_MYMUSIC"
+            invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
             if-eqz v0, :lookup
+            :blocked
             const/4 v0, 0x0
             return-object v0
             :lookup
@@ -52,8 +61,24 @@ internal val premiumTabPatch = patch {
     compatibleWith(deezerCompatibility)
 
     execute {
-        val build = mutableClassDefBy("LlIllIIlIlIlI;").methods.single {
-            it.name == "build" && it.parameterTypes.isEmpty() && it.returnType == "LIllIlllIlIIIlllI;"
+        // Braze Content Cards are server-driven marketing cards in Home and Library.
+        val home = mutableClassDefBy("LIlIIIllllIlllIII;")
+        var contentCardGates = 0
+        for (method in home.methods) {
+            val instructions = method.implementation?.instructions ?: continue
+            val flag = instructions.indices.singleOrNull { index ->
+                ((instructions[index] as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                    "block_braze_content_cards"
+            } ?: continue
+            val branch = (flag + 1 until instructions.size).first { instructions[it].opcode == Opcode.IF_NEZ }
+            val register = (instructions[branch] as OneRegisterInstruction).registerA
+            method.addInstructions(branch, "const/4 v$register, 0x1")
+            contentCardGates++
+        }
+        check(contentCardGates == 2)
+
+        val build = mutableClassDefBy("LlllIIIlllIIlIIl;").methods.single {
+            it.name == "build" && it.parameterTypes.isEmpty() && it.returnType == "LIlIlIlIIlIllIlII;"
         }
         val instructions = checkNotNull(build.implementation).instructions
         val premiumLoad = instructions.indices.single { index ->
@@ -71,14 +96,14 @@ internal val premiumTabPatch = patch {
         build.replaceInstruction(premiumLoad, "nop")
         build.replaceInstruction(premiumLoad + 1, "nop")
 
-        val profileUpgrade = mutableClassDefBy("LlIlllIllIlII;").methods.single { method ->
+        val profileUpgrade = mutableClassDefBy("LllIIIIlIIlI;").methods.single { method ->
             method.returnType == "V" && method.implementation?.instructions?.any {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "get-premium"
             } == true
         }
         profileUpgrade.addInstructions(0, "return-void")
 
-        val settings = mutableClassDefBy("LIlllIllIlIlIlIll;").methods.single { method ->
+        val settings = mutableClassDefBy("LllIIllllIlIlIll;").methods.single { method ->
             method.name == "invoke" && method.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
                 method.implementation?.instructions?.any {
                     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "conversion_banner"
@@ -88,7 +113,7 @@ internal val premiumTabPatch = patch {
         val banner = settingsInstructions.indices.single { index ->
             val instruction = settingsInstructions[index]
             instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() ==
-                "LIIllIlIlIIlIIIlI;->lIIlIIlIlllllII:LIlllIlIlIIIlIllI;"
+                "LIlIllIllIIlIIlIl;->IIllIIllIlllIlII:LIIllIIllIlllllIl;"
         }
         val bannerRegister = (settingsInstructions[banner] as OneRegisterInstruction).registerA
         check(settingsInstructions[banner + 1].opcode == Opcode.IF_NEZ ||
@@ -100,7 +125,7 @@ internal val premiumTabPatch = patch {
     finalize {
         val offers = mutableClassDefBy(CONVERSION_ENTRYPOINTS)
         val offer = offers.methods.single {
-            it.name == "lIIIIIlllllIIIII" && it.parameterTypes == listOf("Ljava/lang/String;") &&
+            it.name == "lIIIIIlIllIIlIll" && it.parameterTypes == listOf("Ljava/lang/String;") &&
                 it.returnType == CONVERSION_ENTRYPOINT
         }
         val offerInstructions = checkNotNull(offer.implementation).instructions

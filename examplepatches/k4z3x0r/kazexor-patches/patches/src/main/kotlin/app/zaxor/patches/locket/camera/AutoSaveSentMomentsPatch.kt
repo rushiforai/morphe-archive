@@ -57,7 +57,7 @@ internal val autoSaveSentMomentsPatch = patch {
         val resolvedScope = (autoSaveScope ?: "all").takeIf { it in ALLOWED_SCOPES } ?: "all"
         applyPatchDefaultInMainApplication(PatchOptionId.AUTO_SAVE_SENT_SCOPE, resolvedScope)
 
-        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.method.addInstruction(
+        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.methodOrNull?.addInstruction(
             0,
             "invoke-static/range { p1 .. p3 }, $LOCKET_AUTO_SAVE_SENT_CLASS->onPutFile(" +
                 "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",

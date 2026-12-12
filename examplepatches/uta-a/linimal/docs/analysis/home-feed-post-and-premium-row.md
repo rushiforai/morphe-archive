@@ -158,7 +158,6 @@ Boolean->booleanValue()Z
 
 ### 変更しないもの
 
-- 購読 API と決済通信
 - Premium 設定行から遷移する画面そのもの
 - 既存の Premium 誘導の抑制が対象とする送信取消時の案内
 

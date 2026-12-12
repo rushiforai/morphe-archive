@@ -1,6 +1,6 @@
 package app.sjshb57.patches.qqmusic.home
 
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.opcode
@@ -37,7 +37,7 @@ val hideHomeVipIconPatch = patch(
         }
         check(returnIndex >= 0) { "Missing onCreateView return" }
         val register = method.registerName(
-            (method.implementation!!.instructions[returnIndex] as OneRegisterInstruction).registerA
+            method.implementation!!.instructions[returnIndex].registersUsed.single()
         )
         method.addInstructions(
             returnIndex,

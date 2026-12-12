@@ -60,6 +60,8 @@ public final class SiteBoardGateway {
     private static FutureTask<SavedBoards> boardPreload;
     static final int BAKUSAI_READ_INTERVAL_MS = 2500;
     static final int BAKUSAI_READ_TIMEOUT_MS = 120_000;
+    private static final int DEFAULT_UPSTREAM_READ_TIMEOUT_MS = 15_000;
+    private static final int EXTENDED_BAKUSAI_UPSTREAM_READ_TIMEOUT_MS = 30_000;
     private static final long BAKUSAI_PAGINATION_BUDGET_MS = 90_000;
     final SharedPreferences prefs;final Transport transport;
     final Map<String,SiteBoardProtocol.Board> boards;
@@ -71,6 +73,7 @@ public final class SiteBoardGateway {
     private final Map<String,String> animanchCategories=Collections.synchronizedMap(new LinkedHashMap<String,String>(256,.75f,true){
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> e){return size()>4096;}
     });
+    private volatile boolean animanchCategoriesLoaded;
     private final Map<String,Pattern> sitePatterns=new HashMap<>();
     private final Map<String,String> images=Collections.synchronizedMap(new LinkedHashMap<String,String>(64,.75f,true){
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> e){return size()>2048;}
@@ -164,7 +167,6 @@ public final class SiteBoardGateway {
 
     private SiteBoardGateway(SharedPreferences prefs, Transport supplied, FutureTask<SavedBoards> pending) {
         this.prefs=prefs;transport=supplied==null?new HttpTransport():supplied;
-        try{JSONObject saved=new JSONObject(prefs.getString("animanchCategories","{}"));Iterator<String> ids=saved.keys();while(ids.hasNext()&&animanchCategories.size()<4096){String id=ids.next(),category=saved.getString(id);if(SITE_THREAD_ID.matcher(id).matches()&&ANIMANCH_CATEGORY.matcher(category).matches())animanchCategories.put(id,category);}}catch(Exception invalid){android.util.Log.w("Haiagaru","Saved Animanch categories unavailable");}
         try{JSONObject saved=new JSONObject(prefs.getString("yamiSources","{}"));Iterator<String> ids=saved.keys();while(ids.hasNext()&&newsSources.size()<256){String id=ids.next(),url=saved.getString(id);if(id.equals(SiteBoardProtocol.address(url).thread))newsSources.put(id,url);}}catch(Exception invalid){android.util.Log.w("Haiagaru","Saved news sources unavailable");}
         SavedBoards savedBoards = restoreBoards(prefs, pending);
         boards = savedBoards.boards;
@@ -432,7 +434,7 @@ public final class SiteBoardGateway {
     String popupBoardKey(String key,String thread){
         SiteBoardProtocol.Board original=boards.get(key);
         if(original==null||!original.kind.equals("animanch")||thread==null)return key;
-        String category=animanchCategories.get(thread);
+        String category=animanchCategories().get(thread);
         if(category==null||original.path.equals(category))return key;
         // Prefer the known category only if it is already registered and enabled.
         String target=null;
@@ -464,7 +466,7 @@ public final class SiteBoardGateway {
         final SiteBoardProtocol.Board source;try{source=SiteBoardProtocol.address(canonical);}catch(IOException other){return null;}
         if(source.kind.equals("futaba")&&source.host.equals("www.2chan.net")&&source.path.equals("script"))return null;
         List<String> keys=new ArrayList<>(boards.keySet());Collections.sort(keys);
-        String category=source.kind.equals("animanch")&&source.thread!=null?animanchCategories.get(source.thread):null;
+        String category=source.kind.equals("animanch")&&source.thread!=null?animanchCategories().get(source.thread):null;
         String selected=null;for(String key:keys)if(boardEnabled(key)&&SiteBoardProtocol.matchesRegisteredBoard(boards.get(key),source,category)){
             if(selected==null||boards.get(key).url.equals(source.url))selected=key;
             if(boards.get(key).url.equals(source.url))break;
@@ -498,7 +500,7 @@ public final class SiteBoardGateway {
     String resolveUnclassifiedAnimanch(String address)throws IOException{
         String id=AnimanchProtocol.threadId(address);
         if(id==null)return localUrl(address);
-        if(animanchCategories.get(id)==null){
+        if(animanchCategories().get(id)==null){
             try{rememberAnimanchPage(id,page(AnimanchProtocol.ORIGIN+"/board/"+id+"/"));}
             catch(IOException unavailable){/* The root route can still open a cached or restricted thread. */}
         }
@@ -515,9 +517,35 @@ public final class SiteBoardGateway {
         // board route. An existing user-disabled category stays disabled.
         try{register(address,category.name);}catch(IOException unavailable){android.util.Log.w("Haiagaru","Animanch category route unavailable",unavailable);}
     }
+    // Only Animanch routes need this cache. Keep its restoration out of app startup.
+    private Map<String, String> animanchCategories() {
+        if (!animanchCategoriesLoaded) {
+            synchronized (animanchCategories) {
+                if (!animanchCategoriesLoaded) {
+                    try {
+                        JSONObject saved = new JSONObject(prefs.getString("animanchCategories", "{}"));
+                        Iterator<String> ids = saved.keys();
+                        Matcher thread = SITE_THREAD_ID.matcher("");
+                        Matcher categoryPath = ANIMANCH_CATEGORY.matcher("");
+                        while (ids.hasNext() && animanchCategories.size() < 4096) {
+                            String id = ids.next();
+                            String category = saved.getString(id);
+                            if (thread.reset(id).matches() && categoryPath.reset(category).matches())
+                                animanchCategories.put(id, category);
+                        }
+                    } catch (JSONException | ClassCastException invalid) {
+                        android.util.Log.w("Haiagaru", "Saved Animanch categories unavailable");
+                    }
+                    animanchCategoriesLoaded = true;
+                }
+            }
+        }
+        return animanchCategories;
+    }
+
     private void rememberAnimanch(String id,String category){
         if(id==null||!id.matches("[1-9][0-9]{0,11}")||category==null||!category.matches("/category[1-9][0-9]{0,3}/"))return;
-        synchronized(animanchCategories){
+        synchronized(animanchCategories()){
             if(category.equals(animanchCategories.get(id)))return;
             animanchCategories.put(id,category);
             prefs.edit().putString("animanchCategories",new JSONObject(animanchCategories).toString()).apply();
@@ -525,7 +553,7 @@ public final class SiteBoardGateway {
     }
     private void rememberAnimanchTopics(SiteBoardProtocol.Board board,List<SiteBoardProtocol.Topic> topics){
         if(!board.kind.equals("animanch")||!board.path.matches("/category[1-9][0-9]{0,3}/"))return;
-        synchronized(animanchCategories){
+        synchronized(animanchCategories()){
             boolean changed=false;
             for(SiteBoardProtocol.Topic topic:topics)if(!board.path.equals(animanchCategories.get(topic.id))){animanchCategories.put(topic.id,board.path);changed=true;}
             if(changed)prefs.edit().putString("animanchCategories",new JSONObject(animanchCategories).toString()).apply();
@@ -757,7 +785,7 @@ public final class SiteBoardGateway {
                 SiteBoardProtocol.Board linkBoard = sourceBoard;
                 if(!page.entries.isEmpty())SiteThreadMetadata.remember(key,id,SiteThreadDates.parse(page.entries.get(0).date));
                 data=SiteNativeData.dat(board,page,source->{if(board.kind.equals("animanch"))return origin()+"/m/"+key+URI.create(source).getPath()+".jpg";return source;},
-                        source->{String other=SiteBoardProtocol.threadIn(linkBoard,source);if(other==null)return source;try{String targetKey=key;if(board.kind.equals("animanch")){String targetCategory=animanchCategories.get(other);if(targetCategory==null)return source;targetKey=null;for(Map.Entry<String,SiteBoardProtocol.Board> entry:boards.entrySet())if(boardEnabled(entry.getKey())&&entry.getValue().kind.equals("animanch")&&entry.getValue().path.equals(targetCategory)){targetKey=entry.getKey();break;}if(targetKey==null)return source;}return origin()+"/test/read.cgi/"+targetKey+"/"+SiteThreadIds.nativeId(other)+"/";}catch(IOException invalid){return source;}});
+                        source->{String other=SiteBoardProtocol.threadIn(linkBoard,source);if(other==null)return source;try{String targetKey=key;if(board.kind.equals("animanch")){String targetCategory=animanchCategories().get(other);if(targetCategory==null)return source;targetKey=null;for(Map.Entry<String,SiteBoardProtocol.Board> entry:boards.entrySet())if(boardEnabled(entry.getKey())&&entry.getValue().kind.equals("animanch")&&entry.getValue().path.equals(targetCategory)){targetKey=entry.getKey();break;}if(targetKey==null)return source;}return origin()+"/test/read.cgi/"+targetKey+"/"+SiteThreadIds.nativeId(other)+"/";}catch(IOException invalid){return source;}});
             }
             send(client,200,"text/plain; charset=Shift_JIS",data);
         }catch(Exception error){
@@ -1271,7 +1299,19 @@ public final class SiteBoardGateway {
                 long delay = listing ? bakusaiListInterval()
                         : Math.max(BAKUSAI_READ_INTERVAL_MS, slowerThumbnails ? 2000 : 0);
                 return bakusaiReads.fetchWithInterval(delay,gate->{
-                    Response response=request(url,null,null,null,userAgent,opening,id);
+                    boolean extend = context == null && opening == null && (listing
+                            ? prefs.getBoolean(EXTEND_BAKUSAI_LIST_TIMEOUT, false)
+                            : URI.create(url).getPath().startsWith("/thr_res/")
+                                    && prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true));
+                    Response response;
+                    try {
+                        response = request(url, null, null, null, userAgent, opening, id,
+                                extend ? EXTENDED_BAKUSAI_UPSTREAM_READ_TIMEOUT_MS
+                                        : DEFAULT_UPSTREAM_READ_TIMEOUT_MS);
+                    } catch (SocketTimeoutException timeout) {
+                        throw new IOException(listing ? "爆サイのスレ一覧の取得がタイムアウトしました"
+                                : "爆サイのスレ本文の取得がタイムアウトしました", timeout);
+                    }
                     if(response.status==429||response.status==503&&response.retryAfter!=null)gate.defer(response.retryAfter);
                     return response;
                 });
@@ -1290,9 +1330,13 @@ public final class SiteBoardGateway {
             return request(address,body,contentType,referer,overrideUa,null,null);
         }
         private Response request(String address,byte[] body,String contentType,String referer,String overrideUa,SiteBoardProtocol.Board opening,String id)throws IOException{
+            return request(address,body,contentType,referer,overrideUa,opening,id,DEFAULT_UPSTREAM_READ_TIMEOUT_MS);
+        }
+        private Response request(String address,byte[] body,String contentType,String referer,String overrideUa,
+                SiteBoardProtocol.Board opening,String id,int readTimeoutMs)throws IOException{
             URI uri=URI.create(address);String host=uri.getHost();boolean boardMenu="bbs-menu.pages.dev".equals(host)&&body==null&&uri.getRawQuery()==null&&(uri.getPath().matches("/bakusai_bbsmenu/[a-z]+_bbsmenu\\.json")||uri.getPath().equals("/animanch_bbsmenu/bbsmenu.json"));
             if(!"https".equals(uri.getScheme())||uri.getPort()!=-1||uri.getUserInfo()!=null||!(boardMenu||SiteBoardProtocol.FUTABA_RANKING.equals(address)||"bakusai.com".equals(host)||"img2.bakusai.com".equals(host)||"bbs.animanch.com".equals(host)||host!=null&&host.matches("[a-z0-9-]+\\.2chan\\.net")))throw new IOException("未対応の接続先です");
-            HttpURLConnection c=(HttpURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(15000);
+            HttpURLConnection c=(HttpURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(readTimeoutMs);
             boolean blockCookies=SiteAuthenticationPolicy.blockCookies(host,prefs.getBoolean(BLOCK_BAKUSAI_COOKIES,false));
             boolean useCookies=!blockCookies&&prefs.getBoolean("cookies:"+host,false);
             boolean useSessionCookies=!blockCookies&&(host.endsWith(".2chan.net")||host.equals("bakusai.com"));

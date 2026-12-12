@@ -16,6 +16,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
@@ -34,9 +35,13 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -54,6 +59,9 @@ internal class PhotosRunState {
     var lifecycleHooked = false
     var promoRenderHooked = false
     var dcimCameraHooked = false
+    var backupQueueHooked = false
+    var shareSanitizerHooked = false
+    var videoPlaybackHooked = false
     var cloneTargetPkg = PACKAGE_NAME
     val cloneRenamedMap = linkedMapOf<String, String>()
     var cloneAltPkgClass: String? = null
@@ -314,6 +322,341 @@ internal fun ensurePhotosDcimHooked() {
         ExternalLabel("zaxor_photos_stock_camera_rule", orig),
     )
     state.dcimCameraHooked = true
+}
+
+/**
+ * Shared single deterministic hook for Google Photos' real BackupQueue + QueueItem batch loader
+ * used by both SMART_VIDEO_BACKUP_CAP and SMART_POWER_NETWORK_BACKUP (zero hardcoded R8 names).
+ */
+internal fun ensurePhotosBackupQueueHooked() {
+    val state = currentPhotosState()
+    if (state.backupQueueHooked) return
+
+    // 1. Structurally discover BackupQueue (Luxj-equivalent) via its <clinit> trace names & cursor column keys
+    var backupQueueType: String? = null
+    classDefForEach { cls ->
+        if (backupQueueType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        val clinitStrings = photosClinitStrings(cls.type)
+        if ("BackupQueue" !in clinitStrings || "BackupQueue.hasItems" !in clinitStrings) return@classDefForEach
+        val hasCursorDecoder = cls.methods.any { m ->
+            m.photosContainsString("dedup_key") &&
+                m.photosContainsString("size_bytes") &&
+                m.photosContainsString("upload_attempt_count")
+        }
+        if (hasCursorDecoder) {
+            backupQueueType = cls.type
+        }
+    }
+    val queueClsType = backupQueueType
+        ?: throw PatchException("Photos: BackupQueue class not found (expected BackupQueue + BackupQueue.hasItems).")
+
+    // 2. Structurally discover QueueItem (Luxu-equivalent) via its diagnostic toString() labels
+    var queueItemDef: ClassDef? = null
+    classDefForEach { cls ->
+        if (queueItemDef != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        val ts = cls.methods.firstOrNull {
+            it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+        } ?: return@classDefForEach
+        if (ts.photosContainsString("QueueItem{dedupKey: ") &&
+            ts.photosContainsString(", contentUri: ") &&
+            ts.photosContainsString(", isImage: ")
+        ) {
+            queueItemDef = cls
+        }
+    }
+    val itemDef = queueItemDef
+        ?: throw PatchException("Photos: Backup QueueItem class not found (expected QueueItem{dedupKey: ).")
+
+    val itemInstFields = itemDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val contentUriField = itemInstFields.singleOrNull { it.type == "Landroid/net/Uri;" }?.name
+        ?: throw PatchException("Photos: Backup QueueItem lacks unique Landroid/net/Uri; contentUri field.")
+
+    val itemToStringInsns = itemDef.methods.first {
+        it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+    }.implementation?.instructions?.toList().orEmpty()
+
+    // Trace exact isImage boolean field appended right after const-string ", isImage: "
+    val isImageLabelIdx = itemToStringInsns.indexOfFirst { it.photosStringRef() == ", isImage: " }
+    var isImageBoolReg = -1
+    if (isImageLabelIdx >= 0) {
+        for (j in isImageLabelIdx + 1 until minOf(itemToStringInsns.size, isImageLabelIdx + 8)) {
+            val insn = itemToStringInsns[j]
+            val ref = insn.photosMethodRef() ?: continue
+            if (ref.definingClass == "Ljava/lang/StringBuilder;" &&
+                ref.name == "append" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Z")
+            ) {
+                isImageBoolReg = when (insn) {
+                    is FiveRegisterInstruction -> insn.registerD
+                    is RegisterRangeInstruction -> insn.startRegister + 1
+                    else -> -1
+                }
+                break
+            }
+        }
+    }
+    var isImageField: String? = null
+    if (isImageBoolReg >= 0) {
+        var trackedReg = isImageBoolReg
+        for (j in isImageLabelIdx - 1 downTo 0) {
+            val insn = itemToStringInsns[j]
+            if ((insn.opcode == Opcode.MOVE || insn.opcode == Opcode.MOVE_FROM16 || insn.opcode == Opcode.MOVE_16) &&
+                insn is TwoRegisterInstruction && insn.registerA == trackedReg
+            ) {
+                trackedReg = insn.registerB
+                continue
+            }
+            if (insn.opcode == Opcode.IGET_BOOLEAN && insn is TwoRegisterInstruction && insn.registerA == trackedReg) {
+                val fRef = insn.photosFieldRef()
+                if (fRef != null && fRef.definingClass == itemDef.type && fRef.type == "Z") {
+                    isImageField = fRef.name
+                    break
+                }
+            }
+        }
+    }
+    val resolvedIsImageField = isImageField
+        ?: throw PatchException("Photos: Could not resolve QueueItem isImage boolean field from toString().")
+
+    // Identify sizeBytes (the primitive long field on QueueItem not printed by toString(), which prints timestamps)
+    val toStringWideFields = itemToStringInsns.mapNotNull { insn ->
+        if (insn.opcode != Opcode.IGET_WIDE) return@mapNotNull null
+        val fRef = insn.photosFieldRef() ?: return@mapNotNull null
+        if (fRef.definingClass == itemDef.type && fRef.type == "J") fRef.name else null
+    }.toSet()
+    val sizeBytesCandidates = itemInstFields.filter { it.type == "J" && it.name !in toStringWideFields }
+    val sizeBytesField = sizeBytesCandidates.singleOrNull()?.name
+        ?: throw PatchException(
+            "Photos: Backup QueueItem sizeBytes long field ambiguous (${sizeBytesCandidates.map { it.name }}).",
+        )
+
+    applyPhotosDefault("photos_backup_queue_item_fields", "$resolvedIsImageField|$sizeBytesField|$contentUriField")
+
+    // 3. Hook BackupQueue batch list loaders (filterBackupQueueList) and hasItems power/network defer guard
+    val mutQueueCls = mutableClassDefBy(queueClsType)
+    var hookedListMethods = 0
+    var hookedHasItems = false
+
+    for (mut in mutQueueCls.methods) {
+        if (AccessFlags.STATIC.isSet(mut.accessFlags) || mut.implementation == null) continue
+
+        // 3a. Power/network defer guard on BackupQueue.hasItems(accountId, queryOpts)Z
+        if (!hookedHasItems &&
+            mut.returnType == "Z" &&
+            mut.parameterTypes.size == 2 &&
+            mut.parameterTypes[0].toString() == "I" &&
+            mut.photosContainsMethodCall("Landroid/database/Cursor;", "getCount")
+        ) {
+            if (PhotosPatchKernel.prependFeatureGuard(
+                    mut,
+                    "shouldDeferBackupByPowerOrNetwork",
+                    GuardOutcome.RETURN_FALSE,
+                    "kazexor_photos_allow_backup_has_items",
+                )
+            ) {
+                hookedHasItems = true
+            }
+            continue
+        }
+
+        // 3b. Item-level video cap + power/network filter on all BackupQueue List<QueueItem> loaders
+        if (mut.returnType != "Ljava/util/List;") continue
+        val buildsItemList = mut.photosContainsMethodCall("Landroid/database/Cursor;", "moveToNext") ||
+            mut.photosContainsMethodCall("Ljava/util/ArrayList;", "<init>")
+        if (!buildsItemList) continue
+
+        val code = mut.implementation!!.instructions.toList()
+        var wrappedReturn = false
+        for (idx in code.indices.reversed()) {
+            if (code[idx].opcode != Opcode.RETURN_OBJECT) continue
+            val reg = (code[idx] as OneRegisterInstruction).registerA
+            mut.addInstructions(idx + 1, "move-result-object v$reg\nreturn-object v$reg")
+            mut.replaceInstruction(
+                idx,
+                "invoke-static/range { v$reg .. v$reg }, $HOOKS_CLASS->filterBackupQueueList(Ljava/util/List;)Ljava/util/List;",
+            )
+            wrappedReturn = true
+        }
+        if (wrappedReturn) hookedListMethods++
+    }
+
+    if (hookedListMethods == 0) {
+        throw PatchException("Photos: BackupQueue returned zero hookable List<QueueItem> loader methods.")
+    }
+    state.backupQueueHooked = true
+}
+
+/**
+ * Shared single deterministic Intent.createChooser share sanitizer hook used by both
+ * AUTO_SCRUB_EXIF_ON_SHARE and SANITIZE_SHARED_LINKS.
+ */
+internal fun ensurePhotosShareSanitizerHooked() {
+    val state = currentPhotosState()
+    if (state.shareSanitizerHooked) return
+
+    val sites = PhotosPatchKernel.bindStaticCallFirstArgObserver(
+        targetClass = "Landroid/content/Intent;",
+        targetMethodName = "createChooser",
+        firstParamType = "Landroid/content/Intent;",
+        observerClass = HOOKS_CLASS,
+        observerMethod = "sanitizeOutgoingIntent",
+    )
+    if (sites == 0) {
+        throw PatchException("Photos: Could not locate any Intent.createChooser share sites.")
+    }
+    state.shareSanitizerHooked = true
+}
+
+/**
+ * Shared single deterministic MediaPlayer + structural Media3/ExoPlayer bridge used by both
+ * VIDEO_PLAYBACK_CONTROLS and DISABLE_GRID_VIDEO_AUTOPLAY.
+ */
+internal fun ensurePhotosVideoPlaybackHooked() {
+    val state = currentPhotosState()
+    if (state.videoPlaybackHooked) return
+
+    PhotosPatchKernel.redirectVirtualCallsToStatic(
+        listOf(
+            PhotosPatchKernel.VirtualCallRedirect(
+                superClass = "Landroid/media/MediaPlayer;",
+                methodName = "start",
+                parameterTypes = emptyList(),
+                returnType = "V",
+                staticBridge = "$HOOKS_CLASS->onMediaPlayerStart(Landroid/media/MediaPlayer;)V",
+            ),
+        ),
+    )
+
+    var playbackParamsDesc: String? = null
+    val exoImplCandidates = mutableListOf<String>()
+
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        if (playbackParamsDesc == null &&
+            cls.methods.any { it.name == "toString" && it.photosContainsString("PlaybackParameters(speed=%.2f, pitch=%.2f)") } &&
+            cls.methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "F") }
+        ) {
+            playbackParamsDesc = cls.type
+        }
+        if (cls.photosHasString("ExoPlayerImpl") && cls.photosHasString("Init ")) {
+            exoImplCandidates += cls.type
+        }
+    }
+
+    val paramsDesc = playbackParamsDesc
+        ?: throw PatchException("Photos: Media3 PlaybackParameters class not found.")
+    if (exoImplCandidates.isEmpty()) {
+        throw PatchException("Photos: Media3 ExoPlayerImpl class not found.")
+    }
+    val bestParamsClassJava = paramsDesc.removePrefix("L").removeSuffix(";").replace('/', '.')
+    var bestSetParamsName = ""
+    var bestSetRepeatName = ""
+    var bestSetVolumeName = ""
+    var bestSetPlayWhenReadyName = ""
+
+    for (exoType in exoImplCandidates) {
+        val mutCls = mutableClassDefBy(exoType)
+        val setParams = mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc)
+        }
+        if (setParams != null && bestSetParamsName.isEmpty()) {
+            bestSetParamsName = setParams.name
+        }
+
+        // Structural discovery of ExoPlayerImpl.setPlayWhenReady(Z)V (works on both unobfuscated & R8-minified builds):
+        // Media3 setPlayWhenReady(boolean) delegates straight to updatePlayWhenReady(playWhenReady, USER_REQUEST=1).
+        val setPlayWhenReady = mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.name == "setPlayWhenReady" &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                it.implementation != null
+        } ?: mutCls.methods.singleOrNull { m ->
+            if (AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "V") return@singleOrNull false
+            if (m.parameterTypes.map(CharSequence::toString) != listOf("Z")) return@singleOrNull false
+            val insns = m.implementation?.instructions?.toList() ?: return@singleOrNull false
+            if (insns.size !in 4..16) return@singleOrNull false
+            val passesUserReasonOne = insns.any { it.photosIntLiteral() == 1 }
+            val callsInternalUpdate = insns.any { insn ->
+                val r = insn.photosMethodRef() ?: return@any false
+                r.definingClass == exoType &&
+                    r.returnType == "V" &&
+                    r.parameterTypes.map(CharSequence::toString) == listOf("Z", "I")
+            }
+            passesUserReasonOne && callsInternalUpdate
+        }
+        if (setPlayWhenReady != null) {
+            setPlayWhenReady.addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $HOOKS_CLASS->onExoSetPlayWhenReady(Ljava/lang/Object;Z)Z
+                    move-result p1
+                """.trimIndent(),
+            )
+            if (bestSetPlayWhenReadyName.isEmpty()) {
+                bestSetPlayWhenReadyName = setPlayWhenReady.name
+            }
+        }
+
+        // Structural discovery of ExoPlayerImpl.setRepeatMode(I)V:
+        // Media3 sends internal MSG_SET_REPEAT_MODE=11 and dispatches EVENT_REPEAT_MODE_CHANGED=8.
+        if (bestSetRepeatName.isEmpty()) {
+            val repeatMethod = mutCls.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == "setRepeatMode" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("I")
+            } ?: mutCls.methods.singleOrNull { m ->
+                if (AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "V") return@singleOrNull false
+                if (m.parameterTypes.map(CharSequence::toString) != listOf("I")) return@singleOrNull false
+                val insns = m.implementation?.instructions?.toList() ?: return@singleOrNull false
+                insns.size >= 15 && m.photosContainsIntLiteral(11) && m.photosContainsIntLiteral(8)
+            }
+            if (repeatMethod != null) bestSetRepeatName = repeatMethod.name
+        }
+
+        // Structural discovery of ExoPlayerImpl.setVolume(F)V:
+        // Media3 clamps [0f, 1f], sends MSG_SET_VOLUME=32, and dispatches EVENT_VOLUME_CHANGED=22.
+        if (bestSetVolumeName.isEmpty()) {
+            val volumeMethod = mutCls.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == "setVolume" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("F")
+            } ?: mutCls.methods.singleOrNull { m ->
+                if (AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "V") return@singleOrNull false
+                if (m.parameterTypes.map(CharSequence::toString) != listOf("F")) return@singleOrNull false
+                val insns = m.implementation?.instructions?.toList() ?: return@singleOrNull false
+                insns.size >= 15 && m.photosContainsIntLiteral(32) && m.photosContainsIntLiteral(22)
+            } ?: mutCls.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.map(CharSequence::toString) == listOf("F") &&
+                    (m.implementation?.instructions?.count() ?: 0) >= 10
+            }
+            if (volumeMethod != null) bestSetVolumeName = volumeMethod.name
+        }
+    }
+
+    if (bestSetParamsName.isEmpty() ||
+        bestSetPlayWhenReadyName.isEmpty() ||
+        bestSetRepeatName.isEmpty() ||
+        bestSetVolumeName.isEmpty()
+    ) {
+        throw PatchException(
+            "Photos: Incomplete Media3 ExoPlayer bridge discovery " +
+                "(params=$bestSetParamsName, playWhenReady=$bestSetPlayWhenReadyName, " +
+                "repeat=$bestSetRepeatName, volume=$bestSetVolumeName).",
+        )
+    }
+
+    applyPhotosDefault(
+        "photos_exo_bridge",
+        "$bestParamsClassJava|$bestSetParamsName|$bestSetRepeatName|$bestSetVolumeName|$bestSetPlayWhenReadyName",
+    )
+    state.videoPlaybackHooked = true
 }
 
 // ---- Application & Lifecycle Bootstrap ----

@@ -12,27 +12,29 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 @Suppress("unused")
 val offlineDownloadPatch = patch(
     name = "Enable offline downloads",
-    description = "Unlocks the OFFLINE entitlement and download actions in menus (subject to server-side stream availability).",
+    description = "Enables downloads and playback of downloaded albums and playlists, subject to server-side stream availability.",
 ) {
     compatibleWith(deezerCompatibility)
-    dependsOn(appBasePatch)
+    // Downloaded collections must use the native track queue rather than a
+    // network-backed radio mix, including after a cold start on a Free account.
+    dependsOn(appBasePatch, playbackRestorePatch, collectionTrackSelectionPatch, collectionButtonsPatch)
 
     execute {
         // Unlock the OFFLINE entitlement in the policy model.
-        val hasEntitlement = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;").methods.single {
-            it.name == "IIIlIIIIIIIlIl" && it.parameterTypes == listOf("LIIllIlIllllllIlI;") && it.returnType == "Z"
+        val hasEntitlement = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;").methods.single {
+            it.name == "IlIIlIlllIlIlIl" && it.parameterTypes == listOf("LIllIIIIIIlllIIIl;") && it.returnType == "Z"
         }
         check(
             checkNotNull(hasEntitlement.implementation).instructions.any { instruction ->
                 instruction.opcode == Opcode.IGET &&
                     (instruction as ReferenceInstruction).reference.toString() ==
-                    "Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;->IIllIIlIIIlIIlll:I"
+                    "Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;->lIlIIIIllllII:I"
             },
         )
         hasEntitlement.addInstructionsWithLabels(
             0,
             """
-                sget-object v0, LIIllIlIllllllIlI;->lIlIlIllIIIlIII:LIIllIlIllllllIlI;
+                sget-object v0, LIllIIIIIIlllIIIl;->lIllIlllIllIllI:LIllIIIIIIlllIIIl;
                 if-ne p1, v0, :original_offline
                 const/4 v0, 0x1
                 return v0
@@ -42,9 +44,9 @@ val offlineDownloadPatch = patch(
         )
 
         // Hide the Premium upsell entry for download buttons so the native download action is shown.
-        val entrypointsClass = mutableClassDefBy("LlIlIllIIllllI;")
+        val entrypointsClass = mutableClassDefBy("LIlIllIlllllIllll;")
         val entrypoints = entrypointsClass.methods.single {
-            it.name == "lIIIIIlllllIIIII" &&
+            it.name == "lIIIIIlIllIIlIll" &&
                 it.parameterTypes == listOf("Ljava/lang/String;") &&
                 it.returnType == "Lcore/auth/module/models/AppConversionEntrypoint;"
         }
@@ -52,7 +54,7 @@ val offlineDownloadPatch = patch(
             checkNotNull(entrypoints.implementation).instructions.any { instruction ->
                 instruction.opcode == Opcode.IGET_OBJECT &&
                     (instruction as ReferenceInstruction).reference.toString() ==
-                    "LlIlIllIIllllI;->IllIlllIIIllIlII:Ljava/util/HashMap;"
+                    "LIlIllIlllllIllll;->lIIlllIllIll:Ljava/util/HashMap;"
             },
         )
         check(entrypointsClass.methods.remove(entrypoints))
@@ -78,7 +80,7 @@ val offlineDownloadPatch = patch(
                 const/4 v0, 0x0
                 return-object v0
                 :original_download
-                iget-object v0, p0, LlIlIllIIllllI;->IllIlllIIIllIlII:Ljava/util/HashMap;
+                iget-object v0, p0, LIlIllIlllllIllll;->lIIlllIllIll:Ljava/util/HashMap;
                 invoke-virtual {v0, p1}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
                 check-cast v0, Lcore/auth/module/models/AppConversionEntrypoint;

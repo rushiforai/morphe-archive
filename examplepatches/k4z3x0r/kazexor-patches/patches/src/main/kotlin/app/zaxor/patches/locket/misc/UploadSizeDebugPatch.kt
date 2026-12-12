@@ -36,7 +36,7 @@ internal val uploadSizeDebugPatch = patch {
     execute {
         LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.UPLOAD_SIZE_DEBUG)
 
-        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.method.addInstruction(
+        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.methodOrNull?.addInstruction(
             0,
             "invoke-static/range { p1 .. p3 }, $LOCKET_UPLOAD_DEBUG_CLASS->onPutFile(" +
                 "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",

@@ -1,8 +1,8 @@
 package io.github.jordanwoodson.patches.twitch.chatbars
 
 import app.morphe.patcher.patch.bytecodePatch
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -28,11 +28,16 @@ val hideChatBarsPatch = bytecodePatch(
         // height while they should be hidden, and never touches what Twitch puts in them or their visibility.
         val method = ChatViewDelegateFingerprint.twitchMatch("chat view delegate").method
         method.addInstructions(0,
-            invokeStatic("$CHAT_BARS_CLASS->attach(Landroid/view/View;)V", method.parameterRegister(2)))
+            invokeStatic("$CHAT_BARS_CLASS->attach(Landroid/view/View;)V", method.argumentRegister(1, "Landroid/view/View;")))
+
+        val replay = ChatReplayDelegateFingerprint.twitchMatch("chat replay view delegate").method
+        replay.addInstructions(0,
+            invokeStatic("$CHAT_BARS_CLASS->attachReplay(Landroid/view/View;)V",
+                replay.argumentRegister(2, "Landroid/view/ViewGroup;")))
 
         twitchSettings.add(
             SwitchSetting(HIDE_HEADER, "Hide landscape chat header",
-                "The \"Chat\" bar above the chat column in landscape, with its leaderboard and extension buttons.",
+                "Hides the \"Chat\" bar and its buttons on live streams and the \"Chat Replay\" bar on videos in landscape.",
                 Section.CHAT, default = false),
             ChoiceSetting(HIDE_INPUT, "Hide chat input",
                 "The message box under native live chat, with the emote, Bits and channel points buttons beside it. " +

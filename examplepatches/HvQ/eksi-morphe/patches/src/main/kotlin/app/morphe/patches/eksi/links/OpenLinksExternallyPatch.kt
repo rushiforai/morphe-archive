@@ -32,11 +32,17 @@ private val externalLinkCustomTabFingerprint = Fingerprint(
             location = InstructionLocation.MatchAfterWithin(1),
         ),
         string("com.android.chrome"),
+        // The Custom Tab intent. Its register is free once the fallback is skipped.
+        methodCall(
+            definingClass = "Landroid/content/Intent;",
+            name = "setPackage",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
         methodCall(
             parameters = listOf("Landroid/content/Context;", "Landroid/net/Uri;"),
             returnType = "V",
             opcode = Opcode.INVOKE_VIRTUAL,
-            location = InstructionLocation.MatchAfterWithin(2),
+            location = InstructionLocation.MatchAfterWithin(1),
         ),
     ),
 )
@@ -51,14 +57,16 @@ val openLinksExternallyPatch = bytecodePatch(
     execute {
         val match = externalLinkCustomTabFingerprint.match()
         val fallbackMatch = match.instructionMatches[2]
-        val launchMatch = match.instructionMatches[4]
+        val customTabIntentMatch = match.instructionMatches[4]
+        val launchMatch = match.instructionMatches[5]
         val launch = launchMatch.getInstruction<FiveRegisterInstruction>()
 
         require(launch.registerCount == 3) { "Unexpected Custom Tab launch registers" }
 
-        // The Custom Tab builder register and the unused tab helper register are free scratch registers here.
+        // The Custom Tab builder and Custom Tab intent registers are free scratch registers here.
+        // 2.5.2 keeps the builder and the tab helper in one register, so the helper register is not free.
         val intentRegister = fallbackMatch.getInstruction<OneRegisterInstruction>().registerA
-        val scratchRegister = launch.registerC
+        val scratchRegister = customTabIntentMatch.getInstruction<FiveRegisterInstruction>().registerC
         val contextRegister = launch.registerD
         val uriRegister = launch.registerE
 

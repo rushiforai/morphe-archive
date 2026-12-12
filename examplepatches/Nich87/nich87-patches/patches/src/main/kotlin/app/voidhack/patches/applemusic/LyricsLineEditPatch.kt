@@ -26,7 +26,6 @@ private const val SONG_INFO = "Lcom/apple/android/music/ttml/javanative/model/So
 private const val SONG_PTR = "Lcom/apple/android/music/ttml/javanative/model/SongInfo\$SongInfoPtr;"
 private const val LINE_PTR = "Lcom/apple/android/music/ttml/javanative/model/LyricsLine\$LyricsLinePtr;"
 private const val ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$f;"
-private const val HOLDER = "Landroidx/recyclerview/widget/RecyclerView\$D;"
 private const val BINDING = "Landroidx/databinding/ViewDataBinding;"
 private const val VIEW = "Landroid/view/View;"
 private const val HOOK = "Lapp/voidhack/extension/applemusic/lyrics/LyricsLineGestures;"
@@ -38,12 +37,12 @@ private object ShareTimedLyric : Fingerprint(
     returnType = "V",
     filters = listOf(
         methodCall(definingClass = VIEW, name = "getTag", parameters = listOf("I")),
-        methodCall(definingClass = HOLDER, parameters = emptyList(), returnType = "I"),
+        methodCall(parameters = emptyList(), returnType = "I"),
         methodCall(name = "getImageUrl"),
     ),
     custom = { method, _ ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 3 &&
-            method.parameterTypes.take(2) == listOf(FRAGMENT, VIEW)
+        val static = AccessFlags.STATIC.isSet(method.accessFlags)
+        method.parameterTypes.dropLast(1) == if (static) listOf(FRAGMENT, VIEW) else listOf(VIEW)
     },
 )
 
@@ -65,10 +64,11 @@ internal val lyricsLineEditPatch = bytecodePatch {
     dependsOn(lyricsBasePatch)
 
     execute {
+        val holderType = lyricsViewHolderType()
         val nativeShare = ShareTimedLyric.method
-        val adapterType = nativeShare.parameterTypes[2]
+        val adapterType = nativeShare.parameterTypes.last()
         val shareRefs = nativeShare.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        val holderPosition = shareRefs.single { it.definingClass == HOLDER && it.returnType == "I" }
+        val holderPosition = shareRefs.single { it.definingClass == holderType && it.returnType == "I" }
         val nativePosition = shareRefs.single { it.definingClass == adapterType && it.parameterTypes == listOf("I", "Z") }
         val tagCall = nativeShare.instructions.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref -> ref.definingClass == VIEW && ref.name == "getTag" } == true
@@ -77,8 +77,9 @@ internal val lyricsLineEditPatch = bytecodePatch {
         val rowHolder = (nativeShare.instructions[tagCall + 2] as ReferenceInstruction).reference
         val timedAdapter = mutableClassDefBy(adapterType.toString())
         val lines = timedAdapter.methods.single {
-            it.parameterTypes.isEmpty() && it.returnType.startsWith("Lcom/apple/android/music/ttml/") &&
-                !it.returnType.startsWith("Lcom/apple/android/music/ttml/javanative/")
+            it.parameterTypes.isEmpty() && classDefByOrNull(it.returnType)?.methods?.any { member ->
+                member.parameterTypes == listOf("I") && member.returnType == LINE_PTR
+            } == true
         }
         val lineAt = mutableClassDefBy(lines.returnType).methods.single {
             it.parameterTypes == listOf("I") && it.returnType == LINE_PTR
@@ -89,7 +90,7 @@ internal val lyricsLineEditPatch = bytecodePatch {
         val targetMethod = ImmutableMethod(
             FRAGMENT,
             TIMED_TARGET,
-            nativeShare.parameters.drop(1),
+            nativeShare.parameters.takeLast(2),
             "[Ljava/lang/Object;",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
@@ -142,6 +143,16 @@ internal val lyricsLineEditPatch = bytecodePatch {
             MutableMethodImplementation(4),
         ).toMutable()
         nativeShare.name = SHARE
+        if (!AccessFlags.STATIC.isSet(nativeShare.accessFlags)) {
+            fragment.addHelper(
+                name = SHARE,
+                parameters = listOf(FRAGMENT, VIEW, adapterType.toString()),
+                returnType = "V",
+                registers = 3,
+                accessFlags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                body = "invoke-virtual {p0, p1, p2}, $nativeShare\nreturn-void",
+            )
+        }
         wrapper.addInstructions(
             0,
             """
@@ -159,7 +170,7 @@ internal val lyricsLineEditPatch = bytecodePatch {
         classDefForEach { clazz ->
             if (clazz.superclass != adapterType) return@classDefForEach
             clazz.methods.singleOrNull {
-                it.returnType == HOLDER && it.parameterTypes == listOf("Landroid/view/ViewGroup;", "I") &&
+                it.returnType == holderType && it.parameterTypes == listOf("Landroid/view/ViewGroup;", "I") &&
                     it.implementation?.instructions?.any { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getLyricsShareSignaturePrefix"
                     } == true
@@ -215,7 +226,7 @@ internal val lyricsLineEditPatch = bytecodePatch {
         rawRender.addInstruction(rawRefresh + 1, "invoke-virtual {v$rawAdapter}, $ADAPTER->g()V")
 
         val legacy = mutableClassDefBy(lyricsField.definingClass)
-        val bind = legacy.methods.single { it.parameterTypes == listOf(HOLDER, "I") && it.returnType == "V" }
+        val bind = legacy.methods.single { it.parameterTypes == listOf(holderType, "I") && it.returnType == "V" }
         val boundHolder = (bind.instructions.first() as ReferenceInstruction).reference.toString()
         val holderCtor = mutableClassDefBy(boundHolder).methods.single { it.name == "<init>" && it.parameterTypes == listOf(BINDING) }
         val rootView = holderCtor.instructions.firstNotNullOf {

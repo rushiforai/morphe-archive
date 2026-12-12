@@ -1,5 +1,6 @@
 package app.zaxor.extension.zalo.backup;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -12,6 +13,44 @@ public class MapsMicroGTest {
             out[i / 2] = (byte) Integer.parseInt(s.substring(i, i + 2), 16);
         }
         return out;
+    }
+
+    private static byte[] buildSyntheticElf64(long... ptLoadAligns) {
+        int phoff = 64;
+        int phentsize = 56;
+        byte[] buf = new byte[phoff + ptLoadAligns.length * phentsize];
+        buf[0] = 0x7F;
+        buf[1] = 'E';
+        buf[2] = 'L';
+        buf[3] = 'F';
+        buf[4] = 2; // ELFCLASS64
+        buf[5] = 1; // ELFDATA2LSB
+        putU64LE(buf, 32, phoff);
+        putU16LE(buf, 54, phentsize);
+        putU16LE(buf, 56, ptLoadAligns.length);
+        for (int i = 0; i < ptLoadAligns.length; i++) {
+            int off = phoff + i * phentsize;
+            putU32LE(buf, off, 1); // PT_LOAD
+            putU64LE(buf, off + 48, ptLoadAligns[i]);
+        }
+        return buf;
+    }
+
+    private static void putU16LE(byte[] b, int off, int v) {
+        b[off] = (byte) (v & 0xFF);
+        b[off + 1] = (byte) ((v >>> 8) & 0xFF);
+    }
+
+    private static void putU32LE(byte[] b, int off, long v) {
+        for (int i = 0; i < 4; i++) {
+            b[off + i] = (byte) ((v >>> (8 * i)) & 0xFFL);
+        }
+    }
+
+    private static void putU64LE(byte[] b, int off, long v) {
+        for (int i = 0; i < 8; i++) {
+            b[off + i] = (byte) ((v >>> (8 * i)) & 0xFFL);
+        }
     }
 
     @Test
@@ -28,5 +67,32 @@ public class MapsMicroGTest {
         assertFalse(MapsMicroG.isTrustedCertDigest(new byte[32]));
         assertFalse(MapsMicroG.isTrustedCertDigest(
             hex("0000000000000000000000000000000000000000000000000000000000000001")));
+    }
+
+    @Test
+    public void elf64PageAlignmentPreflightRejects4KbMapboxOn16KbDevices() {
+        byte[] elf4k = buildSyntheticElf64(4096L, 4096L, 4096L);
+        long min4k = MapsMicroG.parseMinElfLoadAlignment(elf4k);
+        assertEquals(4096L, min4k);
+        assertTrue(MapsMicroG.isElfAlignmentCompatibleWithPageSize(min4k, 4096L));
+        assertFalse(MapsMicroG.isElfAlignmentCompatibleWithPageSize(min4k, 16384L));
+
+        byte[] elf16k = buildSyntheticElf64(16384L, 16384L, 65536L);
+        long min16k = MapsMicroG.parseMinElfLoadAlignment(elf16k);
+        assertEquals(16384L, min16k);
+        assertTrue(MapsMicroG.isElfAlignmentCompatibleWithPageSize(min16k, 4096L));
+        assertTrue(MapsMicroG.isElfAlignmentCompatibleWithPageSize(min16k, 16384L));
+
+        // Mixed segments (one 16KB + one 4KB) must report minimum 4096 and fail on 16KB devices.
+        byte[] elfMixed = buildSyntheticElf64(16384L, 4096L);
+        assertEquals(4096L, MapsMicroG.parseMinElfLoadAlignment(elfMixed));
+        assertFalse(MapsMicroG.isElfAlignmentCompatibleWithPageSize(
+            MapsMicroG.parseMinElfLoadAlignment(elfMixed), 16384L));
+
+        // Corrupt or non-ELF headers return -1 safely without throwing.
+        assertEquals(-1L, MapsMicroG.parseMinElfLoadAlignment(null));
+        assertEquals(-1L, MapsMicroG.parseMinElfLoadAlignment(new byte[16]));
+        assertEquals(-1L, MapsMicroG.parseMinElfLoadAlignment(new byte[128]));
+        assertTrue(MapsMicroG.isElfAlignmentCompatibleWithPageSize(-1L, 16384L));
     }
 }

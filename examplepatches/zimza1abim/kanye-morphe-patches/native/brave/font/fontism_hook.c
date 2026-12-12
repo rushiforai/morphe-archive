@@ -1762,6 +1762,13 @@ static int resolve_loading_fallback_slot(uintptr_t simple) {
 typedef size_t (*sk_typeface_get_table_data_function)(
         const void *, uint32_t, size_t, size_t, void *);
 
+static int is_indirect_landing_pad(uint32_t instruction) {
+    return instruction == 0xd503245fu || /* bti c */
+           instruction == 0xd50324dfu || /* bti jc */
+           instruction == 0xd503233fu || /* paciasp */
+           instruction == 0xd503237fu;   /* pacibsp */
+}
+
 static int resolve_typeface_table_data_slot(uintptr_t typeface) {
     if (g_typeface_table_data_slot_resolved)
         return g_typeface_table_data_slot != 0;
@@ -1769,6 +1776,7 @@ static int resolve_typeface_table_data_slot(uintptr_t typeface) {
     unsigned int resolved_slot = 0;
     unsigned int owner_slot = 0;
     unsigned int matches = 0;
+    unsigned int landing_owners = 0;
     for (unsigned int slot = 4; slot < 96; ++slot) {
         void *method = relative_vtable_method(
                 typeface, (size_t)slot * sizeof(int32_t));
@@ -1789,6 +1797,17 @@ static int resolve_typeface_table_data_slot(uintptr_t typeface) {
                 null_output = 1; /* mov x4/w4, zero */
         }
         if (!zero_offset || !full_length || !null_output) continue;
+        /* Entries past the end of the vtable decode to arbitrary code inside
+           other functions. With branch protection every real virtual method
+           begins with an indirect-branch landing pad; once one owner does,
+           ignore owners that do not. */
+        int landing = is_indirect_landing_pad(instructions[0]);
+        if (!landing && landing_owners != 0) continue;
+        if (landing && landing_owners == 0 && matches != 0) {
+            matches = 0;
+            resolved_slot = 0;
+        }
+        landing_owners += landing;
         size_t byte_offset = 0;
         if (!find_relative_vcall(instructions, 48, 0, &byte_offset) ||
             byte_offset % sizeof(int32_t) != 0)
@@ -2478,12 +2497,10 @@ static uint64_t ligature_hint_hash(const uint32_t *hints, uint32_t count) {
 
 /* Returns 1 for an exact multi-character-to-one-glyph GSUB substitution,
    0 for an ordinary font, and -1 when the candidate cannot be inspected. */
-static int typeface_has_exact_ligature(uintptr_t typeface,
-                                       const void *hint_list) {
-    const uint32_t *hints = NULL;
-    uint32_t count = 0;
-    if (!read_hint_span(hint_list, &hints, &count) ||
-        count < 2 || count > 96) return 0;
+static int typeface_has_exact_ligature_span(uintptr_t typeface,
+                                            const uint32_t *hints,
+                                            uint32_t count) {
+    if (hints == NULL || count < 2 || count > 96) return 0;
     uint64_t hash = ligature_hint_hash(hints, count);
     for (size_t index = 0;
          index < sizeof(g_ligature_probe_cache) /
@@ -2524,6 +2541,51 @@ static int typeface_has_exact_ligature(uintptr_t typeface,
     return result;
 }
 
+static int typeface_has_exact_ligature(uintptr_t typeface,
+                                       const void *hint_list) {
+    const uint32_t *hints = NULL;
+    uint32_t count = 0;
+    if (!read_hint_span(hint_list, &hints, &count)) return 0;
+    return typeface_has_exact_ligature_span(typeface, hints, count);
+}
+
+static int is_identifier_codepoint(uint32_t codepoint) {
+    return (codepoint >= 'a' && codepoint <= 'z') ||
+           (codepoint >= '0' && codepoint <= '9') || codepoint == '_';
+}
+
+/* A run may join an icon name with neighbouring words in the same family,
+   such as "google_logo Play". Returns 1 when a space-separated token with an
+   underscore maps to one glyph through an exact GSUB ligature, 0 when none
+   does, and -1 when the font cannot be inspected. */
+static int typeface_has_exact_token_ligature(uintptr_t typeface,
+                                             const void *hint_list) {
+    const uint32_t *hints = NULL;
+    uint32_t count = 0;
+    if (!read_hint_span(hint_list, &hints, &count) || count > 96) return 0;
+    int result = 0;
+    uint32_t start = 0;
+    while (start < count) {
+        while (start < count && hints[start] == ' ') ++start;
+        uint32_t end = start;
+        int identifier = 1;
+        int underscore = 0;
+        while (end < count && hints[end] != ' ') {
+            if (!is_identifier_codepoint(hints[end])) identifier = 0;
+            if (hints[end] == '_') underscore = 1;
+            ++end;
+        }
+        if (identifier && underscore && end - start >= 2) {
+            int probe = typeface_has_exact_ligature_span(
+                    typeface, hints + start, end - start);
+            if (probe == 1) return 1;
+            if (probe < 0) result = -1;
+        }
+        start = end;
+    }
+    return result;
+}
+
 static int could_be_ligature_name(const void *hint_list) {
     if (hint_list == NULL) return 0;
     const uint32_t *hints = NULL;
@@ -2532,13 +2594,31 @@ static int could_be_ligature_name(const void *hint_list) {
     /* Ordinary font fallback may stop after one strong-script character,
        while segmented @font-face data requests the complete identifier. */
     if (hints == NULL || count < 1 || count > 96) return 0;
-    for (uint32_t index = 0; index < count; ++index) {
-        uint32_t codepoint = hints[index];
-        if (!((codepoint >= 'a' && codepoint <= 'z') ||
-              (codepoint >= '0' && codepoint <= '9') ||
-              codepoint == '_')) return 0;
+    int identifier_only = 1;
+    int underscore_token = 0;
+    int token_underscore = 0;
+    int token_identifier = 1;
+    for (uint32_t index = 0; index <= count; ++index) {
+        uint32_t codepoint = index < count ? hints[index] : ' ';
+        if (codepoint == ' ') {
+            if (token_identifier && token_underscore) underscore_token = 1;
+            token_underscore = 0;
+            token_identifier = 1;
+            if (index < count) identifier_only = 0;
+            continue;
+        }
+        if (codepoint == '_') token_underscore = 1;
+        if (!is_identifier_codepoint(codepoint)) {
+            identifier_only = 0;
+            token_identifier = 0;
+            if (!((codepoint >= 'A' && codepoint <= 'Z') ||
+                  codepoint == '-' || codepoint == '.'))
+                return 0;
+        }
     }
-    return 1;
+    if (identifier_only) return 1;
+    /* Mixed runs: only when a token looks like an icon identifier. */
+    return underscore_token ? 2 : 0;
 }
 
 static int should_preserve_ligature_candidate(void *candidate,
@@ -2563,7 +2643,11 @@ static int should_preserve_ligature_candidate(void *candidate,
             LOGI("Preserved loading @font-face candidate: %s", family_out);
         return 1;
     }
-    int exact_probe = typeface_has_exact_ligature(typeface, hint_list);
+    int exact_probe = could_be_ligature_name(hint_list) == 2
+                              ? typeface_has_exact_token_ligature(typeface,
+                                                                  hint_list)
+                              : typeface_has_exact_ligature(typeface,
+                                                            hint_list);
     int font_probe = exact_probe == 1
                              ? 1
                              : typeface_is_identifier_icon_font(typeface);
@@ -2576,6 +2660,7 @@ static int should_preserve_ligature_candidate(void *candidate,
     /* Keep the former family-based result only as a compatibility fallback.
        New and arbitrarily named icon fonts are accepted by the exact GSUB
        substitution check above. */
+    if (could_be_ligature_name(hint_list) == 2) return exact_probe == 1;
     return exact_probe == 1 || font_probe == 1 ||
            is_icon_ligature_family(family_out);
 }

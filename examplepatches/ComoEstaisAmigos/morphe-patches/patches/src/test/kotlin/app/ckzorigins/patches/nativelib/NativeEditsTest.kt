@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class NativeEditsTest {
     @Test
-    fun `textrel edits are the five hand-packaged runs`() {
+    fun `textrel edits are the five unity runs`() {
         assertEquals(5, NativeEdits.TEXTREL.size)
         assertEquals(0x1DC64, NativeEdits.TEXTREL[0].offset)
         assertEquals(0x67D020, NativeEdits.TEXTREL.last().offset)
@@ -17,7 +17,7 @@ class NativeEditsTest {
     }
 
     @Test
-    fun `gwallet serial id is the one hand-packaged four byte run`() {
+    fun `gwallet serial id is the one four byte run`() {
         assertEquals(1, NativeEdits.SERIAL_ID.size)
         assertEquals(0x231E8, NativeEdits.SERIAL_ID[0].offset)
         assertEquals("f0b55746", NativeEdits.SERIAL_ID[0].old.toHex())
@@ -30,9 +30,8 @@ class NativeEditsTest {
     }
 
     /**
-     * 20.11.2026 20:27 BlueStacks: intro ends, libgwallet.so loads, AccountManager
-     * logs GET_ACCOUNTS missing, GetFieldID `[I.name` (Account.name) runs with
-     * SecurityException pending, Dalvik aborts at deadd00d.
+     * GetFieldID of Account.name with a pending SecurityException aborts Dalvik.
+     * The guards skip those JNI lookups.
      */
     @Test
     fun `gwallet JNI guards skip account name and device id`() {

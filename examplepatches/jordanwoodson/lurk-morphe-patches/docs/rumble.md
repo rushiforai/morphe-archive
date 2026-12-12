@@ -1,5 +1,16 @@
 # Rumble
 
+## Android TV boxes
+
+The Google Play bundle tested for Rumble 3.25.0 contains only `arm64-v8a` libraries. Android 9 meets its
+Android 8 minimum, but a box running 32-bit Android needs `armeabi-v7a`. Patching preserves the libraries
+in the input file. Check the architecture of the bundle as well as the Android version.
+
+For a 32-bit box, [Lurk v1.24.0](https://github.com/jordanwoodson/lurk-morphe-patches/releases/tag/v1.24.0)
+targets [Rumble 3.24.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/).
+That universal bundle includes `armeabi-v7a`. This does not guarantee playback or remote navigation on a
+particular TV box.
+
 ## Playback and Premium
 
 **Block ads** blocks video and feed ads and filters boosted videos, including when signed out.

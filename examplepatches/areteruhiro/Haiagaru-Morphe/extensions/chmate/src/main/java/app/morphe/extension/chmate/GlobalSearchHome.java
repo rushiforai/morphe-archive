@@ -37,10 +37,8 @@ public final class GlobalSearchHome {
         final Field enumField,queryField;
         final Constructor<?> constructor;
         final Map<String,Object> kinds=new HashMap<>();
-        final boolean legacy;
         Type(ClassLoader loader,String version)throws Exception{
             String name=version.contains("191")?"o.onAdDisplayed$setHasDecor":version.contains("226")?"o.Yy2$value":MODERN_SEARCH_ROW;
-            legacy=version.contains("191");
             row=loader.loadClass(name);
             Class<?> kind=row.getConstructors()[0].getParameterTypes()[1];
             constructor=row.getConstructor(String.class,kind,String.class);
@@ -111,7 +109,7 @@ public final class GlobalSearchHome {
         if(input==null||c==null)return input;
         try{
             Type t=type(c);
-            if(t.legacy)input=withoutRegionalBoardDuplicates(c,input);
+            input=withoutDuplicateManagedBoards(c,input);
             if(!enabled(c))return input;
             ArrayList<Object> out=null;
             Map<String,Integer> localRows=new HashMap<>(),globalRows=new HashMap<>();
@@ -163,7 +161,7 @@ public final class GlobalSearchHome {
         }catch(Exception error){android.util.Log.w("HaiagaruSearch","Native HOME search controls unchanged",error);return input;}
     }
 
-    private static List<?> withoutRegionalBoardDuplicates(Context context, List<?> input) {
+    private static List<?> withoutDuplicateManagedBoards(Context context, List<?> input) {
         if (context == null || input == null) return input;
         Set<String> seen = new HashSet<>();
         ArrayList<Object> filtered = null;
@@ -171,26 +169,45 @@ public final class GlobalSearchHome {
         for (int index = 0; index < input.size(); index++) {
             Object row = input.get(index);
             String identity = null;
-            if (row != null && row.getClass().getName().equals("o.onAdDisplayed$IconCompatParcelizer")) {
+            boolean hidden = false;
+            String field = row == null ? "" : boardResultField(row.getClass().getName());
+            if (!field.isEmpty()) {
                 try {
-                    String id = (String) NativeFields.find(row.getClass(), "a").get(row);
-                    String decoded = android.net.Uri.decode(id);
-                    if (decoded.startsWith("127.0.0.1:") && decoded.contains("/hb")) {
+                    Object id = NativeFields.find(row.getClass(), field).get(row);
+                    String decoded = android.net.Uri.decode(String.valueOf(id));
+                    int slash = decoded.indexOf('/');
+                    if (slash > 0 && SiteBoardVisibility.loopbackServer(decoded.substring(0, slash))) {
                         if (gateway == null) gateway = SiteBoardGateway.get(context);
-                        String address = gateway.originalUrl("http://" + decoded + "/");
-                        identity = SiteBoardProtocol.bakusaiBoardIdentity(address);
+                        String server = decoded.substring(0, slash);
+                        String path = decoded.substring(slash + 1);
+                        hidden = !SiteBoardVisibility.visible(gateway, server, path);
+                        String local = "http://" + decoded + (decoded.endsWith("/") ? "" : "/");
+                        String address = gateway.originalUrl(local);
+                        if (!address.equals(local)) {
+                            identity = SiteBoardProtocol.bakusaiBoardIdentity(address);
+                            if (identity == null) identity = address;
+                        }
                     }
                 } catch (Exception ignored) {
                     // Preserve native rows whose board could not be resolved.
                 }
             }
-            if (identity != null && !seen.add(identity)) {
+            if (hidden || identity != null && !seen.add(identity)) {
                 if (filtered == null) filtered = new ArrayList<>(input.subList(0, index));
             } else if (filtered != null) {
                 filtered.add(row);
             }
         }
         return filtered == null ? input : filtered;
+    }
+
+    private static String boardResultField(String type) {
+        switch (type) {
+            case "o.onAdDisplayed$IconCompatParcelizer":
+            case "o.getAvailabilityStatus$ComponentActivity": return "a";
+            case "o.Yy2$RemoteActionCompatParcelizer": return "d";
+            default: return "";
+        }
     }
     public static void menu(Object fragment,Menu menu){
         if(menu==null)return;Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return;

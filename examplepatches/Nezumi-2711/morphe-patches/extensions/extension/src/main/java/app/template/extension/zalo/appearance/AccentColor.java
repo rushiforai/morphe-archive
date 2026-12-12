@@ -47,7 +47,7 @@ import app.template.extension.zalo.ui.ZaloUi;
  *
  * <p>The patch turned every brand-blue literal of Zalo's themes, drawables and layouts into a color
  * resource and baked the list of colors to override into {@link #spec()}. When an accent is chosen,
- * the first theme application of the process (Zalo's {@code il1.a}) builds a small resources.arsc
+ * the first theme application of the process (Zalo's {@code qo1.a}) builds a small resources.arsc
  * with the new values, resolving every id by name, caches it, and attaches it with one
  * {@link ResourcesLoader} to every Resources that Zalo themes. Unconfigured, nothing is loaded.
  *
@@ -579,7 +579,20 @@ public final class AccentColor {
     private static int headerForeground(View view) {
         State current = state();
         if (view == null || current == null || !current.darkOnHeader() || ZaloUi.isDarkMode(view.getContext())) return STOCK;
+        if (modernChatHeader(view)) return STOCK;
         return isAccentHeader(current, view) ? current.onHeader : WHITE;
+    }
+
+    /**
+     * The chat header is Modern UI's flat header, which sets its own foreground; neither the accent's
+     * on-header colour nor the white of "any other background" belongs on it.
+     */
+    private static boolean modernChatHeader(View view) {
+        try {
+            return app.template.extension.zalo.modernui.ModernChatHeader.owns(view);
+        } catch (LinkageError failure) {
+            return false;
+        }
     }
 
     /**
@@ -971,7 +984,7 @@ public final class AccentColor {
         }
     }
 
-    /** The chat screen's one-shot status bar call (dsp.f(false) in Pb), redone for the accent header. */
+    /** The chat screen's one-shot status bar call (lcq.f(false) in Ub), redone for the accent header. */
     @TargetApi(30)
     private static void applyLightStatusBar(View bar) {
         try {

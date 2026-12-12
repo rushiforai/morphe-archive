@@ -21,6 +21,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_GOLD_APPEARANCE
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_APP_ICON_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.ensureNative223AppIconGuardInstalled
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
@@ -50,8 +51,9 @@ val appIconStudioPatch = patch(
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.APP_ICON_STUDIO)
+        ensureNative223AppIconGuardInstalled()
 
-        val method = changeIconFingerprint.method
+        val method = changeIconFingerprint.methodOrNull ?: return@execute
         if (method.localRegisterCount() < 1) {
             throw PatchException("ChangeIconModule.changeIcon needs >= 1 local register for anti-reset guard.")
         }

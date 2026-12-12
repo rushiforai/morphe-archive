@@ -81,7 +81,8 @@ internal val friendNotificationMutePatch = patch {
             HermesMutation.FriendDirectorySync,
         )
 
-        val notificationHandler = mutableClassDefBy(NOTIFICATION_HANDLER_CLASS)
+        val notificationHandler = runCatching { mutableClassDefBy(NOTIFICATION_HANDLER_CLASS) }.getOrNull()
+            ?: return@execute
         val onMessageReceived = notificationHandler.methods.firstOrNull { method ->
             method.name == "onMessageReceived" &&
                 method.returnType == "V" &&

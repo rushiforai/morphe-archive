@@ -12,14 +12,15 @@ https://morphe.software/add-source?github=Sidepeekapp/line-font-patches/tree/mai
 
 ## LINE：自訂字型
 
-`[General] Custom font` 把手機裡的字型檔設成 LINE 主題的字型。選這個修補，在「Font file」選項填
-`.ttf`、`.otf` 或 `.ttc` 檔的完整路徑（例如 `/storage/emulated/0/Download/MyFont.ttf`）。
+`[General] Custom font` 把手機裡的字型檔設成 LINE 主題的字型。選這個修補，在「Font file」選項按輸入框旁的「選取檔案」按鈕，
+從手機內部儲存空間或「下載」資料夾選 `.ttf`、`.otf` 或 `.ttc` 檔；也可以直接輸入完整路徑（例如 `/storage/emulated/0/Download/MyFont.ttf`）。
 LINE 沒用主題字型畫的文字（例如 Jetpack Compose 畫面）可能還是系統字型。支援 LINE 26.14.0，其他版本是實驗性的。
 
 ## Gboard：自訂 emoji 字型
 
-`Custom emoji font` 讓 Gboard 的表情符號面板（含最近使用）改用你手機裡的 emoji 字型檔，例如轉成 Android 格式的
-Apple 樣式 emoji。在「Emoji font file」選項填字型檔的完整路徑（例如 `/storage/emulated/0/Download/AppleColorEmoji.ttf`）。
+`Custom emoji font` 讓 Gboard 的表情符號面板（含最近使用）改用你手機裡的 emoji 字型檔，例如 Twemoji。在「Emoji font file」選項按輸入框旁的「選取檔案」按鈕，
+從手機內部儲存空間或「下載」資料夾選字型檔；也可以直接輸入完整路徑（例如 `/storage/emulated/0/Download/Twemoji.Mozilla.ttf`）。
+[`fonts/`](fonts/) 裡有一個可以直接用的 Twemoji 字型（CC BY 4.0）。
 
 - 字型檔要自己準備，這個來源不附任何字型。
 - 必須是 Android 畫得出來的彩色字型（CBDT/CBLC 或 COLR 表）。iOS 原本的 `AppleColorEmoji.ttc`（sbix 格式）Android 畫不出來，

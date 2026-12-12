@@ -1,0 +1,650 @@
+{
+  "generatedAt": "2026-12-12T03:15:00Z",
+  "totalBugsDiscovered": 42,
+  "verifiedFixedOnDevice": 32,
+  "verifiedFixedUnitOnly": 1,
+  "fixedPendingStockApkDeviceRetest": 9,
+  "unresolvedBlockers": 0,
+  "bugs": [
+    {
+      "id": "BUG-MAPS-01",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "Emergency SOS card launched from Hub passed null location, always failing with 'No GPS fix available yet'.",
+      "rootCause": "MapsX0RSettingsActivity hardcoded MapsSosCard.show(this, null) instead of resolving cached/provider location.",
+      "fix": "Added MapsLiveHud.resolveBestKnownLocation(Context) (lastLocation -> virtual teleport -> LocationManager passive/network/GPS) and wired SOS/Compass/Vault/Notes.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsLiveHud.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java"
+      ],
+      "retestEvidence": "Live on 49d8c506: Emergency SOS modal rendered live coordinates, DMS, Plus Code, altitude, battery & Copy/Share buttons (0 crashes).",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-02",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "Digital Compass / Parked-Car Radar from Hub hardcoded (0.0, 0.0, false), disabling parked-car bearing.",
+      "rootCause": "MapsX0RSettingsActivity passed literal 0.0, 0.0, false to MapsCompassRadar.showDialog.",
+      "fix": "Wired MapsLiveHud.resolveBestKnownLocation(this) into Compass Radar dialog.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java"
+      ],
+      "retestEvidence": "Live on 49d8c506: Saved 60m meter spot; Compass opened with active Parked-Car Radar bearing & distance.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-03",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "AMOLED Black and Minimalist 2D Mono switches wrote the same KEY_MAP_THEME_MODE without syncing UI; MODE_LIGHT_MAP unreachable.",
+      "rootCause": "Two independent switches backed by one enum pref without mutual sync or selector.",
+      "fix": "Replaced with unified 4-mode Map Theme selector (System / AMOLED Black + M3 / Light Map / 2D Mono) + synchronized AMOLED quick switch calling recreate().",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java"
+      ],
+      "retestEvidence": "Live on 49d8c506: Selector listed all 4 modes; AMOLED synced quick switch true; Light Map auto-synced quick switch false.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-04",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "7 Maps extension feature classes had 0 runtime callers and 12+ patched features lacked Hub UI controls.",
+      "rootCause": "MapsAudioRouting, MapsLiveUpdateControl, MapsTtsEnhancement, MapsMapUiTweaks were never wired into bytecode/runtime or Settings Hub.",
+      "fix": "Wired AudioRouting & LiveUpdateControl via redirectVirtualCalls in MapsCockpitAndPrivacyPatches.kt; wired TtsEnhancement & MapUiTweaks in MapsX0RRuntime; added *Patched()-gated Hub controls/dialogs.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsCockpitAndPrivacyPatches.kt",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RRuntime.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsLiveUpdateControl.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsMapUiTweaks.java"
+      ],
+      "retestEvidence": "Unit/sync tests + live on 49d8c506: GPX, Audio Channel, Font/DPI, Orientation, Privacy Shield, Break Alert, Speed Limit dialogs all opened cleanly.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-05",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "Idle Maps continuously requested GPS/Network updates even when Live HUD and telemetry engines were OFF.",
+      "rootCause": "MapsLiveHud.hasAnyTelemetrySubscriber() returned true unconditionally because TUNNEL_DEAD_RECKONING defaults true.",
+      "fix": "Restricted telemetry subscription check to active engines (LIVE_HUD, GNSS_MONITOR, GPX, SPEED_LIMIT, DRIVING_FATIGUE, etc.).",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsLiveHud.java"
+      ],
+      "retestEvidence": "Live on 49d8c506: 0 idle MapsLiveHud GPS requests when HUD OFF.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-06",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "MapsPatchKernel.resolveGrpcMetadataKeyType() stopped after first gRPC Metadata.Key class, missing additional X-Android-Cert key holders.",
+      "rootCause": "Early return after first class match in MapsPatchKernel.",
+      "fix": "Hooked all matching <clinit> gRPC Metadata.Key classes into MapsApiIdentityBridge.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsPatchKernel.kt",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsApiIdentityBridge.java"
+      ],
+      "retestEvidence": "Morphe 45/45 + ART verify + MicroG OAuth sign-in PASS on 49d8c506.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-MAPS-07",
+      "app": "Google Maps",
+      "severity": "P3",
+      "status": "VERIFIED_FIXED",
+      "summary": "ZaxorMapsPrefs.countActiveAndPatched() hardcoded denominator 50 and omitted pipPatched() gating.",
+      "rootCause": "Static literal denominator and missing PIP applied check.",
+      "fix": "Computed exact dynamic patched/active denominator (58 when all applied) with pipPatched() guard.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/ZaxorMapsPrefs.java",
+        "extensions/maps/src/test/java/app/zaxor/extension/maps/MapsNewProFeaturesTest.java"
+      ],
+      "retestEvidence": "Unit test + live on 49d8c506: showed accurate '17 / 58 features active' across en-US and vi-VN.",
+      "fixCommit": "8465736e"
+    },
+    {
+      "id": "BUG-PHOTOS-01",
+      "app": "Google Photos",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "Viewer Quick Studio tile hidden when only VIEWER_SWIPE_GESTURES applied, and missing DISABLE_ULTRA_HDR_BOOST control.",
+      "rootCause": "PhotosSettingsDialog.isQuickStudioVisible('viewer') omitted VIEWER_SWIPE_GESTURES and showViewerStudioDialog omitted Ultra HDR SDR button.",
+      "fix": "Added VIEWER_SWIPE_GESTURES to isQuickStudioVisible('viewer') and added isApplied-gated Ultra HDR SDR toggle button inside showViewerStudioDialog().",
+      "files": [
+        "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java",
+        "extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosExtensionLogicTest.java"
+      ],
+      "retestEvidence": "Unit test PASS + repatched APK live on 49d8c506: Viewer Studio rendered new Ultra HDR SDR toggle live across vi-VN/en-US/ar RTL.",
+      "fixCommit": "caa79079"
+    },
+    {
+      "id": "BUG-ZALO-01",
+      "app": "Zalo",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "CustomFont & NativeFontObserver could throw IllegalArgumentException on API 28+ when Typeface.getWeight() returns 0.",
+      "rootCause": "Passed raw original.getWeight() directly to Typeface.create(font, weight, italic) which requires weight in [1, 1000].",
+      "fix": "Extracted CustomFont.clampWeight(weight, bold) mapping <1 to 700/400 and >1000 to 1000, used in both CustomFont and NativeFontObserver.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/appearance/CustomFont.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/appearance/NativeFontObserver.java",
+        "extensions/zalo/src/test/java/app/zaxor/extension/zalo/appearance/CustomFontWeightClampTest.java"
+      ],
+      "retestEvidence": "CustomFontWeightClampTest PASS + rebuilt/repatched Zalo ART verify & cold/warm launch PASS.",
+      "fixCommit": "6cc788ac"
+    },
+    {
+      "id": "BUG-ZALO-02",
+      "app": "Zalo",
+      "severity": "P4",
+      "status": "VERIFIED_FIXED",
+      "summary": "Raw UTF-8 BOM embedded inside Java string literal in HlsDownloader.java:407.",
+      "rootCause": "Literal U+FEFF character inside source string instead of Unicode escape.",
+      "fix": "Replaced literal BOM with explicit '\\uFEFF#EXTM3U'.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/media/HlsDownloader.java"
+      ],
+      "retestEvidence": "Compiled cleanly + unit tests PASS.",
+      "fixCommit": "6cc788ac"
+    },
+    {
+      "id": "BUG-ZALO-03",
+      "app": "Zalo",
+      "severity": "P4",
+      "status": "VERIFIED_FIXED",
+      "summary": "BiometricLock.BiometricApi28.show lacked @TargetApi(28) and @SuppressLint('MissingPermission') annotations.",
+      "rootCause": "Extension module has empty manifest while BiometricAppLockPatch injects USE_BIOMETRIC at patch time.",
+      "fix": "Added @TargetApi(28) and @SuppressLint('MissingPermission') on BiometricApi28.show.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/passcode/BiometricLock.java"
+      ],
+      "retestEvidence": "Compiled cleanly + AnimalSniffer API 26 PASS.",
+      "fixCommit": "6cc788ac"
+    },
+    {
+      "id": "BUG-ZALO-04",
+      "app": "Zalo",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "Zalo X0R Hero card counted hidden View.GONE child switches (78/130) disagreeing with Smart Filter chip (71 active).",
+      "rootCause": "ZaxorSettingsPage.countActiveSwitches(View) traversed View.GONE child containers of disabled parent toggles.",
+      "fix": "Skipped non-VISIBLE subtrees in countActiveSwitches(View).",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.zing.zalo.clone v1.115.0: Hero '71 / 130' matches filter chip 'Đang bật (71)' exactly.",
+      "fixCommit": "6cc788ac"
+    },
+    {
+      "id": "BUG-ZALO-05",
+      "app": "Zalo",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "Zalo SettingsSearch Smart Filter chip counts lagged 1 tap behind Switch state changes.",
+      "rootCause": "OnTouchListener(ACTION_UP) called v.post(onStarToggled) BEFORE View.onTouchEvent(ACTION_UP) enqueued mPerformClick, reading the stale pre-toggle Switch state.",
+      "fix": "Double-posted refresh (v.post(() -> v.post(onStarToggled))) so refresh executes strictly after mPerformClick toggles the Switch.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/SettingsSearch.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.zing.zalo.clone: Tap 1 ON immediately updated 71->72; Tap 2 OFF immediately restored 72->71.",
+      "fixCommit": "6cc788ac"
+    },
+    {
+      "id": "BUG-LOCKET-01",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "UnlockLocketGoldPatch hijacked GoldAccess.equals(Object)Z on Locket 2.2.3, corrupting Kotlin StateFlow<GoldAccess> equality diffing.",
+      "rootCause": "Method filter matched (!STATIC && paramSize == 1 && returnType == Z) without excluding Object.equals(Object)Z.",
+      "fix": "Excluded m.name != 'equals' and paramType != 'Ljava/lang/Object;' in UnlockLocketGoldPatch.kt.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/gold/UnlockLocketGoldPatch.kt"
+      ],
+      "retestEvidence": "Verified via dexdump disassembly of live 2.2.3 base.apk + Kotlin/extension/API26/mpp build PASS; device repatch BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "68bdbe56"
+    },
+    {
+      "id": "BUG-LOCKET-02",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "CleanMinimalWidgetPatch and VipWidgetStudioPatch were completely dead on Locket 2.2.3.",
+      "rootCause": "widgetUpdateApplyFingerprint required returnType=Bitmap (RN 1.247.3 only, returned null on 2.2.3 where updateAppWidget callers return Z/V) AND LocketVipWidgetEngine only looked up 'locket_image_view' while 2.2.3 res/layout/locket_widget.xml renamed it to 'widget_image'.",
+      "fix": "Added structural AppWidgetManager.updateAppWidget(I, RemoteViews)V static redirect to LocketCleanWidget.updateAppWidget on 2.2.3+, plus 'widget_image' fallback in LocketVipWidgetEngine.resolveWidgetImageId().",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/widget/CleanMinimalWidgetPatch.kt",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCleanWidget.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketVipWidgetEngine.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "Unit tests + Kotlin sync + API26 + .mpp build PASS; device repatch BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "68bdbe56"
+    },
+    {
+      "id": "BUG-LOCKET-03",
+      "app": "Locket Widget",
+      "severity": "P2",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "Locket Aurora X0R Hero denominator showed 137 while Smart Filter Strip showed 136 (off-by-one from Settings menu +1).",
+      "rootCause": "LocketPatchesDialog passed getAppliedPatchCount() (1 + groups.size()) instead of countAppliedFeatures().",
+      "fix": "Added countAppliedFeatures() matching countActiveFeatures() and enriched Issue #83 search keywords ('customize widget', 'quay video').",
+      "files": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesDialog.java"
+      ],
+      "retestEvidence": "Unit tests + .mpp build PASS; device repatch BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "68bdbe56"
+    },
+    {
+      "id": "BUG-LOCKET-04",
+      "app": "Locket Widget",
+      "severity": "P2",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "LocketNative223ConfigBridge returned wrong flat JSON schema for android_camera_video_recording fallback and ignored HQ_MAX_RECORDING_SEC.",
+      "rootCause": "2.2.3 parser tk5.D0 expects nested {\"default\":{\"maximum_duration\":ms},\"gold\":{\"maximum_duration\":ms}}, not flat {\"maximum_duration\":60000}.",
+      "fix": "Fixed fallback schema to nested default/gold JSON and wired LocketPatchOption.HQ_MAX_RECORDING_SEC * 1000L.",
+      "files": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketNative223ConfigBridge.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "LocketNative223RegressionTest PASS + .mpp build PASS; device repatch BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "68bdbe56"
+    },
+    {
+      "id": "BUG-NETFLIX-01",
+      "app": "Netflix",
+      "severity": "P3",
+      "status": "VERIFIED_FIXED",
+      "summary": "6 Quick Actions buttons in NetflixSettingsDialog used hardcoded leftMargin instead of setMarginStart, breaking RTL spacing.",
+      "rootCause": "Inconsistent margin API in makeQuickActionsCard lines 2084-2153.",
+      "fix": "Converted all 6 occurrences to setMarginStart(dp(activity, 8)).",
+      "files": [
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 in Arabic RTL mode (0 crashes, proper RTL mirroring).",
+      "fixCommit": "0b45786e"
+    },
+    {
+      "id": "BUG-NETFLIX-02",
+      "app": "Netflix",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "Netflix Aurora Hero counter (19/68) stayed stale after Master Pause or switch toggle until app restart.",
+      "rootCause": "Hero dashboard was created once outside rebuildListRef[0].",
+      "fix": "Wrapped Hero in FrameLayout heroHost and refreshed Hero alongside listContainer inside rebuildListRef[0].",
+      "files": [
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java"
+      ],
+      "retestEvidence": "Live on 49d8c506: Master Pause ON immediately updated '19 / 68' -> '0 / 68'; OFF immediately restored '19 / 68'.",
+      "fixCommit": "0b45786e"
+    },
+    {
+      "id": "BUG-NETFLIX-03",
+      "app": "Netflix",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "NetflixSettingsDialog.isViUi() fell back to Vietnamese system locale for explicit non-EN/non-VI Aurora languages (e.g., Arabic, Turkish, Japanese).",
+      "rootCause": "Custom isViUi() only checked VI and EN explicitly before calling Locale.getDefault().",
+      "fix": "Delegated isViUi() directly to NetflixI18n.isVietnamese() (AuroraI18n-backed).",
+      "files": [
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java",
+        "extensions/netflix/src/test/java/app/zaxor/extension/netflix/NetflixDialogRegressionTest.java"
+      ],
+      "retestEvidence": "NetflixDialogRegressionTest PASS + live on 49d8c506: selecting Arabic rendered '19 / 68 ميزة نشطة' RTL with English fallback strings and zero VI leak.",
+      "fixCommit": "0b45786e"
+    },
+    {
+      "id": "BUG-MAPS-08",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "Prior BUG-MAPS-06 fix (Issue #84) left Maps 26.49.00's secondary gRPC/Cronet header-key holder (Lbquk; using Lbqll; + String values) completely unhooked.",
+      "rootCause": "MapsPatchKernel.resolveGrpcMetadataKeyType() returned only the first non-String header-key type (Lcsda;), and isGrpcMetadataPutInvoke() rejected String as parameter 1.",
+      "fix": "Replaced with resolveGrpcMetadataKeyTypes(): Set<String> collecting all distinct header-key types, accepted Ljava/lang/String; in isGrpcMetadataPutInvoke(), and routed String values directly to MapsApiIdentityBridge.normalizeGenericHeaderString(Object, String)String.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsPatchKernel.kt",
+        "extensions/maps/src/test/java/app/zaxor/extension/maps/MapsNewProFeaturesTest.java"
+      ],
+      "retestEvidence": "Repatched Maps 26.49.00: dexdump -d confirmed 6 active normalizeGenericHeaderString hooks in Lbquk; (incl. X-Android-Package & X-Android-Cert), dexdump -c 13/13 OK, art_verify_gate PASS (1930ms), MapsNewProFeaturesTest PASS.",
+      "fixCommit": "37cd5618"
+    },
+    {
+      "id": "BUG-MAPS-09",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "Prior commit 8465736e silently disabled default 'standard' manifest stripping of 4 advertising-ID permissions (AD_ID, ACCESS_ADSERVICES_*).",
+      "rootCause": "MapsCockpitAndPrivacyPatches.kt wrapped the 4 AD_ID/ADSERVICES permission strips inside if (strictOffline).",
+      "fix": "Restored unconditional default stripping of AD_ID and ACCESS_ADSERVICES_* permissions in standard mode while keeping strict-offline telemetry strips under strictOffline.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsCockpitAndPrivacyPatches.kt"
+      ],
+      "retestEvidence": "aapt2 dump permissions on repatched maps-raw.apk confirmed 0 AD_ID/ADSERVICES permissions remain.",
+      "fixCommit": "37cd5618"
+    },
+    {
+      "id": "BUG-MAPS-10",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "summary": "MapsMapUiTweaks compounded DPI exponentially across activity recreations/rotations on shared process Resources, and MapsConstants.kt failed Morphe --validate with minSdk=29 vs actual 32.",
+      "rootCause": "MapsMapUiTweaks stored baselines per Activity in a WeakHashMap instead of an immutable process baseline; MapsConstants.kt declared minSdk=29 for Maps 26.49.00.1032234246 whose stock manifest requires API 32.",
+      "fix": "Captured immutable process-level DisplayMetrics baseline once before first mutation in MapsMapUiTweaks (with Auto/Master Pause restoration), and updated Maps 26.49.00 target minSdk to 32 in MapsConstants.kt.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsMapUiTweaks.java",
+        "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt",
+        "extensions/maps/src/test/java/app/zaxor/extension/maps/MapsNewProFeaturesTest.java"
+      ],
+      "retestEvidence": "MapsNewProFeaturesTest PASS + Morphe CLI --validate passed 45/45 with validationErrors=0.",
+      "fixCommit": "37cd5618"
+    },
+    {
+      "id": "BUG-MAPS-11",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "MapsX0RSettingsActivity Hero counter stayed stale on toggle, Support Center captured stale counts, Screen Comfort & Font/DPI dialogs had ungated controls, and ORIENT_SENSOR_LANDSCAPE was missing from UI.",
+      "rootCause": "Hero view was built once without live refresh callback, supCounts was snapshotted in onCreate, sub-dialogs lacked *Patched() guards, and orientationLabel()/showOrientationDialog() omitted ORIENT_SENSOR_LANDSCAPE.",
+      "fix": "Wrapped Hero in heroHost + refreshHeroRef triggered on addBoolToggle, computed Support counts dynamically on click, gated every Screen Comfort & Font/DPI control with *Patched(), and added ORIENT_SENSOR_LANDSCAPE.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.google.android.apps.maps.titanqa: HUD toggle live-updated Hero 13/58 -> 14/58 -> 13/58; Master Pause 13/58 -> 0/58 -> 13/58; Orientation dialog listed and selected 'Ngang Cảm biến (Sensor Landscape)'; Font/DPI dialog clean; 0 critical logcat.",
+      "fixCommit": "37cd5618"
+    },
+    {
+      "id": "BUG-PHOTOS-02",
+      "app": "Google Photos",
+      "severity": "P3",
+      "status": "VERIFIED_FIXED",
+      "summary": "Prior commit caa79079 accidentally pasted a stray isQuickStudioVisible('viewer') assertion inside EXIF binary helper putIfdEntryLE() and omitted solo DISABLE_ULTRA_HDR_BOOST test coverage.",
+      "rootCause": "Misplaced edit hunk in PhotosExtensionLogicTest.java masked by @Before setUp() marking all features applied.",
+      "fix": "Removed stray assertion from putIfdEntryLE() and added explicit solo DISABLE_ULTRA_HDR_BOOST Quick Studio visibility assertion.",
+      "files": [
+        "extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosExtensionLogicTest.java"
+      ],
+      "retestEvidence": ":extensions:photos:testDebugUnitTest PASS.",
+      "fixCommit": "2a1654c4"
+    },
+    {
+      "id": "BUG-ZALO-06",
+      "app": "Zalo",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "summary": "ZaxorSettingsPage Hero never live-updated on switch taps, Support Center read stale counts, and countActiveSwitches() collapsed to ~1/130 if recalculated while SettingsSearch hid non-matching rows.",
+      "rootCause": "Hero had no refresh callback from SettingsSearch, and countActiveSwitches() treated search-hidden View.GONE rows identically to naturally disabled View.GONE sub-containers.",
+      "fix": "Added SettingsSearch.isNaturallyVisible(View) distinguishing SEARCH_HIDDEN_KEY rows from naturally GONE sub-containers, added onMetricsChanged overload wired to heroHost refresh, computed Support counts dynamically, and added SettingsSearchVisibilityCountTest.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/SettingsSearch.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",
+        "extensions/zalo/src/test/java/app/zaxor/extension/zalo/settings/SettingsSearchVisibilityCountTest.java"
+      ],
+      "retestEvidence": "SettingsSearchVisibilityCountTest PASS + live on 49d8c506 com.zing.zalo.clone: toggling a switch during 'amoled' search then clearing search immediately showed Hero '72 / 130' matching 'Đang bật (72)' and restored cleanly to '71 / 130' / 'Đang bật (71)' with 0 critical logcat.",
+      "fixCommit": "4f93162b"
+    },
+    {
+      "id": "BUG-LOCKET-05",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "Prior BUG-LOCKET-01 fix still hooked 0-local-register GoldAccess boolean methods (z56.a/z56.b) unconditionally (breaking Master Pause & OFF toggle) and bypassed direct z56.d(Lw66;)Lx66; callers (Ldy9;.d).",
+      "rootCause": "guardBooleanReturnEarly falls back to irreversible returnEarly(true) when localRegisterCount() == 0, whereas z56.d(Lw66;)Lx66; has 1 local register and feeds all GoldAccess checks.",
+      "fix": "Structurally resolved statusMethod (z56.d) and ENABLED static field (Lx66;.a) from z56.a bytecode in UnlockLocketGoldPatch.kt and guarded z56.d with guardObjectReturnStaticOrEmptyList(UNLOCK_LOCKET_GOLD, enabledField), keeping equals(Object)Z untouched.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/gold/UnlockLocketGoldPatch.kt"
+      ],
+      "retestEvidence": "Verified against live 2.2.3 Lz56; DEX disassembly + Kotlin/unit/API 26/.mpp build PASS; clean-stock 2.2.3 repatch/device retest BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "b7dee2fc"
+    },
+    {
+      "id": "BUG-LOCKET-06",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "Prior BUG-LOCKET-02 AppWidgetManager.updateAppWidget redirect mutated Android 12+ sized RemoteViews(Map<SizeF, RemoteViews>) wrapper, throwing UnsupportedOperationException on API 31-37 (incl. Issue #83 Android 17).",
+      "rootCause": "Locket 2.2.3 Llwf;.h wraps leaf RemoteViews in new RemoteViews(Map<SizeF, RemoteViews>) on API 31+ before calling AppWidgetManager.updateAppWidget; mutating a sized wrapper throws UnsupportedOperationException.",
+      "fix": "Added widgetLeafRenderFingerprint matching Llwf;.i (returnType=RemoteViews calling setImageViewBitmap + setOnClickPendingIntent) to invoke LocketCleanWidget.applyLeafRemoteViews(RemoteViews) on each leaf before Map wrapping, keeping updateAppWidget redirect as fallback.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/widget/CleanMinimalWidgetPatch.kt",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCleanWidget.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "Verified against live 2.2.3 Llwf; DEX disassembly + LocketNative223RegressionTest/API 26/.mpp build PASS; clean-stock 2.2.3 repatch/device retest BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "b7dee2fc"
+    },
+    {
+      "id": "BUG-LOCKET-07",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "summary": "Prior BUG-LOCKET-04 15000ms video duration was rejected back to 2500ms by tk5.D0 (<10001ms guard), android_feature_gates_override boolean was inverted, feature_gates JSON map was missing, and LocketPatchesDialog Hero did not refresh live.",
+      "rootCause": "Disassembly of Locket 2.2.3 Ltk5;.D0 proved hard validation 500L <= maximum_duration < 10001L; Ltk5;.X proved android_feature_gates_override is a boolean where true disables LONGER_VIDEO and ignores feature_gates; LocketPatchesDialog never rebuilt Hero on toggle/Master Pause.",
+      "fix": "Clamped maximum_duration to <= 10000ms, returned 'false' for android_feature_gates_override, populated 'feature_gates' with all 11 Lw66 keys enabled when UNLOCK_LOCKET_GOLD is active, and wrapped LocketPatchesDialog Hero in heroHost refreshed inside refreshSmartFilterStrip().",
+      "files": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketNative223ConfigBridge.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesDialog.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "Expanded LocketNative223RegressionTest (ON/OFF gate + 10000ms clamp + feature_gates) PASS + .mpp build PASS; clean-stock 2.2.3 repatch/device retest BLOCKED pending stock unpatched 2.2.3 APK.",
+      "fixCommit": "b7dee2fc"
+    },
+    {
+      "id": "BUG-NETFLIX-04",
+      "app": "Netflix",
+      "severity": "P3",
+      "status": "VERIFIED_FIXED",
+      "summary": "Prior BUG-NETFLIX-02 fix tore down and rebuilt the entire Aurora Hero dashboard on every search TextWatcher keystroke and filter chip tap.",
+      "rootCause": "TextWatcher and filter chips invoked rebuildListRef[0] which called rebuildHero() alongside rebuilding listContainer.",
+      "fix": "Split into rebuildListOnlyRef[0] for search/filter updates while switches and Master Pause still call rebuildListRef[0] (rebuildHero + rebuildListOnly).",
+      "files": [
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.netflix.mediaclient: search typing ('4k') filtered rows without tearing down Hero; Master Pause live-updated Hero 19/68 -> 0/68 -> 19/68; libkxguard.so loaded; 0 critical logcat.",
+      "fixCommit": "d2b78413"
+    },
+    {
+      "id": "BUG-LOCKET-08",
+      "app": "Locket Widget",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "86dba650",
+      "summary": "Locket dual-architecture version=null compatibility path broke completely on legacy RN 1.247.3 (0/63 patches applied) and LocketScheduleReceiver hardcoded legacy MainActivity fallback.",
+      "rootCause": "DexHookEngine.kt hardcoded Lcom/locket/app/LocketApplication; and Lcom/locket/app/MainActivity; (2.2.3 only) without falling back to Lcom/locket/Locket/MainApplication; / Lcom/locket/Locket/MainActivity;, and LocketScheduleReceiver fell back to hardcoded com.locket.Locket.MainActivity.",
+      "fix": "Added dual-architecture resolvers in DexHookEngine.kt (resolveMainApplicationOnCreateMethod, resolveMainActivityClass, resolveMainActivityOnCreateMethod/Resume/NewIntent, mainActivity.type in ensureMainActivityTouchHooked), wired all 12 Locket patch call sites, and added LocketLifecycle.getHostMainActivityClassName() for LocketScheduleReceiver.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/DexHookEngine.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/settings/LocketSettingsMenuPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketPolicyKernel.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Media3HookHelper.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/widget/WidgetControlPatch.kt",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketLifecycle.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketScheduleReceiver.java"
+      ],
+      "retestEvidence": "Morphe CLI --validate on corpus stock locket.apks (1.247.3): 63/63 applied, failed=0, validationErrors=0; dexdump -c 7/7 OK; zipalign + apksigner v3 verify PASS (SHA-256 7aefa5f719602b722f091d3a4828a1d015ff732ff2ad68d1116787b3261de1c2)."
+    },
+    {
+      "id": "BUG-LOCKET-09",
+      "app": "Locket Widget",
+      "severity": "P2",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "fixCommit": "86dba650",
+      "summary": "LocketPatchesDialog / LocketOptionPickerDialog displayed 15s/30s/60s video recording duration presets even on Native 2.2.3+ where LocketNative223ConfigBridge clamps maximum_duration to 10000ms.",
+      "rootCause": "LocketPatchOption.HQ_MAX_RECORDING_SEC and LocketOptionPickerDialog used static 3-60s bounds and presets regardless of host architecture (Native 2.2.3+ vs legacy RN 1.247.3).",
+      "fix": "Added LocketLifecycle.isNative223Host(), LocketPatchOption.effectiveMaxValue()/effectivePresets() (3s/5s/8s/10s Max on 2.2.3+), capped formatting in LocketPatchesSettings.formatOptionValue(), updated EN/VI/TR descriptions, and added unit tests in LocketNative223RegressionTest.",
+      "files": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchOption.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketOptionPickerDialog.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesSettings.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketI18n.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketNative223ConfigBridge.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "LocketNative223RegressionTest PASS + full Gradle + API 26 + 1.247.3 repatch PASS; clean-stock 2.2.3 device retest BLOCKED pending unpatched stock 2.2.3 APK."
+    },
+    {
+      "id": "BUG-ZALO-07",
+      "app": "Zalo",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "f1738830",
+      "summary": "GitHub Issue #102: Holding/dragging Zalo's expanded conversation context menu to scroll accidentally clicked and executed the held menu item on release.",
+      "rootCause": "ConversationContextMenuView.X6 constructed PopoverConfig (gnj) with enableSlideToSelect=true (gnj.i=true -> PopoverView.n1=true), attaching Ljnj; RecyclerView.OnItemTouchListener whose 300ms timer + ACTION_UP/ACTION_CANCEL handler called itemView.performClick() on whatever row was under the finger during scrolling once KazeXor expanded the menu past visible height.",
+      "fix": "Added ConversationMenuRegistry.shouldEnableSlideToSelect() (returns false whenever KazeXor appends items or total rows > 6) and structurally hooked PopoverConfig.<init>(IZLandroid/view/View;L...;Landroid/graphics/Rect;ZZIZ)V in ConversationContextMenuHook.kt with zero hardcoded obfuscated names, plus ConversationMenuSlideSelectTest.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/ConversationContextMenuHook.kt",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ConversationMenuRegistry.java",
+        "extensions/zalo/src/test/java/app/zaxor/extension/zalo/chat/ConversationMenuSlideSelectTest.java"
+      ],
+      "retestEvidence": "dexdump -d verified shouldEnableSlideToSelect()Z -> move-result v10 in classes7.dex:004d; ConversationMenuSlideSelectTest PASS; ART verify PASS (1832ms/1849ms); live on 49d8c506 com.zing.zalo.clone: 550ms hold + 750px drag + 1200ms slow swipe scrolled rv_popover_options 600px while PopoverView stayed open with 0 accidental clicks & 0 crashes."
+    },
+    {
+      "id": "BUG-MAPS-12",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "ce66ebb3",
+      "summary": "Quick Cockpit Sheet (MapsX0RRuntime) and Impact Crash Alert (MapsCornerAndGForceTelemetryEngine) still passed MapsLiveHud.getLastLocation() (null when HUD OFF) to MapsSosCard.show.",
+      "rootCause": "After BUG-MAPS-05 stopped idle GPS polling, MapsLiveHud.getLastLocation() returns null when Live HUD is OFF, and MapsSosCard.show did not self-fallback to resolveBestKnownLocation(activity).",
+      "fix": "Added fallback to MapsLiveHud.resolveBestKnownLocation(activity) directly inside MapsSosCard.show() when loc is null/invalid, and updated all 3 remaining callers in MapsX0RRuntime and MapsCornerAndGForceTelemetryEngine.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsSosCard.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RRuntime.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsCornerAndGForceTelemetryEngine.java"
+      ],
+      "retestEvidence": "Gradle unit tests + repatched Maps 26.49.00 (55a774f8...) dexdump 13/13 + ART PASS (1985ms)."
+    },
+    {
+      "id": "BUG-MAPS-13",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "ce66ebb3",
+      "summary": "Maps 120Hz Refresh Rate Lock failed on 120Hz panels (MapsActivity stayed at preferredRefreshRate=60.0) and never cleared preferredDisplayModeId when toggled OFF or Master Paused.",
+      "rootCause": "MapsX0RRuntime.applyHighRefreshRate skipped applying when best.getModeId() == cur.getModeId() (always true on 120Hz phones during launch), never set lp.preferredRefreshRate, never reasserted past Google Maps' asynchronous 60Hz override, and returned early without clearing owned window attributes when OFF/paused.",
+      "fix": "Compared against window LayoutParams (needsHighRefreshApply), set both preferredDisplayModeId and preferredRefreshRate, added delayed reassert (+900ms/+2200ms) yielding to MapsWaveVController.isThermalCapActive(), added OWNED_HIGH_REFRESH_WINDOWS cleanup when OFF/paused, and added unit tests in MapsNewProFeaturesTest.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RRuntime.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsWaveVController.java",
+        "extensions/maps/src/test/java/app/zaxor/extension/maps/MapsNewProFeaturesTest.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.google.android.apps.maps.titanqa (55a774f8...): ON -> MapsActivity held preferredRefreshRate=120.00001 preferredDisplayMode=2 past 4s startup; OFF -> cleanly reverted to stock preferredRefreshRate=60.0; MapsNewProFeaturesTest PASS."
+    },
+    {
+      "id": "BUG-MAPS-14",
+      "app": "Google Maps",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "ce66ebb3",
+      "summary": "Non-root zaxor-maps://settings deep link failed with SecurityException targeting unexported GlassesMapsActivity.",
+      "rootCause": "MapsSettingsHubPatch.kt matched name.endsWith('MapsActivity') without a leading dot, causing later manifest entry com.google.android.apps.gmm.ar.glasses.GlassesMapsActivity (exported=false) to overwrite com.google.android.maps.MapsActivity.",
+      "fix": "Prioritized exact com.google.android.maps.MapsActivity (or '.MapsActivity' suffix) in MapsSettingsHubPatch.kt and added idempotent handleDeepLinkIfPresent(activity) in MapsX0RRuntime.onActivityResumed for warm onNewIntent delivery.",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/maps/settings/MapsSettingsHubPatch.kt",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RRuntime.java"
+      ],
+      "retestEvidence": "Live NON-ROOT on 49d8c506: am start -W -a android.intent.action.VIEW -d zaxor-maps://settings com.google.android.apps.maps.titanqa opened MapsX0RSettingsActivity cleanly in both default and Arabic RTL Light Theme with 0 SecurityException & 0 crashes."
+    },
+    {
+      "id": "BUG-MAPS-15",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "36820b0d",
+      "summary": "Selecting Arabic, English, Turkish, or any of the 248 locales in the Aurora Hero Language Picker left MapsX0RSettingsActivity and all Maps dialogs/toasts stuck in system Vietnamese on vi-VN devices.",
+      "rootCause": "MapsI18n.getLanguageMode() read only zaxor_maps_prefs::ui_language (default \"auto\") ignoring AuroraConfig.getLanguageMode(), MapsX0RSettingsActivity.onCreate() never synced AuroraConfig back into MapsI18n, and MapsI18n.resolveEffective() clobbered AuroraI18n.syncActiveLanguageMode(\"auto\").",
+      "fix": "Prioritized AuroraConfig.getLanguageMode(ctx) inside MapsI18n.getLanguageMode(), synchronized both stores in MapsI18n.setLanguageMode() and MapsX0RSettingsActivity.onCreate(), resolved explicit non-VI/non-TR locales cleanly without system VI fallback, and added MapsNewProFeaturesTest.mapsI18nObeysAuroraHeroLanguagePickerWithoutVietnameseLeak.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsI18n.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java",
+        "extensions/maps/src/test/java/app/zaxor/extension/maps/MapsNewProFeaturesTest.java"
+      ],
+      "retestEvidence": "MapsNewProFeaturesTest PASS + repatched Maps 26.49.00 (0c678b33...) live on 49d8c506 with aurora_language_mode=ar: Aurora Hero rendered Arabic RTL while Maps Hub title/search/sections/rows & Quick Cockpit Sheet rendered English with 0 Vietnamese leaks."
+    },
+    {
+      "id": "BUG-MAPS-16",
+      "app": "Google Maps",
+      "severity": "P2",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "36820b0d",
+      "summary": "Toggling Master Pause from the Floating Pill Quick Cockpit Sheet over MapsActivity left 120Hz, Keep Screen Awake, HUD, and overlays active until leaving MapsActivity; MapsKeepAwake also lacked keepAwakePatched() guard and pause/destroy reassert cancellation.",
+      "rootCause": "Dismissing the Quick Cockpit AlertDialog does not re-trigger Activity.onResume(), so MapsX0RRuntime.showQuickCockpitSheet() only toggled prefs without refreshing active controllers; MapsKeepAwake.apply() omitted keepAwakePatched() and LifecycleCoordinator.onActivityPaused/Destroyed did not cancel delayed reasserts.",
+      "fix": "Added MapsX0RRuntime.syncActivityRuntimeOnStateChange(activity) invoked immediately on Quick Sheet Master Pause toggle, cancelled pending refresh & keep-awake reasserts in onActivityPaused/onActivityDestroyed, and added ZaxorMapsPrefs.keepAwakePatched() guard in MapsKeepAwake.",
+      "files": [
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RRuntime.java",
+        "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsKeepAwake.java"
+      ],
+      "retestEvidence": "Live on 49d8c506 com.google.android.apps.maps.titanqa (0c678b33...): long-pressed Floating X0R Pill -> tapped Master Pause -> preferredRefreshRate=120.00001, preferredDisplayMode=2, and FLAG_KEEP_SCREEN_ON cleared immediately on Window{c7b076e} without leaving MapsActivity; tapped Resume -> all three restored immediately."
+    },
+    {
+      "id": "BUG-PHOTOS-03",
+      "app": "Google Photos",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "807cde21",
+      "summary": "Google Photos 120Hz gallery refresh never cleared preferredDisplayModeId or preferredRefreshRate when toggled OFF or Master Paused live without restarting Photos, and called API 30 activity.getDisplay() inline.",
+      "rootCause": "PhotosWindowController.applyHighRefreshRate() returned early at line 386 when !PhotosSettings.isFeatureActive(HIGH_REFRESH_RATE) without clearing owned Window LayoutParams (unlike its thermal-cap branch), and omitted an Api30Display helper class.",
+      "fix": "Added OWNED_HIGH_REFRESH_WINDOWS tracking, clearHighRefreshIfOwned(w) invoked on live OFF/Master Pause/thermal throttle, needsHighRefreshApply(modeId, prefHz) check, onActivityDestroyed cleanup, Api30Display outlining, and PhotosExtensionLogicTest regression test.",
+      "files": [
+        "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java",
+        "extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosExtensionLogicTest.java"
+      ],
+      "retestEvidence": "PhotosExtensionLogicTest PASS + repatched Photos 8.4.0 (496f4397...) live on 49d8c506: on the exact same HomeActivity Window{5a8a106} with ZERO restart, 120Hz ON (preferredRefreshRate=120.00001 preferredDisplayMode=2) -> live Master Pause ON (both cleared) -> live Master Pause OFF (both restored)."
+    },
+    {
+      "id": "BUG-NETFLIX-05",
+      "app": "Netflix",
+      "severity": "P1",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "f7b714ed",
+      "summary": "NetflixRuntime.applyPlayerKeepScreenAwake() unconditionally cleared FLAG_KEEP_SCREEN_ON on PlayerActivity.onResume whenever KEEP_SCREEN_AWAKE was default OFF or Master Paused, stripping stock Netflix playback screen-awake protection; NetflixLifecycleController also omitted preferredRefreshRate sync.",
+      "rootCause": "NetflixRuntime.applyPlayerKeepScreenAwake() lacked per-Window ownership tracking (unlike MapsKeepAwake and PhotosWindowController) and called w.clearFlags(FLAG_KEEP_SCREEN_ON) in its else branch on every player resume; NetflixLifecycleController only wrote preferredDisplayModeId without preferredRefreshRate.",
+      "fix": "Added OWNED_KEEP_SCREEN_ON_WINDOWS ownership tracking (only setting when absent and only clearing if owned, with onPlayerDestroy cleanup), synced both preferredDisplayModeId and preferredRefreshRate in NetflixLifecycleController, and added NetflixDialogRegressionTest.keepScreenAwakeOnlyClearsFlagWhenOwnedByZaxor.",
+      "files": [
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java",
+        "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixLifecycleController.java",
+        "extensions/netflix/src/test/java/app/zaxor/extension/netflix/NetflixDialogRegressionTest.java"
+      ],
+      "retestEvidence": "NetflixDialogRegressionTest PASS + repatched Netflix 9.95.0 (3568a25f...) ART PASS (1568ms) + live on 49d8c506: 120Hz ON set both preferredRefreshRate=120.00001 and preferredDisplayMode=2; OFF cleared both cleanly (0 critical logcat)."
+    },
+    {
+      "id": "BUG-ZALO-08",
+      "app": "Zalo",
+      "severity": "P3",
+      "status": "VERIFIED_FIXED",
+      "fixCommit": "4a0502e3",
+      "summary": "ConversationContextMenuHook.kt invoked 0-arg ConversationMenuRegistry.shouldEnableSlideToSelect()Z, which could force stock false to true if a future Zalo conversation type passed enableSlideToSelect=false.",
+      "rootCause": "Original PopoverConfig.<init> boolean register v$slideSelectReg was overwritten unconditionally without passing its stock value into shouldEnableSlideToSelect.",
+      "fix": "Added ConversationMenuRegistry.shouldEnableSlideToSelect(boolean stockEnabled) returning stockEnabled && lastSlideToSelectAllowed, updated ConversationContextMenuHook.kt to invoke-static {v$slideSelectReg} with (Z)Z, and expanded ConversationMenuSlideSelectTest.",
+      "files": [
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ConversationMenuRegistry.java",
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/ConversationContextMenuHook.kt",
+        "extensions/zalo/src/test/java/app/zaxor/extension/zalo/chat/ConversationMenuSlideSelectTest.java"
+      ],
+      "retestEvidence": "ConversationMenuSlideSelectTest PASS + repatched Zalo 26.12.01 (746ce202...) Morphe --validate 56/56 (0 err) + dexdump -d confirmed shouldEnableSlideToSelect:(Z)Z in classes7.dex + ART verify PASS (1771ms) + live launch on 49d8c506 (0 errors)."
+    },
+    {
+      "id": "BUG-LOCKET-10",
+      "app": "Locket Widget",
+      "severity": "P3",
+      "status": "FIXED_PENDING_STOCK_2_2_3_DEVICE_RETEST",
+      "fixCommit": "114a0db7",
+      "summary": "LocketPatchesSettings.isOptionModified(HQ_MAX_RECORDING_SEC) compared raw stored 10s against default 15s on Native 2.2.3+ (showing a bogus Reset button), and LocketDisplayRefresh called API 30 activity.getDisplay() inline.",
+      "rootCause": "isOptionModified() did not clamp current and default values against option.effectiveMaxValue(LocketLifecycle.isNative223Host()); LocketDisplayRefresh.resolveDisplay() invoked activity.getDisplay() directly without an Api30Display inner class.",
+      "fix": "Clamped current and default numeric values to option.effectiveMaxValue(LocketLifecycle.isNative223Host()) in LocketPatchesSettings.isOptionModified(), outlined Api30Display in LocketDisplayRefresh.java, and expanded LocketNative223RegressionTest.",
+      "files": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesSettings.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketDisplayRefresh.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketNative223RegressionTest.java"
+      ],
+      "retestEvidence": "LocketNative223RegressionTest PASS + API 26 AnimalSniffer PASS + repatched Locket 1.247.3 (40360595...) Morphe --validate 63/63 (0 err) + dexdump 7/7 OK; Native 2.2.3 device retest remains BLOCKED pending unmodified stock 2.2.3 APK."
+    }
+  ]
+}

@@ -437,6 +437,16 @@ public final class CustomizationActivity extends Activity {
                     }));
             body.addView(markerSizeRow);
 
+            LinearLayout iconStyleRow = rowBase("Marker icon style",
+                    MobileSpeedCameras.ICON_STYLE_LABELS[MobileSpeedCameras.iconStyle(this)]);
+            TextView iconStyleSub = (TextView) ((LinearLayout) iconStyleRow.getChildAt(0)).getChildAt(1);
+            iconStyleRow.setOnClickListener(v -> choose("Marker icon style", MobileSpeedCameras.ICON_STYLE_LABELS,
+                    MobileSpeedCameras.iconStyle(this), which -> {
+                        MobileSpeedCameras.setIconStyle(this, which);
+                        iconStyleSub.setText(MobileSpeedCameras.ICON_STYLE_LABELS[which]);
+                    }));
+            body.addView(iconStyleRow);
+
             Switch mobileMapBtn = new Switch(this);
             mobileMapBtn.setChecked(MobileSpeedCameras.mapButton(this));
             View mobileMapBtnRow = toggleRow("Watcher button on map",
@@ -567,6 +577,7 @@ public final class CustomizationActivity extends Activity {
                 setRowEnabled(mobileMapRow, mobileMap, on);
                 setRowEnabled(renderModeRow, null, on);
                 setRowEnabled(markerSizeRow, null, on);
+                setRowEnabled(iconStyleRow, null, on);
                 setRowEnabled(mobileMapBtnRow, mobileMapBtn, on);
                 setRowEnabled(mobileNavRow, mobileNav, on);
                 setRowEnabled(soundRow, null, on);

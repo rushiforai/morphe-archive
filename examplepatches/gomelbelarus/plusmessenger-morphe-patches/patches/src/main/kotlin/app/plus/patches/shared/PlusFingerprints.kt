@@ -19,13 +19,13 @@ import com.android.tools.smali.dexlib2.Opcode
 // ════════════════════════════════════════════════════════════════════════════════
 
 // ─── Anti-screenshot notification ──────────────────────────────────────────
-// Lwzb.l0 — обработка действий сообщений; в ветке TL_messageActionScreenshotTaken
+// Lb2c.m0 — обработка действий сообщений; в ветке TL_messageActionScreenshotTaken
 // строит запрос TL_messages_sendScreenshotNotification (уведомление о снимке).
 internal object ScreenshotNotificationSenderFingerprint : Fingerprint(
-    definingClass = "Lx1c;",
-    name = "l0",
+    definingClass = "Lb2c;",
+    name = "m0",
     returnType = "Z",
-    parameters = listOf("J", "Lbg8;", "Z"),
+    parameters = listOf("J", "Lag8;", "Z"),
     filters = listOf(
         methodCall(
             definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_messages_sendScreenshotNotification;",
@@ -36,9 +36,9 @@ internal object ScreenshotNotificationSenderFingerprint : Fingerprint(
 )
 
 // ─── Bypass integrity check ─────────────────────────────────────────────────
-// Lfhd.c(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
+// Lojd.a(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
 internal object ApkSignatureVerificationFingerprint : Fingerprint(
-    definingClass = "Ljjd;",
+    definingClass = "Lojd;",
     name = "a",
     returnType = "Z",
     parameters = listOf("Ljava/io/File;"),
@@ -48,9 +48,9 @@ internal object ApkSignatureVerificationFingerprint : Fingerprint(
     ),
 )
 
-// Lfo7.u1 — SafetyNet: JSONObject.optBoolean("basicIntegrity"/"ctsProfileMatch").
+// Lso7.u1 — SafetyNet: JSONObject.optBoolean("basicIntegrity"/"ctsProfileMatch").
 internal object SafetyNetCheckFingerprint : Fingerprint(
-    definingClass = "Lto7;",
+    definingClass = "Lso7;",
     name = "u1",
     returnType = "V",
     filters = listOf(
@@ -65,9 +65,9 @@ internal object SafetyNetCheckFingerprint : Fingerprint(
 )
 
 // ─── Remove ads ───────────────────────────────────────────────────────────
-// Lco8.c3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
+// Lto8.d3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
 internal object IsSponsoredDisabledFingerprint : Fingerprint(
-    definingClass = "Luo8;",
+    definingClass = "Lto8;",
     name = "d3",
     returnType = "Z",
     filters = listOf(
@@ -79,11 +79,11 @@ internal object IsSponsoredDisabledFingerprint : Fingerprint(
     ),
 )
 
-// Lco8.f2(J) — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
+// Lto8.f2(J) — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
 internal object GetSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Luo8;",
+    definingClass = "Lto8;",
     name = "f2",
-    returnType = "Lro8;",
+    returnType = "Lqo8;",
     parameters = listOf("J"),
     filters = listOf(
         methodCall(
@@ -94,9 +94,9 @@ internal object GetSponsoredMessagesFingerprint : Fingerprint(
     ),
 )
 
-// Lco8.W(Z)V — загрузка «промо» (TL_help_getPromoData).
+// Lto8.W(Z)V — загрузка «промо» (TL_help_getPromoData).
 internal object GetPromoDataFingerprint : Fingerprint(
-    definingClass = "Luo8;",
+    definingClass = "Lto8;",
     name = "W",
     returnType = "V",
     parameters = listOf("Z"),
@@ -109,15 +109,18 @@ internal object GetPromoDataFingerprint : Fingerprint(
     ),
 )
 
-// ek8.run(TLObject, TL_error) — обработчик ответа TL_messages_sponsoredMessages.
+// dk8.run(TLObject, TL_error) — обработчик ответа TL_messages_sponsoredMessages.
 // В stock-коде проверка messages.isEmpty() решает, показывать ли спонсорованные
 // сообщения (рекламные посты); ручная правка заменяет её на const/4 0x1 —
 // список всегда «пуст», реклама игнорируется.
 internal object SponsoredMessagesResponseFingerprint : Fingerprint(
-    definingClass = "Lek8;",
+    definingClass = "Ldk8;",
     name = "run",
     returnType = "V",
-    parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/TLRPC\$TL_error;"),
+    parameters = listOf(
+        "Lorg/telegram/tgnet/TLObject;",
+        "Lorg/telegram/tgnet/TLRPC\$TL_error;",
+    ),
     filters = listOf(
         fieldAccess(
             definingClass = "Lorg/telegram/tgnet/TLRPC\$messages_SponsoredMessages;",
@@ -132,10 +135,10 @@ internal object SponsoredMessagesResponseFingerprint : Fingerprint(
     ),
 )
 
-// Lsz8.e1(V) — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
+// Lp09.H1(I)V — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
 internal object GetFeedSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lo09;",
-    name = "G1",
+    definingClass = "Lp09;",
+    name = "H1",
     returnType = "V",
     filters = listOf(
         methodCall(

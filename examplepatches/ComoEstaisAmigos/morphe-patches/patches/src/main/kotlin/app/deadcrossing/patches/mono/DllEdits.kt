@@ -19,7 +19,10 @@ import app.adebisi.patches.shared.ByteEdit
  *
  * HOSTS is Disable telemetry: Apsalar / Flurry / Aarki entry points in
  * Assembly-CSharp-firstpass.dll become `ret` so DataAnalysis still calls them
- * and the argument is consumed. FIRSTPASS_URLS rewrites the same file's UTF-16
+ * and the argument is consumed. NOTIFICATION_PROMPT is the same file's
+ * FTNotificationEnable::Show. NotificationCtrl.Start calls it on the first
+ * launch. `ret` leaves the opt-in dialog inactive; Awake already called
+ * SetActive(false). FIRSTPASS_URLS rewrites the same file's UTF-16
  * Feelingtouch RPC hosts (C# GETs those strings without Java AdsTransport) to
  * `http://127.0.0.1:1/` plus `a` padding so the #US heap does not move.
  * PassMission / FailedMission bodies stay with Unlimited currency.
@@ -104,6 +107,10 @@ internal object DllEdits {
         ByteEdit(0x797C, "72", "2a"), // FlurryAgent::LogEvent
     )
 
+    val NOTIFICATION_PROMPT = listOf(
+        ByteEdit(0x64E1, "02", "2a"), // FTNotificationEnable::Show
+    )
+
     val FIRSTPASS_URLS = listOf(
         ByteEdit(
             0x14088,
@@ -136,4 +143,6 @@ internal object DllEdits {
             "68007400740070003a002f002f003100320037002e0030002e0030002e0031003a0031002f00610061006100610061006100610061006100610061006100610061006100610061006100610061006100610061006100610061006100610061006100610061006100",
         ), // GameBox base URL in #Blob
     )
+
+    val FIRSTPASS = HOSTS + NOTIFICATION_PROMPT + FIRSTPASS_URLS
 }

@@ -28,22 +28,22 @@ private fun MutableMethod.ignoreQueueOffer(marker: String, method: String, resul
 
 private fun MutableMethod.skipQueueOffers() {
     // The trial call can open a screen before returning. Skip the call itself.
-    ignoreQueueOffer("try_to_edit_queue_list", "LIIllIIlIlIIIlIIl;->IllIIIlllIIlIlll(LllIIIlIIllllII;)Z", Opcode.MOVE_RESULT)
+    ignoreQueueOffer("try_to_edit_queue_list", "LIIlllIIllllIllll;->llIllIIlIlI(LlllIlllIIllIIl;)Z", Opcode.MOVE_RESULT)
     ignoreQueueOffer(
         "TRY_TO_EDIT_QUEUE_LIST",
-        "LlIlIllIIllllI;->lIIIIIlllllIIIII(Ljava/lang/String;)Lcore/auth/module/models/AppConversionEntrypoint;",
+        "LIlIllIlllllIllll;->lIIIIIlIllIIlIll(Ljava/lang/String;)Lcore/auth/module/models/AppConversionEntrypoint;",
         Opcode.MOVE_RESULT_OBJECT,
     )
 }
 
 internal fun bypassQueueEditUpsell(composeMenuClass: MutableClass, sheetMenuClass: MutableClass) {
     composeMenuClass.methods.single {
-        it.name == "IIIIlIlIllIllllI" &&
-            it.parameterTypes == listOf("LIlIIlIIlIIIIIIlI;", "I", "I", "LIlIIIlllIlIlIIIl;")
+        it.name == "IlllllllIIIIllI" &&
+            it.parameterTypes == listOf("LIlIIlIIlIlIlllIl;", "I", "I", "LlIlllIIIllII;")
     }.skipQueueOffers()
 
     sheetMenuClass.methods.single {
-        it.name == "IIIlIIIIIIIlIl" && it.parameterTypes == listOf("LIlIlllllIIIIlIII;")
+        it.name == "IIIlllIIIlIlIlIl" && it.parameterTypes == listOf("LIllIIIlIIlIlIIIl;")
     }.skipQueueOffers()
 }
 
@@ -52,20 +52,20 @@ internal val queuePatch = patch {
     dependsOn(queueInsertionSupportPatch)
 
     execute {
-        val hasEntitlement = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;").methods.single {
-            it.name == "IIIlIIIIIIIlIl" && it.parameterTypes == listOf("LIIllIlIllllllIlI;") && it.returnType == "Z"
+        val hasEntitlement = mutableClassDefBy("Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;").methods.single {
+            it.name == "IlIIlIlllIlIlIl" && it.parameterTypes == listOf("LIllIIIIIIlllIIIl;") && it.returnType == "Z"
         }
         check(
             checkNotNull(hasEntitlement.implementation).instructions.any { instruction ->
                 instruction.opcode == Opcode.IGET &&
                     (instruction as ReferenceInstruction).reference.toString() ==
-                    "Lcom/deezer/core/data/model/policy/lIIIIIlllllIIIII;->IIllIIlIIIlIIlll:I"
+                    "Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;->lIlIIIIllllII:I"
             },
         )
         hasEntitlement.addInstructionsWithLabels(
             0,
             """
-                sget-object v0, LIIllIlIllllllIlI;->IllIlIlIlllIIlI:LIIllIlIllllllIlI;
+                sget-object v0, LIllIIIIIIlllIIIl;->IlIllIIIllllIIII:LIllIIIIIIlllIIIl;
                 if-ne p1, v0, :original
                 const/4 v0, 0x1
                 return v0
@@ -74,14 +74,14 @@ internal val queuePatch = patch {
             """.trimIndent(),
         )
 
-        mutableClassDefBy("LlIlIlIIIllIlllI;").methods.single {
-            it.name == "IIllIIlIIIlIIlll" && it.parameterTypes.size == 6
+        mutableClassDefBy("LIIIllIlllIIlllI;").methods.single {
+            it.name == "lIlIIIIllllII" && it.parameterTypes.size == 6
         }.showAddTrackToQueue()
-        mutableClassDefBy("LIIllIllIIlIIll;").methods.single {
-            it.name == "lIIlIIlIlllllII" &&
+        mutableClassDefBy("LIlIlIllIIllIIIl;").methods.single {
+            it.name == "IIlllllIIIII" &&
                 it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
         }.showAddCollectionToQueue()
-        mutableClassDefBy("LIIllIIIlIIIIllll;").methods.single { it.name == "<clinit>" }
-            .showPlayerQueueAction("IlIIllIIIIIIIlIl")
+        mutableClassDefBy("LIlIllIIIlIllllIl;").methods.single { it.name == "<clinit>" }
+            .showPlayerQueueAction("IlllIIIllIIIl")
     }
 }

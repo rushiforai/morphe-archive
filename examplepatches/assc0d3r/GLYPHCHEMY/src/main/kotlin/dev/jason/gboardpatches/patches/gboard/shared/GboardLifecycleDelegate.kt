@@ -23,7 +23,7 @@ internal fun MutableMethod.applyVoidExitLifecycleDelegate(
         return
     }
 
-    val invoke = RuntimeCallEmitter.invoke(call, registers)
+    val invoke = RuntimeCallEmitter.invoke(call, registers, this)
     returns.asReversed().forEach { returnIndex ->
         addInstructions(returnIndex, invoke)
     }
@@ -41,5 +41,5 @@ internal fun MutableMethod.applyEntryLifecycleDelegate(
         check(existing == 1) { "Duplicate entry lifecycle delegate in $definingClass->$name" }
         return
     }
-    addInstructions(0, RuntimeCallEmitter.invoke(call, registers))
+    addInstructions(0, RuntimeCallEmitter.invoke(call, registers, this))
 }

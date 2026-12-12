@@ -41,7 +41,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *      TL_messages_prolongWebView.flags) замена НЕ делается.
  * 2. Anti-screenshot notification — прекращает отправку уведомлений об
  *    снимке автору сообщения: ветка TL_messages_sendScreenshotNotification
- *    в Lx1c.l0 обходится через общий хвост.
+ *    в Lb2c.m0 обходится через общий хвост.
  *
  * Адаптировано из инструкции MT Manager для Morphe Manager.
  * Автор: Айфона нет (4PDA).
@@ -121,7 +121,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
         }
 
         // ─── Anti-screenshot notification ─────────────────────────────────
-        // В Lx1c.l0 — диспетчере действий сообщений — при TL_messageActionScreenshotTaken
+        // В Lb2c.m0 — диспетчере действий сообщений — при TL_messageActionScreenshotTaken
         // в ветке «пользователь иной, не я» строится запрос
         // TL_messages_sendScreenshotNotification (уведомление автору о снимке).
         // Патч переключает поток сразу в общий хвост (сборка локального

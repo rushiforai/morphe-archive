@@ -14,11 +14,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-// `ShareView.O7()` rebuilds the flat row list of the in-app share / forward sheet (section header rows are
+// `ShareView.R7()` rebuilds the flat row list of the in-app share / forward sheet (section header rows are
 // ContactProfiles with M1 set, divider rows have uid "-8", the shortcut strip "-11"), then hands a copy to
 // the adapter: `adapter.d = new ArrayList(this.C2)`. The hook runs right before that copy, so the added
 // Pinned section reaches the list like any other section.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ShareView.O7 (Zalo 26.11.01).
+// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ShareView.R7 (Zalo 26.12.01).
 private object ShareSheetRowsFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/zviews/share/ShareView;",
     returnType = "V",
@@ -51,7 +51,7 @@ val shareSheetPinnedChatsPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(chatInfoRowsPatch)

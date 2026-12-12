@@ -34,6 +34,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.litho.ComponentCreateFingerprint
 import app.morphe.patches.shared.litho.addLithoFilter
+import app.morphe.patches.shared.litho.hookElementDecode
 import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.hasResourceId
@@ -80,6 +81,7 @@ import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.cloneMutable
 import app.morphe.util.copyResources
 import app.morphe.util.findMutableClassOrThrow
 import app.morphe.util.fingerprint.injectLiteralInstructionViewCall
@@ -119,6 +121,8 @@ private const val VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/VideoDurationFilter;"
 private const val PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/PremiumExclusiveVideoFilter;"
+private const val CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/ChannelGridReflow;"
 private const val WATCHED_VIDEO_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/WatchedVideoFilter;"
 private const val UNWATCHED_VIDEOS_BUTTON_CLASS_DESCRIPTOR =
@@ -375,6 +379,27 @@ private fun installSubscriptionsListCap(plan: ListCapPlan) {
 }
 
 /**
+ * Regroups the cards of the grid of the channel Videos tab when 'Hide Members only videos' hides some, so the
+ * public cards fill the freed places. The rows are rewritten in the response, which needs the bytes of the
+ * elements before they are decoded, a hook that only YouTube 20.22+ has. Before that the hidden cards leave
+ * empty places in the grid.
+ */
+private fun addChannelGridReflow() {
+    val hooked = is_20_22_or_greater &&
+            hookElementDecode("$CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR->rewrite([B)[B")
+
+    if (!hooked) {
+        printWarn(
+            "Hidden Members only videos leave empty places in the grid of the channel Videos tab: " +
+                    "filling them needs YouTube 20.22 or newer."
+        )
+        return
+    }
+
+    hookElement("$CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR->recordElement([B)[B")
+}
+
+/**
  * Hides the watched videos of the feeds and of the channel pages, which needs the videos as protocol buffers.
  * Before YouTube 20.22 the buffer of a Litho component is the backing array of a ByteBuffer, which is
  * not a video that can be read, so the filter is not added there.
@@ -450,6 +475,7 @@ val feedComponentsPatch = bytecodePatch(
     execute {
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hidePageHeaderButtons([B)[B")
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hideMembersOnlyChip([B)[B")
+        addChannelGridReflow()
 
         // region patch for hide carousel shelf, subscriptions channel section, latest videos button
 

@@ -267,7 +267,7 @@ scen("description", "copy_select_text", (box, on) => {
   });
   at(2900, () => { const [x, y, w, h] = spot(".bar7 .cp7"); fingerTo(f, x + w / 2, y + h / 2); });
   at(3150, () => { tapF(f); });
-  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.remove(); toast7(dev, "\u201Creclaimed pine\u201D copied"); });
+  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.animate({ opacity: 0 }, { duration: 200 * scStretch, easing: "ease-out", fill: "forwards" }); toast7(dev, "\u201Creclaimed pine\u201D copied"); });
   return "Hold the description: select any part of it and copy it";
 });
 SCN_HOLD.morphe_copy_select_text = 4400;

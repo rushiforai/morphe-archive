@@ -1,0 +1,71 @@
+name: Downstream Code & Feature Reuse Watch
+
+on:
+  schedule:
+    # Auto-run every day at 02:15 UTC (09:15 Asia/Ho_Chi_Minh) once on default branch (main)
+    - cron: '15 2 * * *'
+  workflow_dispatch:
+    inputs:
+      publish_issue:
+        description: 'Create or update the owner-review tracking issue in this repo'
+        type: boolean
+        default: true
+      max_search_queries:
+        description: 'Max rate-limit-safe GitHub Code Search queries (0-18)'
+        type: string
+        default: '8'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: downstream-reuse-watch
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan Morphe Catalog, Forks & Code Reuse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Run 3-tier downstream reuse & GPL-3.0 attribution watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.DOWNSTREAM_WATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          PUBLISH_ISSUE: ${{ github.event_name == 'schedule' && 'true' || inputs.publish_issue }}
+          MAX_SEARCH_QUERIES: ${{ inputs.max_search_queries || '8' }}
+        run: |
+          ARGS=(
+            --root .
+            --json-out build/downstream-reuse-report.json
+            --md-out build/downstream-reuse-report.md
+            --max-search-queries "$MAX_SEARCH_QUERIES"
+            --search-delay-sec 7.0
+          )
+          if [ "$PUBLISH_ISSUE" = "true" ]; then
+            ARGS+=(--publish-issue)
+          fi
+          python3 scripts/downstream_reuse_watch.py "${ARGS[@]}"
+          if [ -f build/downstream-reuse-report.md ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat build/downstream-reuse-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload downstream reuse report artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: downstream-reuse-report-${{ github.run_id }}
+          path: |
+            build/downstream-reuse-report.json
+            build/downstream-reuse-report.md
+          if-no-files-found: error
+          retention-days: 30

@@ -7,8 +7,6 @@ import app.template.patches.telegram.Telegram1344SendScreenshotNotificationNorma
 import app.template.patches.telegram.Telegram1346SendScreenshotNotificationNormalFingerprint
 import app.template.patches.telegram.Telegram1343SendScreenshotNotificationNormalFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.SendScreenshotMessageSecretFingerprint
 import app.template.patches.telegram.SendScreenshotMessageUserFingerprint
 import app.template.patches.telegram.Telegram1331SendScreenshotNotificationNormalFingerprint
@@ -24,7 +22,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
     description = "Blocks screenshot notifications from being sent to the other user.",
     default = true,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_PLUS_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

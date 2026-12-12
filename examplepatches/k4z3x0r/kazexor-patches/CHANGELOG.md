@@ -1,3 +1,283 @@
+## [1.117.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.116.0...v1.117.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** refine crystal-clear glass dock, sapphire lenses, and clean native inbox default ([9753e00](https://github.com/k4z3x0r/kazexor-patches/commit/9753e0027a15b503b9a07013b40b8f400c80d3ac))
+* **zalo:** restore default crystal glass filter dock and enforce hiding native priority/other bar ([bfa43c6](https://github.com/k4z3x0r/kazexor-patches/commit/bfa43c625757aa3d203237574e87814772678421))
+* **zalo:** unify Crystal Prism Glass across all bars, fix search elevation occlusion & polish auto-fit filter dock ([80c5796](https://github.com/k4z3x0r/kazexor-patches/commit/80c5796ac0de7cf792dc2d34f84d21a79230c166))
+
+## [1.117.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.117.0-dev.2...v1.117.0-dev.3) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** restore default crystal glass filter dock and enforce hiding native priority/other bar ([bfa43c6](https://github.com/k4z3x0r/kazexor-patches/commit/bfa43c625757aa3d203237574e87814772678421))
+
+## [1.117.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.117.0-dev.1...v1.117.0-dev.2) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** refine crystal-clear glass dock, sapphire lenses, and clean native inbox default ([9753e00](https://github.com/k4z3x0r/kazexor-patches/commit/9753e0027a15b503b9a07013b40b8f400c80d3ac))
+
+## [1.117.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.116.0...v1.117.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** unify Crystal Prism Glass across all bars, fix search elevation occlusion & polish auto-fit filter dock ([80c5796](https://github.com/k4z3x0r/kazexor-patches/commit/80c5796ac0de7cf792dc2d34f84d21a79230c166))
+
+## [1.116.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.1...v1.116.0) (2026-12-12)
+
+### ✨ New Features
+
+* **locket:** add Native 2.2.3 Compose Theme/Accent/Font/Scale engines, rescue 5 RN-only features, and expose 26 Morphe options ([d186ce6](https://github.com/k4z3x0r/kazexor-patches/commit/d186ce67507c4ef6cc7cd44f028413bab4a8871f))
+
+### 🐛 Bug Fixes
+
+* **locket:** complete dual-arch Unlock Locket Gold for React Native 1.247.3 & Native 2.2.3 ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83)) ([aa050a7](https://github.com/k4z3x0r/kazexor-patches/commit/aa050a7d1785f9077c61d9682aff8ef8b766ce43))
+* **maps:** complete Compose M3/GM3 AMOLED Black, 4-corner offline picker, MicroG-RE OAuth auto-heal & live UX fixes ([#85](https://github.com/k4z3x0r/kazexor-patches/issues/85), [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)) ([2a6a754](https://github.com/k4z3x0r/kazexor-patches/commit/2a6a754c0639983de8ecc87ddc082da6e8c02aff))
+* **zalo:** isolate GlShader beauty filter with ES 1.00 fallback, fix Bubble Glass attach/blur & upgrade Recording Library ([#104](https://github.com/k4z3x0r/kazexor-patches/issues/104), [#105](https://github.com/k4z3x0r/kazexor-patches/issues/105), [#78](https://github.com/k4z3x0r/kazexor-patches/issues/78)) ([4b47cef](https://github.com/k4z3x0r/kazexor-patches/commit/4b47cefc5149412cbda4dbf004e23aaea3510f3f))
+
+## [1.116.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.2-dev.1...v1.116.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **locket:** add Native 2.2.3 Compose Theme/Accent/Font/Scale engines, rescue 5 RN-only features, and expose 26 Morphe options ([d186ce6](https://github.com/k4z3x0r/kazexor-patches/commit/d186ce67507c4ef6cc7cd44f028413bab4a8871f))
+
+## [1.115.2-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.1...v1.115.2-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** complete dual-arch Unlock Locket Gold for React Native 1.247.3 & Native 2.2.3 ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83)) ([aa050a7](https://github.com/k4z3x0r/kazexor-patches/commit/aa050a7d1785f9077c61d9682aff8ef8b766ce43))
+* **maps:** complete Compose M3/GM3 AMOLED Black, 4-corner offline picker, MicroG-RE OAuth auto-heal & live UX fixes ([#85](https://github.com/k4z3x0r/kazexor-patches/issues/85), [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)) ([2a6a754](https://github.com/k4z3x0r/kazexor-patches/commit/2a6a754c0639983de8ecc87ddc082da6e8c02aff))
+* **zalo:** isolate GlShader beauty filter with ES 1.00 fallback, fix Bubble Glass attach/blur & upgrade Recording Library ([#104](https://github.com/k4z3x0r/kazexor-patches/issues/104), [#105](https://github.com/k4z3x0r/kazexor-patches/issues/105), [#78](https://github.com/k4z3x0r/kazexor-patches/issues/78)) ([4b47cef](https://github.com/k4z3x0r/kazexor-patches/commit/4b47cefc5149412cbda4dbf004e23aaea3510f3f))
+
+## [1.115.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.0...v1.115.1) (2026-12-12)
+
+### 🔧 Improvements
+
+* **netflix:** avoid rebuilding Aurora Hero dashboard on search keystrokes and filter taps ([d2b7841](https://github.com/k4z3x0r/kazexor-patches/commit/d2b78413cb133cb68e68b7c4d819171782c7858c))
+
+### 🐛 Bug Fixes
+
+* **locket:** align isOptionModified with Native 2.2.3+ 10s cap and outline API 30 display lookup ([114a0db](https://github.com/k4z3x0r/kazexor-patches/commit/114a0db7beb45ace058cff942033857793224555))
+* **locket:** live-gate 2.2.3 GoldAccess.d, hook leaf RemoteViews pre-wrap, clamp video & feature_gates ([b7dee2f](https://github.com/k4z3x0r/kazexor-patches/commit/b7dee2fca3238c5c80fc91d7cdf36bd3ccd8cd64))
+* **locket:** restore dual-arch 1.247.3/2.2.3 entrypoints and align 10s video duration UI clamp ([86dba65](https://github.com/k4z3x0r/kazexor-patches/commit/86dba65054d6f33fcd1468f295aa57140d3fdfcc))
+* **locket:** stop GoldAccess.equals StateFlow corruption, fix 2.2.3 widget hook/IDs & nested video RC schema ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83)) ([68bdbe5](https://github.com/k4z3x0r/kazexor-patches/commit/68bdbe56deaaeb687f4defe2f3cfee3b569acfea))
+* **maps:** enforce 120Hz lock/clear, fix zaxor-maps://settings target & fallback SOS location ([ce66ebb](https://github.com/k4z3x0r/kazexor-patches/commit/ce66ebb33d44cbceb46b1c1c43dac5fab7da415e))
+* **maps:** hook secondary gRPC header keys, restore AD_ID strip, fix DPI baseline & Hub gating ([37cd561](https://github.com/k4z3x0r/kazexor-patches/commit/37cd5618e9e76eaf16425658ef42957fba01327f))
+* **maps:** resolve live GPS in SOS/Compass, unify 4-mode M3 theme, wire runtime engines & stop idle GPS polling ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84), [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)) ([8465736](https://github.com/k4z3x0r/kazexor-patches/commit/8465736e6e0c744d8fee31a76a2e6ab8ba59634d))
+* **maps:** sync MapsI18n with AuroraConfig 248-locale picker and refresh live state on Quick Sheet Master Pause ([36820b0](https://github.com/k4z3x0r/kazexor-patches/commit/36820b0d2f1d587cac8662087b79f516906f6bef))
+* **netflix:** live-refresh Hero counter on pause/toggle, fix non-VI Aurora locale leak & RTL Quick Action margins ([0b45786](https://github.com/k4z3x0r/kazexor-patches/commit/0b45786e192be1c557d7402d15b89fc78774fef4))
+* **netflix:** track FLAG_KEEP_SCREEN_ON ownership to preserve stock playback awake state and sync preferredRefreshRate ([f7b714e](https://github.com/k4z3x0r/kazexor-patches/commit/f7b714ed8349069e5ae9f37e964502e0db3f5c5e))
+* **photos:** clear owned 120Hz display mode on live toggle OFF/Master Pause and outline API 30 display lookup ([807cde2](https://github.com/k4z3x0r/kazexor-patches/commit/807cde216963d5dee16753c04c97706cd0b5f91a))
+* **photos:** gate Viewer Quick Studio for Swipe Gestures and expose Ultra HDR SDR toggle ([caa7907](https://github.com/k4z3x0r/kazexor-patches/commit/caa79079785bb3fe09a2bafcd0a9b484beb32ad3))
+* **zalo:** disable PopoverView slide-to-select when expanded chat menu scrolls ([#102](https://github.com/k4z3x0r/kazexor-patches/issues/102)) ([f173883](https://github.com/k4z3x0r/kazexor-patches/commit/f1738830d2aac94310d32c9d68b518ef2739ee94))
+* **zalo:** guard API 28+ Typeface weight=0 crash, fix hidden switch Hero count & live filter chip race ([6cc788a](https://github.com/k4z3x0r/kazexor-patches/commit/6cc788ac1b7147ed9f116ed0d5755818a3dc386b))
+* **zalo:** preserve stock false in PopoverConfig slide-to-select hook ([#102](https://github.com/k4z3x0r/kazexor-patches/issues/102)) ([4a0502e](https://github.com/k4z3x0r/kazexor-patches/commit/4a0502e379bed9f12260fb7294fddc830cdecfc1))
+* **zalo:** sync Hero counter live with SettingsSearch without collapsing during search filter ([4f93162](https://github.com/k4z3x0r/kazexor-patches/commit/4f93162be58e307019f19b1415348f36e9fedac5))
+
+## [1.115.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.1-dev.1...v1.115.1-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** align isOptionModified with Native 2.2.3+ 10s cap and outline API 30 display lookup ([114a0db](https://github.com/k4z3x0r/kazexor-patches/commit/114a0db7beb45ace058cff942033857793224555))
+* **maps:** sync MapsI18n with AuroraConfig 248-locale picker and refresh live state on Quick Sheet Master Pause ([36820b0](https://github.com/k4z3x0r/kazexor-patches/commit/36820b0d2f1d587cac8662087b79f516906f6bef))
+* **netflix:** track FLAG_KEEP_SCREEN_ON ownership to preserve stock playback awake state and sync preferredRefreshRate ([f7b714e](https://github.com/k4z3x0r/kazexor-patches/commit/f7b714ed8349069e5ae9f37e964502e0db3f5c5e))
+* **photos:** clear owned 120Hz display mode on live toggle OFF/Master Pause and outline API 30 display lookup ([807cde2](https://github.com/k4z3x0r/kazexor-patches/commit/807cde216963d5dee16753c04c97706cd0b5f91a))
+* **zalo:** preserve stock false in PopoverConfig slide-to-select hook ([#102](https://github.com/k4z3x0r/kazexor-patches/issues/102)) ([4a0502e](https://github.com/k4z3x0r/kazexor-patches/commit/4a0502e379bed9f12260fb7294fddc830cdecfc1))
+
+## [1.115.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.0...v1.115.1-dev.1) (2026-12-12)
+
+### 🔧 Improvements
+
+* **netflix:** avoid rebuilding Aurora Hero dashboard on search keystrokes and filter taps ([d2b7841](https://github.com/k4z3x0r/kazexor-patches/commit/d2b78413cb133cb68e68b7c4d819171782c7858c))
+
+### 🐛 Bug Fixes
+
+* **locket:** live-gate 2.2.3 GoldAccess.d, hook leaf RemoteViews pre-wrap, clamp video & feature_gates ([b7dee2f](https://github.com/k4z3x0r/kazexor-patches/commit/b7dee2fca3238c5c80fc91d7cdf36bd3ccd8cd64))
+* **locket:** restore dual-arch 1.247.3/2.2.3 entrypoints and align 10s video duration UI clamp ([86dba65](https://github.com/k4z3x0r/kazexor-patches/commit/86dba65054d6f33fcd1468f295aa57140d3fdfcc))
+* **locket:** stop GoldAccess.equals StateFlow corruption, fix 2.2.3 widget hook/IDs & nested video RC schema ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83)) ([68bdbe5](https://github.com/k4z3x0r/kazexor-patches/commit/68bdbe56deaaeb687f4defe2f3cfee3b569acfea))
+* **maps:** enforce 120Hz lock/clear, fix zaxor-maps://settings target & fallback SOS location ([ce66ebb](https://github.com/k4z3x0r/kazexor-patches/commit/ce66ebb33d44cbceb46b1c1c43dac5fab7da415e))
+* **maps:** hook secondary gRPC header keys, restore AD_ID strip, fix DPI baseline & Hub gating ([37cd561](https://github.com/k4z3x0r/kazexor-patches/commit/37cd5618e9e76eaf16425658ef42957fba01327f))
+* **maps:** resolve live GPS in SOS/Compass, unify 4-mode M3 theme, wire runtime engines & stop idle GPS polling ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84), [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)) ([8465736](https://github.com/k4z3x0r/kazexor-patches/commit/8465736e6e0c744d8fee31a76a2e6ab8ba59634d))
+* **netflix:** live-refresh Hero counter on pause/toggle, fix non-VI Aurora locale leak & RTL Quick Action margins ([0b45786](https://github.com/k4z3x0r/kazexor-patches/commit/0b45786e192be1c557d7402d15b89fc78774fef4))
+* **photos:** gate Viewer Quick Studio for Swipe Gestures and expose Ultra HDR SDR toggle ([caa7907](https://github.com/k4z3x0r/kazexor-patches/commit/caa79079785bb3fe09a2bafcd0a9b484beb32ad3))
+* **zalo:** disable PopoverView slide-to-select when expanded chat menu scrolls ([#102](https://github.com/k4z3x0r/kazexor-patches/issues/102)) ([f173883](https://github.com/k4z3x0r/kazexor-patches/commit/f1738830d2aac94310d32c9d68b518ef2739ee94))
+* **zalo:** guard API 28+ Typeface weight=0 crash, fix hidden switch Hero count & live filter chip race ([6cc788a](https://github.com/k4z3x0r/kazexor-patches/commit/6cc788ac1b7147ed9f116ed0d5755818a3dc386b))
+* **zalo:** sync Hero counter live with SettingsSearch without collapsing during search filter ([4f93162](https://github.com/k4z3x0r/kazexor-patches/commit/4f93162be58e307019f19b1415348f36e9fedac5))
+
+## [1.115.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.114.0...v1.115.0) (2026-12-12)
+
+### ✨ New Features
+
+* **maps:** add Smart GMS Location Router ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)), Material 3 AMOLED & Offline Guard ([#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)), and fix Locket CI ([6360bd3](https://github.com/k4z3x0r/kazexor-patches/commit/6360bd3ef86eb28c6225ac503024cf99e5001fd5)), closes [#48896988915](https://github.com/k4z3x0r/kazexor-patches/issues/48896988915) [#48896953160](https://github.com/k4z3x0r/kazexor-patches/issues/48896953160)
+
+### 🐛 Bug Fixes
+
+* **maps,shared-ui:** eliminate gRPC VerifyError, BOOT_COMPLETED ANR, overridePins & harden Aurora ([86198cc](https://github.com/k4z3x0r/kazexor-patches/commit/86198ccde644fd8ea21eb077c40796e475885543)), closes [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84) [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84) [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)
+
+## [1.115.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.115.0-dev.1...v1.115.0-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **maps,shared-ui:** eliminate gRPC VerifyError, BOOT_COMPLETED ANR, overridePins & harden Aurora ([86198cc](https://github.com/k4z3x0r/kazexor-patches/commit/86198ccde644fd8ea21eb077c40796e475885543)), closes [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84) [#84](https://github.com/k4z3x0r/kazexor-patches/issues/84) [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)
+
+## [1.115.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.114.0...v1.115.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **maps:** add Smart GMS Location Router ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)), Material 3 AMOLED & Offline Guard ([#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)), and fix Locket CI ([6360bd3](https://github.com/k4z3x0r/kazexor-patches/commit/6360bd3ef86eb28c6225ac503024cf99e5001fd5)), closes [#48896988915](https://github.com/k4z3x0r/kazexor-patches/issues/48896988915) [#48896953160](https://github.com/k4z3x0r/kazexor-patches/issues/48896953160)
+
+## [1.114.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.113.0...v1.114.0) (2026-12-11)
+
+### ✨ New Features
+
+* **locket:** hook Native 2.2.3 DailyReminderWorker.doWork in StreakNudgeSilencerPatch ([087672e](https://github.com/k4z3x0r/kazexor-patches/commit/087672e89f6ed992aa496dbdee222b510f98f48f))
+
+## [1.113.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.112.0...v1.113.0) (2026-12-11)
+
+### ✨ New Features
+
+* **locket:** add 2.2.3 Room anti-delete, GroupDatabase exporter, push auto-save & SquareCrop quality hooks ([77c54a9](https://github.com/k4z3x0r/kazexor-patches/commit/77c54a9be7b838b3ba87d0513e800af5b6d4ac8f))
+
+## [1.112.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.111.1-dev.1...v1.112.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **locket:** wire android_unsend_message_enabled into Native 2.2.3 RC bridge ([d4044b6](https://github.com/k4z3x0r/kazexor-patches/commit/d4044b695922063802a896bf5fb359257efc20fc))
+
+### 🐛 Bug Fixes
+
+* **locket:** gate 15 dead RN-only Hub switches on 2.2.3 and wire JPEG/History RC flags ([4673423](https://github.com/k4z3x0r/kazexor-patches/commit/4673423f0aeb9d6ccf9dbe0d39494eee47c9ab46))
+
+## [1.111.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.111.0...v1.111.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **locket,maps:** restore Vietnamese i18n CI green and R8-safe Maps gRPC identity ([00d1f68](https://github.com/k4z3x0r/kazexor-patches/commit/00d1f680cbf348e2729dbe016d8cd0298dfafc68))
+
+## [1.111.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.110.0...v1.111.0) (2026-12-11)
+
+### ✨ New Features
+
+* **locket:** upgrade to 2.2.3 Pure Native, add O(1) RC bridge, Maps AuroraReflectCache & sync 280-patch matrix ([912a569](https://github.com/k4z3x0r/kazexor-patches/commit/912a56952ef1fbf12de33d45f8ab91163c3e642b))
+* **zalo:** add pro call player/notes/groupId, recalled media vault, smart call shield & full encrypted backup ([5f12c70](https://github.com/k4z3x0r/kazexor-patches/commit/5f12c70d9d4b52de0f71733034ef107feec104c8))
+
+### 🐛 Bug Fixes
+
+* **photos:** eliminate all 8.4.0 soft-hook drifts across Media3, BackupQueue, AuraTab & BottomNav ([774da76](https://github.com/k4z3x0r/kazexor-patches/commit/774da762ee8062eb6acbd130ea19ed42c06ddfa7))
+
+## [1.110.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.109.0...v1.110.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **netflix:** expose all 71 Netflix patches individually for Morphe catalog ([438efc8](https://github.com/k4z3x0r/kazexor-patches/commit/438efc89c4bdef1a601eaed31424cacaf45e021f))
+
+## [1.109.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.108.0...v1.109.0) (2026-12-11)
+
+### ✨ New Features
+
+* **photos:** add verified support for Google Photos 8.4.0.1038368332 stable ([a019ec4](https://github.com/k4z3x0r/kazexor-patches/commit/a019ec4184ba0e82f305f00bd00592edb2063e34))
+* **zalo:** add per-contact call recording history with direction and time-slot filters ([467a659](https://github.com/k4z3x0r/kazexor-patches/commit/467a65985e52ef71fca369756c763d20565009bd))
+* **zalo:** implement 20 clean-room Zalo 26.12.01 flagship features and encrypted vault backup ([3ea9e5a](https://github.com/k4z3x0r/kazexor-patches/commit/3ea9e5a2f32221a5719a060110dd3b20f12d311a)), closes [1-#20](https://github.com/k4z3x0r/1-/issues/20) [#1](https://github.com/k4z3x0r/kazexor-patches/issues/1) [#2](https://github.com/k4z3x0r/kazexor-patches/issues/2) [#3](https://github.com/k4z3x0r/kazexor-patches/issues/3) [#4](https://github.com/k4z3x0r/kazexor-patches/issues/4) [#5](https://github.com/k4z3x0r/kazexor-patches/issues/5) [#6](https://github.com/k4z3x0r/kazexor-patches/issues/6) [#7](https://github.com/k4z3x0r/kazexor-patches/issues/7) [#8](https://github.com/k4z3x0r/kazexor-patches/issues/8) [#9](https://github.com/k4z3x0r/kazexor-patches/issues/9) [#10](https://github.com/k4z3x0r/kazexor-patches/issues/10) [#11](https://github.com/k4z3x0r/kazexor-patches/issues/11) [#12](https://github.com/k4z3x0r/kazexor-patches/issues/12) [#13](https://github.com/k4z3x0r/kazexor-patches/issues/13) [#14](https://github.com/k4z3x0r/kazexor-patches/issues/14) [#15](https://github.com/k4z3x0r/kazexor-patches/issues/15) [#16](https://github.com/k4z3x0r/kazexor-patches/issues/16) [#17](https://github.com/k4z3x0r/kazexor-patches/issues/17) [#19](https://github.com/k4z3x0r/kazexor-patches/issues/19) [#20](https://github.com/k4z3x0r/kazexor-patches/issues/20)
+* **zalo:** upgrade floating bottom dock to crystal-clear refractive PrismGlass v3 ([a5b3e0d](https://github.com/k4z3x0r/kazexor-patches/commit/a5b3e0dcb1aa8848ba2284b9f612fd3eea9e89ec))
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve canonical Adaptive Launcher Icon Studio patch name for compatibility ([c2f536d](https://github.com/k4z3x0r/kazexor-patches/commit/c2f536d01ec243ea79f86ca0727d8aac3cb79471))
+
+## [1.109.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.109.0-dev.3...v1.109.0-dev.4) (2026-12-11)
+
+### ✨ New Features
+
+* **photos:** add verified support for Google Photos 8.4.0.1038368332 stable ([a019ec4](https://github.com/k4z3x0r/kazexor-patches/commit/a019ec4184ba0e82f305f00bd00592edb2063e34))
+
+## [1.109.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.109.0-dev.2...v1.109.0-dev.3) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** add per-contact call recording history with direction and time-slot filters ([467a659](https://github.com/k4z3x0r/kazexor-patches/commit/467a65985e52ef71fca369756c763d20565009bd))
+
+## [1.109.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.109.0-dev.1...v1.109.0-dev.2) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** upgrade floating bottom dock to crystal-clear refractive PrismGlass v3 ([a5b3e0d](https://github.com/k4z3x0r/kazexor-patches/commit/a5b3e0dcb1aa8848ba2284b9f612fd3eea9e89ec))
+
+## [1.109.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.108.0...v1.109.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** implement 20 clean-room Zalo 26.12.01 flagship features and encrypted vault backup ([3ea9e5a](https://github.com/k4z3x0r/kazexor-patches/commit/3ea9e5a2f32221a5719a060110dd3b20f12d311a)), closes [1-#20](https://github.com/k4z3x0r/1-/issues/20) [#1](https://github.com/k4z3x0r/kazexor-patches/issues/1) [#2](https://github.com/k4z3x0r/kazexor-patches/issues/2) [#3](https://github.com/k4z3x0r/kazexor-patches/issues/3) [#4](https://github.com/k4z3x0r/kazexor-patches/issues/4) [#5](https://github.com/k4z3x0r/kazexor-patches/issues/5) [#6](https://github.com/k4z3x0r/kazexor-patches/issues/6) [#7](https://github.com/k4z3x0r/kazexor-patches/issues/7) [#8](https://github.com/k4z3x0r/kazexor-patches/issues/8) [#9](https://github.com/k4z3x0r/kazexor-patches/issues/9) [#10](https://github.com/k4z3x0r/kazexor-patches/issues/10) [#11](https://github.com/k4z3x0r/kazexor-patches/issues/11) [#12](https://github.com/k4z3x0r/kazexor-patches/issues/12) [#13](https://github.com/k4z3x0r/kazexor-patches/issues/13) [#14](https://github.com/k4z3x0r/kazexor-patches/issues/14) [#15](https://github.com/k4z3x0r/kazexor-patches/issues/15) [#16](https://github.com/k4z3x0r/kazexor-patches/issues/16) [#17](https://github.com/k4z3x0r/kazexor-patches/issues/17) [#19](https://github.com/k4z3x0r/kazexor-patches/issues/19) [#20](https://github.com/k4z3x0r/kazexor-patches/issues/20)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve canonical Adaptive Launcher Icon Studio patch name for compatibility ([c2f536d](https://github.com/k4z3x0r/kazexor-patches/commit/c2f536d01ec243ea79f86ca0727d8aac3cb79471))
+
+## [1.108.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.107.0...v1.108.0) (2026-12-11)
+
+### ✨ New Features
+
+* **netflix:** add Wave X/Y/Z playback studios, 2026 feedback fixes & hardware-verified hooks ([87ae08d](https://github.com/k4z3x0r/kazexor-patches/commit/87ae08d64ba3b84a1fa03cdcfcef448d32a90ded))
+
+### 🐛 Bug Fixes
+
+* **zalo:** fix 16KB MicroG Maps Location crash, add opt-in Full-Bleed Liquid Glass & GPU Video Call Beauty Studio ([d38e3d3](https://github.com/k4z3x0r/kazexor-patches/commit/d38e3d3369486e1f3c7b6382e31666f67f7f4d1f))
+* **zalo:** sync PatchTest modular patch count (60) and map VideoCallBeautyFilter owner ([884c1f3](https://github.com/k4z3x0r/kazexor-patches/commit/884c1f3ecf08d529653d0e7e1ce152edfbcdffd4))
+
+## [1.108.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.107.1-dev.2...v1.108.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **netflix:** add Wave X/Y/Z playback studios, 2026 feedback fixes & hardware-verified hooks ([87ae08d](https://github.com/k4z3x0r/kazexor-patches/commit/87ae08d64ba3b84a1fa03cdcfcef448d32a90ded))
+
+## [1.107.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.107.1-dev.1...v1.107.1-dev.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **zalo:** sync PatchTest modular patch count (60) and map VideoCallBeautyFilter owner ([884c1f3](https://github.com/k4z3x0r/kazexor-patches/commit/884c1f3ecf08d529653d0e7e1ce152edfbcdffd4))
+
+## [1.107.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.107.0...v1.107.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **zalo:** fix 16KB MicroG Maps Location crash, add opt-in Full-Bleed Liquid Glass & GPU Video Call Beauty Studio ([d38e3d3](https://github.com/k4z3x0r/kazexor-patches/commit/d38e3d3369486e1f3c7b6382e31666f67f7f4d1f))
+
+## [1.107.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.3...v1.107.0) (2026-12-11)
+
+### ✨ New Features
+
+* modularize all 5 flagship apps into 225 studio & feature Morphe patches ([3127328](https://github.com/k4z3x0r/kazexor-patches/commit/3127328f7788712cf6d5a9a6ca5bc7839019fbb3))
+
+## [1.107.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.3...v1.107.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* modularize all 5 flagship apps into 225 studio & feature Morphe patches ([3127328](https://github.com/k4z3x0r/kazexor-patches/commit/3127328f7788712cf6d5a9a6ca5bc7839019fbb3))
+
+## [1.106.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.2...v1.106.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **maps:** bypass Play Protect UncertifiedDeviceActivity and GmsDeviceCompliance gate ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)) ([0164712](https://github.com/k4z3x0r/kazexor-patches/commit/0164712dd473c69ab8fe6bbb8312100f4a88792b))
+
+## [1.106.3-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.2...v1.106.3-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **maps:** bypass Play Protect UncertifiedDeviceActivity and GmsDeviceCompliance gate ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84)) ([0164712](https://github.com/k4z3x0r/kazexor-patches/commit/0164712dd473c69ab8fe6bbb8312100f4a88792b))
+
+## [1.106.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.1...v1.106.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **locket:** intercept Settings deep-link natively and clear local DM unread badges in Chat Ghost Mode ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83), [#88](https://github.com/k4z3x0r/kazexor-patches/issues/88)) ([b13584f](https://github.com/k4z3x0r/kazexor-patches/commit/b13584fdb94f81ea3225e9dca77456640959380f))
+
+## [1.106.2-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.1...v1.106.2-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **locket:** intercept Settings deep-link natively and clear local DM unread badges in Chat Ghost Mode ([#83](https://github.com/k4z3x0r/kazexor-patches/issues/83), [#88](https://github.com/k4z3x0r/kazexor-patches/issues/88)) ([b13584f](https://github.com/k4z3x0r/kazexor-patches/commit/b13584fdb94f81ea3225e9dca77456640959380f))
+
 ## [1.106.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.0...v1.106.1) (2026-12-11)
 
 ### 🐛 Bug Fixes

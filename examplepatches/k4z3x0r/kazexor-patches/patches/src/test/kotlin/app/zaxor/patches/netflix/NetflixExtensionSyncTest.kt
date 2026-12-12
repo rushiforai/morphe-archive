@@ -172,43 +172,21 @@ class NetflixExtensionSyncTest {
         disablePlayStoreUpdatesPatch,
     )
 
-    private val flagshipSuites = listOf(
-        netflixCoreHubSuitePatch,
-        netflixAdFreeHomeSuitePatch,
-        netflixCodecsHdrSuitePatch,
-        netflixSmartSkipBingeSuitePatch,
-        netflixPlayerToolboxSuitePatch,
-        netflixProGesturesZoomSuitePatch,
-        netflixProAudioSuitePatch,
-        netflixSubtitlesLanguageSuitePatch,
-        netflixOledCinemaSuitePatch,
-        netflixHiddenCategoriesSuitePatch,
-        netflixPrivacySecuritySuitePatch,
-        networkProxyPatch,
-        customAppNamePatch,
-        disablePlayStoreUpdatesPatch,
-    )
-
     @Test
-    fun `all 14 Netflix flagship suites and 71 internal modules have valid defaults and target com_netflix_mediaclient`() {
+    fun `all 71 Netflix Studio & Feature patches have valid defaults and target com_netflix_mediaclient`() {
         assertEquals(71, allPatches.size)
-        assertEquals(14, flagshipSuites.size)
-        val names = flagshipSuites.mapNotNull { it.name }
-        assertEquals(flagshipSuites.size, names.size)
-        assertEquals(flagshipSuites.size, names.toSet().size)
-        flagshipSuites.forEach { p ->
+        val names = allPatches.mapNotNull { it.name }
+        assertEquals(allPatches.size, names.size)
+        assertEquals(allPatches.size, names.toSet().size)
+        allPatches.forEach { p ->
             assertTrue(!p.description.isNullOrBlank(), "Missing description for ${p.name}")
             if (p in optInPatches) {
                 assertTrue(!p.default, "Opt-in packaging patch ${p.name} must default to OFF.")
             } else {
-                assertTrue(p.default, "Live-toggleable/core Netflix flagship suite ${p.name} must default to ON in Recommended.")
+                assertTrue(p.default, "Live-toggleable/core Netflix patch ${p.name} must default to ON in Recommended.")
             }
             val compat = p.compatibility?.singleOrNull()
             assertEquals(NetflixConstants.PACKAGE_NAME, compat?.packageName, "${p.name} missing compatibility for Netflix")
-        }
-        allPatches.forEach { p ->
-            val compat = p.compatibility?.singleOrNull()
-            assertEquals(NetflixConstants.PACKAGE_NAME, compat?.packageName, "Internal module missing compatibility for Netflix")
         }
     }
 
@@ -329,6 +307,18 @@ class NetflixExtensionSyncTest {
             "NetflixGenreCatalog.java",
             "HiddenCategoriesActivity.java",
             "SurpriseMeActivity.java",
+            // Wave X / Y / Z Clean-Room Studios & 2026 Feedback Killers
+            "NetflixExternalSubtitles.java",
+            "NetflixSubtitlePickerActivity.java",
+            "NetflixCinemaHud.java",
+            "NetflixMediaLookup.java",
+            "NetflixAudioEqStudio.java",
+            "NetflixCinemaClock.java",
+            "NetflixKeyMapper.java",
+            "NetflixHomeFeedGuard.java",
+            "NetflixSubtitleCleaner.java",
+            "NetflixSpoilerGuard.java",
+            "NetflixScreenOffGuard.java",
         )
         requiredJava.forEach { file ->
             assertTrue(File(javaDir, file).isFile, "Missing $file")
@@ -442,8 +432,17 @@ class NetflixExtensionSyncTest {
             "pausePlaybackForNoisyOutput",
             "applyLivePlaybackSpeed",
             "startSleepAtEndOfEpisode",
+            "startSleepAfterEpisodes",
             "consumeEndOfEpisodeSleepTimer",
             "extendSleepTimer",
+            "getBluetoothBondedDevices",
+            "startBluetoothDiscovery",
+            "startBleScanner",
+            "configureCueTextField",
+            "configureEpisodeFields",
+            "filterNativeSubtitleCues",
+            "overrideSubtitleForegroundColor",
+            "onEpisodeRowBound",
         ).forEach { methodName ->
             assertTrue(runtimeText.contains(methodName), "NetflixRuntime missing $methodName")
         }
@@ -474,7 +473,7 @@ class NetflixExtensionSyncTest {
             .getResourceAsStream("/netflix/kazexor_genre_catalog.json")!!
             .bufferedReader().use { it.readText() }
         assertTrue(catalogJson.contains("\"kazexor-netflix-genres-v1\""), "Catalog schema missing")
-        assertTrue(Regex("\"id\":\\s*\"\\d+\"").findAll(catalogJson).count() >= 200, "Catalog should contain >=200 genres")
+        assertTrue(Regex("\"id\":\\s*\"\\d+\"").findAll(catalogJson).count() >= 380, "Catalog should contain >=380 genres")
 
         val forbiddenPolicyTokens = listOf(
             "bypassSslPinningPatch",

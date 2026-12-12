@@ -30,13 +30,14 @@ This can only unlock a TV interface that **already exists inside the same APK** 
 
 | Patch | Target | Default | What it does |
 |---|---|---|---|
-| Force TV mode for Zangetsu | Zangetsu (any version; verified on 2.3.6) | On | Precise patch for Zangetsu: flips both of its TV checks — the `isTv` device channel used by the Dart UI, and `Globals.isAutoTv` in the built-in CloudStream plugin host — and hides the yellow focus box phones draw. |
+| Force TV mode for Zangetsu | Zangetsu (any version; verified on 2.3.6) | On | Precise patch for Zangetsu: flips both of its TV checks — the `isTv` device channel used by the Dart UI, and `Globals.isAutoTv` in the built-in CloudStream plugin host — hides the yellow focus box phones draw, and runs fullscreen (no status or navigation bar). |
 | Gboard TV | Gboard leanback (Android TV) build 14.5.08.646428777-tv_release | On | Makes the leanback build of Gboard — the only variant with the TV keyboard UI — installable and usable on phones and tablets: relaxes the required leanback feature, disables its signing-certificate check, and renames the IME to "Gboard TV". Apply to the `-tv_release` APK, not the phone build. Package name is unchanged, so combine with Morphe's Clone app patch to keep the regular Gboard alongside. |
 | Force TV mode (leanback check) | Universal | **Off** | Makes every boolean method that references a leanback feature string return true. Experimental heuristic. |
 | Force TV mode (UiModeManager check) | Universal | **Off** | Makes every boolean method that queries `UiModeManager.getCurrentModeType()` return true. Experimental heuristic. |
 | Rename app (add TV suffix) | Universal | **Off** | Appends " TV" to the app name: "Zangetsu" → "Zangetsu TV". Experimental — often has no effect. |
 | Rename app (add (TV) suffix) | Universal | **Off** | Appends " (TV)" to the app name: "Zangetsu" → "Zangetsu (TV)". Experimental — often has no effect. |
 | Hide focus highlight | Universal | **Off** | Hides the yellow-green box Android draws around the focused view on phones and tablets (real TVs turn it off). Adds `android:defaultFocusHighlightEnabled=false` to the app's themes. Use together with a Force TV patch; already included in the Zangetsu patch. |
+| Fullscreen (hide status and navigation bars) | Universal | **Off** | Hides the status bar (clock) and navigation bar, like a TV that has neither. Swipe from the screen edge to show them briefly. Use together with a Force TV patch; already included in the Zangetsu patch. |
 
 Notes on the universal patches:
 
@@ -127,13 +128,14 @@ Android が用意している TV 判定の方法は主に2つで、多くのア�
 
 | パッチ | 対象 | デフォルト | 内容 |
 |---|---|---|---|
-| Force TV mode for Zangetsu | Zangetsu（全バージョン、検証は 2.3.6） | オン | Zangetsu 専用の精密パッチ。Dart UI が使う `isTv` デバイスチャネルと、内蔵 CloudStream プラグインホストの `Globals.isAutoTv` の両方を書き換え、スマホで出る黄色いフォーカス枠も消します。 |
+| Force TV mode for Zangetsu | Zangetsu（全バージョン、検証は 2.3.6） | オン | Zangetsu 専用の精密パッチ。Dart UI が使う `isTv` デバイスチャネルと、内蔵 CloudStream プラグインホストの `Globals.isAutoTv` の両方を書き換え、スマホで出る黄色いフォーカス枠を消し、全画面（ステータスバー・ナビゲーションバーなし）で表示します。 |
 | Gboard TV | Gboard leanback（Android TV）版 14.5.08.646428777-tv_release | オン | TV用キーボードUIを持つ唯一の variant である leanback 版 Gboard を、スマホ・タブレットで使えるようにします。leanback フィーチャーの必須指定を解除し、署名証明書チェックを無効化し、IME名を「Gboard TV」に変更。スマホ版ではなく `-tv_release` の APK に当ててください。パッケージ名はそのままなので、通常の Gboard と共存させたい場合は Morphe の Clone app パッチと併用してください。 |
 | Force TV mode (leanback check) | ユニバーサル | オン | leanback フィーチャー文字列を参照する boolean メソッドをすべて true 固定にします。実験的なヒューリスティクスです。 |
 | Force TV mode (UiModeManager check) | ユニバーサル | オン | `UiModeManager.getCurrentModeType()` を呼ぶ boolean メソッドをすべて true 固定にします。実験的なヒューリスティクスです。 |
 | Rename app (add TV suffix) | ユニバーサル | **オフ** | アプリ名の末尾に「 TV」を付けます（例：Zangetsu → Zangetsu TV）。実験的：効かないことも多いです。 |
 | Rename app (add (TV) suffix) | ユニバーサル | **オフ** | アプリ名の末尾に「 (TV)」を付けます（例：Zangetsu → Zangetsu (TV)）。実験的：効かないことも多いです。 |
 | Hide focus highlight | ユニバーサル | **オフ** | スマホやタブレットで、フォーカス中の要素に出る黄緑色の枠（Android 標準のフォーカスハイライト、実機 TV では無効）を消します。アプリのテーマに `android:defaultFocusHighlightEnabled=false` を追加。Force TV 系パッチと一緒に使ってください。Zangetsu 用パッチには組み込み済みです。 |
+| Fullscreen (hide status and navigation bars) | ユニバーサル | **オフ** | ステータスバー（時計）とナビゲーションバーを隠して全画面にします（TV にはないため）。画面の端からスワイプで一時表示。Force TV 系パッチと一緒に使ってください。Zangetsu 用パッチには組み込み済みです。 |
 
 ユニバーサルパッチの注意：
 

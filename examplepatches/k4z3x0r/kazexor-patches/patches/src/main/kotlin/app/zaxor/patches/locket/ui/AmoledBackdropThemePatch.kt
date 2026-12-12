@@ -18,6 +18,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.locket.gold.isValidAccentHex
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_GOLD_APPEARANCE
@@ -26,6 +27,7 @@ import app.zaxor.patches.locket.shared.LOCKET_BACKDROP_THEME_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
+import app.zaxor.patches.locket.shared.ensureComposePaintColorHookInstalled
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
@@ -41,6 +43,18 @@ private val ALLOWED_THEME_PRESETS = setOf(
     "emerald_night",
     "warm_espresso",
     "royal_indigo",
+    "cyber_violet",
+    "cherry_velvet",
+    "deep_teal",
+    "custom_hex",
+)
+
+private val ALLOWED_SURFACE_STYLES = setOf(
+    "auto",
+    "flat_oled",
+    "accent_tinted",
+    "frosted_glass",
+    "high_contrast",
 )
 
 private val getBackdropColorFingerprint = Fingerprint(
@@ -78,20 +92,49 @@ internal val amoledBackdropThemePatch = patch {
             "Emerald Night (#07140E)" to "emerald_night",
             "Warm Espresso (#160F0A)" to "warm_espresso",
             "Royal Indigo (#0E0A1D)" to "royal_indigo",
+            "Cyber Violet (#120822)" to "cyber_violet",
+            "Cherry Velvet (#1A080D)" to "cherry_velvet",
+            "Deep Teal (#061518)" to "deep_teal",
         ),
         title = "Default backdrop theme",
-        description = "Fixed dark color surface used when AMOLED backdrop theme is turned ON (live switchable).",
+        description = "Fixed dark color surface (or custom #RRGGBB hex) used when AMOLED backdrop theme is turned ON (live switchable).",
         required = false,
-    ) { value -> value in ALLOWED_THEME_PRESETS }
+    ) { value -> value in ALLOWED_THEME_PRESETS || isValidAccentHex(value) }
+
+    val backdropSurfaceStyle by stringOption(
+        key = "backdropSurfaceStyle",
+        default = "auto",
+        values = mapOf(
+            "Auto Tonal (Default)" to "auto",
+            "Flat Pure OLED" to "flat_oled",
+            "Accent Tinted Glow" to "accent_tinted",
+            "Frosted Dark Glass" to "frosted_glass",
+            "High Contrast" to "high_contrast",
+        ),
+        title = "Card & chat surface style",
+        description = "Controls how elevated cards, sheets & chat bubbles tint over your dark backdrop.",
+        required = false,
+    ) { value -> value in ALLOWED_SURFACE_STYLES }
 
     execute {
         LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.AMOLED_BACKDROP_THEME)
-        val resolved = (backdropThemePreset ?: "amoled_black").takeIf { it in ALLOWED_THEME_PRESETS }
-            ?: "amoled_black"
+        val resolved = backdropThemePreset?.trim()?.let { raw ->
+            when {
+                raw in ALLOWED_THEME_PRESETS -> raw
+                isValidAccentHex(raw) -> raw.uppercase()
+                else -> "amoled_black"
+            }
+        } ?: "amoled_black"
         applyPatchDefaultInMainApplication(PatchOptionId.BACKDROP_THEME_PRESET, resolved)
+        val resolvedSurface = (backdropSurfaceStyle ?: "auto").takeIf { it in ALLOWED_SURFACE_STYLES }
+            ?: "auto"
+        applyPatchDefaultInMainApplication(PatchOptionId.BACKDROP_SURFACE_STYLE, resolvedSurface)
 
-        // 1. Short-circuit BackdropColorModule.getBackdropColor when theme is active.
-        val backdropMethod = getBackdropColorFingerprint.method
+        // Native 2.2.3+ Jetpack Compose live surface/theme color hook (zero hardcoded R8 names).
+        ensureComposePaintColorHookInstalled()
+
+        // 1. Short-circuit BackdropColorModule.getBackdropColor when theme is active (RN builds).
+        val backdropMethod = getBackdropColorFingerprint.methodOrNull ?: return@execute
         if (backdropMethod.localRegisterCount() < 1) {
             throw PatchException("BackdropColorModule.getBackdropColor needs >= 1 local register.")
         }

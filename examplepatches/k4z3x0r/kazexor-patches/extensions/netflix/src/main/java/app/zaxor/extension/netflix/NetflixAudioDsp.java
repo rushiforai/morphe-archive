@@ -30,6 +30,7 @@ public final class NetflixAudioDsp {
     public static final String PRESET_NIGHT_DRC = "night";
     public static final String PRESET_DIALOGUE = "dialogue";
     public static final String PRESET_CINEMA_BASS = "bass";
+    public static final String PRESET_CUSTOM = "custom";
 
     private static final Object LOCK = new Object();
     private static volatile int lastAudioSessionId;
@@ -40,6 +41,7 @@ public final class NetflixAudioDsp {
     private static volatile Object activeDynamics;
     private static volatile int activeDynamicsSessionId;
     private static volatile String activeDynamicsPreset = "";
+    private static volatile String activeCustomEqSig = "";
 
     private NetflixAudioDsp() {
     }
@@ -65,7 +67,10 @@ public final class NetflixAudioDsp {
             p = PRESET_OFF;
         }
         p = NetflixWaveVController.resolveNightDialoguePreset(p);
-        if (PRESET_NIGHT_DRC.equals(p) || PRESET_DIALOGUE.equals(p) || PRESET_CINEMA_BASS.equals(p)) {
+        if (PRESET_NIGHT_DRC.equals(p)
+                || PRESET_DIALOGUE.equals(p)
+                || PRESET_CINEMA_BASS.equals(p)
+                || PRESET_CUSTOM.equals(p)) {
             return p;
         }
         return PRESET_OFF;
@@ -208,7 +213,10 @@ public final class NetflixAudioDsp {
             releaseDynamicsLocked();
             return;
         }
-        if (activeDynamics != null && activeDynamicsSessionId == sessionId && preset.equals(activeDynamicsPreset)) {
+        String eqSig = PRESET_CUSTOM.equals(preset) ? NetflixSettings.getCustomEqBands() : "";
+        if (activeDynamics != null && activeDynamicsSessionId == sessionId
+                && preset.equals(activeDynamicsPreset)
+                && eqSig.equals(activeCustomEqSig)) {
             return;
         }
         releaseDynamicsLocked();
@@ -216,7 +224,9 @@ public final class NetflixAudioDsp {
             activeDynamics = createDynamicsApi28(sessionId, preset);
             activeDynamicsSessionId = sessionId;
             activeDynamicsPreset = preset;
-            NetflixLogger.info("Applied Cinema Audio DSP preset: " + preset + " (session=" + sessionId + ")");
+            activeCustomEqSig = eqSig;
+            NetflixLogger.info("Applied Cinema Audio DSP preset: " + preset
+                    + (eqSig.isEmpty() ? "" : " [" + eqSig + "]") + " (session=" + sessionId + ")");
         } catch (Throwable t) {
             NetflixLogger.warn("DynamicsProcessing attach skipped: " + t.getMessage());
             releaseDynamicsLocked();
@@ -244,6 +254,9 @@ public final class NetflixAudioDsp {
         } else if (PRESET_DIALOGUE.equals(preset)) {
             // Vocal presence lift (1 kHz - 4 kHz)
             eqGains = new float[]{-2.0f, -0.5f, 4.0f, 5.0f, 1.5f};
+        } else if (PRESET_CUSTOM.equals(preset)) {
+            // User-configured 5-band parametric EQ (-12..+12 dB)
+            eqGains = NetflixAudioEqStudio.toFloatGains(NetflixSettings.getCustomEqBands());
         } else {
             // Cinema Bass preset
             eqGains = new float[]{5.5f, 2.5f, 0.0f, 1.0f, 1.5f};
@@ -303,6 +316,7 @@ public final class NetflixAudioDsp {
         activeDynamics = null;
         activeDynamicsSessionId = 0;
         activeDynamicsPreset = "";
+        activeCustomEqSig = "";
         if (dpObj != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             releaseDynamicsApi28(dpObj);
         }

@@ -1,3 +1,24 @@
+## [0.5.7](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.6...v0.5.7) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* keep icon ligature fonts in Brave custom webpage fonts
+
+
+## [0.5.6](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.5...v0.5.6) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* support Bitwarden 2026.12.0
+
+
+## [0.5.5](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.4...v0.5.5) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.77
+
+
 ## [0.5.4](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.3...v0.5.4) (2026-12-11)
 
 ### 🚀 Updated App Support

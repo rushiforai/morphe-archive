@@ -60,6 +60,7 @@ import java.util.WeakHashMap;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.ChatScreenGlass;
+import app.zaxor.extension.zalo.navigation.LiquidGlassNav;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
@@ -1033,14 +1034,62 @@ public final class InboxFilter {
             if (handle.adjustingPadding) return;
             Context ctx = handle.rootView.getContext();
             if (ctx == null) return;
-            ensureListClearsDock(handle, isEnabled(ctx));
+            boolean enabled = isEnabled(ctx);
+            if (enabled && handle.inPlaceMode && handle.backup != null
+                    && handle.backup.zdsTabBar.getVisibility() != View.INVISIBLE) {
+                applyInPlaceRowState(handle, true);
+            }
+            updateFullBleedTopOffset(handle, enabled);
+            ensureListClearsDock(handle, enabled);
         };
         handle.rootView.addOnLayoutChangeListener(guard);
         handle.listView.addOnLayoutChangeListener(guard);
         handle.rootView.post(() -> {
             Context ctx = handle.rootView.getContext();
-            if (ctx != null) ensureListClearsDock(handle, isEnabled(ctx));
+            if (ctx != null) {
+                boolean enabled = isEnabled(ctx);
+                updateFullBleedTopOffset(handle, enabled);
+                ensureListClearsDock(handle, enabled);
+            }
         });
+    }
+
+    /**
+     * When opt-in Full-Bleed Floating Liquid Glass is enabled, {@code pager} starts at y = 0 behind
+     * the floating top {@code zalo_action_bar}. Offset the floating {@link InboxTabDock} cleanly below
+     * the top capsule so both glass bars float over scrolling conversations with a crisp 4dp gap.
+     */
+    static void updateFullBleedTopOffset(BarHandle handle, boolean visible) {
+        if (handle == null || handle.rootView == null) return;
+        Context ctx = handle.rootView.getContext();
+        if (ctx == null) return;
+        int topOverlap = visible ? LiquidGlassNav.topOverlapFor(handle.rootView) : 0;
+        int targetMargin = topOverlap > 0 ? topOverlap + ZaloUi.px(ctx, 4) : 0;
+        if (handle.inPlaceMode && handle.backup != null) {
+            int desiredPadTop = handle.backup.origPadTop + topOverlap;
+            if (handle.backup.tabRow.getPaddingTop() != desiredPadTop) {
+                handle.backup.tabRow.setPaddingRelative(
+                    handle.backup.tabRow.getPaddingStart(),
+                    desiredPadTop,
+                    handle.backup.tabRow.getPaddingEnd(),
+                    handle.backup.tabRow.getPaddingBottom());
+            }
+            if (topOverlap > 0) {
+                handle.dock.setConversationBackdrop(handle.listView, true);
+            }
+            return;
+        }
+        ViewGroup.LayoutParams lp = handle.rootView.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (mlp.topMargin != targetMargin) {
+                mlp.topMargin = targetMargin;
+                handle.rootView.setLayoutParams(mlp);
+            }
+        }
+        if (topOverlap > 0) {
+            handle.dock.setConversationBackdrop(handle.listView, true);
+        }
     }
 
     static void ensureListClearsDock(BarHandle handle, boolean visible) {
@@ -1281,6 +1330,7 @@ public final class InboxFilter {
             if (handle.inPlaceMode && handle.backup != null) {
                 applyInPlaceRowState(handle, visible);
             }
+            updateFullBleedTopOffset(handle, visible);
             ensureListClearsDock(handle, visible);
             if (!visible) return;
 

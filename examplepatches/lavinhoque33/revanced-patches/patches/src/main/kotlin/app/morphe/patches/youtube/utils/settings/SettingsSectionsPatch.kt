@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
+ * Modified by lavinhoque33, 2026-12-11.
  */
 
 package app.morphe.patches.youtube.utils.settings
@@ -117,8 +118,9 @@ internal fun arrangeYouTubeSettings(root: Element) {
     appearance.movePreferencesTo(backup, "morphe_settings_name", prepend = true)
     misc?.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_advanced")
 
-    root.preferenceChild(SETTINGS_SCREEN_PREFIX + "swipe_controls")
-        ?.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_gestures")
+    val gestures = root.preferenceChild(SETTINGS_SCREEN_PREFIX + "swipe_controls")
+    gestures?.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_gestures")
+    gestures?.let { player?.movePreferencesTo(it, "morphe_hold_gesture_screen") }
 
     sections.group("content", "${SETTINGS_SCREEN_PREFIX}ads", "${SETTINGS_SCREEN_PREFIX}feed",
         "${SETTINGS_SCREEN_PREFIX}shorts", COMMENTS, DOWNLOADS_SCREEN)

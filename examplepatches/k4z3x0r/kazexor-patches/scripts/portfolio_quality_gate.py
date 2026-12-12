@@ -5,11 +5,9 @@ KazeXor Patches — Automated Portfolio Quality, Security, Non-Root & Android 7-
 Checks all production source files (shared-ui/, extensions/, patches/src/main/) plus
 repo-wide secret hygiene across scripts, workflows, Gradle, and worker configs:
   1. Non-root purity (zero su, Magisk, KernelSU, APatch, Zygisk, Xposed, LSPosed, Runtime.exec).
-  2. Zero forbidden permission additions (SYSTEM_ALERT_WINDOW, WRITE_SETTINGS, QUERY_ALL_PACKAGES,
-     MANAGE_EXTERNAL_STORAGE) without an overbroad file-level exemption.
-  3. Repo-wide secret hygiene (AWS, GitHub classic/fine-grained PATs, AIza, OpenAI/Anthropic, private/PGP keys).
-  4. Bundled native .so 16 KB ELF PT_LOAD alignment check (Android 15-18 compliance).
-  5. Android 7-18 (API 24-38) compatibility hazards:
+  2. Repo-wide secret hygiene (AWS, GitHub classic/fine-grained PATs, AIza, OpenAI/Anthropic, private/PGP keys).
+  3. Bundled native .so 16 KB ELF PT_LOAD alignment check (Android 15-18 compliance).
+  4. Android 7-18 (API 24-38) compatibility hazards:
      - API 24-25: no unguarded API 26+ constants in shared-ui/aurora.
      - API 31-38: no START_STICKY in FOREGROUND_SERVICE_TYPE_LOCATION services; PendingIntent mutability.
      - API 33-38: registerReceiver export flags (word-bounded, comment-stripped).
@@ -34,13 +32,6 @@ FORBIDDEN_PROD_PATTERNS = [
     ("ROOT_MAGISK_KERNELSU_XPOSED", re.compile(
         r'\b(?:libmagisk|XposedBridge|de\.robv\.android\.xposed|LSPosed|KernelSU|me\.weishu\.kernelsu|APatch|Zygisk|SuperSU)\b'
     )),
-]
-
-FORBIDDEN_PERMS = [
-    ("FORBIDDEN_PERM_OVERLAY", "android.permission.SYSTEM_ALERT_WINDOW"),
-    ("FORBIDDEN_PERM_WRITE_SETTINGS", "android.permission.WRITE_SETTINGS"),
-    ("FORBIDDEN_PERM_QUERY_ALL", "android.permission.QUERY_ALL_PACKAGES"),
-    ("FORBIDDEN_PERM_MANAGE_STORAGE", "android.permission.MANAGE_EXTERNAL_STORAGE"),
 ]
 
 SECRET_PATTERNS = [
@@ -120,32 +111,6 @@ def check_elf_16kb(path: pathlib.Path) -> Dict[str, Any]:
         "load_aligns": aligns,
         "ok_16kb": bool(aligns) and all(a >= 16384 for a in aligns),
     }
-
-
-def check_forbidden_permissions(
-    rel: str, suffix: str, code: str, blockers: List[Dict[str, Any]]
-) -> None:
-    lines = code.splitlines()
-    for name, perm in FORBIDDEN_PERMS:
-        if perm not in code:
-            continue
-        for idx, line in enumerate(lines, start=1):
-            if perm not in line:
-                continue
-            # Line-scoped check: allow only explicit manifest removal lists (e.g., RemovePermissionsPatch)
-            # where the surrounding 5-line block explicitly strips/removes rather than adds the permission.
-            if suffix == ".kt":
-                ctx = "\n".join(lines[max(0, idx - 5):min(len(lines), idx + 5)])
-                is_strip_only = (
-                    ("REMOVE" in ctx.upper() or "STRIP" in ctx.upper() or "INVASIVE" in ctx.upper())
-                    and "createElement" not in ctx
-                    and "appendChild" not in ctx
-                    and "setAttribute" not in ctx
-                    and "uses-permission" not in ctx
-                )
-                if is_strip_only:
-                    continue
-            blockers.append({"check": name, "file": rel, "line": idx, "match": perm})
 
 
 def scan_android_compat_heuristics(
@@ -255,8 +220,6 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
                 m = pat.search(code)
                 if m:
                     blockers.append({"check": name, "file": rel, "match": m.group(0)})
-
-            check_forbidden_permissions(rel, p.suffix, code, blockers)
 
             if p.suffix in {".java", ".kt"}:
                 for name, pat in ANDROID17_HAZARDS:

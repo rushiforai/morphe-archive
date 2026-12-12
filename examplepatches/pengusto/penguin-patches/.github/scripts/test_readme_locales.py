@@ -50,14 +50,17 @@ class ReadmeLocales(unittest.TestCase):
                  for app in patch.get("compatiblePackages", [])}
         slugs = {re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", patch["name"].lower())).strip("-")
                  for patch in metadata["patches"]}
+        gallery = (ROOT / "docs/PATCH_EXAMPLES.md").read_text(encoding="utf-8")
+        examples = set(re.findall(r'<a id="([^"]+)"></a>', gallery))
+        illustrated_slugs = slugs & examples
         for page in PAGES[1:]:
             with self.subTest(page=page):
                 text = page.read_text(encoding="utf-8")
                 for name in names:
                     self.assertIn(f"[{name}](", text)
                 linked = re.findall(r"\]\(../../README\.md#preview-([a-z0-9-]+)\)", text)
-                self.assertEqual(set(linked), slugs)
-                self.assertEqual(len(linked), len(slugs), "each released patch appears once")
+                self.assertEqual(set(linked), illustrated_slugs)
+                self.assertEqual(len(linked), len(illustrated_slugs), "each available preview appears once")
 
 
 if __name__ == "__main__":

@@ -18,9 +18,9 @@ Penguin Patches 是一组独立的 Android 补丁，兼容 Morphe Manager，用�
 
 ## 项目功能
 
-补丁包括可读的日历描述、Feeder 图片缩放、Finamp 设置，以及为 Infinity+ 配置自己的 Reddit OAuth 客户端。具体功能与支持的原始版本请查看补丁目录及对应应用指南。
+补丁包括可读的日历描述、Finamp 设置，以及为 Infinity+ 配置自己的 Reddit OAuth 客户端。具体功能与支持的原始版本请查看补丁目录及对应应用指南。
 
-**支持的应用:** [Feeder](../FEEDER.md) · [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
+**支持的应用:** [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
 
 [**支持的应用和准确版本 →**](../../README.md#generated-patch-catalogue)
 
@@ -52,7 +52,6 @@ Penguin Patches 是一组独立的 Android 补丁，兼容 Morphe Manager，用�
 - [恢复搜索菜单中的小组件编辑](../../README.md#preview-restore-widget-editing-from-the-search-menu)
 - [为全天事件单独设置默认提醒](../../README.md#preview-separate-all-day-reminder-defaults)
 - [显示合并联系人中的邮箱和备注](../../README.md#preview-show-emails-and-notes-from-merged-contacts)
-- [放大文章图片](../../README.md#preview-zoom-article-images)
 
 ## 安装
 

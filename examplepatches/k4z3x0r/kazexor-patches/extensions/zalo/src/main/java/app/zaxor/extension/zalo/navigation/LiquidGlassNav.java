@@ -11,10 +11,19 @@ package app.zaxor.extension.zalo.navigation;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -45,6 +54,7 @@ import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+import app.zaxor.extension.zalo.settings.ZaxorSettingsPage;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
@@ -72,8 +82,12 @@ public final class LiquidGlassNav {
     private static final int BOTTOM_GAP_DP = 12;
     /** Compact floating dock width fraction (matches iOS 26 floating tab capsule). */
     static final float DOCK_WIDTH_FRACTION = 0.75f;
+    /** Wider floating dock width fraction for opt-in Full-Bleed iOS 26 Floating Glass mode. */
+    static final float DOCK_WIDTH_FRACTION_FULL_BLEED = 0.84f;
     /** Below maintab_tip_container's 8dp, so tips and showcases still draw over the pill. */
-    private static final int LIGHT_ELEVATION_DP = 4;
+    private static final int LIGHT_ELEVATION_DP = 5;
+    /** Z-lift for floating full-bleed top ActionBar & bottom dock (still below 8dp tip container). */
+    private static final float FULL_BLEED_Z_DP = 5f;
     /**
      * Tint alpha over the refracted backdrop (API 31+) at the default coverage. Keeping it under
      * ~35% preserves real optical refraction instead of looking like opaque frosted plastic.
@@ -91,7 +105,9 @@ public final class LiquidGlassNav {
 
     static final String TAG_SEARCH_GLASS = "zaxor_search_glass";
     static final String TAG_BLUE_DOCK = "zaxor_blue_dock";
-    static final int LIGHT_GLASS_BASE_COLOR = 0xFFEEF5FF;
+    static final String TAG_HEADER_AVATAR = "zaxor_header_avatar";
+    static final String TAG_DOCK_X0R_BTN = "zaxor_dock_x0r_btn";
+    static final int LIGHT_GLASS_BASE_COLOR = 0xFFF2F7FF;
     static final int DARK_GLASS_BASE_COLOR = 0xFF172030;
     static final int LIGHT_HEADER_INK = 0xFF0E1B30;
     static final int LIGHT_HEADER_HINT = 0xFF4A607D;
@@ -125,10 +141,350 @@ public final class LiquidGlassNav {
 
     /** Pure dock width calculation (exposed for unit tests). */
     public static int computeDockWidth(int availableWidthPx, int sideMarginPx) {
+        return computeDockWidth(availableWidthPx, sideMarginPx, false);
+    }
+
+    /** Pure dock width calculation supporting both compact (75%) and Full-Bleed iOS 26 (84%) modes. */
+    public static int computeDockWidth(int availableWidthPx, int sideMarginPx, boolean fullBleed) {
         if (availableWidthPx > sideMarginPx * 2) {
-            return Math.min(Math.round(availableWidthPx * DOCK_WIDTH_FRACTION), availableWidthPx - sideMarginPx * 2);
+            float fraction = fullBleed ? DOCK_WIDTH_FRACTION_FULL_BLEED : DOCK_WIDTH_FRACTION;
+            return Math.min(Math.round(availableWidthPx * fraction), availableWidthPx - sideMarginPx * 2);
         }
         return ViewGroup.LayoutParams.MATCH_PARENT;
+    }
+
+    /** Opt-in Full-Bleed Floating Liquid Glass mode: content scrolls live behind top, filter, and bottom glass bars. */
+    public static boolean isFullBleedEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false);
+    }
+
+    /** Opt-in circular self-avatar / monogram badge mounted inside the left edge of the floating search pill. */
+    public static boolean isHeaderAvatarEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_HEADER_AVATAR, false);
+    }
+
+    /** Opt-in circular PrismGlass X0R quick-hub jump pill anchored beside the floating bottom dock. */
+    public static boolean isDockX0rShortcutEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.DOCK_X0R_SHORTCUT, false);
+    }
+
+    /** Pure-JVM monogram resolver for the header self-avatar badge. */
+    public static String resolveMonogram(String accountOrName) {
+        if (accountOrName != null) {
+            String trimmed = accountOrName.trim();
+            for (int i = 0; i < trimmed.length(); i++) {
+                char c = trimmed.charAt(i);
+                if (Character.isLetterOrDigit(c)) {
+                    return String.valueOf(c).toUpperCase(java.util.Locale.ROOT);
+                }
+            }
+        }
+        return "Z";
+    }
+
+    /**
+     * Returns the measured height (px) of the floating top {@code zalo_action_bar} when {@code anchor}
+     * lives inside an active Full-Bleed Floating Liquid Glass screen, or {@code 0} in standard mode.
+     */
+    public static int topOverlapFor(View anchor) {
+        if (anchor == null) return 0;
+        for (ViewParent p = anchor.getParent(); p instanceof View; p = p.getParent()) {
+            Screen screen = SCREENS.get((View) p);
+            if (screen != null) {
+                return screen.fullBleed ? screen.actionBarHeight() : 0;
+            }
+        }
+        return 0;
+    }
+
+    /** Pure luminous silver-white rim stroke colour for Full-Bleed floating capsules (exposed for unit tests). */
+    public static int resolveFullBleedRimStroke(boolean dark) {
+        return dark ? 0x96FFFFFF : 0xCCFFFFFF;
+    }
+
+    /**
+     * Pure crystal-clear blur radius (dp) for the floating bottom navigation dock so scrolling
+     * avatars and messages stay recognizably crisp and refractive beneath the glass like real crystal.
+     */
+    public static float resolveDockBlurDp(int configuredBlurDp) {
+        if (configuredBlurDp <= 0) return 0f;
+        return Math.min(1.8f, configuredBlurDp * 0.20f);
+    }
+
+    /**
+     * Pure sculpted edge-refraction depth (dp) for the floating bottom dock: bends light smoothly
+     * along the outer sapphire bevel while keeping the central 65% crystal-clear and distortion-free.
+     */
+    public static float resolveDockRefractDp(int configuredRefractDp) {
+        if (configuredRefractDp <= 0) return 0f;
+        return Math.min(13.5f, configuredRefractDp * 0.50f);
+    }
+
+    /**
+     * Pure diamond-prism chromatic dispersion for the floating bottom dock: keeps iridescent edge
+     * glints refined and jewel-like without neon yellow/magenta color smearing over text or icons.
+     */
+    public static float resolveDockDispersion(float configuredDispersion) {
+        if (configuredDispersion <= 0f) return 0f;
+        return Math.min(0.14f, configuredDispersion * 0.26f);
+    }
+
+    /**
+     * Pure crystal-clear tint ARGB for the floating bottom navigation dock: ultra-transparent smoked
+     * obsidian crystal on dark/AMOLED (~8% alpha) and crystal-clear see-through glass on light (~10–16% alpha).
+     */
+    public static int resolveDockTintArgb(boolean dark, int configuredAlpha) {
+        int clamped = Math.max(0, Math.min(255, configuredAlpha));
+        if (dark) {
+            int alpha = Math.max(0x0C, Math.min(0x20, Math.round(clamped * 0.30f)));
+            return (alpha << 24) | 0x00090D14;
+        }
+        int alpha = Math.max(0x14, Math.min(0x2A, Math.round(clamped * 0.26f)));
+        return (alpha << 24) | 0x00FFFFFF;
+    }
+
+    /**
+     * Pure crystal blur radius (dp) for auxiliary text-bearing glass capsules (top search bar,
+     * inbox filter dock, chat header/composer): silky optical mist (<= 3.4dp) instead of muddy 8dp soup.
+     */
+    public static float resolveSurfaceCrystalBlurDp(int configuredBlurDp) {
+        if (configuredBlurDp <= 0) return 0f;
+        return Math.min(3.4f, configuredBlurDp * 0.42f);
+    }
+
+    /**
+     * Pure sculpted sapphire refraction depth (dp) for auxiliary glass capsules: crisp rim bending
+     * while preserving undistorted text legibility across the central reading lane.
+     */
+    public static float resolveSurfaceCrystalRefractDp(int configuredRefractDp) {
+        if (configuredRefractDp <= 0) return 0f;
+        return Math.min(14.5f, configuredRefractDp * 0.54f);
+    }
+
+    /**
+     * Pure diamond-prism dispersion for auxiliary glass capsules (<= 0.16f): refined specular edge
+     * iridescence without neon color fringing behind search or chat text.
+     */
+    public static float resolveSurfaceCrystalDispersion(float configuredDispersion) {
+        if (configuredDispersion <= 0f) return 0f;
+        return Math.min(0.16f, configuredDispersion * 0.30f);
+    }
+
+    /**
+     * Pure unified crystal tint ARGB for auxiliary glass capsules (top search bar, filter dock,
+     * chat header/composer): clear smoked sapphire obsidian on dark (~11%–21%) and crisp crystal
+     * ice glass on light (~20%–33%) so text stays laser-sharp while scrolling content shines through.
+     */
+    public static int resolveSurfaceCrystalTintArgb(boolean dark, int configuredAlpha, boolean overlay) {
+        int clamped = Math.max(0, Math.min(255, configuredAlpha));
+        if (overlay) {
+            if (dark) {
+                int alpha = Math.max(0x38, Math.min(0x58, Math.round(clamped * 0.85f)));
+                return (alpha << 24) | 0x000C111A;
+            }
+            int alpha = Math.max(0x56, Math.min(0x78, Math.round(clamped * 0.92f)));
+            return (alpha << 24) | 0x00F8FBFF;
+        }
+        if (dark) {
+            int alpha = Math.max(0x1C, Math.min(0x36, Math.round(clamped * 0.56f)));
+            return (alpha << 24) | 0x000B1018;
+        }
+        int alpha = Math.max(0x32, Math.min(0x54, Math.round(clamped * 0.62f)));
+        return (alpha << 24) | 0x00F8FBFF;
+    }
+
+    /** Creates the multi-layer diagonal diamond-bevel specular rim drawable for a capsule or circular lens. */
+    public static Drawable createCrystalRimDrawable(boolean dark, boolean droplet) {
+        return new CrystalGlassRimDrawable(dark, droplet, -1f);
+    }
+
+    /** Creates the multi-layer diamond-bevel specular rim drawable with an explicit rounded-rect radius. */
+    public static Drawable createCrystalRimDrawable(boolean dark, boolean droplet, float cornerRadiusPx) {
+        return new CrystalGlassRimDrawable(dark, droplet, cornerRadiusPx);
+    }
+
+    /**
+     * Zero-allocation-per-frame sculpted crystal bevel foreground:
+     * <ul>
+     *   <li>Light-mode razor-thin cool-slate outer perimeter so crystal glass stays defined over white.</li>
+     *   <li>Diagonal top-left -> bottom-right multi-stop diamond specular bevel rim.</li>
+     *   <li>Feather-light top internal dome gloss crescent + subtle bottom optical bounce.</li>
+     *   <li>Precision inner micro-hairline giving thick beveled sapphire glass depth.</li>
+     * </ul>
+     */
+    private static final class CrystalGlassRimDrawable extends Drawable {
+        private final boolean dark;
+        private final boolean droplet;
+        private final float explicitCornerPx;
+        private final Paint dropletFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint domePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bouncePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint lightEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint outerStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint innerStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF lightEdgeRect = new RectF();
+        private final RectF outerRect = new RectF();
+        private final RectF innerRect = new RectF();
+        private final RectF clipRect = new RectF();
+        private final Path clipPath = new Path();
+        private float strokePx = 3f;
+        private float innerStrokePx = 1.5f;
+        private float lightEdgePx = 1.5f;
+
+        CrystalGlassRimDrawable(boolean dark, boolean droplet, float explicitCornerPx) {
+            this.dark = dark;
+            this.droplet = droplet;
+            this.explicitCornerPx = explicitCornerPx;
+            lightEdgePaint.setStyle(Paint.Style.STROKE);
+            outerStrokePaint.setStyle(Paint.Style.STROKE);
+            innerStrokePaint.setStyle(Paint.Style.STROKE);
+        }
+
+        private float resolveRadius(RectF r, float insetReduction) {
+            float maxR = Math.max(0f, Math.min(r.width(), r.height()) * 0.5f);
+            if (explicitCornerPx > 0f) {
+                return Math.max(0f, Math.min(maxR, explicitCornerPx - insetReduction));
+            }
+            return maxR;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            float w = bounds.width();
+            float h = bounds.height();
+            if (w <= 0f || h <= 0f) return;
+            // Derive pixel stroke proportionally from capsule height (capped for taller popups).
+            float refH = explicitCornerPx > 0f ? Math.min(h, explicitCornerPx * 2.4f) : h;
+            float unit = Math.max(1f, Math.min(3.8f, refH / (droplet ? 38f : 52f)));
+            lightEdgePx = Math.max(1f, unit * (droplet ? 0.75f : 0.85f));
+            strokePx = Math.max(1.5f, unit * (droplet ? 1.20f : 1.45f));
+            innerStrokePx = Math.max(0.8f, unit * 0.60f);
+            lightEdgePaint.setStrokeWidth(lightEdgePx);
+            outerStrokePaint.setStrokeWidth(strokePx);
+            innerStrokePaint.setStrokeWidth(innerStrokePx);
+
+            float halfLight = lightEdgePx * 0.5f;
+            lightEdgeRect.set(bounds.left + halfLight, bounds.top + halfLight,
+                bounds.right - halfLight, bounds.bottom - halfLight);
+            float outerInset = dark ? (strokePx * 0.5f) : (lightEdgePx + strokePx * 0.45f);
+            outerRect.set(bounds.left + outerInset, bounds.top + outerInset,
+                bounds.right - outerInset, bounds.bottom - outerInset);
+            float innerInset = outerInset + strokePx * 0.65f + innerStrokePx * 0.65f;
+            innerRect.set(bounds.left + innerInset, bounds.top + innerInset,
+                bounds.right - innerInset, bounds.bottom - innerInset);
+            clipRect.set(bounds.left + outerInset, bounds.top + outerInset,
+                bounds.right - outerInset, bounds.bottom - outerInset);
+            float clipR = resolveRadius(clipRect, outerInset);
+            clipPath.reset();
+            clipPath.addRoundRect(clipRect, clipR, clipR, Path.Direction.CW);
+
+            if (!dark) {
+                lightEdgePaint.setShader(new LinearGradient(
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    droplet
+                        ? new int[] { 0x8C3B8BFF, 0x5664A8FF, 0x922979FF }
+                        : new int[] { 0x20184688, 0x10184688, 0x24184688 },
+                    new float[] { 0f, 0.50f, 1f },
+                    Shader.TileMode.CLAMP));
+            } else {
+                lightEdgePaint.setShader(null);
+            }
+
+            int[] rimColors = dark
+                ? (droplet
+                    ? new int[] { 0xE8FFFFFF, 0x6AD4ECFF, 0x24FFFFFF, 0x58B8DCFF, 0xB2FFFFFF }
+                    : new int[] { 0xF2FFFFFF, 0x6AD4ECFF, 0x22FFFFFF, 0x52CBE4FF, 0xB8FFFFFF })
+                : (droplet
+                    ? new int[] { 0xFAFFFFFF, 0x9AD8ECFF, 0x5674B4FF, 0x8CE0F2FF, 0xF0FFFFFF }
+                    : new int[] { 0xFCFFFFFF, 0x90DCEEFF, 0x2E8EB8E6, 0x80E0F0FF, 0xEEFFFFFF });
+            outerStrokePaint.setShader(new LinearGradient(
+                bounds.left, bounds.top, bounds.right, bounds.bottom,
+                rimColors,
+                new float[] { 0f, 0.22f, 0.50f, 0.78f, 1f },
+                Shader.TileMode.CLAMP));
+
+            innerStrokePaint.setShader(new LinearGradient(
+                bounds.left, bounds.top, bounds.left, bounds.bottom,
+                dark ? new int[] { 0x30FFFFFF, 0x05FFFFFF, 0x1CFFFFFF }
+                     : new int[] { 0x66FFFFFF, 0x10FFFFFF, 0x2EFFFFFF },
+                new float[] { 0f, 0.50f, 1f },
+                Shader.TileMode.CLAMP));
+
+            if (!dark && droplet) {
+                dropletFillPaint.setShader(new LinearGradient(
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    new int[] { 0x180070FF, 0x0A3898FF, 0x160068FF },
+                    new float[] { 0f, 0.50f, 1f },
+                    Shader.TileMode.CLAMP));
+            } else {
+                dropletFillPaint.setShader(null);
+            }
+
+            domePaint.setShader(new LinearGradient(
+                bounds.left, bounds.top, bounds.left, bounds.top + h * 0.26f,
+                dark ? new int[] { droplet ? 0x1EFFFFFF : 0x1AFFFFFF, 0x06FFFFFF, 0x00FFFFFF }
+                     : (droplet
+                         ? new int[] { 0x28FFFFFF, 0x10007AFF, 0x00FFFFFF }
+                         : new int[] { 0x26FFFFFF, 0x0AFFFFFF, 0x00FFFFFF }),
+                new float[] { 0f, 0.45f, 1f },
+                Shader.TileMode.CLAMP));
+
+            bouncePaint.setShader(new LinearGradient(
+                bounds.left, bounds.bottom - h * 0.20f, bounds.left, bounds.bottom,
+                dark ? new int[] { 0x00FFFFFF, droplet ? 0x10D0E8FF : 0x14D0E8FF }
+                     : new int[] { 0x00FFFFFF, 0x169CC0EA },
+                null,
+                Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            int save = canvas.save();
+            canvas.clipPath(clipPath);
+            if (!dark && droplet && dropletFillPaint.getShader() != null) {
+                canvas.drawRect(clipRect, dropletFillPaint);
+            }
+            canvas.drawRect(clipRect.left, clipRect.top, clipRect.right, clipRect.top + clipRect.height() * 0.26f, domePaint);
+            canvas.drawRect(clipRect.left, clipRect.bottom - clipRect.height() * 0.20f, clipRect.right, clipRect.bottom, bouncePaint);
+            canvas.restoreToCount(save);
+
+            if (!dark) {
+                float lightR = resolveRadius(lightEdgeRect, lightEdgePx * 0.5f);
+                canvas.drawRoundRect(lightEdgeRect, lightR, lightR, lightEdgePaint);
+            }
+            float outerR = resolveRadius(outerRect, dark ? (strokePx * 0.5f) : (lightEdgePx + strokePx * 0.45f));
+            canvas.drawRoundRect(outerRect, outerR, outerR, outerStrokePaint);
+            if (innerRect.width() > 2f && innerRect.height() > 2f) {
+                float innerR = resolveRadius(innerRect, strokePx + innerStrokePx);
+                canvas.drawRoundRect(innerRect, innerR, innerR, innerStrokePaint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            domePaint.setAlpha(alpha);
+            bouncePaint.setAlpha(alpha);
+            lightEdgePaint.setAlpha(alpha);
+            outerStrokePaint.setAlpha(alpha);
+            innerStrokePaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            outerStrokePaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Registers a floating header/button/strip glass view so live config changes update it in place. */
@@ -138,61 +494,95 @@ public final class LiquidGlassNav {
         applyHeaderLook(view, GlassConfig.fromPrefs(view.getContext()));
     }
 
-    /** Applies the current look & specular rim to an auxiliary header/search/button glass view. */
+    /** Applies unified Crystal Prism optics + diamond-bevel rim to an auxiliary header/search/button glass view. */
     private static void applyHeaderLook(LiquidGlassView view, GlassConfig config) {
         Context context = view.getContext();
         boolean dark = ZaloUi.isDarkMode(context, view);
-        int accent = resolveAccentColor(dark);
-        applyLook(view, context, config, dark);
-        view.setBackdropBaseColor(dark ? DARK_GLASS_BASE_COLOR : LIGHT_GLASS_BASE_COLOR);
-        if (ChatScreenGlass.isSoftBlurEnabled(context)) return;
+        boolean fullBleed = isFullBleedEnabled(context);
+        boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(context);
+        applyCrystalSurfaceLook(view, context, config, dark, softBlur, false);
+        view.setBackdropBaseColor(dark
+            ? (fullBleed ? 0xFF0E1218 : DARK_GLASS_BASE_COLOR)
+            : LIGHT_GLASS_BASE_COLOR);
+        // Critical Z-order invariant: header/search/button underlays sit at child index 0 behind
+        // sibling text & icons (elevation = 0dp). Never raise underlay elevation > 0 or Android
+        // will draw the glass lens ON TOP OF the search text, QR, and '+' icons.
+        view.setElevation(0f);
+        if (softBlur) return;
 
-        view.setLensHairline(true);
-        if (TAG_SEARCH_GLASS.equals(view.getTag())) {
-            GradientDrawable rim = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                dark ? new int[] { withAlpha(accent, 0x2A), withAlpha(accent, 0x0A), withAlpha(accent, 0x1A) }
-                     : new int[] { 0x52FFFFFF, withAlpha(accent, 0x0C), withAlpha(accent, 0x1C) });
-            rim.setCornerRadius((dp(view, 36) + 4) / 2f);
-            rim.setStroke(Math.max(1, dp(view, 1)), withAlpha(accent, dark ? 0x7A : 0x56));
-            view.setForeground(rim);
-        }
+        boolean droplet = !TAG_SEARCH_GLASS.equals(view.getTag());
+        view.setLensHairline(false);
+        view.setForeground(createCrystalRimDrawable(dark, droplet));
     }
 
     /**
-     * Applies the user's current Liquid Glass look and theme edge to an auxiliary overlay
-     * (such as the conversation long-press menu) when Liquid Glass is enabled.
+     * Applies the user's current Liquid Glass look and unified Crystal Prism optics to an auxiliary
+     * overlay (such as the conversation long-press menu) when Liquid Glass is enabled.
      */
     public static void styleOverlay(LiquidGlassView view) {
         if (view == null) return;
         try {
             Context context = view.getContext();
             boolean dark = ZaloUi.isDarkMode(context, view);
+            boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(context);
             GlassConfig config = GlassConfig.fromPrefs(context);
-            applyLook(view, context, config, dark);
-            applyThemeEdge(view, dark);
+            applyCrystalSurfaceLook(view, context, config, dark, softBlur, true);
+            view.setElevation(dp(view, 6));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                view.setOutlineAmbientShadowColor(dark ? 0x60000000 : 0x20102038);
+                view.setOutlineSpotShadowColor(dark ? 0x84000000 : 0x38102038);
+            }
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.CONVERSATION_GLASS_MENU, TAG, "overlay glass styling failed", failure);
         }
     }
 
     /**
-     * Applies the user's current Liquid Glass configuration to an auxiliary bar surface
+     * Applies unified Crystal Prism Glass configuration to an auxiliary bar surface
      * (Chat header/composer, Global Search bar, or Inbox Filter bar), honoring Soft Blur mode.
      */
     public static void styleSurface(LiquidGlassView view, Context context, boolean dark, boolean softBlur) {
         if (view == null || context == null) return;
         try {
             GlassConfig config = GlassConfig.fromPrefs(context);
-            if (softBlur) {
-                applySoftBlurLook(view, context, config, dark);
-            } else {
-                applyLook(view, context, config, dark);
-                applyThemeEdge(view, dark);
-            }
+            applyCrystalSurfaceLook(view, context, config, dark, softBlur, false);
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "surface glass styling failed", failure);
         }
+    }
+
+    /** Shared Crystal Prism Glass optics unifying search bar, filter dock, chat bars & menus with the bottom dock. */
+    private static void applyCrystalSurfaceLook(
+            LiquidGlassView view, Context themed, GlassConfig config, boolean dark, boolean softBlur, boolean overlay) {
+        if (softBlur) {
+            applySoftBlurLook(view, themed, config, dark);
+            float mist = Math.max(3.0f, resolveSurfaceCrystalBlurDp(config.blurDp) * 1.35f);
+            view.setBlurRadius(dpf(view, mist));
+            int softTint = resolveSurfaceCrystalTintArgb(dark, config.tintAlpha(dark), overlay);
+            int flatFallback = (FLAT_TINT_ALPHA << 24) | (dark ? 0x00101520 : 0x00F8FBFF);
+            view.setTints(softTint, flatFallback, dark ? 0x58FFFFFF : 0x2E12243D);
+            view.setLensHairline(false);
+            return;
+        }
+        applyPrismLook(view, themed, config, dark);
+        float blurDp = overlay
+            ? Math.max(3.8f, resolveSurfaceCrystalBlurDp(config.blurDp) * 1.25f)
+            : resolveSurfaceCrystalBlurDp(config.blurDp);
+        view.setBlurRadius(dpf(view, blurDp));
+        view.setLens(
+            dpf(view, 14f),
+            dpf(view, resolveSurfaceCrystalRefractDp(config.refractDp)),
+            1.85f,
+            resolveSurfaceCrystalDispersion(config.dispersionValue())
+        );
+        view.setSaturation(142f);
+        view.setSpecular(1.14f);
+        int crystalTint = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? resolveSurfaceCrystalTintArgb(dark, config.tintAlpha(dark), overlay)
+            : ((FLAT_TINT_ALPHA << 24) | (dark ? 0x00101520 : 0x00F8FBFF));
+        int flatFallback = (FLAT_TINT_ALPHA << 24) | (dark ? 0x00101520 : 0x00F8FBFF);
+        view.setTints(crystalTint, flatFallback, dark ? 0x72FFFFFF : 0x3312243D);
+        view.setLensHairline(false);
     }
 
     /** Resolves the theme-aligned opaque base colour behind glass surfaces for backdrop capture. */
@@ -263,16 +653,18 @@ public final class LiquidGlassNav {
         /** Shader dispersion at 100%. */
         public static final float FULL_DISPERSION = 0.5f;
 
-        /** Look presets: Clear, Balanced, Frosted, iOS 27.3 RC; {blur, refract, tintLight, tintDark, dispersion}. */
+        /** Look presets: Clear, Balanced, Frosted, iOS 27.3 RC, iOS 26 Float; {blur, refract, tintLight, tintDark, dispersion}. */
         public static final int PRESET_CLEAR = 0;
         public static final int PRESET_BALANCED = 1;
         public static final int PRESET_FROSTED = 2;
         public static final int PRESET_IOS27_RC = 3;
+        public static final int PRESET_IOS26_FLOATING = 4;
         private static final int[][] PRESETS = {
             { 0, 18, 24, 18, 60 },
             { 2, 14, 38, 28, 44 },
             { 6, 6, 65, 55, 15 },
             { DEFAULT_BLUR_DP, DEFAULT_REFRACT_DP, DEFAULT_TINT_LIGHT, DEFAULT_TINT_DARK, DEFAULT_DISPERSION },
+            { 3, 20, 44, 24, 85 },
         };
 
         public int blurDp = DEFAULT_BLUR_DP;
@@ -403,15 +795,51 @@ public final class LiquidGlassNav {
         applyTint(view, themed, config, dark);
     }
 
-    /** Applies dock-specific styling, including Soft Blur elevated pill polish when enabled. */
-    private static void applyDockLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
-        applyLook(view, themed, config, dark);
-        if (ChatScreenGlass.isSoftBlurEnabled(themed)) {
-            view.setElevation(dark ? 0f : dp(view, LIGHT_ELEVATION_DP));
-            if (!dark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                view.setOutlineAmbientShadowColor(0x2D19283A);
-                view.setOutlineSpotShadowColor(0x5019283A);
+    /** Applies dock-specific Crystal Prism Glass styling: ultra-clear translucency, refined sapphire lens & diamond bevel rim. */
+    static void applyDockLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+        boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(themed);
+        if (softBlur) {
+            applySoftBlurLook(view, themed, config, dark);
+            view.setBlurRadius(dpf(view, Math.max(2.2f, resolveDockBlurDp(config.blurDp) * 1.35f)));
+            int softGlass = resolveDockTintArgb(dark, config.tintAlpha(dark));
+            int softRgb = softGlass & 0x00FFFFFF;
+            view.setTints(softGlass, (FLAT_TINT_ALPHA << 24) | softRgb, dark ? 0x66FFFFFF : 0x3312243D);
+            view.setLensHairline(false);
+            view.setForeground(createCrystalRimDrawable(dark, false));
+            view.setElevation(dp(view, LIGHT_ELEVATION_DP));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                view.setOutlineAmbientShadowColor(dark ? 0x52000000 : 0x18102038);
+                view.setOutlineSpotShadowColor(dark ? 0x76000000 : 0x30102038);
             }
+            return;
+        }
+        applyDockPrismLook(view, themed, config, dark);
+    }
+
+    /** Applies full Crystal Prism Glass dock look (also used by Customize dialog live preview). */
+    static void applyDockPrismLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+        applyPrismLook(view, themed, config, dark);
+        // Crystal-clear optical mist + refined sapphire edge bend (no neon smear, zero milky wash).
+        view.setBlurRadius(dpf(view, resolveDockBlurDp(config.blurDp)));
+        view.setLens(
+            dpf(view, 15.5f),
+            dpf(view, resolveDockRefractDp(config.refractDp)),
+            1.65f,
+            resolveDockDispersion(config.dispersionValue())
+        );
+        view.setSaturation(152f);
+        view.setSpecular(1.22f);
+        int crystalGlass = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? resolveDockTintArgb(dark, config.tintAlpha(dark))
+            : ((FLAT_TINT_ALPHA << 24) | (dark ? 0x0010141C : 0x00FFFFFF));
+        int flatFallback = (FLAT_TINT_ALPHA << 24) | (dark ? 0x0010141C : 0x00FFFFFF);
+        view.setTints(crystalGlass, flatFallback, dark ? 0x7AFFFFFF : 0x24184688);
+        view.setLensHairline(false);
+        view.setForeground(createCrystalRimDrawable(dark, false));
+        view.setElevation(dp(view, LIGHT_ELEVATION_DP));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            view.setOutlineAmbientShadowColor(dark ? 0x55000000 : 0x160C2854);
+            view.setOutlineSpotShadowColor(dark ? 0x78000000 : 0x2C0C2854);
         }
     }
 
@@ -507,6 +935,11 @@ public final class LiquidGlassNav {
             // Clear opaque ActionBar & search container fills so the floating glass pills breathe.
             actionBar.setBackground(null);
             actionBar.setForeground(null);
+            boolean fullBleed = isFullBleedEnabled(context);
+            if (fullBleed) {
+                actionBar.setElevation(0f);
+                actionBar.setTranslationZ(dpf(actionBar, FULL_BLEED_Z_DP));
+            }
             View cur = search;
             while (cur != null && cur != actionBar) {
                 cur.setBackground(null);
@@ -515,10 +948,12 @@ public final class LiquidGlassNav {
             }
 
             boolean dark = ZaloUi.isDarkMode(context, actionBar);
-            tintSearchControls(actionBar, resolveAccentColor(dark),
-                dark ? 0xFFEAF2FF : LIGHT_HEADER_INK,
-                dark ? 0xFFB8CCE6 : LIGHT_HEADER_HINT);
+            int iconColor = (fullBleed && dark) ? 0xFFF4F7FC : resolveAccentColor(dark);
+            tintSearchControls(actionBar, iconColor,
+                dark ? 0xFFF4F7FC : LIGHT_HEADER_INK,
+                dark ? 0xFFC5D0E0 : LIGHT_HEADER_HINT);
             registerHeader(glass);
+            installHeaderAvatarIfEnabled(actionBar, search, glass, dark);
 
             final SearchButtonGlass groupGlass = new SearchButtonGlass(
                 actionBar, pager, false, "action_bar_group_tab_btn", "action_bar_group_call_btn");
@@ -580,13 +1015,24 @@ public final class LiquidGlassNav {
                         if (Math.abs(glass.getTranslationY() - dy) >= 0.5f) {
                             glass.setTranslationY(dy);
                         }
+                        View avatarBadge = hostBar.findViewWithTag(TAG_HEADER_AVATAR);
+                        if (avatarBadge != null && avatarBadge.getHeight() > 0) {
+                            float avDy = targetCenterY - (avatarBadge.getTop() + avatarBadge.getHeight() / 2f);
+                            if (Math.abs(avatarBadge.getTranslationY() - avDy) >= 0.5f) {
+                                avatarBadge.setTranslationY(avDy);
+                            }
+                        }
                     }
                 }
                 if (hostBar.hasWindowFocus()) {
                     applySearchStatusBar(hostBar);
                 }
                 boolean isDark = ZaloUi.isDarkMode(search.getContext(), search);
-                ensureAccentSearchIcons(hostBar, isDark);
+                if (isFullBleedEnabled(search.getContext()) && isDark) {
+                    ensureWhiteSearchIcons(hostBar);
+                } else {
+                    ensureAccentSearchIcons(hostBar, isDark);
+                }
                 if (!isDark) {
                     ensureDarkSearchText(search);
                 }
@@ -630,6 +1076,25 @@ public final class LiquidGlassNav {
         }
     }
 
+    private static final ColorFilter WHITE_ICON_FILTER =
+        new PorterDuffColorFilter(0xFFF4F7FC, PorterDuff.Mode.SRC_IN);
+
+    static void ensureWhiteSearchIcons(View view) {
+        if (view == null || view instanceof LiquidGlassView) return;
+        if (view instanceof ImageView && !isProtectedBadgeOrAvatar(view)) {
+            ImageView iv = (ImageView) view;
+            if (iv.getColorFilter() != WHITE_ICON_FILTER) {
+                iv.setColorFilter(WHITE_ICON_FILTER);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                ensureWhiteSearchIcons(vg.getChildAt(i));
+            }
+        }
+    }
+
     static void ensureDarkSearchIcons(View view) {
         ensureAccentSearchIcons(view, false);
     }
@@ -653,7 +1118,51 @@ public final class LiquidGlassNav {
         }
     }
 
+    private static void installHeaderAvatarIfEnabled(ViewGroup actionBar, View search, LiquidGlassView glass, boolean dark) {
+        if (actionBar == null || search == null) return;
+        Context context = search.getContext();
+        if (!isHeaderAvatarEnabled(context)) return;
+        if (actionBar.findViewWithTag(TAG_HEADER_AVATAR) != null) return;
+        try {
+            int size = dp(search, 28);
+            TextView badge = new TextView(context);
+            badge.setTag(TAG_HEADER_AVATAR);
+            badge.setText(resolveMonogram(ZaloEnv.currentAccount(Patch.LIQUID_GLASS_NAVIGATION_BAR)));
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            badge.setTypeface(Typeface.DEFAULT_BOLD);
+            badge.setGravity(Gravity.CENTER);
+            badge.setTextColor(0xFFFFFFFF);
+            int accent = resolveAccentColor(dark);
+            GradientDrawable circle = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] { 0xFF000000 | (accent & 0x00FFFFFF), dark ? 0xFF2858B8 : 0xFF3A8BFF });
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setStroke(Math.max(1, dp(search, 1)), dark ? 0xAAFFFFFF : 0xDDFFFFFF);
+            badge.setBackground(circle);
+            badge.setElevation(dpf(search, 2f));
+            badge.setClickable(true);
+            badge.setFocusable(true);
+            badge.setContentDescription("Zalo X0R Hub");
+            badge.setOnClickListener(v -> ZaxorSettingsPage.openQuickHub(v.getContext()));
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                size, size, Gravity.CENTER_VERTICAL | Gravity.START);
+            lp.leftMargin = dp(search, 14);
+            actionBar.addView(badge, lp);
+            int extraLeft = dp(search, 34);
+            if (search.getPaddingLeft() < extraLeft) {
+                search.setPadding(extraLeft, search.getPaddingTop(), search.getPaddingRight(), search.getPaddingBottom());
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "header avatar mount failed", failure);
+        }
+    }
+
     private static boolean isProtectedBadgeOrAvatar(View view) {
+        Object tag = view.getTag();
+        if (TAG_HEADER_AVATAR.equals(tag) || TAG_DOCK_X0R_BTN.equals(tag)) {
+            return true;
+        }
         int id = view.getId();
         if (id != View.NO_ID) {
             try {
@@ -758,26 +1267,24 @@ public final class LiquidGlassNav {
                 styledButton = button;
                 originalForeground = button != null ? button.getForeground() : null;
                 if (button != null) {
-                    boolean dark = ZaloUi.isDarkMode(button.getContext(), button);
-                    int accent = resolveAccentColor(dark);
-                    int[] colors;
-                    if (accentEmphasis) {
-                        colors = dark
-                            ? new int[] { withAlpha(accent, 0x3C), withAlpha(accent, 0x1C), withAlpha(accent, 0x2C) }
-                            : new int[] { withAlpha(accent, 0x24), withAlpha(accent, 0x10), withAlpha(accent, 0x1C) };
+                    // The circular LiquidGlassView behind the button renders the unified diamond-bevel
+                    // CrystalGlassRimDrawable; keep a subtle accent glow only on emphasized '+' slots.
+                    if (accentEmphasis && !isFullBleedEnabled(button.getContext())) {
+                        boolean dark = ZaloUi.isDarkMode(button.getContext(), button);
+                        int accent = resolveAccentColor(dark);
+                        GradientDrawable glow = new GradientDrawable(
+                            GradientDrawable.Orientation.TOP_BOTTOM,
+                            dark
+                                ? new int[] { withAlpha(accent, 0x26), withAlpha(accent, 0x0E) }
+                                : new int[] { withAlpha(accent, 0x1A), withAlpha(accent, 0x0A) });
+                        glow.setShape(GradientDrawable.OVAL);
+                        LayerDrawable layer = new LayerDrawable(new Drawable[] { glow });
+                        layer.setLayerSize(0, diameter, diameter);
+                        layer.setLayerGravity(0, Gravity.CENTER);
+                        button.setForeground(layer);
                     } else {
-                        colors = dark
-                            ? new int[] { withAlpha(accent, 0x26), withAlpha(accent, 0x08), withAlpha(accent, 0x16) }
-                            : new int[] { 0x52FFFFFF, withAlpha(accent, 0x0C), withAlpha(accent, 0x18) };
+                        button.setForeground(null);
                     }
-                    GradientDrawable ring = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
-                    ring.setShape(GradientDrawable.OVAL);
-                    ring.setStroke(Math.max(1, dp(button, 1)),
-                        withAlpha(accent, accentEmphasis ? (dark ? 0xA8 : 0x80) : (dark ? 0x84 : 0x5C)));
-                    LayerDrawable layer = new LayerDrawable(new Drawable[] { ring });
-                    layer.setLayerSize(0, diameter, diameter);
-                    layer.setLayerGravity(0, Gravity.CENTER);
-                    button.setForeground(layer);
 
                     ViewParent p = button.getParent();
                     while (p instanceof ViewGroup && p != host) {
@@ -846,7 +1353,7 @@ public final class LiquidGlassNav {
             Screen screen = new Screen(frame, tab, pager);
             screen.install();
             SCREENS.put(root, screen);
-            if (ChatScreenGlass.isChatScreenGlassEnabled(root.getContext())) {
+            if (ChatScreenGlass.isChatScreenGlassEnabled(root.getContext()) || screen.fullBleed) {
                 frame.post(() -> installSearchGlass(frame));
             }
         } catch (RuntimeException | LinkageError failure) {
@@ -866,13 +1373,31 @@ public final class LiquidGlassNav {
     }
 
     /**
+     * MainTabFrameLayout.onLayout, where {@code pager} would normally be shifted down by
+     * {@code actionBarHeight}. In opt-in Full-Bleed Floating Glass mode, keep {@code pager} at
+     * {@code top} (y = 0) so conversations scroll live behind all three floating glass capsules.
+     */
+    public static int pagerTop(View frame, int top, int actionBarHeight) {
+        Screen screen = SCREENS.get(frame);
+        if (screen == null) return top + actionBarHeight;
+        if (actionBarHeight > 0) screen.lastActionBarHeight = actionBarHeight;
+        return screen.fullBleed ? top : top + actionBarHeight;
+    }
+
+    /**
      * MainTabFrameLayout.onMeasure, before the pager's height spec is made. {@code height} is the
      * original "frame - action bar - bar height - bottom spacing"; a wrapped screen gets the bar
-     * height and bottom spacing back, so the pager ends at the frame bottom.
+     * height and bottom spacing back, and in Full-Bleed mode also reclaims the top action bar
+     * height so the pager fills the entire frame top-to-bottom.
      */
     public static int pagerHeight(View frame, int height) {
         Screen screen = SCREENS.get(frame);
         if (screen == null) return height;
+        if (screen.fullBleed) {
+            int fullHeight = frame.getMeasuredHeight();
+            if (fullHeight > 0) return fullHeight;
+            return height + screen.nativeBarHeight + bottomSpacing(frame, screen.inset) + screen.actionBarHeight();
+        }
         return height + screen.nativeBarHeight + bottomSpacing(frame, screen.inset);
     }
 
@@ -882,6 +1407,8 @@ public final class LiquidGlassNav {
         private final ViewGroup frame;
         private final View tab;
         private final View pager;
+        private final View actionBar;
+        private final boolean fullBleed;
         private final int nativeBarHeight;
         private final int barHeight;
         private final int sideMargin;
@@ -890,12 +1417,15 @@ public final class LiquidGlassNav {
         private final int actionMarkReadId;
         private final int[] overlayIds;
         private LiquidGlassView glass;
+        private LiquidGlassView dockX0rPill;
         private GlassTabIndicator indicator;
         private int inset;
+        private int lastActionBarHeight;
         private boolean walkPending;
         private ViewTreeObserver observer;
 
         private final Map<View, int[]> paddedViews = new WeakHashMap<>();
+        private final Map<View, int[]> topPaddedViews = new WeakHashMap<>();
         private final Map<View, int[]> liftedViews = new WeakHashMap<>();
         private final int[] location = new int[2];
         private final Runnable walk = this::walkPages;
@@ -904,6 +1434,8 @@ public final class LiquidGlassNav {
             this.frame = frame;
             this.tab = tab;
             this.pager = pager;
+            this.actionBar = directChild(frame, id(frame, "zalo_action_bar"));
+            this.fullBleed = isFullBleedEnabled(frame.getContext());
             Resources res = frame.getResources();
             int dimen = resId(res, frame.getContext(), "height_tab_main", "dimen");
             ViewGroup.LayoutParams params = tab.getLayoutParams();
@@ -920,9 +1452,19 @@ public final class LiquidGlassNav {
             };
         }
 
+        int actionBarHeight() {
+            if (actionBar != null && actionBar.getVisibility() != View.GONE) {
+                int h = actionBar.getHeight();
+                if (h > 0) return h;
+                int mh = actionBar.getMeasuredHeight();
+                if (mh > 0) return mh;
+            }
+            return Math.max(0, lastActionBarHeight);
+        }
+
         private int dockWidth() {
             int avail = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
-            return computeDockWidth(avail, sideMargin);
+            return computeDockWidth(avail, sideMargin, fullBleed);
         }
 
         void install() {
@@ -930,6 +1472,15 @@ public final class LiquidGlassNav {
             LiquidGlassView view = new LiquidGlassView(context);
             view.setTag(TAG_BLUE_DOCK);
             view.setElevation(0f);
+            if (fullBleed) {
+                view.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP));
+                if (actionBar != null) {
+                    actionBar.setElevation(0f);
+                    actionBar.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP));
+                }
+                frame.setClipChildren(false);
+                frame.setClipToPadding(false);
+            }
             view.setCornerRadius(barHeight / 2f);
             view.setBackdropSource(pager);
             int base = baseColor(frame, tab.getContext());
@@ -938,7 +1489,6 @@ public final class LiquidGlassNav {
             boolean dark = ZaloUi.isDarkMode(tab.getContext());
             GlassConfig config = GlassConfig.fromPrefs(context);
             applyDockLook(view, tab.getContext(), config, dark);
-            applyThemeEdge(view, dark);
 
             FrameLayout.LayoutParams glassParams = new FrameLayout.LayoutParams(
                 dockWidth(), barHeight, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -978,6 +1528,7 @@ public final class LiquidGlassNav {
                 throw failure;
             }
             glass = view;
+            installDockX0rShortcutIfEnabled(context, dark);
             try {
                 ChatScreenGlass.applyTransparentStatusBar(frame);
             } catch (RuntimeException | LinkageError ignored) { }
@@ -1006,12 +1557,51 @@ public final class LiquidGlassNav {
             });
         }
 
+        private void installDockX0rShortcutIfEnabled(Context context, boolean dark) {
+            if (!isDockX0rShortcutEnabled(context)) return;
+            if (frame.findViewWithTag(TAG_DOCK_X0R_BTN) != null) return;
+            try {
+                int size = dp(frame, 42);
+                LiquidGlassView pill = new LiquidGlassView(context);
+                pill.setTag(TAG_DOCK_X0R_BTN);
+                pill.setCornerRadius(size / 2f);
+                pill.setBackdropSource(pager);
+                pill.setBackdropBaseColor(baseColor(frame, tab.getContext()));
+                pill.setDynamicBackground(true);
+                pill.setElevation(0f);
+                if (fullBleed) pill.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP));
+                pill.setClickable(true);
+                pill.setFocusable(true);
+                pill.setContentDescription("Zalo X0R");
+
+                TextView label = new TextView(context);
+                label.setTag(TAG_DOCK_X0R_BTN);
+                label.setText("X0R");
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+                label.setTypeface(Typeface.DEFAULT_BOLD);
+                label.setGravity(Gravity.CENTER);
+                label.setTextColor(dark ? 0xFFF2F6FF : resolveAccentColor(false));
+                pill.addView(label, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                pill.setOnClickListener(v -> ZaxorSettingsPage.openQuickHub(v.getContext()));
+
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    size, size, Gravity.BOTTOM | Gravity.END);
+                lp.rightMargin = dp(frame, 12);
+                lp.bottomMargin = bottomGap + dp(frame, 5);
+                frame.addView(pill, lp);
+                registerHeader(pill);
+                dockX0rPill = pill;
+            } catch (RuntimeException | LinkageError failure) {
+                ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "dock X0R shortcut failed", failure);
+            }
+        }
+
         /** Live update from the customize dialog. */
         void applyConfig(GlassConfig config) {
             if (glass == null) return;
             boolean dark = ZaloUi.isDarkMode(tab.getContext());
             applyDockLook(glass, tab.getContext(), config, dark);
-            applyThemeEdge(glass, dark);
             if (indicator != null) indicator.applyConfig(config);
             DockGlassStretch.refreshTheme(glass);
         }
@@ -1029,6 +1619,14 @@ public final class LiquidGlassNav {
                 if (margins.bottomMargin != bottom) {
                     margins.bottomMargin = bottom;
                     glass.setLayoutParams(margins);
+                }
+            }
+            if (dockX0rPill != null && dockX0rPill.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams dm = (ViewGroup.MarginLayoutParams) dockX0rPill.getLayoutParams();
+                int dockBottom = Math.max(0, bottomInset) + bottomGap + dp(frame, 5);
+                if (dm.bottomMargin != dockBottom) {
+                    dm.bottomMargin = dockBottom;
+                    dockX0rPill.setLayoutParams(dm);
                 }
             }
             if (inset != bottomInset) {
@@ -1073,6 +1671,9 @@ public final class LiquidGlassNav {
             }
             int visibility = shown ? View.INVISIBLE : View.VISIBLE;
             if (glass.getVisibility() != visibility) glass.setVisibility(visibility);
+            if (dockX0rPill != null && dockX0rPill.getVisibility() != visibility) {
+                dockX0rPill.setVisibility(visibility);
+            }
         }
 
         private void scheduleWalk() {
@@ -1086,14 +1687,16 @@ public final class LiquidGlassNav {
             try {
                 if (pager.getHeight() <= 0) return;
                 pager.getLocationOnScreen(location);
-                int pagerBottom = location[1] + pager.getHeight();
-                visit(pager, pagerBottom, overlap(), 0);
+                int pagerTop = location[1];
+                int pagerBottom = pagerTop + pager.getHeight();
+                int topOverlap = fullBleed ? actionBarHeight() : 0;
+                visit(pager, pagerTop, pagerBottom, overlap(), topOverlap, 0);
             } catch (RuntimeException | LinkageError failure) {
                 ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "content padding failed", failure);
             }
         }
 
-        private void visit(View view, int pagerBottom, int overlap, int depth) {
+        private void visit(View view, int pagerTop, int pagerBottom, int overlap, int topOverlap, int depth) {
             int viewId = view.getId();
             if (viewId != View.NO_ID && isOverlay(viewId)) {
                 lift(view, overlap);
@@ -1101,18 +1704,49 @@ public final class LiquidGlassNav {
             }
             if (view instanceof ViewStub || view.getVisibility() == View.GONE) return;
             if (view != pager && isScroller(view)) {
+                ScrollView scroll = view instanceof ScrollView ? (ScrollView) view : null;
+                View target = (scroll != null && scroll.getChildCount() == 1) ? scroll.getChildAt(0) : view;
                 if (reachesBottom(view, pagerBottom)) {
-                    ScrollView scroll = view instanceof ScrollView ? (ScrollView) view : null;
-                    if (scroll != null && scroll.getChildCount() == 1) pad(scroll.getChildAt(0), overlap);
-                    else pad(view, overlap);
+                    pad(target, overlap);
+                }
+                if (topOverlap > 0 && reachesTop(view, pagerTop) && !hasVisibleInboxDock(view)) {
+                    padTop(target, topOverlap);
                 }
                 return;
             }
             if (!(view instanceof ViewGroup) || depth > 24) return;
             ViewGroup group = (ViewGroup) view;
             for (int index = 0; index < group.getChildCount(); index++) {
-                visit(group.getChildAt(index), pagerBottom, overlap, depth + 1);
+                visit(group.getChildAt(index), pagerTop, pagerBottom, overlap, topOverlap, depth + 1);
             }
+        }
+
+        private boolean reachesTop(View view, int pagerTop) {
+            if (view.getHeight() < pager.getHeight() / 3) return false;
+            view.getLocationOnScreen(location);
+            return Math.abs(location[1] - pagerTop) <= dp(view, 4);
+        }
+
+        private boolean hasVisibleInboxDock(View scroller) {
+            ViewParent p = scroller.getParent();
+            for (int up = 0; up < 3 && p instanceof ViewGroup; up++, p = p.getParent()) {
+                View dock = ((ViewGroup) p).findViewWithTag("zaxor-inbox-filter-bar");
+                if (dock != null && dock.getVisibility() == View.VISIBLE) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void padTop(View view, int topOverlap) {
+            int current = view.getPaddingTop();
+            int[] state = topPaddedViews.get(view);
+            int original = state != null && current == state[1] ? state[0] : current;
+            int wanted = original + topOverlap;
+            if (state != null && current == wanted) return;
+            topPaddedViews.put(view, new int[] { original, wanted });
+            view.setPadding(view.getPaddingLeft(), wanted, view.getPaddingRight(), view.getPaddingBottom());
+            if (view instanceof ViewGroup) ((ViewGroup) view).setClipToPadding(false);
         }
 
         private boolean isOverlay(int viewId) {
@@ -1193,18 +1827,24 @@ public final class LiquidGlassNav {
             }
         }
         if (!resolved) color = dark ? DARK_BOTTOM_NAV : LIGHT_BOTTOM_NAV;
+        boolean fullBleed = isFullBleedEnabled(context);
         int rgb;
-        if (!dark && TAG_BLUE_DOCK.equals(view.getTag())) {
-            rgb = 0x0068FF;
+        if (fullBleed && dark) {
+            // Smoked charcoal glass matching iOS 26 dark translucent floating capsules.
+            rgb = 0x12161E;
+        } else if (!dark && TAG_BLUE_DOCK.equals(view.getTag())) {
+            rgb = fullBleed ? 0x00FFFFFF : 0x0068FF;
         } else {
             rgb = dark ? (color & 0x00FFFFFF) : 0x00FFFFFF;
         }
         int lensAlpha = config.tintAlpha(dark);
         int glassAlpha = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? lensAlpha : FLAT_TINT_ALPHA;
         int accent = resolveAccentColor(dark);
-        int hairline = TAG_BLUE_DOCK.equals(view.getTag())
-            ? withAlpha(accent, dark ? 0x4C : 0x36)
-            : withAlpha(accent, dark ? 0x38 : 0x28);
+        int hairline = fullBleed
+            ? (dark ? 0x8CFFFFFF : 0xA8FFFFFF)
+            : (TAG_BLUE_DOCK.equals(view.getTag())
+                ? withAlpha(accent, dark ? 0x4C : 0x36)
+                : withAlpha(accent, dark ? 0x38 : 0x28));
         view.setTints((glassAlpha << 24) | rgb, (FLAT_TINT_ALPHA << 24) | rgb, hairline);
         if (Color.alpha(color) == 0) {
             ZaxorLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "?BottomNav resolved to a transparent colour");

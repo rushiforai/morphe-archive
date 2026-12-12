@@ -25,12 +25,12 @@ import app.template.extension.zalo.shared.ZaloEnv;
 /**
  * Photos of a post for the "Tải ảnh về máy" / "Download photo" row of the post "..." sheet, saved to Pictures/Zalo.
  *
- * Reflection is pinned to 26.11.01 (same model the video row reads):
- * ze9.b = content type, ze9.n = mf9;
- * types 2 (single photo) / 3 (multi photo): mf9.h = ArrayList of ItemAlbumMobile, URL = ItemAlbumMobile.i ("origin");
- * type 23 (album, photo/video/mixed): mf9.M = ArrayList of xu, xu.a == 0 is a photo, xu.b = zu (extends yu), URL = yu.c ("origin");
- * mf9.m = "more_photo" (> 0: the feed payload holds fewer photos than the post).
- * The origin URL is what the native viewer "Tải về" saves (hg1.b -> ItemAlbumMobile.i). Stickers, link previews,
+ * Reflection is pinned to 26.12.01 (same model the video row reads):
+ * pn9.b = content type, pn9.n = co9;
+ * types 2 (single photo) / 3 (multi photo): co9.h = ArrayList of ItemAlbumMobile, URL = ItemAlbumMobile.i ("origin");
+ * type 23 (album, photo/video/mixed): co9.M = ArrayList of uv, uv.a == 0 is a photo, uv.b = a vv subclass, URL = vv.c ("origin");
+ * co9.m = "more_photo" (> 0: the feed payload holds fewer photos than the post).
+ * The origin URL is what the native viewer "Tải về" saves (lj1.b -> ItemAlbumMobile.i). Stickers, link previews,
  * banners, promo lists, profile intro and memory posts are other content types and are never read.
  */
 final class PostPhotoSave {
@@ -50,12 +50,12 @@ final class PostPhotoSave {
     static Photos find(Object post, Object media, String where) {
         Photos photos = new Photos();
         try {
-            photos.contentType = post.getClass().getField("b").getInt(post); // ze9.b
-            photos.morePhotos = media.getClass().getField("m").getInt(media); // mf9.m "more_photo"
+            photos.contentType = post.getClass().getField("b").getInt(post); // pn9.b
+            photos.morePhotos = media.getClass().getField("m").getInt(media); // co9.m "more_photo"
             Set<String> seen = new LinkedHashSet<>();
             int type = photos.contentType;
             if (type == 2 || type == 3) {
-                Object list = media.getClass().getField("h").get(media); // mf9.h (ArrayList<ItemAlbumMobile>)
+                Object list = media.getClass().getField("h").get(media); // co9.h (ArrayList<ItemAlbumMobile>)
                 if (list instanceof List) {
                     for (Object item : (List<?>) list) {
                         if (item == null) continue;
@@ -64,15 +64,15 @@ final class PostPhotoSave {
                     }
                 }
             } else if (type == 23) {
-                Object album = media.getClass().getField("M").get(media); // mf9.M (ArrayList<xu>)
+                Object album = media.getClass().getField("M").get(media); // co9.M (ArrayList<uv>)
                 if (album instanceof List) {
                     for (Object entry : (List<?>) album) {
                         if (entry == null) continue;
-                        if (entry.getClass().getField("a").getInt(entry) != 0) continue; // xu.a == 0: photo
+                        if (entry.getClass().getField("a").getInt(entry) != 0) continue; // uv.a == 0: photo
                         photos.candidates++;
-                        Object item = entry.getClass().getField("b").get(entry); // xu.b (zu extends yu)
+                        Object item = entry.getClass().getField("b").get(entry); // uv.b (vv subclass)
                         if (item == null) continue;
-                        add(photos, seen, item.getClass().getField("c").get(item)); // yu.c "origin"
+                        add(photos, seen, item.getClass().getField("c").get(item)); // vv.c "origin"
                     }
                 }
             }
@@ -153,7 +153,7 @@ final class PostPhotoSave {
             String[] format = sniff(temp);
             if ("image/jxl".equals(format[0])) {
                 // Zalo serves feed photos as JPEG XL, which Android galleries cannot open: decode with Zalo's own
-                // JXL decoder and re-encode as JPEG (same as the app's own rwr JXL -> JPEG conversion).
+                // JXL decoder and re-encode as JPEG (same as the app's own JXL -> JPEG conversion).
                 final Bitmap bitmap = decodeJxl(temp);
                 String name = base + ".jpg";
                 try {
@@ -193,10 +193,10 @@ final class PostPhotoSave {
     }
 
     private static final int JPEG_QUALITY = 95;
-    private static final String JXL_DECODER = "com.zing.zalo.zmedia.zjxl.ZJXLDecoder";
+    private static final String JXL_DECODER = "com.zing.zalo.zimage.ZJXLDecoder";
 
     /**
-     * Decodes a JPEG XL file with Zalo's bundled native decoder (26.11.01 names, same calls as rwr.H):
+     * Decodes a JPEG XL file with Zalo's bundled native decoder (26.12.01 names: package moved zmedia.zjxl -> zimage, same c/d/e methods):
      * e(path, Options) = read info, d(handle) = error code (0 ok), c(path, 1, bitmap) = decode into bitmap.
      */
     private static Bitmap decodeJxl(File file) throws Exception {

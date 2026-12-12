@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-13.
  */
 
@@ -103,8 +104,17 @@ public final class GlassNavigationBarLayout {
      */
     public static long getButtonsLayout(int barWidth, int buttons, int contentWidth, int appMinWidth,
                                         int widthPercent, int spacing, int margin) {
+        return getButtonsLayout(barWidth, buttons, contentWidth, appMinWidth, widthPercent, spacing, margin, false);
+    }
+
+    /**
+     * @param fullWidth If the buttons share the whole width the capsule may have, also if they need less,
+     *                  so the capsule is as wide as with many buttons. See the other overload for the rest.
+     */
+    public static long getButtonsLayout(int barWidth, int buttons, int contentWidth, int appMinWidth,
+                                        int widthPercent, int spacing, int margin, boolean fullWidth) {
         return GlassCapsuleGeometry.getButtonsLayout(barWidth, buttons, contentWidth, appMinWidth,
-                widthPercent, spacing, margin, MIN_BUTTON_WIDTH, MIN_BUTTON_SPACING);
+                widthPercent, spacing, margin, MIN_BUTTON_WIDTH, MIN_BUTTON_SPACING, fullWidth);
     }
 
     /**

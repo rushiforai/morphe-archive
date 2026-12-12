@@ -11,6 +11,7 @@
 package app.morphe.extension.youtube.patches;
 
 import android.icu.text.NumberFormat;
+import android.view.View;
 
 import androidx.annotation.GuardedBy;
 import androidx.annotation.Nullable;
@@ -28,6 +29,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.BaseVideoInformation;
 import app.morphe.extension.shared.patches.ExoPlayerInterface;
 import app.morphe.extension.shared.patches.components.ContextInterface;
+import app.morphe.extension.shared.ui.ViewDirection;
 import app.morphe.extension.youtube.patches.captions.NekoCap;
 import app.morphe.extension.youtube.patches.originaltitles.RestoreOriginalTitlesPatch;
 import app.morphe.extension.youtube.patches.playback.speed.RememberPlaybackSpeedPatch;
@@ -48,6 +50,11 @@ public final class VideoInformation extends BaseVideoInformation {
         boolean patch_seekTo(long videoTime);
         void patch_seekToRelative(long videoTimeOffset);
         long patch_getVideoTime();
+        // Caption scope methods, added in 21.30+.
+        @Nullable
+        default Object patch_getCaptionSession() { return null; }
+        @Nullable
+        default View patch_getCaptionHostView() { return null; }
     }
 
     /**
@@ -697,7 +704,7 @@ public final class VideoInformation extends BaseVideoInformation {
                 : "+" + formattedSemitones;
 
         String speed = formatSpeedStringX(pitch);
-        return Utils.isRightToLeftLocale()
+        return ViewDirection.isRightToLeft()
                 ? String.format(Locale.US, "(%sst) %s", signedSemitones, speed)
                 : String.format(Locale.US, "%s (%sst)", speed, signedSemitones);
     }
@@ -1117,9 +1124,8 @@ public final class VideoInformation extends BaseVideoInformation {
                         setPlaybackParameters(newlyLoadedPlaybackSpeed, pitch));
             }
 
-            // Rest of the implementation added by patch.
-            // RememberPlaybackSpeedPatch.userSelectedPlaybackSpeed(newlyLoadedPlaybackSpeed);
-            // PlaybackSpeedDialogButton.videoSpeedChanged(newlyLoadedPlaybackSpeed);
+            // The patch adds the rest: it passes the new speed to RememberPlaybackSpeedPatch
+            // and to PlaybackSpeedDialogButton.
         }
     }
 

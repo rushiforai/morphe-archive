@@ -113,7 +113,7 @@ public final class LayoutComponentsFilter extends Filter {
     private static final int BADGE_ICON_FIELD = 7;
 
     /**
-     * Field numbers of the view models of the buttons, in the proto of the elements.
+     * Field numbers of the view models of the buttons, in the protobuf of the elements.
      */
     private static final int BUTTON_VIEW_MODEL_FIELD = 461054335;
     private static final int SUBSCRIBE_BUTTON_VIEW_MODEL_FIELD = 518912898;
@@ -132,6 +132,8 @@ public final class LayoutComponentsFilter extends Filter {
      * Browse id of the community page of a channel, which shows only community posts.
      */
     private static final String COMMUNITY_PAGE_BROWSE_ID = "FEcommunity_page";
+
+    private static final int CHANNEL_ID_LENGTH = 24;
 
     public static final int CONTAINER_ID = ResourceUtils.getIdentifier(
             ResourceType.ID, "time_bar_chapter_title_container");
@@ -319,6 +321,11 @@ public final class LayoutComponentsFilter extends Filter {
             "page_header.e"
     );
 
+    private static final ByteArrayFilterGroup subscriptionsSectionHeaderBuffer = new ByteArrayFilterGroup(
+            null,
+            "subscriptions_section_header.e"
+    );
+
     /**
      * Ids of the page header buttons: the accessibility ids (such as 'id.sponsor_button'),
      * or the browse id of the Premium page.
@@ -342,6 +349,17 @@ public final class LayoutComponentsFilter extends Filter {
             )
     };
     private static final ByteArrayFilterGroupList pageHeaderButtonIdsBufferGroupList = new ByteArrayFilterGroupList();
+
+    /**
+     * Ids of the buttons of the Subscriptions section header, shown when a channel of the
+     * subscribed channels bar is selected. 'Visit channel' is found by its channel id.
+     */
+    private static final StringFilterGroup[] subscriptionsHeaderButtonIds = {
+            new StringFilterGroup(
+                    Settings.HIDE_VISIT_COMMUNITY_BUTTON,
+                    COMMUNITY_PAGE_BROWSE_ID
+            )
+    };
 
     static {
         for (StringFilterGroup buttonId : pageHeaderButtonIds) {
@@ -367,9 +385,30 @@ public final class LayoutComponentsFilter extends Filter {
     private static final AtomicInteger singleItemInformationPanelIndex = new AtomicInteger(-1);
 
     /**
+     * The app ends its tap and hold as soon as the finger moves, before the drag shows the player
+     * controls and their gradient. The grace keeps the gradient hidden while the drag goes on.
+     * It is measured from the hold end, so a drag cannot hide the gradient longer than this, even
+     * if it keeps sending move events.
+     */
+    private static final long TAP_AND_HOLD_GRADIENT_MAX_NANOS = 10_000_000_000L;
+    /**
+     * Longest gap between two panel drag events that is still the same drag. A real finger can
+     * pause between move events, so this is far above the measured cadence (touch events every
+     * 16 ms, drag events measured up to 42 ms apart). This gap check is also what ends the grace:
+     * once the drag events stop, the next one no longer hides the gradient.
+     */
+    private static final long TAP_AND_HOLD_DRAG_GAP_NANOS = 300_000_000L;
+
+    /**
      * Touch and playback speed callbacks all run on the main thread.
      */
     private static boolean tapAndHoldActive;
+    /**
+     * If the gradient stays hidden while the drag that follows a tap and hold is still running.
+     */
+    private static boolean tapAndHoldGradientGrace;
+    private static long tapAndHoldEndNanos;
+    private static long lastPanelDragNanos;
 
     private final StringTrieSearch exceptions = new StringTrieSearch();
 
@@ -422,6 +461,8 @@ public final class LayoutComponentsFilter extends Filter {
     private final ByteArrayFilterGroup membersOnlyBadgeIconBuffer;
     private final StringFilterGroup videoMetadataLabels;
     private final StringFilterGroup videoRecommendationLabels;
+    private final StringFilterGroup videoSubtitleBadge;
+    private final ByteArrayFilterGroup videoSubtitleAiLabelBuffer;
 
     public LayoutComponentsFilter() {
         exceptions.addPatterns(
@@ -635,7 +676,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPosts = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "images_post_responsive_root.e",
                 "images_post_root.e",
                 "images_post_root_slim.e",
@@ -657,7 +698,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPostsNew = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "lockup.e"
         );
 
@@ -668,7 +709,7 @@ public final class LayoutComponentsFilter extends Filter {
 
         // Shelf of the latest posts of a channel in the search results, such as "Latest posts from ...".
         communityPostsShelf = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "horizontal_shelf.e"
         );
 
@@ -897,6 +938,17 @@ public final class LayoutComponentsFilter extends Filter {
                 "endorsement_header_footer.e"
         );
 
+        videoSubtitleBadge = new StringFilterGroup(
+                Settings.SANITIZE_VIDEO_SUBTITLE,
+                "video_subtitle.e"
+        );
+
+        videoSubtitleAiLabelBuffer = new ByteArrayFilterGroup(
+                null,
+                "yt_outline_experimental_info_circle",
+                "yt_outline_info_circle"
+        );
+
         final var videoThumbnail = new StringFilterGroup(
                 Settings.HIDE_VIDEO_THUMBNAIL,
                 "video_lockup_thumbnail.e"
@@ -955,6 +1007,7 @@ public final class LayoutComponentsFilter extends Filter {
                 videoLabels,
                 videoMetadataLabels,
                 videoRecommendationLabels,
+                videoSubtitleBadge,
                 videoThumbnail,
                 videoTitle,
                 webLinkPanel
@@ -985,8 +1038,23 @@ public final class LayoutComponentsFilter extends Filter {
         if (isCommunityPostPage()) {
             return false;
         }
+        if (contextInterface.isHomeFeedOrRelatedVideo()) {
+            return Settings.HIDE_COMMUNITY_POSTS_HOME.get();
+        }
+        if (contextInterface.isSubscriptionOrLibrary()) {
+            return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
+        }
 
-        return contextInterface.isHomeFeedOrRelatedVideo() || contextInterface.isSubscriptionOrLibrary();
+        return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && isChannelPage();
+    }
+
+    /**
+     * The browse id stays the one of the channel while the watch page covers it,
+     * and the related videos below the player are not part of the channel.
+     */
+    private static boolean isChannelPage() {
+        return isChannelId(browseId)
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen();
     }
 
     /**
@@ -1100,6 +1168,32 @@ public final class LayoutComponentsFilter extends Filter {
         return hasLabelIcon;
     }
 
+    /**
+     * The elements of the Downloads list, when offline, also have the list of all icons of their
+     * template, which includes the icon of the 'Members only' badge in a field of its own.
+     * So only the icon field of a badge is used.
+     *
+     * @param buffer Buffer of a whole video.
+     * @return If the video has the 'Members only' badge.
+     */
+    private boolean hasMembersOnlyBadge(byte[] buffer) {
+        if (!membersOnlyVideoBuffer.check(buffer).isFiltered()) {
+            return false;
+        }
+
+        List<ProtoNode> element = ProtoNode.parse(buffer);
+        if (element == null) {
+            return false;
+        }
+        for (ProtoNode node : ProtoNode.textNodes(element)) {
+            if (node.getFieldNumber() == BADGE_ICON_FIELD && Utils.startsWithAny(node.getText(),
+                    MEMBERS_ONLY_BADGE_ICON, MEMBERS_ONLY_BADGE_LEGACY_ICON)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
@@ -1156,10 +1250,12 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == communityPostsShelf) {
+            // Search results are a vertical list like the Home feed, so the shelf follows the same setting as their single posts.
             // The posts of the shelf are in a horizontal list, which is not a context where posts
             // are hidden, and hiding them would leave the header of the shelf.
             // Only the root of the shelf holds the buffer of the whole shelf.
-            return isLockupRoot(path)
+            return Settings.HIDE_COMMUNITY_POSTS_HOME.get()
+                    && isLockupRoot(path)
                     && NavigationBar.isSearchBarActive()
                     && communityPostsShelfBuffer.check(buffer).isFiltered();
         }
@@ -1235,7 +1331,7 @@ public final class LayoutComponentsFilter extends Filter {
             // The text of the badge is localized, so the video is found by the icon of the badge.
             // Only newer app versions have the icon in the root of the video, but all have it
             // in the first container below the root, which holds the whole video.
-            if (isFirstContainer(identifier, path) && membersOnlyVideoBuffer.check(buffer).isFiltered()) {
+            if (isFirstContainer(identifier, path) && hasMembersOnlyBadge(buffer)) {
                 // Not the root, so the list item would stay in the list as an empty item.
                 LithoFilterPatch.removeFilteredElementListItem(contextInterface);
                 return true;
@@ -1310,6 +1406,13 @@ public final class LayoutComponentsFilter extends Filter {
 
         if (matchedGroup == videoRecommendationLabels) {
             return NavigationBar.isSearchBarActive();
+        }
+
+        if (matchedGroup == videoSubtitleBadge) {
+            // Only the elements inside the badge. The containers of the subtitle that hold the badge
+            // also hold the channel name, and their buffers list the icons of the whole page.
+            return Utils.contains(path, "|badge.e")
+                    && videoSubtitleAiLabelBuffer.check(buffer).isFiltered();
         }
 
         return true;
@@ -1805,6 +1908,22 @@ public final class LayoutComponentsFilter extends Filter {
 
     /**
      * Injection point.
+     * <p>
+     * The chip cloud of a list item, such as the filter bar shown as the first item of the search results.
+     * The item clears its container every time it is bound, so a chip cloud that is not added leaves it empty.
+     */
+    public static void hideInSearch(FrameLayout container, View chipCloud) {
+        if (Settings.HIDE_FILTER_BAR_IN_SEARCH.get()
+                && NavigationBar.isSearchBarActive()
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen()) {
+            return;
+        }
+
+        container.addView(chipCloud);
+    }
+
+    /**
+     * Injection point.
      */
     public static void hideLatestVideosButton(View view) {
         Utils.hideViewUnderCondition(Settings.HIDE_LATEST_VIDEOS_BUTTON.get(), view);
@@ -1832,7 +1951,7 @@ public final class LayoutComponentsFilter extends Filter {
             List<ProtoNode> chips = ProtoNode.findMessages(element, CHANNEL_CHIP_PATH);
             ProtoNode membersOnlyChip = null;
             for (ProtoNode chip : chips) {
-                if (MEMBERS_ONLY_CHIP_ID.equals(chipField(chip, CHANNEL_CHIP_ID_FIELD))) {
+                if (MEMBERS_ONLY_CHIP_ID.equals(chipId(chip))) {
                     membersOnlyChip = chip;
                     break;
                 }
@@ -1858,11 +1977,11 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     /**
-     * @return The text of the field of the chip, or null if it has no such field.
+     * @return The id of the chip, or null if it has none.
      */
     @Nullable
-    private static String chipField(ProtoNode chip, int fieldNumber) {
-        ProtoNode field = ProtoNode.field(chip.children, fieldNumber);
+    private static String chipId(ProtoNode chip) {
+        ProtoNode field = ProtoNode.field(chip.children, CHANNEL_CHIP_ID_FIELD);
         return field == null ? null : field.decodeText();
     }
 
@@ -1941,7 +2060,10 @@ public final class LayoutComponentsFilter extends Filter {
             }
 
             hideChannelProfileHeaderSpacers = false;
+            final boolean hideViewChannelButton = Settings.HIDE_VIEW_CHANNEL_BUTTON.get()
+                    && NavigationButton.getSelectedNavigationButton() == NavigationButton.LIBRARY;
             if (!Settings.HIDE_SUBSCRIBE_BUTTON_IN_CHANNEL_PAGE.get()
+                    && !hideViewChannelButton
                     && !pageHeaderButtonIdsBufferGroupList.check(bytes).isFiltered()) {
                 return bytes;
             }
@@ -1968,7 +2090,7 @@ public final class LayoutComponentsFilter extends Filter {
                         hasHiddenSubscribeButton = Settings.HIDE_SUBSCRIBE_BUTTON_IN_CHANNEL_PAGE.get();
                     } else {
                         if (ProtoNode.field(fields, BUTTON_VIEW_MODEL_FIELD) != null) {
-                            if (isPageHeaderButtonHidden(fields)) {
+                            if (isHeaderButtonHidden(fields, pageHeaderButtonIds, hideViewChannelButton)) {
                                 button.remove();
                                 modified = true;
                             } else {
@@ -1990,6 +2112,65 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         return bytes;
+    }
+
+    /**
+     * Injection point.
+     * Removes the hidden buttons from the data of the Subscriptions section header, so the other
+     * button takes the whole row. The header holds only the buttons, so it's removed if all are hidden.
+     */
+    public static byte[] hideSubscriptionsHeaderButtons(byte[] bytes) {
+        try {
+            final boolean hideVisitChannelButton = Settings.HIDE_VISIT_CHANNEL_BUTTON.get();
+            if ((!hideVisitChannelButton && !Settings.HIDE_VISIT_COMMUNITY_BUTTON.get())
+                    || !subscriptionsSectionHeaderBuffer.check(bytes).isFiltered()) {
+                return bytes;
+            }
+
+            List<ProtoNode> element = ProtoNode.parse(bytes);
+            if (element == null) {
+                return bytes;
+            }
+
+            int buttonCount = 0;
+            List<ProtoNode> hiddenButtons = new ArrayList<>();
+            for (List<ProtoNode> buttons : findButtonLists(element)) {
+                for (ProtoNode button : buttons) {
+                    List<ProtoNode> fields = button.children;
+                    if (fields == null || ProtoNode.field(fields, BUTTON_VIEW_MODEL_FIELD) == null) {
+                        continue;
+                    }
+
+                    buttonCount++;
+                    if (isHeaderButtonHidden(fields, subscriptionsHeaderButtonIds, hideVisitChannelButton)) {
+                        hiddenButtons.add(button);
+                    }
+                }
+            }
+
+            if (hiddenButtons.isEmpty()) {
+                return bytes;
+            }
+
+            if (hiddenButtons.size() == buttonCount) {
+                Logger.printDebug(() -> "Hiding Subscriptions section header");
+                return EMPTY_BYTE_ARRAY;
+            }
+
+            for (ProtoNode button : hiddenButtons) {
+                button.remove();
+            }
+
+            return ProtoNode.write(element);
+        } catch (Exception ex) {
+            Logger.printException(() -> "hideSubscriptionsHeaderButtons failure", ex);
+        }
+
+        return bytes;
+    }
+
+    private static boolean isChannelId(String value) {
+        return value.length() == CHANNEL_ID_LENGTH && value.startsWith("UC");
     }
 
     /**
@@ -2022,12 +2203,19 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     /**
+     * @param buttonIds         Ids of the buttons of the header.
+     * @param hideChannelButton If the button that opens a channel is hidden, such as 'View channel' of
+     *                          the 'You' tab. Its label is localized, so it's found by the channel id.
      * @return If the button has the id of a hidden button, as the full text or after the id prefix.
      */
-    private static boolean isPageHeaderButtonHidden(List<ProtoNode> button) {
+    private static boolean isHeaderButtonHidden(List<ProtoNode> button, StringFilterGroup[] buttonIds,
+                                                boolean hideChannelButton) {
         for (ProtoNode text : ProtoNode.textNodes(button)) {
             String value = text.getText();
-            for (StringFilterGroup buttonId : pageHeaderButtonIds) {
+            if (hideChannelButton && isChannelId(value)) {
+                return true;
+            }
+            for (StringFilterGroup buttonId : buttonIds) {
                 String id = buttonId.filters[0].toString();
                 if (buttonId.isEnabled() && value.endsWith(id)
                         && (value.length() == id.length() || value.charAt(value.length() - id.length() - 1) == '.')) {
@@ -2156,7 +2344,25 @@ public final class LayoutComponentsFilter extends Filter {
      * @return If the player controls should not be shown by a vertical drag.
      */
     public static boolean hideTapAndHoldGradient() {
-        return tapAndHoldActive && Settings.HIDE_TAP_AND_HOLD_GRADIENT.get();
+        if (!Settings.HIDE_TAP_AND_HOLD_GRADIENT.get()) {
+            return false;
+        }
+        if (tapAndHoldActive) {
+            return true;
+        }
+        if (!tapAndHoldGradientGrace) {
+            return false;
+        }
+
+        final long now = System.nanoTime();
+        if (now - tapAndHoldEndNanos > TAP_AND_HOLD_GRADIENT_MAX_NANOS
+                || now - lastPanelDragNanos > TAP_AND_HOLD_DRAG_GAP_NANOS) {
+            tapAndHoldGradientGrace = false;
+            return false;
+        }
+
+        lastPanelDragNanos = now;
+        return true;
     }
 
     /**
@@ -2472,6 +2678,14 @@ public final class LayoutComponentsFilter extends Filter {
      * Injection point.
      */
     public static void onTapAndHoldEnd() {
+        if (tapAndHoldActive) {
+            // The drag that follows the hold shows the player controls and their gradient. The app
+            // reports the hold end before that, so keep hiding the gradient while the drag runs.
+            final long now = System.nanoTime();
+            tapAndHoldEndNanos = now;
+            lastPanelDragNanos = now;
+            tapAndHoldGradientGrace = true;
+        }
         tapAndHoldActive = false;
     }
 

@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val sceneBookmarksPatch = patch {
+@Suppress("unused")
+val sceneBookmarksPatch = patch(
+    name = "On-Device Scene Timestamp Bookmarks",
+    description = "Saves up to 32 timestamped scene bookmarks per title locally on device.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, playerABLoopPatch)

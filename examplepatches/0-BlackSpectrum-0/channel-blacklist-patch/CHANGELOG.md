@@ -1,3 +1,9 @@
+## [2.13.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.12.0...v2.13.0) (2026-12-12)
+
+### ✨ New Features
+
+* Sync upstream v2.6.0-dev.11, show the like and dislike counts as one text, fix the corners of the watched marker and mark old videos ([c48129b](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/c48129b3562cd7c2928dd9dd6c2138e3e0b7b102))
+
 ## [2.12.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.11.1...v2.12.0) (2026-12-05)
 
 ### ✨ New Features

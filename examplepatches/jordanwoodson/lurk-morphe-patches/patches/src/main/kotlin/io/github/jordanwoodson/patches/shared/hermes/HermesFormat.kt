@@ -150,6 +150,7 @@ internal object HermesOp {
     const val J_LESS = 0xb8
     const val J_NOT_LESS_EQUAL = 0xc2
     const val J_NOT_GREATER = 0xca
+    const val J_STRICT_EQUAL = 0xd4
     const val JMP_BUILTIN_IS_NOT_LONG = 0xdb
 
     /** v98 only, so outside v99's numbers. */

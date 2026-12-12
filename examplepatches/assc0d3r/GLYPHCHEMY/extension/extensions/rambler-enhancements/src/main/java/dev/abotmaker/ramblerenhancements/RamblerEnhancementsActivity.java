@@ -130,6 +130,7 @@ public final class RamblerEnhancementsActivity extends Activity {
     public static final String SECTION_CONTACTS = "contacts";
     public static final String SECTION_HISTORY = "history";
     public static final String SECTION_HISTORY_LIST = "history_list";
+    public static final String SECTION_WRITING_TOOLS = "writing_tools";
     public static final String SECTION_BACKUP = "backup";
     public static final String SECTION_UPDATES = "updates";
 
@@ -632,6 +633,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 || SECTION_DICTIONARY.equals(section)
                 || SECTION_HISTORY.equals(section)
                 || SECTION_HISTORY_LIST.equals(section)
+                || SECTION_WRITING_TOOLS.equals(section)
                 || SECTION_BACKUP.equals(section)
                 || SECTION_UPDATES.equals(section)) {
             return section;
@@ -661,6 +663,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
         if (SECTION_HISTORY_LIST.equals(normalized)) {
             return "Dictation history";
+        }
+        if (SECTION_WRITING_TOOLS.equals(normalized)) {
+            return "AI Write & saved prompts";
         }
         if (SECTION_BACKUP.equals(normalized)) {
             return "Backup & restore";
@@ -708,6 +713,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         } else if (SECTION_HISTORY_LIST.equals(activeSection)
                 && RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             buildHistoryListSection();
+        } else if (SECTION_WRITING_TOOLS.equals(activeSection)
+                && RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+            buildWritingToolsSection();
         } else if (SECTION_BACKUP.equals(activeSection)) {
             buildBackupSection();
         } else if (SECTION_UPDATES.equals(activeSection)) {
@@ -756,6 +764,25 @@ public final class RamblerEnhancementsActivity extends Activity {
                     + (disabled.isEmpty() ? "" : (" · " + disabled.size() + " disabled"));
             addRow("Instructions & app rules", summary, badge, true,
                     () -> openSection(SECTION_CUSTOM_INSTRUCTIONS));
+        }
+
+        if (RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+            List<RamblerWritingToolsPrompts.SavedPrompt> wtPrompts =
+                    RamblerWritingToolsPrompts.readPrompts(this);
+            boolean fixOn = RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(this);
+            boolean barOn =
+                    RamblerEnhancementsSettings.readWritingToolsSavedPromptsBarEnabled(this);
+            String wtBadge = wtPrompts.isEmpty()
+                    ? (fixOn ? "v10 fix" : "Off")
+                    : (wtPrompts.size() + " saved");
+            String wtSummary = "Describe your edit fix " + (fixOn ? "ON" : "OFF")
+                    + " \u00b7 Quick chips " + (barOn ? "ON" : "OFF")
+                    + (wtPrompts.isEmpty()
+                            ? " \u00b7 Tap to add saved prompts"
+                            : (" \u00b7 " + wtPrompts.size()
+                                    + (wtPrompts.size() == 1 ? " prompt" : " prompts")));
+            addRow("AI Write & saved prompts", wtSummary, wtBadge, true,
+                    () -> openSection(SECTION_WRITING_TOOLS));
         }
 
         if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING
@@ -2168,6 +2195,241 @@ public final class RamblerEnhancementsActivity extends Activity {
                     }
                     refreshUi();
                 });
+    }
+
+    // =========================================================================
+    // AI WRITE & SAVED PROMPTS (Writing Tools V2)
+    // =========================================================================
+
+    private void buildWritingToolsSection() {
+        boolean promptFixOn = RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(this);
+        boolean chipsBarOn =
+                RamblerEnhancementsSettings.readWritingToolsSavedPromptsBarEnabled(this);
+        List<RamblerWritingToolsPrompts.SavedPrompt> savedPrompts =
+                RamblerWritingToolsPrompts.readPrompts(this);
+        java.util.Set<String> hiddenBuiltIns =
+                RamblerWritingToolsPrompts.readHiddenBuiltInStyles(this);
+        String placement = RamblerWritingToolsPrompts.readMainPanelPlacement(this);
+
+        addSectionHeader("Writing Tools V2 (AI Write)");
+        addToggleRow(
+                "Fix \"Describe your edit\" (v10)",
+                "Uses the v10 prompt template, repairs server prompt formatting for Gboard Server, "
+                        + "and recovers truncated <DRAFT> responses.",
+                promptFixOn,
+                checked -> {
+                    if (!RamblerEnhancementsSettings.writeWritingToolsPromptFixEnabled(
+                            this, checked)) {
+                        showToast("Couldn't save AI Write prompt fix preference.");
+                    }
+                    refreshUi();
+                });
+        addToggleRow(
+                "Show saved prompts in AI Rewrite & Describe your edit",
+                "Adds your saved prompts as native pills on the AI Rewrite bar and quick-tap chips "
+                        + "above \"Describe your edit\", plus a quick-save star button.",
+                chipsBarOn,
+                checked -> {
+                    if (!RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(
+                            this, checked)) {
+                        showToast("Couldn't save AI Write bar preference.");
+                    }
+                    refreshUi();
+                });
+        addRow(
+                "Saved prompt position on AI Rewrite bar",
+                "Choose where saved prompts appear relative to built-in styles.",
+                RamblerWritingToolsPrompts.placementLabel(placement),
+                true,
+                () -> showWritingToolsPlacementDialog(placement));
+
+        addSectionHeader("Saved AI Write prompts (" + savedPrompts.size() + ")");
+        if (savedPrompts.isEmpty()) {
+            addRow(
+                    "+ Add AI Write prompt",
+                    "Save instructions you use often (or tap \u2606 inside \"Describe your edit\" "
+                            + "in Gboard).",
+                    "Add",
+                    true,
+                    () -> RamblerWritingToolsDialogs.showPromptEditorDialog(
+                            this,
+                            null,
+                            saved -> {
+                                showToast("Saved \"" + saved.displayLabel() + "\".");
+                                refreshUi();
+                            },
+                            null));
+        }
+        for (int i = 0; i < savedPrompts.size(); i++) {
+            final int index = i;
+            final RamblerWritingToolsPrompts.SavedPrompt prompt = savedPrompts.get(i);
+            String preview = prompt.instruction.length() > 110
+                    ? prompt.instruction.substring(0, 110) + "\u2026"
+                    : prompt.instruction;
+            addRow(
+                    "\u2605 " + prompt.displayLabel(),
+                    preview,
+                    prompt.showInMainPanel ? "On bar" : "Off bar",
+                    true,
+                    () -> showSavedPromptActions(prompt, index, savedPrompts.size()));
+        }
+        if (!savedPrompts.isEmpty()) {
+            addRow(
+                    "+ Add AI Write prompt",
+                    "Create another quick-tap chip for the AI Rewrite & Describe your edit bars.",
+                    "Add",
+                    true,
+                    () -> RamblerWritingToolsDialogs.showPromptEditorDialog(
+                            this,
+                            null,
+                            saved -> {
+                                showToast("Saved \"" + saved.displayLabel() + "\".");
+                                refreshUi();
+                            },
+                            null));
+        }
+
+        int totalBuiltIns = RamblerWritingToolsPrompts.BUILT_IN_STYLES.size();
+        int visibleBuiltIns = 0;
+        for (RamblerWritingToolsPrompts.BuiltInStyle style
+                : RamblerWritingToolsPrompts.BUILT_IN_STYLES) {
+            if (!hiddenBuiltIns.contains(style.key)) {
+                visibleBuiltIns++;
+            }
+        }
+        addSectionHeader(
+                "Built-in AI Rewrite styles (" + visibleBuiltIns + "/" + totalBuiltIns
+                        + " visible)");
+        for (final RamblerWritingToolsPrompts.BuiltInStyle style
+                : RamblerWritingToolsPrompts.BUILT_IN_STYLES) {
+            boolean visible = !hiddenBuiltIns.contains(style.key);
+            addToggleRow(
+                    style.label,
+                    style.summary,
+                    visible,
+                    checked -> {
+                        if (!RamblerWritingToolsPrompts.setBuiltInStyleVisible(
+                                this, style.key, checked)) {
+                            showToast("Couldn't update built-in style visibility.");
+                        }
+                        refreshUi();
+                    });
+        }
+        if (!hiddenBuiltIns.isEmpty()) {
+            addRow(
+                    "Show all built-in styles",
+                    "Restore all hidden built-in pills on the AI Rewrite bar.",
+                    "Reset",
+                    true,
+                    () -> {
+                        RamblerWritingToolsPrompts.resetBuiltInStyles(this);
+                        showToast("Restored all built-in AI Rewrite styles.");
+                        refreshUi();
+                    });
+        }
+
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        TextView tip = new TextView(this);
+        tip.setText("Tip: On the AI Rewrite bar, tap any saved prompt pill to run it in place, "
+                + "long-press a saved pill or tap \"\u2699 Manage\" to edit your pills, or open "
+                + "\"Describe your edit\" and tap \u2606 to save what you just typed.");
+        tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        tip.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tipLp.topMargin = dp(6);
+        tipLp.bottomMargin = dp(8);
+        contentContainer.addView(tip, tipLp);
+    }
+
+    private void showSavedPromptActions(
+            final RamblerWritingToolsPrompts.SavedPrompt prompt,
+            final int index,
+            final int total) {
+        List<String> labels = new ArrayList<String>();
+        labels.add("Edit prompt");
+        labels.add(prompt.showInMainPanel ? "Remove from AI Rewrite bar" : "Show on AI Rewrite bar");
+        if (index > 0) {
+            labels.add("Move up");
+        }
+        if (index < total - 1) {
+            labels.add("Move down");
+        }
+        labels.add("Delete");
+        final String[] items = labels.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle(prompt.displayLabel())
+                .setItems(items, (dialog, which) -> {
+                    String choice = items[which];
+                    if ("Edit prompt".equals(choice)) {
+                        RamblerWritingToolsDialogs.showPromptEditorDialog(
+                                this,
+                                prompt,
+                                saved -> {
+                                    showToast("Saved \"" + saved.displayLabel() + "\".");
+                                    refreshUi();
+                                },
+                                () -> confirmDeletePrompt(prompt));
+                    } else if (choice.startsWith("Remove from")) {
+                        RamblerWritingToolsPrompts.setPromptInMainPanel(this, prompt.id, false);
+                        showToast("Removed \"" + prompt.displayLabel() + "\" from AI Rewrite bar.");
+                        refreshUi();
+                    } else if (choice.startsWith("Show on")) {
+                        RamblerWritingToolsPrompts.setPromptInMainPanel(this, prompt.id, true);
+                        showToast("Added \"" + prompt.displayLabel() + "\" to AI Rewrite bar.");
+                        refreshUi();
+                    } else if ("Move up".equals(choice)) {
+                        RamblerWritingToolsPrompts.movePrompt(this, index, index - 1);
+                        refreshUi();
+                    } else if ("Move down".equals(choice)) {
+                        RamblerWritingToolsPrompts.movePrompt(this, index, index + 1);
+                        refreshUi();
+                    } else if ("Delete".equals(choice)) {
+                        confirmDeletePrompt(prompt);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmDeletePrompt(final RamblerWritingToolsPrompts.SavedPrompt prompt) {
+        showConfirmDialog(
+                "Delete \"" + prompt.displayLabel() + "\"?",
+                "This prompt will be removed from your AI Write quick chips.",
+                () -> {
+                    RamblerWritingToolsPrompts.deletePrompt(this, prompt.id);
+                    showToast("Deleted prompt.");
+                    refreshUi();
+                });
+    }
+
+    private void showWritingToolsPlacementDialog(String currentPlacement) {
+        final String[] keys = new String[] {
+                RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST,
+                RamblerWritingToolsPrompts.PLACEMENT_FIRST,
+                RamblerWritingToolsPrompts.PLACEMENT_AFTER_BUILTIN
+        };
+        final String[] labels = new String[] {
+                RamblerWritingToolsPrompts.placementLabel(keys[0]),
+                RamblerWritingToolsPrompts.placementLabel(keys[1]),
+                RamblerWritingToolsPrompts.placementLabel(keys[2])
+        };
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i].equals(currentPlacement)) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Saved prompt position")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    RamblerWritingToolsPrompts.writeMainPanelPlacement(this, keys[which]);
+                    dialog.dismiss();
+                    refreshUi();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void addSectionHeader(String title) {

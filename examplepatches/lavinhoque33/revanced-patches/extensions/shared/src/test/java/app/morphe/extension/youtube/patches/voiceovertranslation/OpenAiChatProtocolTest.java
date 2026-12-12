@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Written by lavinhoque33, 2026-12-10
+ * Written by lavinhoque33, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.voiceovertranslation;
@@ -16,6 +17,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.io.IOException;
+import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -146,8 +149,59 @@ public class OpenAiChatProtocolTest {
     }
 
     @Test
+    public void apiKeyIsRemovedFromTextThatEscapesIt() {
+        String key = "ab\"cd\\ef";
+
+        String echoed = "{\"detail\":\"bad key ab\\\"cd\\\\ef\"} and raw " + key;
+
+        assertEquals("{\"detail\":\"bad key ***\"} and raw ***", OpenAiChatProtocol.redactKey(echoed, key));
+    }
+
+    @Test
+    public void connectionTestBodyIsOneShortMessageWithOnlyModelAndMessages() throws Exception {
+        JSONObject body = OpenAiChatProtocol.buildConnectionTestBody("claude-haiku-5-5");
+
+        assertEquals(2, body.length());
+        assertEquals("claude-haiku-5-5", body.getString("model"));
+        assertEquals(1, body.getJSONArray("messages").length());
+        assertEquals("user", body.getJSONArray("messages").getJSONObject(0).getString("role"));
+        assertTrue(body.getJSONArray("messages").getJSONObject(0).getString("content").length() < 50);
+    }
+
+    @Test
     public void hostForLogOmitsPathAndCredentials() {
         assertEquals("api.baze.co",
                 OpenAiChatProtocol.hostForLog("https://api.baze.co/v1/gateway/chat/completions"));
+    }
+
+    @Test
+    public void errorMessageIsReadFromGatewayDetailAndPlainTextForms() {
+        assertEquals("authentication_error - Invalid API key", OpenAiChatProtocol.parseErrorMessage(
+                "{\"detail\":{\"code\":401,\"message\":\"authentication_error - Invalid API key\"}}"));
+        assertEquals("Not Found", OpenAiChatProtocol.parseErrorMessage("{\"detail\":\"Not Found\"}"));
+        assertEquals("field required", OpenAiChatProtocol.parseErrorMessage(
+                "{\"detail\":[{\"loc\":[\"body\"],\"msg\":\"field required\"}]}"));
+        assertEquals("slow down", OpenAiChatProtocol.parseErrorMessage("{\"message\":\"slow down\"}"));
+        assertEquals("error code: 1010", OpenAiChatProtocol.parseErrorMessage("error code: 1010"));
+    }
+
+    @Test
+    public void failureReasonNamesTheExceptionAndHidesTheKey() {
+        assertEquals("UnknownHostException: api.baze.co",
+                OpenAiChatProtocol.describeFailure(new UnknownHostException("api.baze.co"), "sk-1", 100));
+        assertEquals("IOException: bad key *** sent",
+                OpenAiChatProtocol.describeFailure(new IOException("bad key sk-1 sent"), "sk-1", 100));
+        assertEquals("IOException", OpenAiChatProtocol.describeFailure(new IOException(), "", 100));
+        assertEquals("IOException: abc\u2026",
+                OpenAiChatProtocol.describeFailure(new IOException("abcdefgh"), "", 16));
+    }
+
+    @Test
+    public void wholeAnswerKeepsUnmatchedLinesNullAndFallsBackToPositions() {
+        assertEquals(Arrays.asList("uno", "dos"), OpenAiChatProtocol.parseNumberedOutput("1: uno\n2: dos", 2));
+        assertEquals(Arrays.asList("uno", null), OpenAiChatProtocol.parseNumberedOutput("1: uno\nbla bla bla", 3)
+                .subList(0, 2));
+        assertEquals(Arrays.asList("uno", "dos"), OpenAiChatProtocol.parseNumberedOutput("uno\ndos", 2));
+        assertEquals(Arrays.asList(null, null), OpenAiChatProtocol.parseNumberedOutput("", 2));
     }
 }

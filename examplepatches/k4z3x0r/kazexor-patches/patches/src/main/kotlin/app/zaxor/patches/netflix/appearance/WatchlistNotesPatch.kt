@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val watchlistNotesPatch = patch {
+@Suppress("unused")
+val watchlistNotesPatch = patch(
+    name = "Offline Watchlist & Episode Notes",
+    description = "Saves personal watchlists, ratings, and episode notes completely offline with TXT/JSON export.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

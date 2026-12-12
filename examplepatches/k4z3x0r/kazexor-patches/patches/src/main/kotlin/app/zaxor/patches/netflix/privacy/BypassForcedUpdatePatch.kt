@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val bypassForcedUpdatePatch = patch {
+@Suppress("unused")
+val bypassForcedUpdatePatch = patch(
+    name = "Bypass Forced Version Updates",
+    description = "Bypasses forced version-upgrade walls and app expiration lockouts on patched builds.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

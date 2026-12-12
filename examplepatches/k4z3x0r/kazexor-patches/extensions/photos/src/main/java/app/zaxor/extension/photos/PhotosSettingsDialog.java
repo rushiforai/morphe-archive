@@ -87,7 +87,7 @@ public final class PhotosSettingsDialog extends Dialog {
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
                         "Aurora X0R v5.0 Spatial Glass UI (14 Themes, API 31+ Backdrop Blur, Kinetic Spring Sheets, Dual ON/OFF Explanations, 222+ Languages, 17 RTL & Adaptive 120Hz)",
-                        "19 focused, zero-bloat non-root patches for Google Photos 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), Auto-Scrub EXIF/GPS on Share, Storage Hygiene & System Trash, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore), MX Viewer Gestures + Video Speed/Loop/Autoplay Guard, Live EXIF HUD, Bottom Nav Customizer, Smart Video Backup Cap, 6 Real Adaptive Vector Icons & App Lock",
+                        "36 modular non-root Studio & Feature patches for Google Photos 8.4.0 / 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), Auto-Scrub EXIF/GPS on Share, Storage Hygiene & System Trash, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore), MX Viewer Gestures + Video Speed/Loop/Autoplay Guard, Live EXIF HUD, Bottom Nav Customizer, Smart Video Backup Cap, 6 Real Adaptive Vector Icons & App Lock",
                         "Built on MorpheApp patcher framework \u2022 Clean-room KazeXor Patches (GPL-3.0)"
                 }
         );
@@ -442,6 +442,7 @@ public final class PhotosSettingsDialog extends Dialog {
                 return PhotosSettings.isApplied(PhotosPatchFeature.VIEWER_MAX_BRIGHTNESS)
                         || PhotosSettings.isApplied(PhotosPatchFeature.OLED_NIGHT_DIMMER)
                         || PhotosSettings.isApplied(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)
+                        || PhotosSettings.isApplied(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)
                         || PhotosSettings.isApplied(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON)
                         || PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST);
             case "bottom_nav":
@@ -1418,6 +1419,23 @@ public final class PhotosSettingsDialog extends Dialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.topMargin = dp(8);
             box.addView(castModeBtn, clp);
+        }
+
+        if (PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST)) {
+            boolean sdrOn = PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST);
+            TextView sdrBtn = AuroraComponents.makeButton(host, aurora,
+                    PhotosI18n.t("Anti-Glare Ultra HDR SDR Lock: " + (sdrOn ? "ON" : "OFF"),
+                            "Chống chói Ultra HDR ban đêm (SDR): " + (sdrOn ? "BẬT" : "TẮT")),
+                    1, v -> {
+                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST, !sdrOn);
+                        if (modalRef[0] != null) modalRef[0].dismiss();
+                        rebuildUi();
+                        PhotosRuntime.refreshActiveWindow();
+                    });
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(8);
+            box.addView(sdrBtn, slp);
         }
 
         Dialog dlg = PhotosAuroraModal.showCustomView(host,

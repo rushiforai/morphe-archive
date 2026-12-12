@@ -1,12 +1,12 @@
 package app.mapsvoice.patches.patchlog
 
 import app.mapsvoice.patches.files.COMPATIBILITY_FILES
-import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_BYD_9
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 
-// "Patch log": an on/off log recorder for every app these patches support, to check problems on the car.
+// "Patch log": an on/off log recorder for Maps, Files by Google and Spotify, to check problems on the car.
 // - A content provider (PatchLogStarter) starts recording when the app starts, if it is turned on. Recording copies the
 //   app's own log lines (Android only gives an app its own) and crashes into a file in the app's private storage.
 // - A log screen (PatchLogActivity) gets its own icon in the app list, "<App> log", with the app's icon. It turns
@@ -26,16 +26,16 @@ val patchLogPatch = patch(
         "for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and " +
         "save it to the Download folder to check problems.",
 ) {
-    compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_FILES)
+    compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_FILES, COMPATIBILITY_SPOTIFY_BYD_9)
     extendWith("extensions/extension.mpe")
 
     execute {
         resourceXml("AndroidManifest.xml").use { manifest ->
             val packageName = manifest.root.attribute("package") ?: "app"
             val label = when {
-                "youtube.music" in packageName -> "YT Music log"
                 "nbu.files" in packageName -> "Files log"
                 "android.apps.maps" in packageName -> "Maps log"
+                "spotify" in packageName -> "Spotify log"
                 else -> "Patch log"
             }
             val application = manifest.elements("application").first()

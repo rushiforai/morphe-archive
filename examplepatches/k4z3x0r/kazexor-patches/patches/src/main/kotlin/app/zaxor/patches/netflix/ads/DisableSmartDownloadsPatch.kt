@@ -29,7 +29,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val SMART_DOWNLOAD_CONTROLLER = "Lcom/netflix/mediaclient/ui/offline/SmartDownloadController;"
 
-internal val disableSmartDownloadsPatch = patch {
+@Suppress("unused")
+val disableSmartDownloadsPatch = patch(
+    name = "Disable Smart Downloads",
+    description = "Prevents unrequested Smart Downloads and Downloads For You background downloads.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -76,6 +76,8 @@ public final class NetflixPlayerToolbox {
     private static volatile boolean touchLockActive;
     private static volatile boolean pillDragging;
     private static volatile float savedBrightnessBeforeBlackout = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    private static volatile float savedBrightnessBeforeDarkLift = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    private static volatile boolean darkLiftBrightnessApplied;
 
     // Local watch-time accumulator (flushed every 15s to SharedPreferences) + Binge Guard session seconds
     private static volatile long lastHeartbeatUptimeMs;
@@ -119,6 +121,7 @@ public final class NetflixPlayerToolbox {
                 }
                 refreshNightFilter(activity);
                 refreshToolboxPill(activity);
+                NetflixCinemaClock.refreshClock(activity);
                 if (blackoutActive) {
                     applyBlackoutOverlay(activity, true);
                 }
@@ -138,6 +141,7 @@ public final class NetflixPlayerToolbox {
         currentPosMs = -1L;
         lastPlayedPosMs = -1L;
         NetflixEarHealthGuard.onPlaybackPaused();
+        restoreDarkLiftBrightness(activity);
         blackoutActive = false;
         touchLockActive = false;
         pillDragging = false;
@@ -192,6 +196,11 @@ public final class NetflixPlayerToolbox {
                 NetflixEarHealthGuard.onPlaybackTick(sec);
             }
         }
+
+        // Drive live External SRT/VTT subtitles, Read-Only Cinema Telemetry HUD & OLED Clock
+        NetflixExternalSubtitles.updateForPlaybackPosition(posMs);
+        NetflixCinemaHud.onPlaybackHeartbeat();
+        NetflixCinemaClock.onPlaybackHeartbeat();
 
         // Execute A-B loop seek if active
         if (!NetflixSettings.isActive(NetflixPatchFeature.PLAYER_AB_LOOP)) {
@@ -312,6 +321,18 @@ public final class NetflixPlayerToolbox {
         seekActivePlayerTo(loopStartMs);
     }
 
+    /** Arms A-B Loop directly to an explicit [startMs, endMs] range (e.g. active subtitle cue shadowing). */
+    public static void setLoopRangeMs(long startMs, long endMs) {
+        long s = Math.max(0L, startMs);
+        long e = Math.max(s + 900L, endMs);
+        loopStartMs = s;
+        loopEndMs = e;
+        lastLoopSeekAtMs = 0L;
+        updatePillLabel();
+        NetflixLogger.info("A-B Loop range set: " + formatMs(s) + " -> " + formatMs(e));
+        seekActivePlayerTo(s);
+    }
+
     public static void clearAbLoop() {
         loopStartMs = -1L;
         loopEndMs = -1L;
@@ -343,7 +364,8 @@ public final class NetflixPlayerToolbox {
             return "A " + formatMs(loopStartMs) + "…";
         }
         if (NetflixRuntime.isSleepAtEndOfEpisode()) {
-            return "X0R · EndEp";
+            int epRem = NetflixRuntime.getSleepRemainingEpisodes();
+            return epRem > 1 ? ("X0R · " + epRem + " Ep") : "X0R · EndEp";
         }
         int sleepRem = NetflixRuntime.getSleepTimerRemainingMinutes();
         if (sleepRem > 0) {
@@ -396,14 +418,72 @@ public final class NetflixPlayerToolbox {
                 }
                 refreshNightFilter(act);
                 refreshToolboxPill(act);
+                NetflixExternalSubtitles.refreshOverlay(act);
+                NetflixCinemaHud.refreshHud(act);
+                NetflixCinemaClock.refreshClock(act);
             }
         });
+    }
+
+    /** Computes safe display brightness floor for Dark-Scene Visibility Lift (0 = disabled). */
+    public static float computeDarkLiftBrightness(int liftPct) {
+        int clamped = Math.max(0, Math.min(45, liftPct));
+        if (clamped <= 0) {
+            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        }
+        return Math.min(1.0f, 0.55f + (clamped / 100.0f));
+    }
+
+    private static void applyDarkLiftBrightness(Activity activity) {
+        if (activity == null || activity.getWindow() == null || blackoutActive) {
+            return;
+        }
+        try {
+            boolean wantLift = NetflixSettings.isActive(NetflixPatchFeature.CINEMA_NIGHT_FILTER)
+                    && NetflixSettings.getDarkSceneLiftPercent() > 0;
+            Window w = activity.getWindow();
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (wantLift) {
+                float target = computeDarkLiftBrightness(NetflixSettings.getDarkSceneLiftPercent());
+                if (!darkLiftBrightnessApplied) {
+                    savedBrightnessBeforeDarkLift = lp.screenBrightness;
+                    darkLiftBrightnessApplied = true;
+                }
+                if (lp.screenBrightness < target) {
+                    lp.screenBrightness = target;
+                    w.setAttributes(lp);
+                }
+            } else if (darkLiftBrightnessApplied) {
+                restoreDarkLiftBrightness(activity);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreDarkLiftBrightness(Activity activity) {
+        if (!darkLiftBrightnessApplied) {
+            return;
+        }
+        darkLiftBrightnessApplied = false;
+        float restore = savedBrightnessBeforeDarkLift;
+        savedBrightnessBeforeDarkLift = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        if (activity == null || activity.getWindow() == null || blackoutActive) {
+            return;
+        }
+        try {
+            Window w = activity.getWindow();
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.screenBrightness = restore;
+            w.setAttributes(lp);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void refreshNightFilter(Activity activity) {
         if (activity == null || activity.getWindow() == null) {
             return;
         }
+        applyDarkLiftBrightness(activity);
         try {
             View decor = activity.getWindow().getDecorView();
             if (!(decor instanceof ViewGroup)) {
@@ -589,6 +669,8 @@ public final class NetflixPlayerToolbox {
                 WindowManager.LayoutParams lp = w.getAttributes();
                 lp.screenBrightness = savedBrightnessBeforeBlackout;
                 w.setAttributes(lp);
+                NetflixCinemaHud.refreshHud(activity);
+                NetflixCinemaClock.refreshClock(activity);
                 return;
             }
             if (existing != null) {
@@ -651,6 +733,8 @@ public final class NetflixPlayerToolbox {
 
             root.addView(curtain, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            NetflixCinemaHud.refreshHud(activity);
+            NetflixCinemaClock.refreshClock(activity);
             NetflixLogger.info("Activated OLED Blackout curtain");
         } catch (Throwable t) {
             NetflixLogger.error("applyBlackoutOverlay failed", t);
@@ -674,6 +758,11 @@ public final class NetflixPlayerToolbox {
                     || NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)
                     || NetflixSettings.isActive(NetflixPatchFeature.PLAYER_TOUCH_LOCK)
                     || NetflixSettings.isActive(NetflixPatchFeature.PLAYER_ORIENTATION)
+                    || NetflixSettings.isActive(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE)
+                    || NetflixSettings.isActive(NetflixPatchFeature.DEFAULT_VIDEO_ZOOM)
+                    || NetflixSettings.isActive(NetflixPatchFeature.REMOVE_BITRATE_CAP)
+                    || NetflixSettings.isShowCinemaStatsHud()
+                    || NetflixSettings.isShowCinemaClock()
                     || NetflixRuntime.isSleepAtEndOfEpisode()
                     || NetflixRuntime.getSleepTimerRemainingMinutes() > 0;
             boolean show = anyToolboxFeature && NetflixSettings.isShowPlayerToolboxPill();
@@ -926,6 +1015,170 @@ public final class NetflixPlayerToolbox {
                             });
                 }
 
+                // 1e. External .srt/.vtt & Dual Subtitles + Cue Jump (gated on CUSTOM_SUBTITLE_STYLE)
+                if (NetflixSettings.isApplied(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE)) {
+                    boolean hasExt = NetflixExternalSubtitles.hasLoadedSubtitles();
+                    String subHdr = NetflixI18n.t("Phụ đề ngoài (.srt/.vtt) & Song ngữ", "External SRT/VTT & Dual Subtitles")
+                            + (hasExt ? " (" + NetflixExternalSubtitles.getLoadedCueCount() + " · "
+                            + NetflixExternalSubtitles.formatOffsetLabel(NetflixExternalSubtitles.getSyncOffsetMs()) + ")" : "");
+                    addSectionTitle(activity, container, subHdr);
+                    if (hasExt) {
+                        java.util.List<String> sLabels = new java.util.ArrayList<>();
+                        java.util.List<Runnable> sActions = new java.util.ArrayList<>();
+                        sLabels.add(NetflixI18n.t("📂 Cấu hình SRT", "📂 SRT Studio"));
+                        sActions.add(new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixExternalSubtitles.openSubtitleStudioDialog(activity, null); } });
+                        sLabels.add(NetflixI18n.t("📜 Lời thoại & Từ điển", "📜 Transcript & Dict"));
+                        sActions.add(new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixExternalSubtitles.openTranscriptDialog(activity); } });
+                        if (NetflixSettings.isApplied(NetflixPatchFeature.PLAYER_AB_LOOP)) {
+                            sLabels.add(NetflixI18n.t("🔁 Lặp câu này", "🔁 Loop Cue"));
+                            sActions.add(new Runnable() {
+                                @Override public void run() {
+                                    if (NetflixExternalSubtitles.loopCurrentCue(activity)) {
+                                        rebuildRef[0].run();
+                                    } else {
+                                        Toast.makeText(activity,
+                                                NetflixI18n.t("Không có câu phụ đề tại mốc hiện tại.", "No subtitle cue at current position."),
+                                                Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                            });
+                            sLabels.add(NetflixI18n.t("💾 Lưu Anki", "💾 Save Anki"));
+                            sActions.add(new Runnable() {
+                                @Override public void run() {
+                                    boolean saved = NetflixExternalSubtitles.captureCurrentCueToStudyLab(activity);
+                                    Toast.makeText(activity,
+                                            saved ? NetflixI18n.t("Đã lưu câu thoại hiện tại vào Anki!", "Captured active cue to Anki!")
+                                                    : NetflixI18n.t("Không có câu phụ đề tại mốc hiện tại.", "No active cue at current position."),
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+                        sLabels.add(NetflixI18n.t("◀ Câu trước", "◀ Prev Cue"));
+                        sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.jumpToPreviousCue(); } });
+                        sLabels.add(NetflixI18n.t("Câu sau ▶", "Next Cue ▶"));
+                        sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.jumpToNextCue(); } });
+                        sLabels.add("-0.5s");
+                        sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.adjustSyncOffsetMs(-500); rebuildRef[0].run(); } });
+                        sLabels.add("+0.5s");
+                        sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.adjustSyncOffsetMs(500); rebuildRef[0].run(); } });
+                        sLabels.add((NetflixSettings.isStripSdhSubtitles() ? "● " : "") + NetflixI18n.t("🔇 Lọc [CC/SDH]", "🔇 Strip [CC/SDH]"));
+                        sActions.add(new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); NetflixSettings.setStripSdhSubtitles(!NetflixSettings.isStripSdhSubtitles()); rebuildRef[0].run(); } });
+                        addChipRow(activity, container, sLabels.toArray(new String[0]), sActions.toArray(new Runnable[0]));
+                    } else {
+                        addChipRow(activity, container, new String[]{
+                                NetflixI18n.t("📂 Nạp file .srt / .vtt", "📂 Load .srt / .vtt"),
+                                NetflixI18n.t("📋 Dán SRT từ Clipboard", "📋 Paste SRT"),
+                                (NetflixSettings.isStripSdhSubtitles() ? "● " : "") + NetflixI18n.t("🔇 Lọc [CC/SDH]", "🔇 Strip [CC/SDH]"),
+                                NetflixI18n.t("🔎 Tìm SubDL", "🔎 Find SubDL"),
+                        }, new Runnable[]{
+                                new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); dismissActiveDialog(); NetflixExternalSubtitles.launchFilePicker(activity); } },
+                                new Runnable() {
+                                    @Override public void run() {
+                                        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true);
+                                        int c = NetflixExternalSubtitles.loadFromClipboard(activity);
+                                        Toast.makeText(activity,
+                                                c > 0 ? NetflixI18n.t("Đã nạp " + c + " dòng phụ đề!", "Loaded " + c + " cues!")
+                                                        : NetflixI18n.t("Clipboard không có SRT/VTT hợp lệ.", "No valid SRT/VTT in clipboard."),
+                                                Toast.LENGTH_SHORT).show();
+                                        rebuildRef[0].run();
+                                    }
+                                },
+                                new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); NetflixSettings.setStripSdhSubtitles(!NetflixSettings.isStripSdhSubtitles()); rebuildRef[0].run(); } },
+                                new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixMediaLookup.openLookupDialog(activity, ""); } },
+                        });
+                    }
+                }
+
+                // 1f. Live Cinema Stats HUD & Voluntary Manual Bitrate Ceiling
+                if (NetflixSettings.isApplied(NetflixPatchFeature.PLAYER_AB_LOOP)
+                        || NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CODECS_HDR)
+                        || NetflixSettings.isApplied(NetflixPatchFeature.REMOVE_BITRATE_CAP)) {
+                    boolean hudOn = NetflixSettings.isShowCinemaStatsHud();
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Bảng thông số (Stats HUD) & Trần Bitrate", "Stats for Nerds HUD & Bitrate Cap"));
+                    java.util.List<String> hLabels = new java.util.ArrayList<>();
+                    java.util.List<Runnable> hActions = new java.util.ArrayList<>();
+                    hLabels.add((hudOn ? "● " : "") + NetflixI18n.t("📊 Stats HUD", "📊 Stats HUD"));
+                    hActions.add(new Runnable() {
+                        @Override public void run() {
+                            NetflixSettings.setShowCinemaStatsHud(!NetflixSettings.isShowCinemaStatsHud());
+                            NetflixCinemaHud.refreshHud(activity);
+                            rebuildRef[0].run();
+                        }
+                    });
+                    boolean clkOn = NetflixSettings.isShowCinemaClock();
+                    hLabels.add((clkOn ? "● " : "") + NetflixI18n.t("🕒 Đồng hồ & Pin", "🕒 Clock & Bat"));
+                    hActions.add(new Runnable() {
+                        @Override public void run() {
+                            NetflixSettings.setShowCinemaClock(!NetflixSettings.isShowCinemaClock());
+                            NetflixCinemaClock.refreshClock(activity);
+                            rebuildRef[0].run();
+                        }
+                    });
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CODECS_HDR)) {
+                        boolean sdrOn = NetflixSettings.isForceSdr();
+                        hLabels.add((sdrOn ? "● " : "") + NetflixI18n.t("☀ Ép SDR (Tắt HDR)", "☀ Force SDR"));
+                        hActions.add(new Runnable() {
+                            @Override public void run() {
+                                NetflixSettings.setFeatureEnabled(NetflixPatchFeature.UNLOCK_CODECS_HDR, true);
+                                NetflixSettings.setForceSdr(!NetflixSettings.isForceSdr());
+                                Toast.makeText(activity,
+                                        NetflixSettings.isForceSdr()
+                                                ? NetflixI18n.t("Đã bật Ép SDR (mở lại phim để áp dụng).", "Force SDR ON (reopen title to apply).")
+                                                : NetflixI18n.t("Đã tắt Ép SDR (HDR bình thường).", "Force SDR OFF (HDR enabled)."),
+                                        Toast.LENGTH_SHORT).show();
+                                rebuildRef[0].run();
+                            }
+                        });
+                    }
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.REMOVE_BITRATE_CAP)) {
+                        final int curCap = NetflixSettings.getManualBitrateCeilingKbps();
+                        final int[] caps = new int[]{0, 1500, 3000, 6000, 10000};
+                        final String[] capNames = new String[]{
+                                NetflixI18n.t("Không giới hạn", "Unlimited"), "1.5M", "3M", "6M", "10M"
+                        };
+                        for (int i = 0; i < caps.length; i++) {
+                            final int cVal = caps[i];
+                            hLabels.add((curCap == cVal ? "● " : "") + capNames[i]);
+                            hActions.add(new Runnable() {
+                                @Override public void run() {
+                                    NetflixSettings.setFeatureEnabled(NetflixPatchFeature.REMOVE_BITRATE_CAP, true);
+                                    NetflixSettings.setManualBitrateCeilingKbps(cVal);
+                                    NetflixCinemaHud.refreshHud(activity);
+                                    rebuildRef[0].run();
+                                }
+                            });
+                        }
+                    }
+                    addChipRow(activity, container, hLabels.toArray(new String[0]), hActions.toArray(new Runnable[0]));
+                }
+
+                // 1g. Granular Video Zoom (100% Fit .. 135% .. Fill)
+                if (NetflixSettings.isApplied(NetflixPatchFeature.DEFAULT_VIDEO_ZOOM)) {
+                    final int curZ = NetflixSettings.getVideoZoomPercent();
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Thu phóng khung hình", "Granular Video Zoom")
+                                    + " (" + NetflixCinemaHud.formatZoomLabel(curZ) + ")");
+                    final int[] zVals = new int[]{100, 105, 110, 115, 125, 135, 0};
+                    final String[] zNames = new String[]{"Fit", "105%", "110%", "115%", "125%", "135%", "Fill"};
+                    String[] zLabels = new String[zVals.length];
+                    Runnable[] zActions = new Runnable[zVals.length];
+                    for (int i = 0; i < zVals.length; i++) {
+                        final int zv = zVals[i];
+                        zLabels[i] = (curZ == zv ? "● " : "") + zNames[i];
+                        zActions[i] = new Runnable() {
+                            @Override public void run() {
+                                NetflixSettings.setFeatureEnabled(NetflixPatchFeature.DEFAULT_VIDEO_ZOOM, true);
+                                NetflixSettings.setVideoZoomPercent(zv);
+                                NetflixRuntime.applyActiveVideoZoom();
+                                NetflixCinemaHud.refreshHud(activity);
+                                rebuildRef[0].run();
+                            }
+                        };
+                    }
+                    addChipRow(activity, container, zLabels, zActions);
+                }
+
                 // 2. Audio Boost & Night DRC
                 if (NetflixSettings.isApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
                     final String curDsp = NetflixSettings.getAudioDspPreset();
@@ -940,6 +1193,7 @@ public final class NetflixPlayerToolbox {
                             (boostOn && NetflixAudioDsp.PRESET_NIGHT_DRC.equals(curDsp) ? "● " : "") + NetflixI18n.t("Đêm DRC", "Night DRC"),
                             (boostOn && NetflixAudioDsp.PRESET_DIALOGUE.equals(curDsp) ? "● " : "") + NetflixI18n.t("Thoại rõ", "Dialogue"),
                             (boostOn && NetflixAudioDsp.PRESET_CINEMA_BASS.equals(curDsp) ? "● " : "") + "Bass",
+                            (boostOn && NetflixAudioDsp.PRESET_CUSTOM.equals(curDsp) ? "● " : "") + "🎛 5-Band EQ",
                     }, new Runnable[]{
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, false); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioBoostDb(6); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
@@ -948,6 +1202,7 @@ public final class NetflixPlayerToolbox {
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_NIGHT_DRC); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_DIALOGUE); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_CINEMA_BASS); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixAudioEqStudio.openEqStudioDialog(activity, rebuildRef[0]); } },
                     });
                 }
 
@@ -972,26 +1227,33 @@ public final class NetflixPlayerToolbox {
                     });
                 }
 
-                // 3. Cinema Night Filter, Extra-Dim & OLED Blackout (gated strictly on CINEMA_NIGHT_FILTER)
+                // 3. Cinema Night Filter, Dark-Scene Lift, Extra-Dim & OLED Blackout (gated strictly on CINEMA_NIGHT_FILTER)
                 if (NetflixSettings.isApplied(NetflixPatchFeature.CINEMA_NIGHT_FILTER)) {
                     final int dim = NetflixSettings.getNightDimPercent();
+                    final int lift = NetflixSettings.getDarkSceneLiftPercent();
                     final String tint = NetflixSettings.getNightTintMode();
                     final boolean nfOn = NetflixSettings.isActive(NetflixPatchFeature.CINEMA_NIGHT_FILTER);
-                    addSectionTitle(activity, container, NetflixI18n.t("Lọc đêm, Giảm sáng & Màn đen OLED", "Night Filter, Dim & OLED Blackout"));
+                    addSectionTitle(activity, container, NetflixI18n.t("Lọc đêm, Nâng sáng cảnh tối & OLED Blackout", "Night Filter, Dark Lift & OLED Blackout"));
                     addChipRow(activity, container, new String[]{
                             (!nfOn ? "● " : "") + NetflixI18n.t("Tắt lọc", "Filter Off"),
                             (nfOn && dim == 0 ? "● " : "") + "Dim 0%",
                             (nfOn && dim == 30 ? "● " : "") + "Dim 30%",
                             (nfOn && dim == 60 ? "● " : "") + "Dim 60%",
+                            (nfOn && lift == 15 ? "● " : "") + "☀ Lift +15%",
+                            (nfOn && lift == 30 ? "● " : "") + "☀ Lift +30%",
+                            (nfOn && lift == 45 ? "● " : "") + "☀ Lift +45%",
                             (nfOn && TINT_OFF.equals(tint) ? "● " : "") + NetflixI18n.t("Không màu", "Tint Off"),
                             (nfOn && TINT_WARM.equals(tint) ? "● " : "") + NetflixI18n.t("Ấm", "Warm"),
                             (nfOn && TINT_CANDLE.equals(tint) ? "● " : "") + NetflixI18n.t("Nến", "Candle"),
                             NetflixI18n.t("Tắt màn OLED", "OLED Blackout"),
                     }, new Runnable[]{
-                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, false); refreshNightFilter(activity); rebuildRef[0].run(); } },
-                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(0); refreshNightFilter(activity); rebuildRef[0].run(); } },
-                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(30); refreshNightFilter(activity); rebuildRef[0].run(); } },
-                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(60); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, false); NetflixSettings.setDarkSceneLiftPercent(0); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(0); NetflixSettings.setDarkSceneLiftPercent(0); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(30); NetflixSettings.setDarkSceneLiftPercent(0); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(60); NetflixSettings.setDarkSceneLiftPercent(0); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(0); NetflixSettings.setDarkSceneLiftPercent(15); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(0); NetflixSettings.setDarkSceneLiftPercent(30); refreshNightFilter(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightDimPercent(0); NetflixSettings.setDarkSceneLiftPercent(45); refreshNightFilter(activity); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightTintMode(TINT_OFF); refreshNightFilter(activity); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightTintMode(TINT_WARM); refreshNightFilter(activity); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true); NetflixSettings.setNightTintMode(TINT_CANDLE); refreshNightFilter(activity); rebuildRef[0].run(); } },
@@ -1026,27 +1288,32 @@ public final class NetflixPlayerToolbox {
                     });
                 }
 
-                // 4. Sleep Timer (Minutes + End of Episode + Extend)
+                // 4. Sleep Timer (Minutes + Multi-Episode Countdown + Extend)
                 int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
-                boolean endEp = NetflixRuntime.isSleepAtEndOfEpisode();
+                int epRem = NetflixRuntime.getSleepRemainingEpisodes();
+                boolean endEp = epRem > 0;
                 String sleepSuffix = endEp
-                        ? " (" + NetflixI18n.t("Hết tập", "End of Ep") + ")"
+                        ? " (" + (epRem == 1 ? NetflixI18n.t("Hết tập", "1 Ep") : epRem + " Ep") + ")"
                         : (rem > 0 ? " (" + rem + "m)" : "");
-                addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ", "Sleep Timer") + sleepSuffix);
+                addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ (Fade-out êm)", "Sleep Timer (Smooth Fade-Out)") + sleepSuffix);
                 addChipRow(activity, container, new String[]{
                         (!endEp && rem <= 0 ? "● " : "") + NetflixI18n.t("Tắt", "Off"),
                         "15m",
                         "30m",
                         "60m",
                         "+10m",
-                        (endEp ? "● " : "") + NetflixI18n.t("Hết tập", "End of Ep"),
+                        (epRem == 1 ? "● " : "") + NetflixI18n.t("1 tập", "1 Ep"),
+                        (epRem == 2 ? "● " : "") + NetflixI18n.t("2 tập", "2 Ep"),
+                        (epRem == 3 ? "● " : "") + NetflixI18n.t("3 tập", "3 Ep"),
                 }, new Runnable[]{
-                        new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); updatePillLabel(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); updatePillLabel(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); updatePillLabel(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); updatePillLabel(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); updatePillLabel(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAtEndOfEpisode(); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(1); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(2); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(3); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
                 });
 
                 // 4b. Wave B Studios (Per-Device Audio & Ear Health Guard)
@@ -1080,10 +1347,20 @@ public final class NetflixPlayerToolbox {
                             wActions.toArray(new Runnable[0]));
                 }
 
-                // 5. Full Settings shortcut
+                // 5. IMDb / TMDB / SubDL Lookup & Full Settings shortcut
                 addChipRow(activity, container, new String[]{
+                        NetflixI18n.t("🔎 IMDb / TMDB / SubDL", "🔎 IMDb / TMDB / SubDL"),
                         NetflixI18n.t("⚙ Mở toàn bộ Cài đặt Netflix X0R", "⚙ Open Full Netflix X0R Settings"),
                 }, new Runnable[]{
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                if (holder[0] != null) {
+                                    holder[0].dismiss();
+                                }
+                                NetflixMediaLookup.openLookupDialog(activity, "");
+                            }
+                        },
                         new Runnable() {
                             @Override
                             public void run() {
@@ -1213,6 +1490,8 @@ public final class NetflixPlayerToolbox {
         blackoutActive = false;
         touchLockActive = false;
         pillDragging = false;
+        darkLiftBrightnessApplied = false;
+        savedBrightnessBeforeDarkLift = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         sessionWatchSeconds = 0;
         lastGuardMilestoneMinutes = 0;
         lastHeartbeatUptimeMs = 0L;

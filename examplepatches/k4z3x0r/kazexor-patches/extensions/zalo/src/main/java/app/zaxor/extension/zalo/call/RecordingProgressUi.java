@@ -417,7 +417,7 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         titleParams.setMargins(dp(10), 0, dp(4), 0);
         row.addView(titles, titleParams);
 
-        row.addView(iconButton(Glyph.CHEVRON_DOWN, text("Ẩn", "Hide"), view -> hideCard()));
+        row.addView(iconButton(Glyph.CHEVRON_DOWN, text("Thu nhỏ thành bong bóng", "Minimize to chip"), view -> hideCard()));
         if (running == 0) {
             row.addView(iconButton(Glyph.CLOSE, text("Đóng", "Close"), view -> close()));
         }
@@ -516,6 +516,7 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
                 LinearLayout actions = new LinearLayout(context);
                 actions.setOrientation(LinearLayout.HORIZONTAL);
                 actions.addView(action(Glyph.PLAY, text("Phát", "Play"), view -> play(job)));
+                actions.addView(action(Glyph.SHARE, text("Chia sẻ", "Share"), view -> share(job)));
                 actions.addView(action(Glyph.FOLDER, text("Mở thư mục", "Open folder"), view -> openFolder(job)));
                 LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 actionParams.setMargins(-dp(6), dp(6), 0, 0);
@@ -696,6 +697,28 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         if (host == null) return;
         String name = job.fileName();
         CallRecorder.openFolder(host, name != null && name.endsWith(".mp4"));
+    }
+
+    private void share(RecordingProgress.Job job) {
+        Object value = job.saved();
+        if (!(value instanceof RecordingSaver.Saved) || host == null) return;
+        RecordingSaver.Saved saved = (RecordingSaver.Saved) value;
+        String name = job.fileName() == null ? "" : job.fileName();
+        try {
+            Uri uri = saved.uri != null ? saved.uri : Uri.fromFile(saved.file);
+            String mime = name.endsWith(".mp4") ? "video/mp4" : name.endsWith(".wav") ? "audio/x-wav"
+                : name.endsWith(".ogg") ? "audio/ogg" : "audio/mp4";
+            Intent send = new Intent(Intent.ACTION_SEND)
+                .setType(mime)
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            host.startActivity(Intent.createChooser(send, text("Chia sẻ bản ghi", "Share recording"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable failure) {
+            ZaxorLog.w(Patch.CALL_RECORDING, TAG, "sharing the recording failed", failure);
+            Toast.makeText(host, text("Không chia sẻ được bản ghi: ", "Cannot share the recording: ") + name,
+                Toast.LENGTH_LONG).show();
+        }
     }
 
     // ---- auto dismiss ----
@@ -1081,6 +1104,7 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         static final int MIC = 11;
         static final int VIDEO = 12;
         static final int RECORD = 13;
+        static final int SHARE = 14;
 
         private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1188,6 +1212,13 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
                 case RECORD:
                     canvas.drawCircle(12, 12, 8, stroke);
                     canvas.drawCircle(12, 12, 3.8f, fill);
+                    break;
+                case SHARE:
+                    canvas.drawCircle(17.5f, 5.5f, 2.3f, stroke);
+                    canvas.drawCircle(6.5f, 12f, 2.3f, stroke);
+                    canvas.drawCircle(17.5f, 18.5f, 2.3f, stroke);
+                    canvas.drawLine(8.6f, 10.8f, 15.4f, 6.7f, stroke);
+                    canvas.drawLine(8.6f, 13.2f, 15.4f, 17.3f, stroke);
                     break;
                 default:
                     break;

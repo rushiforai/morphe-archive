@@ -3,7 +3,6 @@ package dev.utaa.linimal.extension.features.readers;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.drawable.Drawable;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -14,6 +13,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import dev.utaa.linimal.extension.config.LinimalConfig;
+import dev.utaa.linimal.extension.features.chat.TimestampDecorationCoordinator;
 import dev.utaa.linimal.extension.i18n.LinimalText;
 
 /**
@@ -37,20 +37,12 @@ final class ReceivedTimestampDecorator {
     }
 
     private static final class State {
-        final Drawable[] originalDrawables;
-        final int originalDrawablePadding;
         final boolean originalClickable;
         final CharSequence originalContentDescription;
         /** LINE が元から listener を付けていた場合は、上書きしないようタップを付けません。 */
         final boolean hadClickListener;
-        /** Linimal が gravity を変える前の値。LINE が後から変えた場合は、その値へ更新します。 */
-        int originalGravity;
-        /** Linimal が設定した gravity。現在値と一致するときだけ元へ戻します。未設定は -1 です。 */
-        int appliedGravity = -1;
         /**
          * 時刻が吹き出しの右端の下に右寄せで置かれる行（スタンプなど、ConstraintLayout 直下）かどうか。
-         * 横並びの行の時刻は縦の LinearLayout の中で吹き出し側（左）に寄ります。それ以外の構造では
-         * gravity を変えず、左端にそろえます。
          */
         final boolean alignEnd;
         String key;
@@ -67,13 +59,10 @@ final class ReceivedTimestampDecorator {
         boolean clickApplied;
 
         State(TextView timestamp) {
-            originalDrawables = timestamp.getCompoundDrawablesRelative();
-            originalDrawablePadding = timestamp.getCompoundDrawablePadding();
             originalClickable = timestamp.isClickable();
             originalContentDescription = timestamp.getContentDescription();
             hadClickListener = timestamp.hasOnClickListeners();
-            originalGravity = timestamp.getGravity();
-            alignEnd = isConstraintParent(timestamp);
+            alignEnd = TimestampDecorationCoordinator.isAlignEnd(timestamp);
         }
     }
 
@@ -249,28 +238,10 @@ final class ReceivedTimestampDecorator {
             restore(timestamp, state);
             return;
         }
-        Drawable[] original = state.originalDrawables;
         // View を変える前に記録し、途中で失敗しても restore で戻せるようにします。
+        // compound drawable・padding・gravity は Coordinator で送信取消ラベルと一元調停します。
         state.drawable = drawable;
-        timestamp.setCompoundDrawablesRelative(original[0], drawable, original[2], original[3]);
-        // 段の方が時刻より幅が広いと TextView が広がります。右寄せの行では文字も右へ寄せ、
-        // 時刻が吹き出しの右端から離れないようにします。
-        if (state.alignEnd) {
-            int current = timestamp.getGravity();
-            if (current != state.appliedGravity) {
-                // LINE が gravity を変えていれば、それを新しい復元先にします。
-                state.originalGravity = current;
-            }
-            // 吹き出しの右端（物理的な右）に合わせるため、RTL でも RIGHT を使います。
-            int gravity = (state.originalGravity & ~android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
-                    | android.view.Gravity.RIGHT;
-            timestamp.setGravity(gravity);
-            state.appliedGravity = timestamp.getGravity();
-        }
-        // padding は左右の drawable にも効くため、元から左右にある場合は元の値を保ちます。
-        if (original[0] == null && original[2] == null) {
-            timestamp.setCompoundDrawablePadding(Math.round(2f * density));
-        }
+        TimestampDecorationCoordinator.setTop(timestamp, drawable);
 
         List<ReadersSnapshot.Member> members = drawable.members();
         ReaderAvatars avatars = ReaderAvatars.get();
@@ -316,24 +287,12 @@ final class ReceivedTimestampDecorator {
 
     private static void restore(TextView timestamp, State state) {
         if (state.drawable != null) {
-            Drawable[] original = state.originalDrawables;
-            timestamp.setCompoundDrawablesRelative(original[0], original[1], original[2], original[3]);
-            timestamp.setCompoundDrawablePadding(state.originalDrawablePadding);
-            if (state.appliedGravity != -1 && timestamp.getGravity() == state.appliedGravity) {
-                timestamp.setGravity(state.originalGravity);
-            }
-            state.appliedGravity = -1;
+            TimestampDecorationCoordinator.clearTop(timestamp);
             state.drawable = null;
         }
         if (state.clickApplied) {
             restoreClick(timestamp, state);
         }
-    }
-
-    /** androidx の ConstraintLayout は LINE 側の class のため、名前で判定します。 */
-    private static boolean isConstraintParent(TextView timestamp) {
-        Object parent = timestamp.getParent();
-        return parent != null && parent.getClass().getName().endsWith(".ConstraintLayout");
     }
 
     private static void restoreClick(TextView timestamp, State state) {

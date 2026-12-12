@@ -27,7 +27,7 @@ def excluded_globs():
 
 def patched_apps():
     """The apps this source patches. Android TV apps, named "... (Android TV)",
-    are in tv-morphe-patches."""
+    are in tv-stream-patches."""
     globs = excluded_globs()
     names = set()
     for path in Path("patches/src/main/kotlin").rglob("*.kt"):

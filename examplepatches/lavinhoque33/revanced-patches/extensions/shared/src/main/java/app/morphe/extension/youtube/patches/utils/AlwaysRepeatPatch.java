@@ -8,6 +8,13 @@ import app.morphe.extension.youtube.shared.VideoInformation;
 public class AlwaysRepeatPatch extends Utils {
 
     /**
+     * @return Whether the hooks that repeat the video are in the app.
+     */
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
+    /**
      * Injection point.
      *
      * @return video is repeated.

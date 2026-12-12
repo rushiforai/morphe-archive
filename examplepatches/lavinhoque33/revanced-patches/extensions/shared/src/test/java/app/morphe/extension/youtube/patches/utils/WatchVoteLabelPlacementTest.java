@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-20.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.utils;
 
@@ -12,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.util.ReflectionHelpers.ClassParameter.from;
 import static org.robolectric.util.ReflectionHelpers.callConstructor;
 import static org.robolectric.util.ReflectionHelpers.callStaticMethod;
+import static org.robolectric.util.ReflectionHelpers.getStaticField;
 import static org.robolectric.util.ReflectionHelpers.setStaticField;
 
 import android.app.Activity;
@@ -277,6 +279,31 @@ public class WatchVoteLabelPlacementTest {
         assertFalse(likeLabel.isLayoutRequested());
         assertTrue(likeLabel.onMeasureCalls > beforeMeasure);
         assertEquals(original, bounds(likeLabel));
+    }
+
+    @Test
+    public void nativeSegmentedLabelReplacesSeparateCountLabels() {
+        ReturnYouTubeDislikePatch.WatchBinding watch = getStaticField(PATCH, "currentWatch");
+        // A mounted label without text carries no counts.
+        watch.text.markSegmented("");
+        draw();
+        assertEquals(View.VISIBLE, likeLabel.getVisibility());
+        assertEquals("123K", likeLabel.getText().toString());
+
+        // The server lookup does not know this watch page, but the native pill shows "24 • 0" itself.
+        watch.text.markSegmented("24");
+        draw();
+        assertNull(likeLabel.getParent());
+        assertNull(dislikeLabel.getParent());
+    }
+
+    @Test
+    public void nativeRollingSegmentedLabelReplacesSeparateCountLabels() {
+        ReturnYouTubeDislikePatch.WatchBinding watch = getStaticField(PATCH, "currentWatch");
+        watch.text.markRolling("24");
+        draw();
+        assertNull(likeLabel.getParent());
+        assertNull(dislikeLabel.getParent());
     }
 
     @Test

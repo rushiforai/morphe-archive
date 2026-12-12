@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/ghostknow/morphe-patches/compare/v1.2.1...v1.3.0) (2026-12-11)
+
+### ✨ New Features
+
+* **openrice:** add Disable ads patch ([af35bd8](https://github.com/ghostknow/morphe-patches/commit/af35bd880535c101bada1a17a4da20c0ccb8f3d3))
+
 ## [1.2.1](https://github.com/ghostknow/morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

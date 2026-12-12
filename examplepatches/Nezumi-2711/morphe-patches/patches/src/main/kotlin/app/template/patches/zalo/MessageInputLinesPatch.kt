@@ -21,7 +21,7 @@ private const val CHAT_INPUT_BAR = "Lcom/zing/zalo/ui/chat/widget/inputbar/ChatI
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val VIEW = "Landroid/view/View;"
 
-// Chat input "has text / send shown" state (p() in 26.11.01): `input.setMaxLines(4); input.setHint("");
+// Chat input "has text / send shown" state (p() in 26.11.01 and 26.12.01): `input.setMaxLines(4); input.setHint("");
 // input.setVerticalScrollBarEnabled(true); send.setEnabled(true); input.requestFocus()`. The empty
 // state o() sets 1 line and never requests focus.
 private object InputExpandedStateFingerprint : Fingerprint(
@@ -38,7 +38,7 @@ private object InputExpandedStateFingerprint : Fingerprint(
     ),
 )
 
-// Chat input state switch (kept name in 26.11.01): mode 2 sets 4 lines inline; 0, 1 and 3 call o()/p().
+// Chat input state switch (name kept across 26.11.01 and 26.12.01): mode 2 sets 4 lines inline; 0, 1 and 3 call o()/p().
 private object SetupEditTextStateFingerprint : Fingerprint(
     definingClass = CHAT_INPUT_BAR,
     name = "setupEditTextState",
@@ -88,7 +88,7 @@ val messageInputLinesPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)

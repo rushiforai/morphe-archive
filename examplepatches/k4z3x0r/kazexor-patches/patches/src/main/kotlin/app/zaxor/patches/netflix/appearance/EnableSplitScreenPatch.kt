@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import org.w3c.dom.Element
 
-internal val enableSplitScreenPatch = patch {
+@Suppress("unused")
+val enableSplitScreenPatch = patch(
+    name = "Enable Split-Screen Multi-Window",
+    description = "Allows Netflix to run in Android split-screen and freeform multi-window modes.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

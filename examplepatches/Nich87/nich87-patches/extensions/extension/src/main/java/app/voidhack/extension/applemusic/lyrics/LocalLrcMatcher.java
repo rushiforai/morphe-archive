@@ -9,12 +9,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pure Java matcher for matching playing Apple Music tracks against local .lrc files
- * by filename, parent directory structure, and LRC metadata tags ([ti:], [ar:], [al:], [length:]).
+ * Matches local lyrics by filename and directory structure, and by metadata tags for LRC.
  */
 final class LocalLrcMatcher {
     static final double MIN_MATCH_SCORE = 52.0;
+    static final double SYNCED_BONUS = 15.0;
 
+    private static final String TTML_EXTENSION = ".ttml";
     private static final Pattern TRACK_NUMBER_PREFIX = Pattern.compile(
             "^(?:\\(?\\d{1,2}(?:-\\d{1,2})?\\)?\\s*(?:\\.\\s*|\\s*-\\s+|\\s*_\\s*|\\)\\s*|\\s+))(?=.+)");
     private static final Pattern DASH_SEPARATOR = Pattern.compile("\\s+[-–—]\\s+");
@@ -28,6 +29,7 @@ final class LocalLrcMatcher {
         final String grandParentDir;
         final long lastModified;
         final long size;
+        final boolean ttml;
 
         FolderEntry(
                 String docId,
@@ -42,6 +44,7 @@ final class LocalLrcMatcher {
             this.grandParentDir = grandParentDir == null ? "" : grandParentDir;
             this.lastModified = lastModified;
             this.size = size;
+            this.ttml = this.fileName.trim().toLowerCase(Locale.ROOT).endsWith(TTML_EXTENSION);
         }
     }
 
@@ -59,7 +62,8 @@ final class LocalLrcMatcher {
         if (fileName == null) return false;
         String trimmed = fileName.trim();
         if (trimmed.isEmpty() || trimmed.startsWith(".")) return false;
-        return trimmed.toLowerCase(Locale.ROOT).endsWith(".lrc");
+        String normalized = trimmed.toLowerCase(Locale.ROOT);
+        return normalized.endsWith(".lrc") || normalized.endsWith(TTML_EXTENSION);
     }
 
     static String fileStem(String fileName) {
@@ -87,8 +91,8 @@ final class LocalLrcMatcher {
     static List<ScoredEntry> shortlistByFilename(
             LrclibModels.TrackQuery query,
             List<FolderEntry> entries,
-            int maxResults) {
-        if (query == null || entries == null || entries.isEmpty() || maxResults <= 0) {
+            int maxResultsPerFormat) {
+        if (query == null || entries == null || entries.isEmpty() || maxResultsPerFormat <= 0) {
             return Collections.emptyList();
         }
         List<ScoredEntry> scored = new ArrayList<>();
@@ -105,7 +109,22 @@ final class LocalLrcMatcher {
                 return Double.compare(b.score, a.score);
             }
         });
-        return scored.size() > maxResults ? scored.subList(0, maxResults) : scored;
+        List<ScoredEntry> shortlist = new ArrayList<>();
+        int ttmlCount = 0;
+        int lrcCount = 0;
+        for (ScoredEntry candidate : scored) {
+            // Preserve room for LRC when several TTML files receive similar scores.
+            if (candidate.entry.ttml ? ttmlCount >= maxResultsPerFormat : lrcCount >= maxResultsPerFormat) {
+                continue;
+            }
+            shortlist.add(candidate);
+            if (candidate.entry.ttml) {
+                ttmlCount++;
+            } else {
+                lrcCount++;
+            }
+        }
+        return shortlist;
     }
 
     static double scoreFilename(LrclibModels.TrackQuery query, FolderEntry entry) {
@@ -245,9 +264,9 @@ final class LocalLrcMatcher {
             }
         }
 
-        // Prefer synced local LRC over unsynced local LRC when both match the same song.
+        // Prefer timed lyrics when candidates otherwise match the same song equally well.
         if (meta.hasSyncedTimestamps) {
-            combined += 15.0;
+            combined += SYNCED_BONUS;
         }
 
         return combined;

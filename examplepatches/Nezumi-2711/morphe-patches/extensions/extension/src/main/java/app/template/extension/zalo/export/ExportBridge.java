@@ -8,7 +8,7 @@ package app.template.extension.zalo.export;
 public final class ExportBridge {
     private ExportBridge() { }
 
-    /** Local media path of a photo message ({@code vv3.S0(Boolean.TRUE)}); may not exist on disk. May throw. */
+    /** Local media path of a photo message ({@code h04.S0(Boolean.TRUE)}); may not exist on disk. May throw. */
     public static String photoPath(Object message) {
         return null;
     }

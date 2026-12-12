@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import app.zaxor.extension.zalo.appearance.ChatTextColor;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.LiquidGlassNav.GlassConfig;
@@ -90,6 +91,8 @@ public final class ChatScreenGlass {
 
     private static final Object LOCK = new Object();
     private static final WeakHashMap<View, SurfaceRecord> SURFACES = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> CHAT_ROOTS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> CHAT_ATTACH_LISTENERS = new WeakHashMap<>();
     private static final WeakHashMap<ViewGroup, Boolean> CHAT_LISTS = new WeakHashMap<>();
     private static final WeakHashMap<Window, Integer> STATUS_BAR_STATE = new WeakHashMap<>();
 
@@ -256,8 +259,30 @@ public final class ChatScreenGlass {
         if (root == null) return;
         try {
             Context context = root.getContext();
-            if (!isChatScreenGlassEnabled(context) && !ChatBubbleGlass.isEnabled(context)) return;
-            root.post(() -> styleChatRoot(root));
+            ChatTextColor.syncFromPrefs(context);
+            boolean needListener;
+            synchronized (LOCK) {
+                CHAT_ROOTS.put(root, Boolean.TRUE);
+                needListener = !CHAT_ATTACH_LISTENERS.containsKey(root);
+                if (needListener) {
+                    CHAT_ATTACH_LISTENERS.put(root, Boolean.TRUE);
+                }
+            }
+            if (needListener) {
+                // Deferred attachment (e.g. Mini Chat / HostFrameLayout or Fragment transitions) often
+                // returns from ChatView.o5 before root.isAttachedToWindow() is true; re-run styling
+                // immediately on window attach so Bubble Glass & Liquid Glass never wait for rotation (#78).
+                root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override public void onViewAttachedToWindow(View v) {
+                        v.post(() -> styleChatRoot(v));
+                    }
+
+                    @Override public void onViewDetachedFromWindow(View v) { }
+                });
+            }
+            if (root.isAttachedToWindow()) {
+                root.post(() -> styleChatRoot(root));
+            }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "attachChat failed", failure);
         }
@@ -304,7 +329,9 @@ public final class ChatScreenGlass {
     /** Live-refreshes every active glass surface, glass chat bubbles, and status bar after settings changes. */
     public static void refreshAll(Context context) {
         if (context == null) return;
+        ChatTextColor.syncFromPrefs(context);
         List<SurfaceRecord> snapshot = new ArrayList<>();
+        List<View> chatRoots = new ArrayList<>();
         List<ViewGroup> chatLists = new ArrayList<>();
         synchronized (LOCK) {
             for (SurfaceRecord record : SURFACES.values()) {
@@ -312,14 +339,19 @@ public final class ChatScreenGlass {
                     snapshot.add(record);
                 }
             }
+            for (View root : CHAT_ROOTS.keySet()) {
+                if (root != null) chatRoots.add(root);
+            }
             for (ViewGroup vg : CHAT_LISTS.keySet()) {
                 if (vg != null) chatLists.add(vg);
             }
         }
-        if (snapshot.isEmpty() && chatLists.isEmpty()) return;
+        if (snapshot.isEmpty() && chatRoots.isEmpty() && chatLists.isEmpty()) return;
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> {
+            ChatTextColor.syncFromPrefs(context);
             boolean enabled = isChatScreenGlassEnabled(context);
+            boolean bubbleOn = ChatBubbleGlass.isEnabled(context);
             for (SurfaceRecord record : snapshot) {
                 View target = record.target.get();
                 if (target == null || !target.isAttachedToWindow()) continue;
@@ -335,7 +367,25 @@ public final class ChatScreenGlass {
                     ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "refreshAll surface failed", failure);
                 }
             }
-            boolean bubbleOn = ChatBubbleGlass.isEnabled(context);
+            for (View root : chatRoots) {
+                if (root == null || !root.isAttachedToWindow()) continue;
+                View scroller = resolveChatScroller(root);
+                if (scroller instanceof ViewGroup) {
+                    boolean added;
+                    synchronized (LOCK) {
+                        added = !CHAT_LISTS.containsKey(scroller);
+                    }
+                    if (added) {
+                        attachBubbleGlassObserver((ViewGroup) scroller);
+                        if (!chatLists.contains(scroller)) {
+                            chatLists.add((ViewGroup) scroller);
+                        }
+                    }
+                }
+                if (enabled && snapshot.isEmpty()) {
+                    styleChatRoot(root);
+                }
+            }
             for (ViewGroup list : chatLists) {
                 if (list == null || !list.isAttachedToWindow()) continue;
                 if (bubbleOn) {
@@ -434,11 +484,16 @@ public final class ChatScreenGlass {
 
     // ==================== 3-piece Chat Screen GlassStrip ====================
 
+    private static View resolveChatScroller(View root) {
+        View chatList = find(root, "chatlinelist");
+        return chatList != null ? chatList : findFirstScroller(root);
+    }
+
     private static void styleChatRoot(View root) {
         if (root == null || !root.isAttachedToWindow()) return;
         Context context = root.getContext();
-        View chatList = find(root, "chatlinelist");
-        View scroller = chatList != null ? chatList : findFirstScroller(root);
+        ChatTextColor.syncFromPrefs(context);
+        View scroller = resolveChatScroller(root);
         if (isChatScreenGlassEnabled(context)) {
             boolean stripInstalled = installChatGlassStrips(root, scroller);
             if (!stripInstalled) {
@@ -1010,16 +1065,8 @@ public final class ChatScreenGlass {
                 pieces[i] = piece;
                 addView(piece, new FrameLayout.LayoutParams(0, 0));
                 LiquidGlassNav.registerHeader(piece);
-                LiquidGlassNav.applyThemeEdge(piece, dark);
                 if (!ChatScreenGlass.isSoftBlurEnabled(getContext())) {
-                    int accent = LiquidGlassNav.resolveAccentColor(dark);
-                    GradientDrawable rim = new GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        dark ? new int[] { LiquidGlassNav.withAlpha(accent, 0x24), 0x05FFFFFF, LiquidGlassNav.withAlpha(accent, 0x14) }
-                             : new int[] { 0x52FFFFFF, LiquidGlassNav.withAlpha(accent, 0x0B), LiquidGlassNav.withAlpha(accent, 0x1B) });
-                    rim.setCornerRadius(dp(20));
-                    rim.setStroke(Math.max(1, dp(1)), LiquidGlassNav.withAlpha(accent, dark ? 0x6A : 0x4E));
-                    piece.setForeground(rim);
+                    piece.setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, i != 1));
                 }
             }
             ViewGroup.LayoutParams lp = parent instanceof RelativeLayout
@@ -1203,20 +1250,32 @@ public final class ChatScreenGlass {
         Context context = messageList.getContext();
         if (ChatBubbleGlass.isEnabled(context)) {
             ChatBubbleGlass.apply(messageList, ZaloUi.isDarkMode(context, messageList));
+        } else {
+            ChatBubbleGlass.restore(messageList);
         }
         if (!newlyRegistered) return;
+        final boolean[] lastApplied = new boolean[] { ChatBubbleGlass.isEnabled(context) };
         Runnable pass = () -> {
             if (!messageList.isAttachedToWindow()) return;
             Context ctx = messageList.getContext();
-            if (ChatBubbleGlass.isEnabled(ctx)) {
+            boolean on = ChatBubbleGlass.isEnabled(ctx);
+            if (on) {
+                lastApplied[0] = true;
                 ChatBubbleGlass.apply(messageList, ZaloUi.isDarkMode(ctx, messageList));
+            } else if (lastApplied[0]) {
+                lastApplied[0] = false;
+                ChatBubbleGlass.restore(messageList);
             }
         };
         messageList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (ChatBubbleGlass.isEnabled(v.getContext())) v.post(pass);
+            if (ChatBubbleGlass.isEnabled(v.getContext()) || lastApplied[0]) {
+                v.post(pass);
+            }
         });
         final ViewTreeObserver.OnScrollChangedListener scrollObserver = () -> {
-            if (ChatBubbleGlass.isEnabled(messageList.getContext())) pass.run();
+            if (ChatBubbleGlass.isEnabled(messageList.getContext()) || lastApplied[0]) {
+                pass.run();
+            }
         };
         ViewTreeObserver vto = messageList.getViewTreeObserver();
         if (vto != null && vto.isAlive()) {
@@ -1225,7 +1284,11 @@ public final class ChatScreenGlass {
         messageList.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) {
                 ViewTreeObserver cur = v.getViewTreeObserver();
-                if (cur != null && cur.isAlive()) cur.addOnScrollChangedListener(scrollObserver);
+                if (cur != null && cur.isAlive()) {
+                    cur.removeOnScrollChangedListener(scrollObserver);
+                    cur.addOnScrollChangedListener(scrollObserver);
+                }
+                v.post(pass);
             }
 
             @Override public void onViewDetachedFromWindow(View v) {

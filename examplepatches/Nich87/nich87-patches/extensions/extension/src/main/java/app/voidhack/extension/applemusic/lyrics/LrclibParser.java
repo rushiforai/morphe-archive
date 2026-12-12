@@ -76,13 +76,27 @@ final class LrclibParser {
 
     static final class PreparedRecord {
         final ParsedLyrics parsed;
+        final LocalTtmlLyrics localTtml;
         final int fallbackDurationMs;
         final LrclibModels.LyricsSource sourceType;
 
         PreparedRecord(ParsedLyrics parsed, int fallbackDurationMs, LrclibModels.LyricsSource sourceType) {
             this.parsed = parsed;
+            this.localTtml = null;
             this.fallbackDurationMs = fallbackDurationMs;
             this.sourceType = sourceType;
+        }
+
+        PreparedRecord(LocalTtmlLyrics localTtml) {
+            this.parsed = null;
+            this.localTtml = localTtml;
+            this.fallbackDurationMs = 0;
+            this.sourceType = localTtml == null ? LrclibModels.LyricsSource.NONE : localTtml.sourceType;
+        }
+
+        int lineCount() {
+            if (localTtml != null) return localTtml.lineCount;
+            return parsed == null ? 0 : parsed.lines.size();
         }
     }
 
@@ -215,6 +229,7 @@ final class LrclibParser {
         if (prepared.sourceType == LrclibModels.LyricsSource.LRCLIB_INSTRUMENTAL) {
             return new TtmlResult(null, null, LrclibModels.LyricsSource.LRCLIB_INSTRUMENTAL, 0, false);
         }
+        if (prepared.localTtml != null) return prepared.localTtml.render(offsetMs);
         if (prepared.parsed == null || prepared.parsed.lines.isEmpty()) {
             return TtmlResult.none();
         }

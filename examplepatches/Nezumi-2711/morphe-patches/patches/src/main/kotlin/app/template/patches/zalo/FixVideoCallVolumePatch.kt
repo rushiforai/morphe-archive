@@ -24,7 +24,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PEER_JNI = "Lcom/vng/zing/vn/zrtc/PeerJNI;"
 
-// Call-audio helper singleton (26.11.01: ts2). e()V is the only method in the app holding both log
+// Call-audio helper singleton (26.12.01: qw2). e()V is the only method in the app holding both log
 // strings; its class is the helper the in-call "speaker" menu entry calls.
 private object CallAudioHelperFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -63,7 +63,7 @@ private object HasRouteFingerprint : Fingerprint(
     filters = listOf(newInstance("Ljava/util/ArrayList;"), methodCall(name = "contains")),
 )
 
-// VoipSession establish (26.11.01: wos.j(Z)V). The group session has the same log string but no
+// VoipSession establish (26.12.01: yat.j(Z)V). The group session has the same log string but no
 // parameter and no zrtc_peer_set_call_state call.
 internal object EstablishCallFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -75,7 +75,7 @@ internal object EstablishCallFingerprint : Fingerprint(
     ),
 )
 
-// Zalo's own audio handling for the 1-1 switch to video (26.11.01: qms.D2()V): earpiece -> speaker,
+// Zalo's own audio handling for the 1-1 switch to video (26.12.01: q8t.D2()V): earpiece -> speaker,
 // then stat 40010. The only other method with 40010 (the speaker toggle) is not static.
 internal object SwitchToVideoAudioFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -110,7 +110,7 @@ val fixVideoCallVolumePatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)

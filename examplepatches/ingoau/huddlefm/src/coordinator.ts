@@ -5433,6 +5433,7 @@ export class Coordinator {
     skipped: Entry,
     userId: string,
     playedSeconds?: number,
+    { removed = false }: { removed?: boolean } = {},
   ) {
     const late =
       playedSeconds !== undefined &&
@@ -5448,6 +5449,7 @@ export class Coordinator {
         sourceId: skipped.sourceId,
         title: skipped.title,
         artist: skipped.artist,
+        removed,
       });
       this.roomSkipCount++;
     }
@@ -7846,7 +7848,8 @@ export class Coordinator {
     this.queue.splice(this.queue.indexOf(entry), 1);
     this.preparations.get(entry.id)?.abort();
     this.store.removeTrack(entry.id);
-    if (entry.automatic) this.rejectSkipped(entry, userId);
+    if (entry.automatic)
+      this.rejectSkipped(entry, userId, undefined, { removed: true });
     this.audit.record("track.removed", userId, {
       sessionId: this.id,
       ...auditTrack(entry),

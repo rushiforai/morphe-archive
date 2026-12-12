@@ -9,8 +9,9 @@ import app.morphe.patcher.patch.bytecodePatch
 val pixivDownloaderPatch: BytecodePatch = bytecodePatch(
     name = "Pixiv Downloader",
     description = "Adds a save button to the illustration and manga detail screen that writes the " +
-        "original artwork to Pictures/Pixiv, named after the work id, title and author. Android 9 and " +
-        "older save into the app's private folder.",
+        "original artwork to Pictures/Pixiv, named after the work id, title and author; multi-page " +
+        "works let you choose the pages. Animated works save Pixiv's frame archive as a zip into " +
+        "Download/Pixiv. Android 9 and older save into the app's private folder.",
     default = true
 ) {
     compatibleWith(PixivConstants.PIXIV)

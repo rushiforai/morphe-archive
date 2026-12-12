@@ -24,6 +24,10 @@ private const val DIVIDER = "@id/artwork_guideline_end"
 private const val LYRICS_FOOTER = "voidhack_split_lyrics_footer"
 private const val TABLET_CONTROLS = "app.voidhack.extension.applemusic.tablet.SplitControls"
 private const val SPLIT_LAYOUT = "layout-sw600dp-w720dp-land"
+private const val SPLIT_DIMEN = "@dimen/voidhack_split_"
+private const val ACTION_SIZE = "${SPLIT_DIMEN}action_button_size"
+private const val EDGE_PADDING = "${SPLIT_DIMEN}edge_action_padding"
+private const val ROW_MARGIN = "${SPLIT_DIMEN}controls_bottom_margin"
 private const val NATIVE_LYRIC_TEXT = "com.apple.android.music.common.views.CustomTextView"
 private const val TABLET_LYRIC_TEXT = "app.voidhack.extension.applemusic.tablet.TabletLyricTextView"
 private const val PHONE_LAYOUT = "layout-sw320dp-w480dp-land"
@@ -63,13 +67,14 @@ private fun Element.addTranslationsButton(
     bias: String,
     size: String = "48dp",
     padding: String = "6dp",
+    scaleType: String = "centerInside",
 ) {
     val btn = ownerDocument.createElement("ImageView")
     btn.android("id", "@+id/voidhack_translations_button")
     btn.width(size)
     btn.height(size)
     btn.android("padding", padding)
-    btn.android("scaleType", "centerInside")
+    btn.android("scaleType", scaleType)
     btn.android("src", "@drawable/selector_nowplaying_translations")
     btn.android("tint", "@color/player_page_launcher_button_selector_light")
     btn.android("tintMode", "src_in")
@@ -128,6 +133,10 @@ private fun Element.trackHeader(compact: Boolean) {
 }
 
 private fun Element.splitSheet(lyrics: Boolean, compact: Boolean) {
+    val actionSize = if (compact) "48dp" else ACTION_SIZE
+    val actionPadding = if (compact) "6dp" else EDGE_PADDING
+    val actionMargin = if (compact) "4dp" else ROW_MARGIN
+    val translationScale = if (compact) "centerInside" else "fitCenter"
     val header = children().single { it.id() == "current_player_item" }
     val rootMarginTop = getAttribute("android:layout_marginTop")
     if (!compact && rootMarginTop.isNotEmpty()) {
@@ -228,25 +237,25 @@ private fun Element.splitSheet(lyrics: Boolean, compact: Boolean) {
                     view.removeAttribute("app:layout_constraintTop_toTopOf")
                     view.removeAttribute("app:layout_constraintBottom_toTopOf")
                     view.constraint("Bottom_toBottomOf", "@id/controls")
-                    view.android("layout_marginBottom", "4dp")
+                    view.android("layout_marginBottom", actionMargin)
                     val bias = when {
                         compact && view.id() == "vocal_ctrl" -> "0.96"
                         compact -> "0.04"
-                        view.id() == "vocal_ctrl" -> "0.92"
-                        else -> "0.08"
+                        view.id() == "vocal_ctrl" -> "0.94"
+                        else -> "0.06"
                     }
                     view.constraint("Horizontal_bias", bias)
                     if (view.id() == "translations_button") {
-                        view.width("48dp")
-                        view.height("48dp")
-                        view.android("scaleType", "centerInside")
+                        view.width(actionSize)
+                        view.height(actionSize)
+                        view.android("scaleType", translationScale)
                         view.android("visibility", "visible")
                         view.android("enabled", "false")
                     } else {
-                        view.android("minHeight", "48dp")
-                        view.android("minWidth", "48dp")
+                        view.android("minHeight", actionSize)
+                        view.android("minWidth", actionSize)
                     }
-                    for (edge in listOf("Start", "End", "Top", "Bottom")) view.android("padding$edge", "6dp")
+                    for (edge in listOf("Start", "End", "Top", "Bottom")) view.android("padding$edge", actionPadding)
                 }
             }
         }
@@ -257,8 +266,11 @@ private fun Element.splitSheet(lyrics: Boolean, compact: Boolean) {
             endAttr = "End_toStartOf",
             endTo = DIVIDER,
             bottomTo = "@id/controls",
-            marginBottom = "4dp",
-            bias = if (compact) "0.04" else "0.08",
+            marginBottom = actionMargin,
+            bias = if (compact) "0.04" else "0.06",
+            size = actionSize,
+            padding = actionPadding,
+            scaleType = translationScale,
         )
     }
     divider()
@@ -420,18 +432,42 @@ private fun Element.phoneControls(lyricTools: Boolean) {
 private fun Element.splitControls() {
     for (view in children()) {
         when (view.id()) {
+            "play_pause", "previous_rewind", "next_fast_forward" -> {
+                val play = view.id() == "play_pause"
+                view.width(if (play) "${SPLIT_DIMEN}play_button_size" else "${SPLIT_DIMEN}skip_button_width")
+                view.height(if (play) "${SPLIT_DIMEN}play_button_size" else "${SPLIT_DIMEN}skip_button_height")
+                view.android("padding", "${SPLIT_DIMEN}transport_padding")
+                view.android("scaleType", "fitCenter")
+                view.constraint("Vertical_bias", "0.33")
+                // Stock skip constraints use physical left/right edges in both layout directions.
+                if (!play) {
+                    view.removeAttribute("android:layout_marginEnd")
+                    view.removeAttribute("android:layout_marginStart")
+                    val side = if (view.id() == "previous_rewind") "Right" else "Left"
+                    view.android("layout_margin$side", "${SPLIT_DIMEN}transport_spacing")
+                }
+            }
+            "media_route_button" -> {
+                // MediaRouteButton draws at intrinsic size. Scale both axes equally about its center.
+                view.width(ACTION_SIZE)
+                view.height(ACTION_SIZE)
+                view.android("scaleX", "1.06")
+                view.android("scaleY", "1.06")
+                view.android("padding", "${SPLIT_DIMEN}action_button_padding")
+            }
             "player_lyrics", "player_queue" -> {
-                view.width("48dp")
-                view.height("48dp")
-                view.android("padding", "8dp")
-                view.android("layout_marginBottom", "4dp")
+                view.width(ACTION_SIZE)
+                view.height(ACTION_SIZE)
+                view.android("padding", "${SPLIT_DIMEN}action_button_padding")
+                view.android("scaleType", "fitCenter")
+                view.android("layout_marginBottom", ROW_MARGIN)
                 view.removeAttribute("app:layout_constraintEnd_toStartOf")
                 view.removeAttribute("app:layout_constraintStart_toEndOf")
                 view.removeAttribute("android:layout_marginStart")
                 view.removeAttribute("android:layout_marginEnd")
                 view.constraint("Start_toStartOf", "parent")
                 view.constraint("End_toEndOf", "parent")
-                view.constraint("Horizontal_bias", if (view.id() == "player_lyrics") "0.29" else "0.71")
+                view.constraint("Horizontal_bias", if (view.id() == "player_lyrics") "0.27" else "0.73")
             }
         }
     }
@@ -467,21 +503,23 @@ private val tabletNowPlayingResources = resourcePatch {
             ownerDocument.renameNode(host, null, "app.voidhack.extension.applemusic.tablet.LandscapePlayerHost")
         }
         // Place On-device vocal separation's Sing button in the controls row alongside playback buttons.
-        for ((dir, bias) in listOf(PHONE_LAYOUT to "0.96", SPLIT_LAYOUT to "0.92")) {
+        for (dir in listOf(PHONE_LAYOUT, SPLIT_LAYOUT)) {
+            val compact = dir == PHONE_LAYOUT
+            val size = if (compact) "48dp" else ACTION_SIZE
             val slot = get("res/$dir/voidhack_sing_slot.xml", false)
             slot.parentFile.mkdirs()
             slot.writeText("""
                 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
                     xmlns:app="http://schemas.android.com/apk/res-auto"
                     android:id="@+id/voidhack_sing_slot"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:padding="6dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_width="$size"
+                    android:layout_height="$size"
+                    android:padding="${if (compact) "6dp" else EDGE_PADDING}"
+                    android:layout_marginBottom="${if (compact) "4dp" else ROW_MARGIN}"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toStartOf="$DIVIDER"
                     app:layout_constraintBottom_toBottomOf="@id/controls"
-                    app:layout_constraintHorizontal_bias="$bias" />
+                    app:layout_constraintHorizontal_bias="${if (compact) "0.96" else "0.94"}" />
             """.trimIndent())
         }
         // Stock pronunciation and translation views inherit a fixed 20sp title style.
@@ -534,6 +572,38 @@ private val tabletNowPlayingResources = resourcePatch {
                 <dimen name="lyrics_line_secondary_text_size">16sp</dimen>
             </resources>
         """.trimIndent())
+        // Values by available window height: compact, at least 720dp, and at least 900dp.
+        val splitDimens = mapOf(
+            "controls_bottom_margin" to listOf(20, 28, 44),
+            "action_button_size" to listOf(52, 54, 56),
+            "action_button_padding" to listOf(9, 10, 10),
+            "edge_action_padding" to listOf(7, 7, 8),
+            "play_button_size" to listOf(72, 80, 84),
+            "skip_button_width" to listOf(74, 82, 90),
+            "skip_button_height" to listOf(66, 72, 80),
+            "transport_padding" to listOf(12, 11, 17),
+            "transport_spacing" to listOf(46, 50, 54),
+        )
+        fun splitDimensXml(tier: Int) = splitDimens.entries.joinToString("\n") { (name, sizes) ->
+            """<dimen name="voidhack_split_$name">${sizes[tier]}dp</dimen>"""
+        }
+        document("res/values/dimens.xml").use { dimens ->
+            for ((name, sizes) in splitDimens) {
+                val value = dimens.createElement("dimen")
+                value.setAttribute("name", "voidhack_split_$name")
+                value.textContent = "${sizes[0]}dp"
+                dimens.documentElement.appendChild(value)
+            }
+        }
+        // Match the width qualifier of the split layout at every height tier.
+        for ((directory, tier) in mapOf(
+            "values-sw600dp-w720dp-h720dp-land" to 1,
+            "values-sw600dp-w720dp-h900dp-land" to 2,
+        )) {
+            val file = get("res/$directory/dimens.xml", false)
+            file.parentFile.mkdirs()
+            file.writeText("<resources>\n${splitDimensXml(tier)}\n</resources>")
+        }
         // Apple Music's stock sw600dp dimens shrink lyrics to 24sp/17sp; restore iPadOS-scale sizing and side gutters on landscape tablets.
         val compactTabletText = get("res/values-sw600dp-w720dp-land/dimens.xml", false)
         compactTabletText.parentFile.mkdirs()
@@ -542,6 +612,7 @@ private val tabletNowPlayingResources = resourcePatch {
                 <dimen name="lyrics_line_text_size">40sp</dimen>
                 <dimen name="lyrics_line_secondary_text_size">24sp</dimen>
                 <dimen name="lyrics_line_between_line_spacing">36dp</dimen>
+                ${splitDimensXml(0)}
             </resources>
         """.trimIndent())
         val largeTabletText = get("res/values-sw600dp-w900dp-land/dimens.xml", false)

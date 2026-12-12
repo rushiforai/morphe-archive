@@ -94,7 +94,7 @@ internal val highQualityMediaPatch = patch {
             "60 s" to 60,
         ),
         title = "Max camera video duration (s)",
-        description = "Maximum camera video recording length in seconds (3–60 s).",
+        description = "Maximum camera video recording length in seconds (3–10 s on Native 2.2.3+ parser cap; 3–60 s on legacy RN).",
         required = true,
     ) { value -> value != null && value in 3..60 }
 

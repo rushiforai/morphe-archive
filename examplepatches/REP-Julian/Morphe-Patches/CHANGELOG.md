@@ -1,16 +1,10 @@
 # Changelog
 
-## [1.29.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.29.0...v1.29.1) (2026-12-11)
-
-### 🐛 Bug Fixes
-
-* **growcastle:** hook Settings.Secure.getString for ANDROID_ID, init early Anti-Ban, and sync UI switches ([3972eba](https://github.com/REP-Julian/Morphe-Patches/commit/3972eba4cecbc58d8750b326dcc9dfe0739ff95e))
-
 ## [1.29.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.28.1...v1.29.0) (2026-12-11)
 
 ### ✨ New Features
 
-* **growcastle:** fix v1.51.11 offsets, add Anti-Ban, Auto-Rotate HWID, Log, and reorder menu ([1e09d01](https://github.com/REP-Julian/Morphe-Patches/commit/1e09d018ecb8ddd6baa5e0880302abaad593f09b))
+* **growcastle:** fix v1.51.11 offsets, add Anti-Ban, Auto-Rotate HWID, Log, and reorder menu ([576a592](https://github.com/REP-Julian/Morphe-Patches/commit/576a59221f1094851947aee32c6b9f1818fdfc6f))
 
 ## [1.28.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.28.0...v1.28.1) (2026-12-11)
 

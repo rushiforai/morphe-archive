@@ -81,7 +81,7 @@ class LinkedInCatalogTests(unittest.TestCase):
             targets = patch["compatiblePackages"][0]["targets"]
             # The dev source can temporarily advertise the last clean stable bundle.
             published_stable = self.catalog["version"] == "1.6.0" and len(targets) == 6
-            self.assertEqual(len(targets), 6 if published_stable else 9)
+            self.assertEqual(len(targets), 6 if published_stable else 11)
             self.assertEqual(targets[0]["version"], "4.1.1267")
             self.assertEqual(targets[1]["version"], "4.1.1271")
             self.assertEqual(set(targets[1]["versionCodes"].values()), {217900})
@@ -105,6 +105,10 @@ class LinkedInCatalogTests(unittest.TestCase):
                 self.assertEqual(targets[7]["version"], "4.1.1281")
                 self.assertEqual(set(targets[7]["versionCodes"].values()), {218900})
                 self.assertFalse(targets[7]["isExperimental"])
+                for index, version, build in ((8, "4.1.1282.1", 219001), (9, "4.1.1284", 219200)):
+                    self.assertEqual(targets[index]["version"], version)
+                    self.assertEqual(set(targets[index]["versionCodes"].values()), {build})
+                    self.assertFalse(targets[index]["isExperimental"])
             # The last target is the experimental wildcard for future version support.
             self.assertIsNone(targets[-1]["version"])
             self.assertTrue(targets[-1]["isExperimental"])

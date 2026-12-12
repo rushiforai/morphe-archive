@@ -1,6 +1,5 @@
 name: App update request
 description: Request support for a newer version of an already supported app
-title: "update: "
 labels: [enhancement]
 body:
   - type: markdown

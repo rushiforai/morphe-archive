@@ -3,7 +3,10 @@
 # across one or more stock Google Photos APKs.
 #
 # Usage:
-#   ./scripts/verify-bindings.sh [path/to/patches.mpp] [apk1.apk apk2.apk ...]
+#   ./scripts/verify-bindings.sh [--latest] [path/to/patches.mpp] [apk1.apk apk2.apk ...]
+#
+# Flags:
+#   --latest  Only verify the highest-versioned stock APK matching the default glob
 #
 # Defaults:
 #   MPP: latest patches/build/libs/patches-*.mpp
@@ -11,6 +14,12 @@
 #   CLI:  $MORPHE_CLI or /home/akashsriram/Projects/Morphe/scripts/morphe-cli.sh
 
 set -euo pipefail
+
+LATEST_ONLY=0
+if [[ "${1:-}" == "--latest" ]]; then
+    LATEST_ONLY=1
+    shift
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MORPHE_CLI="${MORPHE_CLI:-/home/akashsriram/Projects/Morphe/scripts/morphe-cli.sh}"
@@ -25,7 +34,7 @@ if [[ $# -ge 1 && "$1" == *.mpp ]]; then
     MPP_PATH="$1"
     shift
 else
-    MPP_PATH="$(ls -t "$REPO_ROOT"/patches/build/libs/patches-*.mpp 2>/dev/null | head -n 1 || true)"
+    MPP_PATH="$(ls -t "$REPO_ROOT"/patches/build/libs/patches-*.mpp 2>/dev/null | grep -vE -- '-(javadoc|sources)\.mpp$' | head -n 1 || true)"
 fi
 
 if [[ -z "$MPP_PATH" || ! -f "$MPP_PATH" ]]; then
@@ -36,10 +45,15 @@ fi
 declare -a APKS=()
 if [[ $# -ge 1 ]]; then
     APKS=("$@")
+elif [[ $LATEST_ONLY -eq 1 ]]; then
+    latest_apk="$(ls -1 /home/akashsriram/Projects/Morphe/stock_apks/com.google.android.apps.photos_8.[34].0.*.apk 2>/dev/null | sort -V | tail -n 1 || true)"
+    if [[ -n "$latest_apk" ]]; then
+        APKS=("$latest_apk")
+    fi
 else
     while IFS= read -r f; do
         APKS+=("$f")
-    done < <(ls -1 /home/akashsriram/Projects/Morphe/stock_apks/com.google.android.apps.photos_*.apk 2>/dev/null | sort)
+    done < <(ls -1 /home/akashsriram/Projects/Morphe/stock_apks/com.google.android.apps.photos_8.[34].0.*.apk 2>/dev/null | sort)
 fi
 
 if [[ ${#APKS[@]} -eq 0 ]]; then
@@ -61,6 +75,9 @@ REQUIRED_BINDINGS=(
     "Bound StoryFontResolver"
     "Bound Toolkit symbols dynamically"
     "Bound Settings menu item"
+    "Bound share privacy hooks"
+    "Redirected "
+    "200MB DEX bypass"
     "Applied: GmsCore support"
 )
 
@@ -94,8 +111,8 @@ for apk in "${APKS[@]}"; do
         if grep -Fq "$pattern" "$log_file"; then
             line="$(grep -Fm 1 "$pattern" "$log_file" | sed 's/^INFO: //')"
             echo "  [OK]   $line"
-            # Flag any unresolved null values inside a Bound line
-            if [[ "$pattern" == Bound* ]] && echo "$line" | grep -Eq '(^|[^A-Za-z0-9_])null([^A-Za-z0-9_]|$)'; then
+            # Flag any unresolved null values inside Bound / Guarded lines
+            if echo "$line" | grep -Eq '(^|[^A-Za-z0-9_])null([^A-Za-z0-9_]|$)'; then
                 echo "  [FAIL] Unresolved null binding detected in: $line"
                 apk_fail=1
             fi
@@ -110,6 +127,10 @@ for apk in "${APKS[@]}"; do
         if grep -Fq "Bound PhotosBackupHelper fields" "$log_file"; then
             line="$(grep -Fm 1 "Bound PhotosBackupHelper fields" "$log_file" | sed 's/^INFO: //')"
             echo "  [OK]   $line"
+            if echo "$line" | grep -Eq '(^|[^A-Za-z0-9_])null([^A-Za-z0-9_]|$)'; then
+                echo "  [FAIL] Unresolved null binding detected in: $line"
+                apk_fail=1
+            fi
         else
             echo "  [MISS] Bound PhotosBackupHelper fields (expected on 8.1+)"
             apk_fail=1
@@ -117,11 +138,65 @@ for apk in "${APKS[@]}"; do
     fi
 
     # Check for warnings / errors / exceptions (ignoring offline CLI update check)
-    bad_lines="$(grep -E 'WARNING:|ERROR:|Exception|SEVERE:' "$log_file" | grep -v 'Could not check for CLI update' || true)"
+    bad_lines="$(grep -E 'WARNING:|ERROR:|Exception|SEVERE:' "$log_file" | grep -vE 'Could not check for CLI update|^DEBUG: HEAD check for ' || true)"
     if [[ -n "$bad_lines" ]]; then
         echo "  [FAIL] Unexpected warnings/errors:"
         echo "$bad_lines" | sed 's/^/         /'
         apk_fail=1
+    fi
+
+    # Verify DEX checksums/headers/structure across all output classes*.dex
+    DEXDUMP_BIN="${DEXDUMP_BIN:-/home/akashsriram/android-sdk/build-tools/35.0.0/dexdump}"
+    AAPT2_BIN="${AAPT2_BIN:-/home/akashsriram/android-sdk/build-tools/35.0.0/aapt2}"
+    if [[ -f "$out_apk" && -x "$DEXDUMP_BIN" ]]; then
+        dex_dir="$TMP_DIR/dex"
+        rm -rf "$dex_dir"
+        mkdir -p "$dex_dir"
+        unzip -q -o "$out_apk" "classes*.dex" -d "$dex_dir" || true
+        dex_count=0
+        dex_fail=0
+        for dex_file in "$dex_dir"/classes*.dex; do
+            [[ -f "$dex_file" ]] || continue
+            dex_count=$((dex_count + 1))
+            if ! "$DEXDUMP_BIN" -c "$dex_file" >/dev/null 2>&1; then
+                echo "  [FAIL] dexdump -c failed on $(basename "$dex_file")"
+                dex_fail=1
+            fi
+        done
+        if [[ $dex_count -eq 0 ]]; then
+            echo "  [FAIL] No classes*.dex found in patched APK"
+            apk_fail=1
+        elif [[ $dex_fail -eq 0 ]]; then
+            echo "  [OK]   dexdump -c passed on $dex_count DEX file(s)"
+        else
+            apk_fail=1
+        fi
+        rm -rf "$dex_dir"
+    fi
+
+    # Verify manifest components & stripped telemetry permission in output APK
+    if [[ -f "$out_apk" && -x "$AAPT2_BIN" ]]; then
+        manifest_txt="$TMP_DIR/manifest_tree.txt"
+        "$AAPT2_BIN" dump xmltree "$out_apk" --file AndroidManifest.xml > "$manifest_txt" 2>/dev/null || true
+        for comp in \
+            "app.morphe.extension.shared.patches.toolkit.SafeOffloadJobService" \
+            "app.morphe.extension.shared.patches.privacy.CleanShareProvider" \
+            "app.morphe.extension.gphotos.usbscanner.UsbScannerActivity" \
+            "com.google.android.apps.photos.settings.InternalActivity"; do
+            if grep -Fq "$comp" "$manifest_txt"; then
+                echo "  [OK]   Manifest component present: $comp"
+            else
+                echo "  [MISS] Manifest component missing: $comp"
+                apk_fail=1
+            fi
+        done
+        if grep -Fq "com.google.android.gms.permission.AD_ID" "$manifest_txt"; then
+            echo "  [FAIL] Stripped AD_ID permission still present in AndroidManifest.xml"
+            apk_fail=1
+        else
+            echo "  [OK]   com.google.android.gms.permission.AD_ID stripped from AndroidManifest.xml"
+        fi
+        rm -f "$manifest_txt"
     fi
 
     rm -f "$out_apk" "$TMP_DIR/patched.keystore"

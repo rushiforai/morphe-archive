@@ -55,12 +55,27 @@ public class GlassConfigTest {
         config.applyPreset(GlassConfig.PRESET_CLEAR);
         assertEquals(GlassConfig.PRESET_CLEAR, config.preset());
         assertEquals(0.3f, config.dispersionValue(), 1e-6f);
+
+        config.applyPreset(GlassConfig.PRESET_IOS26_FLOATING);
+        assertEquals(GlassConfig.PRESET_IOS26_FLOATING, config.preset());
+        assertEquals(3, config.blurDp);
+        assertEquals(20, config.refractDp);
+        assertEquals(44, config.tintLight);
+        assertEquals(24, config.tintDark);
+        assertEquals(85, config.dispersion);
+        assertEquals("iOS 26 Nổi", LiquidGlassDialog.styleName(config, true));
+        assertEquals("iOS 26 Float", LiquidGlassDialog.styleName(config, false));
     }
 
     @Test
     public void compactFloatingDockWidthUses75PercentClampedToSideMargins() {
         // 1080px screen, 48px side margins -> 75% = 810px (well within 1080 - 96 = 984px)
         assertEquals(810, LiquidGlassNav.computeDockWidth(1080, 48));
+        // Full-Bleed iOS 26 mode expands gracefully to 84% (907px) while staying clamped to side margins
+        assertEquals(907, LiquidGlassNav.computeDockWidth(1080, 48, true));
+        assertEquals(40, LiquidGlassNav.computeDockWidth(200, 80, true));
+        assertEquals(0x96FFFFFF, LiquidGlassNav.resolveFullBleedRimStroke(true));
+        assertEquals(0xCCFFFFFF, LiquidGlassNav.resolveFullBleedRimStroke(false));
         // Narrow container where 75% exceeds available - 2*sideMargin
         assertEquals(40, LiquidGlassNav.computeDockWidth(200, 80));
         // Degenerate zero-width fallback -> MATCH_PARENT (-1)
@@ -144,5 +159,67 @@ public class GlassConfigTest {
         float[] clampedTop = GlassTabIndicator.computeDockBadgeCenter(
             210f, 1800f, twoChar[0], twoChar[1], 100f, 1800f, 900f, 1956f, density);
         assertEquals(1800f + 24f + 9f, clampedTop[1], 0.01f);
+    }
+
+    @Test
+    public void crystalDockOpticsPreserveClearSeeThroughBlurAndLowAlphaTint() {
+        // Default 8dp slider maps to ultra-clear 1.60dp optical mist (<=1.8dp cap, 0 stays 0)
+        assertEquals(0f, LiquidGlassNav.resolveDockBlurDp(0), 0.001f);
+        assertEquals(1.60f, LiquidGlassNav.resolveDockBlurDp(8), 0.01f);
+        assertEquals(1.8f, LiquidGlassNav.resolveDockBlurDp(16), 0.001f);
+
+        // Edge refraction bends light gracefully along outer sapphire bevel without erasing text
+        assertEquals(0f, LiquidGlassNav.resolveDockRefractDp(0), 0.001f);
+        assertEquals(12.0f, LiquidGlassNav.resolveDockRefractDp(24), 0.01f);
+        assertEquals(13.5f, LiquidGlassNav.resolveDockRefractDp(40), 0.001f);
+
+        // Dispersion stays refined diamond-prism glint (<=0.14f, zero neon color smear)
+        assertEquals(0f, LiquidGlassNav.resolveDockDispersion(0f), 0.001f);
+        assertEquals(0.13f, LiquidGlassNav.resolveDockDispersion(0.5f), 0.001f);
+        assertEquals(0.14f, LiquidGlassNav.resolveDockDispersion(1.0f), 0.001f);
+
+        // Dark mode stays ultra-transparent deep crystal obsidian (alpha <= 0x20 = ~12.5%)
+        int darkTint = LiquidGlassNav.resolveDockTintArgb(true, 0x48);
+        int darkAlpha = (darkTint >>> 24) & 0xFF;
+        assertTrue("Dark dock tint must stay crystal-transparent (<= 0x20), got " + darkAlpha,
+            darkAlpha >= 0x0C && darkAlpha <= 0x20);
+        assertEquals(0x00090D14, darkTint & 0x00FFFFFF);
+
+        // Light mode stays ultra-clear see-through crystal glass (alpha <= 0x2A = ~16%)
+        int lightTint = LiquidGlassNav.resolveDockTintArgb(false, 0x60);
+        int lightAlpha = (lightTint >>> 24) & 0xFF;
+        assertTrue("Light dock tint must stay ultra-clear glass (<= 0x2A), got " + lightAlpha,
+            lightAlpha >= 0x14 && lightAlpha <= 0x2A);
+        assertEquals(0x00FFFFFF, lightTint & 0x00FFFFFF);
+    }
+
+    @Test
+    public void unifiedCrystalSurfaceOpticsMatchDockClarityWhilePreservingTextContrast() {
+        assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(0), 0.001f);
+        assertEquals(3.36f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(8), 0.01f);
+        assertEquals(3.4f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(16), 0.001f);
+
+        assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(0), 0.001f);
+        assertEquals(12.96f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(24), 0.01f);
+        assertEquals(14.5f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(40), 0.001f);
+
+        assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalDispersion(0f), 0.001f);
+        assertEquals(0.15f, LiquidGlassNav.resolveSurfaceCrystalDispersion(0.5f), 0.001f);
+        assertEquals(0.16f, LiquidGlassNav.resolveSurfaceCrystalDispersion(1.0f), 0.001f);
+
+        int darkSurface = LiquidGlassNav.resolveSurfaceCrystalTintArgb(true, 0x48, false);
+        int darkSurfaceA = (darkSurface >>> 24) & 0xFF;
+        assertTrue("Dark crystal bar tint stays translucent [0x1C..0x36], got " + darkSurfaceA,
+            darkSurfaceA >= 0x1C && darkSurfaceA <= 0x36);
+        int lightSurface = LiquidGlassNav.resolveSurfaceCrystalTintArgb(false, 0x60, false);
+        int lightSurfaceA = (lightSurface >>> 24) & 0xFF;
+        assertTrue("Light crystal bar tint stays legible ice [0x32..0x54], got " + lightSurfaceA,
+            lightSurfaceA >= 0x32 && lightSurfaceA <= 0x54);
+
+        // Long-press popup overlay carries slightly stronger frosted opacity for dense menu rows
+        int darkOverlayA = (LiquidGlassNav.resolveSurfaceCrystalTintArgb(true, 0x48, true) >>> 24) & 0xFF;
+        int lightOverlayA = (LiquidGlassNav.resolveSurfaceCrystalTintArgb(false, 0x60, true) >>> 24) & 0xFF;
+        assertTrue(darkOverlayA > darkSurfaceA && darkOverlayA <= 0x58);
+        assertTrue(lightOverlayA > lightSurfaceA && lightOverlayA <= 0x78);
     }
 }

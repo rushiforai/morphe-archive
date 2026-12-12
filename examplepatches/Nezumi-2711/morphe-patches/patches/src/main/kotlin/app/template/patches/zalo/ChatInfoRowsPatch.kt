@@ -30,15 +30,15 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // Shared ChatInfo ("Options" / right menu) rows: one hook adds feature rows to the list Zalo is about to
 // show, one hook routes clicks on them by row id. Every ChatInfo variant goes through both: the legacy
 // builders (user, group, OA, My Documents, disbanded group) and the v2 ones (user, group, OA) all
-// subclass the same abstract list builder (fc1), whose B() has a single caller (cy0.run, background
-// executor), and every row click goes through l14.f -> fc1.M(a04).
-// Evidence: analysis/zalo/notes/chat-file-keeper-conversation-toggle.md (Zalo 26.11.01).
+// subclass the same abstract list builder (kf1), whose D() has a single caller (s01.run, background
+// executor), and every row click goes through w54.e -> kf1.O(m44).
+// Evidence: analysis/zalo/notes/chat-file-keeper-conversation-toggle.md (26.11.01 research; names below are 26.12.01).
 
 private const val CHAT_INFO_VIEW = "Lcom/zing/zalo/ui/chat/rightmenu/ChatInfoView;"
 private const val CONVERSATION = "Lcom/zing/zalo/data/chat/model/tabmessage/Conversation;"
 private const val INSTALL_FEATURES = "installFeatures"
 
-/** `ChatInfoView.Q6()`: the current option list builder (abstract fc1), with its "chatInfoPresenter" check. */
+/** `ChatInfoView.R6()`: the current option list builder (abstract kf1), with its "chatInfoPresenter" check. */
 private object ChatInfoPresenterFingerprint : Fingerprint(
     definingClass = CHAT_INFO_VIEW,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -46,7 +46,7 @@ private object ChatInfoPresenterFingerprint : Fingerprint(
     filters = listOf(string("chatInfoPresenter")),
 )
 
-/** `l14.f(RecyclerView, I, View)`: resolves the clicked row and calls `fc1.M(a04)`. */
+/** `w54.e(RecyclerView, I, View)`: resolves the clicked row and calls `kf1.O(m44)`. */
 internal object ChatInfoClickFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I", "Landroid/view/View;"),
@@ -56,7 +56,7 @@ internal object ChatInfoClickFingerprint : Fingerprint(
     ),
 )
 
-/** `ChatInfoView.c7(xt3, Z)I`: ChatInfo type; starts with `chat.h` (Conversation) then `Conversation.b` (uid). */
+/** `ChatInfoView.d7(dy3, Z)I`: ChatInfo type; starts with `chat.i` (Conversation) then `Conversation.b` (uid). */
 private object ChatInfoTypeFingerprint : Fingerprint(
     definingClass = CHAT_INFO_VIEW,
     returnType = "I",
@@ -74,7 +74,7 @@ private object ChatInfoTypeFingerprint : Fingerprint(
 )
 
 /**
- * `Conversation.c()`: display name. Groups read the group (`f(Z)` -> `jrb.c`), users go through the
+ * `Conversation.b()`: display name. Groups read the group (`g(Z)` -> `a1c.c`), users go through the
  * alias-aware name formatter.
  */
 internal object ConversationNameFingerprint : Fingerprint(
@@ -131,7 +131,7 @@ internal val chatInfoRowsPatch = patch {
             AccessFlags.ABSTRACT.isSet(it.accessFlags) && it.returnType == "Ljava/util/ArrayList;" && it.parameterTypes.isEmpty()
         }
 
-        // fc1.C(): `iget-object fc1.f (xt3)`, null check, "mCurrentChat" exception.
+        // kf1.E(): `iget-object kf1.f (dy3)`, null check, "mCurrentChat" exception.
         val currentChatGetter = presenterClass.methods.single { method ->
             val code = method.implementation?.instructions?.toList() ?: return@single false
             method.parameterTypes.isEmpty() && code.firstOrNull()?.opcode == Opcode.IGET_OBJECT &&
@@ -150,7 +150,7 @@ internal val chatInfoRowsPatch = patch {
         check(ConversationNameFingerprint.matchAll(1..1).size == 1)
         val conversationName = ConversationNameFingerprint.originalMethod
 
-        // ChatInfoView.U6(I): stores the type (first instruction) and later the builder it picked.
+        // ChatInfoView.V6(I): stores the type (first instruction) and later the builder it picked.
         val chatTypeSetter = object : Fingerprint(
             definingClass = CHAT_INFO_VIEW,
             returnType = "V",
@@ -164,7 +164,7 @@ internal val chatInfoRowsPatch = patch {
         check(chatTypeSetter.instructionMatches[0].index == 0) { "ChatInfo type is not stored first" }
         val chatTypeField = chatTypeSetter.instructionMatches[0].instruction.fieldRef!!
 
-        // fc1.Q(): `iget-object jj1.a`, `check-cast ChatInfoView`, `invoke-virtual ChatInfoView.F1()`, return.
+        // kf1.S(): `iget-object rm1.a`, `check-cast ChatInfoView`, `invoke-virtual ChatInfoView.H1()`, return.
         val refresh = presenterClass.methods.single { method ->
             val code = method.implementation?.instructions?.toList() ?: return@single false
             method.returnType == "V" && method.parameterTypes.isEmpty() && code.size == 4 &&
@@ -178,7 +178,7 @@ internal val chatInfoRowsPatch = patch {
         val viewField = refreshCode[0].fieldRef!!
         val rebuild = refreshCode[2].methodRef!!
 
-        // Click dispatch: the last call of l14.f is fc1.M(a04).
+        // Click dispatch: the last call of w54.e is kf1.O(m44).
         check(ChatInfoClickFingerprint.matchAll(1..1).size == 1)
         val click = ChatInfoClickFingerprint.method
         val clickImpl = click.implementation!!
@@ -187,12 +187,12 @@ internal val chatInfoRowsPatch = patch {
         val dispatch = clickImpl.instructions.elementAt(dispatchIndex) as FiveRegisterInstruction
         val dispatchRef = (dispatch as Instruction).methodRef!!
         check(dispatch.registerCount == 2 && dispatchRef.definingClass == presenter && dispatchRef.returnType == "V" &&
-            dispatchRef.parameterTypes.size == 1) { "ChatInfo click no longer ends with fc1.M(a04): $dispatchRef" }
+            dispatchRef.parameterTypes.size == 1) { "ChatInfo click no longer ends with kf1.O(m44): $dispatchRef" }
         val itemType = dispatchRef.parameterTypes.single().toString()
         val clickReturn = clickImpl.instructions.elementAt(dispatchIndex + 1)
         check(clickReturn.opcode == Opcode.RETURN_VOID)
 
-        // Option row e04: fc1.A(ZZ) returns it; its only final int field is the id.
+        // Option row q44: kf1.C(ZZ) returns it; its only final int field is the id.
         val rowType = presenterClass.methods.single {
             it.parameterTypes.map { type -> type.toString() } == listOf("Z", "Z") && it.returnType.startsWith("L")
         }.returnType
@@ -210,7 +210,7 @@ internal val chatInfoRowsPatch = patch {
                 it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/String;")
         }
 
-        // hc1.B (v2 list mapper): switch fields, tint attribute, action strip type and scroll index.
+        // mf1.D (v2 list mapper): switch fields, tint attribute, action strip type and scroll index.
         val mapperFingerprint = object : Fingerprint(
             returnType = "Ljava/util/ArrayList;",
             accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -324,7 +324,7 @@ internal val chatInfoRowsPatch = patch {
         """)
 
         // ---------- hooks ----------
-        // Rows: cy0.run, right after `list.addAll(builder.B())`. The next instruction overwrites the
+        // Rows: s01.run, right after `list.addAll(builder.B())`. The next instruction overwrites the
         // B() result register, so it is free; builder and list stay live for the following code.
         val rowsFingerprint = object : Fingerprint(
             name = "run",
@@ -361,7 +361,7 @@ internal val chatInfoRowsPatch = patch {
             invoke-static {v$builderRegister, v$listRegister, v$resultRegister}, $CHAT_INFO_ROWS->addRows(Ljava/lang/Object;Ljava/util/ArrayList;Ljava/lang/String;)V
         """.trimIndent(), ExternalLabel("nezumi_chat_info_rows_done", rowsResume))
 
-        // Clicks: l14.f, in place of `fc1.M(a04)`; the original call runs when no feature owns the row.
+        // Clicks: w54.e, in place of `kf1.O(m44)`; the original call runs when no feature owns the row.
         val receiver = dispatch.registerC
         val item = dispatch.registerD
         // A parameter register that is neither operand; dead after the dispatch call.

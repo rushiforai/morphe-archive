@@ -28,7 +28,14 @@ public final class SettingsSearchTerms {
         {"orgboard", "オルグ板", "オルグ", "けんも板", "kenmo.org", "kenmo", "00c.org"},
         {"menu", "メニュー"}, {"tab", "tabs", "タブ"}, {"scroll", "スクロール"},
         {"account", "アカウント"}, {"id", "アイディー", "アイディ"},
-        {"on", "オン"}, {"off", "オフ"}
+        {"on", "オン"}, {"off", "オフ"},
+        {"スレッド表示", "スレの表示設定", "スレ表示", "スレッドの表示"},
+        {"自動リロード", "自動更新", "オートリロード"},
+        {"巡回", "一括更新", "更新対象"},
+        {"自動お気に入り", "自動でお気に入り"},
+        {"あぼーん", "アボーン"},
+        {"書き込み", "書込", "書きこみ", "書込む"},
+        {"板一覧", "掲示板一覧", "bbsmenu"}
     };
     private static final Map<String,String> ALIASES = new HashMap<>();
     private static final Pattern WORDS;
@@ -63,12 +70,17 @@ public final class SettingsSearchTerms {
     }
     static boolean matches(String labels, String query) {
         // Preserve partial searches in the original label as well as aliases.
-        String original=fold(labels), literal=fold(query);boolean direct=true;
-        for(String word:literal.split("\\s+"))if(!original.contains(word)){direct=false;break;}
+        String original = fold(labels), literal = fold(query);
+        String[] words = literal.split("[\\s・、]+");
+        if (words.length == 0) return false;
+        boolean direct = true;
+        for (String word : words) {
+            if (!original.contains(word)) { direct = false; break; }
+        }
         if(direct)return true;
         String text = normalize(labels), terms = normalize(query);
         if (terms.isEmpty()) return true;
-        for (String word : terms.split("\\s+")) if (!text.contains(word)) return false;
+        for (String word : terms.split("[\\s・、]+")) if (!text.contains(word)) return false;
         return true;
     }
     /** Only expand literal native preference queries; multiple words must all be present. */

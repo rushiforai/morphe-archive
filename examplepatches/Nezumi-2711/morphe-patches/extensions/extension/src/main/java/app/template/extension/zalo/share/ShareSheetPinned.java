@@ -17,13 +17,13 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * The "Pinned" section at the top of Zalo's in-app share / forward sheet. {@code ShareView.O7()} rebuilds
+ * The "Pinned" section at the top of Zalo's in-app share / forward sheet. {@code ShareView.R7()} rebuilds
  * the flat row list (a section header row, then one {@code ContactProfile} per chat) and hands it to the
  * adapter; the hook calls {@link #addSection} just before that, so the section is built from the same
  * {@code ContactProfile} objects as Recent / Group / Person. Chats stay in those sections too, and
  * selecting one works like anywhere else because selection is keyed by the profile's uid.
  *
- * <p>Native pins come from Zalo's pin store ({@code l0j.a().b()}: thread ids of the pinned conversations,
+ * <p>Native pins come from Zalo's pin store ({@code sfj.a().b()}: thread ids of the pinned conversations,
  * in memory). Manual additions and removals are kept in {@link NezumiPrefs}; see {@link PinnedChats}.
  */
 public final class ShareSheetPinned {
@@ -46,7 +46,7 @@ public final class ShareSheetPinned {
             Method store = pinStore;
             Method ids = pinnedIds;
             if (store == null || ids == null) {
-                store = Class.forName("l0j").getMethod("a");
+                store = Class.forName("sfj").getMethod("a");
                 ids = store.getReturnType().getMethod("b");
                 pinStore = store;
                 pinnedIds = ids;
@@ -60,7 +60,7 @@ public final class ShareSheetPinned {
             }
             return result;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.SHARE_SHEET_PINNED_CHATS, TAG, "native pins unavailable (l0j.a().b())", failure);
+            NezumiLog.swallowedOnce(Patch.SHARE_SHEET_PINNED_CHATS, TAG, "native pins unavailable (sfj.a().b())", failure);
             return new HashSet<>();
         }
     }
@@ -95,7 +95,7 @@ public final class ShareSheetPinned {
     }
 
     /**
-     * Hook in {@code ShareView.O7()}: {@code rows} is the list about to be shown, already holding the
+     * Hook in {@code ShareView.R7()}: {@code rows} is the list about to be shown, already holding the
      * other sections. Inserts the Pinned header and rows, then a divider.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})

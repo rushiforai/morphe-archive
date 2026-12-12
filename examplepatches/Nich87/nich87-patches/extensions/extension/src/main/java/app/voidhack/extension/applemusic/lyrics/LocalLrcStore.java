@@ -45,6 +45,7 @@ final class LocalLrcStore {
         File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
         try {
             byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > LocalLrcParser.MAX_LRC_BYTES) return false;
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(bytes);
             }

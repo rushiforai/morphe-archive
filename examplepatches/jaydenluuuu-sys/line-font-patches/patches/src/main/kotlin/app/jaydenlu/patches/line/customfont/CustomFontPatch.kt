@@ -19,8 +19,10 @@ val customFontPatch = resourcePatch(
     val fontPath by stringOption(
         key = "fontPath",
         title = "Font file",
-        description = "Full path of a .ttf, .otf or .ttc font file on this device, " +
-            "for example /storage/emulated/0/Download/MyFont.ttf. " +
+        // Morphe Manager adds a file picker button to a string option whose description says "file path".
+        description = "File path of a .ttf, .otf or .ttc font on this device. " +
+            "Tap the file button next to the field to pick it from internal storage or Downloads, " +
+            "or type it, for example /storage/emulated/0/Download/MyFont.ttf. " +
             "The patcher needs permission to read the file.",
         required = true,
     )

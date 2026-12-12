@@ -127,6 +127,11 @@ final class PatchStatusRequirements {
                 ids("linimal.patch.chat-list-header-calendar"));
         requirements.put("linimal.chat-list-header-open-chat",
                 ids("linimal.patch.chat-list-header-open-chat"));
+        requirements.put("linimal.keep-unsent-messages", ids(
+                "linimal.patch.keep-unsent-messages-main-operation",
+                "linimal.patch.keep-unsent-messages-main-sync",
+                "linimal.patch.keep-unsent-messages-square",
+                "linimal.patch.keep-unsent-messages-row-badge"));
         return Collections.unmodifiableMap(requirements);
     }
 

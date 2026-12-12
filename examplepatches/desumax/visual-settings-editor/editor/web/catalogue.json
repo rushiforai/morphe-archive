@@ -1,5 +1,5 @@
 {
- "source": "MorpheApp/morphe-patches@3cbceb6bf 2026-12-10",
+ "source": "MorpheApp/morphe-patches@59b65a078 2026-12-11 (v2.6.0-dev.10)",
  "youtubeVersions": [
   {
    "version": "21.49.127-SECONDARY",
@@ -32,9 +32,9 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 949,
-  "settingsDeclared": 995,
-  "internalOnly": 137,
+  "preferences": 951,
+  "settingsDeclared": 1004,
+  "internalOnly": 143,
   "unresolvedScreen": 7
  },
  "screens": {
@@ -58,7 +58,8 @@
   "NAVIGATION": "Navigation",
   "PRIVACY": "Privacy & links",
   "MORPHE_SETTINGS": "Settings & backup",
-  "SHORTS_PLAYER": "Shorts player"
+  "SHORTS_PLAYER": "Shorts player",
+  "DOWNLOADS": "Downloads"
  },
  "preferences": [
   {
@@ -968,6 +969,34 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_dearrow_unblur_thumbnails",
+   "title": "Show unblurred thumbnails",
+   "summary": "Also replaces the thumbnails that YouTube blurs as sensitive content, so they are not blurred",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "ReplacedThumbnailsAvailability"
+   ],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "((S(\"morphe_dearrow_thumbnail_home\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_subscription\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_library\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_player\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_search\") != \"ORIGINAL\"))",
+   "availabilityParents": []
+  },
+  {
    "key": "morphe_dearrow_vote_button",
    "title": "Show DeArrow button",
    "summary": "Adds a button to the top of the video player to vote on DeArrow titles and thumbnails, or submit new ones",
@@ -1554,6 +1583,34 @@
    ]
   },
   {
+   "key": "morphe_feed_glass_badges",
+   "title": "Glass thumbnail badges",
+   "summary": "The badges on the thumbnails of feed videos, such as the duration, the view count, the like count and the Watch later button, are drawn as frosted glass. Requires Android 12 or later",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_feed_thumbnails_category",
+   "patch": "Glass thumbnail badges",
+   "patchDescription": "Adds an option to draw the badges on the thumbnails of feed videos as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedviews/GlassThumbnailBadgesPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "categoryTitle": "Thumbnails"
+  },
+  {
    "key": "morphe_feed_long_press_menu",
    "title": "Tap and hold to open video menu",
    "summary": "Tapping and holding anywhere on a feed video opens its menu",
@@ -1580,6 +1637,30 @@
     "subScreen": null,
     "category": "morphe_feed_video_menu_category"
    }
+  },
+  {
+   "key": "morphe_feed_thumbnail_scrub",
+   "title": "Scrub thumbnails to preview",
+   "summary": "Hold briefly on a feed video thumbnail and drag sideways to preview the video and open it at the selected time. Slide up or down outside the thumbnail to cancel",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_feed_thumbnails_category",
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/FeedThumbnailScrubPatch.kt",
+   "locationConfidence": "exact",
+   "categoryTitle": "Thumbnails"
   },
   {
    "key": "morphe_feed_view_count",
@@ -6406,6 +6487,14 @@
      "value": "PLAYLISTS"
     },
     {
+     "label": "Premium member hub",
+     "value": "PREMIUM_MEMBER_HUB"
+    },
+    {
+     "label": "Purchases",
+     "value": "PURCHASES"
+    },
+    {
      "label": "Search",
      "value": "SEARCH"
     },
@@ -6436,6 +6525,10 @@
     {
      "label": "Your clips",
      "value": "YOUR_CLIPS"
+    },
+    {
+     "label": "Your videos",
+     "value": "YOUR_VIDEOS"
     }
    ],
    "morpheScreen": {
@@ -13392,34 +13485,6 @@
     "screen": "PLAYER",
     "subScreen": null,
     "category": "morphe_player_fullscreen_category"
-   }
-  },
-  {
-   "key": "morphe_external_downloader_screen",
-   "title": "Downloads",
-   "summary": "Download videos, podcasts, or songs with third-party downloading apps",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "PreferenceScreenPreference",
-   "type": "screen",
-   "default": null,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": null,
-    "category": null
    }
   },
   {
@@ -20647,10 +20712,10 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20679,10 +20744,10 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20711,10 +20776,10 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20728,6 +20793,10 @@
     {
      "label": "Download in-app",
      "value": "IN_APP"
+    },
+    {
+     "label": "Export to documents",
+     "value": "EXPORT"
     },
     {
      "label": "External downloader",
@@ -20753,10 +20822,10 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20783,10 +20852,10 @@
    "customAvailability": [
     "MarkDownloadsWatchedAvailability"
    ],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20819,10 +20888,10 @@
    "customAvailability": [
     "ExternalDownloaderAvailability"
    ],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20853,10 +20922,10 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20883,10 +20952,10 @@
    "customAvailability": [
     "ExternalDownloaderAvailability"
    ],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
@@ -20917,16 +20986,16 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
    "availabilityParents": [
     "morphe_download_mode"
    ],
@@ -20949,16 +21018,16 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_external_downloader_screen",
-   "subScreenTitle": "Downloads",
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
    "category": null,
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
    "availabilityParents": [
     "morphe_download_mode"
    ],
@@ -33419,7 +33488,7 @@
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/downloads/ExportDownloads.kt",
    "locationConfidence": "unresolved",
-   "availability": "(S(\"morphe_download_mode\") === \"DEFAULT\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availability": "(S(\"morphe_download_mode\") === \"DEFAULT\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
    "availabilityParents": [
     "morphe_download_mode"
    ]
@@ -33680,7 +33749,13 @@
   "morphe_vot_tts_voice_type",
   "morphe_vot_use_native_tts",
   "morphe_window_above_navigation_bar",
-  "morphe_window_below_status_bar"
+  "morphe_window_below_status_bar",
+  "morphe_download_export_audio_codec",
+  "morphe_download_export_audio_language",
+  "morphe_download_export_fps",
+  "morphe_download_export_hdr",
+  "morphe_download_export_quality",
+  "morphe_download_export_video_codec"
  ],
  "renames": {
   "morphe_alt_thumbnail_dearrow_api_url": "morphe_dearrow_api_url",
@@ -33966,7 +34041,10 @@
    "morphe_settings_search_bar",
    "morphe_unwatched_videos_about",
    "morphe_unwatched_videos_screen",
-   "morphe_video_bookmarks_library"
+   "morphe_video_bookmarks_library",
+   "morphe_dearrow_unblur_thumbnails",
+   "morphe_feed_glass_badges",
+   "morphe_feed_thumbnail_scrub"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -33986,6 +34064,14 @@
    ],
    "morphe_spoof_video_streams_client_type": [
     "WEB"
+   ],
+   "morphe_change_start_page": [
+    "PREMIUM_MEMBER_HUB",
+    "PURCHASES",
+    "YOUR_VIDEOS"
+   ],
+   "morphe_download_mode": [
+    "EXPORT"
    ]
   },
   "reviewed": [
@@ -34245,7 +34331,10 @@
    "morphe_video_bookmarks_button": "2026-12-07",
    "morphe_video_bookmarks_library": "2026-12-07",
    "morphe_video_bookmarks_library_button": "2026-12-07",
-   "morphe_watched_video_percentage": "2026-12-05"
+   "morphe_watched_video_percentage": "2026-12-05",
+   "morphe_dearrow_unblur_thumbnails": "2026-12-11",
+   "morphe_feed_glass_badges": "2026-12-11",
+   "morphe_feed_thumbnail_scrub": "2026-12-11"
   },
   "addedValues": {
    "morphe_auto_captions_style": {
@@ -34265,6 +34354,14 @@
    },
    "morphe_spoof_video_streams_client_type": {
     "WEB": "2026-12-04"
+   },
+   "morphe_change_start_page": {
+    "PREMIUM_MEMBER_HUB": "2026-12-11",
+    "PURCHASES": "2026-12-11",
+    "YOUR_VIDEOS": "2026-12-11"
+   },
+   "morphe_download_mode": {
+    "EXPORT": "2026-12-11"
    }
   }
  }

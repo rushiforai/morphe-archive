@@ -1,5 +1,9 @@
 package app.morphe.extension.youtube.settings;
 
+import app.morphe.extension.youtube.holdgesture.HoldGestureController.LauncherSlotAvailability;
+import app.morphe.extension.youtube.holdgesture.HoldGestureController.Sensitivity;
+import app.morphe.extension.youtube.holdgesture.HoldGestureController.SpeedStep;
+import app.morphe.extension.youtube.holdgesture.LauncherAction;
 import app.morphe.extension.youtube.patches.components.LayoutComponentsFilter.PostButtonsLayout;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks;
@@ -50,6 +54,7 @@ import app.morphe.extension.shared.patches.spoof.SpoofStreamingDataPatch.HideAud
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.utils.StringRef;
+import app.morphe.extension.youtube.patches.CaptionTimingPolicy;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.DeepLAvailability;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationProvider;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationStyle;
@@ -65,6 +70,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.youtube.patches.PictureinPictureButtonPatch.PipButtonPatchAvailability;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
 import app.morphe.extension.youtube.patches.queue.QueuePatch;
+import app.morphe.extension.shared.settings.Setting.Availability;
 import app.morphe.extension.shared.settings.Setting.SliderConfig;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.StringSetting;
@@ -130,6 +136,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting SECONDARY_CAPTION_LANGUAGE = new StringSetting("morphe_secondary_caption_language", "off", true,
             () -> android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q);
     public static final IntegerSetting CAPTION_SCALE = new IntegerSetting("morphe_caption_scale", 100, true);
+    public static final IntegerSetting CAPTION_TIMING_OFFSET =
+            new IntegerSetting("morphe_caption_timing_offset", 0, true);
 
     // Live chat translation
     public static final int LIVE_CHAT_TRANSLATE_MAX_LENGTH_NO_LIMIT = 500;
@@ -992,6 +1000,47 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DISABLE_HAPTIC_FEEDBACK_SEEK_UNDO = new BooleanSetting("revanced_disable_haptic_feedback_seek_undo", FALSE);
     public static final BooleanSetting DISABLE_HAPTIC_FEEDBACK_ZOOM = new BooleanSetting("revanced_disable_haptic_feedback_zoom", FALSE);
 
+    // PreferenceScreen: Player - Hold gesture
+    // The gesture takes over the long press that plays faster, which "Disable speed overlay" hands to slide to seek.
+    public static final BooleanSetting HOLD_GESTURE = new BooleanSetting("morphe_hold_gesture", FALSE, true,
+            parentInverted(DISABLE_SPEED_OVERLAY));
+    private static final Availability HOLD_GESTURE_ON = parentsAll(
+            parent(HOLD_GESTURE), parentInverted(DISABLE_SPEED_OVERLAY));
+    public static final BooleanSetting HOLD_GESTURE_HAPTIC_FEEDBACK = new BooleanSetting(
+            "morphe_hold_gesture_haptic_feedback", TRUE, HOLD_GESTURE_ON);
+    public static final BooleanSetting HOLD_GESTURE_SPEED_SWIPE = new BooleanSetting(
+            "morphe_hold_gesture_speed_swipe", TRUE, HOLD_GESTURE_ON);
+    public static final EnumSetting<SpeedStep> HOLD_GESTURE_SPEED_STEP = new EnumSetting<>(
+            "morphe_hold_gesture_speed_step", SpeedStep.STEP_025, HOLD_GESTURE_ON);
+    public static final EnumSetting<Sensitivity> HOLD_GESTURE_SPEED_SENSITIVITY = new EnumSetting<>(
+            "morphe_hold_gesture_speed_sensitivity", Sensitivity.NORMAL, HOLD_GESTURE_ON);
+    public static final FloatSetting HOLD_GESTURE_SPEED_MIN = new FloatSetting(
+            "morphe_hold_gesture_speed_min", 0.25f, new SliderConfig(0.1, 8, 0.05, "x"), HOLD_GESTURE_ON);
+    public static final FloatSetting HOLD_GESTURE_SPEED_MAX = new FloatSetting(
+            "morphe_hold_gesture_speed_max", 4.0f, new SliderConfig(0.1, 8, 0.05, "x"), HOLD_GESTURE_ON);
+    public static final BooleanSetting HOLD_GESTURE_LOCK = new BooleanSetting(
+            "morphe_hold_gesture_lock", TRUE, HOLD_GESTURE_ON);
+    public static final BooleanSetting HOLD_GESTURE_LOCK_BADGE_ALWAYS = new BooleanSetting(
+            "morphe_hold_gesture_lock_badge_always", FALSE, HOLD_GESTURE_ON);
+    public static final BooleanSetting HOLD_GESTURE_UNLOCK_ON_VIDEO_CHANGE = new BooleanSetting(
+            "morphe_hold_gesture_unlock_on_video_change", TRUE, HOLD_GESTURE_ON);
+    public static final BooleanSetting HOLD_GESTURE_LAUNCHER = new BooleanSetting(
+            "morphe_hold_gesture_launcher", TRUE, HOLD_GESTURE_ON);
+    private static final Availability HOLD_GESTURE_LAUNCHER_ON = parentsAll(
+            HOLD_GESTURE_ON, parent(HOLD_GESTURE_LAUNCHER));
+    public static final IntegerSetting HOLD_GESTURE_LAUNCHER_SLOT_COUNT = new IntegerSetting(
+            "morphe_hold_gesture_launcher_slot_count", 4, HOLD_GESTURE_LAUNCHER_ON);
+    public static final EnumSetting<LauncherAction> HOLD_GESTURE_LAUNCHER_SLOT_1 = new EnumSetting<>(
+            "morphe_hold_gesture_launcher_slot_1", LauncherAction.SCREEN_LOCK, new LauncherSlotAvailability(1));
+    public static final EnumSetting<LauncherAction> HOLD_GESTURE_LAUNCHER_SLOT_2 = new EnumSetting<>(
+            "morphe_hold_gesture_launcher_slot_2", LauncherAction.LOOP, new LauncherSlotAvailability(2));
+    public static final EnumSetting<LauncherAction> HOLD_GESTURE_LAUNCHER_SLOT_3 = new EnumSetting<>(
+            "morphe_hold_gesture_launcher_slot_3", LauncherAction.SCREENSHOT, new LauncherSlotAvailability(3));
+    public static final EnumSetting<LauncherAction> HOLD_GESTURE_LAUNCHER_SLOT_4 = new EnumSetting<>(
+            "morphe_hold_gesture_launcher_slot_4", LauncherAction.WATCH_LATER, new LauncherSlotAvailability(4));
+    public static final EnumSetting<LauncherAction> HOLD_GESTURE_LAUNCHER_SLOT_5 = new EnumSetting<>(
+            "morphe_hold_gesture_launcher_slot_5", LauncherAction.TIMESTAMP_URL, new LauncherSlotAvailability(5));
+
     // PreferenceScreen: Player - Miniplayer
     public static final BooleanSetting DISABLE_RESUMING_MINIPLAYER = new BooleanSetting("revanced_disable_resuming_miniplayer", FALSE, true);
     public static final BooleanSetting MINIPLAYER_RESTORE_SESSION = new BooleanSetting(
@@ -1596,6 +1645,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting GOOGLE_VOT_CUSTOM_BASE_URL = new StringSetting("morphe_vot_custom_base_url", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
     public static final StringSetting GOOGLE_VOT_CUSTOM_API_KEY = new StringSetting("morphe_vot_custom_api_key", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
     public static final StringSetting GOOGLE_VOT_CUSTOM_MODEL = new StringSetting("morphe_vot_custom_model", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
+    public static final BooleanSetting CAPTION_CUSTOM_PROVIDER = new BooleanSetting("morphe_caption_custom_provider", FALSE);
     public static final StringSetting GOOGLE_VOT_MYMEMORY_EMAIL = new StringSetting("morphe_vot_mymemory_email", "", new GoogleVoiceOverTranslationPatch.MyMemoryServiceAvailability());
     public static final BooleanSetting GOOGLE_VOT_USE_NATIVE_TTS = new BooleanSetting("morphe_vot_use_native_tts", FALSE, parent(GOOGLE_VOT_ENABLED));
     public static final BooleanSetting GOOGLE_VOT_SHOW_HTTP_ERROR_DIALOG = new BooleanSetting("morphe_vot_show_http_error_dialog", TRUE);
@@ -1836,6 +1886,9 @@ public class Settings extends SharedYouTubeSettings {
         SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(ENHANCED_AMBIENT_MODE_SMOOTHING,
                 0, 30, 1, "s", 10));
         SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(CAPTION_SCALE, 30, 150, 5, "%"));
+        SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(CAPTION_TIMING_OFFSET,
+                CaptionTimingPolicy.MIN_OFFSET_MS, CaptionTimingPolicy.MAX_OFFSET_MS,
+                CaptionTimingPolicy.OFFSET_STEP_MS, "ms"));
         SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(LIVE_CHAT_TRANSLATE_MAX_LENGTH,
                 20, LIVE_CHAT_TRANSLATE_MAX_LENGTH_NO_LIMIT, 20, "", 1,
                 StringRef.sfc("morphe_live_chat_translate_max_length_no_limit")));

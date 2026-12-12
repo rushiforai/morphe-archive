@@ -8,18 +8,8 @@ on:
     paths-ignore:
       - "patches-bundle.json"
       - "patches-list.json"
-      - "README.md"
-      - "LICENSE"
-      - "package.json"
-      - "server.mjs"
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
-      version:
-        description: "Release version tag (e.g. v3.1.0 for stable, or v3.1.0-dev.1 for pre-release)."
-        required: false
-        default: "v3.1.0"
       prerelease:
         description: "Build & publish as a Pre-release (includes optional prerelease/ patches and updates dev branch)"
         type: boolean
@@ -27,17 +17,17 @@ on:
         default: false
       morphe_ref:
         description: "Upstream MorpheApp/morphe-patches branch or tag (main = stable, dev = pre-release)"
+        type: string
         required: false
         default: "main"
-      publish_release:
-        description: "Create/update a GitHub Release and update patches-bundle.json"
-        type: boolean
-        required: false
-        default: true
 
 permissions:
   contents: write
   packages: read
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -69,44 +59,38 @@ jobs:
       - name: Determine build version, channel, and Morphe ref
         id: meta
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_MORPHE_REF: ${{ inputs.morphe_ref }}
         run: |
+          set -euo pipefail
           IS_PRERELEASE="false"
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME}"
-            SHOULD_RELEASE="true"
-            if [[ "$VERSION" == *-* ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_PRERELEASE" == "true" ]]; then
               IS_PRERELEASE="true"
             fi
-          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            VERSION="${{ inputs.version }}"
-            [[ -z "$VERSION" ]] && VERSION="v3.1.0"
-            SHOULD_RELEASE="${{ inputs.publish_release }}"
-            if [[ "${{ inputs.prerelease }}" == "true" || "$VERSION" == *-* ]]; then
-              IS_PRERELEASE="true"
-            fi
-            if [[ "$IS_PRERELEASE" == "true" && "$VERSION" != *-* ]]; then
-              VERSION="${VERSION}-dev.1"
-            fi
+          elif [[ "$REF_NAME" == "dev" ]]; then
+            IS_PRERELEASE="true"
+          fi
+
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            VERSION="v1.0.${RUN_NUMBER}-dev"
+            TARGET_BRANCH="dev"
+            MORPHE_REF="${INPUT_MORPHE_REF:-dev}"
           else
-            VERSION="v3.1.0-dev.${GITHUB_SHA::7}"
-            SHOULD_RELEASE="false"
-            if [[ "${GITHUB_REF_NAME:-}" == "dev" ]]; then
-              IS_PRERELEASE="true"
-            fi
+            VERSION="v1.0.${RUN_NUMBER}"
+            TARGET_BRANCH="main"
+            MORPHE_REF="${INPUT_MORPHE_REF:-main}"
           fi
 
           CLEAN_VERSION="${VERSION#v}"
-          MORPHE_REF="${{ inputs.morphe_ref }}"
-          [[ -z "$MORPHE_REF" ]] && MORPHE_REF="main"
-          TARGET_BRANCH="main"
-          if [[ "$IS_PRERELEASE" == "true" ]]; then
-            TARGET_BRANCH="dev"
-          fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "clean_version=$CLEAN_VERSION" >> "$GITHUB_OUTPUT"
           echo "morphe_ref=$MORPHE_REF" >> "$GITHUB_OUTPUT"
-          echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "target_branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
 
@@ -130,7 +114,6 @@ jobs:
           path: dist/
 
       - name: Publish GitHub Release
-        if: steps.meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.version }}
@@ -140,8 +123,71 @@ jobs:
           files: |
             dist/*
 
+      - name: Keep only the latest 10 releases
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_SLUG: ${{ github.repository }}
+          CURRENT_TAG: ${{ steps.meta.outputs.version }}
+          KEEP_COUNT: "10"
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.parse, urllib.request
+
+          token = os.environ["GITHUB_TOKEN"]
+          repo = os.environ["REPO_SLUG"]
+          current_tag = os.environ["CURRENT_TAG"]
+          keep_count = int(os.environ["KEEP_COUNT"])
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "m3-redesign-release-cleanup",
+          }
+
+          def api_request(method, url):
+              req = urllib.request.Request(url, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  body = resp.read().decode("utf-8")
+                  return json.loads(body) if body else None
+
+          releases = []
+          page = 1
+          while True:
+              batch = api_request(
+                  "GET",
+                  f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
+              )
+              if not batch:
+                  break
+              releases.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          releases.sort(
+              key=lambda r: (r.get("published_at") or r.get("created_at") or "", r.get("id", 0)),
+              reverse=True,
+          )
+
+          to_delete = [r for r in releases[keep_count:] if r.get("tag_name") != current_tag]
+          print(f"Found {len(releases)} releases; keeping latest {keep_count}, deleting {len(to_delete)}.")
+
+          for rel in to_delete:
+              rel_id = rel["id"]
+              tag = rel.get("tag_name") or ""
+              print(f"Deleting release id={rel_id} tag={tag}")
+              api_request("DELETE", f"https://api.github.com/repos/{repo}/releases/{rel_id}")
+              if tag:
+                  encoded_tag = urllib.parse.quote(tag, safe="")
+                  try:
+                      api_request("DELETE", f"https://api.github.com/repos/{repo}/git/refs/tags/{encoded_tag}")
+                  except urllib.error.HTTPError as exc:
+                      if exc.code not in (404, 422):
+                          raise
+          PY
+
       - name: Update patches-bundle.json for Morphe Manager
-        if: steps.meta.outputs.should_release == 'true'
         shell: bash
         env:
           TAG_VERSION: ${{ steps.meta.outputs.version }}

@@ -8,26 +8,58 @@
  */
 package app.zaxor.extension.zalo.messages;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.chat.ConversationMenuRegistry;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+import app.zaxor.extension.zalo.ui.ZaloUi;
 
-/** Hides and auto-mutes Official Account conversations in the Messages tab and drops their notifications while muted. */
+/**
+ * Official Account controller:
+ * - Global Hide &amp; Auto-Mute Official Accounts in Messages &amp; notifications.
+ * - Allowlist mode preserving essential Vietnamese Banks, Utilities (EVN/Water/Telco), and Civic
+ *   OAs (VNeID/BHXH) plus user-added OA UIDs/keywords even when global Hide/Mute OA is ON.
+ * - Per-OA selective block/allow toggle via the conversation long-press menu.
+ */
 public final class OfficialAccounts {
     private OfficialAccounts() { }
+
+    public static final int MENU_ITEM_OA_TOGGLE_ID = 0x5A584F41; // "ZXOA"
+
+    /** Built-in Vietnamese essential bank / utility / government OA keywords (lowercase). */
+    public static final String[] VN_ESSENTIAL_OA_KEYWORDS = {
+        "vietcombank", "vcb", "bidv", "techcombank", "tcb", "mbbank", "mb bank",
+        "vpbank", "acb", "tpbank", "agribank", "sacombank", "vietinbank", "hdbank",
+        "vib", "shb", "ocb", "msb", "seabank", "eximbank", "nam a bank", "lpbank",
+        "momo", "zalopay", "vnpay", "evn", "dien luc", "điện lực", "cap nuoc", "cấp nước",
+        "vneid", "bhxh", "bao hiem xa hoi", "bảo hiểm xã hội", "dich vu cong", "dịch vụ công",
+        "thue dien tu", "thuế", "viettel", "vnpt", "mobifone", "fpt telecom"
+    };
 
     private static final Object OA_LOCK = new Object();
 
@@ -160,14 +192,24 @@ public final class OfficialAccounts {
         try {
             if (message == null) return false;
             Context context = ZaloEnv.appContext(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
-            if (context == null || !isOAMessagesMuted(context)) return false;
+            if (context == null) return false;
             String uid = messageThreadUid(message);
             if (uid == null || uid.isEmpty() || uid.startsWith("group_")) return false;
             String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
             if (uid.equals(account)) return false;
             migrateStaleOaCacheIfNeeded(context, account);
-            Set<String> stored = ZaxorPrefs.of(context).getStringSet(oaKnownKey(account), null);
-            return isOfficialAccount(uid, stored, profile);
+            SharedPreferences prefs = ZaxorPrefs.of(context);
+            Set<String> stored = prefs.getStringSet(oaKnownKey(account), null);
+            if (!isOfficialAccount(uid, stored, profile)) return false;
+            String displayName = extractProfileDisplayName(profile, uid);
+            boolean globalMute = isOAMessagesMuted(context);
+            boolean allowMode = isAllowlistModeEnabled(context);
+            boolean vnBanks = isAllowlistVnBanksEnabled(context);
+            Set<String> allowUids = allowlistedUids(prefs, account);
+            Set<String> blockedUids = blockedUids(prefs, account);
+            List<String> customKeywords = parseKeywords(prefs.getString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, ""));
+            return shouldSuppressOaDecision(globalMute, allowMode, vnBanks, uid, displayName,
+                allowUids, blockedUids, customKeywords);
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "notification OA check failed", failure);
             return false;
@@ -190,36 +232,51 @@ public final class OfficialAccounts {
         Context context = ZaloEnv.appContext(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
         if (context == null || items == null) return items;
         // Let the user peek at OA chats when they explicitly tapped the "OA" inbox filter chip.
-        boolean hide = isOAMessagesHidden(context) && InboxFilter.activeMode() != InboxFilter.Mode.OA;
-        boolean mute = isOAMessagesMuted(context);
+        boolean globalHide = isOAMessagesHidden(context) && InboxFilter.activeMode() != InboxFilter.Mode.OA;
+        boolean globalMute = isOAMessagesMuted(context);
+        boolean allowMode = isAllowlistModeEnabled(context);
+        boolean vnBanks = isAllowlistVnBanksEnabled(context);
         String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
         migrateStaleOaCacheIfNeeded(context, account);
-        if (!mute) unmuteTrackedOfficialAccounts(context, account);
-        if (!hide && !mute) return items;
-        ArrayList filtered = hide ? new ArrayList(items.size()) : null;
         SharedPreferences prefs = ZaxorPrefs.of(context);
+        Set<String> allowUids = allowlistedUids(prefs, account);
+        Set<String> blockedUids = blockedUids(prefs, account);
+        List<String> customKeywords = parseKeywords(prefs.getString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, ""));
+        if (!globalMute && blockedUids.isEmpty()) unmuteTrackedOfficialAccounts(context, account);
+        boolean activeFilter = globalHide || !blockedUids.isEmpty();
+        if (!activeFilter && !globalMute) return items;
+        ArrayList filtered = activeFilter ? new ArrayList(items.size()) : null;
         Set<String> known = knownOfficialAccounts(prefs, account);
         boolean learned = false;
         Class<?> rowClass = ZaloReflectCache.findClass("g74");
         for (Object item : items) {
-            boolean official = false;
+            boolean hideThis = false;
             try {
                 if (item != null && rowClass != null && rowClass.isInstance(item)) {
                     Field convField = ZaloReflectCache.findPublicField(item.getClass(), "f");
                     Object conversation = convField == null ? null : convField.get(item);
                     String uid = conversation == null ? null : conversationUid(conversation);
-                    official = conversation != null
-                        && isOfficialAccount(uid, known, conversationProfile(conversation));
+                    Object profile = conversation == null ? null : conversationProfile(conversation);
+                    boolean official = conversation != null
+                        && isOfficialAccount(uid, known, profile);
                     if (official && known.add(uid)) learned = true;
-                    if (official && mute) muteOfficialAccount(context, account, conversation);
+                    if (official) {
+                        String name = extractConversationOrProfileName(conversation, profile, uid);
+                        hideThis = InboxFilter.activeMode() != InboxFilter.Mode.OA
+                            && shouldSuppressOaDecision(globalHide, allowMode, vnBanks, uid, name,
+                                allowUids, blockedUids, customKeywords);
+                        boolean muteThis = shouldSuppressOaDecision(globalMute, allowMode, vnBanks, uid, name,
+                            allowUids, blockedUids, customKeywords);
+                        if (muteThis) muteOfficialAccount(context, account, conversation);
+                    }
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
                 ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation filtering failed for an item", failure);
             }
-            if (hide && !official) filtered.add(item);
+            if (activeFilter && !hideThis) filtered.add(item);
         }
         if (learned) prefs.edit().putStringSet(oaKnownKey(account), known).apply();
-        return hide ? filtered : items;
+        return activeFilter ? filtered : items;
     }
 
     private static boolean claimOAAttempt(String key) {
@@ -381,5 +438,313 @@ public final class OfficialAccounts {
 
     public static boolean isOAMessagesMuted(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.MUTE_OA_MESSAGES, true);
+    }
+
+    public static boolean isAllowlistModeEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.OA_ALLOWLIST_MODE, false);
+    }
+
+    public static boolean isAllowlistVnBanksEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.OA_ALLOWLIST_VN_BANKS, true);
+    }
+
+    /**
+     * Pure decision helper for OA suppression (unit-tested):
+     * 1. Explicit per-OA block always wins (even if global hide/mute is off).
+     * 2. Explicit per-OA allowlist UID always exempts the OA when allowlist mode is on (or if explicitly pinned by user).
+     * 3. Built-in Vietnamese bank/utility presets &amp; custom keywords exempt matching OAs when Allowlist Mode is on.
+     * 4. Otherwise falls back to {@code globalSuppress}.
+     */
+    public static boolean shouldSuppressOaDecision(
+            boolean globalSuppress,
+            boolean allowlistMode,
+            boolean vnEssentialPresets,
+            String uid,
+            String displayName,
+            Set<String> allowUids,
+            Set<String> blockedUids,
+            List<String> customKeywords) {
+        if (uid != null && blockedUids != null && blockedUids.contains(uid)) {
+            return true;
+        }
+        if (uid != null && allowUids != null && allowUids.contains(uid)) {
+            return false;
+        }
+        if (allowlistMode && matchesAllowlistKeywords(displayName, vnEssentialPresets, customKeywords)) {
+            return false;
+        }
+        return globalSuppress;
+    }
+
+    /** Pure keyword matcher against built-in VN Bank/EVN/Gov presets and custom user keywords. */
+    public static boolean matchesAllowlistKeywords(String displayName, boolean includeVnPresets, List<String> customKeywords) {
+        if (displayName == null || displayName.trim().isEmpty()) return false;
+        String lower = displayName.toLowerCase(Locale.ROOT);
+        if (includeVnPresets) {
+            for (String kw : VN_ESSENTIAL_OA_KEYWORDS) {
+                if (lower.contains(kw)) return true;
+            }
+        }
+        if (customKeywords != null) {
+            for (String kw : customKeywords) {
+                if (kw != null && !kw.isEmpty() && lower.contains(kw.toLowerCase(Locale.ROOT))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Pure CSV/newline keyword parser (unit-tested). */
+    public static List<String> parseKeywords(String raw) {
+        List<String> out = new ArrayList<>();
+        if (raw == null || raw.trim().isEmpty()) return out;
+        String[] parts = raw.split("[,;\\n]");
+        for (String p : parts) {
+            String trimmed = p.trim().toLowerCase(Locale.ROOT);
+            if (trimmed.length() >= 2 && trimmed.length() <= 48 && !out.contains(trimmed)) {
+                out.add(trimmed);
+                if (out.size() >= 64) break;
+            }
+        }
+        return out;
+    }
+
+    private static String oaAllowKey(String account) {
+        return ZaxorPrefs.OA_ALLOWLIST_UIDS + (account == null ? "" : account);
+    }
+
+    private static String oaBlockedKey(String account) {
+        return ZaxorPrefs.OA_BLOCKED_UIDS + (account == null ? "" : account);
+    }
+
+    private static Set<String> allowlistedUids(SharedPreferences prefs, String account) {
+        Set<String> stored = prefs.getStringSet(oaAllowKey(account), null);
+        return stored == null ? Collections.emptySet() : new HashSet<>(stored);
+    }
+
+    private static Set<String> blockedUids(SharedPreferences prefs, String account) {
+        Set<String> stored = prefs.getStringSet(oaBlockedKey(account), null);
+        return stored == null ? Collections.emptySet() : new HashSet<>(stored);
+    }
+
+    public static boolean isUidAllowlisted(Context context, String uid) {
+        if (context == null || uid == null || uid.isEmpty()) return false;
+        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        return allowlistedUids(ZaxorPrefs.of(context), account).contains(uid);
+    }
+
+    public static boolean isUidBlocked(Context context, String uid) {
+        if (context == null || uid == null || uid.isEmpty()) return false;
+        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        return blockedUids(ZaxorPrefs.of(context), account).contains(uid);
+    }
+
+    public static void setUidAllowlisted(Context context, String uid, boolean allow) {
+        if (context == null || uid == null || uid.isEmpty()) return;
+        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        SharedPreferences prefs = ZaxorPrefs.of(context);
+        Set<String> allowed = new HashSet<>(allowlistedUids(prefs, account));
+        Set<String> blocked = new HashSet<>(blockedUids(prefs, account));
+        if (allow) {
+            allowed.add(uid);
+            blocked.remove(uid);
+        } else {
+            allowed.remove(uid);
+        }
+        prefs.edit()
+            .putStringSet(oaAllowKey(account), allowed)
+            .putStringSet(oaBlockedKey(account), blocked)
+            .apply();
+        refreshOAMessages();
+    }
+
+    public static void setUidBlocked(Context context, String uid, boolean block) {
+        if (context == null || uid == null || uid.isEmpty()) return;
+        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        SharedPreferences prefs = ZaxorPrefs.of(context);
+        Set<String> allowed = new HashSet<>(allowlistedUids(prefs, account));
+        Set<String> blocked = new HashSet<>(blockedUids(prefs, account));
+        if (block) {
+            blocked.add(uid);
+            allowed.remove(uid);
+        } else {
+            blocked.remove(uid);
+        }
+        prefs.edit()
+            .putStringSet(oaAllowKey(account), allowed)
+            .putStringSet(oaBlockedKey(account), blocked)
+            .apply();
+        refreshOAMessages();
+    }
+
+    private static String extractProfileDisplayName(Object profile, String uid) {
+        Object target = profile != null ? profile : cachedProfile(uid);
+        if (target == null) return "";
+        for (String field : new String[] { "u", "v", "s", "displayName", "name" }) {
+            try {
+                Field f = ZaloReflectCache.findField(target.getClass(), field);
+                if (f != null && f.getType() == String.class) {
+                    Object val = f.get(target);
+                    if (val instanceof String && !((String) val).trim().isEmpty()) {
+                        return ((String) val).trim();
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+        return "";
+    }
+
+    private static String extractConversationOrProfileName(Object conversation, Object profile, String uid) {
+        if (conversation != null) {
+            try {
+                Field f = ZaloReflectCache.findPublicField(conversation.getClass(), "c");
+                Object val = f == null ? null : f.get(conversation);
+                if (val instanceof String && !((String) val).trim().isEmpty()) {
+                    return ((String) val).trim();
+                }
+            } catch (Throwable ignored) { }
+        }
+        return extractProfileDisplayName(profile, uid);
+    }
+
+    /** Registers per-OA Block / Allowlist toggle inside Zalo's conversation long-press menu. */
+    public static void registerConversationMenu() {
+        ConversationMenuRegistry.register(new ConversationMenuRegistry.Contributor() {
+            @Override
+            public void appendItems(List<Object> items, Object menuView, Context context, String convId, Object row) {
+                if (context == null || convId == null || convId.isEmpty() || convId.startsWith("group_")) return;
+                if (!isOfficialAccount(context, convId)) return;
+                try {
+                    boolean vi = ZaloEnv.isVietnamese(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, context);
+                    boolean dark = ZaloUi.isDarkMode(context, null);
+                    boolean globalHide = isOAMessagesHidden(context);
+                    boolean allowed = isUidAllowlisted(context, convId);
+                    boolean blocked = isUidBlocked(context, convId);
+                    String label;
+                    String iconName;
+                    if (globalHide) {
+                        label = allowed
+                            ? (vi ? "Bỏ OA khỏi danh sách giữ lại" : "Remove OA from Allowlist")
+                            : (vi ? "Giữ lại OA quan trọng (Allowlist)" : "Keep OA visible (Allowlist)");
+                        iconName = allowed ? "hide" : "shield";
+                    } else {
+                        label = blocked
+                            ? (vi ? "Bỏ chặn riêng OA này" : "Unblock this OA")
+                            : (vi ? "Ẩn & tắt tiếng riêng OA này" : "Hide & mute this OA");
+                        iconName = blocked ? "unhide" : "notif_off";
+                    }
+                    Drawable icon = ZaloUi.zdsIcon(context, iconName, dark);
+                    items.add(ConversationMenuRegistry.createItem(menuView, MENU_ITEM_OA_TOGGLE_ID, icon, label));
+                } catch (Throwable failure) {
+                    ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "append OA menu failed", failure);
+                }
+            }
+
+            @Override
+            public boolean handleClick(int itemId, Object menuView, Context context, String convId, Object row) {
+                if (itemId != MENU_ITEM_OA_TOGGLE_ID) return false;
+                if (context == null || convId == null || convId.isEmpty()) return true;
+                boolean vi = ZaloEnv.isVietnamese(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, context);
+                if (isOAMessagesHidden(context)) {
+                    boolean nextAllow = !isUidAllowlisted(context, convId);
+                    setUidAllowlisted(context, convId, nextAllow);
+                    Toast.makeText(context,
+                        nextAllow
+                            ? (vi ? "Đã thêm OA vào danh sách giữ lại (Allowlist)" : "OA added to Allowlist")
+                            : (vi ? "Đã bỏ OA khỏi danh sách giữ lại" : "OA removed from Allowlist"),
+                        Toast.LENGTH_SHORT).show();
+                } else {
+                    boolean nextBlock = !isUidBlocked(context, convId);
+                    setUidBlocked(context, convId, nextBlock);
+                    Toast.makeText(context,
+                        nextBlock
+                            ? (vi ? "Đã ẩn & tắt tiếng riêng OA này" : "Hidden & muted this OA")
+                            : (vi ? "Đã bỏ chặn riêng OA này" : "Unblocked this OA"),
+                        Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+        });
+    }
+
+    /** Interactive OA Allowlist &amp; Per-OA Block manager dialog opened from X0R Settings. */
+    public static void showAllowlistManager(Context context, boolean darkMode, boolean vi) {
+        Activity activity = ZaloEnv.activityOf(context);
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        SharedPreferences prefs = ZaxorPrefs.of(activity);
+        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        Set<String> allowed = allowlistedUids(prefs, account);
+        Set<String> blocked = blockedUids(prefs, account);
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int pad = ZaloUi.px(activity, 18);
+        body.setPadding(pad, ZaloUi.px(activity, 10), pad, ZaloUi.px(activity, 6));
+
+        CheckBox cbAllowMode = new CheckBox(activity);
+        cbAllowMode.setText(vi
+            ? "Bật chế độ Allowlist (giữ lại OA quan trọng dù đang Ẩn OA)"
+            : "Enable Allowlist mode (keep essential OAs visible even when Hide OA is ON)");
+        cbAllowMode.setChecked(ZaxorPrefs.rawBool(activity, ZaxorPrefs.OA_ALLOWLIST_MODE, false));
+        body.addView(cbAllowMode);
+
+        CheckBox cbVnBanks = new CheckBox(activity);
+        cbVnBanks.setText(vi
+            ? "Tự động giữ Ngân hàng VN, EVN/Điện lực, Cấp nước, VNeID, BHXH"
+            : "Auto-keep VN Banks, EVN/Power, Water, VNeID & Social Insurance");
+        cbVnBanks.setChecked(ZaxorPrefs.rawBool(activity, ZaxorPrefs.OA_ALLOWLIST_VN_BANKS, true));
+        body.addView(cbVnBanks);
+
+        TextView kwLabel = ZaloUi.text(activity,
+            vi ? "Từ khóa OA giữ lại thêm (ngăn cách dấu phẩy):"
+                : "Extra OA allowlist keywords (comma-separated):", darkMode);
+        kwLabel.setPadding(0, ZaloUi.px(activity, 10), 0, ZaloUi.px(activity, 4));
+        body.addView(kwLabel);
+
+        EditText kwInput = new EditText(activity);
+        kwInput.setHint(vi ? "VD: Giao Hàng Nhanh, Grab, Trường học..." : "e.g. Shipping, School, Clinic...");
+        kwInput.setText(prefs.getString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, ""));
+        body.addView(kwInput);
+
+        TextView stats = ZaloUi.text(activity,
+            vi ? ("Đã chọn thủ công qua nhấn giữ: " + allowed.size() + " OA giữ lại • " + blocked.size() + " OA chặn riêng")
+                : ("Manual long-press rules: " + allowed.size() + " allowlisted • " + blocked.size() + " blocked"),
+            darkMode);
+        stats.setTextColor(ZaloUi.secondaryText(darkMode));
+        stats.setPadding(0, ZaloUi.px(activity, 10), 0, 0);
+        body.addView(stats);
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(body);
+
+        new AlertDialog.Builder(activity,
+                darkMode ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+            .setTitle(vi ? "Quản lý OA Allowlist & Chặn riêng" : "OA Allowlist & Selective Block")
+            .setView(scroll)
+            .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
+                String rawKw = kwInput.getText() == null ? "" : kwInput.getText().toString().trim();
+                prefs.edit()
+                    .putBoolean(ZaxorPrefs.OA_ALLOWLIST_MODE, cbAllowMode.isChecked())
+                    .putBoolean(ZaxorPrefs.OA_ALLOWLIST_VN_BANKS, cbVnBanks.isChecked())
+                    .putString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, rawKw)
+                    .apply();
+                refreshOAMessages();
+                Toast.makeText(activity,
+                    vi ? "Đã cập nhật bộ lọc OA" : "OA filter rules updated",
+                    Toast.LENGTH_SHORT).show();
+            })
+            .setNeutralButton(vi ? "Xóa chọn thủ công" : "Clear manual rules", (d, w) -> {
+                prefs.edit()
+                    .remove(oaAllowKey(account))
+                    .remove(oaBlockedKey(account))
+                    .apply();
+                refreshOAMessages();
+                Toast.makeText(activity,
+                    vi ? "Đã xóa danh sách OA chọn thủ công" : "Cleared manual OA rules",
+                    Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton(vi ? "Đóng" : "Cancel", null)
+            .show();
     }
 }

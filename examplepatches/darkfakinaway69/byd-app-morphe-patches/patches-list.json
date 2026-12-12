@@ -1,10 +1,40 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.4",
+  "version": "1.16.23",
   "patches": [
     {
+      "name": "Android 10 support",
+      "description": "Lets Google Maps Automotive 26.11 run on Android 10 (BYD DiLink 3) and up. Maps calls Android 11 and 12 features without checking; on Android 10 each gets a replacement. Newer Android is unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Assistant autoplay",
-      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
+      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -28,13 +58,40 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.spotify.musia",
+          "name": "Spotify (BYD Multi Patcher)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.82.2161",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
         }
       ],
       "options": [
         {
           "key": "everyRequest",
           "title": "Every request",
-          "description": "Play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
+          "description": "YouTube Music: play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
@@ -44,7 +101,7 @@
     },
     {
       "name": "Assistant button",
-      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed.",
+      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed. It is the last of Maps' round buttons, below the compass.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -61,7 +118,67 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "BYD GPS stability",
+      "description": "Fixes two GPS problems of BYD head units in Google Maps Automotive: Maps asks for GPS at the rate the car really gives it (every 500 ms on DiLink 3, measured on other BYDs) instead of every 100 ms, and BYD's brief location off/on flips no longer flash Maps' \"Turn on location\" screen. Works with the BYD Destroyer 05, Dolphin and Seal. Based on fangkampanat's BYD GPS interval and BYD location flicker fix.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "BYD navigation voice volume",
+      "description": "Maps speaks directions on the BYD head unit's navigation volume instead of the media volume, so turning the music down no longer makes Maps quiet. Other head units keep Maps' own volume. Based on fangkampanat's BYD navigation volume.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -90,7 +207,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -119,10 +236,146 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Display size",
+      "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Live card: Now playing",
+      "description": "Shows the song playing in YouTube Music or Spotify on the map, with its buttons and lyrics. Also patch the music app with \"Live card: Now playing support\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "title": "Lyrics",
+          "description": "Show the song's lyrics on the large card.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "musicApps",
+          "title": "Music apps",
+          "description": "Leave empty for YouTube Music and Spotify. For other apps, type their package names (not their names), separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. With more than one, the card shows the app that is playing.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Live card: Now playing support",
+      "description": "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its \"Live card: Now playing\". Nothing else changes in the music app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.spotify.musia",
+          "name": "Spotify (BYD Multi Patcher)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.82.2161",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
               "description": null
             }
           ]
@@ -148,7 +401,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -160,8 +413,8 @@
       "options": []
     },
     {
-      "name": "Navigation voice engine",
-      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it. Replaces fangkampanat's \"Navigation speech\": turn that one off.",
+      "name": "MicroG-RE support",
+      "description": "Lets Google Maps Automotive run without Google Play services, using MicroG-RE (app.revanced.android.gms) for sign-in, location and traffic. The app becomes app.morphe.android.apps.maps by default, so it installs next to stock Maps (Package name option). MicroG-RE must be installed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -178,7 +431,62 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the app's icon. Stock Google Maps Automotive says \"Google Maps\"; this patch names it \"Maps\" unless you choose otherwise.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Maps",
+          "values": {
+            "Maps": "Maps",
+            "Google Maps": "Google Maps"
+          }
+        },
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Renamed (app.morphe.android.apps.maps, the default, the way Morphe renames YouTube Music): installs next to stock Maps. Original (com.google.android.apps.maps): replaces it; uninstall Google's Maps first, as the signature differs.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "app.morphe.android.apps.maps",
+          "values": {
+            "app.morphe.android.apps.maps (renamed, default)": "app.morphe.android.apps.maps",
+            "com.google.android.apps.maps (original)": "com.google.android.apps.maps"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Navigation voice engine",
+      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -206,88 +514,6 @@
       ]
     },
     {
-      "name": "Now playing card",
-      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "formFactor": "AUTOMOTIVE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.google.android.apps.youtube.music",
-          "name": "YouTube Music",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
-            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "lyrics",
-          "title": "Lyrics",
-          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button can still hide them. The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "position",
-          "title": "Card position",
-          "description": "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side is away from Maps' own controls (navigation card, search box, buttons).",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "top-right",
-          "values": {
-            "Top": "top-right",
-            "Bottom": "bottom-right"
-          }
-        },
-        {
-          "key": "musicApp",
-          "title": "Music app",
-          "description": "Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps (Maps).",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "",
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Patch log",
       "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"log\" icon for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
       "default": true,
@@ -306,31 +532,10 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.google.android.apps.youtube.music",
-          "name": "YouTube Music",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
-            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -347,7 +552,27 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1-release",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.spotify.musia",
+          "name": "Spotify (BYD Multi Patcher)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.82.2161",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -357,6 +582,60 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Rename Spotify",
+      "description": "Renames Spotify to app.morphe.spotify.music (as Morphe renames YouTube Music), so it installs next to the original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing and the BYD Destroyer Assistant find it either way.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.musia",
+          "name": "Spotify (BYD Multi Patcher)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.82.2161",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Renamed (app.morphe.spotify.music, the default, the way Morphe renames YouTube Music): installs next to the original Spotify. Original (com.spotify.musia): replaces it; uninstall the original Spotify first, as the signature differs.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "app.morphe.spotify.music",
+          "values": {
+            "app.morphe.spotify.music (renamed, default)": "app.morphe.spotify.music",
+            "com.spotify.musia (original)": "com.spotify.musia"
+          }
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the app's icon. The default keeps Spotify's own name; another name tells the patched Spotify apart from the original one when both are installed.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Spotify",
+          "values": {
+            "Spotify (original, default)": "Spotify",
+            "Spotify Morphe": "Spotify Morphe"
+          }
+        }
+      ]
     },
     {
       "name": "Saved Home and Work",
@@ -377,7 +656,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -406,7 +685,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,

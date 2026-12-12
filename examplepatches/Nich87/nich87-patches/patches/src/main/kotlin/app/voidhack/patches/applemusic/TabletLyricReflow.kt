@@ -25,7 +25,7 @@ private object LyricReflowActiveLine : Fingerprint(
         methodCall(name = "setCurrentHighlightedLine", parameters = listOf("I")),
     ),
     custom = { _, cls ->
-        cls.type.startsWith("Lcom/apple/android/music/player/fragment/") && cls.fields.any { it.type == FRAGMENT }
+        cls.fields.any { it.type == FRAGMENT }
     },
 )
 

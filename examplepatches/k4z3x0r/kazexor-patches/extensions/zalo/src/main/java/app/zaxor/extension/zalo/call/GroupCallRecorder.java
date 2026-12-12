@@ -61,6 +61,9 @@ public final class GroupCallRecorder {
     // Baked at patch time when resolved structurally (26.12.01 defaults for standalone JVM tests).
     private static String bakedGroupCallbackHolder() { return "p2w"; }
     private static String bakedGroupPeerHolder() { return "h5c"; }
+    private static String bakedGroupInfoHolder() { return "fat"; }
+    private static String bakedGroupInfoNameField() { return "h"; }
+    private static String bakedGroupInfoIdField() { return "t"; }
 
     private static final String GROUP_FLAG_CLASS = "f9t";   // static boolean B: the current call is a group call
     private static final String GROUP_FLAG = "B";
@@ -69,8 +72,6 @@ public final class GroupCallRecorder {
     private static final String GROUP_MODEL_STATE = "H";     // int, 5 = connected
     private static final String GROUP_MODEL_NAME = "j";      // String group name
     private static final String GROUP_MODEL_OUTGOING = "J";  // boolean
-    private static final String GROUP_INFO_HOLDER = "fat";   // static final hat a
-    private static final String GROUP_INFO_NAME = "h";       // hat.h String group name
     private static final int STATE_CONNECTED = 5;
 
     /** Default when no initPlayout was seen yet; what Zalo used in every observed call. */
@@ -323,7 +324,8 @@ public final class GroupCallRecorder {
             CallScreen.ensureRegistered(app);
             if (!GroupVideoScene.isListening()) listenForVideo(true); // connected hook missed
             boolean videoOption = ZaxorPrefs.bool(app, ZaxorPrefs.CALL_RECORDING_VIDEO, true);
-            started = new Session(newWav(app), JavaAudioCaptureSession.currentPlayoutRate(), groupName(), groupOutgoing());
+            started = new Session(newWav(app), JavaAudioCaptureSession.currentPlayoutRate(),
+                groupName(), groupConvId(), groupOutgoing());
             started.begin();
             if (!JavaAudioCaptureSession.activateIfIdle(started.audio)) {
                 throw new IllegalStateException("another audio capture session is already active");
@@ -383,7 +385,7 @@ public final class GroupCallRecorder {
                 synchronized (GroupCallRecorder.class) {
                     if (session != current || !current.awaitingVideo) return;
                     current.awaitingVideo = false;
-                    next = new Session(newWav(app), current.outRate(), current.name, current.outgoing);
+                    next = new Session(newWav(app), current.outRate(), current.name, current.groupConvId, current.outgoing);
                     next.begin();
                     next.startVideo(app);
                     if (!JavaAudioCaptureSession.replaceActive(current.audio, next.audio)) {
@@ -431,6 +433,7 @@ public final class GroupCallRecorder {
         RecordingSaver.Job job = new RecordingSaver.Job();
         job.wav = stopped.file;
         job.peerName = stopped.name;
+        job.groupConvId = stopped.groupConvId;
         job.group = true;
         job.outgoing = stopped.outgoing;
         job.when = System.currentTimeMillis();
@@ -558,16 +561,45 @@ public final class GroupCallRecorder {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group name unavailable, trying group info", failure);
         }
         try {
-            Class<?> infoHolder = ZaloReflectCache.findClass(GROUP_INFO_HOLDER);
+            Class<?> infoHolder = ZaloReflectCache.findClass(bakedGroupInfoHolder());
             Field infoField = infoHolder != null ? ZaloReflectCache.findPublicField(infoHolder, "a") : null;
             Object info = infoField != null ? infoField.get(null) : null;
-            Field nameField = info != null ? ZaloReflectCache.findPublicField(info.getClass(), GROUP_INFO_NAME) : null;
+            Field nameField = info != null ? ZaloReflectCache.findPublicField(info.getClass(), bakedGroupInfoNameField()) : null;
             Object value = nameField == null ? null : nameField.get(info);
             return value instanceof String ? (String) value : "";
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group info name unavailable, recording unnamed", failure);
             return "";
         }
+    }
+
+    /** Authoritative conversation ID ({@code group_<id>}) for the active group call, or empty when unavailable. */
+    private static String groupConvId() {
+        try {
+            Class<?> infoHolder = ZaloReflectCache.findClass(bakedGroupInfoHolder());
+            Field infoField = infoHolder != null ? ZaloReflectCache.findPublicField(infoHolder, "a") : null;
+            Object info = infoField != null ? infoField.get(null) : null;
+            Field idField = info != null ? ZaloReflectCache.findPublicField(info.getClass(), bakedGroupInfoIdField()) : null;
+            Object value = idField == null ? null : idField.get(info);
+            return formatGroupConvId(value);
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group convId unavailable", failure);
+            return "";
+        }
+    }
+
+    /** Pure helper formatting a raw numeric or string group ID into Zalo's canonical {@code group_<id>} form. */
+    static String formatGroupConvId(Object rawId) {
+        if (rawId instanceof Number) {
+            long num = ((Number) rawId).longValue();
+            return num > 0L ? ("group_" + num) : "";
+        }
+        if (rawId instanceof String) {
+            String s = ((String) rawId).trim();
+            if (s.isEmpty() || "0".equals(s)) return "";
+            return s.startsWith("group_") ? s : ("group_" + s);
+        }
+        return "";
     }
 
     // ---- recording session ----
@@ -579,6 +611,7 @@ public final class GroupCallRecorder {
     private static final class Session {
         final File file;
         final String name;
+        final String groupConvId;
         final boolean outgoing;
         final long startedAt = System.currentTimeMillis();
         final JavaAudioCaptureSession audio;
@@ -589,9 +622,10 @@ public final class GroupCallRecorder {
         /** Audio-only so far; a camera turning on switches to video ({@link #checkVideoSwitch}). */
         volatile boolean awaitingVideo;
 
-        Session(File file, int rate, String name, boolean outgoing) {
+        Session(File file, int rate, String name, String groupConvId, boolean outgoing) {
             this.file = file;
             this.name = name;
+            this.groupConvId = groupConvId == null ? "" : groupConvId;
             this.outgoing = outgoing;
             this.audio = new JavaAudioCaptureSession(file, rate, "group");
         }

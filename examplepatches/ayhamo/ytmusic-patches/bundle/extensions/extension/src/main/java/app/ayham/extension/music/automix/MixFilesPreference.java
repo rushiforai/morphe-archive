@@ -462,7 +462,7 @@ public class MixFilesPreference extends Preference {
                     } catch (Throwable t) {
                         why = "Not imported: the file could not be read.";
                     }
-                    if (why == null && text == null) why = "Not imported: the file is over 2 MB, not a mix file.";
+                    if (why == null && text == null) why = "Not imported: the file is over 5 MB: not a Vivimusic mix file.";
                     if (why == null) {
                         try {
                             r = MixFile.read(text);

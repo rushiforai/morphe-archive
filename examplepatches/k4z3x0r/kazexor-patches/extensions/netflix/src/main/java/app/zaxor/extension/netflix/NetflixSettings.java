@@ -172,6 +172,37 @@ public final class NetflixSettings {
     // Wave R: Widevine-safe Browse Font Scale (85..125)
     public static final String KEY_BROWSE_FONT_SCALE_PCT = "nf_browse_font_scale_pct";
 
+    // Wave X: Cinema Stats HUD, Manual Bitrate Ceiling, Granular Zoom, Dark-Scene Lift, External SRT/VTT & BLE Shield
+    public static final String KEY_SHOW_CINEMA_STATS_HUD = "nf_show_cinema_stats_hud";
+    public static final String KEY_MANUAL_BITRATE_CEILING_KBPS = "nf_manual_bitrate_ceiling_kbps";
+    public static final String KEY_VIDEO_ZOOM_PCT = "nf_video_zoom_pct";
+    public static final String KEY_DARK_SCENE_LIFT_PCT = "nf_dark_scene_lift_pct";
+    public static final String KEY_EXT_SUB_POS = "nf_ext_sub_pos";
+    public static final String KEY_EXT_SUB_FONT_SP = "nf_ext_sub_font_sp";
+    public static final String KEY_BLOCK_BLUETOOTH_SCAN = "nf_block_bluetooth_scan";
+
+    // Wave Y: 5-Band Custom EQ, OLED Cinema Clock, Hardware Keyboard Shortcuts & Gesture Sensitivity Pro
+    public static final String KEY_CUSTOM_EQ_BANDS = "nf_custom_eq_bands";
+    public static final String KEY_SHOW_CINEMA_CLOCK = "nf_show_cinema_clock";
+    public static final String KEY_KEYBOARD_SHORTCUTS = "nf_keyboard_shortcuts";
+    public static final String KEY_SWIPE_SEEK_RANGE_SEC = "nf_swipe_seek_range_sec";
+    public static final String KEY_GESTURE_SENSITIVITY_PCT = "nf_gesture_sensitivity_pct";
+
+    // Wave Z: 2026 Play Store Feedback Killers (Podcasts/Dedupe/Blacklist, Anti-Spoiler, Details Lookup, SDH/HyperOS Sub, Screen-Off Pause, Tap-Seek Guard)
+    public static final String KEY_HIDE_PODCASTS = "nf_hide_podcasts";
+    public static final String KEY_DEDUPE_HOME_FEED = "nf_dedupe_home_feed";
+    public static final String KEY_HOME_BLACKLIST_KEYWORDS = "nf_home_blacklist_keywords";
+    public static final String KEY_ANTI_SPOILER_EPISODES = "nf_anti_spoiler_episodes";
+    public static final String KEY_DETAILS_LOOKUP_CHIP = "nf_details_lookup_chip";
+    public static final String KEY_STRIP_SDH_SUBTITLES = "nf_strip_sdh_subtitles";
+    public static final String KEY_PREFER_NON_SDH = "nf_prefer_non_sdh";
+    public static final String KEY_SUB_CHAR_OPACITY = "nf_sub_char_opacity";
+    public static final String KEY_FIX_SUB_HYPEROS_DIM = "nf_fix_sub_hyperos_dim";
+    public static final String KEY_PAUSE_ON_SCREEN_OFF = "nf_pause_on_screen_off";
+    public static final String KEY_PREVENT_TAP_SEEK = "nf_prevent_tap_seek";
+    public static final String KEY_CUE_TEXT_FIELD = "nf_cue_text_field";
+    public static final String KEY_EPISODE_FIELDS_PACKED = "nf_episode_fields_packed";
+
     private static final Set<String> APPLIED_FEATURES = Collections.synchronizedSet(new HashSet<String>());
     private static final Map<String, String> PATCH_DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Object> MEMORY_PREFS = new ConcurrentHashMap<>();
@@ -1168,6 +1199,7 @@ public final class NetflixSettings {
         if (NetflixAudioDsp.PRESET_NIGHT_DRC.equals(raw)
                 || NetflixAudioDsp.PRESET_DIALOGUE.equals(raw)
                 || NetflixAudioDsp.PRESET_CINEMA_BASS.equals(raw)
+                || NetflixAudioDsp.PRESET_CUSTOM.equals(raw)
                 || NetflixAudioDsp.PRESET_OFF.equals(raw)) {
             return raw;
         }
@@ -1178,7 +1210,8 @@ public final class NetflixSettings {
         String clean = NetflixAudioDsp.PRESET_OFF;
         if (NetflixAudioDsp.PRESET_NIGHT_DRC.equals(preset)
                 || NetflixAudioDsp.PRESET_DIALOGUE.equals(preset)
-                || NetflixAudioDsp.PRESET_CINEMA_BASS.equals(preset)) {
+                || NetflixAudioDsp.PRESET_CINEMA_BASS.equals(preset)
+                || NetflixAudioDsp.PRESET_CUSTOM.equals(preset)) {
             clean = preset;
         }
         putString(profileDspKey(route), clean);
@@ -1221,6 +1254,222 @@ public final class NetflixSettings {
 
     public static void setBrowseFontScalePct(int pct) {
         putInt(KEY_BROWSE_FONT_SCALE_PCT, NetflixWaveRStudio.clampFontScalePct(pct));
+    }
+
+    // ---- Wave X Getters / Setters ----
+
+    public static boolean isShowCinemaStatsHud() {
+        return getBoolean(KEY_SHOW_CINEMA_STATS_HUD, defaultBoolean(KEY_SHOW_CINEMA_STATS_HUD, false));
+    }
+
+    public static void setShowCinemaStatsHud(boolean v) {
+        putBoolean(KEY_SHOW_CINEMA_STATS_HUD, v);
+    }
+
+    public static int getManualBitrateCeilingKbps() {
+        int v = getInt(KEY_MANUAL_BITRATE_CEILING_KBPS, defaultInt(KEY_MANUAL_BITRATE_CEILING_KBPS, 0));
+        return Math.max(0, Math.min(50_000, v));
+    }
+
+    public static void setManualBitrateCeilingKbps(int kbps) {
+        putInt(KEY_MANUAL_BITRATE_CEILING_KBPS, Math.max(0, Math.min(50_000, kbps)));
+    }
+
+    /** 0 = Fill-Screen (stock setZoom(true)), 100 = Native Fit, 105..135 = Granular scale %. */
+    public static int getVideoZoomPercent() {
+        int v = getInt(KEY_VIDEO_ZOOM_PCT, defaultInt(KEY_VIDEO_ZOOM_PCT, 0));
+        if (v <= 0) return 0;
+        return Math.max(100, Math.min(135, v));
+    }
+
+    public static void setVideoZoomPercent(int pct) {
+        int clean = pct <= 0 ? 0 : Math.max(100, Math.min(135, pct));
+        putInt(KEY_VIDEO_ZOOM_PCT, clean);
+    }
+
+    public static int getDarkSceneLiftPercent() {
+        int v = getInt(KEY_DARK_SCENE_LIFT_PCT, defaultInt(KEY_DARK_SCENE_LIFT_PCT, 0));
+        return Math.max(0, Math.min(45, v));
+    }
+
+    public static void setDarkSceneLiftPercent(int pct) {
+        putInt(KEY_DARK_SCENE_LIFT_PCT, Math.max(0, Math.min(45, pct)));
+    }
+
+    public static String getExternalSubPosition() {
+        String raw = getString(KEY_EXT_SUB_POS, defaultString(KEY_EXT_SUB_POS, NetflixExternalSubtitles.POS_TOP));
+        return NetflixExternalSubtitles.POS_BOTTOM.equalsIgnoreCase(raw)
+                ? NetflixExternalSubtitles.POS_BOTTOM
+                : NetflixExternalSubtitles.POS_TOP;
+    }
+
+    public static void setExternalSubPosition(String pos) {
+        String clean = NetflixExternalSubtitles.POS_BOTTOM.equalsIgnoreCase(pos)
+                ? NetflixExternalSubtitles.POS_BOTTOM
+                : NetflixExternalSubtitles.POS_TOP;
+        putString(KEY_EXT_SUB_POS, clean);
+    }
+
+    public static int getExternalSubFontSp() {
+        int v = getInt(KEY_EXT_SUB_FONT_SP, defaultInt(KEY_EXT_SUB_FONT_SP, 18));
+        return Math.max(NetflixExternalSubtitles.MIN_FONT_SP, Math.min(NetflixExternalSubtitles.MAX_FONT_SP, v));
+    }
+
+    public static void setExternalSubFontSp(int sp) {
+        putInt(KEY_EXT_SUB_FONT_SP, Math.max(NetflixExternalSubtitles.MIN_FONT_SP,
+                Math.min(NetflixExternalSubtitles.MAX_FONT_SP, sp)));
+    }
+
+    public static boolean isBlockBluetoothScan() {
+        return getBoolean(KEY_BLOCK_BLUETOOTH_SCAN, defaultBoolean(KEY_BLOCK_BLUETOOTH_SCAN, false));
+    }
+
+    public static void setBlockBluetoothScan(boolean v) {
+        putBoolean(KEY_BLOCK_BLUETOOTH_SCAN, v);
+    }
+
+    // ---- Wave Y Getters / Setters ----
+
+    public static String getCustomEqBands() {
+        String raw = getString(KEY_CUSTOM_EQ_BANDS, defaultString(KEY_CUSTOM_EQ_BANDS, NetflixAudioEqStudio.DEFAULT_BANDS));
+        return NetflixAudioEqStudio.serializeBands(NetflixAudioEqStudio.parseBands(raw));
+    }
+
+    public static void setCustomEqBands(String raw) {
+        putString(KEY_CUSTOM_EQ_BANDS, NetflixAudioEqStudio.serializeBands(NetflixAudioEqStudio.parseBands(raw)));
+    }
+
+    public static boolean isShowCinemaClock() {
+        return getBoolean(KEY_SHOW_CINEMA_CLOCK, defaultBoolean(KEY_SHOW_CINEMA_CLOCK, false));
+    }
+
+    public static void setShowCinemaClock(boolean v) {
+        putBoolean(KEY_SHOW_CINEMA_CLOCK, v);
+    }
+
+    public static boolean isKeyboardShortcutsEnabled() {
+        return getBoolean(KEY_KEYBOARD_SHORTCUTS, defaultBoolean(KEY_KEYBOARD_SHORTCUTS, true));
+    }
+
+    public static void setKeyboardShortcutsEnabled(boolean v) {
+        putBoolean(KEY_KEYBOARD_SHORTCUTS, v);
+    }
+
+    public static int getSwipeSeekRangeSec() {
+        int v = getInt(KEY_SWIPE_SEEK_RANGE_SEC, defaultInt(KEY_SWIPE_SEEK_RANGE_SEC, 120));
+        return Math.max(30, Math.min(300, v));
+    }
+
+    public static void setSwipeSeekRangeSec(int sec) {
+        putInt(KEY_SWIPE_SEEK_RANGE_SEC, Math.max(30, Math.min(300, sec)));
+    }
+
+    public static int getGestureSensitivityPct() {
+        int v = getInt(KEY_GESTURE_SENSITIVITY_PCT, defaultInt(KEY_GESTURE_SENSITIVITY_PCT, 100));
+        return Math.max(50, Math.min(180, v));
+    }
+
+    public static void setGestureSensitivityPct(int pct) {
+        putInt(KEY_GESTURE_SENSITIVITY_PCT, Math.max(50, Math.min(180, pct)));
+    }
+
+    // ---- Wave Z Getters / Setters (2026 User Feedback Killers) ----
+
+    public static boolean isHidePodcasts() {
+        return getBoolean(KEY_HIDE_PODCASTS, defaultBoolean(KEY_HIDE_PODCASTS, true));
+    }
+
+    public static void setHidePodcasts(boolean v) {
+        putBoolean(KEY_HIDE_PODCASTS, v);
+    }
+
+    public static boolean isDedupeHomeFeed() {
+        return getBoolean(KEY_DEDUPE_HOME_FEED, defaultBoolean(KEY_DEDUPE_HOME_FEED, false));
+    }
+
+    public static void setDedupeHomeFeed(boolean v) {
+        putBoolean(KEY_DEDUPE_HOME_FEED, v);
+    }
+
+    public static String getHomeBlacklistKeywords() {
+        return getString(KEY_HOME_BLACKLIST_KEYWORDS, defaultString(KEY_HOME_BLACKLIST_KEYWORDS, ""));
+    }
+
+    public static void setHomeBlacklistKeywords(String csv) {
+        putString(KEY_HOME_BLACKLIST_KEYWORDS, NetflixHomeFeedGuard.normalizeBlacklistCsv(csv));
+    }
+
+    public static boolean isAntiSpoilerEpisodes() {
+        return getBoolean(KEY_ANTI_SPOILER_EPISODES, defaultBoolean(KEY_ANTI_SPOILER_EPISODES, false));
+    }
+
+    public static void setAntiSpoilerEpisodes(boolean v) {
+        putBoolean(KEY_ANTI_SPOILER_EPISODES, v);
+    }
+
+    public static boolean isDetailsLookupChipEnabled() {
+        return getBoolean(KEY_DETAILS_LOOKUP_CHIP, defaultBoolean(KEY_DETAILS_LOOKUP_CHIP, true));
+    }
+
+    public static void setDetailsLookupChipEnabled(boolean v) {
+        putBoolean(KEY_DETAILS_LOOKUP_CHIP, v);
+    }
+
+    public static boolean isStripSdhSubtitles() {
+        return getBoolean(KEY_STRIP_SDH_SUBTITLES, defaultBoolean(KEY_STRIP_SDH_SUBTITLES, false));
+    }
+
+    public static void setStripSdhSubtitles(boolean v) {
+        putBoolean(KEY_STRIP_SDH_SUBTITLES, v);
+    }
+
+    public static boolean isPreferNonSdh() {
+        return getBoolean(KEY_PREFER_NON_SDH, defaultBoolean(KEY_PREFER_NON_SDH, true));
+    }
+
+    public static void setPreferNonSdh(boolean v) {
+        putBoolean(KEY_PREFER_NON_SDH, v);
+    }
+
+    public static String getSubtitleCharOpacity() {
+        String raw = getString(KEY_SUB_CHAR_OPACITY, defaultString(KEY_SUB_CHAR_OPACITY, "OPAQUE"));
+        return "SEMI_TRANSPARENT".equalsIgnoreCase(raw) ? "SEMI_TRANSPARENT" : "OPAQUE";
+    }
+
+    public static void setSubtitleCharOpacity(String opacity) {
+        putString(KEY_SUB_CHAR_OPACITY, "SEMI_TRANSPARENT".equalsIgnoreCase(opacity) ? "SEMI_TRANSPARENT" : "OPAQUE");
+    }
+
+    public static boolean isFixSubtitleHyperOsDim() {
+        return getBoolean(KEY_FIX_SUB_HYPEROS_DIM, defaultBoolean(KEY_FIX_SUB_HYPEROS_DIM, true));
+    }
+
+    public static void setFixSubtitleHyperOsDim(boolean v) {
+        putBoolean(KEY_FIX_SUB_HYPEROS_DIM, v);
+    }
+
+    public static boolean isPauseOnScreenOff() {
+        return getBoolean(KEY_PAUSE_ON_SCREEN_OFF, defaultBoolean(KEY_PAUSE_ON_SCREEN_OFF, false));
+    }
+
+    public static void setPauseOnScreenOff(boolean v) {
+        putBoolean(KEY_PAUSE_ON_SCREEN_OFF, v);
+    }
+
+    public static boolean isPreventTapSeek() {
+        return getBoolean(KEY_PREVENT_TAP_SEEK, defaultBoolean(KEY_PREVENT_TAP_SEEK, false));
+    }
+
+    public static void setPreventTapSeek(boolean v) {
+        putBoolean(KEY_PREVENT_TAP_SEEK, v);
+    }
+
+    public static String getCueTextFieldName() {
+        return defaultString(KEY_CUE_TEXT_FIELD, "");
+    }
+
+    public static String getEpisodeFieldsPacked() {
+        return defaultString(KEY_EPISODE_FIELDS_PACKED, "");
     }
 
     public static int getInt(String key, int fallback) {
@@ -1371,7 +1620,12 @@ public final class NetflixSettings {
                 KEY_CATALOG_MERGE_TRACKS, KEY_AUTO_PROFILE_COLD_ONLY,
                 KEY_BLOCK_HARD_UMA, KEY_STRIP_SHARE_LOCALE,
                 KEY_HIDE_BTN_MOMENTS, KEY_HIDE_BTN_CAST, KEY_HIDE_BTN_LOCK, KEY_HIDE_BTN_REPORT, KEY_HIDE_BTN_NEXT, KEY_HIDE_BTN_KEYPLAYS,
-                KEY_SHOW_TOOLBOX_PILL, KEY_EAR_HEALTH_AUTO_STEP_DOWN
+                KEY_SHOW_TOOLBOX_PILL, KEY_EAR_HEALTH_AUTO_STEP_DOWN,
+                KEY_SHOW_CINEMA_STATS_HUD, KEY_BLOCK_BLUETOOTH_SCAN,
+                KEY_SHOW_CINEMA_CLOCK, KEY_KEYBOARD_SHORTCUTS,
+                KEY_HIDE_PODCASTS, KEY_DEDUPE_HOME_FEED, KEY_ANTI_SPOILER_EPISODES,
+                KEY_DETAILS_LOOKUP_CHIP, KEY_STRIP_SDH_SUBTITLES, KEY_PREFER_NON_SDH,
+                KEY_FIX_SUB_HYPEROS_DIM, KEY_PAUSE_ON_SCREEN_OFF, KEY_PREVENT_TAP_SEEK
         );
         return Collections.unmodifiableSet(s);
     }
@@ -1395,6 +1649,12 @@ public final class NetflixSettings {
         m.put(KEY_AUDIO_PROF_SPK_DB, new int[]{0, 15});
         m.put(KEY_AUDIO_BALANCE_PCT, new int[]{-100, 100});
         m.put(KEY_BROWSE_FONT_SCALE_PCT, new int[]{NetflixWaveRStudio.MIN_FONT_SCALE_PCT, NetflixWaveRStudio.MAX_FONT_SCALE_PCT});
+        m.put(KEY_MANUAL_BITRATE_CEILING_KBPS, new int[]{0, 50_000});
+        m.put(KEY_VIDEO_ZOOM_PCT, new int[]{0, 135});
+        m.put(KEY_DARK_SCENE_LIFT_PCT, new int[]{0, 45});
+        m.put(KEY_EXT_SUB_FONT_SP, new int[]{NetflixExternalSubtitles.MIN_FONT_SP, NetflixExternalSubtitles.MAX_FONT_SP});
+        m.put(KEY_SWIPE_SEEK_RANGE_SEC, new int[]{30, 300});
+        m.put(KEY_GESTURE_SENSITIVITY_PCT, new int[]{50, 180});
         return Collections.unmodifiableMap(m);
     }
 
@@ -1411,7 +1671,9 @@ public final class NetflixSettings {
                 KEY_PLAYER_ORIENTATION_MODE,
                 KEY_NIGHT_TINT_MODE,
                 KEY_REFRESH_RATE_MODE,
-                KEY_AUDIO_PROF_BT_DSP, KEY_AUDIO_PROF_WIRED_DSP, KEY_AUDIO_PROF_SPK_DSP
+                KEY_AUDIO_PROF_BT_DSP, KEY_AUDIO_PROF_WIRED_DSP, KEY_AUDIO_PROF_SPK_DSP,
+                KEY_EXT_SUB_POS, KEY_CUSTOM_EQ_BANDS,
+                KEY_HOME_BLACKLIST_KEYWORDS, KEY_SUB_CHAR_OPACITY
         );
         return Collections.unmodifiableSet(s);
     }
@@ -1428,7 +1690,8 @@ public final class NetflixSettings {
                 NetflixAudioDsp.PRESET_OFF,
                 NetflixAudioDsp.PRESET_NIGHT_DRC,
                 NetflixAudioDsp.PRESET_DIALOGUE,
-                NetflixAudioDsp.PRESET_CINEMA_BASS
+                NetflixAudioDsp.PRESET_CINEMA_BASS,
+                NetflixAudioDsp.PRESET_CUSTOM
         );
         m.put(KEY_LANGUAGE, setOf(NetflixI18n.LANG_AUTO, NetflixI18n.LANG_VI, NetflixI18n.LANG_TR, NetflixI18n.LANG_EN));
         m.put(KEY_AUDIO_DSP_PRESET, dspPresets);
@@ -1456,6 +1719,11 @@ public final class NetflixSettings {
                 NetflixRotationLock.ORIENT_PORTRAIT,
                 NetflixRotationLock.ORIENT_AUTO_SENSOR
         ));
+        m.put(KEY_EXT_SUB_POS, setOf(
+                NetflixExternalSubtitles.POS_TOP,
+                NetflixExternalSubtitles.POS_BOTTOM
+        ));
+        m.put(KEY_SUB_CHAR_OPACITY, setOf("opaque", "semi_transparent"));
         return Collections.unmodifiableMap(m);
     }
 

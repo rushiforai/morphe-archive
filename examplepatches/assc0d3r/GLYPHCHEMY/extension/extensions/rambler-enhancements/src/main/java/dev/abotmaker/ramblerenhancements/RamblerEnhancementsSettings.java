@@ -91,6 +91,10 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_last_update_check_ms";
     public static final String PREF_KEY_LATEST_SEEN_TAG =
             "pref_rambler_latest_seen_tag";
+    public static final String PREF_KEY_WRITING_TOOLS_PROMPT_FIX =
+            "pref_rambler_writing_tools_prompt_fix";
+    public static final String PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR =
+            "pref_rambler_writing_tools_saved_prompts_bar";
     public static final String LAUNCHER_ACTIVITY_CLASS =
             "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
 
@@ -136,6 +140,8 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
+    public static final boolean DEFAULT_WRITING_TOOLS_PROMPT_FIX = true;
+    public static final boolean DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR = true;
 
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<Boolean>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
@@ -693,6 +699,31 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeAutoCheckUpdates(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_AUTO_CHECK_UPDATES, enabled);
+    }
+
+    public static boolean readWritingToolsPromptFixEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_WRITING_TOOLS_PROMPT_FIX, DEFAULT_WRITING_TOOLS_PROMPT_FIX);
+    }
+
+    public static boolean readWritingToolsSavedPromptsBarEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR,
+                DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR);
+    }
+
+    public static boolean writeWritingToolsPromptFixEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_WRITING_TOOLS_PROMPT_FIX, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeWritingToolsSavedPromptsBarEnabled(
+            Context context, boolean enabled) {
+        return writeDedicatedBoolean(
+                context, PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR, enabled);
     }
 
     public static long readLastUpdateCheckMs(Context context) {

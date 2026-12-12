@@ -5,19 +5,28 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
+    // Exact versionName values this bundle supports, newest first (Compatibility documents
+    // "newest to oldest"; AppTarget.version has no ranges). Add a build only after validating
+    // every locator against its pristine decompile.
+    val SUPPORTED_VERSIONS = listOf(
+        "21.2.2-1-rc",
+        "21.2.1-1-rc"
+    )
+
     val COMPATIBILITY_ACCUWEATHER = Compatibility(
         name = "AccuWeather",
         packageName = "com.accuweather.android",
-        // Base + config split set (com.accuweather.android-210201001.apks).
+        // Base + config split set, identical on both builds:
+        // base, split_config.arm64_v8a, split_config.en, split_config.xxhdpi.
         apkFileType = ApkFileType.APKS,
-        // res/values/colors.xml:86 colorOrange = #f05514 (AccuWeather brand accent).
+        // res/values/colors.xml colorOrange = #f05514 (line 86 on 21.2.1, 76 on 21.2.2).
         appIconColor = 0xF05514,
-        targets = listOf(
+        targets = SUPPORTED_VERSIONS.map { version ->
             AppTarget(
-                version = "21.2.1-1-rc",
-                // apktool.yml declares minSdkVersion 32, so this matches the APK.
+                version = version,
+                // apktool.yml declares minSdkVersion 32 in both builds.
                 minSdk = 32
             )
-        )
+        }
     )
 }

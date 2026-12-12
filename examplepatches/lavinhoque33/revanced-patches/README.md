@@ -63,7 +63,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | 💊 Patch | 📜 Description | 🏹 Target Version |
 |:--------:|:--------------:|:-----------------:|
 | `Add to queue` | Overrides the feed flyout 'Play next in queue' with the RVX video queue. | 21.39.525 ~ 20.05.46 |
-| `Ambient mode control` | Adds Enhanced Ambient mode and controls for stock Ambient mode, including power saving and fullscreen. | 21.39.525 ~ 20.05.46 |
+| `Ambient mode control` | Adds Enhanced Ambient mode, ambient colors for Home, Subscriptions and channel pages, and controls for stock Ambient mode, including power saving and fullscreen. | 21.39.525 ~ 20.05.46 |
 | `App refresh rate` | Adds an option to change the app refresh rate. | 21.39.525 ~ 20.05.46 |
 | `Bypass URL redirects` | Adds an option to bypass URL redirects and open the original URL directly. | 21.39.525 ~ 20.05.46 |
 | `Bypass image region restrictions` | Adds an option to use a different host for static images, so that images blocked in some countries can be received. | 21.39.525 ~ 20.05.46 |
@@ -73,6 +73,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Change share sheet` | Adds an option to change the in-app share sheet to the system share sheet. | 21.39.525 ~ 20.05.46 |
 | `Change start page` | Adds an option to set which page the app opens in instead of the homepage. | 21.39.525 ~ 20.05.46 |
 | `Channel search` | Adds an option to search inside the channel that is currently open instead of searching all of YouTube. | 21.39.525 ~ 20.05.46 |
+| `Continue watching on startup` | Adds an option to reopen the last watched video, paused, in the miniplayer when the app starts. | 21.39.525 ~ 20.05.46 |
 | `Copy text` | Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them. | 21.39.525 ~ 20.05.46 |
 | `Custom DPI` | Forces a higher display density for this app only, so the whole UI scales up without changing system density. | 21.39.525 ~ 20.05.46 |
 | `Custom branding for YouTube` | Adds in-app app-name, launcher-icon, header, splash, and settings-icon selection. | 21.39.525 ~ 20.05.46 |
@@ -118,6 +119,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Hide player flyout menu` | Adds options to hide player flyout menu components. | 21.39.525 ~ 20.05.46 |
 | `Hide shortcuts` | Adds patch options to remove app icon shortcuts or the Shorts button in the Quick Actions widget. | 21.39.525 ~ 20.05.46 |
 | `Hide status bar` | Adds an option to hide the system status bar. Swipe down from the top edge to show it for a moment. | 21.39.525 ~ 20.05.46 |
+| `Hold gesture` | Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player. | 21.39.525 ~ 20.05.46 |
 | `Home feed channel names` | Adds an option to show channel display names instead of handles below video titles in the Home feed. | 21.39.525 ~ 20.05.46 |
 | `Hook download actions` | Adds support to download videos with the built-in downloader or an external downloader app, and an offline library for downloaded videos. | 21.39.525 ~ 20.05.46 |
 | `Media notification controls` | Adds options to disable the seekbar, hide the previous/next buttons, or make them seek in the media notification and headphone controls. | 21.39.525 ~ 20.05.46 |

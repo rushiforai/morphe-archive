@@ -15,7 +15,6 @@ import static app.morphe.extension.shared.settings.preference.CustomDialogListPr
 import static app.morphe.extension.shared.settings.preference.CustomDialogListPreference.ID_MORPHE_ITEM_TEXT;
 import static app.morphe.extension.shared.settings.preference.CustomDialogListPreference.createCheckedListItem;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import static app.morphe.extension.youtube.patches.captions.AutoTranslateCaptionsPatch.getLanguageKey;
 import android.graphics.drawable.Drawable;
@@ -42,6 +41,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.requests.Requester;
+import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.spoof.SpoofAppVersionPatch;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -88,12 +88,6 @@ public final class CopyTranscriptPatch {
     private static final int ID_ACTION_BUTTON = ResourceUtils.getIdentifierOrThrow(
             ResourceType.ID, "action_button");
 
-    /**
-     * Chapter number of the chapter headings, such as "Chapter 2", translated by the app.
-     */
-    private static final int ID_CHAPTER_NUMBER = ResourceUtils.getIdentifierOrThrow(
-            ResourceType.STRING, "chapter_title_overlay_index");
-
     private static final boolean USE_EXPERIMENTAL_ICONS = VersionCheckPatch.IS_20_31_OR_GREATER
             && !SpoofAppVersionPatch.isSpoofingToLessThan("20.31.00");
 
@@ -102,8 +96,8 @@ public final class CopyTranscriptPatch {
             : "yt_outline_copy_black_24";
 
     /**
-     * If the captions of the options sheet are loading, so a second long press does not open
-     * a second sheet. Only used on the main thread.
+     * If the captions of the options sheet are loading, so pressing and holding again does not
+     * open a second sheet. Only used on the main thread.
      */
     private static boolean loadingOptionsSheet;
 
@@ -224,6 +218,7 @@ public final class CopyTranscriptPatch {
         // like the Captions item of the menu.
         Future<CaptionTrackRequest.Captions> captions = Utils.submitOnBackgroundThread(
                 () -> CaptionTrackRequest.fetchCaptions(videoId));
+        var resource = new FlyoutUtils.FlyoutButtonResource(captions, text -> hasCaptions(captions));
         nextButtonIndex = FlyoutUtils.addFlyoutButton(
                 flyoutPanel,
                 ResourceUtils.getDrawable(COPY_ICON),
@@ -234,12 +229,12 @@ public final class CopyTranscriptPatch {
                     copyTranscript(videoId, captions::get, List.of());
                 },
                 nextButtonIndex,
-                new FlyoutUtils.FlyoutButtonResource(captions, text -> hasCaptions(captions))
+                resource
         );
         return FlyoutUtils.addFlyoutButton(flyoutPanel, exportIcon(), str(EXPORT_TITLE), view -> {
             FlyoutUtils.dismissFlyout();
             chooseExportFormat(view.getContext(), videoId);
-        }, nextButtonIndex, new FlyoutUtils.FlyoutButtonResource(captions, text -> hasCaptions(captions)));
+        }, nextButtonIndex, resource);
     }
 
     private static Drawable exportIcon() {
@@ -254,13 +249,10 @@ public final class CopyTranscriptPatch {
         }
         final String selected = PreferredCaptionLanguagePatch.getSelectedLanguage(videoId);
         final String language = selected == null ? transcriptLanguage(videoId) : selected;
-        new AlertDialog.Builder(context)
-                .setTitle(str(EXPORT_TITLE))
-                .setItems(new String[]{"TXT", "SRT", "WebVTT"}, (dialog, index) ->
-                        TranscriptExportActivity.start(context, videoId, language, selected != null,
-                                TranscriptExportFormat.values()[index]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        String[] formats = {"TXT", "SRT", "WebVTT"};
+        CustomDialogListPreference.createActionListDialog(context, str(EXPORT_TITLE), formats, index ->
+                TranscriptExportActivity.start(context, videoId, language, selected != null,
+                        TranscriptExportFormat.values()[index])).show();
     }
 
     static List<CaptionTrackRequest.Line> fetchTranscriptForExport(String videoId, @Nullable String language,
@@ -335,7 +327,7 @@ public final class CopyTranscriptPatch {
         ChaptersHookPatch.TimelineMarker[] markers = ChaptersHookPatch.getChapterMarkers();
         if (markers == null) return List.of();
 
-        final String number = ResourceUtils.getString(ID_CHAPTER_NUMBER);
+        final String number = str("morphe_copy_transcript_chapter_number");
         List<TranscriptFormat.Chapter> headings = new ArrayList<>(markers.length);
         for (int i = 0; i < markers.length; i++) {
             CharSequence title = markers[i].patch_getTitle();
@@ -464,7 +456,7 @@ public final class CopyTranscriptPatch {
     private static SheetBottomDialog.SlideDialog createOptionsSheet(Context context, String videoId,
             CaptionTrackRequest.Captions captions, List<TranscriptFormat.Chapter> headings) {
         SheetBottomDialog.DraggableLinearLayout mainLayout = SheetBottomDialog.createMainLayout(context, null);
-        mainLayout.setPadding(Dim.dp16, 0, Dim.dp16, Dim.dp16);
+        SheetBottomDialog.setContentPadding(mainLayout);
         mainLayout.addView(SheetBottomDialog.createTitle(context,
                 str("morphe_copy_transcript_title"), ThemeUtils.getDialogTextColor()));
 
@@ -490,11 +482,9 @@ public final class CopyTranscriptPatch {
         languageList.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0, size = tracks.size(); i < size; i++) {
             final int index = i;
-            View row = createCheckedListItem(context);
+            View row = createCheckedListItem(context, ThemeUtils.getDialogTextColor());
             TextView text = row.findViewById(ID_MORPHE_ITEM_TEXT);
             text.setText(trackName(tracks.get(i)));
-            text.setTextColor(ThemeUtils.getDialogTextColor());
-            ((ImageView) row.findViewById(ID_MORPHE_CHECK_ICON)).setColorFilter(ThemeUtils.getDialogTextColor());
             setChecked(row, i == selected[0]);
             row.setOnClickListener(view -> {
                 selected[0] = index;
@@ -511,7 +501,7 @@ public final class CopyTranscriptPatch {
         mainLayout.addView(scrollView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout, 300);
+        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout);
         Button copyButton = CustomDialog.createAccentButton(context, str("morphe_settings_copy"), () -> {
             dialog.dismiss();
             CaptionTrackRequest.Track track = tracks.get(selected[0]);

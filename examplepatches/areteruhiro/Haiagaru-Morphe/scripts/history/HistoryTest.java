@@ -25,6 +25,11 @@ public final class HistoryTest {
         throw new AssertionError("Native row constructor missing");
     }
     static void threadId(Object row,long id)throws Exception { field(row,"h").setLong(row,id); }
+    static void threadId(Object row,String idField,long id)throws Exception { field(row,idField).setLong(row,id); }
+    static Object heading(ClassLoader loader,String type,String text)throws Exception {
+        Class<?> row=Class.forName(type,true,loader);Constructor<?> ctor=row.getDeclaredConstructor(String.class);
+        ctor.setAccessible(true);return ctor.newInstance(text);
+    }
     static boolean containsKey(List<?> rows,String key){for(Object row:rows)if(key.equals(HomeThreadOrder.key(row)))return true;return false;}
     static Object board(Class<?> type,String value)throws Exception {
         for(Method m:type.getDeclaredMethods()) {
@@ -44,6 +49,7 @@ public final class HistoryTest {
         String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
         boolean v191=version.contains("191"),v226=version.contains("226");
         String rowType=v191?"o.onAdDisplayed$setIcon":v226?"o.Yy2$open":"o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ";
+        String archiveIdField=v191?"h":v226?"g":"b";
         ClassLoader loader=context.getClassLoader();
         Class<?> boardType=Class.forName(v191?"jp.syoboi.a2chMate.client.BBSUrlInfo$BoardID":"jp.syoboi.a2chMate.client.BoardID",true,loader);
         Class<?> type=Class.forName(rowType,true,loader);
@@ -52,14 +58,27 @@ public final class HistoryTest {
         long now=System.currentTimeMillis();
         Object a1=row(type,a,"a-new",now),a2=row(type,a,"a-old",now-5000),b1=row(type,b,"b-new",now-1000),c1=row(type,other,"other",now-2000);
         Object old=row(type,b,"old",now-8L*86400000),never=row(type,a,"never",0);
+        threadId(a1,archiveIdField,1001);threadId(a2,archiveIdField,1002);threadId(b1,archiveIdField,1003);
+        threadId(c1,archiveIdField,1004);threadId(old,archiveIdField,1005);threadId(never,archiveIdField,1006);
         List<Object> source=Arrays.asList(a2,b1,c1,a1,old,never);
+        String headingType=v191?"o.onAdDisplayed$write":v226?"o.Yy2$ComponentActivity":"o.getAvailabilityStatus$RemoteActionCompatParcelizer";
+        Object fiveMinutes=heading(loader,headingType,"5分前"),tenMinutes=heading(loader,headingType,"10分前"),customHeading=heading(loader,headingType,"自分のラベル");
+        List<Object> historyHeadings=new ArrayList<>(Arrays.asList(fiveMinutes,customHeading,tenMinutes,a1));
+        HiddenDroppedThreads.removeEmptyTimeHeadings(historyHeadings);
+        check(historyHeadings.equals(Arrays.asList(customHeading,tenMinutes,a1)),"Empty relative-time section is removed without hiding a custom heading or a nonempty section");
+        List<Object> emptyHistoryHeadings=new ArrayList<>(Arrays.asList(fiveMinutes,customHeading,tenMinutes));
+        HiddenDroppedThreads.removeEmptyTimeHeadings(emptyHistoryHeadings);
+        check(emptyHistoryHeadings.equals(List.of(customHeading)),"Empty relative-time headings are removed when another non-thread row is interleaved");
         android.content.SharedPreferences prefs=context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config",0);
         Map<String,?> before=prefs.getAll();
+        android.content.SharedPreferences orderPrefs=context.getSharedPreferences(HomeThreadOrder.PREFS,0);
+        Map<String,?> beforeOrder=orderPrefs.getAll();
         try {
+            orderPrefs.edit().clear().commit();
             prefs.edit().putBoolean("groupBrowsingHistoryByBoard",true).putInt("browsingHistoryDays",2).commit();
             BrowsingHistory.initialize(context);
             List<?> result=BrowsingHistory.transform(source,103);
-            check(result.equals(Arrays.asList(a1,a2,b1,c1)),"Native row fields: recency grouping, date filtering");
+            check(result.equals(Arrays.asList(a1,a2,b1,c1)),"Native row fields: recency grouping, date filtering: "+result);
             check(source.size()==6 && source.get(0)==a2,"Native input untouched");
             int historyMode=(v191||v226)?100:103;
             if(v191||v226)check(BrowsingHistory.transform(source,102).equals(source),"Non-history thread screen content unchanged");
@@ -70,7 +89,6 @@ public final class HistoryTest {
             check(BrowsingHistory.transform(source,104).equals(source),"Posting history unchanged");
             check(BrowsingHistory.transform(source,107).equals(source),"Board screen unchanged");
             long archivedId=8_765_432_103L;
-            String archiveIdField=v191?"h":v226?"g":"b";
             String archiveKey=a+"\n"+archivedId;
             Object archived=row(type,a,"archived",now-1000);
             Object sameIdOnOtherBoard=row(type,b,"other board",now-1000);
@@ -199,6 +217,17 @@ public final class HistoryTest {
                 else restore.putInt(key,(Integer)before.get(key));
             }
             restore.commit();
+            android.content.SharedPreferences.Editor restoreOrder=orderPrefs.edit().clear();
+            for(Map.Entry<String,?> entry:beforeOrder.entrySet()){
+                Object value=entry.getValue();String key=entry.getKey();
+                if(value instanceof String)restoreOrder.putString(key,(String)value);
+                else if(value instanceof Boolean)restoreOrder.putBoolean(key,(Boolean)value);
+                else if(value instanceof Integer)restoreOrder.putInt(key,(Integer)value);
+                else if(value instanceof Long)restoreOrder.putLong(key,(Long)value);
+                else if(value instanceof Float)restoreOrder.putFloat(key,(Float)value);
+                else if(value instanceof Set<?>)restoreOrder.putStringSet(key,(Set<String>)value);
+            }
+            restoreOrder.commit();
         }
         return "PASS "+version+" "+checks+" native history tests";
     }

@@ -332,10 +332,21 @@ internal val disableTrackingPatch = patch {
             ),
         )
 
-        cameraDebugSetTelemetryFingerprint.method.guardBooleanReturnEarly(
+        // Native 2.2.3+ SentryAndroid.init guard (0% hardcode obfuscated class).
+        Fingerprint(
+            strings = listOf("Fatal error during SentryAndroid.init(...)"),
+        ).methodOrNull?.let { sentryInit ->
+            if (sentryInit.returnType == "V") {
+                sentryInit.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+            } else if (sentryInit.returnType.startsWith("L")) {
+                sentryInit.guardNullReturnEarly(PatchFeatureId.DISABLE_TRACKING)
+            }
+        }
+
+        cameraDebugSetTelemetryFingerprint.methodOrNull?.guardBooleanReturnEarly(
             PatchFeatureId.DISABLE_TRACKING,
             returnValue = false,
-        )
+        ) ?: return@execute
 
         val analyticsEnableMethod = firebaseSetAnalyticsCollectionEnabledFingerprint.method
         if (analyticsEnableMethod.localRegisterCount() < 1) {

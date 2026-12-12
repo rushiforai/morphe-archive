@@ -2,6 +2,38 @@
 
 ### Features
 
+* **YouTube – Captions:** When a stable or bilingual caption needs two lines, it now prefers to start the
+  second line at a new sentence. If the sentences do not fit, it looks for a natural pause instead.
+  ([#163](https://github.com/lavinhoque33/revanced-patches/issues/163))
+* **YouTube Music – Navigation bar:** **Full width glass navigation bar** keeps the bar at your chosen width
+  even with three or fewer buttons. Turn it off for a compact bar. The corners now match the glass miniplayer
+  by default. Turn on **Round glass navigation bar** for fully rounded ends. Both glass rims now default to
+  30% brightness. Your saved brightness settings stay the same.
+  ([#160](https://github.com/lavinhoque33/revanced-patches/issues/160))
+* **YouTube – Voice Over Translation:** **Test connection** under **RVX → Voice Over Translation → Google**
+  sends one short request to your custom provider. It shows the model, host, HTTP status, time taken and reply
+  or error. If voice-over uses a different provider, the result tells you which one. The test may use API credits.
+  ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Captions:** **Caption timing offset** now lets you show captions up to 5 seconds earlier instead
+  of 2. The full range is −5000 to +2000 ms in steps of 100 ms. Your saved offset stays the same.
+  ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+
+### Bug Fixes
+
+* **YouTube Music – Navigation bar:** The glass bar highlights the selected tab on startup and when you go
+  back. Touch ripples stay inside the button highlight. In landscape, the bar no longer stretches beyond
+  the floating miniplayer. ([#160](https://github.com/lavinhoque33/revanced-patches/issues/160))
+* **YouTube – Return YouTube Dislike:** Like and dislike counts no longer appear a second time below the
+  buttons when the counts are already shown together inside the button.
+  ([#164](https://github.com/lavinhoque33/revanced-patches/issues/164))
+* **YouTube – Settings:** Switching between **Regular**, **Bold**, **Bold (stock size)** and **YouTube**
+  no longer shifts the icons and labels sideways in RVX settings.
+  ([#165](https://github.com/lavinhoque33/revanced-patches/issues/165))
+
+## [1.65.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.64.0...v1.65.0) (2026-12-11)
+
+### Features
+
 * **YouTube – Seekbar:** **Hide Chapters button** and **Hide 'In this video' button** now also work on
   YouTube 20.05.46 and 21.13.164, where the chapter title and "In this video" next to the timestamp are two
   separate texts. Each switch hides only its own text, and the other one stays.
@@ -22,6 +54,53 @@
   streams, downloaded files, Ghost Play and Incognito are never saved, opening a link or a notification takes
   priority, and closing the miniplayer forgets the session. Requires YouTube 21.39 or newer.
   ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Gestures:** Turn on **Hold gesture** in **RVX → Gestures → Hold gesture** to take over YouTube's
+  tap and hold (2x). While you keep holding, drag left or right to change the playback speed, and drag down to
+  lock it, with a lock badge you tap to unlock. Letting go without locking brings back the speed you had before.
+  The speed steps, drag sensitivity, slowest and fastest speed, haptic feedback, and unlocking when the video
+  changes are adjustable. It works only on the regular player, not on Shorts, the miniplayer, ads, or while a menu
+  or panel is open, and it is not available while **Disable speed overlay** or **Press to swipe** is on.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Gestures:** **Hold gesture** now also opens a launcher when you drag up while holding. Actions
+  fan out around your finger. Lift the finger on one to run it, or lift it anywhere else to cancel; dragging
+  sideways or down still changes or locks the speed. Choose 3 to 5 actions in **RVX → Gestures → Hold gesture**:
+  **Lock screen** (all touches are blocked until you tap the unlock button), **Always repeat** (the same state
+  as the always repeat button of the player controls), **Save frame** (saves the picture of the video without
+  the controls to Pictures/YouTube, or to the app's Pictures folder before Android 10), **Save to Watch later**
+  and **Copy link at current time**. **Always repeat** is offered only when the Overlay buttons patch is used.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Captions:** Turn on **Translate captions with the custom provider** in **RVX → Voice Over
+  Translation → Google**, below the custom provider fields, to translate stable and bilingual captions with the
+  **Custom (OpenAI-compatible)** base URL, API key and model entered there, instead of Google Translate. The
+  captions are translated in small batches and cached. If the custom provider is not set up, you get a message
+  and Google Translate is used. ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Captions:** **Caption timing offset** in **RVX → Player → Captions** shows all captions earlier or
+  later, from −2000 to +2000 ms in steps of 100 ms (0 by default). A negative value shows captions earlier, a
+  positive value later. It moves every caption cue, including **Stable caption blocks** and bilingual captions,
+  and keeps working when you seek, pause or change the playback speed. Restart the app after changing it.
+  ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+
+### Bug Fixes
+
+* **YouTube – Voice over translation:** The **Custom (OpenAI-compatible)** and **OpenRouter** providers now tell
+  you why nothing was translated. Before, only an HTTP error showed a message, so a base URL typed without
+  `https://`, a missing model name, a wrong host, a TLS problem, a timeout, a redirect or an answer without a
+  translation looked as if the provider was never called. The message names the HTTP status and the error text
+  of the server (including the `detail` errors of API gateways such as BAZE), and never your API key. The
+  request also sends `Accept` and `User-Agent` headers, which gateways behind a firewall require, and no longer
+  follows a redirect to another address. ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Voice over translation:** After you tap the translate button on a video, you now get a message when
+  the video has no captions to translate or when its captions already are in your language, instead of nothing.
+  Changing an API key now reloads the translation of the current video, so a corrected key works without
+  opening the video again. ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+
+### Bug Fixes
+
+* **YouTube – Hide feed components:** **Hide Members only videos** no longer leaves blank places in the
+  grid of a channel's Videos tab on wide windows (tablets, unfolded foldables, landscape). The videos that stay
+  move up and fill the grid row by row, and a row that would be empty disappears. Each loaded page is regrouped
+  on its own, so the last row of a page can have a single video. Needs YouTube 20.22 or newer.
+  ([#159](https://github.com/lavinhoque33/revanced-patches/issues/159))
 
 ## [1.64.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.63.0...v1.64.0) (2026-12-10)
 

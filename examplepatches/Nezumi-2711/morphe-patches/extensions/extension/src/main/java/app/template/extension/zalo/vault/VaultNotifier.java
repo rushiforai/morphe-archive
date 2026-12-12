@@ -33,7 +33,7 @@ final class VaultNotifier {
     /** Zalo's defaults, used when its stored server values cannot be read: 14 days, 7 for large files. */
     static final int ROLLED_DAYS = 14;
     static final int LARGE_ROLLED_DAYS = 7;
-    /** Zalo counts calendar days in UTC+7 ({@code m34.h}). */
+    /** Zalo counts calendar days in UTC+7 ({@code a84.h}). */
     private static final long ZALO_TZ_OFFSET = 7 * HOUR;
 
     /**
@@ -53,7 +53,7 @@ final class VaultNotifier {
     }
 
     /**
-     * When Zalo starts treating media sent at {@code msgTs} as rolled, mirroring {@code m34.h}: day
+     * When Zalo starts treating media sent at {@code msgTs} as rolled, mirroring {@code a84.h}: day
      * numbers in UTC+7, and a message sent after midnight gets one extra day.
      */
     static long rolledDeadline(long msgTs, int days) {

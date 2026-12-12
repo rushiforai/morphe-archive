@@ -154,11 +154,47 @@ public final class AuroraAboutDialog {
         ossCard.setPadding(opad, opad, opad, opad);
         ossCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
         TextView ossText = new TextView(activity);
-        ossText.setText(AuroraI18n.sf(lang, AuroraGlobalStrings.K_ABOUT_OSS_BODY, brand.repoUrl));
+        ossText.setText(AuroraI18n.sf(lang, AuroraGlobalStrings.K_ABOUT_OSS_BODY, brand.repoUrl)
+                + "\n\n• " + ("vi".equals(lang) ? "Tác giả: " : "Author: ") + AuroraSupportConfig.AUTHOR_NAME
+                + "\n• Email: " + AuroraSupportConfig.DEVELOPER_EMAIL);
         ossText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         ossText.setTextColor(p.textSecondary);
         ossCard.addView(ossText);
         body.addView(ossCard);
+
+        // --- Author Social Links (Telegram / Facebook / Instagram / TikTok) ---
+        LinearLayout socialRow1 = new LinearLayout(activity);
+        socialRow1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams s1lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        s1lp.topMargin = AuroraMotion.dp(activity, 8);
+
+        TextView tgBtn = AuroraComponents.makeButton(activity, p, "Telegram", 0, v ->
+            AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.TELEGRAM_SUPPORT_URL, lang));
+        TextView fbBtn = AuroraComponents.makeButton(activity, p, "Facebook", 0, v ->
+            AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.FACEBOOK_URL, lang));
+
+        LinearLayout.LayoutParams sc1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sc1.setMarginEnd(AuroraMotion.dp(activity, 6));
+        socialRow1.addView(tgBtn, sc1);
+        socialRow1.addView(fbBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        body.addView(socialRow1, s1lp);
+
+        LinearLayout socialRow2 = new LinearLayout(activity);
+        socialRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams s2lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        s2lp.topMargin = AuroraMotion.dp(activity, 6);
+
+        TextView igBtn = AuroraComponents.makeButton(activity, p, "Instagram", 0, v ->
+            AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.INSTAGRAM_URL, lang));
+        TextView ttBtn = AuroraComponents.makeButton(activity, p, "TikTok", 0, v ->
+            AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.TIKTOK_URL, lang));
+        LinearLayout.LayoutParams sc2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sc2.setMarginEnd(AuroraMotion.dp(activity, 6));
+        socialRow2.addView(igBtn, sc2);
+        socialRow2.addView(ttBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        body.addView(socialRow2, s2lp);
 
         // --- Action Buttons (Support Center + GitHub + Close) ---
         final Dialog[] dlgRef = new Dialog[1];

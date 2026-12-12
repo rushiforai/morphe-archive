@@ -14,6 +14,13 @@ import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanSettings;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -94,12 +101,17 @@ public final class NetflixRuntime {
     private static volatile Runnable sleepFadeRunnable;
     private static volatile long sleepTimerEndElapsedMs;
     private static volatile boolean sleepAtEndOfEpisode;
+    private static volatile int sleepRemainingEpisodes;
     private static volatile int sleepFadeOriginalVolume = -1;
     private static volatile int sleepFadeGeneration;
+    private static volatile WeakReference<Object> activeVideoContainerRef;
+    private static volatile WeakReference<View> activeVideoChildRef;
     private static volatile long lastBackPressElapsedMs;
     private static volatile long allowExitUntilElapsedMs;
     private static final Set<String> REGISTERED_BROWSE_ACTIVITIES =
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final Set<Window> OWNED_KEEP_SCREEN_ON_WINDOWS =
+            Collections.newSetFromMap(new java.util.WeakHashMap<Window, Boolean>());
     private static final ConcurrentHashMap<Class<?>, Method> SUPPORT_FM_METHOD_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Method> BACK_DISPATCHER_METHOD_CACHE = new ConcurrentHashMap<>();
     private static volatile String activeProfileGuid;
@@ -161,6 +173,8 @@ public final class NetflixRuntime {
         } catch (Throwable ignored) {
         }
         NetflixSettings.init(context);
+        NetflixSubtitleCleaner.configureCueTextField(NetflixSettings.getCueTextFieldName());
+        NetflixSpoilerGuard.configureEpisodeFields(NetflixSettings.getEpisodeFieldsPacked());
         NetflixLifecycleController.register(context);
         NetflixDeviceAudioProfile.register(context);
         NetflixNoisyGuard.register(context);
@@ -185,7 +199,10 @@ public final class NetflixRuntime {
     }
 
     public static boolean onPlayerDispatchKeyEvent(Activity activity, KeyEvent event) {
-        return NetflixVolumeKeySeek.onDispatchKeyEvent(activity, event);
+        if (NetflixVolumeKeySeek.onDispatchKeyEvent(activity, event)) {
+            return true;
+        }
+        return NetflixKeyMapper.onDispatchKeyEvent(activity, event);
     }
 
     // ---------------------------------------------------------------- Playback & Player Hooks
@@ -659,7 +676,22 @@ public final class NetflixRuntime {
         if (ref != null && ref.get() == activity) {
             activePlayerRef = null;
         }
+        if (activity != null) {
+            try {
+                Window w = activity.getWindow();
+                if (w != null) {
+                    synchronized (OWNED_KEEP_SCREEN_ON_WINDOWS) {
+                        OWNED_KEEP_SCREEN_ON_WINDOWS.remove(w);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         releaseAudioVolumeBoost();
+    }
+
+    static boolean shouldClearKeepScreenOn(boolean featureActive, boolean ownedByZaxor) {
+        return !featureActive && ownedByZaxor;
     }
 
     public static void applyPlayerKeepScreenAwake(Activity activity) {
@@ -668,10 +700,25 @@ public final class NetflixRuntime {
         }
         try {
             Window w = activity.getWindow();
-            if (w != null) {
-                if (NetflixSettings.isActive(NetflixPatchFeature.KEEP_SCREEN_AWAKE)) {
+            if (w == null) {
+                return;
+            }
+            boolean want = NetflixSettings.isActive(NetflixPatchFeature.KEEP_SCREEN_AWAKE);
+            if (want) {
+                WindowManager.LayoutParams lp = w.getAttributes();
+                int flags = lp != null ? lp.flags : 0;
+                if ((flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) == 0) {
+                    synchronized (OWNED_KEEP_SCREEN_ON_WINDOWS) {
+                        OWNED_KEEP_SCREEN_ON_WINDOWS.add(w);
+                    }
                     w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                } else {
+                }
+            } else {
+                boolean owned;
+                synchronized (OWNED_KEEP_SCREEN_ON_WINDOWS) {
+                    owned = OWNED_KEEP_SCREEN_ON_WINDOWS.remove(w);
+                }
+                if (shouldClearKeepScreenOn(false, owned)) {
                     w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
             }
@@ -695,6 +742,7 @@ public final class NetflixRuntime {
         int clamped = Math.min(240, minutes);
         sleepFadeGeneration++;
         sleepAtEndOfEpisode = false;
+        sleepRemainingEpisodes = 0;
         restoreFadeVolumeIfNeeded();
         long delayMs = clamped * 60_000L;
         sleepTimerEndElapsedMs = monotonicNowMs() + delayMs;
@@ -707,21 +755,52 @@ public final class NetflixRuntime {
     }
 
     public static void startSleepAtEndOfEpisode() {
+        startSleepAfterEpisodes(1);
+    }
+
+    public static void startSleepAfterEpisodes(int episodeCount) {
+        if (episodeCount <= 0) {
+            cancelSleepTimer();
+            return;
+        }
+        int clamped = Math.min(5, episodeCount);
         cancelSleepTimer();
         sleepAtEndOfEpisode = true;
+        sleepRemainingEpisodes = clamped;
         NetflixPlayerToolbox.refreshActivePlayerUi();
-        NetflixLogger.info("Sleep timer armed for End of Episode");
+        NetflixLogger.info("Sleep timer armed for " + clamped + " episode(s)");
+    }
+
+    public static int getSleepRemainingEpisodes() {
+        return sleepAtEndOfEpisode ? Math.max(1, sleepRemainingEpisodes) : 0;
     }
 
     public static boolean isSleepAtEndOfEpisode() {
-        return sleepAtEndOfEpisode;
+        return sleepAtEndOfEpisode && sleepRemainingEpisodes > 0;
     }
 
     public static boolean consumeEndOfEpisodeSleepTimer() {
-        if (!sleepAtEndOfEpisode) {
+        if (!sleepAtEndOfEpisode || sleepRemainingEpisodes <= 0) {
+            return false;
+        }
+        if (sleepRemainingEpisodes > 1) {
+            sleepRemainingEpisodes--;
+            final int rem = sleepRemainingEpisodes;
+            NetflixPlayerToolbox.refreshActivePlayerUi();
+            Context ctx = NetflixSettings.getAppContext();
+            if (ctx != null) {
+                try {
+                    Toast.makeText(ctx,
+                            NetflixI18n.t("Hẹn giờ ngủ: còn " + rem + " tập nữa.",
+                                    "Sleep Timer: " + rem + " episode(s) remaining."),
+                            Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {
+                }
+            }
             return false;
         }
         sleepAtEndOfEpisode = false;
+        sleepRemainingEpisodes = 0;
         executeSleepStop();
         return true;
     }
@@ -735,6 +814,7 @@ public final class NetflixRuntime {
     public static void cancelSleepTimer() {
         sleepFadeGeneration++;
         sleepAtEndOfEpisode = false;
+        sleepRemainingEpisodes = 0;
         sleepTimerEndElapsedMs = 0L;
         NetflixSettings.setSleepTimerMinutes(0);
         NetflixSettings.setSleepTimerEndMs(0L);
@@ -865,6 +945,7 @@ public final class NetflixRuntime {
     private static void executeSleepStop() {
         sleepFadeGeneration++;
         sleepAtEndOfEpisode = false;
+        sleepRemainingEpisodes = 0;
         sleepTimerEndElapsedMs = 0L;
         NetflixSettings.setSleepTimerMinutes(0);
         NetflixSettings.setSleepTimerEndMs(0L);
@@ -970,7 +1051,7 @@ public final class NetflixRuntime {
                 if (hideGames && isGamesRowText(lower)) {
                     continue;
                 }
-                if (declutter && isDeclutteredRowText(lower)) {
+                if (declutter && (isDeclutteredRowText(lower) || isBlacklistedHomeItem(item, lower))) {
                     continue;
                 }
                 filtered.add(item);
@@ -1000,7 +1081,8 @@ public final class NetflixRuntime {
         }
         try {
             String lower = extractRowTypeDescriptor(item);
-            boolean hide = (hideGames && isGamesRowText(lower)) || (declutter && isDeclutteredRowText(lower));
+            boolean hide = (hideGames && isGamesRowText(lower))
+                    || (declutter && (isDeclutteredRowText(lower) || isBlacklistedHomeItem(item, lower)));
             if (hide) {
                 String sig = "hide:" + lower;
                 if (!sig.equals(lastHomeFilterLog)) {
@@ -1041,7 +1123,7 @@ public final class NetflixRuntime {
         try {
             Object fragment = extractPinotSectionFragment(pinotNode);
             if (fragment == null) {
-                return false;
+                return declutter && NetflixHomeFeedGuard.shouldHidePinotEntityNode(pinotNode);
             }
             Method classifier = pinotClassifyMethod;
             if (classifier == null) {
@@ -1057,7 +1139,8 @@ public final class NetflixRuntime {
             String lower = (strVal != null && !strVal.isEmpty())
                     ? (name + " " + strVal.toLowerCase(Locale.US))
                     : name;
-            boolean hide = (hideGames && isGamesRowText(lower)) || (declutter && isDeclutteredRowText(lower));
+            boolean hide = (hideGames && isGamesRowText(lower))
+                    || (declutter && (isDeclutteredRowText(lower) || isBlacklistedHomeItem(pinotNode, lower)));
             if (hide) {
                 String sig = "pinot:" + lower;
                 if (!sig.equals(lastHomeFilterLog)) {
@@ -1372,12 +1455,27 @@ public final class NetflixRuntime {
             return true;
         }
         if (NetflixSettings.isHideTrendingClips()
-                && (lower.contains("verticalclipsinglemodule") || lower.contains("vertical_clip_single_module")
-                || lower.contains("trendingnow") || lower.contains("trending_now")
-                || lower.contains("gobehindthescenes") || lower.contains("behind_the_scenes"))) {
+                && NetflixHomeFeedGuard.isExpandedClipsRowText(lower)) {
+            return true;
+        }
+        if (NetflixSettings.isHidePodcasts()
+                && NetflixHomeFeedGuard.isPodcastRowText(lower)) {
             return true;
         }
         return false;
+    }
+
+    private static boolean isBlacklistedHomeItem(Object item, String lowerType) {
+        String bl = NetflixSettings.getHomeBlacklistKeywords();
+        if (bl == null || bl.trim().isEmpty()) {
+            return false;
+        }
+        if (lowerType != null && (lowerType.contains("continuewatching") || lowerType.contains("continue_watching")
+                || lowerType.contains("mylist") || lowerType.contains("my_list"))) {
+            return false;
+        }
+        String title = NetflixHomeFeedGuard.extractRowTitleSafe(item);
+        return NetflixHomeFeedGuard.matchesBlacklist(title, bl);
     }
 
     // ---------------------------------------------------------------- Wave 2: Codecs, Offline, Gestures & Screenshots
@@ -2109,6 +2207,102 @@ public final class NetflixRuntime {
         }
     }
 
+    private static boolean shouldBlockBluetoothScan() {
+        return NetflixSettings.isActive(NetflixPatchFeature.HIDE_DEVICE_IDS)
+                && NetflixSettings.isBlockBluetoothScan();
+    }
+
+    public static Set<BluetoothDevice> getBluetoothBondedDevices(BluetoothAdapter adapter) {
+        if (shouldBlockBluetoothScan()) {
+            return Collections.emptySet();
+        }
+        try {
+            return adapter == null ? Collections.<BluetoothDevice>emptySet() : adapter.getBondedDevices();
+        } catch (Throwable ignored) {
+            return Collections.emptySet();
+        }
+    }
+
+    public static boolean startBluetoothDiscovery(BluetoothAdapter adapter) {
+        if (shouldBlockBluetoothScan()) {
+            return false;
+        }
+        try {
+            return adapter != null && adapter.startDiscovery();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    public static boolean startBluetoothLeScan(BluetoothAdapter adapter, BluetoothAdapter.LeScanCallback cb) {
+        if (shouldBlockBluetoothScan()) {
+            return false;
+        }
+        try {
+            return adapter != null && adapter.startLeScan(cb);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    public static boolean startBluetoothLeScanUuids(
+            BluetoothAdapter adapter,
+            java.util.UUID[] uuids,
+            BluetoothAdapter.LeScanCallback cb
+    ) {
+        if (shouldBlockBluetoothScan()) {
+            return false;
+        }
+        try {
+            return adapter != null && adapter.startLeScan(uuids, cb);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static void startBleScanner(BluetoothLeScanner scanner, ScanCallback cb) {
+        if (shouldBlockBluetoothScan() || scanner == null) {
+            return;
+        }
+        try {
+            scanner.startScan(cb);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void startBleScannerFiltered(
+            BluetoothLeScanner scanner,
+            List<ScanFilter> filters,
+            ScanSettings settings,
+            ScanCallback cb
+    ) {
+        if (shouldBlockBluetoothScan() || scanner == null) {
+            return;
+        }
+        try {
+            scanner.startScan(filters, settings, cb);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int startBleScannerPending(
+            BluetoothLeScanner scanner,
+            List<ScanFilter> filters,
+            ScanSettings settings,
+            PendingIntent callbackIntent
+    ) {
+        if (shouldBlockBluetoothScan() || scanner == null) {
+            return 0;
+        }
+        try {
+            return scanner.startScan(filters, settings, callbackIntent);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     public static int filterSimCarrierId(int original) {
         if (NetflixSettings.isActive(NetflixPatchFeature.HIDE_DEVICE_IDS) && NetflixSettings.isHideCarrier()) {
             return -1;
@@ -2340,28 +2534,80 @@ public final class NetflixRuntime {
         }
     }
 
+    public static float computeVideoZoomScale(int zoomPct) {
+        if (zoomPct <= 0 || zoomPct == 100) {
+            return 1.0f;
+        }
+        return Math.max(1.0f, Math.min(1.35f, zoomPct / 100.0f));
+    }
+
     public static void onVideoViewAdded(Object container, View child) {
+        if (child instanceof SurfaceView) {
+            NetflixCinemaHud.registerSurfaceView((SurfaceView) child);
+        }
+        if (container != null && child instanceof SurfaceView) {
+            activeVideoContainerRef = new WeakReference<>(container);
+            activeVideoChildRef = new WeakReference<>(child);
+        }
         if (container == null || !(child instanceof SurfaceView) || !NetflixSettings.isActive(NetflixPatchFeature.DEFAULT_VIDEO_ZOOM)) {
             return;
         }
+        applyVideoZoomTo(container, child, NetflixSettings.getVideoZoomPercent());
+    }
+
+    public static void applyActiveVideoZoom() {
+        final Object container = activeVideoContainerRef != null ? activeVideoContainerRef.get() : null;
+        final View child = activeVideoChildRef != null ? activeVideoChildRef.get() : null;
+        if (container == null) {
+            return;
+        }
+        final int targetPct = NetflixSettings.isActive(NetflixPatchFeature.DEFAULT_VIDEO_ZOOM)
+                ? NetflixSettings.getVideoZoomPercent()
+                : 100;
         try {
+            new Handler(Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() {
+                    applyVideoZoomTo(container, child, targetPct);
+                }
+            });
+        } catch (Throwable ignored) {
+            applyVideoZoomTo(container, child, targetPct);
+        }
+    }
+
+    private static void applyVideoZoomTo(Object container, View child, int zoomPct) {
+        if (container == null) return;
+        try {
+            boolean useStockFill = zoomPct <= 0;
             Method m = cachedSetZoomMethod;
             if (m == null || !m.getDeclaringClass().isInstance(container)) {
                 m = AuroraReflectCache.findPublicMethod(container.getClass(), "setZoom", boolean.class);
-                if (m == null) {
-                    return;
+                if (m != null) {
+                    cachedSetZoomMethod = m;
                 }
-                cachedSetZoomMethod = m;
             }
-            m.invoke(container, Boolean.TRUE);
-            NetflixLogger.info("Applied default fill-screen video zoom");
+            if (m != null) {
+                m.invoke(container, Boolean.valueOf(useStockFill));
+            }
+            float scale = useStockFill ? 1.0f : computeVideoZoomScale(zoomPct);
+            View targetView = container instanceof View ? (View) container : child;
+            if (targetView != null) {
+                targetView.setScaleX(scale);
+                targetView.setScaleY(scale);
+            }
+            NetflixLogger.info("Applied video zoom mode=" + NetflixCinemaHud.formatZoomLabel(zoomPct));
         } catch (Throwable t) {
-            NetflixLogger.error("onVideoViewAdded setZoom failed", t);
+            NetflixLogger.error("applyVideoZoomTo failed", t);
         }
     }
 
     public static int filterCellularBitrateCap(int originalKbps) {
         if (NetflixSettings.isActive(NetflixPatchFeature.REMOVE_BITRATE_CAP)) {
+            int manualCeiling = NetflixSettings.getManualBitrateCeilingKbps();
+            if (manualCeiling > 0) {
+                return manualCeiling;
+            }
             return Math.max(originalKbps, 20000);
         }
         return originalKbps;
@@ -2499,7 +2745,32 @@ public final class NetflixRuntime {
             return currentSub;
         }
         String prefSub = NetflixSettings.getPrefSubLang();
-        if ("default".equals(prefSub) || subtitles == null || subtitles.isEmpty() || langSubCodeMethod.isEmpty()) {
+        if (subtitles == null || subtitles.isEmpty() || langSubCodeMethod.isEmpty()) {
+            return currentSub;
+        }
+        if ("default".equals(prefSub)) {
+            // Even when keeping Netflix's default language, prefer clean non-CC/SDH track over CLOSED_CAPTION_SUBTITLE
+            if (currentSub != null && NetflixSettings.isPreferNonSdh()) {
+                try {
+                    String curType = readEnumNameMethodSafe(currentSub, langSubTrackTypeMethod);
+                    if ("CLOSED_CAPTION_SUBTITLE".equals(curType)) {
+                        String curCode = readStringMethodSafe(currentSub, langSubCodeMethod);
+                        if (curCode != null && !curCode.isEmpty()) {
+                            for (Object sub : subtitles) {
+                                if (sub == null || sub == currentSub) continue;
+                                String t = readEnumNameMethodSafe(sub, langSubTrackTypeMethod);
+                                String c = readStringMethodSafe(sub, langSubCodeMethod);
+                                if ("PRIMARY_SUBTITLE".equals(t) && matchesLanguageTag(c, curCode)
+                                        && isSubtitleCompatible(selectedAudio, sub)) {
+                                    NetflixLogger.info("Upgraded subtitle from CC/SDH to clean PRIMARY (" + curCode + ")");
+                                    return sub;
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
             return currentSub;
         }
         try {
@@ -2574,7 +2845,7 @@ public final class NetflixRuntime {
             return currentSub;
         }
         String prefSub = NetflixSettings.getPrefSubLang();
-        if ("default".equals(prefSub)) {
+        if ("default".equals(prefSub) && !NetflixSettings.isPreferNonSdh()) {
             return currentSub;
         }
         List<?> subtitles = readListFieldSafe(langMgr, langSubsListField);
@@ -3025,13 +3296,17 @@ public final class NetflixRuntime {
             }
             JSONObject json = new JSONObject();
             String color = NetflixSettings.getSubtitleColor();
+            String jsonColor = ("dim_gray".equals(color) || "cream".equals(color)) ? "white" : color;
+            String charOpacity = "dim_gray".equals(color)
+                    ? "SEMI_TRANSPARENT"
+                    : NetflixSettings.getSubtitleCharOpacity();
             String bgOpacity = NetflixSettings.getSubtitleBgOpacity();
             String edge = NetflixSettings.getSubtitleEdgeStyle();
             int sizePct = NetflixSettings.getSubtitleSizePercent();
             String charSize = sizePct <= 85 ? "SMALL" : (sizePct >= 135 ? "LARGE" : "MEDIUM");
 
-            json.put("charColor", color);
-            json.put("charOpacity", "OPAQUE");
+            json.put("charColor", jsonColor);
+            json.put("charOpacity", charOpacity);
             json.put("charSize", charSize);
             String fontStyle = NetflixSettings.getSubtitleFontFamily();
             String charStyle = "proportional_sans_serif";
@@ -3109,6 +3384,32 @@ public final class NetflixRuntime {
             return Typeface.MONOSPACE;
         }
         return original;
+    }
+
+    /** Overrides ExoPlayer CaptionStyleCompat foreground color for OLED-safe HDR Soft Gray / Warm Cream subtitles. */
+    public static int overrideSubtitleForegroundColor(int originalColor) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE)) {
+            return originalColor;
+        }
+        String color = NetflixSettings.getSubtitleColor();
+        if ("dim_gray".equals(color)) {
+            return 0xFFB8B8B8;
+        }
+        if ("cream".equals(color)) {
+            return 0xFFEAE0C8;
+        }
+        return originalColor;
+    }
+
+    /** Hooked at SubtitleView.setCues(List): strips CC/SDH noise &amp; guards against Xiaomi HyperOS subtitle dimming. */
+    @SuppressWarnings("rawtypes")
+    public static List filterNativeSubtitleCues(View subtitleView, List cues) {
+        return NetflixSubtitleCleaner.filterNativeCues(subtitleView, cues);
+    }
+
+    /** Hooked at DpEpisodeRowModel.bind(ViewHolder): masks unwatched episode synopses &amp; blurs thumbnails against spoilers. */
+    public static void onEpisodeRowBound(Object model, Object holder) {
+        NetflixSpoilerGuard.onEpisodeRowBound(model, holder);
     }
 
     // ---------------------------------------------------------------- Wave 5: Ultimate Suite Bridges

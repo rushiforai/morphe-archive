@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val highContrastSubtitleBoxPatch = patch {
+@Suppress("unused")
+val highContrastSubtitleBoxPatch = patch(
+    name = "WCAG AA Subtitle Backdrop Box",
+    description = "Adds a high-contrast WCAG AA semi-transparent backdrop box behind subtitles.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

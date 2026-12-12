@@ -85,7 +85,14 @@ class MapsExtensionSyncTest {
                 "AuroraLanguagePickerDialog.show",
                 "AuroraSupportCenterDialog.registerDiagnosticsProvider",
                 "AuroraI18n.applyLayoutDirection",
+                "MapsLiveHud.resolveBestKnownLocation",
+                "showMapThemeModeDialog",
+                "showVirtualLocationDialog",
+                "showAudioChannelDialog",
             ),
+            "MapsLiveUpdateControl.java" to listOf("interceptNotify(", "interceptNotifyTag(", "sanitizeNotification("),
+            "MapsMapUiTweaks.java" to listOf("applyToActivity(", "effectiveFontScale(", "effectiveDensityDpi("),
+            "MapsAudioRouting.java" to listOf("setAudioStreamType(", "setAudioAttributes("),
             "MapsAndroid18CompatGuard.java" to listOf(
                 "applySafeEdgeToEdgeCutout(",
                 "safePendingIntentFlags(",
@@ -121,6 +128,42 @@ class MapsExtensionSyncTest {
             "MapsRouteStopOptimizerAndCorridorEngine.java" to listOf("optimizeRoute(", "buildGoogleMapsMultiStopUrls(", "exportOptimizedGpx(", "showDialog("),
             "MapsGnssSatelliteAndTunnelDeadReckoningEngine.java" to listOf("projectPolar(", "evaluateIntegrity(", "projectDeadReckoning(", "showDialog("),
             "MapsGeoFenceAndDestinationWakeAlarmEngine.java" to listOf("evaluateAlarms(", "generateWakeSirenPcm(", "showDialog("),
+            "MapsViewDeclutterAndZoomEngine.java" to listOf("onActivityResume(", "runDeclutterPass(", "performSyntheticPinch(", "exportDebugSnapshot("),
+            "MapsThemeAndShapeEngine.java" to listOf(
+                "apply(",
+                "normalizeThemeMode(",
+                "MODE_MIN_POWER_SAVING",
+                "interceptGetColor(",
+                "interceptGetColorTheme(",
+                "interceptContextGetColor(",
+                "interceptGetColorStateList(",
+                "interceptGetColorStateListTheme(",
+                "interceptContextGetColorStateList(",
+                "interceptTypedArrayGetColor(",
+                "interceptTypedArrayGetColorStateList(",
+                "interceptDialogShow(",
+                "remapComposeSurfacePureBlack(",
+                "remapComposeSurfaceContainer(",
+                "remapComposeSurfaceContainerHigh(",
+                "resolveComposeDarkSurfaceColor(",
+                "classifyMaterial3ColorToken(",
+            ),
+            "MapsCommunityAlertsAndOfflineEngine.java" to listOf(
+                "parseAlertsJson(",
+                "fetchLiveWazeAlertsAsync(",
+                "computeAvoidanceDetour(",
+                "refreshOfflineCacheTimestamps(",
+                "runOfflineGuardNow(",
+                "extendOfflineManifestExpiry(",
+                "overrideMaxOfflineAreaKm2(",
+                "resolveMaxOfflineAreaKm2(",
+                "overrideResizableOfflinePicker(",
+                "resolveResizableOfflinePicker(",
+            ),
+            "MapsCarHostAndEvBridge.java" to listOf("initialize(", "formatExternalAlert(", "readEvOrDeviceBatterySummary(", "readCarVehiclePropertyEvSummary(", "isAnyCarHostAllowed("),
+            "MapsX0RCarAppService.java" to listOf("onBind("),
+            "MapsDeepPrivacyAndLocationEngine.java" to listOf("isBlockedTelemetryUrl(", "resolveLocationProvider(", "normalizeProviderMode("),
+            "MapsFloatingMediaStrip.java" to listOf("dismissCurrentTrack(", "isDismissed("),
             "MapsApiIdentityBridge.java" to listOf(
                 "initialize(Context",
                 "normalizeHeaderValue(String",
@@ -132,6 +175,10 @@ class MapsExtensionSyncTest {
                 "interceptUpdateBytes(MessageDigest",
                 "interceptUpdateSlice(MessageDigest",
                 "interceptReset(MessageDigest",
+                "interceptBindService(Context",
+                "interceptBindServiceExecutor(Context",
+                "routeLocationServiceIntent(Context",
+                "maybeRequestMicroGLocationFromForeground(Activity",
             ),
         )
         for ((rel, sigs) in expectedBridges) {
@@ -175,7 +222,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps X0R exports exactly 23 clean-room curated Flagship Suites`() {
+    fun `Maps X0R exports exactly 48 clean-room modular Studio and Feature patches`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -183,7 +230,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(23, names.size, "Expected 23 clean-room Google Maps Flagship Suites, found ${names.size}: $names")
+        assertEquals(48, names.size, "Expected 48 clean-room Google Maps Studio & Feature patches, found ${names.size}: $names")
     }
 
     @Test
@@ -230,6 +277,17 @@ class MapsExtensionSyncTest {
         assertTrue(sysKt.contains("SPOOFED_PACKAGE_SIGNATURE"))
         assertTrue(sysKt.contains("PHENOTYPE_UPDATE_BROADCAST"))
         assertTrue(sysKt.contains("ensurePhenotypeSystemFlagRelaxed"))
+
+        // Verify Play Protect / UncertifiedDeviceActivity 3-layer guard & #84/#85 bridges
+        val kernelKt = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsPatchKernel.kt").readText()
+        assertTrue(kernelKt.contains("ensureDeviceCertificationGuardInstalled"))
+        assertTrue(kernelKt.contains("ensureGmsLocationServiceRouterInstalled"))
+        assertTrue(kernelKt.contains("ensureMapsMaterial3ThemeBridged"))
+        assertTrue(kernelKt.contains("ensureMapsOfflineLimitsUnlocked"))
+        assertTrue(kernelKt.contains("/UncertifiedDeviceActivity;"))
+        assertTrue(kernelKt.contains("DO_NOT_ENFORCE"))
+        assertTrue(kernelKt.contains("guardedStartActivity"))
+        assertTrue(kernelKt.contains("guardedFinish"))
     }
 
     private fun locateRepoRoot(): File? {

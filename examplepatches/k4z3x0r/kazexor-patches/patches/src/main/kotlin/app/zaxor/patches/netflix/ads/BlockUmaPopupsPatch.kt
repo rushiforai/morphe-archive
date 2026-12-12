@@ -34,7 +34,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val blockUmaPopupsPatch = patch {
+@Suppress("unused")
+val blockUmaPopupsPatch = patch(
+    name = "Block UMA Promo & Upsell Popups",
+    description = "Suppresses server-pushed UMA promotional dialogs and subscription upsell popups.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

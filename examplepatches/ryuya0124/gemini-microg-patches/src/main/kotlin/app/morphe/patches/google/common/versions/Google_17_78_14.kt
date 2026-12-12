@@ -4,6 +4,14 @@ import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.conversation.conversationUpdateTarget
 import app.morphe.patches.google.common.TargetSpec
 
+internal val groupedHapticsSettings = TargetSpec(
+    className = "Lcbwf;",
+    methodName = "invokeSuspend",
+    methodDescriptor = "(Ljava/lang/Object;)Ljava/lang/Object;",
+    anchorStrings = listOf("RobinSettingsPreferenceFragment: notifications tap listener"),
+    description = "Add both vibration switches to the Preferences section of the grouped Compose settings home."
+)
+
 private val previous = google177620.hooks
 
 val google177814 = google177620.copy(
@@ -26,6 +34,11 @@ val google177814 = google177620.copy(
                 "statusCode" to "f"
             ),
             description = "Recover only when the fresh location API is unavailable."
+        ),
+        HookId.GEMINI_ASSISTANT_ACTIVATION to assistantOverlayTarget("Laizl;", "Laizm;"),
+        HookId.GEMINI_MODEL_POLICY to modelPolicyTarget(
+            "Lakdm;", "Lakbw;->s:Lglgk;", "Lakbw;->e:Lgyjk;",
+            "Lgkqe;->o:Lgyjk;", "Lgkqe;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
             expectedMatches = 28,
@@ -204,6 +217,8 @@ val google177814 = google177620.copy(
             expectedMatches = 4,
             description = "Gate the chat waveform player plus Live and Gemini feedback-report cues."
         ),
+        HookId.GEMINI_HAPTICS_GROUPED_SETTINGS to groupedHapticsSettings,
+
         HookId.GEMINI_HAPTICS_SETTINGS_LIST to TargetSpec(
             anchorStrings = listOf("RobinSettingsPreferenceFragment: watermark setting switch listener."),
             methodSignatures = listOf(

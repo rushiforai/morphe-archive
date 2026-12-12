@@ -54,7 +54,11 @@ public final class LinimalConfigStore {
             featureStates.put(feature, readBoolean(values, feature));
         }
         ReadReceiptMode readReceiptMode = readReadReceiptMode(values);
-        return new ConfigSnapshot(featureStates, readReceiptMode, readKeepUnreadAfterSend(values));
+        return new ConfigSnapshot(
+                featureStates,
+                readReceiptMode,
+                readKeepUnreadAfterSend(values),
+                readTutorialSeenVersion(values));
     }
 
     synchronized void writeFeature(LinimalFeature feature, boolean enabled) {
@@ -78,6 +82,16 @@ public final class LinimalConfigStore {
         ensureCurrentSchema(readAll());
         Map<String, Object> updates = new HashMap<>();
         updates.put(LinimalConfigSchema.KEEP_UNREAD_AFTER_SEND_KEY, enabled);
+        write(updates);
+    }
+
+    synchronized void writeTutorialSeenVersion(String version) {
+        if (version == null || version.trim().isEmpty()) {
+            throw new ConfigStoreException("Tutorial version is unavailable");
+        }
+        ensureCurrentSchema(readAll());
+        Map<String, Object> updates = new HashMap<>();
+        updates.put(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY, version.trim());
         write(updates);
     }
 
@@ -304,6 +318,7 @@ public final class LinimalConfigStore {
         }
         readReadReceiptMode(values);
         readKeepUnreadAfterSend(values);
+        readTutorialSeenVersion(values);
     }
 
     private int readSchemaVersion(Map<String, ?> values) {
@@ -346,6 +361,18 @@ public final class LinimalConfigStore {
     private boolean readKeepUnreadAfterSend(Map<String, ?> values) {
         return readOptionalBoolean(values, LinimalConfigSchema.KEEP_UNREAD_AFTER_SEND_KEY,
                 LinimalDefaults.KEEP_UNREAD_AFTER_SEND);
+    }
+
+    private String readTutorialSeenVersion(Map<String, ?> values) {
+        if (!values.containsKey(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY)) {
+            return null;
+        }
+        Object value = values.get(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY);
+        if (!(value instanceof String)) {
+            throw new ConfigStoreException("Invalid tutorial seen version");
+        }
+        String trimmed = ((String) value).trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private ReadReceiptMode readReadReceiptMode(Map<String, ?> values) {

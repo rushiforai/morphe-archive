@@ -54,7 +54,7 @@ internal val smoothCameraRenderPatch = patch {
     execute {
         LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.SMOOTH_CAMERA_RENDER)
 
-        val moduleClass = mutableClassDefBy(CAMERA_CONFIG_MODULE_CLASS)
+        val moduleClass = runCatching { mutableClassDefBy(CAMERA_CONFIG_MODULE_CLASS) }.getOrNull() ?: return@execute
         val expectedParams = listOf(STRING_TYPE, "D", "D", STRING_TYPE, STRING_TYPE)
         val origMethod = moduleClass.methods.firstOrNull { method ->
             method.name == "setCaptureOverrides" &&

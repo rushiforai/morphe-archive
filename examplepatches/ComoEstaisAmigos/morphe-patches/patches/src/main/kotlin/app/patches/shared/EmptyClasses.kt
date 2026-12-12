@@ -7,11 +7,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
-private const val OBJECT = "Ljava/lang/Object;"
-
 /**
  * Leaves every class in [classes] an empty shell: no fields, no methods, no annotations, no
- * source file. Morphe cannot delete a class, and this is the closest it gets.
+ * source file. Use this when remaining bytecode still names the type. Use [removeSdkPrefixes]
+ * / `removeClasses` when it does not.
  *
  * The name, access flags, superclass and interfaces stay, so code outside that still names these
  * types verifies exactly as before. A class that is not an interface, and whose superclasses up
@@ -25,7 +24,7 @@ internal fun emptyClasses(classes: Collection<MutableClass>) {
 
     fun keepsConstructor(c: MutableClass): Boolean = constructible.getOrPut(c.type) {
         c.accessFlags and AccessFlags.INTERFACE.value == 0 &&
-            (c.superclass == OBJECT || byType[c.superclass]?.let(::keepsConstructor) == true)
+            (c.superclass == OBJECT_TYPE || byType[c.superclass]?.let(::keepsConstructor) == true)
     }
 
     // Decided up front: each answer reads superclasses, which emptying leaves as they are.

@@ -174,7 +174,7 @@ public final class ChatInfoRows {
     }
 
     /**
-     * Hook before Zalo's ChatInfo click handler ({@code fc1.M(a04)}), main thread. Returns true when the
+     * Hook before Zalo's ChatInfo click handler ({@code kf1.O(m44)}), main thread. Returns true when the
      * clicked row belongs to a feature (Zalo's handler is then skipped); false keeps native handling.
      */
     public static boolean handleClick(Object builder, Object item) {

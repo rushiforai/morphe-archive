@@ -51,9 +51,12 @@ final class LocketFontStudioDialog extends Dialog {
 
     private final List<TextView> presetChips = new ArrayList<>();
     private final List<String> presetValues = new ArrayList<>();
+    private final List<TextView> scaleChips = new ArrayList<>();
+    private static final int[] SCALE_OPTIONS = {85, 92, 100, 108, 115, 125};
 
     private String selectedPreset;
     private boolean boldWeight;
+    private int selectedScalePct;
 
     private TextView previewHeadline;
     private TextView previewCaption;
@@ -70,6 +73,8 @@ final class LocketFontStudioDialog extends Dialog {
         String cur = LocketPatchesSettings.getOptionString(LocketPatchOption.CUSTOM_FONT_PRESET);
         this.selectedPreset = (cur == null || cur.isEmpty()) ? LocketCustomFontManager.PRESET_SYSTEM : cur;
         this.boldWeight = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_FONT_WEIGHT_BOLD);
+        int curScale = LocketPatchesSettings.getOptionInt(LocketPatchOption.CUSTOM_FONT_SCALE_PCT);
+        this.selectedScalePct = (curScale >= 85 && curScale <= 125) ? curScale : 100;
         buildUi();
     }
 
@@ -177,8 +182,8 @@ final class LocketFontStudioDialog extends Dialog {
         pvLp.bottomMargin = theme.dp(14);
         content.addView(previewCard, pvLp);
 
-        // Built-in font grid (2 rows x 3 chips)
-        addLabel(content, LocketI18n.tr("PHÔNG CHỮ DỰNG SẴN", "CURATED FONT FAMILIES"));
+        // Built-in font grid (3 rows x 3 chips = Stock + 8 curated fonts)
+        addLabel(content, LocketI18n.tr("PHÔNG CHỮ DỰNG SẴN (8 KIỂU + GỐC)", "CURATED FONT FAMILIES (8 STYLES + STOCK)"));
         String[][] presets = {
                 {LocketCustomFontManager.PRESET_SYSTEM, LocketI18n.tr("Gốc Locket", "Stock")},
                 {LocketCustomFontManager.PRESET_SERIF, "Serif"},
@@ -186,8 +191,11 @@ final class LocketFontStudioDialog extends Dialog {
                 {LocketCustomFontManager.PRESET_CONDENSED, "Condensed"},
                 {LocketCustomFontManager.PRESET_CASUAL, "Casual"},
                 {LocketCustomFontManager.PRESET_THIN, "Editorial"},
+                {LocketCustomFontManager.PRESET_CURSIVE, "Cursive"},
+                {LocketCustomFontManager.PRESET_SANS_LIGHT, "Light"},
+                {LocketCustomFontManager.PRESET_SANS_BLACK, "Display"},
         };
-        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+        for (int rowIdx = 0; rowIdx < 3; rowIdx++) {
             LinearLayout row = new LinearLayout(hostActivity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
@@ -209,6 +217,29 @@ final class LocketFontStudioDialog extends Dialog {
             rlp.bottomMargin = theme.dp(8);
             content.addView(row, rlp);
         }
+
+        // UI Font Scale row (85%..125%)
+        addLabel(content, LocketI18n.tr("TỶ LỆ CỠ CHỮ GIAO DIỆN (85% – 125%)", "UI TEXT SIZE SCALE (85% – 125%)"));
+        LinearLayout scaleRow = new LinearLayout(hostActivity);
+        scaleRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < SCALE_OPTIONS.length; i++) {
+            final int pct = SCALE_OPTIONS[i];
+            TextView sc = buildChip(pct + "%");
+            sc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            sc.setPadding(theme.dp(4), theme.dp(9), theme.dp(4), theme.dp(9));
+            sc.setOnClickListener(v -> {
+                selectedScalePct = pct;
+                refreshUi();
+            });
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) slp.leftMargin = theme.dp(5);
+            scaleRow.addView(sc, slp);
+            scaleChips.add(sc);
+        }
+        LinearLayout.LayoutParams scRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scRowLp.bottomMargin = theme.dp(10);
+        content.addView(scaleRow, scRowLp);
 
         // Custom .TTF / .OTF row + Bold weight toggle
         addLabel(content, LocketI18n.tr("PHÔNG TÙY CHỈNH (.TTF / .OTF) & ĐỘ ĐẬM", "CUSTOM FONT FILE & WEIGHT"));
@@ -248,7 +279,7 @@ final class LocketFontStudioDialog extends Dialog {
 
         // Save button
         TextView saveBtn = new TextView(hostActivity);
-        saveBtn.setText(LocketI18n.tr("💾 Lưu phông chữ (Khởi động lại để áp toàn App)", "💾 Save Font (Restart for full app)"));
+        saveBtn.setText(LocketI18n.tr("💾 Áp dụng phông & cỡ chữ trực tiếp", "💾 Apply Font & Scale Live"));
         saveBtn.setGravity(Gravity.CENTER);
         saveBtn.setTextColor(0xFF14120B);
         saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -261,13 +292,16 @@ final class LocketFontStudioDialog extends Dialog {
         saveBtn.setOnClickListener(v -> {
             LocketPatchesSettings.setOptionString(hostActivity, LocketPatchOption.CUSTOM_FONT_PRESET, selectedPreset);
             LocketPatchesSettings.setOptionBoolean(hostActivity, LocketPatchOption.CUSTOM_FONT_WEIGHT_BOLD, boldWeight);
+            LocketPatchesSettings.setOptionInt(hostActivity, LocketPatchOption.CUSTOM_FONT_SCALE_PCT, selectedScalePct);
             LocketPatchesSettings.setEnabled(hostActivity, LocketPatchFeature.CUSTOM_APP_FONT, true);
-            LocketPatchesLogger.info("CustomFont", "Saved font preset=" + selectedPreset + " bold=" + boldWeight);
+            LocketCustomFontManager.invalidateCache();
+            LocketComposeThemeEngine.refreshLiveHostUi(hostActivity);
+            LocketPatchesLogger.info("CustomFont", "Saved font preset=" + selectedPreset + " bold=" + boldWeight + " scale=" + selectedScalePct + "%");
             if (onChanged != null) onChanged.run();
             Toast.makeText(hostActivity,
-                    LocketI18n.tr("Đã lưu phông chữ! Khởi động lại Locket để áp toàn màn hình.",
-                            "Saved font! Restart Locket to apply across React Native UI."),
-                    Toast.LENGTH_LONG).show();
+                    LocketI18n.tr("Đã áp dụng phông chữ & cỡ chữ " + selectedScalePct + "% trực tiếp lên Locket!",
+                            "Applied live font & " + selectedScalePct + "% scale across Locket UI!"),
+                    Toast.LENGTH_SHORT).show();
             dismiss();
         });
         content.addView(saveBtn);
@@ -329,6 +363,9 @@ final class LocketFontStudioDialog extends Dialog {
         for (int i = 0; i < presetChips.size(); i++) {
             styleChip(presetChips.get(i), presetValues.get(i).equals(selectedPreset));
         }
+        for (int i = 0; i < scaleChips.size(); i++) {
+            styleChip(scaleChips.get(i), SCALE_OPTIONS[i] == selectedScalePct);
+        }
         styleChip(boldToggleChip, boldWeight);
 
         boolean hasCustom = LocketCustomFontManager.hasImportedCustomFont(hostActivity);
@@ -350,9 +387,13 @@ final class LocketFontStudioDialog extends Dialog {
         Typeface boldTf = LocketCustomFontManager.buildTypefaceForPreset(selectedPreset, Typeface.BOLD);
         Typeface normTf = LocketCustomFontManager.buildTypefaceForPreset(
                 selectedPreset, boldWeight ? Typeface.BOLD : Typeface.NORMAL);
+        float scale = LocketCustomFontManager.normalizeFontScaleFactor(selectedScalePct);
         previewHeadline.setTypeface(boldTf != null ? boldTf : theme.fontBold);
+        previewHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * scale);
         previewCaption.setTypeface(normTf != null ? normTf : theme.fontMedium);
+        previewCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f * scale);
         previewTime.setTypeface(boldTf != null ? boldTf : theme.fontSemibold);
+        previewTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f * scale);
     }
 
     private void addLabel(LinearLayout parent, String text) {

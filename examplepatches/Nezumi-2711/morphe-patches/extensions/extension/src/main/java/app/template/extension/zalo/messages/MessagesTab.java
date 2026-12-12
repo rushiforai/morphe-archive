@@ -28,8 +28,8 @@ public final class MessagesTab {
      */
     public static void refreshList(Patch caller) {
         try {
-            // MessageManager singleton p8g.w(); M() reschedules the tab message list rebuild.
-            Object repository = Class.forName("p8g").getMethod("w").invoke(null);
+            // MessageManager singleton gng.s(); M() reschedules the tab message list rebuild.
+            Object repository = Class.forName("gng").getMethod("s").invoke(null);
             repository.getClass().getMethod("M").invoke(repository);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             NezumiLog.w(caller, "MessagesTab", "Messages refresh unavailable", failure);

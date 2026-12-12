@@ -7,8 +7,6 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
 import app.template.patches.telegram.Telegram1344IsSponsoredDisabledNormalFingerprint
 import app.template.patches.telegram.Telegram1346IsSponsoredDisabledNormalFingerprint
 import app.template.patches.telegram.Telegram1343IsSponsoredDisabledNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsFingerprint
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsLegacyFingerprint
 import app.template.patches.telegram.Telegram1331IsSponsoredDisabledNormalFingerprint
@@ -50,11 +48,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
     name = "Remove ads",
     description = "Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

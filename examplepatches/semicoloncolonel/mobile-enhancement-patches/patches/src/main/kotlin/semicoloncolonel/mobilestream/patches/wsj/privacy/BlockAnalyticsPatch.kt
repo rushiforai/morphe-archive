@@ -1,0 +1,34 @@
+package semicoloncolonel.mobilestream.patches.wsj.privacy
+
+import app.morphe.patcher.patch.bytecodePatch
+import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitchesPatch
+import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
+import semicoloncolonel.mobilestream.patches.wsj.shared.Constants
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Block analytics & tracking (OPT-IN, default OFF).
+//
+// Third-party SDKs in the 15.12.0 phone build: Adobe Analytics, AppsFlyer,
+// Braze, comScore, LiveRamp ATS, Parse.ly, Permutive, Snowplow and Firebase
+// Analytics. WSJ keeps OkHttp's public names, so both shared layers apply:
+// URLConnection and OkHttp (see BlockTrackers.kt).
+//
+// Not touched: Statsig (feature flags), Sourcepoint (privacy consent), Sentry
+// (crash reporting), Megaphone (podcast audio), sign-in and article loading.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Suppress("unused")
+val blockAnalyticsPatch = bytecodePatch(
+    name = "Block analytics & tracking",
+    description = "Stops the app's analytics, ad measurement, and marketing services.",
+    default = false,
+) {
+    category("Privacy")
+    compatibleWith(Constants.COMPATIBILITY)
+
+    dependsOn(analyticsKillSwitchesPatch)
+
+    extendWith("extensions/extension.mpe")
+
+    execute { blockTrackers() }
+}

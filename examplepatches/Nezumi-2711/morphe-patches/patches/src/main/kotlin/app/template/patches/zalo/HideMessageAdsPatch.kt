@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -31,7 +32,7 @@ val hideMessageAdsPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -97,14 +98,17 @@ val hideMessageAdsPatch = patch(
 
         check(matches.size == 1) { "Expected one Messages ad row builder, found ${matches.size}" }
         val match = matches.single()
-        check(match.method.implementation!!.registerCount == 8)
         val instructions = match.method.implementation!!.instructions.toList()
+        // The destination of the row's new-instance is dead at the insertion point (overwritten right
+        // after), so it is a safe scratch register whatever R8's register allocation is.
+        val scratch = (instructions[match.insertionIndex] as OneRegisterInstruction).registerA
+        check(scratch < 16)
         match.method.addInstructionsWithLabels(match.insertionIndex, """
             invoke-static {}, Lcom/zing/zalo/MainApplication;->getAppContext()Landroid/content/Context;
-            move-result-object v5
-            invoke-static {v5}, $MESSAGES_TAB->isMessageAdsHidden(Landroid/content/Context;)Z
-            move-result v5
-            if-eqz v5, :nezumi_show_message_ad
+            move-result-object v$scratch
+            invoke-static {v$scratch}, $MESSAGES_TAB->isMessageAdsHidden(Landroid/content/Context;)Z
+            move-result v$scratch
+            if-eqz v$scratch, :nezumi_show_message_ad
             goto :nezumi_next_message_ad
         """.trimIndent(),
             ExternalLabel("nezumi_show_message_ad", instructions[match.insertionIndex]),
@@ -114,4 +118,4 @@ val hideMessageAdsPatch = patch(
         registerHooks(PatchId.HIDE_ADS_IN_MESSAGES, match.method)
         attachNezumiSettings("attachMessageAds")
     }
-}
+}

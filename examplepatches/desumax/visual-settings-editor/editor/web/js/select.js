@@ -15,13 +15,13 @@ import { playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo, label } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
-import { setPickLeaving } from "./list.js";
+import { drawTab, setPickLeaving } from "./list.js";
 import { stageHold, setStageHold, renderCount, setStageStale, renderStage } from "./list-menu.js";
 import { hugWidth } from "./list-words.js";
 import { sameVal, inlineSwOf } from "./list-controls.js";
 import { needText, dependsOn } from "./list-needs.js";
 import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { modeButtons, unlockFx } from "./list-glide.js";
+import { modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
 import { searching, renderInspector, renderAll, commit } from "./list-search.js";
 import { holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
   setProgScrollUntil } from "./list-changes.js";
@@ -57,6 +57,7 @@ function selectQuiet(k, from) { selQuiet = true; try { select(k, from); } finall
 function focusSetting(k, { from, arrive = false } = {}) {
   const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
   const bring = from === "stage" || arrive, opened = bring && openFor(k);
+  if (bring) unfoldFor(k);
   const blocked = hidden || !parentsOk(k);
   if (arrive) setQuietFlashUntil(Date.now() + 700); // one synced flash on arrival instead of a first one mid-scroll
   highlight(k, !selQuiet, from !== "stage" && !selQuiet);
@@ -67,6 +68,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
   else if (from === "stage" && hidden) fT(() => flashParents(k), 700);
   else if (blocked) pointToParents(k);
 }
+let drawnSel = null; // the preview was just drawn with this setting selected (afterChange)
 function select(k, from, arrive = false) {
   const prevSel = selected;
   if (warnCard() && k !== warnCard() && k !== heldWarnKey()) flushWarning(); // another card: the left card's question (holdWarning)
@@ -85,7 +87,7 @@ function select(k, from, arrive = false) {
   // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
   if (section === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
   // a scene that draws from the selection is drawn again when it changes its picture (SCENE_SEL, next to each scene)
-  if (SCENE_SEL[section] && SCENE_SEL[section](k, prevSel)) redraw();
+  if (SCENE_SEL[section] && SCENE_SEL[section](k, prevSel) && !(drawnSel === k && !covered)) redraw();
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
   // (unless the new selection needs it, such as the hidden seekbar for Tap to seek)
   if (dropGhost && lentTo(k, dropGhost)) { ghosts.delete(dropGhost); stageEls(dropGhost).forEach(e => e.classList.remove("sel", "selx")); wakeRings(); }
@@ -99,6 +101,9 @@ function select(k, from, arrive = false) {
   if (!(SCN[k] && from) && k !== prevSel) stopScenario();
   if (DEMOS[k]) startDemo(k); else stopDemo();
   if (SCN[k] && from) playScenario(k);
+  // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade
+  // places, as turning it on or off does (Dec 11, Max: "should also appear on settings card press")
+  if (from && k === "morphe_swap_create_with_notifications_button") requestAnimationFrame(() => window.swapArrows && window.swapArrows());
   const a = A[k];
   const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
   if (notApplicable && SCENES[section]) {
@@ -268,13 +273,18 @@ function holdRow(k) {
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
     const off = () => { stop = true; }; setTimeout(() => ["wheel", "touchstart", "pointerdown"].forEach(t => sc.addEventListener(t, off, { once: true, passive: true })), 0); // after the tap or key that made the change
-    const hold = () => {
+    // (read after each layout, when the list's parts change size, not at the start of every frame: a read there laid the
+    // whole list out a second time each frame while cards folded, Feed flyout menu filter's lock and unlock dropped frames)
+    const keep = () => {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
       if (r) { const d = r.getBoundingClientRect().top - top; if (Math.abs(d) > .5) sc.scrollTop += d; }
-      if (performance.now() < until) requestAnimationFrame(hold);
     };
-    hold();
+    keep();
+    const list = $("list"), ro = list && new ResizeObserver(keep);
+    if (ro) { ro.observe(list); for (const c of list.children) ro.observe(c); r0.closest("#list > *") && ro.observe(r0.closest("#list > *")); }
+    const end = () => { if (performance.now() < until && !stop) return requestAnimationFrame(end); if (ro) ro.disconnect(); };
+    requestAnimationFrame(end);
   };
 }
 // Morphe's own rows check some values and say why they refuse one, or that they took it ("All toasts
@@ -339,10 +349,16 @@ function afterChange(k, before, sure) {
   const own = inlineSwOf(k); // a switch drawn among a list's toggles (LIST_SWITCHES): its list's card stays selected and its picture shows it
   // a value or setting the preview isn't drawn for yet says so, and plays and lights up nothing (interactions.js unsupported)
   const unsup = unsupported(k);
-  commit();
+  // a preview that draws from the selection is drawn once, for the setting selected next, not once before and once after
+  // (not while a hidden part is shown for the last selection, the button tray is open or a fold holds the preview: those
+  // steps of select() start from the picture before)
+  const next = own || k, once = !sought && !stageHold && !trayOpen && !(selected && selected !== next && ghosts.has(selected)) && !!SCENE_SEL[section] && SCENE_SEL[section](next, selected);
+  commit(once ? next : undefined);
   // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
   if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }
-  (unsup ? selectQuiet : select)(own || k); settle();
+  drawnSel = once ? next : null;
+  try { (unsup ? selectQuiet : select)(next); } finally { drawnSel = null; }
+  settle();
   tapFeel("toggle");
   // a comparison still up shows the value picked before, under its label (Startup animation: Glow, not drawn, left the
   // last pair up and read as Disabled picked): it closes, and the preview says the value isn't drawn
@@ -407,7 +423,8 @@ function switchSection(id, after) {
   me.timer = setTimeout(() => {
     if (switching !== me) return; switching = null;
     resetToSection(id);
-    $("scroller").scrollTop = 0; renderAll();
+    $("scroller").scrollTop = 0;
+    if (after) renderAll(); else drawTab(renderAll, 320); // (going to a card: the whole tab, its place is needed at once)
     const h1 = shown(box) ? box.offsetHeight : 0;
     if (h0 && h1 && Math.abs(h1 - h0) > 2) {
       box.getAnimations().forEach(a => a.cancel());
@@ -418,7 +435,7 @@ function switchSection(id, after) {
       box.classList.add("sizing"); a.onfinish = a.oncancel = () => { if (!box.getAnimations().some(x => x !== a && x.playState === "running" && x.effect && x.effect.getKeyframes().some(k => k.height))) box.classList.remove("sizing"); };
     }
     parts.forEach(p => { p.classList.remove("swap-out"); void p.offsetWidth; p.classList.add("swap-in"); });
-    after && setTimeout(after, 120);
+    after && setTimeout(() => { if (!switching && section === id) after(); }, 120); // (not once another tab was tapped meanwhile)
   }, 120);
 }
 // A sub-screen (Voice over translation, Loop count, ...) is reached through its first setting, normally its
@@ -447,7 +464,7 @@ function goToSetting(k, after) {
     const count = {}; kids.forEach(p => { const sec = sectionOf(p.key); count[sec] = (count[sec] || 0) + 1; });
     const sec = Object.keys(count).sort((x, y) => count[y] - count[x])[0], set = new Set(kids.map(p => p.key));
     switchSection(sec, () => {
-      const first = [...document.querySelectorAll("#list [data-row]")].find(el => set.has(el.dataset.row) && el.offsetParent);
+      const first = [...document.querySelectorAll("#list [data-row]")].find(el => set.has(el.dataset.row) && (el.offsetParent || el.closest(".secfold")));
       if (first) select(first.dataset.row, "list", true);
       fT(() => { flashKids(); after && after(); }, 380);
     });
@@ -469,25 +486,25 @@ function goToSetting(k, after) {
 export { fT, openFor, selectQuiet, select, ghostTimers, ghost, unghost, canToggle, toggle, sizeAnim, changeRefused,
   afterChange, fromColor, ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting };
 expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQuiet: () => selectQuiet,
-  focusSetting: () => focusSetting, select: () => select, pointToParents: () => pointToParents, lend: () => lend,
-  ghostTimers: () => ghostTimers, stageEls: () => stageEls, clearGhost: () => clearGhost, ghost: () => ghost,
-  unghost: () => unghost, focusControl: () => focusControl, canToggle: () => canToggle, toggle: () => toggle,
-  SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, noFlexGlide: () => noFlexGlide,
-  sizeAnim: () => sizeAnim, unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS,
-  holdRow: () => holdRow, CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE,
-  changeRefused: () => changeRefused, SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown,
-  ancestorsOf: () => ancestorsOf, afterChange: () => afterChange, fromColor: () => fromColor,
-  ensureMod: () => ensureMod, coerce: () => coerce, resetToSection: () => resetToSection,
-  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
-  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
-  goToSetting: () => goToSetting },
+  focusSetting: () => focusSetting, drawnSel: () => drawnSel, select: () => select,
+  pointToParents: () => pointToParents, lend: () => lend, ghostTimers: () => ghostTimers, stageEls: () => stageEls,
+  clearGhost: () => clearGhost, ghost: () => ghost, unghost: () => unghost, focusControl: () => focusControl,
+  canToggle: () => canToggle, toggle: () => toggle, SIZE_MS: () => SIZE_MS, axisOf: () => axisOf,
+  sizeSnap: () => sizeSnap, noFlexGlide: () => noFlexGlide, sizeAnim: () => sizeAnim,
+  unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
+  CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
+  SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, ancestorsOf: () => ancestorsOf,
+  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
+  resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
+  parts0: () => parts0, switching: () => switching, switchSection: () => switchSection, screenKids: () => screenKids,
+  screenLead: () => screenLead, goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
-  focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
-  lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),
-  focusControl: v => (focusControl = v), toggle: v => (toggle = v), axisOf: v => (axisOf = v),
-  sizeSnap: v => (sizeSnap = v), noFlexGlide: v => (noFlexGlide = v), sizeAnim: v => (sizeAnim = v),
-  unfoldedHeight: v => (unfoldedHeight = v), holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v),
-  afterChange: v => (afterChange = v), fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v),
-  coerce: v => (coerce = v), resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v),
-  switching: v => (switching = v), switchSection: v => (switchSection = v), screenLead: v => (screenLead = v),
-  goToSetting: v => (goToSetting = v) });
+  focusSetting: v => (focusSetting = v), drawnSel: v => (drawnSel = v), select: v => (select = v),
+  pointToParents: v => (pointToParents = v), lend: v => (lend = v), clearGhost: v => (clearGhost = v),
+  ghost: v => (ghost = v), unghost: v => (unghost = v), focusControl: v => (focusControl = v),
+  toggle: v => (toggle = v), axisOf: v => (axisOf = v), sizeSnap: v => (sizeSnap = v),
+  noFlexGlide: v => (noFlexGlide = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
+  holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
+  fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
+  resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
+  switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

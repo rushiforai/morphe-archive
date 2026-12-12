@@ -222,6 +222,12 @@ function diffFlash(box) {
   hits.forEach((side, i) => {
     const by = new Map(); side.forEach(e => { const p = e.parentElement; if (!by.has(p)) by.set(p, []); by.get(p).push(e); });
     const da = devs[i].offsetWidth * devs[i].offsetHeight * devScale(devs[i]) ** 2;
+    // and two or more inside one small drawn box (a card or a carousel page, with its own background): that box, once
+    // (Dec 11, Max: Comments carousel filter flashed a page's title and the line under it as two blue boxes, "a bit
+    // much": one outline round the page, like the red outline round the parts a setting hides)
+    const card = e => { for (let x = e.parentElement; x && x !== devs[i]; x = x.parentElement) { const cs = getComputedStyle(x), r = x.getBoundingClientRect(); if (r.width * r.height > da * .2) return null; if (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent") return x; } return null; };
+    const byCard = new Map(); side.forEach(e => { const c = card(e); if (c) { if (!byCard.has(c)) byCard.set(c, []); byCard.get(c).push(e); } });
+    byCard.forEach((es, c) => { if (es.length >= 2) { hits[i] = hits[i].filter(e => !es.includes(e)).concat(c); es.forEach(e => by.delete(e.parentElement)); } });
     by.forEach((es, p) => { const r = p.getBoundingClientRect(); if (es.length >= 3 && p !== devs[i] && r.width * r.height <= da * .45) hits[i] = hits[i].filter(e => !es.includes(e)).concat(p); });
   });
   // a part inside another flashing part flashes with it, not on its own

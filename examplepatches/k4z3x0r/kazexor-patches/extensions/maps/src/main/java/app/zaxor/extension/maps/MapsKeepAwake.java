@@ -41,7 +41,7 @@ public final class MapsKeepAwake {
             if (window == null) return;
             ZaxorMapsPrefs.refresh(activity);
             cancelPending(window);
-            if (!ZaxorMapsPrefs.isMasterPaused() && ZaxorMapsPrefs.KEEP_AWAKE) {
+            if (ZaxorMapsPrefs.keepAwakePatched() && !ZaxorMapsPrefs.isMasterPaused() && ZaxorMapsPrefs.KEEP_AWAKE) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 APPLIED_WINDOWS.put(window, Boolean.TRUE);
                 ZaxorMapsPrefs.recordHit("keep_awake.on");
@@ -61,7 +61,7 @@ public final class MapsKeepAwake {
             if (a == null || a.isFinishing() || a.isDestroyed()) return;
             Window w = a.getWindow();
             if (w == null) return;
-            if (!ZaxorMapsPrefs.isMasterPaused() && ZaxorMapsPrefs.KEEP_AWAKE) {
+            if (ZaxorMapsPrefs.keepAwakePatched() && !ZaxorMapsPrefs.isMasterPaused() && ZaxorMapsPrefs.KEEP_AWAKE) {
                 w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 APPLIED_WINDOWS.put(w, Boolean.TRUE);
             }
@@ -69,6 +69,14 @@ public final class MapsKeepAwake {
         PENDING_REASSERTS.put(window, task);
         decor.postDelayed(task, 900L);
         decor.postDelayed(task, 2200L);
+    }
+
+    static void cancelPending(Activity activity) {
+        if (activity == null) return;
+        try {
+            Window w = activity.getWindow();
+            if (w != null) cancelPending(w);
+        } catch (Throwable ignored) {}
     }
 
     private static void cancelPending(Window window) {

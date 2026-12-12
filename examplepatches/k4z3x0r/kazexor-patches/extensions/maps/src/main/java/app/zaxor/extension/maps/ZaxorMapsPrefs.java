@@ -104,6 +104,21 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_GNSS_MONITOR_ENABLED = "maps_gnss_monitor_enabled";
     public static final String KEY_TUNNEL_DEAD_RECKONING = "maps_tunnel_dead_reckoning";
 
+    // KazeXor Clean-Room UI, Theme, Community Alerts, Car Host & Deep Privacy Keys
+    public static final String KEY_NAV_ZOOM_CONTROLS = "maps_nav_zoom_controls";
+    public static final String KEY_HIDE_ADS_CLUTTER = "maps_hide_ads_clutter";
+    public static final String KEY_HIDE_SIGNIN_PROMPTS = "maps_hide_signin_prompts";
+    public static final String KEY_TRIM_ACCOUNT_MENU = "maps_trim_account_menu";
+    public static final String KEY_MAP_THEME_MODE = "maps_theme_mode";
+    public static final String KEY_RECTANGLE_SHAPES = "maps_rectangle_shapes";
+    public static final String KEY_BLUE_PIN_RETICLE = "maps_blue_pin_reticle";
+    public static final String KEY_AVOID_FLOCK_CAMERAS = "maps_avoid_flock_cameras";
+    public static final String KEY_BETTER_OFFLINE_MAPS = "maps_better_offline_maps";
+    public static final String KEY_ANY_ANDROID_AUTO_HOST = "maps_any_android_auto_host";
+    public static final String KEY_THIRD_PARTY_ALERT_BRIDGE = "maps_third_party_alert_bridge";
+    public static final String KEY_REMOVE_TELEMETRY = "maps_remove_telemetry";
+    public static final String KEY_LOCATION_PROVIDER_MODE = "maps_location_provider_mode";
+
     // Patch presence markers (rewritten to return true at patch time — 53 Active / 0 Dead)
     public static boolean auroraHubPatched() { return false; }
     public static boolean floatingPillPatched() { return false; }
@@ -162,6 +177,17 @@ public final class ZaxorMapsPrefs {
     public static boolean gForceTelemetryPatched() { return false; }
     public static boolean routeOptimizerAlarmPatched() { return false; }
     public static boolean gnssSkyplotPatched() { return false; }
+    public static boolean navZoomControlsPatched() { return false; }
+    public static boolean declutterUiPatched() { return false; }
+    public static boolean amoledThemePatched() { return false; }
+    public static boolean rectangleShapesPatched() { return false; }
+    public static boolean bluePinPatched() { return false; }
+    public static boolean communityAlertsPatched() { return false; }
+    public static boolean offlineMapGuardPatched() { return false; }
+    public static boolean carHostEvPatched() { return false; }
+    public static boolean thirdPartyAlertPatched() { return false; }
+    public static boolean deepTelemetryPatched() { return false; }
+    public static boolean locationProviderPatched() { return false; }
 
     // Fast volatile mirrors refreshed on process start / activity attach / toggle write
     public static volatile boolean MASTER_PAUSED = false;
@@ -232,34 +258,96 @@ public final class ZaxorMapsPrefs {
     public static volatile boolean IMPACT_SOS_GUARD = false;
     public static volatile boolean GNSS_MONITOR_ENABLED = false;
     public static volatile boolean TUNNEL_DEAD_RECKONING = true;
+    public static volatile boolean NAV_ZOOM_CONTROLS = false;
+    public static volatile boolean HIDE_ADS_CLUTTER = false;
+    public static volatile boolean HIDE_SIGNIN_PROMPTS = false;
+    public static volatile boolean TRIM_ACCOUNT_MENU = false;
+    public static volatile String MAP_THEME_MODE = "system";
+    public static volatile boolean RECTANGLE_SHAPES = false;
+    public static volatile boolean BLUE_PIN_RETICLE = false;
+    public static volatile boolean AVOID_FLOCK_CAMERAS = false;
+    public static volatile boolean BETTER_OFFLINE_MAPS = false;
+    public static volatile boolean ANY_ANDROID_AUTO_HOST = false;
+    public static volatile boolean THIRD_PARTY_ALERT_BRIDGE = false;
+    public static volatile boolean REMOVE_TELEMETRY = false;
+    public static volatile String LOCATION_PROVIDER_MODE = "auto";
 
     private static final ConcurrentHashMap<String, AtomicInteger> HOOK_HITS = new ConcurrentHashMap<>();
     private static volatile Context appContext;
 
     private ZaxorMapsPrefs() {}
 
-    /** Returns real {active, total} counts across active runtime Maps X0R features (zero fabrication). */
+    /** Returns real {active, total} counts across actually patched runtime Maps X0R features (zero fabrication). */
     public static int[] countActiveAndPatched() {
-        boolean[] flags = {
-            FLOATING_PILL, HIGH_REFRESH, PIP_ENABLED, NO_LIVE_UPDATE, KEEP_AWAKE,
-            DISABLE_HAPTICS, LIVE_HUD, CLEAN_SHARE, SHORT_LINK_EXPAND, TTS_ENHANCEMENT,
-            TTS_SYSTEM_ENGINE, BLOCK_UPDATES, SPOOF_INSTALLER, APP_LOCK_ENABLED,
-            IMMERSIVE_MODE, DOUBLE_BACK_EXIT, DISABLE_SURVEYS, EXTERNAL_LINKS,
-            AUTO_NIGHT_DIMMER, THERMAL_SHIELD_ENABLED, TUNNEL_AUTO_DIM,
-            NIGHT_DASHBOARD_DIMMER, NAV_THERMAL_GOVERNOR, BATTERY_SAVER_GPS_NOTICE,
-            OFFLINE_TRIP_NOTES, HIGH_CONTRAST_TURN_CARDS, LOCAL_TIMELINE_ENABLED,
-            SPEED_CAM_RADAR_ENABLED, SPEEDING_CHIME_ENABLED, EXTERNAL_ALERT_BRIDGE,
-            FLOATING_MEDIA_STRIP, !MAP_REGION_CODE.isEmpty(),
-            MapsWindshieldHudProjector.isActive(), GFORCE_TELEMETRY_ENABLED, IMPACT_SOS_GUARD,
-            GNSS_MONITOR_ENABLED, TUNNEL_DEAD_RECKONING,
+        boolean[][] entries = {
+            { floatingPillPatched(), FLOATING_PILL },
+            { highRefreshPatched(), HIGH_REFRESH },
+            { pipPatched(), !PIP_ENABLED },
+            { noLiveUpdatePatched(), NO_LIVE_UPDATE },
+            { keepAwakePatched(), KEEP_AWAKE },
+            { disableHapticsPatched(), DISABLE_HAPTICS },
+            { liveHudPatched(), LIVE_HUD },
+            { cleanSharePatched(), CLEAN_SHARE },
+            { shortLinkExpandPatched(), SHORT_LINK_EXPAND },
+            { navAudioRoutingPatched(), NAV_AUDIO_CHANNEL != MapsAudioRouting.CHANNEL_STOCK && NAV_AUDIO_CHANNEL != MapsAudioRouting.CHANNEL_AUTO_BYD },
+            { ttsEnhancePatched(), TTS_ENHANCEMENT },
+            { ttsEnhancePatched(), TTS_SYSTEM_ENGINE },
+            { updateBypassPatched(), BLOCK_UPDATES },
+            { installerSpoofPatched(), SPOOF_INSTALLER },
+            { virtualLocationPatched(), VIRTUAL_LOC_MODE != MapsVirtualLocation.MODE_OFF },
+            { appLockPatched(), APP_LOCK_ENABLED },
+            { privacyShieldPatched(), PRIVACY_SHIELD_MODE != MapsPrivacyShield.MODE_OFF },
+            { screenComfortPatched(), BRIGHTNESS_BOOST_PCT > 0 || NIGHT_DIMMER_PCT > 0 },
+            { displayControlPatched(), ORIENTATION_MODE != MapsDisplayControl.ORIENT_AUTO || IMMERSIVE_MODE },
+            { fontScalePatched(), FONT_SCALE_PCT > 0 },
+            { customDensityPatched(), DENSITY_SCALE_PCT > 0 },
+            { doubleBackExitPatched(), DOUBLE_BACK_EXIT },
+            { disableSurveysPatched(), DISABLE_SURVEYS },
+            { externalLinksPatched(), EXTERNAL_LINKS },
+            { autoNightDimmerPatched(), AUTO_NIGHT_DIMMER },
+            { speedLimitAlertPatched(), SPEED_ALERT_KMH > 0 },
+            { drivingGuardPatched(), DRIVING_BREAK_MIN > 0 },
+            { thermalShieldPatched(), THERMAL_SHIELD_ENABLED },
+            { cockpitNightVisionPatched(), TUNNEL_AUTO_DIM || NIGHT_TINT_MODE != MapsScreenComfort.TINT_BLACK },
+            { nightDashboardDimmerPatched(), NIGHT_DASHBOARD_DIMMER },
+            { navThermalGovernorPatched(), NAV_THERMAL_GOVERNOR },
+            { batterySaverGpsNoticePatched(), BATTERY_SAVER_GPS_NOTICE },
+            { offlineTripNotesPatched(), OFFLINE_TRIP_NOTES },
+            { highContrastTurnCardsPatched(), HIGH_CONTRAST_TURN_CARDS },
+            { localPlacesVaultPatched(), LOCAL_TIMELINE_ENABLED },
+            { speedCameraRadarPatched(), SPEED_CAM_RADAR_ENABLED },
+            { speedCameraRadarPatched(), SPEEDING_CHIME_ENABLED },
+            { speedCameraRadarPatched(), EXTERNAL_ALERT_BRIDGE },
+            { floatingMediaStripPatched(), FLOATING_MEDIA_STRIP },
+            { regionProxyPatched(), !MAP_REGION_CODE.isEmpty() || !"DIRECT".equals(JAVA_PROXY_TYPE) },
+            { windshieldHudPatched(), MapsWindshieldHudProjector.isActive() },
+            { gForceTelemetryPatched(), GFORCE_TELEMETRY_ENABLED },
+            { gForceTelemetryPatched(), IMPACT_SOS_GUARD },
+            { gnssSkyplotPatched(), GNSS_MONITOR_ENABLED },
+            { gnssSkyplotPatched(), TUNNEL_DEAD_RECKONING },
+            { navZoomControlsPatched(), NAV_ZOOM_CONTROLS },
+            { declutterUiPatched(), HIDE_ADS_CLUTTER },
+            { declutterUiPatched(), HIDE_SIGNIN_PROMPTS },
+            { declutterUiPatched(), TRIM_ACCOUNT_MENU },
+            { amoledThemePatched(), !"system".equals(MAP_THEME_MODE) },
+            { rectangleShapesPatched(), RECTANGLE_SHAPES },
+            { bluePinPatched(), BLUE_PIN_RETICLE },
+            { communityAlertsPatched(), AVOID_FLOCK_CAMERAS },
+            { offlineMapGuardPatched(), BETTER_OFFLINE_MAPS },
+            { carHostEvPatched(), ANY_ANDROID_AUTO_HOST },
+            { thirdPartyAlertPatched(), THIRD_PARTY_ALERT_BRIDGE },
+            { deepTelemetryPatched(), REMOVE_TELEMETRY },
+            { locationProviderPatched(), !"auto".equals(LOCATION_PROVIDER_MODE) },
         };
         int active = 0;
-        if (!MASTER_PAUSED) {
-            for (boolean b : flags) {
-                if (b) active++;
+        int patchedTotal = 0;
+        for (boolean[] e : entries) {
+            if (e[0]) {
+                patchedTotal++;
+                if (!MASTER_PAUSED && e[1]) active++;
             }
         }
-        return new int[] { active, flags.length };
+        return new int[] { active, patchedTotal };
     }
 
     public static void recordHit(String hookName) {
@@ -354,6 +442,19 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_IMPACT_SOS_GUARD, PrefType.BOOL);
         m.put(KEY_GNSS_MONITOR_ENABLED, PrefType.BOOL);
         m.put(KEY_TUNNEL_DEAD_RECKONING, PrefType.BOOL);
+        m.put(KEY_NAV_ZOOM_CONTROLS, PrefType.BOOL);
+        m.put(KEY_HIDE_ADS_CLUTTER, PrefType.BOOL);
+        m.put(KEY_HIDE_SIGNIN_PROMPTS, PrefType.BOOL);
+        m.put(KEY_TRIM_ACCOUNT_MENU, PrefType.BOOL);
+        m.put(KEY_MAP_THEME_MODE, PrefType.STRING);
+        m.put(KEY_RECTANGLE_SHAPES, PrefType.BOOL);
+        m.put(KEY_BLUE_PIN_RETICLE, PrefType.BOOL);
+        m.put(KEY_AVOID_FLOCK_CAMERAS, PrefType.BOOL);
+        m.put(KEY_BETTER_OFFLINE_MAPS, PrefType.BOOL);
+        m.put(KEY_ANY_ANDROID_AUTO_HOST, PrefType.BOOL);
+        m.put(KEY_THIRD_PARTY_ALERT_BRIDGE, PrefType.BOOL);
+        m.put(KEY_REMOVE_TELEMETRY, PrefType.BOOL);
+        m.put(KEY_LOCATION_PROVIDER_MODE, PrefType.STRING);
         // Deliberately exclude security/privacy-boundary keys (KEY_MASTER_PAUSE, KEY_APP_LOCK_*,
         // KEY_PRIVACY_SHIELD_MODE, KEY_VIRTUAL_LOC_MODE, KEY_VIRTUAL_LOC_COORDS, proxy_*,
         // local_places_*, local_timeline_*, quick_notes_*, trip_notes_*, parking_*) from JSON backup.
@@ -404,7 +505,7 @@ public final class ZaxorMapsPrefs {
             MASTER_PAUSED = safeBool(p, KEY_MASTER_PAUSE, false);
             FLOATING_PILL = floatingPillPatched() && safeBool(p, KEY_FLOATING_PILL, true);
             HIGH_REFRESH = highRefreshPatched() && safeBool(p, KEY_HIGH_REFRESH, true);
-            PIP_ENABLED = safeBool(p, KEY_PIP_ENABLED, true);
+            PIP_ENABLED = !pipPatched() || safeBool(p, KEY_PIP_ENABLED, true);
             NO_LIVE_UPDATE = noLiveUpdatePatched() && safeBool(p, KEY_NO_LIVE_UPDATE, false);
             KEEP_AWAKE = keepAwakePatched() && safeBool(p, KEY_KEEP_AWAKE, false);
             DISABLE_HAPTICS = disableHapticsPatched() && safeBool(p, KEY_DISABLE_HAPTICS, false);
@@ -495,6 +596,23 @@ public final class ZaxorMapsPrefs {
             IMPACT_SOS_GUARD = gForceTelemetryPatched() && safeBool(p, KEY_IMPACT_SOS_GUARD, false);
             GNSS_MONITOR_ENABLED = gnssSkyplotPatched() && safeBool(p, KEY_GNSS_MONITOR_ENABLED, false);
             TUNNEL_DEAD_RECKONING = gnssSkyplotPatched() && safeBool(p, KEY_TUNNEL_DEAD_RECKONING, true);
+            NAV_ZOOM_CONTROLS = navZoomControlsPatched() && safeBool(p, KEY_NAV_ZOOM_CONTROLS, false);
+            HIDE_ADS_CLUTTER = declutterUiPatched() && safeBool(p, KEY_HIDE_ADS_CLUTTER, false);
+            HIDE_SIGNIN_PROMPTS = declutterUiPatched() && safeBool(p, KEY_HIDE_SIGNIN_PROMPTS, false);
+            TRIM_ACCOUNT_MENU = declutterUiPatched() && safeBool(p, KEY_TRIM_ACCOUNT_MENU, false);
+            MAP_THEME_MODE = amoledThemePatched()
+                    ? MapsThemeAndShapeEngine.normalizeThemeMode(safeString(p, KEY_MAP_THEME_MODE, "system"))
+                    : "system";
+            RECTANGLE_SHAPES = rectangleShapesPatched() && safeBool(p, KEY_RECTANGLE_SHAPES, false);
+            BLUE_PIN_RETICLE = bluePinPatched() && safeBool(p, KEY_BLUE_PIN_RETICLE, false);
+            AVOID_FLOCK_CAMERAS = communityAlertsPatched() && safeBool(p, KEY_AVOID_FLOCK_CAMERAS, false);
+            BETTER_OFFLINE_MAPS = offlineMapGuardPatched() && safeBool(p, KEY_BETTER_OFFLINE_MAPS, false);
+            ANY_ANDROID_AUTO_HOST = carHostEvPatched() && safeBool(p, KEY_ANY_ANDROID_AUTO_HOST, false);
+            THIRD_PARTY_ALERT_BRIDGE = thirdPartyAlertPatched() && safeBool(p, KEY_THIRD_PARTY_ALERT_BRIDGE, false);
+            REMOVE_TELEMETRY = deepTelemetryPatched() && safeBool(p, KEY_REMOVE_TELEMETRY, false);
+            LOCATION_PROVIDER_MODE = locationProviderPatched()
+                    ? MapsDeepPrivacyAndLocationEngine.normalizeProviderMode(safeString(p, KEY_LOCATION_PROVIDER_MODE, "auto"))
+                    : "auto";
         } catch (Throwable ignored) {}
     }
 
@@ -776,6 +894,9 @@ public final class ZaxorMapsPrefs {
         sb.append("Zaxor Google Maps Diagnostics\n");
         sb.append("Runtime: ").append(MapsAndroid18CompatGuard.androidRuntimeSummary()).append('\n');
         sb.append("Package: ").append(ctx != null ? ctx.getPackageName() : "?").append('\n');
+        sb.append("Location Router: ").append(MapsApiIdentityBridge.locationRouterSummary()).append('\n');
+        sb.append("AMOLED Theme Mode: ").append(MAP_THEME_MODE).append('\n');
+        sb.append("Offline Maps Guard: ").append(MapsCommunityAlertsAndOfflineEngine.offlineGuardSummary(false)).append('\n');
         sb.append("Master Pause: ").append(MASTER_PAUSED ? "ON (Paused)" : "OFF (Active)").append('\n');
         sb.append("UI Language: ").append(MapsI18n.getLanguageMode(ctx)).append('\n');
         sb.append("\n[Active Clean-Room Patch Modules]\n");

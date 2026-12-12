@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val sanitizeShareLinksPatch = patch {
+@Suppress("unused")
+val sanitizeShareLinksPatch = patch(
+    name = "Sanitize Shared Tracking Links",
+    description = "Strips trkid, shareUuid, and vlang tracking parameters from shared Netflix URLs.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

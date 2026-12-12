@@ -196,10 +196,6 @@ public final class SubredditBanners {
                 Logger.printDebug(() -> "banner: the reply about r/" + named + " says nothing");
                 return;
             }
-            // The same reply says what sort the subreddit wants its comments read in, which
-            // is wanted elsewhere and is not worth asking for twice.
-            app.morphe.extension.syncforreddit.ui.sort.SubredditSorts.notice(named, about);
-
             String found = pick(about);
             String before = banners.put(named, found == null ? NONE : found);
             Logger.printDebug(() -> "banner: r/" + named + " has "

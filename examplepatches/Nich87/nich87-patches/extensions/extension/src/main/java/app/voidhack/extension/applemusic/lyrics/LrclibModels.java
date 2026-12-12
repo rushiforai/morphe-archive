@@ -39,7 +39,8 @@ final class LrclibModels {
         FORCE_OFFICIAL,
         FORCE_LRCLIB_AUTO,
         FORCE_LRCLIB_ID,
-        FORCE_LOCAL_LRC;
+        FORCE_LOCAL_LRC,
+        FORCE_EXTERNAL_AUTO;
 
         static OverrideMode fromName(String name) {
             if (name == null) return AUTO;
@@ -62,8 +63,13 @@ final class LrclibModels {
         LOCAL_WORD,
         LOCAL_LINE,
         LOCAL_PLAIN,
+        LOADING_LOCAL,
         LOADING_LRCLIB,
         NONE;
+
+        boolean isLoading() {
+            return this == LOADING_LOCAL || this == LOADING_LRCLIB;
+        }
 
         boolean isLrclib() {
             return this == LRCLIB_WORD || this == LRCLIB_LINE
@@ -87,8 +93,11 @@ final class LrclibModels {
         }
     }
 
-    static final class TrackQuery {
+    static final class TrackQuery implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
         final String trackKey;
+        final String assignmentKey;
+        final long persistentId;
         final long adamId;
         final long queueId;
         final String title;
@@ -108,6 +117,22 @@ final class LrclibModels {
         TrackQuery(String trackKey, long adamId, long queueId, String title, String artist,
                    String album, int durationSec, boolean hasOfficialLyrics, boolean hasCustomLyrics,
                    boolean hasTimeSyncedLyrics) {
+            this(trackKey, adamId, queueId, title, artist, album, durationSec,
+                    hasOfficialLyrics, hasCustomLyrics, hasTimeSyncedLyrics, trackKey);
+        }
+
+        TrackQuery(String trackKey, long adamId, long queueId, String title, String artist,
+                   String album, int durationSec, boolean hasOfficialLyrics, boolean hasCustomLyrics,
+                   boolean hasTimeSyncedLyrics, String assignmentKey) {
+            this(trackKey, adamId, queueId, title, artist, album, durationSec,
+                    hasOfficialLyrics, hasCustomLyrics, hasTimeSyncedLyrics, assignmentKey, 0L);
+        }
+
+        TrackQuery(String trackKey, long adamId, long queueId, String title, String artist,
+                   String album, int durationSec, boolean hasOfficialLyrics, boolean hasCustomLyrics,
+                   boolean hasTimeSyncedLyrics, String assignmentKey, long persistentId) {
+            this.assignmentKey = assignmentKey;
+            this.persistentId = persistentId;
             this.trackKey = trackKey == null ? "" : trackKey;
             this.adamId = adamId;
             this.queueId = queueId;
@@ -118,6 +143,13 @@ final class LrclibModels {
             this.hasOfficialLyrics = hasOfficialLyrics;
             this.hasCustomLyrics = hasCustomLyrics;
             this.hasTimeSyncedLyrics = hasTimeSyncedLyrics;
+        }
+
+        TrackQuery forAssignment(TrackOverride existing) {
+            String key = existing == null ? assignmentKey : existing.trackKey;
+            if (key == null || trackKey.equals(key)) return this;
+            return new TrackQuery(key, adamId, queueId, title, artist, album, durationSec,
+                    hasOfficialLyrics, hasCustomLyrics, hasTimeSyncedLyrics, key, persistentId);
         }
     }
 

@@ -30,7 +30,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val IN_CALL_ACTIVITY = "Lzm/voip/ui/incall/ZmInCallActivity;"
 private const val CALL_CALLBACK_BASE = "Lcom/vng/zing/vn/zrtc/CallCallback;"
 
-// ZmInCallActivity.j0(): builds the top-left minimise button (id call_minimizeBtn, chevron icon)
+// ZmInCallActivity.k0() (j0() in 26.11.01): builds the top-left minimise button (id call_minimizeBtn, chevron icon)
 // and adds it to the root FrameLayout. The record button is attached right after that addView.
 private object InCallMinimizeButtonFingerprint : Fingerprint(
     definingClass = IN_CALL_ACTIVITY,
@@ -75,7 +75,7 @@ private object CallServiceDestroyFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-// vsv.onCallVideoState(int): camera/video events of the 1-1 call (JNI callback name). The group callback has
+// sgw.onCallVideoState(int): camera/video events of the 1-1 call (JNI callback name). The group callback has
 // the same log string but takes (int, int).
 private object CallVideoStateFingerprint : Fingerprint(
     name = "onCallVideoState",
@@ -107,10 +107,10 @@ private object TextureRendererRenderFrameFingerprint : Fingerprint(
     ),
 )
 
-// vv3.a7(int): a chat message's send state setter (2 = sent, 0 = failed). The message class is obfuscated
+// h04.a7(int): a chat message's send state setter (2 = sent, 0 = failed). The message class is obfuscated
 // like the other names this patch checks, so it is matched by class and name.
 private object MessageSendStateFingerprint : Fingerprint(
-    definingClass = "Lvv3;",
+    definingClass = "Lh04;",
     name = "a7",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -123,8 +123,8 @@ private object MessageSendStateFingerprint : Fingerprint(
 
 private const val GROUP_CALL_ACTIVITY = "Lzm/voip/ui/incall/GroupCallActivity;"
 private const val GROUP_CALLBACK_BASE = "Lcom/vng/zing/vn/zrtc/GroupCallback;"
-// ens.B: Zalo's static "current call is a group call" flag (already true at the first audio query of a group call).
-private const val GROUP_FLAG = "Lens;->B:Z"
+// f9t.B: Zalo's static "current call is a group call" flag (already true at the first audio query of a group call).
+private const val GROUP_FLAG = "Lf9t;->B:Z"
 private const val VOICE_ENGINE = "Lorg/webrtc/voiceengine"
 private const val AUDIO_MANAGER = "$VOICE_ENGINE/WebRtcAudioManager;"
 private const val AUDIO_UTILS = "$VOICE_ENGINE/WebRtcAudioUtils;"
@@ -220,7 +220,7 @@ private object GroupCallMinimizeButtonFingerprint : Fingerprint(
     ),
 )
 
-// Overrides in Zalo's GroupCallback subclass (cfv); the names are JNI callbacks, so they are not obfuscated.
+// Overrides in Zalo's GroupCallback subclass (q2w); the names are JNI callbacks, so they are not obfuscated.
 private object GroupCallConfirmedFingerprint : Fingerprint(
     name = "onCallConfirmed",
     returnType = "V",
@@ -301,7 +301,7 @@ val callRecordingPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -343,12 +343,12 @@ val callRecordingPatch = patch(
             it.name == "zrtc_peer_start_record_audio" &&
                 it.parameterTypes.map { type -> type.toString() } == listOf("J", "Z", "Ljava/lang/String;")
         })
-        val holder = mutableClassDefBy("Ldx2;")
-        check(holder.fields.any { it.name == "a" && it.type == "Lsyj;" })
-        check(mutableClassDefBy("Lsyj;").fields.any { it.name == "e" && it.type == "J" })
+        val holder = mutableClassDefBy("Ll13;")
+        check(holder.fields.any { it.name == "a" && it.type == "Lkek;" })
+        check(mutableClassDefBy("Lkek;").fields.any { it.name == "e" && it.type == "J" })
 
         // Call model members read reflectively by CallRecorder: v() = video call, field n = peer uid.
-        val callModel = mutableClassDefBy("Lums;")
+        val callModel = mutableClassDefBy("Lu8t;")
         check(callModel.methods.any { it.name == "v" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
         check(callModel.fields.any { it.name == "n" && it.type == "J" })
 
@@ -359,17 +359,17 @@ val callRecordingPatch = patch(
             }
         fun hasField(type: String, name: String, fieldType: String) =
             mutableClassDefBy(type).fields.any { it.name == name && it.type == fieldType }
-        check(hasMethod("Lcom/zing/zalo/MainApplication;", "a", listOf("Lnu4;"), "Ljava/lang/Object;"))
-        check(hasMethod("Lu0l;", "a", listOf("Ljava/lang/Class;"), "Lnu4;"))
-        check(hasField("Lo2n;", "n", "Lng6;"))
-        check(hasField("Lo2n;", "o", "La4n;"))
-        check(hasMethod("Lng6;", "u", listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"), "Ljava/lang/Object;"))
-        check(hasMethod("Lu2a;", "<init>", listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
+        check(hasMethod("Lcom/zing/zalo/MainApplication;", "a", listOf("Lkz4;"), "Ljava/lang/Object;"))
+        check(hasMethod("Lugl;", "a", listOf("Ljava/lang/Class;"), "Lkz4;"))
+        check(hasField("Lmkn;", "s", "Lcm6;"))
+        check(hasField("Lmkn;", "t", "Lwln;"))
+        check(hasMethod("Lcm6;", "C", listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"), "Ljava/lang/Object;"))
+        check(hasMethod("Ljca;", "<init>", listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
             "J", "J", "J", "Ljava/lang/String;"), "V"))
-        check(hasMethod("Lmg6;", "<init>", listOf("Ljava/lang/String;", "Lu2a;", "I"), "V"))
-        check(hasMethod("Ly3n;", "<init>", listOf("Lvv3;", "Ljava/lang/String;"), "V"))
-        check(hasMethod("La4n;", "c", listOf("Ljava/lang/Object;", "Lhz2;"), "V"))
-        check(hasField("Lvv3;", "b", "Lcom/zing/zalo/data/entity/chat/message/MessageId;"))
+        check(hasMethod("Lbm6;", "<init>", listOf("Ljava/lang/String;", "Ljca;", "I"), "V"))
+        check(hasMethod("Luln;", "<init>", listOf("Lh04;", "Ljava/lang/String;"), "V"))
+        check(hasMethod("Lwln;", "d", listOf("Ljava/lang/Object;", "Lp33;"), "V"))
+        check(hasField("Lh04;", "b", "Lcom/zing/zalo/data/entity/chat/message/MessageId;"))
         check(hasField("Lcom/zing/zalo/data/entity/chat/message/MessageId;", "a", "Ljava/lang/String;"))
 
         // Direction: remember whether the call being set up is outgoing or incoming.
@@ -388,7 +388,7 @@ val callRecordingPatch = patch(
         // Safety net if the end callback was missed.
         CallServiceDestroyFingerprint.method.addInstructions(0, "invoke-static {}, $CALL_RECORDER->onCallEnded()V")
 
-        // In-call button: right after `this.F.addView(this.R2)` at the end of j0().
+        // In-call button: right after `this.F.addView(<minimise button>)` at the end of k0().
         val minimize = InCallMinimizeButtonFingerprint.method
         val instructions = minimize.implementation!!.instructions.toList()
         val addViewIndex = instructions.indexOfLast {
@@ -400,7 +400,7 @@ val callRecordingPatch = patch(
         check(instructions[addViewIndex + 1].opcode == Opcode.RETURN_VOID)
         val addView = minimize.getInstruction<FiveRegisterInstruction>(addViewIndex)
         check(addView.registerCount == 2 && addView.registerD < 16)
-        // p0 is clobbered by the R2 load in 26.11.01 (iget-object v4, v4, R2), so only the view is passed;
+        // p0 may be clobbered by the minimise-button load (iget-object v4, v4, field), so only the view is passed;
         // the extension unwraps the Activity from its context.
         minimize.addInstructions(addViewIndex + 1, """
             invoke-static {v${addView.registerD}}, $CALL_RECORDING_UI->attach(Landroid/view/View;)V
@@ -443,37 +443,37 @@ private fun applyGroupCallRecording() {
         }
     fun hasMethod(type: String, name: String, returns: String) =
         mutableClassDefBy(type).methods.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }
-    check(hasField("Lens;", "B", "Z", static = true))
+    check(hasField("Lf9t;", "B", "Z", static = true))
     // Option "Chỉ ghi hình người bên kia": GroupVideoScene finds the own tile by its ViewHolder's uid.
     check(mutableClassDefBy("Landroidx/recyclerview/widget/RecyclerView;").methods.any {
         it.name == "o0" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/view/View;") &&
             it.returnType == "Landroidx/recyclerview/widget/o;"
     })
-    check(mutableClassDefBy("Lbis;").superclass == "Landroidx/recyclerview/widget/o;")
-    check(hasField("Lbis;", "K", "Ludl;"))
-    check(hasField("Ludl;", "a", "I"))
-    check(hasField("Ltdl;", "m", "I", static = true))
+    check(mutableClassDefBy("Lb4t;").superclass == "Landroidx/recyclerview/widget/o;")
+    check(hasField("Lb4t;", "K", "Liul;"))
+    check(hasField("Liul;", "a", "I"))
+    check(hasField("Lhul;", "m", "I", static = true))
     val groupCallback = GroupCallConfirmedFingerprint.method.definingClass
     check(groupCallback == GroupCallJoinMeetingSuccessFingerprint.method.definingClass)
     check(groupCallback == GroupCallEndFingerprint.method.definingClass)
-    check(hasField("Lbfv;", "a", groupCallback, static = true))
-    check(hasMethod(groupCallback, "a", "Lcvb;"))
-    check(hasField("Lcvb;", "H", "I"))
-    check(hasField("Lcvb;", "j", "Ljava/lang/String;"))
-    check(hasField("Lcvb;", "J", "Z"))
-    check(mutableClassDefBy("Ldvb;").methods.any {
-        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Ldvb;" && AccessFlags.STATIC.isSet(it.accessFlags)
+    check(hasField("Lp2w;", "a", groupCallback, static = true))
+    check(hasMethod(groupCallback, "a", "Lg5c;"))
+    check(hasField("Lg5c;", "H", "I"))
+    check(hasField("Lg5c;", "j", "Ljava/lang/String;"))
+    check(hasField("Lg5c;", "J", "Z"))
+    check(mutableClassDefBy("Lh5c;").methods.any {
+        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lh5c;" && AccessFlags.STATIC.isSet(it.accessFlags)
     })
-    check(hasMethod("Ldvb;", "b", "Z"))
-    check(hasField("Ldos;", "a", "Lfos;", static = true))
-    check(hasField("Lfos;", "h", "Ljava/lang/String;"))
+    check(hasMethod("Lh5c;", "b", "Z"))
+    check(hasField("Lfat;", "a", "Lhat;", static = true))
+    check(hasField("Lhat;", "h", "Ljava/lang/String;"))
     check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
     check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))
     // Pause rule / call screen tracking: the activity is matched by class name.
     check(mutableClassDefBy(GROUP_CALL_ACTIVITY).methods.any { it.name == "onResume" && it.parameterTypes.isEmpty() })
 
-    // Java audio only while ens.B says group call (1-1 calls keep OpenSL ES and the native recorder). v0 is
+    // Java audio only while f9t.B says group call (1-1 calls keep OpenSL ES and the native recorder). v0 is
     // the only local of both methods (.registers 2) and nothing is read before the original first instruction.
     LowLatencyOutputFingerprint.method.let { method ->
         check(method.implementation!!.registerCount - 1 >= 1) // one local (v0) besides p0

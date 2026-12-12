@@ -32,7 +32,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val audioChannelBalancePatch = patch {
+@Suppress("unused")
+val audioChannelBalancePatch = patch(
+    name = "Stereo Left/Right Channel Balance",
+    description = "Adjusts live left/right stereo channel balance (-100% to +100%) on ExoPlayer AudioTrack.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, audioVolumeBoostPatch)

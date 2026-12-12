@@ -18,9 +18,9 @@ Penguin Patches est une collection indépendante de correctifs Android compatibl
 
 ## Fonctionnalités
 
-Les correctifs comprennent notamment des descriptions de calendrier lisibles, le zoom d’images dans Feeder, des réglages pour Finamp et un client OAuth Reddit personnel pour Infinity+. Le catalogue et le guide de chaque application précisent les changements et les versions d’origine prises en charge.
+Les correctifs comprennent notamment des descriptions de calendrier lisibles, des réglages pour Finamp et un client OAuth Reddit personnel pour Infinity+. Le catalogue et le guide de chaque application précisent les changements et les versions d’origine prises en charge.
 
-**Applications prises en charge:** [Feeder](../FEEDER.md) · [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
+**Applications prises en charge:** [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
 
 [**Applications et versions exactes prises en charge →**](../../README.md#generated-patch-catalogue)
 
@@ -52,7 +52,6 @@ Exemple : dans Finamp, le correctif place l’artiste de l’album avant les aut
 - [Rétablir la modification des widgets depuis la recherche](../../README.md#preview-restore-widget-editing-from-the-search-menu)
 - [Séparer les rappels par défaut des événements sur la journée](../../README.md#preview-separate-all-day-reminder-defaults)
 - [Afficher les adresses et notes des contacts fusionnés](../../README.md#preview-show-emails-and-notes-from-merged-contacts)
-- [Agrandir les images des articles](../../README.md#preview-zoom-article-images)
 
 ## Installation
 

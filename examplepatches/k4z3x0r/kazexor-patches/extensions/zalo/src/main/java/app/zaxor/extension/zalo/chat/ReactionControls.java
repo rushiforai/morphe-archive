@@ -90,11 +90,26 @@ public final class ReactionControls {
         return !hideBar && customEmojiEnabled;
     }
 
+    /** Pure mutual-exclusion helper: hiding the reaction bar also suppresses native expand unlock. */
+    public static boolean isNativeExpandReactionActive(boolean hideBar, boolean unlockEnabled) {
+        return !hideBar && unlockEnabled;
+    }
+
     /** Enabled by default (non-destructive UX pill) whenever the reaction bar itself is visible. */
     public static boolean isCustomEmojiEnabled(Context context) {
         return isCustomEmojiButtonActive(
             isReactionBarHidden(context),
             ZaxorPrefs.bool(context, ZaxorPrefs.CUSTOM_EMOJI_REACTION, true)
+        );
+    }
+
+    /** Hooked at entry of Zalo's native expand-reaction picker gate ({@code ReactionPickerView.<init>}). */
+    public static boolean isNativeExpandReactionUnlocked() {
+        Context context = ZaloEnv.appContext(Patch.REACTION_CONTROLS);
+        if (context == null) return false;
+        return isNativeExpandReactionActive(
+            isReactionBarHidden(context),
+            ZaxorPrefs.bool(context, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, true)
         );
     }
 

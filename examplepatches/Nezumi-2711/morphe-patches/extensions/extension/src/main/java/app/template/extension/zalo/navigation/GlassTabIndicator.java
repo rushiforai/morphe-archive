@@ -163,6 +163,11 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         pill.postInvalidateOnAnimation();
     }
 
+    /** The drop's backdrop catches up once the content under it settles, not on every frame. */
+    void setSettledBackdrop(boolean enabled) {
+        drop.setSettledBackground(enabled);
+    }
+
     /** Off: touching the bar does not lift the drop (a drag, when enabled, still does). */
     void setPressLift(boolean enabled) {
         if (pressLift == enabled) return;

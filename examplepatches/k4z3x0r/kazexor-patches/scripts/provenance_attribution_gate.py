@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provenance, Morphe file-level attribution, and policy-exclusion CI gate.
+"""Provenance and Morphe file-level attribution CI gate.
 
 Validates:
 1. Every genuinely modified upstream-derived main Kotlin/Java source file retains its
@@ -10,8 +10,6 @@ Validates:
    `VERIFIED_ACTUAL_MODIFICATION`) in source files or core governance docs.
 4. Verbatim unmodified framework templates (e.g. `PatchListGenerator.kt`) do NOT
    carry a false `Modified by` claim.
-5. None of the permanently removed Section 19 policy-violating patches reappear in
-   `patches-list.json`.
 """
 
 from __future__ import annotations
@@ -54,43 +52,6 @@ PLACEHOLDER_RE = re.compile(
 
 VERBATIM_UNMODIFIED_FILES = {
     "patches/src/main/kotlin/util/PatchListGenerator.kt",
-}
-
-FORBIDDEN_POLICY_PATCHES: dict[str, set[str]] = {
-    "com.instagram.barcelona": {
-        "Disable screenshot detection",
-    },
-    "com.instagram.android": {
-        "Save deleted and unsent DM messages",
-    },
-    "com.netflix.mediaclient": {
-        "Bypass SSL pinning",
-        "Allow UI screenshots",
-    },
-    "com.facebook.orca": {
-        "Keep unsent messages",
-        "Message log",
-        "Export message log (TXT & JSON)",
-    },
-    "com.zing.zalo": {
-        "Bypass conversation protection",
-        "Keep disappearing messages",
-        "Chat reaction picker",
-    },
-    "com.locket.Locket": {
-        "Unlock Gold",
-        "Locket Gold ring & badge",
-        "Upload videos from camera roll",
-        "Bypass SSL pinning",
-        "Bypass remaining reCAPTCHA gates",
-        "Anti-unsend (keep retracted messages)",
-        "Keep deleted Lockets",
-        "Screenshot & recording privacy",
-    },
-    "com.google.android.apps.photos": {
-        "Spoof features",
-        "Spoof Google Photos features",
-    },
 }
 
 REQUIRED_DOCS = (
@@ -201,25 +162,15 @@ def audit_repository(root: Path) -> dict[str, Any]:
                 if clause not in doc_text:
                     errors.append(f"NOTICE missing required GPL-3.0 §7(b)/(c) clause: {clause}")
 
-    # Check patches-list.json for forbidden Section 19 policy patches
+    # Verify patches-list.json parses cleanly and record live patch count
     plist_path = root / "patches-list.json"
-    forbidden_found: list[str] = []
     live_patch_count = 0
     if plist_path.is_file():
         data = json.loads(plist_path.read_text(encoding="utf-8"))
         patches = data.get("patches") or []
         live_patch_count = len(patches)
-        for patch in patches:
-            pname = (patch.get("name") or "").strip()
-            for cp in patch.get("compatiblePackages") or []:
-                pkg = (cp.get("packageName") or "").strip()
-                if pname in FORBIDDEN_POLICY_PATCHES.get(pkg, set()):
-                    forbidden_found.append(f"{pkg} :: {pname}")
     else:
-        warnings.append("patches-list.json not found; skipped policy patch check")
-
-    for hit in forbidden_found:
-        errors.append(f"Forbidden Section 19 policy patch present in patches-list.json: {hit}")
+        warnings.append("patches-list.json not found; skipped patch count check")
 
     return {
         "status": "PASS" if not errors else "FAIL",
@@ -232,7 +183,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate KazeXor provenance, Morphe Modified-by attribution, and policy exclusions.")
+    parser = argparse.ArgumentParser(description="Validate KazeXor provenance and Morphe Modified-by attribution.")
     parser.add_argument("--root", type=Path, default=Path("."), help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")

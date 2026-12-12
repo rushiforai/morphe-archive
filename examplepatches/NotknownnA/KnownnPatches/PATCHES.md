@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.0** (`main`) · **25 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.0** (`main`) · **23 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
 ## AccuWeather (com.accuweather.android)
 
-**Supported versions:** `21.2.1-1-rc`
+**Supported versions:** `21.2.2-1-rc` `21.2.1-1-rc`
 
 | Patch | Details |
 |---|---|
@@ -23,10 +23,8 @@
 | Patch | Details |
 |---|---|
 | **Disable ads** | Disables banner and interstitial ads. |
-| **Disable premium redirect** | Stops every premium diamond/nav entry from opening the premium screen; tap ripples remain. |
 | **Disable rewarded ads** | Also blocks user-initiated rewarded video ads (opt-in). |
-| **Enable premium** | Unlocks premium features locally. |
-| **Hide premium glyph** | Removes the premium diamond glyph from the top bar. |
+| **Enable premium** | Unlocks premium features and removes the premium entry points. |
 | **Remove privacy policy checkbox** | Skips the onboarding privacy-policy acceptance row and keeps Next enabled. |
 | **Skip consent prompt** | Skips UMP consent gathering on startup. |
 

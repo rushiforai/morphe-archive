@@ -61,7 +61,7 @@ public final class LiquidGlass {
         if (navigation instanceof ViewGroup && originalBlur != null
                 && !(navigation.getBackground() instanceof GlassDrawable)) {
             Backdrop backdrop = backdrop(target, navigation);
-            GlassController controller = new GlassController((ViewGroup) navigation, backdrop);
+            GlassController controller = new GlassController((ViewGroup) navigation, target, backdrop);
             int depth = 0;
             for (ViewParent parent = navigation.getParent();
                     parent instanceof ViewGroup group && depth < 4;
@@ -121,7 +121,7 @@ public final class LiquidGlass {
         return id == 0 ? null : root.findViewById(id);
     }
 
-    static View currentPlayerPage(View host) {
+    public static View currentPlayerPage(View host) {
         if (host instanceof ViewGroup pages) {
             for (int i = pages.getChildCount() - 1; i >= 0; i--) {
                 View page = pages.getChildAt(i);

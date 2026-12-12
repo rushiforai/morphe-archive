@@ -98,6 +98,49 @@ public final class LocketAppIconManager {
         return false;
     }
 
+    /**
+     * Native 2.2.3+ anti-reset hook wrapping {@link PackageManager#setComponentEnabledSetting}.
+     * Blocks Locket's own background icon-reconciliation job from disabling the user's locked
+     * custom launcher alias or re-enabling {@code MainActivityDefault} without user consent.
+     */
+    public static void guardedSetComponentEnabledSetting(
+            PackageManager pm,
+            ComponentName componentName,
+            int newState,
+            int flags
+    ) {
+        if (pm == null || componentName == null) {
+            return;
+        }
+        if (!allowInternalReset && shouldBlockNativeComponentChange(componentName.getClassName(), newState)) {
+            LocketPatchesLogger.info("AppIcon", "Blocked Native 2.2.3 icon auto-reset on " + componentName.getClassName());
+            return;
+        }
+        pm.setComponentEnabledSetting(componentName, newState, flags);
+    }
+
+    /** Pure-JVM decision helper for Native 2.2.3 launcher alias reset protection. */
+    static boolean shouldBlockNativeComponentChange(String componentClassName, int newState) {
+        if (!LocketPatchesSettings.isApplied(LocketPatchFeature.APP_ICON_STUDIO)
+                || !LocketPatchesSettings.isActive(LocketPatchFeature.APP_ICON_STUDIO)) {
+            return false;
+        }
+        String locked = getLockedCustomIcon();
+        if (locked.isEmpty() || DEFAULT_ICON.equalsIgnoreCase(locked)) {
+            return false;
+        }
+        String targetIcon = extractIconName(componentClassName);
+        if (targetIcon == null) {
+            return false;
+        }
+        // Block disabling the user's locked custom icon or re-enabling Default automatically.
+        if (locked.equalsIgnoreCase(targetIcon) && newState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+            return true;
+        }
+        return DEFAULT_ICON.equalsIgnoreCase(targetIcon)
+                && newState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
     /** Returns the user's locked custom icon name (empty if using Default / stock). */
     public static String getLockedCustomIcon() {
         return LocketPatchesSettings.getExtraString(PREF_LOCKED_CUSTOM_ICON, "");

@@ -55,12 +55,12 @@ public final class OfficialAccounts {
         try {
             java.lang.reflect.Method flag = officialFlagMethod;
             if (flag == null || !flag.getDeclaringClass().isInstance(profile)) {
-                flag = profile.getClass().getMethod("B2");
+                flag = profile.getClass().getMethod("F2");
                 officialFlagMethod = flag;
             }
             return Boolean.TRUE.equals(flag.invoke(profile));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "official flag unavailable (B2)", failure);
+            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "official flag unavailable (F2)", failure);
             return false;
         }
     }
@@ -69,12 +69,12 @@ public final class OfficialAccounts {
         try {
             java.lang.reflect.Method lookup = profileCacheMethod;
             if (lookup == null) {
-                lookup = Class.forName("huj").getMethod("l", String.class);
+                lookup = Class.forName("aak").getMethod("l", String.class);
                 profileCacheMethod = lookup;
             }
             return lookup.invoke(null, uid);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "profile cache lookup unavailable (huj.l)", failure);
+            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "profile cache lookup unavailable (aak.l)", failure);
             return null;
         }
     }
@@ -100,7 +100,7 @@ public final class OfficialAccounts {
     /**
      * Shared OA test for the Messages list and the notification hook.
      * An incoming message for an uncached sender makes Zalo's notification processor
-     * (huj.n) cache a blank ContactProfile whose type is 0, so a single profile source
+     * (aak.n) cache a blank ContactProfile whose type is 0, so a single profile source
      * can temporarily deny that a known OA is an OA. The per-account known set, the
      * profile cache and the caller's profile are all checked; the Zalo system account
      * is always an OA.
@@ -144,7 +144,7 @@ public final class OfficialAccounts {
     }
 
     /**
-     * Hook at the start of Zalo's chat-notification entry (q44.f). Returns true to drop the
+     * Hook at the start of Zalo's chat-notification entry (e94.f). Returns true to drop the
      * notification for an incoming OA message while "Mute OA messages" is on, including
      * server force-notify messages that bypass the native mute. Any failure shows the notification.
      */
@@ -184,7 +184,7 @@ public final class OfficialAccounts {
         for (Object item : items) {
             boolean official = false;
             try {
-                if (item != null && Class.forName("r24").isInstance(item)) {
+                if (item != null && Class.forName("g74").isInstance(item)) {
                     Object conversation = item.getClass().getField("f").get(item);
                     String uid = conversation == null ? null : conversationUid(conversation);
                     official = conversation != null
@@ -229,8 +229,8 @@ public final class OfficialAccounts {
     }
 
     private static Object nativeMuteRepository() throws ReflectiveOperationException {
-        Object dispatcher = Class.forName("kc7").getMethod("e").invoke(null);
-        return dispatcher.getClass().getField("j").get(dispatcher);
+        Object dispatcher = Class.forName("oj7").getMethod("e").invoke(null);
+        return dispatcher.getClass().getField("d").get(dispatcher);
     }
 
     private static void muteOfficialAccount(Context context, String account, Object conversation) {
@@ -245,8 +245,8 @@ public final class OfficialAccounts {
         if (account == null || account.isEmpty() || uid.equals(account)) return;
         if (!claimOAAttempt("m:" + account + ":" + uid)) return;
         try {
-            Object dispatcher = Class.forName("kc7").getMethod("e").invoke(null);
-            Object nativeRepository = dispatcher.getClass().getField("j").get(dispatcher);
+            Object dispatcher = Class.forName("oj7").getMethod("e").invoke(null);
+            Object nativeRepository = dispatcher.getClass().getField("d").get(dispatcher);
             Object existing = nativeRepository.getClass().getMethod("b", String.class).invoke(nativeRepository, uid);
             if (existing == null || existing.getClass().getField("d").getLong(existing) >= 0
                     || existing.getClass().getField("e").getInt(existing) != 0) {
@@ -254,14 +254,14 @@ public final class OfficialAccounts {
                     "com.zing.zalo.comm.mutechatsetting.data.model.MuteSettingItem");
                 Object item = itemClass.getConstructor(int.class, int.class, long.class, long.class,
                     String.class).newInstance(1, 0, System.currentTimeMillis(), -1L, uid);
-                Class<?> trackingClass = Class.forName("v3h");
+                Class<?> trackingClass = Class.forName("ejh");
                 Object tracking = Enum.valueOf((Class) trackingClass, "TAB_MSG");
-                Class<?> entryClass = Class.forName("t1h");
+                Class<?> entryClass = Class.forName("dhh");
                 Object entry = Enum.valueOf((Class) entryClass, "MUTE_SHEET");
-                Class<?> eventClass = Class.forName("ap");
+                Class<?> eventClass = Class.forName("zo");
                 Object event = eventClass.getConstructor(itemClass, trackingClass, entryClass)
                     .newInstance(item, tracking, entry);
-                Object flow = dispatcher.getClass().getMethod("p1", Object.class)
+                Object flow = dispatcher.getClass().getMethod("a0", Object.class)
                     .invoke(dispatcher, event);
                 ZaloEnv.collectNativeFlow(flow);
                 Set<String> tracked = trackedOfficialAccounts(context, account);
@@ -289,12 +289,12 @@ public final class OfficialAccounts {
                     continue;
                 }
                 if (!claimOAAttempt("u:" + account + ":" + uid)) continue;
-                Object useCase = Class.forName("kc7").getMethod("i").invoke(null);
-                Class<?> trackingClass = Class.forName("v3h");
+                Object useCase = Class.forName("oj7").getMethod("i").invoke(null);
+                Class<?> trackingClass = Class.forName("ejh");
                 Object tracking = Enum.valueOf((Class) trackingClass, "TAB_MSG");
-                Object event = Class.forName("bdl").getConstructor(String.class, int.class, trackingClass)
+                Object event = Class.forName("ptl").getConstructor(String.class, int.class, trackingClass)
                     .newInstance(uid, 1, tracking);
-                Object flow = useCase.getClass().getMethod("p1", Object.class).invoke(useCase, event);
+                Object flow = useCase.getClass().getMethod("a0", Object.class).invoke(useCase, event);
                 ZaloEnv.collectNativeFlow(flow);
                 NezumiLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Unmute dispatched");
             }

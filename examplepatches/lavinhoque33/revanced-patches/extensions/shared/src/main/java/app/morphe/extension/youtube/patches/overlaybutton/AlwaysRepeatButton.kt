@@ -116,6 +116,26 @@ object AlwaysRepeatButton {
         alwaysRepeat.save(!alwaysRepeat.get())
     }
 
+    /**
+     * Switches always repeat from outside of the button, such as from the launcher of the hold gesture,
+     * and shows the new state on the button. A repeat that pauses after repeating is switched off,
+     * since the button asks for a tap and hold to change that.
+     */
+    @JvmStatic
+    fun toggleRepeatFromLauncher() {
+        if (alwaysRepeatPause.get()) {
+            alwaysRepeatPause.save(false)
+            alwaysRepeat.save(false)
+        } else {
+            alwaysRepeat.save(!alwaysRepeat.get())
+        }
+        showToastShort(str(
+            if (alwaysRepeat.get()) "morphe_hold_gesture_launcher_loop_toast_on"
+            else "morphe_hold_gesture_launcher_loop_toast_off"
+        ))
+        instance?.imageView()?.let(::updateRepeatState)
+    }
+
     @JvmStatic
     fun toggleRepeatPause() {
         alwaysRepeat.save(true)

@@ -3,6 +3,7 @@
 
     python3 tests/shared/test_settings.py                      # the stored registries (host suite)
     python3 tests/shared/test_settings.py <patched.apk> ...    # the registries inside patched APKs
+    python3 tests/shared/test_settings.py --partial <patched.apk> ...  # selections that may omit Lurk icon
     python3 tests/shared/test_settings.py --update <patched.apk> ...   # refresh tests/shared/registry/
 
 Each app's settings patch writes SettingsScreen.json() into Settings.registryJson() as a dex string.
@@ -372,7 +373,7 @@ public class SettingsProbe {
       case "report":Access.context(new Context());report(read(a[1]));break;
       case "shortcut":shortcut();break;
       case "open":open();break;
-      case "appicon":Access.context(new Context());appIcon(read(a[1]));break;
+      case "appicon":Access.context(new Context());appIcon(read(a[1]),Boolean.parseBoolean(a[2]));break;
       case "strings":Access.context(new Context());strings(read(a[1]),a[2]);break;
       case "stringspaused":Access.context(new Context());stringsPaused(read(a[1]),a[2]);break;
       case "sleeptimer":Access.context(new Context());sleepTimer();break;
@@ -1163,11 +1164,18 @@ public class SettingsProbe {
    * and the original disabled. Whatever happens, the chosen one is enabled before the other is disabled, so the
    * app always keeps a launcher entry, and a start leaves exactly one enabled.
    */
-  static void appIcon(String json)throws Exception{
+  static void appIcon(String json,boolean selected)throws Exception{
     install(json);
     // Settings.init starts watching the settings, which is how a change on the screen reaches App icon.
     Settings.changes();
-    check(Settings.isRegistered("app_icon"),"app_icon not registered, though Lurk icon is selected by default");
+    check(Settings.isRegistered("app_icon")==selected,"app_icon registration disagrees with the launcher aliases");
+    if(!selected){
+      // A user can install a build without Lurk icon over one that had it.
+      prefs().edit().putString("app_icon","1").commit();
+      Access.iconChanged("app_icon");
+      check(!Access.iconStart()&&android.content.pm.PackageManager.calls.isEmpty(),"changed an unpatched launcher");
+      return;
+    }
     check(Arrays.asList(Settings.choiceValues("app_icon")).equals(Arrays.asList("0","1"))
       &&Arrays.asList(Settings.choiceLabels("app_icon")).equals(Arrays.asList("Lurk","Original")),"App icon's choices");
     check(Settings.getInt("app_icon")==0,"App icon doesn't start at Lurk's icon");
@@ -1336,6 +1344,18 @@ def compare_dump(app, root, dump):
     assert len(expected) == len(actual), f'{app}: Java read {len(actual)} entries, the JSON has {len(expected)}'
 
 
+def icon_selected(apk):
+    """Both activity aliases must be present together in the compiled manifest's string pool."""
+    with zipfile.ZipFile(apk) as archive:
+        manifest = archive.read('AndroidManifest.xml')
+    def present(name):
+        alias = 'io.github.jordanwoodson.extension.shared.settings.' + name
+        return any(alias.encode(encoding) in manifest for encoding in ('utf-8', 'utf-16-le'))
+    selected = present('LurkIcon')
+    assert selected == present('OriginalIcon'), f'{apk}: incomplete launcher aliases'
+    return selected
+
+
 def main(argv):
     if argv[:1] == ['--update']:
         REGISTRIES.mkdir(exist_ok=True)
@@ -1347,6 +1367,11 @@ def main(argv):
             target.write_text(text + '\n', encoding='utf-8')
             print(f'wrote {target.relative_to(HERE.parents[1])} ({len(root["settings"])} settings)')
         return
+    partial = argv[:1] == ['--partial']
+    if partial:
+        argv = argv[1:]
+        if not argv:
+            raise SystemExit('--partial requires a patched APK')
     sources, apks = {}, {}
     if argv:
         for apk in argv:
@@ -1365,9 +1390,11 @@ def main(argv):
             roots[app] = root
             fixture = Path(scratch) / f'{app}.json'
             fixture.write_text(text, encoding='utf-8')
+            icon = app not in apks or icon_selected(apks[app])
+            assert partial or icon, f'{app}: expected Lurk icon in a default or full selection'
             scenarios += [f'registry|{fixture}|{Path(scratch) / (app + ".dump")}', f'defaults|{fixture}',
                           f'stored|{fixture}', f'nocontext|{fixture}', f'empty|{fixture}', f'pause|{fixture}',
-                          f'restart|{fixture}', f'backup|{fixture}', f'report|{fixture}', f'appicon|{fixture}']
+                          f'restart|{fixture}', f'backup|{fixture}', f'report|{fixture}', f'appicon|{fixture}|{icon}']
             # The texts as the settings patch writes them into the app, from the APK when there is one.
             assets = Path(scratch) / f'{app}-assets'
             (assets / 'lurk').mkdir(parents=True)

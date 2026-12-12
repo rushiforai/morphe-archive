@@ -257,6 +257,16 @@ public final class NetflixWatchlistNotes {
                         row.addView(body);
                     }
 
+                    LinearLayout btnBar = new LinearLayout(activity);
+                    btnBar.setOrientation(LinearLayout.HORIZONTAL);
+                    Button lookupBtn = new Button(activity);
+                    lookupBtn.setText(NetflixI18n.t("⭐ IMDb / SubDL", "⭐ IMDb / SubDL"));
+                    lookupBtn.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            NetflixMediaLookup.openLookupDialog(activity, entry.title);
+                        }
+                    });
                     Button delBtn = new Button(activity);
                     delBtn.setText(NetflixI18n.t("Xóa", "Delete"));
                     delBtn.setOnClickListener(new View.OnClickListener() {
@@ -267,7 +277,9 @@ public final class NetflixWatchlistNotes {
                             if (onChanged != null) onChanged.run();
                         }
                     });
-                    row.addView(delBtn);
+                    btnBar.addView(lookupBtn);
+                    btnBar.addView(delBtn);
+                    row.addView(btnBar);
                     listBox.addView(row);
                 }
             }

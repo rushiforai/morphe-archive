@@ -1,8 +1,11 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/4213
+ * Modified by lavinhoque33, 2026-12-11
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-11
  */
 
 package app.morphe.extension.youtube.patches;
@@ -58,6 +61,7 @@ public final class CaptionTracks {
     private static StableCaptionBlockPolicy translatedPolicy;
     @Nullable
     private static String translatedKey;
+    private static boolean translatedWithCustomProvider;
     @Nullable
     private static volatile Object translatedToken;
 
@@ -157,7 +161,8 @@ public final class CaptionTracks {
      * The native selection is applied again, but a cached original track may not load again.
      */
     static void setDualCaptionsEnabled(boolean enabled) {
-        long playbackTime = Utils.isCurrentlyOnMainThread() ? VideoInformation.getVideoTime() : -1;
+        long playbackTime = Utils.isCurrentlyOnMainThread()
+                ? CaptionTimingPatch.sourceTime(VideoInformation.getVideoTime()) : -1;
         Map<StableCaptionBlocks.State, Long> cached = new LinkedHashMap<>();
         synchronized (CaptionTracks.class) {
             if (!enabled && translatedSession != null && source != null
@@ -557,12 +562,14 @@ public final class CaptionTracks {
         translatedSession = null;
         translatedPolicy = null;
         translatedKey = null;
+        translatedWithCustomProvider = false;
         translatedToken = null;
         translatedStates.clear();
 
         if (session != null) {
             session.invalidate();
             Utils.runOnBackgroundThread(CaptionBlockTranslator.DEFAULT::cancelInactive);
+            Utils.runOnBackgroundThread(CaptionCustomTranslator.INSTANCE::cancelInactive);
         }
     }
 
@@ -581,22 +588,28 @@ public final class CaptionTracks {
 
         boolean firstUploaded = primaryUploadPlanned && uploadedEnabled();
         boolean secondUploaded = secondaryUploadPlanned && uploadedEnabled();
+        final boolean customRequested = Settings.CAPTION_CUSTOM_PROVIDER.get();
+        final boolean custom = customRequested && CaptionCustomTranslator.isConfigured();
         String key = track.source + "|" + track.language + "|" + primary + "|" + track.secondary
-                + "|" + firstUploaded + "|" + secondUploaded;
+                + "|" + firstUploaded + "|" + secondUploaded + "|" + custom;
         if (translatedSession == null || !translatedSession.isActive()
                 || translatedPolicy != policy || !key.equals(translatedKey)) {
             invalidateTranslation();
+            if (customRequested && !custom) {
+                Utils.showToastLong(StringRef.str("morphe_caption_custom_provider_not_configured"));
+            }
 
             Object token = new Object();
             translatedToken = token;
             translatedKey = key;
             translatedPolicy = policy;
+            translatedWithCustomProvider = custom;
             translatedSession = new CaptionSession(
                     policy.sourceBlocks(track.language),
                     track.language,
                     primary,
                     track.secondary,
-                    CaptionBlockTranslator.DEFAULT,
+                    custom ? CaptionCustomTranslator.INSTANCE : CaptionBlockTranslator.DEFAULT,
                     Utils::runOnBackgroundThread,
                     () -> translationChanged(token),
                     () -> translationFailed(token), !firstUploaded, !secondUploaded);
@@ -626,7 +639,9 @@ public final class CaptionTracks {
     private static void translationFailed(Object token) {
         Utils.runOnMainThread(() -> {
             synchronized (CaptionTracks.class) {
-                if (token == translatedToken) {
+                // The custom provider has told the reason already. One message for one failure.
+                if (token == translatedToken
+                        && !(translatedWithCustomProvider && CaptionCustomTranslator.INSTANCE.announcedFailure())) {
                     Utils.showToastShort(StringRef.str("morphe_caption_block_translation_failed"));
                 }
             }

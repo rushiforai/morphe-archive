@@ -9,6 +9,7 @@ public final class CarHubVoiceSettings {
     static final String ENABLED = "voice_enabled";
     static final String OFFSET = "voice_over_speed_offset";
     static final String MUTED = "voice_muted";
+    static final String MUTE_POSITION = "voice_mute_position";
     /** The settings of each kind, in the order the settings screen lists them. */
     public static final String[] KEYS = {"current_speed", "next_speed", "over_speed", "speed_camera", "camera_ai",
             "traffic_camera", "traffic_light", "residential_start", "residential_end", "no_overtaking",
@@ -46,6 +47,16 @@ public final class CarHubVoiceSettings {
     /** Whether the quick mute button is shown: whenever Carhub is the alert source. */
     public static boolean muteButton(Context context) {
         return context != null && WazeModSource.DUOAUTO.equals(WazeModSource.selected(context));
+    }
+
+    /** Where the mute button sits on the map, as PhoneSpeedLimit.POSITION_LABELS: bottom left by default. */
+    public static int mutePosition(Context context) {
+        int value = preferences(context).getInt(MUTE_POSITION, 2);
+        return value >= 0 && value < PhoneSpeedLimit.POSITION_LABELS.length ? value : 2;
+    }
+
+    public static void setMutePosition(Context context, int value) {
+        preferences(context).edit().putInt(MUTE_POSITION, value).apply();
     }
 
     /** Bit i: [KEYS][i] is read out. */

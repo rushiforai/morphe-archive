@@ -399,6 +399,7 @@ public final class PatchLog {
         if (name.contains("youtube.music")) return "YouTube Music";
         if (name.contains("nbu.files")) return "Files";
         if (name.contains("android.apps.maps")) return "Maps";
+        if (name.endsWith(".spotify.music") || name.startsWith("com.spotify.")) return "Spotify";
         try {
             return context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
         } catch (Throwable error) {

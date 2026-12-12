@@ -9,8 +9,6 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
 import app.template.patches.telegram.Telegram1344CheckPromoInfoInternalNormalFingerprint
 import app.template.patches.telegram.Telegram1346CheckPromoInfoInternalNormalFingerprint
 import app.template.patches.telegram.Telegram1343CheckPromoInfoInternalNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.PlusUpdateButtonUpdateFingerprint
 import app.template.patches.telegram.TelegramPlus13221UpdateButtonUpdateFingerprint
 import app.template.patches.telegram.PlusR8IsAppUpdateAvailableFingerprint
@@ -105,11 +103,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
     name = "Disable auto-update",
     description = "Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

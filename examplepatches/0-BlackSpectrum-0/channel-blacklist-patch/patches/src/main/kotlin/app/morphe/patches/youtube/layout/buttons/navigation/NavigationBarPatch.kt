@@ -17,6 +17,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -27,6 +28,7 @@ import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
+import app.morphe.patcher.util.findInstructionIndicesReversedOrThrow
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patcher.util.registersUsed
@@ -47,13 +49,16 @@ import app.morphe.patches.youtube.misc.contexthook.Endpoint
 import app.morphe.patches.youtube.misc.contexthook.addOSNameHook
 import app.morphe.patches.youtube.misc.contexthook.clientContextHookPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
-import app.morphe.patches.youtube.misc.fix.padding.BrowseListBottomPaddingFingerprint
+import app.morphe.patches.youtube.misc.fix.padding.SearchResultsListBottomPaddingFingerprint
 import app.morphe.patches.youtube.misc.navigation.PivotBarDispatchTouchEventFingerprint
+import app.morphe.patches.youtube.misc.navigation.SearchResultsFragmentOnCreateViewFingerprint
 import app.morphe.patches.youtube.misc.navigation.SetEnumMapFingerprint
 import app.morphe.patches.youtube.misc.navigation.addBottomBarContainerHook
+import app.morphe.patches.youtube.misc.navigation.addBrowseResponseTabsHook
 import app.morphe.patches.youtube.misc.navigation.hookNavigationButtonCreated
 import app.morphe.patches.youtube.misc.navigation.navigationBarHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_20_31_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_07_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_20_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_23_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_30_or_greater
@@ -241,6 +246,7 @@ val navigationBarPatch = patch(
             SwitchPreference("morphe_hide_create_button"),
             SwitchPreference("morphe_hide_subscriptions_button"),
             SwitchPreference("morphe_hide_notifications_button"),
+            SwitchPreference("morphe_hide_you_button"),
             SwitchPreference("morphe_show_search_button"),
             SwitchPreference("morphe_show_watch_later_button"),
             SwitchPreference("morphe_show_settings_button"),
@@ -254,8 +260,7 @@ val navigationBarPatch = patch(
             SwitchPreference("morphe_swap_create_with_notifications_button", summary = true),
             SwitchPreference("morphe_hide_navigation_bar"),
             SwitchPreference("morphe_narrow_navigation_buttons", summary = true),
-            SwitchPreference("morphe_hide_navigation_button_labels"),
-            SwitchPreference("morphe_disable_icon_only_navigation_buttons", summary = true)
+            SwitchPreference("morphe_hide_navigation_button_labels")
         )
 
         if (is_21_35_or_greater) {
@@ -500,17 +505,19 @@ val navigationBarPatch = patch(
         // below the bar fixed at the bottom of some pages, such as the reply bar of the comment
         // replies, so an empty band is left between them. The read is followed to its result,
         // as the method reuses the register of the flag for another flag right after.
-        CommentReplyPaddingFeatureFlagFingerprint.matchAllMethodIndicesForEach(requireMatches = false) { index ->
-            val moveResultIndex = indexOfFirstInstructionOrThrow(index, Opcode.MOVE_RESULT)
-            val register = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
+        if (is_21_07_or_greater) {
+            CommentReplyPaddingFeatureFlagFingerprint.matchAllMethodIndicesForEach { index ->
+                val moveResultIndex = indexOfFirstInstructionOrThrow(index, Opcode.MOVE_RESULT)
+                val register = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
 
-            addInstructions(
-                moveResultIndex + 1,
-                """
-                    invoke-static { v$register }, $EXTENSION_CLASS->useFixedBottomBarRoom(Z)Z
-                    move-result v$register
-                """
-            )
+                addInstructions(
+                    moveResultIndex + 1,
+                    """
+                        invoke-static { v$register }, $EXTENSION_CLASS->useFixedBottomBarRoom(Z)Z
+                        move-result v$register
+                    """
+                )
+            }
         }
 
         // The live chat hides its scroll to bottom button by moving it below its container. With the bar covering
@@ -536,13 +543,12 @@ val navigationBarPatch = patch(
         // below it while it is shown.
         addBottomBarContainerHook("$EXTENSION_CLASS->watchSlimStatusBar(Landroid/view/View;)V")
 
-        // When a browse page is laid out behind the navigation bar, its list is set to draw into
+        // When the search results page is laid out behind the navigation bar, its list is set to draw into
         // its padding, and the padding is set later, once the window insets are known. If the list
         // is refreshed in between, as when coming back from the Shorts player, it's set to clip to
         // its padding again, so the bottom padding is left as an empty band between the feed and
         // the navigation bar. The list is set to draw into its padding again with the padding.
-        BrowseListBottomPaddingFingerprint.apply {
-            clearMatch()
+        SearchResultsListBottomPaddingFingerprint(SearchResultsFragmentOnCreateViewFingerprint.originalClassDef.type).apply {
             method.apply {
                 val index = instructionMatches.last().index
                 val listRegister = getInstruction<FiveRegisterInstruction>(index).registerC
@@ -559,6 +565,32 @@ val navigationBarPatch = patch(
                         nop
                     """
                 )
+            }
+        }
+
+        // https://github.com/MorpheApp/morphe-patches/issues/5911
+        // On a page with two panes, such as the subscriptions on a tablet, the pane on the side is given
+        // the room for the navigation bar as bottom padding, so its list ends above the bar, and the room
+        // beside the bar is left empty. The room is given to the list instead, which draws into its padding,
+        // as the feed beside it. The pane is given no bottom padding when it is moved above the feed,
+        // so every padding of the pane set here is handed to the extension.
+        if (is_21_30_or_greater) {
+            SidePaneBottomPaddingFingerprint.method.apply {
+                findInstructionIndicesReversedOrThrow(
+                    methodCall(definingClass = "Landroid/widget/FrameLayout;", name = "setPadding")
+                ).forEach { index ->
+                    val instruction = getInstruction<FiveRegisterInstruction>(index)
+                    val paneRegister = instruction.registerC
+                    val bottomPaddingRegister = instruction.registerG
+
+                    addInstructions(
+                        index,
+                        """
+                            invoke-static { v$paneRegister, v$bottomPaddingRegister }, $EXTENSION_CLASS->getSidePaneBottomPadding(Landroid/view/View;I)I
+                            move-result v$bottomPaddingRegister
+                        """
+                    )
+                }
             }
         }
 
@@ -598,7 +630,7 @@ val navigationBarPatch = patch(
             addInstructions(
                 reserveRoomIndex,
                 """
-                    invoke-static/range { v$heightRegister .. v$heightRegister }, $EXTENSION_CLASS->getShortsPlayerBottomRoom(I)I
+                    invoke-static { v$heightRegister }, $EXTENSION_CLASS->getShortsPlayerBottomRoom(I)I
                     move-result v$heightRegister
                 """
             )
@@ -774,7 +806,7 @@ val navigationBarPatch = patch(
 
                 addInstruction(
                     pivotBarRendererConstructorIndex + 1,
-                    "invoke-static/range { v$messageLiteRegister .. v$messageLiteRegister }, " +
+                    "invoke-static { v$messageLiteRegister }, " +
                             "$EXTENSION_CLASS->$extensionMethod(Lcom/google/protobuf/MessageLite;)V"
                 )
             }
@@ -830,20 +862,9 @@ val navigationBarPatch = patch(
             // Show only the selected tab of the Home and Subscriptions feeds.
             // The tab protos are filtered instead of the browse response,
             // because the response would lose the proto extensions if it's parsed again.
-            BrowseResponseTabsFingerprint.let {
-                it.method.apply {
-                    val streamIndex = it.instructionMatches[1].index
-                    val tabsRegister = getInstruction<FiveRegisterInstruction>(streamIndex).registerC
-
-                    addInstructions(
-                        streamIndex,
-                        """
-                            invoke-static { v$tabsRegister }, $EXTENSION_SUBSCRIPTIONS_CLASS->filterBrowseTabs(Ljava/util/List;)Ljava/util/List;
-                            move-result-object v$tabsRegister
-                        """
-                    )
-                }
-            }
+            addBrowseResponseTabsHook(
+                "$EXTENSION_SUBSCRIPTIONS_CLASS->filterBrowseTabs(Ljava/util/List;)Ljava/util/List;"
+            )
 
             OfflineNavigationBarSubscriptionsFeatureFlagFingerprint.let {
                 it.method.insertLiteralOverride(
@@ -865,8 +886,7 @@ val navigationBarPatch = patch(
             addInstructions(
                 0,
                 """
-                    # The parameter register can be higher than 15.
-                    invoke-static/range { p0 .. p0 }, $EXTENSION_SUBSCRIPTIONS_CLASS->convertIconOnlyPivotBarItem(Lcom/google/protobuf/MessageLite;)[B
+                    invoke-static { p0 }, $EXTENSION_SUBSCRIPTIONS_CLASS->convertIconOnlyPivotBarItem(Lcom/google/protobuf/MessageLite;)[B
                     move-result-object v0
                     if-eqz v0, :not_icon_only
 
@@ -1106,7 +1126,7 @@ val navigationBarPatch = patch(
 
             ToolbarMenuCreateFingerprint.method.addInstruction(
                 0,
-                "invoke-static/range { p3 .. p3 }, $EXTENSION_CLASS->addToolbarCompanionButton(Landroid/util/SparseArray;)V"
+                "invoke-static { p3 }, $EXTENSION_CLASS->addToolbarCompanionButton(Landroid/util/SparseArray;)V"
             )
         }
 
@@ -1116,7 +1136,7 @@ val navigationBarPatch = patch(
             it.method.addInstructions(
                 0,
                 """
-                    invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->getToolbarCastButtonVisibility(Landroid/view/View;I)I
+                    invoke-static { p0, p1 }, $EXTENSION_CLASS->getToolbarCastButtonVisibility(Landroid/view/View;I)I
                     move-result p1
                 """
             )

@@ -24,6 +24,7 @@ import app.zaxor.patches.maps.shared.MapsConstants.GOOGLE_MAPS_LEGACY_SHA1
 import app.zaxor.patches.maps.shared.MapsConstants.PACKAGE_NAME
 import app.zaxor.patches.maps.shared.MapsMicroGRouteTable
 import app.zaxor.patches.maps.shared.MapsPatchKernel
+import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureGmsLocationServiceRouterInstalled
 import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsApiIdentityBridged
 import app.zaxor.patches.maps.shared.MapsPatchKernel.ensureMapsLifecycleHooked
 import app.zaxor.patches.maps.shared.MapsPatchKernel.ensurePhenotypeSystemFlagRelaxed
@@ -163,6 +164,17 @@ val mapsCleanRoomClonePackagePatch = patch(
                     el.setAttribute("android:targetActivity", qualifyClass(target, oldPkg))
                 }
             }
+
+            // Disable Geofencing RestartDetectionBroadcastReceiver on cloned packages so
+            // BOOT_COMPLETED / MY_PACKAGE_REPLACED goAsync() never triggers a 10s background ANR.
+            for (receiver in manifest.allElements("receiver")) {
+                val rName = receiver.getAttribute("android:name")
+                if (rName == "com.google.android.apps.gmm.geofence.RestartDetectionBroadcastReceiver" ||
+                    rName.endsWith(".geofence.RestartDetectionBroadcastReceiver")
+                ) {
+                    receiver.setAttribute("android:enabled", "false")
+                }
+            }
         }
 
         markMapsPatched("clonePackagePatched")
@@ -244,6 +256,7 @@ val mapsCleanRoomMicrogBridgePatch = patch(
 
         if (!originalRomMode) {
             ensurePhenotypeSystemFlagRelaxed()
+            ensureGmsLocationServiceRouterInstalled()
         }
 
         document("AndroidManifest.xml").use { manifest ->
@@ -273,6 +286,17 @@ val mapsCleanRoomMicrogBridgePatch = patch(
                     val routed = routeTable.actionMap[act.getAttribute("android:name")] ?: continue
                     act.setAttribute("android:name", routed)
                 }
+                // MicroG-RE does not answer Play Services GeofencingClient goAsync() callbacks on
+                // BOOT_COMPLETED / MY_PACKAGE_REPLACED, triggering a 10s broadcast ANR in
+                // RestartDetectionBroadcastReceiver on Android 14–16. Disable only that receiver.
+                for (receiver in manifest.allElements("receiver")) {
+                    val rName = receiver.getAttribute("android:name")
+                    if (rName == "com.google.android.apps.gmm.geofence.RestartDetectionBroadcastReceiver"
+                        || rName.endsWith(".geofence.RestartDetectionBroadcastReceiver")
+                    ) {
+                        receiver.setAttribute("android:enabled", "false")
+                    }
+                }
             }
 
             val queriesNodes = root.getElementsByTagName("queries")
@@ -289,7 +313,11 @@ val mapsCleanRoomMicrogBridgePatch = patch(
             val queryTargets = if (originalRomMode) {
                 listOf("com.google.android.gms")
             } else {
-                listOf(MapsMicroGRouteTable.REVANCED_GMS_PACKAGE, MapsMicroGRouteTable.MORPHE_GMS_PACKAGE)
+                listOf(
+                    "com.google.android.gms",
+                    MapsMicroGRouteTable.REVANCED_GMS_PACKAGE,
+                    MapsMicroGRouteTable.MORPHE_GMS_PACKAGE,
+                )
             }
             for (pkg in queryTargets) {
                 if (queried.add(pkg)) {
@@ -342,6 +370,7 @@ private val VECTOR_ICON_THEMES = linkedMapOf(
     "cyber_radar" to VectorIconTheme("#090D16", "#06B6D4", "#22D3EE", "#CFFAFE"),
     "midnight_oled" to VectorIconTheme("#000000", "#0EA5E9", "#E2E8F0", "#0F172A"),
     "classic_light" to VectorIconTheme("#F8FAFC", "#0F766E", "#2563EB", "#FFFFFF"),
+    "legacy_classic" to VectorIconTheme("#34A853", "#FBBC05", "#EA4335", "#4285F4"),
 )
 
 private val customAppNameOption = stringOption(
@@ -363,6 +392,7 @@ private val customVectorIconOption = stringOption(
         "Cyber Radar (Cyan Night Vector)" to "cyber_radar",
         "Midnight OLED (Pure Black Vector)" to "midnight_oled",
         "Classic Light (Crisp Light Vector)" to "classic_light",
+        "Legacy Classic Folded Map (Vector)" to "legacy_classic",
     ),
     title = "Original KazeXor vector launcher icon",
     description = "100% original KazeXor geometric Android VectorDrawable adaptive icon (zero third-party artwork).",
@@ -500,7 +530,7 @@ val mapsVersionLockPatch = patch(
 @Suppress("unused")
 val mapsUserCaTrustPatch = patch(
     name = "Maps X0R HTTPS Proxy & User CA Certificate Trust",
-    description = "[1 Feature] • Configures Android network_security_config to Trust User-Installed CA Certificates (overridePins=true) for AdGuard HTTPS Filtering or Local Proxies Without Root (Opt-in)",
+    description = "[1 Feature] • Configures Android network_security_config to Trust User-Installed CA Certificates for Local Debugging or Enterprise Proxies Without Root (Opt-in)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -519,7 +549,7 @@ val mapsUserCaTrustPatch = patch(
                 <base-config cleartextTrafficPermitted="false">
                     <trust-anchors>
                         <certificates src="system" />
-                        <certificates src="user" overridePins="true" />
+                        <certificates src="user" />
                     </trust-anchors>
                 </base-config>
             </network-security-config>

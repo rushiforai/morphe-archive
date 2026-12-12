@@ -227,7 +227,7 @@ public final class MapsWindshieldHudProjector {
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
-        bar.setPadding(Math.round(12 * d), Math.round(10 * d), Math.round(12 * d), Math.round(18 * d));
+        app.zaxor.aurora.AuroraMotion.applySafeSystemBarInsets(bar, 12, 10, 20, 0);
 
         bar.addView(makeChip(activity, d, vi ? "Lật Gương" : "Flip Mirror", v -> {
             mirrored = !mirrored;

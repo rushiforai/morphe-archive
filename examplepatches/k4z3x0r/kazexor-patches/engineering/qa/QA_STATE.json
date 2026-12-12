@@ -1,0 +1,35 @@
+{
+  "campaign": "KAZEXOR TITAN — ABSOLUTE RUNTIME QA",
+  "branch": "dev",
+  "baseCommit": "684a0870",
+  "headCodeCommit": "114a0db7",
+  "bundleVersion": "1.115.1-dev.1",
+  "bundleMppSha256": "0300acc99a7e9cf0e6e0138ca345bba6e908914267539cdf85793efbc351515d",
+  "updatedAt": "2026-12-12T03:15:00Z",
+  "completedApps": [
+    "Google Maps",
+    "Google Photos",
+    "Zalo",
+    "Netflix"
+  ],
+  "partiallyVerifiedApps": [
+    "Locket Widget (1.247.3 dual-arch 63/63 Morphe --validate + dexdump 7/7 + v3 signed PASS; 2.2.3 clean-stock repatch/device-retest BLOCKED by missing stock 2.2.3 APK)"
+  ],
+  "totalDistributedPatches": 280,
+  "totalIndividualFeatures": 381,
+  "featureDispositions": {
+    "PASS": 59,
+    "MANUAL_TEST_REQUIRED": 249,
+    "BLOCKED": 73,
+    "FAIL": 0,
+    "QUARANTINED": 0
+  },
+  "totalBugsFound": 42,
+  "totalBugsFixedInCode": 42,
+  "totalBugsVerifiedOnDeviceOrBinary": 32,
+  "totalBugsVerifiedUnitOnly": 1,
+  "totalBugsPendingStock223ApkRetest": 9,
+  "allCiGatesPass": true,
+  "stablePromotionEligible": false,
+  "stablePromotionBlocker": "Locket 2.2.3 clean-stock APK repatch/device-retest pending (BLOCKER-01) + Morphe 24-48h dev validation period not yet elapsed (BLOCKER-04)."
+}

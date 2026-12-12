@@ -23,6 +23,7 @@ val captionsPatch = bytecodePatch(
         captionWindowMeasurePatch,
         stableCaptionBlocksPatch,
         captionViewportPatch,
+        captionTimingOffsetPatch,
     )
     compatibleWith(COMPATIBILITY_YOUTUBE)
     execute {

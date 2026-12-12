@@ -524,12 +524,32 @@ final class WebEditorDialog extends Dialog {
                     sendBack(s);
                     return;
                 }
-                bridge.save(activity, key, value, () -> {
-                    if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
-                    if (CAPTION_EDITOR_KEY.matcher(key).matches()) captionsChanged();
-                    pushAvailability();
-                });
+                bridge.save(activity, key, value, () -> saved(s, value));
             });
+        }
+
+        /** One of many values the page changes together: a reset, an undo or an import ({@link SettingsBridge#saveBulk}). */
+        @JavascriptInterface
+        public void setBulk(String key, String json) {
+            Utils.runOnMainThread(() -> {
+                Setting<?> s = editable.contains(key) ? Setting.getSettingFromPath(key) : null;
+                if (s == null) return;
+                String value = fromJson(s, json);
+                if (value == null) {
+                    sendBack(s);
+                    return;
+                }
+                bridge.saveBulk(key, value, () -> saved(s, value));
+            });
+        }
+
+        /** After the page's change was saved, or refused: the page hears what Morphe kept. */
+        private void saved(Setting<?> s, String value) {
+            // (a change made here is no change of a Morphe row: afterAction counted one put back as pending again)
+            if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
+            if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
+            if (CAPTION_EDITOR_KEY.matcher(s.key).matches()) captionsChanged();
+            pushAvailability();
         }
 
         /** The caption look changed: the captions on screen take it at once, as after Morphe's own editor closes. */
@@ -714,10 +734,7 @@ final class WebEditorDialog extends Dialog {
                     sendBack(s);
                     return;
                 }
-                bridge.saveConfirmedByPage(key, value, () -> {
-                    if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
-                    pushAvailability();
-                });
+                bridge.saveConfirmedByPage(key, value, () -> saved(s, value));
             });
         }
 
@@ -862,8 +879,16 @@ final class WebEditorDialog extends Dialog {
         return v instanceof Enum<?> e ? e.name() : v;
     }
 
-    /** Sends Morphe's availability of every setting to the page after a change. */
+    /** Sends Morphe's availability of every setting to the page after a change, once for changes that come together. */
     private void pushAvailability() {
+        web.removeCallbacks(pushNow);
+        web.post(pushNow);
+    }
+
+    private final Runnable pushNow = this::pushAvailabilityNow;
+
+    private void pushAvailabilityNow() {
+        if (destroyed) return;
         try {
             web.evaluateJavascript("window.morpheAvailability && morpheAvailability(" + LiveSettings.available() + ")", null);
         } catch (Exception ex) {

@@ -523,6 +523,8 @@ public final class AddonDirect {
                 dvp.getMethod("d").invoke(ext); // constant-bitrate seeking for a header-less MP3
                 Object factory = dme.getConstructor(cmj, dvy).newInstance(data, ext);
                 Object pl = crg.getMethod("a").invoke(crg.getConstructor(Context.class).newInstance(ctx));
+                // synchronous codecs: an asynchronous one aborted the app when released at a hand-over
+                SyncCodecs.apply(cl, pl);
                 PlayerTap.markOurs(pl);
                 this.pl = pl;
                 state = ctb.getMethod("n");

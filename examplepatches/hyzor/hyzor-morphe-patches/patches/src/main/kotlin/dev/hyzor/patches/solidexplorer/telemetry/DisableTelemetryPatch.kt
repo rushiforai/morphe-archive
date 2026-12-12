@@ -3,7 +3,7 @@
  * https://github.com/BholeyKaBhakt/android-patches-xtra
  *
  * Ported from the Solid Explorer "Disable Telemetry" patch in BholeyKaBhakt/android-patches-xtra
- * (GPLv3), re-resolved for 3.6.5.
+ * (GPLv3), re-resolved for 3.6.5 and re-resolved for 3.7.0b.
  */
 
 package dev.hyzor.patches.solidexplorer.telemetry
@@ -15,7 +15,7 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
 /**
  * Turns Firebase Analytics and Crashlytics collection off, at the two places the app decides.
  *
- * 1. `SEApp.setAnalyticsEnabled(boolean)` is called with `false` forced into its argument
+ * 1. `SEApp.setAnalyticsEnabled(boolean)` (`p` in 3.7.0b) is called with `false` forced into its argument
  *    register. Overwriting `p0` rather than returning early matters: the original body then
  *    stores `analyticsEnabled = false`, skips creating the tracker and the crash service, and
  *    tells any instance that already exists to stop collecting. An early `return-void` would

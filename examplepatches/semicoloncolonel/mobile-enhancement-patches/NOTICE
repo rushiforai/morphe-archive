@@ -1,0 +1,153 @@
+Mobile Enhancement Patches builds on the work of many people. Each patch that
+uses someone else's idea or code credits them in its header comment, and
+every project is listed below. If you find work of yours here that is not
+credited, or credited wrong, please open an issue and I will fix it.
+
+This project is GPL-3.0 with additional terms under section 7 (see the end
+of LICENSE): copies and forks must keep this NOTICE and the credits in the
+source, and must be marked as changed.
+
+Credits:
+
+- morphe-androidtv-patches (ajstrick81/morphe-androidtv-patches), GPL-3.0
+  Author: ajstrick81 (github.com/ajstrick81)
+  Some of the patches in this project are ports of ajstrick81's Android TV
+  patches to the phone versions of the same apps. For those, the hook
+  design, the Fox IMA
+  fingerprints, the Rainmaker error-result technique, the analytics
+  blocklist (TrackerBlocker), the Pluto TV ad-period detection, resume
+  mapping and live ad-break mask, the Paramount+ shouldPlayAd gate and live
+  slate rewrite, the HBO Max ad-origin filter, the
+  Disable auto-updates version bump, the Peacock Sky SDK
+  SSAI switches, the Prime Video Minerva metrics hook, the ESPN
+  isAdDisabled hook, the Fox One IMA/DAI
+  and Yospace hooks (from ajstrick81's unreleased, in-development Fox One
+  patch), the YouTube TV analysis that found the player core's DAI switch,
+  and the build setup are ajstrick81's work. This
+  project re-targets them at the phone apps.
+  Source: https://github.com/ajstrick81/morphe-androidtv-patches
+
+- RookieEnough
+  Disney+ ad-insertion fingerprint logic, which ajstrick81's Disney+ patch
+  was forked from and which this project's Disney+ patch carries forward.
+  Source:
+  https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/ads/Fingerprints.kt
+
+- ReVanced Project
+  https://github.com/ReVanced
+
+- Morphe (MorpheApp/morphe-patches)
+  The patcher and the patch framework these patches are built on.
+  Source: https://github.com/MorpheApp/morphe-patches
+
+- Morphe, "Video ads", GPL-3.0
+  The fingerprints that this project's YouTube TV "Skip ads" patch uses to
+  stop overlay, pause, and squeezeback ads come from Morphe's YouTube "Video
+  ads" patch.
+  Source: https://github.com/MorpheApp/morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/youtube/ad/Fingerprints.kt
+
+- Morphe and ReVanced, "GmsCore support", GPL-3.0
+  This project's YouTube TV "GmsCore support" patch and its GmsCoreSupport
+  extension class are ports of Morphe's GmsCore support patch, its
+  extension, and the package rename from its "Clone app" patch. Morphe
+  hard forked that code from ReVanced. The design, the Google Play services
+  fingerprints, and the lists of GmsCore permissions, intent actions, and
+  provider authorities are Morphe's and ReVanced's work.
+  Source: https://github.com/MorpheApp/morphe-patches/tree/main/patches/src/main/kotlin/app/morphe/patches/shared/misc/gms
+  Original: https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+
+  Morphe's NOTICE, which applies to those ports:
+
+    GPLv3 Section 7b: Preservation of User Notices
+
+    All derivative works (source code and binaries) must include this
+    NOTICE text and provide it to the software user.
+
+    Portions of this software are provided "AS IS" by the Morphe software project.
+    Any express or implied warranties, including the implied warranties of
+    merchantability and fitness for a particular purpose, are disclaimed.
+
+    GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+    You are prohibited from misrepresenting the origin of the Program,
+    and modified versions of the Program must be identified and marked in
+    reasonable ways as different from the original version so as not to cause
+    confusion regarding their origin.
+
+    GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+    This License does not grant any rights or permission under trademark law
+    to use the name "Morphe" or any of the Program's trade names, trademarks,
+    service marks, or logos.
+
+- hoo-dles (hoo-dles/morphe-patches), GPL-3.0
+  The approach of this project's "Disable Pairip license check" patch for
+  Fox One comes from hoo-dles' universal patch of the same name.
+  Source: https://github.com/hoo-dles/morphe-patches
+
+- Morphe and ApkSignatureKillerEx, "Spoof signature", GPL-3.0
+  This project's universal "Spoof signature" patch and its SpoofSignature
+  extension class adapt Morphe's Reddit "Spoof signature" patch. The runtime
+  technique (replacing PackageInfo.CREATOR so every unmarshalled PackageInfo
+  for the app's own package carries the original signing certificate) is from
+  ApkSignatureKillerEx by L-JINBIN (Apache-2.0), which in turn takes it from
+  MT Manager's bin.mt.signature.KillerApplication. Unlike Morphe's patch, this
+  one captures the original package name and certificate from the input APK at
+  build time instead of hard-coding them, so it applies to any app.
+  Source: https://github.com/MorpheApp/morphe-patches
+  Original: https://github.com/L-JINBIN/ApkSignatureKillerEx
+
+- sjshb57 (sjshb57/Pairip-Patches), GPL-3.0
+  The general approach of removing Pairip's VM calls from the bytecode, which
+  the FreeDrama and Zedge "Disable Pairip VM" patches follow.
+  Source: https://github.com/sjshb57/Pairip-Patches
+
+- kondratjev
+  The Pairip license-check approach, together with hoo-dles, that this
+  project's "Disable Pairip license check" patches use.
+  Source: https://github.com/kondratjev
+
+- hluwa (frida-dexdump), GPL-3.0
+  The tool used to dump the classes Pairip's VM generates at runtime from the
+  original apps' memory, which the FreeDrama and Zedge restore files are built
+  from.
+  Source: https://github.com/hluwa/frida-dexdump
+
+- And64InlineHook (Rprop/And64InlineHook), MIT
+  The inline hooking library inside libnfkill.so, the native library of the
+  Netflix "Bypass tamper protection" patch.
+  Source: https://github.com/Rprop/And64InlineHook
+
+    MIT License
+
+    Copyright (c) 2017 RLib
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- Morphe patches template (MorpheApp/morphe-patches-template), GPL-3.0
+  The generator that writes patches-list.json.
+  Source: https://github.com/MorpheApp/morphe-patches-template
+
+- MicroG and ReVanced GmsCore
+  The GmsCore support patches depend on MicroG RE, the ReVanced fork of
+  MicroG, for Google sign-in in a re-signed app.
+  Source: https://github.com/ReVanced/GmsCore
+
+All original authors retain credit for their contributions. Thank you.

@@ -159,14 +159,14 @@ private val accentCompatibility = Compatibility(
     packageName = "com.zing.zalo",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.11.01")),
+    targets = listOf(AppTarget(version = "26.12.01")),
 )
 
 /**
- * `il1.a(darkStyle, lightStyle, contexts, firstSetup)`: Zalo's theme funnel, run for the app context
+ * `qo1.a(darkStyle, lightStyle, contexts, firstSetup)`: Zalo's theme funnel, run for the app context
  * in MainApplication.onCreate and for every activity before setContentView. The run after the log
- * string is the color-cache clear: `il1.b.getValue()` (field at index - 1), `check-cast`, `trim(-1)`,
- * then `il1.c` the same way.
+ * string is the color-cache clear: `qo1.b.getValue()` (field at index - 1), `check-cast`, `trim(-1)`,
+ * then `qo1.c` the same way.
  */
 private object AccentApplyThemeFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -246,10 +246,10 @@ private object RedDotImageButtonInitFingerprint : Fingerprint(
 )
 
 /**
- * ChatView's header styling (`Pb()`): picks the bar background (postfeed, gray `0xFF727D87`, chat
+ * ChatView's header styling (`Ub()`): picks the bar background (postfeed, gray `0xFF727D87`, chat
  * theme gradient or the accent `stencil_bg_action_bar`), then on the last three paths sets the title
- * white and the subtitle `0xB4FFFFFF` through `vc(int)`. The match runs from the first bar field read
- * (reused by the hook) through the gray path to its `vc`; the hook finds both `vc` sites by reference.
+ * white and the subtitle `0xB4FFFFFF` through `Ac(int)`. The match runs from the first bar field read
+ * (reused by the hook) through the gray path to its `Ac`; the hook finds both `Ac` sites by reference.
  */
 private object ChatHeaderStyleFingerprint : Fingerprint(
     definingClass = CHAT_VIEW,
@@ -268,8 +268,8 @@ private object ChatHeaderStyleFingerprint : Fingerprint(
 )
 
 /**
- * ChatView's subtitle color setter (`vc(int)`), the one place the chat subtitle color is set (Pb, the
- * chip-end reset, typing/status chips): gets the subtitle (`a8()` = `ZdsActionBar.getMiddleSubTitleItem()`),
+ * ChatView's subtitle color setter (`Ac(int)`), the one place the chat subtitle color is set (Ub, the
+ * chip-end reset, typing/status chips): gets the subtitle (`d8()` = `ZdsActionBar.getMiddleSubTitleItem()`),
  * returns when null, else `setTextColor(color)` then `return-void`.
  */
 private object ChatSubtitleColorFingerprint : Fingerprint(
@@ -289,9 +289,9 @@ private object ChatSubtitleColorFingerprint : Fingerprint(
 )
 
 /**
- * ChatView's subtitle text setter (`tc(CharSequence, rx0)`): the group member count and chips. Starts
- * with the subtitle getter (`a8()`), then hands the text and background to an animated static helper
- * (`a410.a(RobotoTextView, CharSequence, rx0)`); no color is set.
+ * ChatView's subtitle text setter (`yc(CharSequence, h01)`): the group member count and chips. Starts
+ * with the subtitle getter (`d8()`), then hands the text and background to an animated static helper
+ * (`nt10.b(RobotoTextView, CharSequence, h01)`); no color is set.
  */
 private object ChatSubtitleTextFingerprint : Fingerprint(
     definingClass = CHAT_VIEW,
@@ -307,7 +307,7 @@ private object ChatSubtitleTextFingerprint : Fingerprint(
 )
 
 /**
- * ChatView's subtitle icon setter (`uc(int)`, the disappearing messages countdown or -1 for none):
+ * ChatView's subtitle icon setter (`zc(int)`, the disappearing messages countdown or -1 for none):
  * starts with the subtitle getter, then `getDrawable`, `setCompoundDrawables`, `setCompoundDrawablePadding`.
  */
 private object ChatSubtitleIconFingerprint : Fingerprint(
@@ -343,11 +343,12 @@ private val ZdsTitleColorFingerprint = ZdsHeaderTextColorFingerprint("setMiddleT
 private val ZdsSubtitleColorFingerprint = ZdsHeaderTextColorFingerprint("setMiddleSubTitleTextColor")
 
 /**
- * In-app browser header styling (ZaloWebView `g9()`): ZDS header (`d3.a`) or legacy ActionBar (`I`,
- * inside MinimizableActionBar `Z2`), each with a white-page path (`ActionBarInAppBrowserColor`,
- * status bar request TRUE) and an accent path (`stencil_bg_action_bar`, white text, request FALSE).
- * Matched: the ZDS bar read, the ZDS accent path's `dsp.m(Boolean.FALSE)`, the legacy bar read, and
- * the legacy accent path's `dsp.m(Boolean.FALSE)`; both paths then reach `f6()` and `return-void`.
+ * In-app browser header styling (ZaloWebView `o9()`): ZDS header (`d3.a`) or legacy ActionBar (`I`,
+ * inside MinimizableActionBar `Z2`), each with a white-page path (status bar request TRUE) and an
+ * accent path (`stencil_bg_action_bar`, white text, request FALSE). Matched: the ZDS bar read, its
+ * `setMiddleTitleTextColor` (the white-page path's, in 26.12.01 the ZDS path no longer sets a subtitle
+ * color), the ZDS accent path's `lcq.m(Boolean.FALSE)`, the legacy bar read, and the legacy accent
+ * path's `lcq.m(Boolean.FALSE)`; both paths then reach `g6()` and `return-void`.
  */
 private object WebHeaderStyleFingerprint : Fingerprint(
     definingClass = ZALO_WEB_VIEW,
@@ -357,7 +358,7 @@ private object WebHeaderStyleFingerprint : Fingerprint(
     filters = listOf(
         fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = ZALO_WEB_VIEW, location = MatchFirst()),
         fieldAccess(opcode = Opcode.IGET_OBJECT, type = ZDS_ACTION_BAR),
-        methodCall(definingClass = ZDS_ACTION_BAR, name = "setMiddleSubTitleTextColor"),
+        methodCall(definingClass = ZDS_ACTION_BAR, name = "setMiddleTitleTextColor"),
         fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = "Ljava/lang/Boolean;", name = "FALSE"),
         methodCall(parameters = listOf("Ljava/lang/Boolean;"), returnType = "V", location = MatchAfterImmediately()),
         fieldAccess(opcode = Opcode.IGET_OBJECT, type = ACTION_BAR),
@@ -390,7 +391,7 @@ private val ChatHeaderButtonDrawableFingerprint = ChatHeaderButtonIconFingerprin
 private val ChatHeaderButtonResIdFingerprint = ChatHeaderButtonIconFingerprint("setIconResId", "I")
 
 /**
- * Zinstant image state update (`k7u.d(pdw)`): copies the node's scale type, then reads
+ * Zinstant image state update (`kuu.d(p2x)`): copies the node's scale type, then reads
  * `ZOMImage.mTintColor` into the state that is later applied as a SRC_ATOP color filter. The tint of
  * server-driven layouts (Me tab rows) is a literal from the layout, not a resource.
  */
@@ -422,7 +423,7 @@ private object InfoIconDrawFingerprint : Fingerprint(
 )
 
 /**
- * Bottom-tab icon cache (`b4q.d(tab, state, context)`): each case loads the normal and selected
+ * Bottom-tab icon cache (`koq.d(tab, state, context)`): each case loads the normal and selected
  * icons into a holder; the Messages case is last, then the holder is cached with SparseArray.put.
  * The selected Messages/Contacts/Group/More icons are density bitmaps, so they are tinted here.
  */
@@ -437,31 +438,6 @@ private object TabIconFingerprint : Fingerprint(
         fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Landroid/graphics/drawable/Drawable;", location = MatchAfterImmediately()),
         methodCall(definingClass = "Landroid/util/SparseArray;", name = "put"),
     ),
-)
-
-/**
- * ZaloLauncherActivity's system-bar state: a null light-status request defaults to false (white
- * icons over the blue header). The run is `Boolean.valueOf(lightNav)`, then `if-eqz lightStatus`.
- */
-private object LauncherStatusBarFingerprint : Fingerprint(
-    name = "invoke",
-    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    filters = listOf(
-        opcode(Opcode.CHECK_CAST),
-        fieldAccess(definingClass = "Lcom/zing/zalo/ui/ZaloLauncherActivity;", name = "Companion"),
-        fieldAccess(name = "PrimaryBackgroundColor", type = "I"),
-        methodCall(definingClass = "Ljava/lang/Boolean;", name = "valueOf"),
-        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
-        opcode(Opcode.IF_EQZ, MatchAfterImmediately()),
-        methodCall(definingClass = "Ljava/lang/Boolean;", name = "booleanValue", location = MatchAfterImmediately()),
-    ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            it.opcode == Opcode.CHECK_CAST &&
-                (it as ReferenceInstruction).reference.toString() == "Lcom/zing/zalo/ui/ZaloLauncherActivity;"
-        } == true
-    },
 )
 
 /** Media picker HD chip drawable: stroke color 0068FF, then the gray off color. */
@@ -521,7 +497,6 @@ val customAccentColorPatch = patch(
         check(ActionBarSubtitleFingerprint.matchAll(1..1).size == 1)
         check(ActionBarMenuItemFingerprint.matchAll(1..1).size == 1)
         check(ActionBarBackButtonFingerprint.matchAll(1..1).size == 1)
-        check(LauncherStatusBarFingerprint.matchAll(1..1).size == 1)
         check(QualityChipFingerprint.matchAll(1..1).size == 1)
         check(FeedProgressFingerprint.matchAll(1..1).size == 1)
         check(CallNotificationTitleFingerprint.matchAll(1..1).size == 1)
@@ -548,13 +523,13 @@ val customAccentColorPatch = patch(
         hookZinstantTint()
         hookTabIcons()
         hookInfoIcon()
-        hookStatusBar()
+        installMainStatusBarHook(PatchId.CUSTOM_ACCENT_COLOR)
         hookLiteralSites()
         attachNezumiSettings("attachAccentColor")
     }
 }
 
-/** Attaches the accent loader at the start of il1.a; when newly attached, clears Zalo's color caches. */
+/** Attaches the accent loader at the start of qo1.a; when newly attached, clears Zalo's color caches. */
 private fun hookThemeFunnel() {
     val matches = AccentApplyThemeFingerprint.instructionMatches
     val method = AccentApplyThemeFingerprint.method
@@ -654,7 +629,7 @@ private fun hookHeaderButtons() {
 }
 
 /**
- * Chat header (a ZdsActionBar, which the ActionBar hooks above never see): after Pb has styled the
+ * Chat header (a ZdsActionBar, which the ActionBar hooks above never see): after Ub has styled the
  * bar, AccentColor.syncHeader gives the back button, title, subtitle and trailing icons one
  * foreground. Trailing chat buttons are created later too, so their icon setters sync themselves.
  */
@@ -680,7 +655,7 @@ private fun hookChatHeader() {
     }
     registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
 
-    // Subtitle color: every vc(color) goes through the same rule, so the chip-end reset to white
+    // Subtitle color: every Ac(color) goes through the same rule, so the chip-end reset to white
     // follows the header too. setTextColor is a branch target (after the null check), so it is
     // replaced in place (keeping the label) and re-added after the helper's result.
     ChatSubtitleColorFingerprint.let {
@@ -698,7 +673,7 @@ private fun hookChatHeader() {
         registerHooks(PatchId.CUSTOM_ACCENT_COLOR, it.method)
     }
 
-    // Subtitle text (tc) and icon (uc) change without vc: sync after them, posted from their start.
+    // Subtitle text (yc) and icon (zc) change without Ac: sync after them, posted from their start.
     // Both begin with the subtitle getter outside any branch, so its result register is free at 0.
     for (fingerprint in listOf(ChatSubtitleTextFingerprint, ChatSubtitleIconFingerprint)) {
         val getter = fingerprint.instructionMatches[0]
@@ -754,12 +729,12 @@ private fun hookWebHeader() {
     val original = WebHeaderStyleFingerprint.originalMethod.implementation!!.instructions.toList()
     fun field(index: Int) = matches[index].getInstruction<ReferenceInstruction>().reference as FieldReference
     // Scratch: the highest local (FeatureId / text colors earlier), dead at both sites: each request is
-    // followed directly by f6() (its own copy per path) and return-void.
+    // followed directly by g6() (its own copy per path) and return-void.
     val scratch = method.implementation!!.registerCount - 2
     val targets = branchTargets(original)
-    val finish = original[original.size - 2] as ReferenceInstruction // f6(), then return-void
+    val finish = original[original.size - 2] as ReferenceInstruction // g6(), then return-void
     check(scratch < 16 && original.last().opcode == Opcode.RETURN_VOID && finish.opcode == Opcode.INVOKE_VIRTUAL) {
-        "Accent color: ZaloWebView.${method.name} no longer ends with f6() and return-void"
+        "Accent color: ZaloWebView.${method.name} no longer ends with g6() and return-void"
     }
 
     // Filter indexes: legacy FALSE request (9) with its bar I (5); ZDS FALSE request (3) with d3.a (0, 1).
@@ -842,22 +817,6 @@ private fun hookInfoIcon() {
     method.addInstructions(draw.index, """
         iget-object v$scratch, v$holder, $holderType->${field.name}:Landroid/graphics/drawable/Drawable;
         invoke-static {v$scratch}, $ACCENT_COLOR->infoIcon(Landroid/graphics/drawable/Drawable;)V
-    """.trimIndent())
-    registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
-}
-
-/** Main screen status bar: dark icons by default when the light header is light. */
-private fun hookStatusBar() {
-    val method = LauncherStatusBarFingerprint.method
-    val branch = LauncherStatusBarFingerprint.instructionMatches[5]
-    val read = LauncherStatusBarFingerprint.instructionMatches[6]
-    val next = method.getInstruction<OneRegisterInstruction>(read.index + 1)
-    check(next.opcode == Opcode.MOVE_RESULT)
-    val result = next.registerA
-    check(result < 16)
-    method.addInstructions(branch.index, """
-        invoke-static {v$result}, $ACCENT_COLOR->defaultLightStatusBar(Z)Z
-        move-result v$result
     """.trimIndent())
     registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
 }

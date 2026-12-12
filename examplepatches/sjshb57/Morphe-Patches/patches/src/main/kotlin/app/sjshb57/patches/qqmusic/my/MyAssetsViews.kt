@@ -26,8 +26,7 @@ internal fun hideMyAssetsView(viewId: String) {
     val target = MyAssetsViewFingerprint.matchAll().single()
     val index = target.instructionMatches.last().index
     target.method.addInstructions(index + 1, """
-        move-object/from16 t0, p0
-        iget-object t0, t0, $MY_ASSETS_VIEW->loginLayoutViewHolder:$LOGIN_LAYOUT
+        iget-object t0, p0, $MY_ASSETS_VIEW->loginLayoutViewHolder:$LOGIN_LAYOUT
         invoke-virtual {t0}, $LOGIN_LAYOUT->getRootView()Landroid/view/View;
         move-result-object t0
         sget t1, $RESOURCE_IDS->$viewId:I

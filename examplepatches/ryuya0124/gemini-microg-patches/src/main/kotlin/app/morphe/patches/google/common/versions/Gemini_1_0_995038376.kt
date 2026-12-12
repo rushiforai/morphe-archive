@@ -15,6 +15,8 @@ val gemini10995038376 = AppVersionProfile(
     ),
     hooks = mapOf(
         HookId.GEMINI_TARGET_REDIRECT to TargetSpec(
+            className = "Lcom/google/android/apps/bard/shellapp/BardEntryPointActivity;",
+            methodName = "onCreate", methodDescriptor = "(Landroid/os/Bundle;)V",
             anchorStrings = listOf("com.google.android.googlequicksearchbox"),
             expectedMatches = 4,
             description = "Replace four exact-package string references with the cloned Google package."

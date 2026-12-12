@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Morphe.
- * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-11-14, 2026-12-11.
  * https://github.com/MorpheApp/morphe-patches/pull/3566
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
@@ -1081,4 +1081,22 @@ internal object StartVideoInformerFingerprint : Fingerprint(
         Opcode.RETURN_VOID,
     ),
     strings = listOf("pc")
+)
+
+/**
+ * Scheduled caption cue of the native player. The player shows it from its start to its end time, and the
+ * constructor calls the timed event constructor with the start and end time in milliseconds.
+ */
+internal object CaptionScheduledCueConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("J", "J", "Ljava/util/List;", "L"),
+    filters = listOf(
+        methodCall(
+            name = "<init>",
+            parameters = listOf("J", "J", "I", "I", "Ljava/lang/String;"),
+            returnType = "V"
+        ),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "this", type = "Ljava/util/List;")
+    )
 )

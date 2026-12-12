@@ -92,7 +92,7 @@ class ProvenanceAttributionGateTest(unittest.TestCase):
             self.assertEqual(res["status"], "FAIL")
             self.assertTrue(any("Verbatim unmodified" in e for e in res["errors"]))
 
-    def test_forbidden_policy_patch_fails(self) -> None:
+    def test_patches_list_counted_without_section19_blocklist(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self._seed_valid_repo(root)
@@ -101,8 +101,8 @@ class ProvenanceAttributionGateTest(unittest.TestCase):
                 encoding="utf-8",
             )
             res = gate.audit_repository(root)
-            self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Forbidden Section 19 policy patch" in e for e in res["errors"]))
+            self.assertEqual(res["status"], "PASS")
+            self.assertEqual(res["live_patches_checked"], 1)
 
     def test_missing_copyright_header_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:

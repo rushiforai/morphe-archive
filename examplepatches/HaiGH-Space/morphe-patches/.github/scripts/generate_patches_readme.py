@@ -23,7 +23,7 @@ from pathlib import Path
 # Add the Play Store app icons to the generated README and PATCHES.md.
 # Set this to true if you want to display app icons in your readme patches list.
 #
-INCLUDE_APP_ICONS = False
+INCLUDE_APP_ICONS = True
 
 #
 # Icons to use instead of the Play Store icon, keyed by package name.

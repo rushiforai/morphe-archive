@@ -16,6 +16,7 @@ public final class HomeThreadOrder {
     static final String ENABLED="homeThreadCustomOrderEnabled";
     static final String KEYWORD_MENU="homeKeywordDisplayNameMenu";
     static boolean enabled(){Context c=Haiagaru.applicationContextForExtension();return c==null||SettingsProfiles.prefs(c).getBoolean(ENABLED,true);}
+    private static final String MANUAL_FAVORITE_CATEGORIES = "favoriteCategoryOverrides";
     private static final String FAVORITE_BOARDS_SECTION="\u0000favoriteBoards";
     private static final int MENU=0x48690133;
     private static final int KEYWORD_DISPLAY_MENU=0x48690139;
@@ -335,6 +336,8 @@ public final class HomeThreadOrder {
         try{JSONObject saved=new JSONObject(prefs().getString("categories:"+Math.abs(mode),"{}"));
             Iterator<String> savedKeys=saved.keys();while(savedKeys.hasNext()){String name=savedKeys.next();placements.put(name,saved.getString(name));}
         }catch(JSONException ignored){}
+        JSONObject favoriteOverrides = Math.abs(mode) == 102 ? favoriteCategoryOverrides() : null;
+        boolean removeStaleOverride = false;
         Set<String> categories=new HashSet<>();categories.add("");
         for(Object row:source)if(keys.key(row)==null)categories.add(categoryKey(row));
         Map<String,List<Object>> buckets=new HashMap<>();String category="";
@@ -349,11 +352,22 @@ public final class HomeThreadOrder {
             if(id.startsWith("board\n"))continue;
             if(target==null){
                 String saved = placements.get(id);
-                target = saved == null || !categories.contains(saved)
-                        || (mode == 102 && isPromotedFromHistory(row, saved, category)) ? category : saved;
+                boolean useNative = saved == null || !categories.contains(saved);
+                if (favoriteOverrides != null) {
+                    String original = favoriteOverrides.optString(id, null);
+                    if (original != null && !category.equals(original)) {
+                        favoriteOverrides.remove(id);
+                        removeStaleOverride = true;
+                        useNative = true;
+                    } else if (saved != null && original == null && favoriteRatingChanged(row, saved, category)) {
+                        useNative = true;
+                    }
+                }
+                target = useNative ? category : saved;
             }
             buckets.computeIfAbsent(target,k->new ArrayList<>()).add(row);
         }
+        if (removeStaleOverride) prefs().edit().putString(MANUAL_FAVORITE_CATEGORIES, favoriteOverrides.toString()).apply();
         Comparator<Object> comparator=Comparator.comparingInt(row->ranks.getOrDefault(keys.key(row),Integer.MAX_VALUE));
         Set<String> manualLabels=prefs().getStringSet("manualLabelOrder:"+mode,Collections.emptySet());
         for(Map.Entry<String,List<Object>> bucket:buckets.entrySet()){
@@ -386,18 +400,42 @@ public final class HomeThreadOrder {
         return result;
     }
 
-    private static boolean isPromotedFromHistory(Object row, String saved, String current) {
-        if (saved.equals(current) || !saved.contains("\n閲覧履歴")) return false;
+    private static JSONObject favoriteCategoryOverrides() {
+        try { return new JSONObject(prefs().getString(MANUAL_FAVORITE_CATEGORIES, "{}")); }
+        catch (JSONException ignored) { return new JSONObject(); }
+    }
+
+    private static boolean favoriteRatingChanged(Object row, String saved, String current) {
+        if (saved.equals(current)) return false;
+        int savedRating = favoriteHeadingRating(saved);
+        if (savedRating < 0) return false;
         String type = row.getClass().getName();
         String rating;
         if (type.equals("o.Yy2$open")) rating = "c";
         else if (type.equals("o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ")) rating = "h";
         else return false;
+        int currentRating = favoriteHeadingRating(current);
+        if (currentRating >= 0) return savedRating != currentRating;
+        if (savedRating != 0) return false;
         try {
             return NativeFields.find(row.getClass(), rating).getInt(row) > 0;
         } catch (ReflectiveOperationException unavailable) {
             return false;
         }
+    }
+
+    private static int favoriteHeadingRating(String category) {
+        int separator = category.indexOf('\n');
+        if (separator < 0) return -1;
+        String title = category.substring(separator + 1).trim();
+        if (title.startsWith("閲覧履歴")) return 0;
+        if (title.length() >= 2 && title.charAt(0) == '★') {
+            int digit = Character.digit(title.charAt(1), 10);
+            if (title.length() == 2 && digit >= 1 && digit <= 5) return digit;
+        }
+        if (title.isEmpty() || title.length() > 5) return -1;
+        for (int i = 0; i < title.length(); i++) if (title.charAt(i) != '★') return -1;
+        return title.length();
     }
 
     private static boolean containsBoardSections(List<?> rows,OrderKeys keys){
@@ -876,8 +914,10 @@ public final class HomeThreadOrder {
             .setMessage("この一覧のスレとカテゴリを、手動で並び替える前の順序に戻します。ラベルと所属スレは残ります。")
             .setNegativeButton("キャンセル",null).setPositiveButton("戻す",(dialog,which)->{
                 int key=Math.abs(mode);
-                prefs().edit().remove("order:"+key).remove("categories:"+key)
-                    .remove("labelOrder:"+key).remove("sectionOrder:"+key).remove("manualLabelOrder:"+key).apply();
+                SharedPreferences.Editor reset = prefs().edit().remove("order:"+key).remove("categories:"+key)
+                    .remove("labelOrder:"+key).remove("sectionOrder:"+key).remove("manualLabelOrder:"+key);
+                if (key == 102) reset.remove(MANUAL_FAVORITE_CATEGORIES);
+                reset.apply();
                 BrowsingHistory.refreshVisible(activity);
             }).show();
     }
@@ -909,13 +949,13 @@ public final class HomeThreadOrder {
             boolean heading=key(row)==null;
             int insertion=i+(heading||downward?1:0);
             rows.add(insertion,moved);
-            saveDisplay(rows,mode,threadKey);
+            saveDisplay(rows,mode,threadKey,source);
             return true;
         }
         return false;
     }
 
-    private static void saveDisplay(List<?> rows,int mode,String movedThread){
+    private static void saveDisplay(List<?> rows,int mode,String movedThread,List<?> nativeRows){
         ArrayList<String> order=new ArrayList<>();JSONObject categories=new JSONObject();String category="";
         for(Object row:rows){String id=key(row);if(id==null){category=categoryKey(row);continue;}order.add(id);try{categories.put(id,category);}catch(JSONException ignored){}}
         Set<String> manualLabels=new HashSet<>(prefs().getStringSet("manualLabelOrder:"+mode,Collections.emptySet()));
@@ -939,10 +979,30 @@ public final class HomeThreadOrder {
         }
         if(mode==100||mode==102||mode==103||mode==104)
             prefs().edit().putString("unreadInheritedOrder",new JSONArray(order).toString()).apply();
-        prefs().edit().putString("order:"+Math.abs(mode),new JSONArray(order).toString())
+        SharedPreferences.Editor editor = prefs().edit().putString("order:"+Math.abs(mode),new JSONArray(order).toString())
             .putString("categories:"+Math.abs(mode),categories.toString())
             .putStringSet("manualLabelOrder:"+mode,manualLabels)
-            .putString("labels:"+mode,labels.toString()).apply();
+            .putString("labels:"+mode,labels.toString());
+        if (Math.abs(mode) == 102) {
+            JSONObject overrides = favoriteCategoryOverrides();
+            String nativeCategory = "";
+            String target = categories.optString(movedThread);
+            for (Object row : nativeRows) {
+                String id = key(row);
+                if (id == null) nativeCategory = categoryKey(row);
+                else if (movedThread.equals(id)) {
+                    overrides.remove(movedThread);
+                    if (!target.equals(nativeCategory) && favoriteHeadingRating(target) >= 0
+                        && favoriteHeadingRating(nativeCategory) >= 0) {
+                        try { overrides.put(movedThread, nativeCategory); }
+                        catch (JSONException ignored) { }
+                    }
+                    break;
+                }
+            }
+            editor.putString(MANUAL_FAVORITE_CATEGORIES, overrides.toString());
+        }
+        editor.apply();
     }
     static boolean sameHeading(Object first,Object second){
         return first!=null&&second!=null&&first.getClass()==second.getClass()
@@ -950,7 +1010,7 @@ public final class HomeThreadOrder {
     }
 
     private static String categoryKey(Object row){return row.getClass().getName()+"\n"+label(row);}
-    private static String label(Object row){
+    static String label(Object row){
         if(row==null)return "";
         String type=row.getClass().getName();String field=type.equals("o.onAdDisplayed$setIcon")?"e":type.equals("o.Yy2$open")?"k":type.equals("o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ")?"m":type.equals("o.Yy2$RemoteActionCompatParcelizer")?"e":type.equals("o.getAvailabilityStatus$ComponentActivity")?"d":null;
         try{if(field!=null)return String.valueOf(NativeFields.find(row.getClass(),field).get(row));

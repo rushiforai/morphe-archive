@@ -9,7 +9,7 @@ final class SiteBoardVisibility {
     static boolean visible(SiteBoardGateway gateway,String server,String board){
         if(server==null)return true;
         String host=server.toLowerCase(Locale.ROOT);
-        if(host.startsWith("127.0.0.1:")){
+        if(loopbackServer(host)){
             String address=board==null?"":board;
             if(address.indexOf('%')>=0)try{address=java.net.URLDecoder.decode(address,"UTF-8");}catch(Exception invalid){return true;}
             Matcher alias=ALIAS.matcher(address);
@@ -17,6 +17,9 @@ final class SiteBoardVisibility {
         }
         String kind=kind(host);
         return kind==null||gateway.enabled()&&gateway.siteEnabled(kind);
+    }
+    static boolean loopbackServer(String server) {
+        return server.equals("127.0.0.1") || server.startsWith("127.0.0.1:");
     }
     static String kind(String host){
         host=host.toLowerCase(Locale.ROOT);

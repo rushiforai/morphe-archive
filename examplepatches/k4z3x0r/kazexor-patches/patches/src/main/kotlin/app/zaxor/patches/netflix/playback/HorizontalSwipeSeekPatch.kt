@@ -19,7 +19,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val horizontalSwipeSeekPatch = patch {
+@Suppress("unused")
+val horizontalSwipeSeekPatch = patch(
+    name = "Horizontal Swipe-to-Seek Scrubbing",
+    description = "Adds MX-Player-style horizontal drag-to-seek scrubbing with accidental-tap guard.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, playerSwipeGesturesPatch, playerABLoopPatch)

@@ -3,13 +3,13 @@
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, mode, state, LS, store } from "./core.js";
+import { I, mode, state, LS, store, design } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
 import { LENS_NODES } from "./list-fit.js";
 import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
 import { openDialog, closeDialog } from "./list-popups.js";
-import { barStays } from "./list-changes.js";
+import { barStays, tabletCheck } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
@@ -548,36 +548,44 @@ function applyAppColors() {
   const ph = $("phone"), dark = ytDark(), bg = appBg(), get = k => state[k];
   ph.classList.toggle("lite", !dark);
   document.documentElement.classList.toggle("ytlite", !dark);
-  ph.style.setProperty("--app-bg", bg);
-  if (INAPP) document.documentElement.style.setProperty("--app-bg", bg); // the page behind the phone (app.css)
+  const put = (el, v, c) => { if (el.style.getPropertyValue(v) !== c) el.style.setProperty(v, c); };
+  put(ph, "--app-bg", bg);
+  if (INAPP) put(document.documentElement, "--app-bg", bg); // the page behind the phone (app.css)
   // the YouTube pictures in the preview are drawn in YouTube's dark theme, with its dark colour, as before
-  ph.style.setProperty("--yt-bg", dark ? bg : themeColor(true, get));
-  APP_VARS.forEach(v => ph.style.removeProperty(v));
+  put(ph, "--yt-bg", dark ? bg : themeColor(true, get));
   // the app's window behind the page (seen while it comes in and goes) takes the same colour
   if (INAPP) { try { window.MorpheApp && MorpheApp.backdrop && MorpheApp.backdrop(bg); } catch { /* older app */ } }
+  // (only what differs is written: cleared and set again, the same colours restyled the whole page at every tap)
+  const want = appVars(dark, bg, get);
+  APP_VARS.forEach(v => { if (want[v] !== undefined) put(ph, v, want[v]); else if (ph.style.getPropertyValue(v)) ph.style.removeProperty(v); });
+}
+// the app colours (APP_VARS) for a page colour; one left out falls back to the design's own
+function appVars(dark, bg, get) {
+  const want = {}, set = (v, c) => { want[v] = c; };
   const acc = youAccent(dark, get);
-  if (acc) { ph.style.setProperty("--m-primary", acc.p); ph.style.setProperty("--m-on-primary", acc.on); ph.style.setProperty("--m-primary-c", acc.c); ph.style.setProperty("--m-on-primary-c", acc.onc); }
-  ph.style.setProperty("--m-bg", bg); ph.style.setProperty("--m-surface", bg);
+  if (acc) { set("--m-primary", acc.p); set("--m-on-primary", acc.on); set("--m-primary-c", acc.c); set("--m-on-primary-c", acc.onc); }
+  set("--m-bg", bg); set("--m-surface", bg);
   // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
   // list behind them ("better contrast specifically between setting pills, aka background of
   // the settings list. only in the glass design"); YouTube's white page under white cards had none
-  if (theme === "glass") { ph.style.setProperty("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return; }
+  if (theme === "glass") { set("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return want; }
   const tint = acc ? acc.p : dark ? "#a4c9ff" : "#0061a4"; // (Manager's primary, base.css; no style read here)
   if (theme === "m3") {
     // Morphe Manager's cards: the surface with a little of the accent in it (Manager's cardFill), and its edge
-    ph.style.setProperty("--m-c", dark ? mixHex(lift(bg, .1), tint, .07) : mixHex(sink(bg, .03), tint, .06));
-    ph.style.setProperty("--m-c-high", dark ? mixHex(lift(bg, .14), tint, .07) : mixHex(sink(bg, .07), tint, .07));
-    ph.style.setProperty("--m-c-highest", dark ? mixHex(lift(bg, .19), tint, .07) : mixHex(sink(bg, .11), tint, .08));
-    ph.style.setProperty("--m-card-edge", dark ? mixHex(lift(bg, .32), tint, .08) : mixHex(sink(bg, .2), tint, .08));
-    return;
+    set("--m-c", dark ? mixHex(lift(bg, .1), tint, .07) : mixHex(sink(bg, .03), tint, .06));
+    set("--m-c-high", dark ? mixHex(lift(bg, .14), tint, .07) : mixHex(sink(bg, .07), tint, .07));
+    set("--m-c-highest", dark ? mixHex(lift(bg, .19), tint, .07) : mixHex(sink(bg, .11), tint, .08));
+    set("--m-card-edge", dark ? mixHex(lift(bg, .32), tint, .08) : mixHex(sink(bg, .2), tint, .08));
+    return want;
   }
   if (dark) {
     const [c, hi, top] = theme === "yt" ? [0, .13, .22] : [.016, .055, .1];
-    ph.style.setProperty("--m-c", lift(bg, c)); ph.style.setProperty("--m-c-high", lift(bg, hi)); ph.style.setProperty("--m-c-highest", lift(bg, top));
+    set("--m-c", lift(bg, c)); set("--m-c-high", lift(bg, hi)); set("--m-c-highest", lift(bg, top));
   } else {
     // YouTube's light theme: the page white, chips and sheets #f2f2f2, raised parts #e5e5e5
-    ph.style.setProperty("--m-c", bg); ph.style.setProperty("--m-c-high", sink(bg, .05)); ph.style.setProperty("--m-c-highest", sink(bg, .1));
+    set("--m-c", bg); set("--m-c-high", sink(bg, .05)); set("--m-c-highest", sink(bg, .1));
   }
+  return want;
 }
 // Portrait tablet: the preview sits on top and the settings fill two columns below it, on every tab.
 // (This used to be limited to tabs with a 16:9 player, so Playback, Player menu, Home and the others
@@ -589,8 +597,11 @@ function applyLayout() {
   // column widths change with the layout, so the pills are fitted again; that is how the cards are drawn at this
   // width, not a change to them (counted as one, every card was drawn again at the next tap: the list
   // flashed when a Swipe gesture was changed)
+  // (only when they did: every tab switch fitted the pills it had just drawn a second time)
+  const sig = [st, ed.clientWidth, theme, design, mode].join(); if (sig === fitSig) return; fitSig = sig;
   listQuiet(fitOpts);
 }
+let fitSig = "";
 window.addEventListener("resize", applyLayout);
 
 // ------------------------------------------------------------------ devices and UI scale
@@ -611,7 +622,7 @@ function applyDevice() {
   const s = Math.min(1, avail / d.w, Math.max(.45, availH / d.h));
   ph.style.transform = s < 1 ? `scale(${s})` : "";
   $("devwrap").style.width = d.w * s + "px"; $("devwrap").style.height = d.h * s + "px";
-  applyLayout(); if (barStays()) $("app").classList.remove("barhidden");
+  applyLayout(); tabletCheck(); if (barStays()) $("app").classList.remove("barhidden");
   $("devBtns").innerHTML = DEVICES.map(x => `<button class="btn" data-dev="${x.id}" aria-pressed="${x.id === device_}">${x.label}</button>`).join("");
 }
 $("devBtns").addEventListener("click", e => { const b = e.target.closest("[data-dev]"); if (!b) return; device_ = b.dataset.dev; applyDevice(); store.save(); });
@@ -654,8 +665,9 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
   renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
   GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  applyAppColors: () => applyAppColors, appVars: () => appVars, applyLayout: () => applyLayout, fitSig: () => fitSig,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -673,5 +685,6 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
   renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
   mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  applyLayout: v => (applyLayout = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
-  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });
+  appVars: v => (appVars = v), applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v),
+  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
+  applyDevice: v => (applyDevice = v) });

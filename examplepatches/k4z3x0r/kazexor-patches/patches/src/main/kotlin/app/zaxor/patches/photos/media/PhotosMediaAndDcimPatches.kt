@@ -31,6 +31,7 @@ import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosFeatureId
 import app.zaxor.patches.photos.shared.PhotosPatchKernel
 import app.zaxor.patches.photos.shared.applyPhotosDefault
+import app.zaxor.patches.photos.shared.ensurePhotosBackupQueueHooked
 import app.zaxor.patches.photos.shared.ensurePhotosDcimHooked
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 import app.zaxor.patches.photos.shared.photosContainsIntLiteral
@@ -65,12 +66,12 @@ private val SQLITE_RAW_QUERY_OVERLOADS = setOf(
 )
 
 // ---------------------------------------------------------------------------
-// 1. Unified DCIM & Camera Backup Control (replaces 3 overlapping DCIM patches)
+// 1a. Only DCIM/Camera counts as Camera roll
 // ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosDcimBackupControlPatch = patch(
-    name = "DCIM & camera backup control",
-    description = "[3 Features] • Restricts Auto Camera-Roll Backup to DCIM/Camera by Default • Per-Subfolder DCIM Backup Toggles • Accurate LocalMedia Folder Classification live in Photos X0R",
+val photosOnlyRealCameraDcimPatch = patch(
+    name = "Only DCIM/Camera counts as Camera roll",
+    description = "Keeps Screenshots and third-party DCIM subfolders out of mandatory Camera backup so you choose which folders upload.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -80,6 +81,25 @@ val photosDcimBackupControlPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.ONLY_REAL_CAMERA_DCIM)
+        ensurePhotosDcimHooked()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 1b. Per-folder DCIM backup switches & classification
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosDcimBackupControlPatch = patch(
+    name = "Per-folder DCIM backup switches & classification",
+    description = "Unlocks individual cloud backup toggles for every subfolder inside DCIM and fixes LocalMedia inCameraFolder classification.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_MEDIA_DCIM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
         markPhotosFeatureApplied(PhotosFeatureId.ENABLE_DCIM_BACKUP_CONTROL)
         markPhotosFeatureApplied(PhotosFeatureId.FIX_DCIM_CLASSIFICATION)
 
@@ -187,28 +207,23 @@ private val photosVideoBackupCapOption = stringOption(
     required = true,
 ) { it in setOf("-1", "0", "50", "200", "500") }
 
+// ---------------------------------------------------------------------------
+// 3a. Lift 200 MiB media cap to 10 GiB (4K)
+// ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosVideoUploadCapAndFilterPatch = patch(
-    name = "4K video upload cap & smart backup filter",
-    description = "[2 Features] • Raises 200 MiB Client Video Upload Limit to 10 GiB for 4K/60fps • Live Smart Video Backup Cap (Unlimited, <50 MB, <200 MB, <500 MB, Photos-Only) scoped strictly to backup queues",
+val photosLift200MbCapPatch = patch(
+    name = "Lift 200 MiB media cap to 10 GiB (4K)",
+    description = "Raises legacy 200 MiB client-side media size thresholds to 10 GiB so large 4K/60fps local videos back up smoothly.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
     category(CATEGORY_MEDIA_DCIM)
     dependsOn(photosSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
-    photosVideoBackupCapOption()
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.LIFT_200MB_MEDIA_CAP)
-        markPhotosFeatureApplied(PhotosFeatureId.SMART_VIDEO_BACKUP_CAP)
-        markPhotosFeatureApplied(PhotosFeatureId.SMART_POWER_NETWORK_BACKUP)
-        val chosenCap = photosVideoBackupCapOption.value ?: "-1"
-        if (chosenCap != "-1") {
-            applyPhotosDefault("photos_video_backup_cap_mb", chosenCap)
-        }
 
-        // 3a. Raise legacy 200 MiB size comparisons to 10 GiB
         val ownerTypes = mutableListOf<String>()
         classDefForEach { cls ->
             if (SKIP_SIZE_CAP_PREFIXES.any { cls.type.startsWith(it) }) return@classDefForEach
@@ -241,35 +256,51 @@ val photosVideoUploadCapAndFilterPatch = patch(
                 }
             }
         }
+    }
+}
 
-        // 3b. Scope smart video backup size/MIME guards strictly to backup/upload queue predicates
-        val index = photosMethodsUsing(setOf("BackupQueue", "BackupUpload", "backup_item"))
-        val videoPredicates = (
-            index["BackupQueue"].orEmpty() +
-                index["BackupUpload"].orEmpty() +
-                index["backup_item"].orEmpty()
-            )
-            .filter {
-                it.method.returnType == "Z" &&
-                    it.method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
-            }
-            .distinctBy { it.type to it.method.name }
-        for (hit in videoPredicates.take(4)) {
-            val mut = photosMutable(hit)
-            if (mut.photosLocalRegisterCount() < 1) continue
-            val argReg = if (AccessFlags.STATIC.isSet(mut.accessFlags)) "p0" else "p1"
-            mut.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static/range { $argReg .. $argReg }, $HOOKS_CLASS->shouldSkipVideoBackup(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :kazexor_photos_allow_video_backup
-                    const/4 v0, 0x0
-                    return v0
-                """.trimIndent(),
-                ExternalLabel("kazexor_photos_allow_video_backup", mut.getInstruction(0)),
-            )
+// ---------------------------------------------------------------------------
+// 3b. 4K Video Upload Cap & Smart Backup Filter (Photos-Only / MB Cap)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosVideoUploadCapAndFilterPatch = patch(
+    name = "4K video upload cap & smart backup filter",
+    description = "Live Smart Video Backup Cap (Unlimited, <50 MB, <200 MB, <500 MB, or Photos-Only) scoped strictly to backup upload queues.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_MEDIA_DCIM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    photosVideoBackupCapOption()
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.SMART_VIDEO_BACKUP_CAP)
+        val chosenCap = photosVideoBackupCapOption.value ?: "-1"
+        if (chosenCap != "-1") {
+            applyPhotosDefault("photos_video_backup_cap_mb", chosenCap)
         }
+        ensurePhotosBackupQueueHooked()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3c. Charging-Only, Battery & Anti-Roaming Backup Guard
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosSmartPowerNetworkBackupPatch = patch(
+    name = "Charging-only, battery & anti-roaming backup guard",
+    description = "Defers heavy cloud backup uploads unless charging (or above chosen battery %) and blocks metered/roaming cellular backups.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_MEDIA_DCIM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.SMART_POWER_NETWORK_BACKUP)
+        ensurePhotosBackupQueueHooked()
     }
 }
 

@@ -156,7 +156,12 @@ private fun bindPostPlayNextEpisodeCtas() {
     }
 }
 
-internal val autoSkipPatch = patch {
+@Suppress("unused")
+val autoSkipPatch = patch(
+    name = "Smart Auto-Skip Intros & Recaps",
+    description = "Automatically taps Skip Intro, Skip Recap, and Skip Credits buttons during playback.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -45,8 +45,9 @@ internal object GWalletGetContentFingerprint : Fingerprint(
  * reports an empty response through the callback the native side waits for, which is the same
  * thing a failed request would end up doing, only without the wait.
  *
- * The bodies are left in place behind the return. Dalvik and ART resolve a class reference only
- * when the instruction runs, so code that cannot be reached costs nothing.
+ * [emptyDeadSdks] then replaces those method bodies so leftover PlayHaven types can be
+ * deleted, and restubs GetContent so loopj can go. A prepended `return-void` would
+ * keep the old try ranges and the class names.
  */
 internal val deadServiceRequestsPatch = patch {
     execute {

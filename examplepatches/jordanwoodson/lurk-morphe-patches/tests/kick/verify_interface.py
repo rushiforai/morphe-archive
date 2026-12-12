@@ -185,6 +185,9 @@ class Bundle:
                 r[a[0]] = r[a[1]]
             elif op == "CreateClosure":
                 r[a[0]] = self.closure(self.reader.function_headers[a[2]], data, r[a[1]])
+            elif op == "JStrictEqual":
+                if r[a[1]] == r[a[2]]:
+                    pc = i.original_pos + a[0]
             elif op in ("JmpTrue", "JmpTrueLong", "JmpFalse", "JmpFalseLong"):
                 truth = r[a[1]] is not UNDEFINED and bool(r[a[1]])
                 if truth == op.startswith("JmpTrue"):
@@ -220,6 +223,21 @@ def entry_returns_null(bundle, key, names):
         check(first.inst.name in ("GetParentEnvironment", "CreateFunctionEnvironment", "CreateTopLevelEnvironment",
                                   "LoadParam", "LoadThisNS"),
               f"{key}: {name} starts its own code when off ({first.inst.name})")
+
+
+def back_button(bundle):
+    key = "fix_back_button"
+    edits = [e for e in bundle.manifest["edits"] if e["key"] == key]
+    check(len(edits) == 1 and edits[0]["default"] is True, "one Home back edit, enabled by default")
+    pos = edits[0]["offset"]
+    handler, = [h for h in bundle.reader.function_headers if bundle.strings[h.functionName] == "onBackPress"
+                and h.offset <= pos < h.offset + h.bytecodeSizeInBytes]
+    for value in ("true", "false"):
+        data = bundle.state({key: value})
+        for route, expected in [(("(screens)", "(home)", "(index)"), value == "false"),
+                                (("(bs)", "active-chatters"), False), (("(screens)", "profile"), True)]:
+            actual = returns(bundle, handler, data, environments=([route],))
+            check(actual is expected, f"Back on {route} with {key}={value} consumed={expected}")
 
 
 def hide_clips(bundle):
@@ -505,6 +523,9 @@ def main():
         if key in keys:
             entry_returns_null(bundle, key, names)
             covered.append(what)
+    if "fix_back_button" in keys:
+        back_button(bundle)
+        covered.append("Fix Back on Home")
     if "amoled_black" in keys:
         amoled(bundle)
         covered.append("Black theme")

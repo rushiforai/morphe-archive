@@ -1,38 +1,53 @@
 package app.deadcrossing.patches.mono
 
 import app.deadcrossing.patches.shared.Constants.UNITY_ANDROID_ACTIVITY
-import app.deadcrossing.patches.shared.blankConstStrings
 import app.adebisi.patches.shared.PUBLIC
 import app.adebisi.patches.shared.STATIC
 import app.adebisi.patches.shared.addStub
-import app.adebisi.patches.shared.emptySdkPrefixes
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.adebisi.patches.shared.emptyClasses
+import app.adebisi.patches.shared.collectSdkPrefixTypes
+import app.adebisi.patches.shared.nopReferencesTo
+import app.adebisi.patches.shared.removeExactClasses
+import app.adebisi.patches.shared.removeMethod
+import app.adebisi.patches.shared.removeSdkPrefixes
+import app.adebisi.patches.shared.removeStaticInvokes
+import app.adebisi.patches.shared.replaceBodyWithStub
+import app.adebisi.patches.shared.stubCodedMethods
+import app.adebisi.patches.shared.requireNoRefsTo
+import app.adebisi.patches.shared.stubAllMethodsExceptInit
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Java ad/analytics SDKs whose method and field string constants still hold their hosts.
- * Feelingtouch wrappers stay; [stubTelemetryWrappers] makes them return before they touch
- * these types. Youmi is emptied by [app.deadcrossing.patches.compat.emptyYoumiSdksPatch],
- * not here. Billing (`Lcom/android/vending/`) stays.
+ * Java ad/analytics SDKs whose hosts sit in method and field string constants.
+ * Feelingtouch wrappers are deleted with [FEELINGTOUCH_REMOVE]; remaining callers
+ * are rewritten first so they no longer name those types. Youmi is deleted by
+ * [app.deadcrossing.patches.compat.emptyYoumiSdksPatch], not here. Billing
+ * (`Lcom/android/vending/`) stays.
+ *
+ * `FlurryAgent`, `AarkiContact` and `Apsalar` stay as empty shells.
+ * C# still looks up `Apsalar.getDeviceId`
+ * through JNI on boot.
  */
 internal val TELEMETRY_SDK_PREFIXES = listOf(
     "Lcom/chartboost/" to 211,
     "Lcom/tapjoy/" to 166,
     "Lcom/applovin/" to 146,
     "Lcom/sponsorpay/" to 76,
-    "Lcom/flurry/" to 50,
-    "Lcom/aarki/" to 37,
+    "Lcom/flurry/" to 49,
+    "Lcom/aarki/" to 36,
     "Lcom/inmobi/" to 28,
-    "Lcom/apsalar/" to 25,
+    "Lcom/apsalar/" to 24,
     "Lcom/google/ads/" to 197,
 )
+
+internal const val FLURRY_AGENT = "Lcom/flurry/android/FlurryAgent;"
+internal const val AARKI_CONTACT = "Lcom/aarki/AarkiContact;"
+internal const val APSALAR = "Lcom/apsalar/sdk/Apsalar;"
+internal const val APSALAR_DEVICE_ID = "getDeviceId"
+
+internal val TELEMETRY_SDK_KEEP = setOf(FLURRY_AGENT, AARKI_CONTACT, APSALAR)
 
 internal val TELEMETRY_WRAPPERS = listOf(
     "Lcom/feelingtouch/unityandroid/OfferWallUtil;",
@@ -87,74 +102,186 @@ internal val TELEMETRY_ACTIVITY_METHODS = listOf(
     "initInmobi",
     "setAdmobPos",
     "trackInit",
+    "getUpdatePoints",
 )
 
 /**
- * Removed from onCreate / onResume rather than stubbed. Calling a stubbed
- * FelAdManager.initFullScreenAds still runs its <clinit>, which constructs a
- * ChartboostDelegate against the emptied Chartboost classes and never leaves splash.
+ * Removed from onCreate / onStart / onResume / onStop / onDestroy rather than
+ * stubbed. Youmi init is cut in
+ * [app.deadcrossing.patches.compat.emptyYoumiSdksPatch] so it is gone even when
+ * this toggle is off.
  */
 internal val BOOT_SDK_INVOKES = listOf(
     "Lcom/feelingtouch/unityandroid/OfferWallUtil;" to "initTapjoy",
-    "Lnet/youmi/android/appoffers/YoumiOffersManager;" to "init",
     "Lcom/aarki/AarkiContact;" to "registerApp",
     "Lcom/feelingtouch/felad/FelAdManager;" to "initFullScreenAds",
+    "Lcom/feelingtouch/felad/FelAdManager;" to "trackStart",
+    "Lcom/feelingtouch/felad/FelAdManager;" to "trackEnd",
+    "Lcom/feelingtouch/felad/FelAdManager;" to "onDestroy",
     "Lcom/feelingtouch/unityandroid/net/NetUtils;" to "SubmitGameStart",
     "Lcom/sponsorpay/sdk/android/SponsorPay;" to "start",
     "Lcom/sponsorpay/sdk/android/advertiser/SponsorPayAdvertiser;" to "register",
 )
 
-private const val AARKI_CONTACT = "Lcom/aarki/AarkiContact;"
-private const val SPONSOR_PAY = "Lcom/sponsorpay/sdk/android/SponsorPay;"
-private const val SPONSOR_PAY_ADVERTISER = "Lcom/sponsorpay/sdk/android/advertiser/SponsorPayAdvertiser;"
-internal const val APSALAR = "Lcom/apsalar/sdk/Apsalar;"
-internal const val APSALAR_DEVICE_ID = "getDeviceId"
-
 internal const val NET_UTILS = "Lcom/feelingtouch/unityandroid/net/NetUtils;"
-internal const val ADS_TRANSPORT = "Lcom/feelingtouch/rpc/ads/AdsTransport;"
-internal const val ADS_TRANSPORT_CONFIG = "Lcom/feelingtouch/rpc/config/AdsTransportConfig;"
+internal const val NET_UTILS_STUBBED_METHODS = 13
+internal const val PAY_UTIL = "Lcom/feelingtouch/pay/PayUtil;"
+internal const val PAY_UTIL_DOWNLOAD = "toDownload"
+internal const val FAILURE_PROMPT = "Lcom/amazon/inapp/purchasing/FailurePrompt;"
+internal const val FAILURE_PROMPT_ACTION = "doAction"
+internal const val FAILURE_PROMPT_LINK = "LINK"
 
 /**
- * SubmitGameStart only starts NetUtils$2, which then hits AdsTransport.submitInstall
- * / submitActiveUser. C# also calls the upload methods through JNI.
+ * HTTP targets that stay after the SDK classes are gone. [PAY_UTIL_DOWNLOAD] opens them
+ * from a dialog click and returns false once stubbed, so Play checkout methods stay.
+ * [FAILURE_PROMPT_LINK] is the field's initial value, and [FAILURE_PROMPT_ACTION] inlines
+ * the same URL. Both have to go or the string pool keeps it.
  */
-internal val NET_UTILS_ADS_METHODS = listOf(
-    "SubmitGameStart",
-    "uploadInstallRecord",
-    "uploadActiveUserRecord",
-    "submitClick",
+internal val STORE_DOWNLOAD_URLS = listOf(
+    "http://www.amazon.com/gp/mas/dl/android?p=",
+    "http://www.amazon.com/gp/mas/get-appstore/android/ref=mas_mx_mba_iap_dl",
+    "http://www.feelingtouch.com/fgames/",
 )
+internal const val ADS_TRANSPORT = "Lcom/feelingtouch/rpc/ads/AdsTransport;"
+internal const val ADS_TRANSPORT_CONFIG = "Lcom/feelingtouch/rpc/config/AdsTransportConfig;"
 
 internal val ADS_TRANSPORT_URLS = listOf(
     "http://ads.feelingtouch.com:8080/ads-server/",
     "http://amazonads.feelingtouch.com:8080/ads-server/",
 )
 
-internal fun stubTelemetryWrappers() {
-    for (type in TELEMETRY_WRAPPERS) {
-        stubWrapper(mutableClassDefBy(type))
-    }
-}
+internal val SPONSORPAY_CALLBACKS = listOf(
+    "onSPCurrencyDeltaReceived",
+    "onSPCurrencyServerError",
+)
+
+private const val HANDLER = "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$1;"
+private const val SHOW_TAPJOY_RUNNABLE = "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$6;"
+private const val SHOW_SPONSORPAY_RUNNABLE = "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$7;"
+private const val PAY_UTIL_SUBMIT = "Lcom/feelingtouch/pay/PayUtil\$3;"
+private const val PAY_UTIL_OFFER = "Lcom/feelingtouch/pay/PayUtil\$4;"
+private const val PUSH_AD_UTIL = "Lcom/feelingtouch/bannerad/pushAd/PushAdUtil;"
+private const val ANDROID_UTIL = "Lcom/feelingtouch/util/AndroidUtil;"
+private const val AARKI_OFFER = "Lcom/aarki/AarkiOfferActivity;"
+
+internal val HANDLER_DELETED_REFS = setOf(
+    "Lcom/feelingtouch/felad/FelAdManager;",
+    AARKI_OFFER,
+)
+
+internal val PUSH_AD_METHOD_NAMES = listOf(
+    "generateJsonStringFromPushAd",
+    "generatePushAd",
+    "getBannnerFromFile",
+    "savePushAd",
+)
+
+/**
+ * Feelingtouch classes deleted that are not under an SDK prefix.
+ * Count is locked against stock 1.06. Wrappers, ads RPC, contact helpers, and the
+ * activity inner classes that only exist to talk to those SDKs.
+ */
+internal val FEELINGTOUCH_REMOVE = listOf(
+    "Lcom/feelingtouch/ad/AdInfo;",
+    "Lcom/feelingtouch/ad/MathUtil;",
+    "Lcom/feelingtouch/ad/ProbabilityEvent;",
+    "Lcom/feelingtouch/ad/Product;",
+    "Lcom/feelingtouch/bannerad/pushAd/PushAd;",
+    "Lcom/feelingtouch/bannerad/pushAd/PushAdClickReceiver;",
+    "Lcom/feelingtouch/bannerad/pushAd/PushAdReceiver;",
+    "Lcom/feelingtouch/bannerad/pushAd/PushAdService;",
+    "Lcom/feelingtouch/felad/ConfigListener;",
+    "Lcom/feelingtouch/felad/FelAd\$1;",
+    "Lcom/feelingtouch/felad/FelAd;",
+    "Lcom/feelingtouch/felad/FelAdManager\$1;",
+    "Lcom/feelingtouch/felad/FelAdManager;",
+    "Lcom/feelingtouch/felad/GameShowListener;",
+    "Lcom/feelingtouch/felad/InitAction;",
+    "Lcom/feelingtouch/felad/ShortcutListener;",
+    "Lcom/feelingtouch/imagelazyload/ImageDisplayer;",
+    "Lcom/feelingtouch/imagelazyload/ImageReceivedCallback;",
+    "Lcom/feelingtouch/imagelazyload/ImageReceiver;",
+    "Lcom/feelingtouch/imagelazyload/ListImageActivity;",
+    "Lcom/feelingtouch/rpc/RpcChannel;",
+    "Lcom/feelingtouch/rpc/RpcRequest;",
+    "Lcom/feelingtouch/rpc/RpcResponse;",
+    "Lcom/feelingtouch/rpc/ads/AdsTransport;",
+    "Lcom/feelingtouch/rpc/ads/model/AdsPackage;",
+    "Lcom/feelingtouch/rpc/ads/model/GameAdBanner;",
+    "Lcom/feelingtouch/rpc/ads/model/GameAdMessage;",
+    "Lcom/feelingtouch/rpc/ads/model/GameAdUpgrade;",
+    "Lcom/feelingtouch/rpc/ads/model/Gift;",
+    "Lcom/feelingtouch/rpc/ads/model/MoreGamesPackage;",
+    "Lcom/feelingtouch/rpc/config/AdsTransportConfig;",
+    "Lcom/feelingtouch/rpc/config/GameBoxTransportConfig;",
+    "Lcom/feelingtouch/rpc/config/GameTransportConfig;",
+    "Lcom/feelingtouch/rpc/config/TransportConfig;",
+    "Lcom/feelingtouch/rpc/exception/RpcException;",
+    "Lcom/feelingtouch/rpc/gamebox/GameBoxTransport;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/CreateUserRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/CreateUserResponse;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetGameListRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetGameListResponse;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetGameTopScoresRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetGameTopScoresResponse;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetRankRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/GetRankResponse;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/IncreaseGameClickRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/calls/SubmitScoreRequest;",
+    "Lcom/feelingtouch/rpc/gamebox/model/Game;",
+    "Lcom/feelingtouch/rpc/gamebox/model/GameAd;",
+    "Lcom/feelingtouch/rpc/gamebox/model/GameBoxScore;",
+    "Lcom/feelingtouch/rpc/gamebox/model/GameBoxUser;",
+    "Lcom/feelingtouch/rpc/http/RpcHttpChannel\$RpcHttpContentProducer;",
+    "Lcom/feelingtouch/rpc/http/RpcHttpChannel;",
+    "Lcom/feelingtouch/rpc/logger/AbstractLogger;",
+    "Lcom/feelingtouch/rpc/logger/AndroidLogger;",
+    "Lcom/feelingtouch/rpc/logger/Logger;",
+    "Lcom/feelingtouch/rpc/logger/LoggerFactory;",
+    "Lcom/feelingtouch/rpc/logger/SystemOutLogger;",
+    "Lcom/feelingtouch/rpc/util/DesUtil;",
+    "Lcom/feelingtouch/rpc/util/MD5;",
+    "Lcom/feelingtouch/rpc/util/StringUtil;",
+    "Lcom/feelingtouch/rpc/util/TokenGenerator;",
+    "Lcom/feelingtouch/unityandroid/OfferWallItem;",
+    "Lcom/feelingtouch/unityandroid/OfferWallUtil;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$3\$1;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$3;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$4;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$5;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$8;",
+    "Lcom/feelingtouch/unityandroid/UnityAndroidActivity\$9;",
+    "Lcom/feelingtouch/unityandroid/constant/FlurryLogConstant;",
+    "Lcom/feelingtouch/unityandroid/net/NetUtils\$1;",
+    "Lcom/feelingtouch/unityandroid/net/NetUtils\$2;",
+    "Lcom/feelingtouch/util/CallLogHelper;",
+    "Lcom/feelingtouch/util/ContactHelper;",
+    "Lcom/feelingtouch/util/ContactInfo;",
+    "Lcom/feelingtouch/util/ContactListHelper;",
+    "Lcom/feelingtouch/util/ContactPreSDK5Helper;",
+    "Lcom/feelingtouch/util/ContactSDK5Helper;",
+    "Lcom/feelingtouch/util/RegisterHelper;",
+    "Lcom/feelingtouch/util/SmsManagerHelper;",
+    "Lcom/feelingtouch/util/SmsManagerPreSDK4Helper;",
+    "Lcom/feelingtouch/util/SmsManagerSDK4Helper;",
+)
 
 internal fun skipBootSdkInvokes() {
     val wanted = BOOT_SDK_INVOKES.toSet()
     val found = HashSet<Pair<String, String>>()
-    for (method in listOf(ActivityOnCreateFingerprint.method, ActivityOnResumeFingerprint.method)) {
-        val impl = method.implementation
-            ?: throw PatchException("${method.definingClass} ${method.name} has no code")
-        val indexes = ArrayList<Int>()
-        impl.instructions.forEachIndexed { index, ins ->
-            if (ins.opcode != Opcode.INVOKE_STATIC && ins.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEachIndexed
-            val ref = (ins as ReferenceInstruction).reference as? MethodReference ?: return@forEachIndexed
-            val key = ref.definingClass to ref.name
-            if (key in wanted) {
-                indexes.add(index)
-                found.add(key)
-            }
+    val activity = mutableClassDefBy(UNITY_ANDROID_ACTIVITY)
+    val methods = buildList {
+        add(ActivityOnCreateFingerprint.method)
+        add(ActivityOnResumeFingerprint.method)
+        for (name in listOf("onStart", "onStop", "onDestroy")) {
+            add(
+                activity.methods.singleOrNull { it.name == name && it.implementation != null }
+                    ?: throw PatchException("$UNITY_ANDROID_ACTIVITY has no code for $name"),
+            )
         }
-        for (index in indexes.asReversed()) {
-            method.removeInstruction(index)
-        }
+    }
+    for (method in methods) {
+        found += method.removeStaticInvokes(wanted)
     }
     if (found != wanted) {
         throw PatchException("Boot SDK invokes: expected $wanted, found $found")
@@ -162,77 +289,38 @@ internal fun skipBootSdkInvokes() {
 }
 
 internal fun stubActivityAdMethods() {
-    val c = mutableClassDefBy(UNITY_ANDROID_ACTIVITY)
     for (name in TELEMETRY_ACTIVITY_METHODS) {
-        val methods = c.methods.filter { it.name == name && it.implementation != null }
-        if (methods.isEmpty()) {
-            throw PatchException("$UNITY_ANDROID_ACTIVITY has no code for $name")
-        }
-        for (method in methods) stubReturn(method, UNITY_ANDROID_ACTIVITY)
+        stubCodedMethods(UNITY_ANDROID_ACTIVITY, name)
     }
 }
 
 internal fun stubNetUtilsAds() {
-    val c = mutableClassDefBy(NET_UTILS)
-    for (name in NET_UTILS_ADS_METHODS) {
-        val methods = c.methods.filter { it.name == name && it.implementation != null }
-        if (methods.isEmpty()) {
-            throw PatchException("$NET_UTILS has no code for $name")
-        }
-        for (method in methods) stubReturn(method, NET_UTILS)
-    }
+    stubAllMethodsExceptInit(NET_UTILS, NET_UTILS_STUBBED_METHODS)
 }
 
-internal fun blankAdsTransportUrls() {
-    val c = mutableClassDefBy(ADS_TRANSPORT_CONFIG)
-    var remaining: Set<String> = ADS_TRANSPORT_URLS.toSet()
-    for (method in c.methods) {
-        if (method.implementation == null) continue
-        remaining = blankConstStrings(method, remaining)
-    }
-    if (remaining.isNotEmpty()) {
-        throw PatchException("$ADS_TRANSPORT_CONFIG const-string missing $remaining")
-    }
-}
+internal fun stubStoreDownloadLinks() {
+    stubCodedMethods(PAY_UTIL, PAY_UTIL_DOWNLOAD, expected = 1, returnType = "Z")
 
-internal fun stubAdsTransport() {
-    val c = mutableClassDefBy(ADS_TRANSPORT)
-    for (method in c.methods.toList()) {
-        if (method.name == "<init>" || method.name == "<clinit>") continue
-        if (method.implementation == null) continue
-        stubReturn(method, c.type)
-    }
+    val prompt = mutableClassDefBy(FAILURE_PROMPT)
+    val links = prompt.fields.filter { it.name == FAILURE_PROMPT_LINK } +
+        prompt.staticFields.filter { it.name == FAILURE_PROMPT_LINK }
+    if (links.isEmpty()) throw PatchException("$FAILURE_PROMPT $FAILURE_PROMPT_LINK missing")
+    for (field in links) field.setInitialValue(null)
+    stubCodedMethods(FAILURE_PROMPT, FAILURE_PROMPT_ACTION, expected = 1)
 }
 
 internal fun emptyTelemetrySdks() {
-    emptySdkPrefixes(TELEMETRY_SDK_PREFIXES)
-    stubEmptiedEntryPoints()
+    rewriteRemainingCallers()
+    val doomed = collectSdkPrefixTypes(TELEMETRY_SDK_PREFIXES, TELEMETRY_SDK_KEEP).toSet() +
+        FEELINGTOUCH_REMOVE.toSet()
+    requireNoRefsTo(doomed, TELEMETRY_SDK_KEEP)
+    removeSdkPrefixes(TELEMETRY_SDK_PREFIXES, TELEMETRY_SDK_KEEP)
+    emptyClasses(TELEMETRY_SDK_KEEP.map { mutableClassDefBy(it) })
+    stubKeptEntryPoints()
+    removeExactClasses(FEELINGTOUCH_REMOVE)
 }
 
-private fun stubWrapper(c: MutableClass) {
-    for (method in c.methods.toList()) {
-        if (method.name == "<init>") continue
-        if (method.implementation == null) continue
-        stubReturn(method, c.type)
-    }
-}
-
-private fun stubReturn(method: MutableMethod, type: String) {
-    when (val kind = method.returnType.first()) {
-        'V' -> method.returnEarly()
-        'Z' -> method.returnEarly(false)
-        'I' -> method.returnEarly(0)
-        'J' -> method.returnEarly(0L)
-        'L', '[' -> method.returnEarly(null)
-        else -> throw PatchException("$type ${method.name} returns ${method.returnType} ($kind)")
-    }
-}
-
-/**
- * `onCreate` / `onResume` still name these methods after the wrappers return. Put no-op
- * stubs back so the invokes resolve.
- */
-private fun stubEmptiedEntryPoints() {
+private fun stubKeptEntryPoints() {
     mutableClassDefBy(AARKI_CONTACT).addStub(
         name = "registerApp",
         parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
@@ -240,32 +328,6 @@ private fun stubEmptiedEntryPoints() {
         registerCount = 3,
         smali = "return-void",
     )
-    mutableClassDefBy(SPONSOR_PAY).addStub(
-        name = "start",
-        parameters = listOf(
-            "Ljava/lang/String;",
-            "Ljava/lang/String;",
-            "Ljava/lang/String;",
-            "Landroid/app/Activity;",
-        ),
-        returnType = "Ljava/lang/String;",
-        access = PUBLIC or STATIC,
-        registerCount = 4,
-        smali = """
-            const-string v0, ""
-            return-object v0
-        """,
-    )
-    mutableClassDefBy(SPONSOR_PAY_ADVERTISER).addStub(
-        name = "register",
-        parameters = listOf("Landroid/content/Context;"),
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = "return-void",
-    )
-    // C# calls this through JNI on boot. The emptied class has no methods, so Unity
-    // throws NoSuchMethodError and never leaves the splash. Stock returns "None"
-    // when no session exists.
     mutableClassDefBy(APSALAR).addStub(
         name = APSALAR_DEVICE_ID,
         returnType = "Ljava/lang/String;",
@@ -276,4 +338,55 @@ private fun stubEmptiedEntryPoints() {
             return-object v0
         """,
     )
+}
+
+private fun rewriteRemainingCallers() {
+    dropSponsorPaySurface(mutableClassDefBy(UNITY_ANDROID_ACTIVITY))
+    val handleMessage = mutableClassDefBy(HANDLER).methods.single {
+        it.name == "handleMessage" && it.implementation != null
+    }
+    handleMessage.nopReferencesTo(HANDLER_DELETED_REFS)
+    stubCodedMethods(SHOW_TAPJOY_RUNNABLE, "run")
+    stubCodedMethods(SHOW_SPONSORPAY_RUNNABLE, "run")
+    stubCodedMethods(PAY_UTIL_SUBMIT, "run")
+    stubCodedMethods(PAY_UTIL_OFFER, "run")
+    stripPushAdUtil()
+    stubAndroidUtilContact()
+}
+
+private fun dropSponsorPaySurface(c: MutableClass) {
+    c.interfaces.clear()
+    val doomed = c.methods.filter { it.name in SPONSORPAY_CALLBACKS }
+    if (doomed.size != 2) {
+        throw PatchException("$UNITY_ANDROID_ACTIVITY SponsorPay callbacks: found ${doomed.map { it.name }}")
+    }
+    for (method in doomed) c.removeMethod(method)
+}
+
+private fun stripPushAdUtil() {
+    val c = mutableClassDefBy(PUSH_AD_UTIL)
+    val doomed = c.methods.filter { it.name in PUSH_AD_METHOD_NAMES }
+    if (doomed.size != 4) {
+        throw PatchException("$PUSH_AD_UTIL expected 4 PushAd methods, found ${doomed.map { it.name }}")
+    }
+    for (method in doomed) c.removeMethod(method)
+    for (method in c.methods.toList()) {
+        if (method.name == "<init>" || method.implementation == null) continue
+        method.replaceBodyWithStub()
+    }
+}
+
+private fun stubAndroidUtilContact() {
+    val c = mutableClassDefBy(ANDROID_UTIL)
+    val getId = c.methods.filter { it.name == "getIdByNumber" && it.implementation != null }
+    val local = c.methods.filter {
+        it.name == "isLocalContact" &&
+            it.parameters.size == 2 &&
+            it.parameterTypes[0].toString() == "Landroid/content/ContentResolver;" &&
+            it.implementation != null
+    }
+    if (getId.isEmpty() || local.isEmpty()) {
+        throw PatchException("$ANDROID_UTIL missing ContactHelper wrappers")
+    }
+    for (method in getId + local) method.replaceBodyWithStub()
 }

@@ -131,7 +131,11 @@ final class OfficialLyricsTtml {
     }
 
     static Document parse(String ttml) throws IOException, SAXException, ParserConfigurationException {
-        if (ttml == null || ttml.length() > MAX_TTML_LENGTH || ttml.contains("<!DOCTYPE")) return null;
+        return parse(ttml, MAX_TTML_LENGTH);
+    }
+
+    static Document parse(String ttml, int maxLength) throws IOException, SAXException, ParserConfigurationException {
+        if (ttml == null || ttml.length() > maxLength || ttml.contains("<!DOCTYPE")) return null;
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setExpandEntityReferences(false);

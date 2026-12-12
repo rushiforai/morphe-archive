@@ -35,6 +35,7 @@ internal val lyricsSettingsPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
     execute {
+        preserveLargerTextPreference()
         LibrarySettingsCreated.method.addInstruction(
             0,
             "invoke-static/range {p0 .. p0}, $LYRICS_CONTROLLER->attachSettings(Ljava/lang/Object;)V",

@@ -1,3 +1,21 @@
+## [1.12.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **Zalo:** add a modern main screen header ([a7b5cad](https://github.com/Nezumi-2711/morphe-patches/commit/a7b5cad4fb6c3e2cb1b5dcb0d111e6f898ec56d8))
+* **Zalo:** reskin the chat screen in Modern UI ([40e86b1](https://github.com/Nezumi-2711/morphe-patches/commit/40e86b1faa9138f734178fee475be881c2d393c2))
+* **Zalo:** use one soft accent fill for all sent bubbles ([2e9bc36](https://github.com/Nezumi-2711/morphe-patches/commit/2e9bc3619e97f3e10e94686bc02ad442d420f69b))
+
+### 🐛 Bug Fixes
+
+* **Zalo:** light pinned message banner in the mini chat ([2f9b3fb](https://github.com/Nezumi-2711/morphe-patches/commit/2f9b3fb31b85c5ba108149101d7555d469e44891))
+* **Zalo:** skip tab badges for hidden navigation tabs ([6b963fd](https://github.com/Nezumi-2711/morphe-patches/commit/6b963fd71e8134b6a5032517d5bdba938385d82b))
+* **Zalo:** stop Messages stuttering at start with Conversation folders ([9f29993](https://github.com/Nezumi-2711/morphe-patches/commit/9f299930c47fe25a5b65c9715b18ebbe8466b9c6))
+
+### 🚀 Updated App Support
+
+* **Zalo:** add support for Zalo 26.12.01 ([ec9a46b](https://github.com/Nezumi-2711/morphe-patches/commit/ec9a46b91ed1c0f83800df4b524c703834ea0562))
+
 ## [1.11.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-11)
 
 ### ✨ New Features

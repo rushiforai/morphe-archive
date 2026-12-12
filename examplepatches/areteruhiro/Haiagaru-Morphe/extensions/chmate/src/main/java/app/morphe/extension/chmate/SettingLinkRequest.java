@@ -7,8 +7,8 @@ public final class SettingLinkRequest {
  static final String URI_PREFIX = "haiagaru://settings?";
  static final int MAX_URI_LENGTH = 4096;
  public final String name,category;public final Boolean value;
- static final Set<String> CATEGORIES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("GENERAL","DISPLAY","POSTING","ADVANCED","CHECKER","MEDIA","SOCIAL","NG","ARCHIVE","HISTORY","BACKUP","UPLOAD","EXPERT")));
- private static final String[][] CATEGORY_NAMES={{"GENERAL","言語・基本設定"},{"DISPLAY","画面・文字の表示"},{"POSTING","書き込み"},{"ADVANCED","通信・詳しい設定"},{"CHECKER","同じID・ワッチョイの投稿を調べる"},{"MEDIA","画像・動画を見る"},{"SOCIAL","X（Twitter）の投稿表示"},{"NG","見たくない投稿を隠す（NG）"},{"ARCHIVE","保存したレス・過去のスレ"},{"HISTORY","履歴・コピーした文章"},{"BACKUP","バックアップ・機種変更"},{"UPLOAD","画像・動画を投稿する"},{"EXPERT","エキスパート設定"}};
+ static final Set<String> CATEGORIES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("GENERAL","DISPLAY","THEME","POSTING","ADVANCED","CHECKER","MEDIA","SOCIAL","NG","ARCHIVE","HISTORY","BACKUP","UPLOAD","EXPERT")));
+ private static final String[][] CATEGORY_NAMES={{"GENERAL","言語・基本設定"},{"DISPLAY","画面・文字の表示"},{"THEME","テーマ"},{"POSTING","書き込み"},{"ADVANCED","通信・詳しい設定"},{"CHECKER","同じID・ワッチョイの投稿を調べる"},{"MEDIA","画像・動画を見る"},{"SOCIAL","X（Twitter）の投稿表示"},{"NG","見たくない投稿を隠す（NG）"},{"ARCHIVE","保存したレス・過去のスレ"},{"HISTORY","履歴・コピーした文章"},{"BACKUP","バックアップ・機種変更"},{"UPLOAD","画像・動画を投稿する"},{"EXPERT","エキスパート設定"}};
  public SettingLinkRequest(String name,String category,Boolean value){
   if(name==null||name.matches("(?s).*[\\p{Cc}].*"))throw new IllegalArgumentException("設定名が不正です");
   this.name=normalize(name);this.category=categoryId(category);

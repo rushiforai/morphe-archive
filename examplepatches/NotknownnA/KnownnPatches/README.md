@@ -17,12 +17,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/NotknownnA/KnownnPatches/releases/tag/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/NotknownnA/KnownnPatches/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**23 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**AccuWeather**](PATCHES.md#accuweather-comaccuweatherandroid) | 3 | `21.2.1-1-rc` | [`com.accuweather.android`](https://play.google.com/store/apps/details?id=com.accuweather.android) |
-| 2 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 7 | `2.5.1.3` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
+| 1 | [**AccuWeather**](PATCHES.md#accuweather-comaccuweatherandroid) | 3 | `21.2.2-1-rc`, `21.2.1-1-rc` | [`com.accuweather.android`](https://play.google.com/store/apps/details?id=com.accuweather.android) |
+| 2 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 5 | `2.5.1.3` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
 | 3 | [**Fing**](PATCHES.md#fing-comoverlookandroidfing) | 2 | `12.13.6` | [`com.overlook.android.fing`](https://play.google.com/store/apps/details?id=com.overlook.android.fing) |
 | 4 | [**Madrid Transit Planner &amp; Times**](PATCHES.md#madrid-transit-planner--times-comoktransportemadrid) | 4 | `1.51` | [`com.oktransportemadrid`](https://play.google.com/store/apps/details?id=com.oktransportemadrid) |
 | 5 | [**Smart Launcher**](PATCHES.md#smart-launcher-ginlemonflowerfree) | 5 | `6.6 build 030` | [`ginlemon.flowerfree`](https://play.google.com/store/apps/details?id=ginlemon.flowerfree) |

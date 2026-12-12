@@ -16,7 +16,6 @@ on:
 permissions:
   actions: read
   contents: read
-  packages: read
   security-events: write
 
 concurrency:
@@ -63,9 +62,6 @@ jobs:
 
       - name: Build with Gradle
         if: matrix.language == 'java-kotlin'
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :patches:buildAndroid :extensions:extension:build

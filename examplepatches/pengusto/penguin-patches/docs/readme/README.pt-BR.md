@@ -18,9 +18,9 @@ Penguin Patches é uma coleção independente de patches para Android compatíve
 
 ## O que o projeto faz
 
-Os patches incluem descrições legíveis no Calendar, zoom de imagens no Feeder, ajustes no Finamp e um cliente OAuth próprio do Reddit para o Infinity+. Consulte o catálogo e o guia de cada aplicativo para ver as mudanças e as versões originais compatíveis.
+Os patches incluem descrições legíveis no Calendar, ajustes no Finamp e um cliente OAuth próprio do Reddit para o Infinity+. Consulte o catálogo e o guia de cada aplicativo para ver as mudanças e as versões originais compatíveis.
 
-**Aplicativos compatíveis:** [Feeder](../FEEDER.md) · [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
+**Aplicativos compatíveis:** [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
 
 [**Aplicativos e versões exatas compatíveis →**](../../README.md#generated-patch-catalogue)
 
@@ -52,7 +52,6 @@ Exemplo: no Finamp, o patch coloca o artista do álbum antes dos demais particip
 - [Restaurar edição de widgets pelo menu de busca](../../README.md#preview-restore-widget-editing-from-the-search-menu)
 - [Separar lembretes padrão para eventos de dia inteiro](../../README.md#preview-separate-all-day-reminder-defaults)
 - [Exibir e-mails e notas de contatos mesclados](../../README.md#preview-show-emails-and-notes-from-merged-contacts)
-- [Ampliar imagens de artigos](../../README.md#preview-zoom-article-images)
 
 ## Instalação
 

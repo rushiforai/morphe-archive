@@ -6,10 +6,11 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
+import { esc, PREF, selected, section, changedPrefs, state, bulkPrefs, isCompanion, loadPrefs, store, V, parentsOk,
   classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
+import { playScenario, stopScenario } from "./stories/section-order.js";
 import { sectionOf } from "./stories/members.js";
 import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
@@ -39,11 +40,12 @@ if (INAPP) {
     if (MorpheApp.preview && keys.length && ext.simAnswer) setTimeout(ext.simAnswer, SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
+      const bulk = bulkPrefs.delete(k) && typeof MorpheApp.setBulk === "function"; // a reset, an undo or an import (setPrefs)
       if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
-      try { if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
+      try { if (bulk) MorpheApp.setBulk(ext.morpheKey(k), JSON.stringify(state[k])); else if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
     }
   };
   // Changes saved earlier that still wait for a restart (Morphe keeps the values YouTube runs with):
@@ -53,7 +55,7 @@ if (INAPP) {
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
     if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
@@ -240,6 +242,15 @@ if (INAPP) {
     if (c) growWaitArm($("scroller").clientHeight || innerHeight); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
+  // A comparison playing on the screen behind stops once the menu has covered it for a moment, and plays again when that
+  // screen comes back (it went on drawing unseen for as long as the menu stood there)
+  let rested = null, restT = 0;
+  function menuRest(on) {
+    clearTimeout(restT);
+    if (on) { restT = setTimeout(() => { if (nav.is("menu") && $("canvas").classList.contains("show")) { rested = selected; stopScenario(); } }, 600); return; }
+    const k = rested; rested = null;
+    if (k && k === selected && section === sectionOf(k) && !$("canvas").classList.contains("show")) playScenario(k);
+  }
   function setMenu(on, src) {
     if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list-changes.js)
     if (!on && ext.drawBehind) ext.drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
@@ -260,6 +271,7 @@ if (INAPP) {
     const arrow = on && !nav.menu && src && !GLIDE_REDUCED.matches;
     if (arrow) barMorphStart();
     nav.go(on ? "menu" : "screen", on ? "the menu takes over" : "the menu is left");
+    menuRest(on);
     if (on) { $("scroller").scrollTop = 0; $("app").classList.remove("barhidden"); }
     // opening: from the Back arrow when it was tapped, else no growth (Back key, swipe: the menu is the page
     // underneath). Closing: the menu doesn't shrink into a button, the screen grows from its card instead.
@@ -438,7 +450,7 @@ if (INAPP) {
     phone.style.transformOrigin = "50% 50%";
     motion.play(phone, "inout", [{ transform: from, borderRadius: getComputedStyle(phone).borderRadius }, { transform: AWAY.transform, borderRadius: AWAY.borderRadius }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN, fill: "forwards" });
     const a = motion.play(phone, "inoutfade", [{ opacity: 1 }, { opacity: 0 }], { ...FADE_OUT, easing: "linear", fill: "both" });
-    a.onfinish = () => { if (nav.is("exiting")) nav.go("menu", "the app closes it"); done(); };
+    a.onfinish = a.oncancel = () => { if (!nav.is("exiting")) return; nav.go("menu", "the app closes it"); done(); }; // (once, also when the fade is cut short)
   };
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
   // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
@@ -446,7 +458,7 @@ if (INAPP) {
   let entered = GLIDE_REDUCED.matches;
   if (!entered) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
   window.morpheEnter = () => {
-    if (entered) return; entered = true;
+    if (entered || nav.is("exiting")) return; entered = true; // (Back came before the app showed the editor: it is leaving)
     const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
@@ -457,7 +469,6 @@ if (INAPP) {
   // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds
   // entry2 to entry4, Dec 7), once the app began showing the editor a few frames after ready.
   const drawBehindSoon = () => setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, 60);
-  setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
     if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list-changes.js)
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
@@ -537,7 +548,7 @@ if (INAPP) {
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = p[mk]; }
     if (any) commit(); else if (pendingRestart().length !== had) renderBar();
   };
   const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); };
@@ -765,6 +776,7 @@ if (INAPP) {
   (() => {
     let sw = null;
     document.addEventListener("touchstart", e => {
+      if (sw && sw.on) { sw = null; window.morpheBackCancel(); return; } // a second finger: the swipe goes back (it was left half way, with nothing to end it)
       sw = null;
       const t = e.touches[0];
       if (e.touches.length !== 1 || t.clientX > 20 || nav.verb("edge") !== "run" || (nav.menu && pendingRestart().length)) return;
@@ -784,19 +796,20 @@ if (INAPP) {
       sw.lx = t.clientX; sw.lt = now;
       window.morpheBackProgress(0, t.clientX);
     }, { capture: true, passive: false });
-    const end = () => {
+    const end = e => {
       const s = sw; sw = null;
       const g = nav.is("exitPeek") ? lp : nav.is("peeking") ? peek : null;
       if (!s || !s.on || !g) return;
-      if (g.f > .33 || s.v > 500) window.morpheBack(); else window.morpheBackCancel();
+      if (e.type === "touchend" && (g.f > .33 || s.v > 500)) window.morpheBack(); else window.morpheBackCancel();
     };
     document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
   })();
   setMenu(true);
   // Tell the app the first screen is drawn, so it can fade the editor in (no loading frames).
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  ext.booted.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    setTimeout(() => window.morpheEnter(), 600); // (an app that never calls it)
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
     setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
-  }));
+  })));
 }

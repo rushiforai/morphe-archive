@@ -6,7 +6,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
 
-/** URL checks shared by authenticated downloads and the Photos WebView. */
+/** URL checks for authenticated Google media downloads. */
 public final class TrustedGoogleMedia {
     private TrustedGoogleMedia() {}
     public enum Reason { UNTRUSTED_HOST, INSECURE_SCHEME, REDIRECT_BLOCKED, AUTH_FAILED, HTTP_ERROR }
@@ -53,32 +53,27 @@ public final class TrustedGoogleMedia {
      * optionally requesting a byte-range resume starting at {@code rangeStart}.
      */
     public static HttpURLConnection open(String value, String token, long rangeStart) throws IOException {
-        String credentialHost = parseHttps(value) == null ? "" : parseHttps(value).getHost();
+        return open(value, token, rangeStart, false);
+    }
+
+    /**
+     * Validate every redirect before opening a connection or attaching credentials,
+     * optionally attaching {@code Authorization: Bearer <token>} on the initial request when
+     * the URL host matches {@code credentialHost} to avoid redundant 401/403 round-trips.
+     */
+    public static HttpURLConnection open(String value, String token, long rangeStart, boolean preAttachToken) throws IOException {
+        URI initial = parseHttps(value);
+        String credentialHost = initial == null ? "" : initial.getHost();
         for (int redirects = 0; redirects <= 5; redirects++) {
             if (!isMediaUrl(value)) throw new DownloadException(Reason.UNTRUSTED_HOST, "update the patch if Google changed its media host");
             URI uri = URI.create(value);
-            HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(60000);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile)");
-            if (rangeStart > 0L) {
-                connection.setRequestProperty("Range", "bytes=" + rangeStart + "-");
-            }
+            boolean canAttach = token != null && !token.isEmpty() && credentialHost.equalsIgnoreCase(uri.getHost());
+            HttpURLConnection connection = openSingleConnection(uri, token, rangeStart, preAttachToken && canAttach);
             try {
                 int status = connection.getResponseCode();
-                if ((status == 401 || status == 403) && token != null && !token.isEmpty()
-                        && credentialHost.equalsIgnoreCase(uri.getHost())) {
+                if (!preAttachToken && (status == 401 || status == 403) && canAttach) {
                     connection.disconnect();
-                    connection = (HttpURLConnection) uri.toURL().openConnection();
-                    connection.setConnectTimeout(15000);
-                    connection.setReadTimeout(60000);
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile)");
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                    if (rangeStart > 0L) {
-                        connection.setRequestProperty("Range", "bytes=" + rangeStart + "-");
-                    }
+                    connection = openSingleConnection(uri, token, rangeStart, true);
                     status = connection.getResponseCode();
                 }
                 if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) {
@@ -98,5 +93,20 @@ public final class TrustedGoogleMedia {
             connection.disconnect();
         }
         throw new DownloadException(Reason.REDIRECT_BLOCKED, "too many redirects");
+    }
+
+    private static HttpURLConnection openSingleConnection(URI uri, String token, long rangeStart, boolean attachAuth) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(60000);
+        connection.setInstanceFollowRedirects(false);
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile)");
+        if (attachAuth && token != null && !token.isEmpty()) {
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+        }
+        if (rangeStart > 0L) {
+            connection.setRequestProperty("Range", "bytes=" + rangeStart + "-");
+        }
+        return connection;
     }
 }

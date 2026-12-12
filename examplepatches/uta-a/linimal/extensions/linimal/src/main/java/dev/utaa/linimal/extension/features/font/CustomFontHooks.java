@@ -15,8 +15,8 @@ import dev.utaa.linimal.extension.config.LinimalConfigHealth;
  * <p>LINE は起動時に、契約と選択を確かめた結果が true のときだけ、全 Activity にフォントのテーマを
  * 当てます。テーマのフォントは LINE 自身の provider（{@code <package>.premiumfont}）へ「選択中の
  * フォント」（ID {@code -1}）を問い合わせます。ここでは、設定が ON で取り込んだファイルがあるときに、
- * テーマを当てさせ、選択中のフォントの要求にだけ取り込んだファイルを返します。公式の選択値、契約の
- * 判定、ほかの ID の要求（公式の設定画面の確認やプレビュー）は変えません。</p>
+ * テーマを当てさせ、選択中のフォントの要求にだけ取り込んだファイルを返します。公式の選択値、
+ * ほかの ID の要求（公式の設定画面の確認やプレビュー）は変えません。</p>
  */
 public final class CustomFontHooks {
     static final String SELECTED_FONT_ID = "-1";

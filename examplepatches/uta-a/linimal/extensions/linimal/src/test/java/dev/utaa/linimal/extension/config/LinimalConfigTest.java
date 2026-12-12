@@ -96,7 +96,8 @@ public final class LinimalConfigTest {
             LinimalFeature.READ_RECEIPT_READERS_OTHERS_COUNT,
             LinimalFeature.READ_RECEIPT_READERS_OTHERS_ICONS,
             LinimalFeature.READ_RECEIPT_READERS_MENU,
-            LinimalFeature.READ_RECEIPT_READERS_SERVER_SYNC);
+            LinimalFeature.READ_RECEIPT_READERS_SERVER_SYNC,
+            LinimalFeature.KEEP_UNSENT_MESSAGES);
 
     @Test
     public void beforeInitializationHooksPreserveOriginalBehavior() {
@@ -105,6 +106,7 @@ public final class LinimalConfigTest {
         assertEquals(LinimalConfigHealth.ERROR, config.getRuntimeHealth());
         assertFalse(config.isSmartChannelAdsSuppressionEnabled());
         assertFalse(config.isHomeTopAdSuppressionEnabled());
+        assertFalse(config.isKeepUnsentMessagesEnabled());
         assertFalse(config.isAgentIHomeHeaderSuppressionEnabled());
         assertFalse(config.isAgentIChatInformationSuppressionEnabled());
         assertFalse(config.isAgentIWalletHeaderSuppressionEnabled());
@@ -1321,6 +1323,7 @@ public final class LinimalConfigTest {
             boolean behaviour = feature == LinimalFeature.READ_WITHOUT_RECEIPT
                     || feature == LinimalFeature.NOTIFICATION_READ_WITHOUT_RECEIPT
                     || feature == LinimalFeature.EXTERNAL_BROWSER
+                    || feature == LinimalFeature.KEEP_UNSENT_MESSAGES
                     || feature == LinimalFeature.READ_RECEIPT_READERS_ICONS
                     || feature == LinimalFeature.READ_RECEIPT_READERS_TAP
                     || feature == LinimalFeature.READ_RECEIPT_READERS_OTHERS_COUNT
@@ -1335,6 +1338,66 @@ public final class LinimalConfigTest {
 
     private static LinimalConfig configFor(LinimalConfigStore.PreferenceBackend backend) {
         return LinimalConfig.fromStoreForTesting(LinimalConfigStore.forTesting(backend));
+    }
+
+    @Test
+    public void tutorialShowsOnceForFreshExistingAndUpdatedVersions() {
+        InMemoryBackend freshBackend = new InMemoryBackend();
+        LinimalConfig fresh = configFor(freshBackend);
+
+        assertTrue(fresh.shouldShowTutorial("0.16.0"));
+        assertFalse(fresh.shouldShowTutorial(""));
+        assertFalse(fresh.shouldShowTutorial(null));
+
+        fresh.markTutorialSeen("0.16.0");
+        assertEquals("0.16.0", fresh.getTutorialSeenVersion());
+        assertFalse(fresh.shouldShowTutorial("0.16.0"));
+        assertTrue(fresh.shouldShowTutorial("0.17.0"));
+
+        // 更新後も一度だけ表示し、見終えたら再表示しません。
+        fresh.markTutorialSeen("0.17.0");
+        assertFalse(fresh.shouldShowTutorial("0.17.0"));
+
+        // すでに使っている既存ユーザー（見終え記録なし）にも一度だけ表示し、既存設定は維持します。
+        InMemoryBackend existingBackend = new InMemoryBackend();
+        existingBackend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        existingBackend.values.put(LinimalConfigSchema.AMOLED_THEME_ENABLED_KEY, true);
+        LinimalConfig existing = configFor(existingBackend);
+
+        assertTrue(existing.shouldShowTutorial("0.16.0"));
+        assertTrue(existing.isAmoledThemeEnabled());
+        existing.markTutorialSeen("0.16.0");
+        assertFalse(existing.shouldShowTutorial("0.16.0"));
+        assertTrue(existing.isAmoledThemeEnabled());
+    }
+
+    @Test
+    public void invalidTutorialSeenVersionTypeFailsOpenAndSuppressesTutorial() {
+        InMemoryBackend backend = new InMemoryBackend();
+        backend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        backend.values.put(LinimalConfigSchema.TUTORIAL_SEEN_VERSION_KEY, 160);
+
+        LinimalConfig config = configFor(backend);
+
+        assertEquals(LinimalConfigHealth.ERROR, config.getRuntimeHealth());
+        assertFalse(config.shouldShowTutorial("0.16.0"));
+        assertEquals(null, config.getTutorialSeenVersion());
+    }
+
+    @Test
+    public void isAnyRestartPendingTracksRestartRequiredChanges() {
+        InMemoryBackend backend = new InMemoryBackend();
+        LinimalConfig config = configFor(backend);
+
+        assertFalse(config.isAmoledThemeEnabled());
+        assertFalse(config.isAnyRestartPending());
+
+        config.setSuppressionEnabled(LinimalFeature.AMOLED_THEME, true);
+        assertTrue(config.isAnyRestartPending());
+
+        // 元の値へ戻すと再起動待ちも解消します。
+        config.setSuppressionEnabled(LinimalFeature.AMOLED_THEME, false);
+        assertFalse(config.isAnyRestartPending());
     }
 
     private static LinimalConfig configFor(

@@ -10,6 +10,14 @@ public final class LyricsFeatures {
         return false;
     }
 
+    public static boolean localLyrics() {
+        return false;
+    }
+
+    public static boolean externalLyrics() {
+        return lrclib() || localLyrics();
+    }
+
     public static boolean pronunciation() {
         return false;
     }

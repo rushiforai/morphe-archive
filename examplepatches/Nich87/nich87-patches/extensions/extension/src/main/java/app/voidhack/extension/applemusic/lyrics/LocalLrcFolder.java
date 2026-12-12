@@ -18,19 +18,23 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * SAF-backed local LRC folder scanner, metadata tag indexer, and track resolver.
+ * SAF-backed local lyrics folder scanner, LRC tag indexer, and track resolver.
  */
 final class LocalLrcFolder {
     private static final String TAG = "AppleMusicLrclib";
     private static final int MAX_DEPTH = 6;
     private static final int MAX_FILES = 5000;
+    private static final int MAX_CANDIDATES_PER_FORMAT = 8;
     private static final int MAX_UNCACHED_TAG_READS_PER_LOOKUP = 150;
     private static final int MAX_UNCACHED_TAG_READS_ON_SCAN = 300;
     private static final long LISTING_TTL_MS = 60L * 1000L;
@@ -109,6 +113,11 @@ final class LocalLrcFolder {
         return Boolean.TRUE.equals(trackHasFolderMatch.get(trackKey));
     }
 
+    static boolean isKnownMiss(String trackKey) {
+        if (trackKey == null || trackKey.isEmpty()) return false;
+        return Boolean.FALSE.equals(trackHasFolderMatch.get(trackKey));
+    }
+
     static String describeTreeUri(Uri treeUri) {
         if (treeUri == null) return "";
         try {
@@ -133,15 +142,26 @@ final class LocalLrcFolder {
 
     static ScanResult rescanNow(Context ctx) {
         if (ctx == null) return new ScanResult(0, false);
-        String uriStr = LrclibPrefs.getLocalFolderUri(ctx);
+        return rescanNow(ctx, LrclibPrefs.getLocalFolderUri(ctx));
+    }
+
+    static ScanResult rescanNow(Context ctx, String expectedTreeUri) {
+        if (ctx == null) return new ScanResult(0, false);
+        String uriStr = expectedTreeUri == null ? "" : expectedTreeUri.trim();
         if (uriStr.isEmpty()) {
-            LrclibPrefs.setLocalFolderCount(ctx, 0);
-            invalidateCache();
+            if (LrclibPrefs.getLocalFolderUri(ctx).isEmpty()) {
+                LrclibPrefs.setLocalFolderCount(ctx, 0);
+                invalidateCache();
+            }
             return new ScanResult(0, false);
         }
         Uri treeUri = Uri.parse(uriStr);
         List<LocalLrcMatcher.FolderEntry> entries = scanTree(ctx, treeUri);
         if (entries == null) {
+            return new ScanResult(0, false);
+        }
+        // Abort committing if the user switched or cleared the folder while scanning.
+        if (!uriStr.equals(LrclibPrefs.getLocalFolderUri(ctx))) {
             return new ScanResult(0, false);
         }
         synchronized (LOCK) {
@@ -153,7 +173,9 @@ final class LocalLrcFolder {
         LrclibPrefs.setLocalFolderCount(ctx, entries.size());
 
         // Pre-warm metadata tag cache for newly discovered files.
-        warmTagIndex(ctx, treeUri, entries, MAX_UNCACHED_TAG_READS_ON_SCAN);
+        if (uriStr.equals(LrclibPrefs.getLocalFolderUri(ctx))) {
+            warmTagIndex(ctx, treeUri, entries, MAX_UNCACHED_TAG_READS_ON_SCAN);
+        }
         return new ScanResult(entries.size(), true);
     }
 
@@ -172,32 +194,42 @@ final class LocalLrcFolder {
         Map<String, CachedMeta> metaIndex = loadMetaIndex(ctx, uriStr);
         boolean indexDirty = false;
 
-        // Stage 1: Fast zero-I/O filename + directory shortlist, verified against file metadata tags.
-        List<LocalLrcMatcher.ScoredEntry> shortlist = LocalLrcMatcher.shortlistByFilename(query, entries, 8);
-        LocalLrcMatcher.FolderEntry bestEntry = null;
-        LocalLrcParser.LrcMetadata bestMeta = null;
-        double bestScore = Double.NEGATIVE_INFINITY;
-
-        for (LocalLrcMatcher.ScoredEntry candidate : shortlist) {
-            LocalLrcParser.LrcMetadata meta = getOrReadMetadata(ctx, treeUri, candidate.entry, metaIndex);
+        // Keep separate read budgets so adding TTML does not shrink the LRC shortlist.
+        List<LocalLrcMatcher.ScoredEntry> candidates = new ArrayList<>();
+        Set<LocalLrcMatcher.FolderEntry> checkedLrcEntries = new HashSet<>();
+        for (LocalLrcMatcher.ScoredEntry candidate
+                : LocalLrcMatcher.shortlistByFilename(query, entries, MAX_CANDIDATES_PER_FORMAT)) {
+            LocalLrcMatcher.FolderEntry entry = candidate.entry;
+            if (entry.ttml) {
+                // Use the highest possible score until timing is known.
+                candidates.add(new LocalLrcMatcher.ScoredEntry(entry,
+                        candidate.score + LocalLrcMatcher.SYNCED_BONUS));
+                continue;
+            }
+            checkedLrcEntries.add(entry);
+            CachedMeta cached = metaIndex.get(entry.docId);
+            boolean cacheHit = isCachedUpToDate(cached, entry);
+            LocalLrcParser.LrcMetadata meta = cacheHit
+                    ? cached.metadata : readMetadataHeader(ctx, treeUri, entry.docId);
             if (meta == null) continue;
-            if (!isCachedUpToDate(metaIndex.get(candidate.entry.docId), candidate.entry)) {
-                metaIndex.put(candidate.entry.docId,
-                        new CachedMeta(candidate.entry.lastModified, candidate.entry.size, meta));
+            if (!cacheHit) {
+                metaIndex.put(entry.docId, new CachedMeta(entry.lastModified, entry.size, meta));
                 indexDirty = true;
             }
-            double score = LocalLrcMatcher.scoreWithMetadata(query, candidate.entry, meta, requireSynced);
-            if (score > bestScore) {
-                bestScore = score;
-                bestEntry = candidate.entry;
-                bestMeta = meta;
+            double score = LocalLrcMatcher.scoreWithMetadata(query, entry, meta, requireSynced);
+            if (score >= LocalLrcMatcher.MIN_MATCH_SCORE) {
+                candidates.add(new LocalLrcMatcher.ScoredEntry(entry, score));
             }
         }
+        boolean hasCandidates = !candidates.isEmpty();
+        FolderMatch match = readBestCandidate(ctx, treeUri, candidates, requireSynced, candidates.size());
 
-        // Stage 2: If filename matching didn't produce a strong match, check LRC metadata tags ([ti:], [ar:]).
-        if (bestEntry == null || bestScore < LocalLrcMatcher.MIN_MATCH_SCORE) {
+        // Check remaining LRC files for metadata tags such as [ti:] and [ar:].
+        if (match == null) {
+            candidates.clear();
             int uncachedReads = 0;
             for (LocalLrcMatcher.FolderEntry entry : entries) {
+                if (entry.ttml || checkedLrcEntries.contains(entry)) continue;
                 CachedMeta cached = metaIndex.get(entry.docId);
                 LocalLrcParser.LrcMetadata meta;
                 if (isCachedUpToDate(cached, entry)) {
@@ -212,38 +244,65 @@ final class LocalLrcFolder {
                     metaIndex.put(entry.docId, new CachedMeta(entry.lastModified, entry.size, meta));
                     indexDirty = true;
                 }
-                if (meta == null || !meta.hasAnyTag()) continue;
+                if (!meta.hasAnyTag()) continue;
                 double score = LocalLrcMatcher.scoreWithMetadata(query, entry, meta, requireSynced);
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestEntry = entry;
-                    bestMeta = meta;
+                if (score >= LocalLrcMatcher.MIN_MATCH_SCORE) {
+                    candidates.add(new LocalLrcMatcher.ScoredEntry(entry, score));
                 }
             }
+            hasCandidates |= !candidates.isEmpty();
+            match = readBestCandidate(ctx, treeUri, candidates, requireSynced, MAX_CANDIDATES_PER_FORMAT);
         }
 
+        if (!uriStr.equals(LrclibPrefs.getLocalFolderUri(ctx))) return null;
         if (indexDirty) {
             saveMetaIndex(ctx, uriStr, metaIndex);
         }
 
-        if (bestEntry == null || bestScore < LocalLrcMatcher.MIN_MATCH_SCORE) {
-            if (!requireSynced) {
-                trackHasFolderMatch.put(query.trackKey, false);
-            }
-            return null;
+        if (match != null || (!requireSynced && !hasCandidates)) {
+            trackHasFolderMatch.put(query.trackKey, match != null);
         }
+        return match;
+    }
 
-        String fullText = readFullText(ctx, treeUri, bestEntry.docId);
-        if (fullText == null || fullText.trim().isEmpty()) {
-            return null;
+    private static FolderMatch readBestCandidate(
+            Context ctx,
+            Uri treeUri,
+            List<LocalLrcMatcher.ScoredEntry> candidates,
+            boolean requireSynced,
+            int maxReads) {
+        candidates.sort(Comparator.comparingDouble((LocalLrcMatcher.ScoredEntry entry) -> entry.score).reversed());
+        FolderMatch bestMatch = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        int count = Math.min(candidates.size(), maxReads);
+        for (int i = 0; i < count; i++) {
+            LocalLrcMatcher.ScoredEntry candidate = candidates.get(i);
+            if (candidate.score <= bestScore) break;
+            LocalLrcMatcher.FolderEntry entry = candidate.entry;
+            String fullText = readFullText(ctx, treeUri, entry);
+            if (fullText == null || fullText.trim().isEmpty()) continue;
+
+            if (entry.ttml) {
+                LocalTtmlLyrics parsed = LocalTtmlLyrics.parse(fullText);
+                if (parsed == null) continue;
+                boolean synced = parsed.sourceType != LrclibModels.LyricsSource.LOCAL_PLAIN;
+                if (requireSynced && !synced) continue;
+                double score = synced ? candidate.score : candidate.score - LocalLrcMatcher.SYNCED_BONUS;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = new FolderMatch(entry.docId, entry.fileName, fullText, null);
+                }
+                continue;
+            }
+
+            LocalLrcParser.LrcMetadata fullMeta = LocalLrcParser.parseMetadata(fullText);
+            if (!fullMeta.hasSyncedTimestamps
+                    && (requireSynced || LocalLrcParser.extractUnsyncedText(fullText, false).isEmpty())) {
+                continue;
+            }
+            return new FolderMatch(entry.docId, entry.fileName, fullText, fullMeta);
         }
-        LocalLrcParser.LrcMetadata fullMeta = LocalLrcParser.parseMetadata(fullText);
-        if (requireSynced && !fullMeta.hasSyncedTimestamps) {
-            return null;
-        }
-        trackHasFolderMatch.put(query.trackKey, true);
-        return new FolderMatch(bestEntry.docId, bestEntry.fileName, fullText,
-                fullMeta != null ? fullMeta : bestMeta);
+        return bestMatch;
     }
 
     static byte[] readLimitedBytes(InputStream in, int maxBytes) throws IOException {
@@ -277,6 +336,9 @@ final class LocalLrcFolder {
             synchronized (LOCK) {
                 return uriStr.equals(cachedTreeUri) ? cachedEntries : Collections.emptyList();
             }
+        }
+        if (!uriStr.equals(LrclibPrefs.getLocalFolderUri(ctx))) {
+            return Collections.emptyList();
         }
         synchronized (LOCK) {
             cachedTreeUri = uriStr;
@@ -356,6 +418,7 @@ final class LocalLrcFolder {
         int reads = 0;
         for (LocalLrcMatcher.FolderEntry entry : entries) {
             if (reads >= maxReads) break;
+            if (entry.ttml) continue;
             if (isCachedUpToDate(metaIndex.get(entry.docId), entry)) continue;
             reads++;
             LocalLrcParser.LrcMetadata meta = readMetadataHeader(ctx, treeUri, entry.docId);
@@ -367,18 +430,6 @@ final class LocalLrcFolder {
         if (dirty) {
             saveMetaIndex(ctx, uriStr, metaIndex);
         }
-    }
-
-    private static LocalLrcParser.LrcMetadata getOrReadMetadata(
-            Context ctx,
-            Uri treeUri,
-            LocalLrcMatcher.FolderEntry entry,
-            Map<String, CachedMeta> metaIndex) {
-        CachedMeta cached = metaIndex.get(entry.docId);
-        if (isCachedUpToDate(cached, entry)) {
-            return cached.metadata;
-        }
-        return readMetadataHeader(ctx, treeUri, entry.docId);
     }
 
     private static boolean isCachedUpToDate(CachedMeta cached, LocalLrcMatcher.FolderEntry entry) {
@@ -400,14 +451,16 @@ final class LocalLrcFolder {
         }
     }
 
-    private static String readFullText(Context ctx, Uri treeUri, String docId) {
-        Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+    private static String readFullText(Context ctx, Uri treeUri, LocalLrcMatcher.FolderEntry entry) {
+        Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, entry.docId);
         try (InputStream in = ctx.getContentResolver().openInputStream(docUri)) {
-            byte[] bytes = readLimitedBytes(in, LocalLrcParser.MAX_LRC_BYTES);
+            int maxBytes = LocalLrcParser.MAX_LRC_BYTES;
+            byte[] bytes = readLimitedBytes(in, entry.ttml ? maxBytes + 1 : maxBytes);
+            if (bytes != null && bytes.length > maxBytes) return null;
             LocalLrcParser.DecodedText decoded = LocalLrcParser.decodeBytes(bytes);
             return decoded != null ? decoded.text : null;
         } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Failed reading local LRC file from folder: " + docId, e);
+            Log.w(TAG, "Failed reading local lyrics file from folder: " + entry.docId, e);
             return null;
         }
     }
@@ -419,7 +472,7 @@ final class LocalLrcFolder {
             }
         }
         Map<String, CachedMeta> loaded = new HashMap<>();
-        File file = new File(LrclibPrefs.cacheDir(ctx), INDEX_FILE_NAME);
+        File file = new File(LrclibPrefs.localLrcCacheDir(ctx), INDEX_FILE_NAME);
         if (file.isFile()) {
             try (FileInputStream in = new FileInputStream(file)) {
                 byte[] bytes = readLimitedBytes(in, LocalLrcParser.MAX_LRC_BYTES);
@@ -460,7 +513,7 @@ final class LocalLrcFolder {
     }
 
     private static void saveMetaIndex(Context ctx, String uriStr, Map<String, CachedMeta> index) {
-        File file = new File(LrclibPrefs.cacheDir(ctx), INDEX_FILE_NAME);
+        File file = new File(LrclibPrefs.localLrcCacheDir(ctx), INDEX_FILE_NAME);
         File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
         try {
             JSONObject items = new JSONObject();

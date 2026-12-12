@@ -7,17 +7,14 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/viewer/PhotosViewerAndDisplayPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room AMOLED, Viewer Controls + MX Gestures + Live EXIF HUD & Video Playback/Autoplay Guard
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Modular Clean-Room AMOLED, Display, Viewer Gestures, EXIF HUD & Video Playback Patches
 
 package app.zaxor.patches.photos.viewer
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
@@ -26,20 +23,13 @@ import app.zaxor.patches.photos.shared.PHOTOS_HOME_ACTIVITY_DESC
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_VIEWER
 import app.zaxor.patches.photos.shared.PhotosConstants.COMPATIBILITY_PHOTOS
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
-import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_PREFIX
-import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosConstants.WINDOW_CONTROLLER_CLASS
 import app.zaxor.patches.photos.shared.PhotosFeatureId
 import app.zaxor.patches.photos.shared.PhotosPatchKernel
 import app.zaxor.patches.photos.shared.applyPhotosDefault
+import app.zaxor.patches.photos.shared.ensurePhotosVideoPlaybackHooked
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
-import app.zaxor.patches.photos.shared.photosContainsString
-import app.zaxor.patches.photos.shared.photosHasString
-import com.android.tools.smali.dexlib2.AccessFlags
 import java.io.File
-
-private const val ANCHOR_PLAYBACK_PARAMS = "PlaybackParameters(speed=%.2f, pitch=%.2f)"
-private const val ANCHOR_EXO_PLAYER_IMPL = "ExoPlayerImpl"
 
 // ---------------------------------------------------------------------------
 // 1. AMOLED pure black dark theme (Dynamic semantic + sRGB luminance classifier)
@@ -47,7 +37,7 @@ private const val ANCHOR_EXO_PLAYER_IMPL = "ExoPlayerImpl"
 @Suppress("unused")
 val photosAmoledDarkThemePatch = patch(
     name = "AMOLED pure black dark theme",
-    description = "[1 Feature] • Dynamic Semantic-Luminance Pure #000000 Dark Surfaces, Bars & Gallery Backdrops while leaving Light Mode untouched",
+    description = "Dynamic semantic-luminance pure #000000 dark surfaces, bars, and gallery backdrops while leaving Light Mode untouched.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -83,12 +73,12 @@ val photosAmoledDarkThemePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Unified Viewer Controls, MX-Style Edge Swipe Gestures & Live EXIF HUD
+// 2. 120Hz high refresh rate & keep viewer awake
 // ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosViewerControlsPatch = patch(
-    name = "Viewer controls, MX gestures & EXIF HUD",
-    description = "[9 Features] • 120Hz High Refresh Rate (30s thermal/battery guard) • Keep Screen On • MX-Style Outer-Edge Vertical Brightness & Volume Swipes • Live EXIF/Camera Info HUD Chip • Double-Back Exit Guard (API 33+) • Viewer Brightness Boost • OLED Night Comfort Dimmer • Viewer Orientation Lock (Portrait/Landscape/Sensor) • Hardware Grayscale Monochrome Viewing Mode",
+val photosHighRefreshKeepAwakePatch = patch(
+    name = "120Hz gallery refresh & keep viewer awake",
+    description = "Negotiates max 90/120/144Hz gallery refresh rate (with 30s thermal/battery guard) and keeps the screen awake in full-screen photo/video viewer.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -99,14 +89,83 @@ val photosViewerControlsPatch = patch(
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.HIGH_REFRESH_RATE)
         markPhotosFeatureApplied(PhotosFeatureId.KEEP_SCREEN_ON_VIEWER)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Viewer brightness boost & OLED night dimmer
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosViewerBrightnessNightDimmerPatch = patch(
+    name = "Viewer brightness boost & OLED night dimmer",
+    description = "Auto-boosts brightness in full-screen viewer, applies an adjustable 0–65% warm amber OLED night dimmer, plus orientation lock & monochrome viewing.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
         markPhotosFeatureApplied(PhotosFeatureId.VIEWER_MAX_BRIGHTNESS)
         markPhotosFeatureApplied(PhotosFeatureId.OLED_NIGHT_DIMMER)
-        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_ULTRA_HDR_BOOST)
-        markPhotosFeatureApplied(PhotosFeatureId.HIDE_CONFIRM_CAST_BUTTON)
-        markPhotosFeatureApplied(PhotosFeatureId.DOUBLE_BACK_EXIT)
-        markPhotosFeatureApplied(PhotosFeatureId.VIEWER_SWIPE_GESTURES)
-        markPhotosFeatureApplied(PhotosFeatureId.LIVE_EXIF_HUD)
+    }
+}
 
+// ---------------------------------------------------------------------------
+// 4. Anti-glare Ultra HDR SDR viewer lock
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosDisableUltraHdrBoostPatch = patch(
+    name = "Anti-glare Ultra HDR SDR viewer lock",
+    description = "Locks viewer windows to SDR (COLOR_MODE_DEFAULT + 1.0x HDR headroom on Android 14+) to stop blinding Ultra HDR flashes at night.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_ULTRA_HDR_BOOST)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Hide or 2-tap confirm TV Cast button
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosHideConfirmCastButtonPatch = patch(
+    name = "Hide or 2-tap confirm TV Cast button",
+    description = "Hides the Chromecast/TV Cast icon in the viewer or requires a 2-tap confirmation to prevent accidental living-room casting.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.HIDE_CONFIRM_CAST_BUTTON)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Double-back exit viewer guard
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosDoubleBackExitPatch = patch(
+    name = "Double-back exit viewer guard",
+    description = "Requires pressing Back twice within 2 seconds on Home and full-screen viewer so accidental swipe gestures never close Photos.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.DOUBLE_BACK_EXIT)
         PhotosPatchKernel.bindActivityBackPressGuard(
             startActivityDesc = PHOTOS_HOME_ACTIVITY_DESC,
             guardClass = WINDOW_CONTROLLER_CLASS,
@@ -117,7 +176,45 @@ val photosViewerControlsPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 3. Video Playback Speed (0.5x–2.0x), Hold-2x, Loop, Start Muted & Grid Autoplay Guard
+// 7. MX-style edge brightness & volume viewer gestures
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosViewerSwipeGesturesPatch = patch(
+    name = "MX-style edge brightness & volume viewer gestures",
+    description = "Vertical drag along the outer-left edge adjusts brightness and outer-right edge adjusts volume in full-screen viewer without conflicting with zoom or swipe.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.VIEWER_SWIPE_GESTURES)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Live EXIF & camera info viewer HUD
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosLiveExifHudPatch = patch(
+    name = "Live EXIF & camera info viewer HUD",
+    description = "Adds a compact viewer EXIF chip showing resolution, megapixels, camera lens, aperture, ISO, shutter speed, GPS risk, and 1-tap Clean Share.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.LIVE_EXIF_HUD)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 9. Video Playback Speed (0.5x–2.0x), Hold-2x, Loop & Audio Normalizer
 // ---------------------------------------------------------------------------
 private val photosDefaultVideoSpeedOption = stringOption(
     key = "defaultVideoSpeedX100",
@@ -154,7 +251,7 @@ private val photosStartMutedOption = booleanOption(
 @Suppress("unused")
 val photosVideoPlaybackControlsPatch = patch(
     name = "Video playback speed, loop & autoplay guard",
-    description = "[7 Features] • Persistent Video Speed Presets (0.5x–2.0x) • Outer-Edge Long-Press 2x Boost • Auto-Loop Videos • Start Videos Muted • Disable Grid Video Autoplay (structural Media3/ExoPlayer + MediaPlayer hooks) • Headphone Disconnect Auto-Pause (API 33+ RECEIVER_NOT_EXPORTED) • Session-Local Video Loudness Normalizer (+0..+800 mB)",
+    description = "Persistent video speed presets (0.5x–2.0x), outer-edge hold-to-2x boost, auto-loop, start muted, headphone-disconnect auto-pause, and session video loudness normalizer.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -167,108 +264,30 @@ val photosVideoPlaybackControlsPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.VIDEO_PLAYBACK_CONTROLS)
-        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_GRID_VIDEO_AUTOPLAY)
 
         applyPhotosDefault("photos_video_speed_x100", photosDefaultVideoSpeedOption.value ?: "100")
         applyPhotosDefault("photos_video_loop", (photosLoopVideosOption.value == true).toString())
         applyPhotosDefault("photos_video_start_muted", (photosStartMutedOption.value == true).toString())
+        ensurePhotosVideoPlaybackHooked()
+    }
+}
 
-        // 3a. Universal zero-scratch Android SDK MediaPlayer.start() bridge
-        PhotosPatchKernel.redirectVirtualCallsToStatic(
-            listOf(
-                PhotosPatchKernel.VirtualCallRedirect(
-                    superClass = "Landroid/media/MediaPlayer;",
-                    methodName = "start",
-                    parameterTypes = emptyList(),
-                    returnType = "V",
-                    staticBridge = "$HOOKS_CLASS->onMediaPlayerStart(Landroid/media/MediaPlayer;)V",
-                ),
-            ),
-        )
+// ---------------------------------------------------------------------------
+// 10. Disable grid video autoplay previews
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosDisableGridVideoAutoplayPatch = patch(
+    name = "Disable grid video autoplay previews",
+    description = "Stops muted video previews from auto-playing while scrolling the main Photos grid to save battery and protect privacy in public.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_VIEWER)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
 
-        // 3b. Structural Media3 / ExoPlayer discovery (zero hardcoded R8 names)
-        var playbackParamsDesc: String? = null
-        val exoImplCandidates = mutableListOf<String>()
-
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            if (playbackParamsDesc == null &&
-                cls.methods.any { it.name == "toString" && it.photosContainsString(ANCHOR_PLAYBACK_PARAMS) } &&
-                cls.methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "F") }
-            ) {
-                playbackParamsDesc = cls.type
-            }
-            if (cls.photosHasString(ANCHOR_EXO_PLAYER_IMPL) && cls.photosHasString("Init ")) {
-                exoImplCandidates += cls.type
-            }
-        }
-
-        val paramsDesc = playbackParamsDesc
-        var bestParamsClassJava = ""
-        var bestSetParamsName = ""
-        var bestSetRepeatName = ""
-        var bestSetVolumeName = ""
-
-        if (paramsDesc != null) {
-            bestParamsClassJava = paramsDesc.removePrefix("L").removeSuffix(";").replace('/', '.')
-        }
-
-        for (exoType in exoImplCandidates) {
-            val mutCls = mutableClassDefBy(exoType)
-            val setParams = if (paramsDesc != null) {
-                mutCls.methods.firstOrNull {
-                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                        it.returnType == "V" &&
-                        it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc)
-                }
-            } else {
-                null
-            }
-            if (setParams != null && bestSetParamsName.isEmpty()) {
-                bestSetParamsName = setParams.name
-            }
-
-            // Locate setPlayWhenReady(Z)V (preferring explicit name or single public (Z)V delegating play state)
-            val setPlayWhenReady = mutCls.methods.firstOrNull {
-                !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                    it.name == "setPlayWhenReady" &&
-                    it.returnType == "V" &&
-                    it.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
-                    it.implementation != null
-            }
-            if (setPlayWhenReady != null) {
-                setPlayWhenReady.addInstructions(
-                    0,
-                    """
-                        invoke-static/range { p0 .. p1 }, $HOOKS_CLASS->onExoSetPlayWhenReady(Ljava/lang/Object;Z)Z
-                        move-result p1
-                    """.trimIndent(),
-                )
-            }
-
-            if (bestSetRepeatName.isEmpty()) {
-                mutCls.methods.firstOrNull {
-                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                        it.name == "setRepeatMode" &&
-                        it.returnType == "V" &&
-                        it.parameterTypes.map(CharSequence::toString) == listOf("I")
-                }?.let { bestSetRepeatName = it.name }
-            }
-            if (bestSetVolumeName.isEmpty()) {
-                mutCls.methods.firstOrNull {
-                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                        it.name == "setVolume" &&
-                        it.returnType == "V" &&
-                        it.parameterTypes.map(CharSequence::toString) == listOf("F")
-                }?.let { bestSetVolumeName = it.name }
-            }
-        }
-
-        if (bestParamsClassJava.isNotEmpty() || bestSetRepeatName.isNotEmpty() || bestSetVolumeName.isNotEmpty()) {
-            applyPhotosDefault(
-                "photos_exo_bridge",
-                "$bestParamsClassJava|$bestSetParamsName|$bestSetRepeatName|$bestSetVolumeName",
-            )
-        }
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.DISABLE_GRID_VIDEO_AUTOPLAY)
+        ensurePhotosVideoPlaybackHooked()
     }
 }

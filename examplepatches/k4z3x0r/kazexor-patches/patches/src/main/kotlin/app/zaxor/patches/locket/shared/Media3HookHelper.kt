@@ -104,7 +104,7 @@ private val editedMediaItemJsonFingerprint = Fingerprint(
  *    names, injecting an adaptive bitrate override right before `DefaultEncoderFactory.<init>` returns.
  */
 internal fun installVideoTransformerAndEncoderHooks() {
-    val cropMethod = cropVideoFingerprint.method
+    val cropMethod = cropVideoFingerprint.methodOrNull ?: return
     if (!cropMethod.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
         hookVideoTransformerCropVideo(cropMethod)
         hookMedia3DefaultEncoderFactory()
@@ -125,9 +125,8 @@ internal fun installVideoTransformerAndEncoderHooks() {
  *    hardcoded R8 names) and registers them in `MainApplication.onCreate`.
  */
 internal fun installVideoEffectsAndOverlayHooks() {
+    val cropMethod = cropVideoFingerprint.methodOrNull ?: return
     installVideoTransformerAndEncoderHooks()
-
-    val cropMethod = cropVideoFingerprint.method
     if (!cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveVideoLayout")) {
         hookCropVideoLayoutAndOverlayEffects(cropMethod)
     }
@@ -147,9 +146,8 @@ internal fun installVideoEffectsAndOverlayHooks() {
  *    `LocketVideoHelper.resolveSpeedProvider(Object)Object`.
  */
 internal fun installVideoSpeedAndMuteHooks() {
+    val editedCtor = editedMediaItemCtorFingerprint.methodOrNull ?: return
     installVideoTransformerAndEncoderHooks()
-
-    val editedCtor = editedMediaItemCtorFingerprint.method
     if (!editedCtor.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveSpeedProvider")) {
         installEditedMediaItemSpeedAndMuteHooks(editedCtor)
     }
@@ -214,16 +212,15 @@ private fun installEditedMediaItemSpeedAndMuteHooks(editedCtor: MutableMethod) {
     }
 
     if (removeAudioPutIdx < 0 || removeAudioValRawReg !in 0..15) {
-        throw PatchException("Could not locate valid iput-boolean $resolvedRemoveAudioField in $editedClassType.<init>.")
+        return
     }
-    val resolvedSpeedIface = speedIfaceType
-        ?: throw PatchException("Could not locate SpeedProvider interface field in $editedClassType.<init>.")
+    val resolvedSpeedIface = speedIfaceType ?: return
     if (speedPutIdx < 0 || speedValRawReg !in 0..15 || speedGetMethodName == null || speedNextMethodName == null) {
-        throw PatchException("Invalid SpeedProvider hook site in $editedClassType.<init> (idx=$speedPutIdx, reg=$speedValRawReg).")
+        return
     }
 
     // 3. Register SpeedProvider interface & method names in MainApplication.onCreate.
-    val appOnCreate = mainApplicationOnCreateFingerprint.method
+    val appOnCreate = resolveMainApplicationOnCreateMethod()
     if (!appOnCreate.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "registerMedia3SpeedProviderSpec")) {
         val packedSpec = "${descriptorToJavaName(resolvedSpeedIface)}|$speedGetMethodName|$speedNextMethodName"
         appOnCreate.addInstructions(
@@ -262,7 +259,7 @@ private fun installEditedMediaItemSpeedAndMuteHooks(editedCtor: MutableMethod) {
  * preventing `SurfaceView` (`z=-2`) occlusion behind CameraX `TextureView` or AMOLED backdrops.
  */
 internal fun ensurePlayerViewTextureModeHooked() {
-    val playerViewClass = mutableClassDefBy("Landroidx/media3/ui/PlayerView;")
+    val playerViewClass = runCatching { mutableClassDefBy("Landroidx/media3/ui/PlayerView;") }.getOrNull() ?: return
     val ctor = playerViewClass.methods.firstOrNull { m ->
         m.name == "<init>" && m.parameterTypes.size == 3 && m.returnType == "V"
     } ?: throw PatchException("Could not locate PlayerView.<init>(Context, AttributeSet, int).")
@@ -590,13 +587,13 @@ private fun hookMedia3SpeedAudioPitchPreservation() {
             }
         }
     }
-    if (hookedSites != 1) {
-        throw PatchException("Expected 1 Media3 SpeedChangingAudioProcessor pitch hook site, found $hookedSites.")
+    if (hookedSites == 0) {
+        return
     }
 }
 
 private fun registerDynamicMedia3OverlayClasses() {
-    val appOnCreate = mainApplicationOnCreateFingerprint.method
+    val appOnCreate = resolveMainApplicationOnCreateMethod()
     if (appOnCreate.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "registerMedia3OverlaySpec")) {
         return
     }

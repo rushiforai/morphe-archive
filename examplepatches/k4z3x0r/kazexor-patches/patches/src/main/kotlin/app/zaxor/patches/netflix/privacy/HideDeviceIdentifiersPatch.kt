@@ -15,9 +15,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import org.w3c.dom.Element
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -109,6 +111,13 @@ private val TM_SIM_OP = ImmutableMethodReference(RUNTIME_CLASS, "getSimOperator"
 private val TM_SIM_CARRIER_ID = ImmutableMethodReference(RUNTIME_CLASS, "getSimCarrierId", listOf("Landroid/telephony/TelephonyManager;"), "I")
 private val TM_SIM_CARRIER_NAME = ImmutableMethodReference(RUNTIME_CLASS, "getSimCarrierIdName", listOf("Landroid/telephony/TelephonyManager;"), "Ljava/lang/CharSequence;")
 private val SUB_CARRIER_NAME = ImmutableMethodReference(RUNTIME_CLASS, "getSubscriptionCarrierName", listOf("Landroid/telephony/SubscriptionInfo;"), "Ljava/lang/CharSequence;")
+private val BT_BONDED_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "getBluetoothBondedDevices", listOf("Landroid/bluetooth/BluetoothAdapter;"), "Ljava/util/Set;")
+private val BT_DISCOVERY_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBluetoothDiscovery", listOf("Landroid/bluetooth/BluetoothAdapter;"), "Z")
+private val BT_LE_SCAN_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBluetoothLeScan", listOf("Landroid/bluetooth/BluetoothAdapter;", "Landroid/bluetooth/BluetoothAdapter\$LeScanCallback;"), "Z")
+private val BT_LE_SCAN_UUIDS_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBluetoothLeScanUuids", listOf("Landroid/bluetooth/BluetoothAdapter;", "[Ljava/util/UUID;", "Landroid/bluetooth/BluetoothAdapter\$LeScanCallback;"), "Z")
+private val BLE_SCAN_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBleScanner", listOf("Landroid/bluetooth/le/BluetoothLeScanner;", "Landroid/bluetooth/le/ScanCallback;"), "V")
+private val BLE_SCAN_FILTERED_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBleScannerFiltered", listOf("Landroid/bluetooth/le/BluetoothLeScanner;", "Ljava/util/List;", "Landroid/bluetooth/le/ScanSettings;", "Landroid/bluetooth/le/ScanCallback;"), "V")
+private val BLE_SCAN_PENDING_TARGET = ImmutableMethodReference(RUNTIME_CLASS, "startBleScannerPending", listOf("Landroid/bluetooth/le/BluetoothLeScanner;", "Ljava/util/List;", "Landroid/bluetooth/le/ScanSettings;", "Landroid/app/PendingIntent;"), "I")
 
 private fun virtualRewriteTarget(ref: MethodReference): ImmutableMethodReference? {
     val params = ref.parameterTypes.map { it.toString() }
@@ -138,6 +147,19 @@ private fun virtualRewriteTarget(ref: MethodReference): ImmutableMethodReference
                 else -> null
             }
         } else null
+        "Landroid/bluetooth/BluetoothAdapter;" -> when {
+            ref.name == "getBondedDevices" && params.isEmpty() -> BT_BONDED_TARGET
+            ref.name == "startDiscovery" && params.isEmpty() -> BT_DISCOVERY_TARGET
+            ref.name == "startLeScan" && params == listOf("Landroid/bluetooth/BluetoothAdapter\$LeScanCallback;") -> BT_LE_SCAN_TARGET
+            ref.name == "startLeScan" && params == listOf("[Ljava/util/UUID;", "Landroid/bluetooth/BluetoothAdapter\$LeScanCallback;") -> BT_LE_SCAN_UUIDS_TARGET
+            else -> null
+        }
+        "Landroid/bluetooth/le/BluetoothLeScanner;" -> when {
+            ref.name == "startScan" && params == listOf("Landroid/bluetooth/le/ScanCallback;") -> BLE_SCAN_TARGET
+            ref.name == "startScan" && params == listOf("Ljava/util/List;", "Landroid/bluetooth/le/ScanSettings;", "Landroid/bluetooth/le/ScanCallback;") -> BLE_SCAN_FILTERED_TARGET
+            ref.name == "startScan" && params == listOf("Ljava/util/List;", "Landroid/bluetooth/le/ScanSettings;", "Landroid/app/PendingIntent;") -> BLE_SCAN_PENDING_TARGET
+            else -> null
+        }
         else -> null
     }
 }
@@ -152,7 +174,12 @@ private fun staticRewriteTarget(ref: MethodReference): ImmutableMethodReference?
     }
 }
 
-internal val hideDeviceIdentifiersPatch = patch {
+@Suppress("unused")
+val hideDeviceIdentifiersPatch = patch(
+    name = "Mask Device IDs, VPN & Bluetooth",
+    description = "Masks Android ID, WiFi MAC/SSID, carrier identifiers, VPN flags, and Bluetooth scan results.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)
@@ -207,6 +234,20 @@ internal val hideDeviceIdentifiersPatch = patch {
         description = "Report TRANSPORT_WIFI and unmetered Wi-Fi across NetworkCapabilities, ConnectivityManager, and nf_net.",
         required = true,
     )
+    val blockBluetoothScan by booleanOption(
+        key = "blockBluetoothScan",
+        default = false,
+        title = "Block Bluetooth / BLE scanning",
+        description = "Prevents background Bluetooth/BLE beacon discovery and hides paired device lists without affecting audio output.",
+        required = true,
+    )
+    val stripBackgroundLocation by booleanOption(
+        key = "stripBackgroundLocation",
+        default = true,
+        title = "Strip background location permission",
+        description = "Removes android.permission.ACCESS_BACKGROUND_LOCATION from AndroidManifest.xml if declared.",
+        required = true,
+    )
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.HIDE_DEVICE_IDS)
@@ -219,6 +260,19 @@ internal val hideDeviceIdentifiersPatch = patch {
         }
         applyNetflixDefault("nf_hide_vpn", (hideVpn == true).toString())
         applyNetflixDefault("nf_spoof_wifi", (spoofWifi == true).toString())
+        applyNetflixDefault("nf_block_bluetooth_scan", (blockBluetoothScan == true).toString())
+
+        if (stripBackgroundLocation == true) {
+            document("AndroidManifest.xml").use { manifest ->
+                val perms = manifest.getElementsByTagName("uses-permission")
+                for (i in (perms.length - 1) downTo 0) {
+                    val el = perms.item(i) as? Element ?: continue
+                    if (el.getAttribute("android:name") == "android.permission.ACCESS_BACKGROUND_LOCATION") {
+                        el.parentNode?.removeChild(el)
+                    }
+                }
+            }
+        }
 
         var adIdInfoType: String? = null
         classDefForEach { classDef ->

@@ -12,7 +12,7 @@ server, **encrypted on the phone** before anything is sent. When Zalo deletes me
 (usually after 14 days, 7 days for files of 100 MB or more), you can still open it in the chat as
 usual: Chat File Keeper fetches the copy from the vault, decrypts it and hands it back to Zalo to display.
 
-- Supports **Zalo 26.11.01** only.
+- Supports **Zalo 26.12.01** only.
 - Chat File Keeper is **not** related to zCloud (Zalo's paid service) and sends nothing to Zalo.
 - The server only sees encrypted data and hashed object names; no file names, user IDs or content
   in readable form.

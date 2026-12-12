@@ -33,20 +33,20 @@ Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**61 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v2.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**BoldVoice**](PATCHES.md#boldvoice-comwellocutionandroidapp) | 2 | `5.1.3`, `5.4.0` | [`com.wellocution.androidapp`](https://play.google.com/store/apps/details?id=com.wellocution.androidapp) |
-| 2 | [**Brams Keyboard**](PATCHES.md#brams-keyboard-comadrienmacielbramskeyboard) | 2 | `Any` | [`com.adrienmaciel.bramskeyboard`](https://play.google.com/store/apps/details?id=com.adrienmaciel.bramskeyboard) |
-| 3 | [**Browser**](PATCHES.md#browser-cominternettvbrowser) | 3 | `Any` | [`com.internet.tvbrowser`](https://play.google.com/store/apps/details?id=com.internet.tvbrowser) |
-| 4 | [**Emby**](PATCHES.md#emby-commbandroid) | 2 | `Any` | [`com.mb.android`](https://play.google.com/store/apps/details?id=com.mb.android) |
-| 5 | [**LinkedIn**](PATCHES.md#linkedin-comlinkedinandroid) | 37 | `4.1.1267–4.1.1281` | [`com.linkedin.android`](https://play.google.com/store/apps/details?id=com.linkedin.android) |
-| 6 | [**Remote for Android TV**](PATCHES.md#remote-for-android-tv-techsimhaandroidtvremote) | 3 | `6.1.0` | [`tech.simha.androidtvremote`](https://play.google.com/store/apps/details?id=tech.simha.androidtvremote) |
-| 7 | [**TickTick**](PATCHES.md#ticktick-comtickticktask) | 4 | `8.3.0.2–8.3.2.0` | [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task) |
-| 8 | [**Torrent Search Revolution V2**](PATCHES.md#torrent-search-revolution-v2-torrentsearchrevolutionv2) | 1 | `Any` | [`torrent.search.revolutionv2`](https://play.google.com/store/apps/details?id=torrent.search.revolutionv2) |
-| 9 | [**Ultimea**](PATCHES.md#ultimea-comdynanicultimea) | 6 | `1.4.4`, `1.4.5` | [`com.dynanic.ultimea`](https://play.google.com/store/apps/details?id=com.dynanic.ultimea) |
-| 10 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.227–2.230` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
+| 1 | [**Brams Keyboard**](PATCHES.md#brams-keyboard-comadrienmacielbramskeyboard) | 2 | `Any` | [`com.adrienmaciel.bramskeyboard`](https://play.google.com/store/apps/details?id=com.adrienmaciel.bramskeyboard) |
+| 2 | [**Browser**](PATCHES.md#browser-cominternettvbrowser) | 3 | `Any` | [`com.internet.tvbrowser`](https://play.google.com/store/apps/details?id=com.internet.tvbrowser) |
+| 3 | [**Emby**](PATCHES.md#emby-commbandroid) | 2 | `Any` | [`com.mb.android`](https://play.google.com/store/apps/details?id=com.mb.android) |
+| 4 | [**LinkedIn**](PATCHES.md#linkedin-comlinkedinandroid) | 37 | `4.1.1267–4.1.1284` | [`com.linkedin.android`](https://play.google.com/store/apps/details?id=com.linkedin.android) |
+| 5 | [**Remote for Android TV**](PATCHES.md#remote-for-android-tv-techsimhaandroidtvremote) | 3 | `6.1.0` | [`tech.simha.androidtvremote`](https://play.google.com/store/apps/details?id=tech.simha.androidtvremote) |
+| 6 | [**TickTick**](PATCHES.md#ticktick-comtickticktask) | 4 | `8.3.0.2–8.3.2.0` | [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task) |
+| 7 | [**Torrent Search Revolution V2**](PATCHES.md#torrent-search-revolution-v2-torrentsearchrevolutionv2) | 1 | `Any` | [`torrent.search.revolutionv2`](https://play.google.com/store/apps/details?id=torrent.search.revolutionv2) |
+| 8 | [**Ultimea**](PATCHES.md#ultimea-comdynanicultimea) | 6 | `1.4.4`, `1.4.5` | [`com.dynanic.ultimea`](https://play.google.com/store/apps/details?id=com.dynanic.ultimea) |
+| 9 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.227–2.230` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
+| 10 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 4 | `2.9.0` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
 <!-- PATCHES_END -->
 
 ## App update alerts

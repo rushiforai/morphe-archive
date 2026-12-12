@@ -5,10 +5,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 
 private const val LAST_QUALITY = "Lapp/voidhack/extension/applemusic/quality/LastPlaybackQuality;"
 private const val BUNDLE = "Landroid/os/Bundle;"
@@ -20,7 +23,19 @@ private object PlaybackVariantEvent : Fingerprint(
     name = "onPlaybackAudioVariantChanged",
     parameters = listOf(PLAYER, "I", "J", PLAYBACK_FORMAT, PLAYBACK_FORMAT),
     returnType = "V",
-    custom = { _, owner -> owner.type.startsWith("Lcom/apple/android/music/player/") },
+    custom = { method, owner ->
+        val body = method.implementation?.instructions ?: emptyList()
+        !AccessFlags.ABSTRACT.isSet(method.accessFlags) && !AccessFlags.INTERFACE.isSet(owner.accessFlags) &&
+            body.any {
+                val field = (it as? ReferenceInstruction)?.reference as? FieldReference
+                it.opcode == Opcode.IGET_OBJECT && field?.definingClass == owner.type
+            } && body.any {
+                val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                it.opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" && call.parameterTypes == listOf(
+                    owner.type, "I", PLAYBACK_FORMAT, "Lkotlin/coroutines/Continuation;",
+                )
+            }
+    },
 )
 
 private object PlayerBadgeFormat : Fingerprint(
@@ -32,7 +47,7 @@ private object PlayerBadgeFormat : Fingerprint(
     ),
 )
 
-internal fun BytecodePatchContext.restoreLastPlaybackQuality() {
+internal fun BytecodePatchContext.restoreLastPlaybackQuality(stateType: String): FieldReference {
     val events = PlaybackVariantEvent.classDef
     val event = PlaybackVariantEvent.method
     // The period in the callback can belong to an adjacent item during a transition.
@@ -112,17 +127,35 @@ internal fun BytecodePatchContext.restoreLastPlaybackQuality() {
     val metadata = references.filterIsInstance<MethodReference>().distinct().single {
         it.parameterTypes.isEmpty() && it.returnType == extras.definingClass
     }
-    fragment.addQualityHelperMethod("voidhackBadgeExtras", listOf(BUNDLE), BUNDLE, 4, AccessFlags.PRIVATE.value, """
+    val state = references.filterIsInstance<FieldReference>().distinct().single { it.type == stateType }
+    val queueId = ImmutableField(
+        stateType, "voidhackQualityQueueId", "J", AccessFlags.PUBLIC.value, null, null, null,
+    ).toMutable()
+    mutableClassDefBy(stateType).instanceFields.add(queueId)
+
+    // The view can bind before or after Exo reports a song change. Keep the identity
+    // alongside the codec and capabilities that this fragment publishes to the view.
+    fragment.addQualityHelperMethod("voidhackBadgeExtras", listOf(BUNDLE), BUNDLE, 8, AccessFlags.PRIVATE.value, """
+        const/4 v0, 0
+        const-wide/16 v1, -1
         invoke-interface {p0}, $browser
-        move-result-object v0
+        move-result-object v3
+        if-eqz v3, :identity
+        invoke-virtual {v3}, $metadata
+        move-result-object v5
+        if-eqz v5, :identity
+        iget-object v0, v5, $extras
+        if-eqz v0, :identity
+        const-string v4, "com.apple.android.music.playback.metadata.ITEM_QUEUE_ID"
+        invoke-virtual {v0, v4, v1, v2}, $BUNDLE->getLong(Ljava/lang/String;J)J
+        move-result-wide v1
+        :identity
+        iget-object v4, p0, $state
+        iput-wide v1, v4, $queueId
         if-eqz v0, :native
-        invoke-virtual {v0}, ${metadata.definingClass}->isPlaying()Z
-        move-result v1
-        if-nez v1, :native
-        invoke-virtual {v0}, $metadata
-        move-result-object v0
-        if-eqz v0, :native
-        iget-object v0, v0, $extras
+        invoke-virtual {v3}, ${metadata.definingClass}->isPlaying()Z
+        move-result v4
+        if-nez v4, :native
         invoke-static {p1, v0}, $LAST_QUALITY->forBadge($BUNDLE$BUNDLE)$BUNDLE
         move-result-object p1
         :native
@@ -132,4 +165,5 @@ internal fun BytecodePatchContext.restoreLastPlaybackQuality() {
         invoke-direct/range {p0 .. p1}, ${fragment.type}->voidhackBadgeExtras($BUNDLE)$BUNDLE
         move-result-object p1
     """)
+    return queueId
 }

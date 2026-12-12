@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val thermalPlaybackGovernorPatch = patch {
+@Suppress("unused")
+val thermalPlaybackGovernorPatch = patch(
+    name = "Thermal Playback Refresh Governor",
+    description = "Dynamically paces UI refresh rates during playback to reduce heat and battery drain.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -585,4 +585,28 @@ public final class Hits {
     public static void recalledMessageVault() {
         ZaxorLog.hit(Patch.RECALLED_MESSAGE_VAULT);
     }
+
+    public static void chatPeekPreview() {
+        ZaxorLog.hit(Patch.CHAT_PEEK_PREVIEW);
+    }
+
+    public static void protectedChatFreedom() {
+        ZaxorLog.hit(Patch.PROTECTED_CHAT_FREEDOM);
+    }
+
+    public static void shareSheetPinnedChats() {
+        ZaxorLog.hit(Patch.SHARE_SHEET_PINNED_CHATS);
+    }
+
+    public static void dualPaneFoldableLayout() {
+        ZaxorLog.hit(Patch.DUAL_PANE_FOLDABLE_LAYOUT);
+    }
+
+    public static void compactInboxLayout() {
+        ZaxorLog.hit(Patch.COMPACT_INBOX_LAYOUT);
+    }
+
+    public static void hideQuickMediaButtons() {
+        ZaxorLog.hit(Patch.HIDE_QUICK_MEDIA_BUTTONS);
+    }
 }

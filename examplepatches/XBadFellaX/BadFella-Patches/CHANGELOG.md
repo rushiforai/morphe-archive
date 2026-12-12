@@ -1,3 +1,52 @@
+## 2.0.0 (2026-12-12)
+
+### ⚠ BREAKING CHANGES
+
+* **boldvoice:** remove BoldVoice patches due to server-side subscription enforcement
+
+### 🐛 Bug Fixes
+
+* **boldvoice:** restore native upload option key 5abe35c
+* **linkedin:** support current builds and improve privacy hooks 10bdf9d
+* **wispr-flow:** improve dark mode contrast on timestamps and stats cards 6566dfd
+* **wisprflow:** fix dark mode text, button, and container contrast daacaa3
+* **wisprflow:** theme Settings and Account backgrounds and color literals in dark mode b710145
+
+### ✨ New Features
+
+* **boldvoice:** remove BoldVoice patches due to server-side subscription enforcement 9fe2fbc
+* **wisprflow:** add Wispr Flow 2.9.0 patches with Pro status and dark mode 994e4c1
+
+## 2.0.0-dev.5 (2026-12-11)
+
+- **Wispr Flow:** Fix Dark mode contrast on Home transcript timestamps (`transcriptTimeStyle`), stats cards (`BetaGreen`, `StatsGreen`), and transcript overflow menu.
+
+## 2.0.0-dev.4 (2026-12-11)
+
+- **Wispr Flow:** Theme Settings and Account backgrounds (`0xfff5f5f5`) and remaining hardcoded light-surface/dark-text color literals in Dark mode.
+
+## 2.0.0-dev.3 (2026-12-11)
+
+- **Wispr Flow:** Fix Dark mode text, button, and container contrast across signed-in screens, cards, and typography.
+
+## 2.0.0-dev.2 (2026-12-11)
+
+- **Wispr Flow:** Add Wispr Flow 2.9.0 support (Play Store install source, Unlimited words, Unlock Pro status, and Dark mode; based on V4inwald/wispr-flow-patches).
+
+## 2.0.0-dev.1 (2026-12-11)
+
+- **BoldVoice:** Remove BoldVoice patches because lesson videos are now gated server-side.
+
+## 1.8.1-dev.2 (2026-12-11)
+
+- **BoldVoice:** Fix recording uploads in 5.4.0 (build 503), including Day 3 Speech Session, by restoring the native upload option key.
+
+## 1.8.1-dev.1 (2026-12-11)
+
+- **LinkedIn:** Support 4.1.1282.1 (build 219001) and 4.1.1284 beta (build 219200), including updated screenshot callbacks, post expansion and removal of the obsolete legacy feed path.
+- **LinkedIn:** Block additional analytics, video telemetry, advertising ID and ad measurement paths with the existing Block tracking setting.
+- **LinkedIn:** Expand short links independently of the direct-link setting, and allow builds without legacy spacer views.
+
 ## 1.8.0 (2026-12-07)
 
 ### 🐛 Bug Fixes

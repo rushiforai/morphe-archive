@@ -26,7 +26,10 @@ internal object BindMarketBillingServiceFingerprint : Fingerprint(
     ),
 )
 
-/** Filter 1 is the `Intent(String)` constructor. Same setPackage as the billing bind. */
+/**
+ * Filter 1 is the `Intent(String)` constructor. Same setPackage as the billing bind.
+ * Disable telemetry deletes this class; Modern Android only patches it when present.
+ */
 internal object LicenseCheckAccessFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/vending/licensing/LicenseChecker;",
     name = "checkAccess",
@@ -42,8 +45,8 @@ internal object LicenseCheckAccessFingerprint : Fingerprint(
 /**
  * Tune/MobileAppTracker reads IMEI. On Android 10 and later TelephonyManager.getDeviceId
  * throws SecurityException and kills the process after the intro, even with targetSdk 25.
- * Disable telemetry empties this class before Modern Android runs, so these fingerprints
- * are not matched anymore; [stubMobileAppTrackerDeviceIds] puts the empty-string stubs back.
+ * Disable telemetry deletes this class before Modern Android runs, so these fingerprints
+ * are not matched anymore; [stubMobileAppTrackerDeviceIds] no-ops when the class is gone.
  */
 @Suppress("unused")
 internal object MobileAppTrackerDeviceIdFingerprint : Fingerprint(
@@ -70,9 +73,9 @@ internal object UnityDeviceIdFingerprint : Fingerprint(
 
 /**
  * PlayHaven writes SharedPreferences with MODE_WORLD_WRITEABLE. Android N and later throw
- * SecurityException. The hand-packaged APK turns that const/4 2 into 0 (MODE_PRIVATE).
- * Disable telemetry empties this class; Modern Android only edits the constructor when
- * the body is still there.
+ * SecurityException. The constructor's const/4 2 becomes 0 (MODE_PRIVATE).
+ * Disable telemetry deletes this class; Modern Android only edits the constructor when
+ * the class is still there.
  */
 @Suppress("unused")
 internal object PlayHavenApiRequestInitFingerprint : Fingerprint(
@@ -86,8 +89,9 @@ internal object PlayHavenApiRequestInitFingerprint : Fingerprint(
 )
 
 /**
- * The APK expansion helper also checks file size. The hand-packaged APK returns exists() only,
- * so a leftover OBB with the wrong length is not deleted.
+ * The APK expansion helper also checks file size. Returning exists() only
+ * leaves a leftover OBB with the wrong length in place. [emptyExpansionDownloader] applies
+ * that skip; Modern Android must not fingerprint this method afterwards.
  */
 internal object ExpansionFileExistsFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/vending/expansion/downloader/Helpers;",

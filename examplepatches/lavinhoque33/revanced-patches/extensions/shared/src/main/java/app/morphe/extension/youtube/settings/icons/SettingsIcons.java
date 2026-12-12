@@ -7,6 +7,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -97,6 +98,9 @@ public final class SettingsIcons {
 
     private static final String ROW_WITH_ICON = "revanced_preference_stock_icon";
 
+    // The row of the 48 dp icons of the regular and bold styles, with the margins of ROW_WITH_ICON.
+    private static final String ROW_WITH_BOX_ICON = "revanced_preference_regular_icon";
+
     // Keeps the space of the icon without one, so rows with and without an icon line up.
     private static final String ROW_RESERVED_ICON = "revanced_preference_reserved_icon";
 
@@ -113,6 +117,8 @@ public final class SettingsIcons {
      * <p>
      * Without every icon, a row that opens a screen keeps its icon, and the other rows lose the icon
      * and the space of it, apart from the rows of {@link #PARENT_KEYS_ARRAY}.
+     * Every row that keeps an icon gets the row of the style, so the icon and the label have the margins of
+     * the app's own settings in every style.
      */
     public static void apply(PreferenceScreen root) {
         SettingsIconStyle style = Settings.SETTINGS_ICON_STYLE.get();
@@ -123,11 +129,8 @@ public final class SettingsIcons {
             return;
         }
 
-        // The preferences have every regular icon already.
-        if (style == SettingsIconStyle.REGULAR && applyToAll) return;
-
         Set<String> parentKeys = applyToAll ? null : new HashSet<>(Arrays.asList(getParentKeys()));
-        int iconRow = style == SettingsIconStyle.BOLD_STOCK ? ResourceUtils.getLayoutIdentifier(ROW_WITH_ICON) : 0;
+        int iconRow = getIconRowLayoutIdentifier(style);
         Set<Integer> defaultLayouts = iconRow == 0 ? Collections.emptySet() : getDefaultLayouts(root);
 
         for (Preference row : getRows(root)) {
@@ -142,6 +145,7 @@ public final class SettingsIcons {
                 continue;
             }
 
+            // The preferences have every regular icon already.
             if (style != SettingsIconStyle.REGULAR) {
                 row.setIcon(icon);
             }
@@ -150,6 +154,16 @@ public final class SettingsIcons {
                 row.setLayoutResource(iconRow);
             }
         }
+    }
+
+    /**
+     * The row that has the margins of the app's own settings, for the icons of a style: the one of the stock-size
+     * icons, or the one of the 48 dp icons of the regular and bold styles.
+     *
+     * @return The layout, or 0 if the app has none.
+     */
+    public static int getIconRowLayoutIdentifier(SettingsIconStyle style) {
+        return ResourceUtils.getLayoutIdentifier(style.stockSize ? ROW_WITH_ICON : ROW_WITH_BOX_ICON);
     }
 
     /**

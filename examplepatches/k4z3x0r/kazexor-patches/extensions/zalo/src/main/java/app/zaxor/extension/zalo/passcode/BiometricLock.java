@@ -1122,6 +1122,8 @@ public final class BiometricLock {
     private static final class BiometricApi28 {
         private BiometricApi28() { }
 
+        @android.annotation.TargetApi(28)
+        @android.annotation.SuppressLint("MissingPermission")
         @SuppressWarnings("deprecation")
         static boolean show(Activity activity, String title, Runnable onSuccess, Runnable onFailure) {
             if (Build.VERSION.SDK_INT < 28) return false;

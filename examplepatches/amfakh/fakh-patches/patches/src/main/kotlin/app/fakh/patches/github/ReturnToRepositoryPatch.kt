@@ -22,7 +22,7 @@ private const val CONTENT_WARNING_GATE =
     "Lcom/github/android/repository/contentwarning/navigation/RepositoryContentWarningGateRoute;"
 
 /** Deep-link helper `(owner, repo, routes) -> routes` that wraps repository routes before `MainActivity` launches them. */
-private object DeepLinkRouteListFingerprint : Fingerprint(
+internal object DeepLinkRouteListFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/util/List;",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;"),

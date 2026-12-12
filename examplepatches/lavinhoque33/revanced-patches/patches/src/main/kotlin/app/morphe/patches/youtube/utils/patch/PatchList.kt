@@ -239,6 +239,10 @@ internal enum class PatchList(
         "Hide status bar",
         "Adds an option to hide the system status bar. Swipe down from the top edge to show it for a moment."
     ),
+    HOLD_GESTURE(
+        "Hold gesture",
+        "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player."
+    ),
     HOOK_DOWNLOAD_ACTIONS(
         "Hook download actions",
         "Adds support to download videos with the built-in downloader or an external downloader app, and an offline library for downloaded videos."

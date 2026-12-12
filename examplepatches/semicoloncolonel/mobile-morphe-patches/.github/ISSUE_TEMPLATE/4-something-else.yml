@@ -10,11 +10,11 @@ body:
     id: before
     attributes:
       label: Before you submit
-      description: "New to this tracker? [Issue labels](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/issue-labels.md) explains how issues are sorted, tracked, and closed."
+      description: "New to this tracker? [Issue labels](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/issue-labels.md) explains how issues are sorted, tracked, and closed."
       options:
-        - label: "I read the README and the [Known issues](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/known-issues.md)."
+        - label: "I read the README and the [Known issues](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/known-issues.md)."
           required: true
-        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/mobile-morphe-patches/issues?q=is%3Aissue) and did not find this topic."
+        - label: "I searched the [open and closed issues](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues?q=is%3Aissue) and did not find this topic."
           required: true
         - label: "Unless otherwise stated, I understand that none of the patches bypass paywalls or unlock paid content."
           required: true
@@ -42,7 +42,7 @@ body:
     id: apk-source
     attributes:
       label: Where the APK came from
-      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md) explains how to get the right one.
+      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md) explains how to get the right one.
       options:
         - APKMirror
         - APKPure

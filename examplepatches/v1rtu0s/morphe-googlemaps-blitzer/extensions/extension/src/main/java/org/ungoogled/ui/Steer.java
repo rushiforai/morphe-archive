@@ -118,6 +118,110 @@ public final class Steer {
     private static final Set<String> declined = Collections.synchronizedSet(new HashSet<>());
     private static volatile String told;
 
+    /** Google Maps TravelMode protobuf values (ckaj): 0=DRIVE, 1=BICYCLE, 2=WALK, 3=TRANSIT, 6=BEST, 9=TWO_WHEELER. */
+    private static final int MODE_DRIVE = 0;
+    private static final int MODE_TRANSIT = 3;
+    private static final int MODE_TWO_WHEELER = 9;
+    private static final String KEY_TRANSIT_MAP_LAYER = "ua_transit_map_layer";
+
+    /** Public transport suppression flags across Directions, Navigation, and Main Map's Public transport layer. */
+    private static volatile boolean directionsTransitMode = false;
+    private static volatile boolean navTransitMode = false;
+    private static volatile boolean transitMapLayerOn = false;
+    private static volatile boolean transitPrefLoaded = false;
+
+    static void loadTransitMapLayer(Context c) {
+        if (transitPrefLoaded || c == null) return;
+        transitPrefLoaded = true;
+        try {
+            transitMapLayerOn = c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_TRANSIT_MAP_LAYER, false);
+        } catch (Throwable ignored) {}
+    }
+
+    static void setDirectionsTransitMode(boolean on) {
+        if (directionsTransitMode == on) return;
+        directionsTransitMode = on;
+        if (!on) navTransitMode = false;
+        notifyTransitStateChanged();
+    }
+
+    static void setTransitMapLayer(Context c, boolean on) {
+        boolean changed = (transitMapLayerOn != on);
+        transitMapLayerOn = on;
+        if (c != null) {
+            try {
+                c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
+                        .edit().putBoolean(KEY_TRANSIT_MAP_LAYER, on).apply();
+            } catch (Throwable ignored) {}
+        }
+        if (changed) notifyTransitStateChanged();
+    }
+
+    /**
+     * Syncs live UI signals from MobileCameraOverlay:
+     *  - uiModeHint: 1 = Directions Transit tab selected, 0 = Directions Driving/Motorcycle tab selected, -1 = none.
+     *  - mapDetailsTransitState: 1 = Map Details Public transport layer ON, 0 = OFF, -1 = sheet not open.
+     */
+    static void syncTransitUiState(Context c, boolean inDirections, int uiModeHint, int mapDetailsTransitState) {
+        loadTransitMapLayer(c);
+        boolean changed = false;
+        if (mapDetailsTransitState >= 0) {
+            boolean layerOn = (mapDetailsTransitState == 1);
+            if (transitMapLayerOn != layerOn) {
+                transitMapLayerOn = layerOn;
+                changed = true;
+            }
+            if (c != null) {
+                try {
+                    c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
+                            .edit().putBoolean(KEY_TRANSIT_MAP_LAYER, layerOn).apply();
+                } catch (Throwable ignored) {}
+            }
+        }
+        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+        if (uiModeHint == 1) {
+            if (!directionsTransitMode) {
+                directionsTransitMode = true;
+                changed = true;
+            }
+        } else if (uiModeHint == 0) {
+            if (directionsTransitMode || navTransitMode) {
+                directionsTransitMode = false;
+                navTransitMode = false;
+                changed = true;
+            }
+        } else if (!inDirections && !nav) {
+            if (directionsTransitMode || navTransitMode) {
+                directionsTransitMode = false;
+                navTransitMode = false;
+                changed = true;
+            }
+        }
+        if (changed) notifyTransitStateChanged();
+    }
+
+    /** True whenever Google Maps is in a public transport mode (Transit Directions, Transit Nav, or Transit map layer). */
+    static boolean isPublicTransportSuppressed() {
+        if (MobileSpeedCameras.isDebugNavActive()) return false;
+        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+        if (nav) {
+            return navTransitMode || directionsTransitMode;
+        }
+        if (sessionOpen()) {
+            return directionsTransitMode;
+        }
+        return transitMapLayerOn;
+    }
+
+    private static void notifyTransitStateChanged() {
+        if (Shapes.mobileSpeedCamerasPatched()) {
+            MobileSpeedCameras.onTransitStateChanged();
+        } else {
+            SavedOnMap.refreshNow();
+        }
+    }
+
     /** Per-request and per-answer log lines, only with `adb shell setprop log.tag.UA DEBUG`. */
     private static boolean debug() {
         return android.util.Log.isLoggable("UA", android.util.Log.DEBUG);
@@ -132,6 +236,12 @@ public final class Steer {
     /** From the request builder: [list] (Maps' own pass-through points, always empty) for [request]. */
     public static Object vias(Object request, Object list) {
         try {
+            int reqMode = requestMode(request);
+            if (reqMode == MODE_TRANSIT) {
+                setDirectionsTransitMode(true);
+            } else if (reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER) {
+                setDirectionsTransitMode(false);
+            }
             if (debug()) {
                 android.util.Log.d("UA", "avoid flock: request built here, with Maps' own "
                         + (list instanceof List ? ((List<?>) list).size() : -1) + " pass-through points", new Throwable());
@@ -193,6 +303,18 @@ public final class Steer {
     /** From the navigation camera hook: guidance started or ended. */
     static void navigation(boolean on) {
         navTrip = on ? steered : null;
+        if (on) {
+            boolean prev = navTransitMode;
+            navTransitMode = directionsTransitMode;
+            if (navTransitMode != prev || navTransitMode) {
+                notifyTransitStateChanged();
+            }
+        } else {
+            boolean changed = navTransitMode || (!sessionOpen() && directionsTransitMode);
+            navTransitMode = false;
+            if (!sessionOpen()) directionsTransitMode = false;
+            if (changed) notifyTransitStateChanged();
+        }
         if (on && navTrip != null) android.util.Log.i("UA", "avoid flock: navigating the steered route, " + navTrip.asked.size() + " points");
     }
 
@@ -259,15 +381,30 @@ public final class Steer {
             int trips = tripCount(response);
             if (debug()) android.util.Log.d("UA", "avoid flock: answer with " + trips + " trips to a request with "
                     + (n == null ? "?" : n[0] + " waypoints, " + n[1] + " pass-through points"));
-            if (Shapes.mobileSpeedCamerasPatched() && trips > 0) {
-                List<double[]> driveRoutes = new ArrayList<>();
-                for (int i = 0; i < trips; i++) {
-                    if (tripMode(response, i) == 0) {
+            int driveTrips = 0;
+            int transitTrips = 0;
+            List<double[]> driveRoutes = Shapes.mobileSpeedCamerasPatched() && trips > 0 ? new ArrayList<>() : null;
+            for (int i = 0; i < trips; i++) {
+                int tm = tripMode(response, i);
+                if (tm == MODE_DRIVE || tm == MODE_TWO_WHEELER) {
+                    driveTrips++;
+                    if (driveRoutes != null && tm == MODE_DRIVE) {
                         double[] poly = polyline(response, i);
                         if (poly != null && poly.length >= 4) driveRoutes.add(poly);
                     }
+                } else if (tm == MODE_TRANSIT) {
+                    transitTrips++;
                 }
-                if (!driveRoutes.isEmpty()) MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessionOpen());
+            }
+            if (sessionOpen()) {
+                if (transitTrips > 0 && driveTrips == 0) {
+                    setDirectionsTransitMode(true);
+                } else if (driveTrips > 0 && transitTrips == 0) {
+                    setDirectionsTransitMode(false);
+                }
+            }
+            if (driveRoutes != null && !driveRoutes.isEmpty()) {
+                MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessionOpen());
             }
             if (!on() || n == null || n[0] != 2) {           // off, no trip, or one with stops
                 if (n != null && n[1] == 0 && !SpeedCameras.navigatingNow()) steered = null;

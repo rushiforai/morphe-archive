@@ -26,20 +26,20 @@ import dev.jason.gboardpatches.patches.gboard.shared.isFieldReference
 
 /** The V2 disambiguation gate: route in, ambiguity type out. */
 internal val autoFixAmbiguityGate1881 = GboardMethodTarget(
-    classType = "Lohu;",
+    classType = "Lhfc;",
     name = "a",
-    parameterTypes = listOf("Loig;"),
-    returnType = "Logs;",
+    parameterTypes = listOf("Lhfl;"),
+    returnType = "Lheq;",
 )
 
 /** The route's intent, a field on 18.6.3 and a getter now. */
-private const val ROUTE_INTENT = "Loig;->f()Lbatv;"
+private const val ROUTE_INTENT = "Lhfl;->a:Labbf;"
 
 /** INTENT_AUTO_FIX, the constant whose name survives obfuscation in the enum's clinit. */
-private const val INTENT_AUTO_FIX = "Lbatv;->c:Lbatv;"
+private const val INTENT_AUTO_FIX = "Labbf;->c:Labbf;"
 
 /** COMMAND_AMBIGUITY_TYPE_UNAMBIGUOUS, likewise. */
-private const val INTENT_UNAMBIGUOUS = "Logs;->e:Logs;"
+private const val INTENT_UNAMBIGUOUS = "Lheq;->e:Lheq;"
 
 internal val gboardAiWritingTools1881AutoFixAcceptancePatch = bytecodePatch(
     description = "Let a confirmed INTENT_AUTO_FIX pass V2 disambiguation.",
@@ -75,8 +75,7 @@ internal fun MutableMethod.applyAutoFixAcceptance1881() {
     addInstructionsWithLabels(
         0,
         """
-            invoke-virtual {p1}, $ROUTE_INTENT
-            move-result-object v0
+            iget-object v0, p1, $ROUTE_INTENT
             sget-object v1, $INTENT_AUTO_FIX
             if-ne v0, v1, :jasondev_auto_fix_stock_ambiguity
             sget-object v0, $INTENT_UNAMBIGUOUS

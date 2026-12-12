@@ -38,6 +38,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.MaterialYouAccent;
+
 import java.lang.ref.WeakReference;
 import java.util.Locale;
 
@@ -70,7 +72,6 @@ final class ReplayStyleSheet {
     private static final int TEXT_DISABLED_TITLE = 0xFF636366;
     private static final int TEXT_DISABLED_SUB = 0xFF545458;
     private static final int APPLE_MUSIC_RED = 0xFFFA2D48;
-    private static final int BADGE_RED_BG = 0x2EFA2D48;
     private static final int BADGE_RED_TEXT = 0xFFFF697B;
     private static final int SWITCH_ON_GREEN = 0xFF30D158;
     private static final int SWITCH_OFF_TRACK = 0xFF3A3A3C;
@@ -79,6 +80,7 @@ final class ReplayStyleSheet {
     private static WeakReference<Dialog> currentDialog = new WeakReference<>(null);
 
     private final Context context;
+    private final int accent;
     private final Dialog dialog;
     private final FrameLayout scrim;
     private final LinearLayout sheet;
@@ -151,6 +153,7 @@ final class ReplayStyleSheet {
 
     private ReplayStyleSheet(Context context, int initialStyle, boolean initialApplyPast, Callbacks callbacks) {
         this.context = context;
+        this.accent = MaterialYouAccent.forSurface(context, true, APPLE_MUSIC_RED);
         this.selectedStyle = ReplayBundleRewriter.normalizeStyleYear(initialStyle);
         this.applyToPast = initialApplyPast;
         this.callbacks = callbacks;
@@ -352,13 +355,13 @@ final class ReplayStyleSheet {
         // Primary Apple Music Red CTA button
         TextView applyBtn = new TextView(context);
         applyBtn.setText(ja ? "適用して再読み込み" : "Apply & Reload");
-        applyBtn.setTextColor(TEXT_PRIMARY);
+        applyBtn.setTextColor(MaterialYouAccent.foregroundOnAccent(context, accent));
         applyBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         applyBtn.setTypeface(fontSemibold);
         applyBtn.setIncludeFontPadding(false);
         applyBtn.setGravity(Gravity.CENTER);
         applyBtn.setSingleLine(true);
-        applyBtn.setBackground(ripple(flatRounded(APPLE_MUSIC_RED, 0, 14), 14));
+        applyBtn.setBackground(ripple(flatRounded(accent, 0, 14), 14));
         applyBtn.setClickable(true);
         applyBtn.setFocusable(true);
         applyBtn.setOnClickListener(v -> dismissAnimated(() -> callbacks.onApply(selectedStyle, applyToPast)));
@@ -452,8 +455,9 @@ final class ReplayStyleSheet {
         titleLine.addView(titleTv);
 
         if (badgeText != null) {
-            TextView badge = makeLabel(badgeText, 11f, fontSemibold, BADGE_RED_TEXT);
-            badge.setBackground(flatRounded(BADGE_RED_BG, 0, 999));
+            int badgeColor = MaterialYouAccent.forSurface(context, true, BADGE_RED_TEXT);
+            TextView badge = makeLabel(badgeText, 11f, fontSemibold, badgeColor);
+            badge.setBackground(flatRounded((accent & 0x00ffffff) | 0x2e000000, 0, 999));
             badge.setPadding(dp(8), dp(2), dp(8), dp(2));
             LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -471,7 +475,7 @@ final class ReplayStyleSheet {
         textLp.setMarginEnd(dp(12));
         row.addView(textCol, textLp);
 
-        CheckmarkView check = new CheckmarkView(context, APPLE_MUSIC_RED);
+        CheckmarkView check = new CheckmarkView(context, accent);
         checkmarks[index] = check;
         row.addView(check, new LinearLayout.LayoutParams(dp(20), dp(20)));
 
@@ -856,11 +860,15 @@ final class ReplayStyleSheet {
     private static final class AppleSwitchView extends View {
         private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int checkedTrack;
+        private final int checkedThumb;
         private boolean checked;
         private boolean enabledState = true;
 
         AppleSwitchView(Context context) {
             super(context);
+            checkedTrack = MaterialYouAccent.forSurface(context, true, SWITCH_ON_GREEN);
+            checkedThumb = MaterialYouAccent.foregroundOnAccent(context, checkedTrack);
             trackPaint.setStyle(Paint.Style.FILL);
             thumbPaint.setStyle(Paint.Style.FILL);
         }
@@ -891,8 +899,8 @@ final class ReplayStyleSheet {
                 trackPaint.setColor(SWITCH_DISABLED_TRACK);
                 thumbPaint.setColor(0x88FFFFFF);
             } else {
-                trackPaint.setColor(checked ? SWITCH_ON_GREEN : SWITCH_OFF_TRACK);
-                thumbPaint.setColor(0xFFFFFFFF);
+                trackPaint.setColor(checked ? checkedTrack : SWITCH_OFF_TRACK);
+                thumbPaint.setColor(checked ? checkedThumb : Color.WHITE);
             }
             canvas.drawRoundRect(0f, 0f, w, h, r, r, trackPaint);
 

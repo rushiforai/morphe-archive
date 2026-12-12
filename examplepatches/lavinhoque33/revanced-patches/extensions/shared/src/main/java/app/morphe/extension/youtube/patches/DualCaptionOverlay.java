@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4213
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -272,13 +274,13 @@ public final class DualCaptionOverlay extends LinearLayout {
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             final int width = Math.max(1, MeasureSpec.getSize(widthSpec) - Math.round(padding * 2));
-            layout =
-                    StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+            layout = StableCaptionBlocks.naturalLayout(text, paint, width, lines ->
+                    StaticLayout.Builder.obtain(lines, 0, lines.length(), paint, width)
                             .setAlignment(Layout.Alignment.ALIGN_CENTER)
                             .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
                             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
                             .setIncludePad(true)
-                            .build();
+                            .build());
             // Pending translations may arrive mid-cue. Keep their slots until the next cue
             // so completing a translation cannot move text that is already being read.
             final int height = pending

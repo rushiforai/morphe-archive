@@ -39,7 +39,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
-internal val blockTelemetryPatch = patch {
+@Suppress("unused")
+val blockTelemetryPatch = patch(
+    name = "Zero-Telemetry & Analytics Blocker",
+    description = "Blocks Netflix telemetry beacons, AD_ID tracking, and background analytics.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

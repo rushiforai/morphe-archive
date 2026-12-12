@@ -88,6 +88,33 @@ class DllEditsTest {
     }
 
     @Test
+    fun `notification prompt returns from Show and does not overlap the other firstpass edits`() {
+        assertEquals(1, DllEdits.NOTIFICATION_PROMPT.size)
+        val show = DllEdits.NOTIFICATION_PROMPT.single()
+        assertEquals(0x64E1, show.offset)
+        assertEquals("02", show.old.toHex())
+        assertEquals("2a", show.new.toHex())
+        assertEquals(
+            DllEdits.HOSTS + DllEdits.NOTIFICATION_PROMPT + DllEdits.FIRSTPASS_URLS,
+            DllEdits.FIRSTPASS,
+        )
+        val ordered = DllEdits.FIRSTPASS.sortedBy { it.offset }
+        for (i in 0 until ordered.lastIndex) {
+            val a = ordered[i]
+            val b = ordered[i + 1]
+            assertTrue(
+                a.offset + a.old.size <= b.offset,
+                "0x${a.offset.toString(16)} overlaps 0x${b.offset.toString(16)}",
+            )
+        }
+        val data = ByteArray(show.offset + show.old.size)
+        show.old.copyInto(data, show.offset)
+        val patched = data.applyEdits(DllEdits.NOTIFICATION_PROMPT)
+        assertEquals(0x2a.toByte(), patched[show.offset])
+        assertFalse(patched[show.offset] == show.old[0])
+    }
+
+    @Test
     fun `firstpass URLs keep length and drop the feelingtouch hosts`() {
         assertEquals(6, DllEdits.FIRSTPASS_URLS.size)
         assertEquals(

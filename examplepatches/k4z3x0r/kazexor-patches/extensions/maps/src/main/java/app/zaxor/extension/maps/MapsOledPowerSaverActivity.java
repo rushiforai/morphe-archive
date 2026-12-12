@@ -139,7 +139,16 @@ public final class MapsOledPowerSaverActivity extends Activity {
         footerView.setOnClickListener(v -> finish());
         root.addView(footerView);
 
-        root.setOnClickListener(v -> renderTelemetry(latestLoc));
+        final long[] lastRootTapMs = {0L};
+        root.setOnClickListener(v -> {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastRootTapMs[0] <= 420L) {
+                finish();
+                return;
+            }
+            lastRootTapMs[0] = now;
+            renderTelemetry(latestLoc);
+        });
         setContentView(root);
     }
 

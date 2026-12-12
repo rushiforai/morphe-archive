@@ -35,7 +35,12 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val hidePlayerButtonsPatch = patch {
+@Suppress("unused")
+val hidePlayerButtonsPatch = patch(
+    name = "Hide Cluttered Player Buttons",
+    description = "Selectively hides player overlay buttons (Moments, Cast, Lock, Report, Next Episode, Key Plays).",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

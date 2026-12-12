@@ -75,6 +75,10 @@ public class LiquidGlassView extends FrameLayout {
     private View backdropSource;
     private boolean capturingBackdrop;
     private boolean dynamicBackground;
+    /** Follow the backdrop only once it stops changing (see {@link #setSettledBackground}). */
+    private boolean settledBackground;
+    private static final long SETTLE_MS = 120;
+    private final Runnable settledRedraw = this::invalidate;
     private boolean pressEffect = true;
 
     private float cornerRadius = 999f;
@@ -116,7 +120,14 @@ public class LiquidGlassView extends FrameLayout {
     // so this does not loop and an idle screen is not redrawn.
     private final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
         View source = backdropView();
-        if (dynamicBackground && getVisibility() == VISIBLE && source != null && source.isDirty()) invalidate();
+        if (dynamicBackground && getVisibility() == VISIBLE && source != null && source.isDirty()) {
+            if (settledBackground) {
+                removeCallbacks(settledRedraw);
+                postDelayed(settledRedraw, SETTLE_MS);
+            } else {
+                invalidate();
+            }
+        }
         return true;
     };
     private ViewTreeObserver registeredObserver;
@@ -161,6 +172,16 @@ public class LiquidGlassView extends FrameLayout {
     public void setDynamicBackground(boolean enabled) {
         dynamicBackground = enabled;
         if (enabled) invalidate();
+    }
+
+    /**
+     * With a dynamic background: redraw once the backdrop has not changed for a moment instead of on
+     * every frame it changes. For small glass where a lagging backdrop is barely visible, since each
+     * redraw re-records and re-filters the whole source.
+     */
+    public void setSettledBackground(boolean enabled) {
+        settledBackground = enabled;
+        if (!enabled) removeCallbacks(settledRedraw);
     }
 
     public void setPressEffect(boolean enabled) {
@@ -459,6 +480,7 @@ public class LiquidGlassView extends FrameLayout {
             registeredObserver.removeOnPreDrawListener(preDrawListener);
         }
         registeredObserver = null;
+        removeCallbacks(settledRedraw);
         if (pressAnimator != null) pressAnimator.cancel();
         pressAnimator = null;
         pressDepth = 0f;

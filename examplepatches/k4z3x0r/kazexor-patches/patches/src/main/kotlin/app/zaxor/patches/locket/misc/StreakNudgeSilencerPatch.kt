@@ -104,8 +104,32 @@ internal val streakNudgeSilencerPatch = patch {
             ),
         )
 
-        // 2. DEX: DailyReminderModule.scheduleReminders — cancel queued reminders & resolve Promise(null) live.
-        val reminderModule = mutableClassDefBy(DAILY_REMINDER_MODULE_CLASS)
+        // 1b. Native 2.2.3+ CoroutineWorker DailyReminderWorker.doWork() short-circuit.
+        runCatching { mutableClassDefBy("Lcom/locket/data/notifications/reminder/DailyReminderWorker;") }.getOrNull()
+            ?.methods
+            ?.firstOrNull { method ->
+                method.name == "doWork" &&
+                    method.parameterTypes.size == 1 &&
+                    method.returnType == "Ljava/lang/Object;" &&
+                    method.implementation != null &&
+                    method.localRegisterCount() >= 1
+            }
+            ?.addInstructions(
+                0,
+                """
+                    invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
+                    move-result v0
+                    if-eqz v0, :cond_native_daily_stock
+                    invoke-static {}, Landroidx/work/ListenableWorker${'$'}Result;->success()Landroidx/work/ListenableWorker${'$'}Result;
+                    move-result-object v0
+                    return-object v0
+                    :cond_native_daily_stock
+                """.trimIndent(),
+            )
+
+        // 2. DEX: DailyReminderModule.scheduleReminders — cancel queued reminders & resolve Promise(null) live (RN builds).
+        val reminderModule = runCatching { mutableClassDefBy(DAILY_REMINDER_MODULE_CLASS) }.getOrNull()
+            ?: return@execute
         val removeAllMethod = reminderModule.methods.firstOrNull { method ->
             method.name == "removeAllReminders" &&
                 method.parameterTypes.size == 1 &&

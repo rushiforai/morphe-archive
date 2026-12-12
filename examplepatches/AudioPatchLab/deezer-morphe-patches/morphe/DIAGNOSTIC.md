@@ -1,5 +1,72 @@
 # Technical diagnostics
 
+## Public release 1.3.0 — December 11, 2026
+
+The public version follows 1.2.4. The 1.3.0, 1.3.1 and 1.3.2 labels in the historical checks below refer to unpublished local development builds; their final fixes are consolidated into public release 1.3.0. Only the release manifest number changed after the final 1.3.2 source validation. Fresh release checks rebuilt all nine public patches individually, the combined nine-patch build and the eight-patch variant without the suffix. Both combined DEX audits found zero newly unresolved app-owned references.
+
+## Mix button state follow-up — bundle 1.3.2, December 11, 2026
+
+The earlier continuity check verified the upcoming queue and playback position but missed the visible native mix state. The mix did start, while the footer still displayed **Launch track mix** and the header retained the previous album/playlist source.
+
+The continuation helper only edited upcoming tracks. Updating the current track's context in memory was insufficient: the asynchronous queue edit reloaded the current entity from the audio queue database, restoring its old source. The fix copies the requested native mix context to the current entity, inserts it with the native context writer, and updates only that queue row's `AUDIO_CONTEXT_ID` through the native provider, selected by position and origin ID. This happens before the upcoming queue edit. The native context event and normal queue reload update the header and checked footer; the patch does not force the UI state or restart playback. Temporary diagnostic logging was removed.
+
+Validation on the Android 16 ARM64 emulator with Deezer 9.0.28.3:
+
+- **Combined patches:** starting Digital Love from Discovery displayed Launch track mix; launching its mix changed the visible footer to **Track mix launched ✓** and the header to TRACK MIX / Digital Love. Playback continued forward, and the native queue displayed **82 tracks**. A complete force-stop/reopen retained the checked state and paused position (0:29).
+- **Final combined repeat:** selecting Digital Love from its album again restored the normal Launch track mix state, excluding a stale forced check. With the track paused at exactly **53,000 ms**, launching the mix displayed its native check and header while retaining exactly **53,000 ms**. The complete build was left installed and paused.
+- **Isolated Choose tracks on demand + package suffix:** Something About Us from Discovery changed from the album header and launch button to its native mix header and checked footer. The player stayed paused at approximately **37 seconds** (media-session positions 37,013 → 37,018 ms). A native pre-roll occurred with the ads patch intentionally disabled; after that ad, selecting the requested album row again was necessary, consistent with the previously documented isolated ad interaction.
+- The complete bundle rebuilt, signed, installed and launched. The DEX audit reported **0 newly unresolved app references**, and the crash buffer remained empty during these checks. This validates the tested local player path, not casting or every device/account combination.
+
+Local output: `morphe/build/deezer-local-1.3.2.mpp` and `.local/test/Deezer-9.0.28.3-morphe-1.3.2-arm64.apk`.
+
+## Follow-up corrections in bundle 1.3.1 — December 10, 2026
+
+The user's follow-up exposed two gaps in 1.3.0: the Home **Try for free** marketing card was still displayed, and opening an empty lyrics activity had been an insufficient lyrics test. These are corrected in the sources and the installed ARM64 build.
+
+- **Home / Library offers:** the offer registry now filters `CONVERSION_BANNER_HOME` and `CONVERSION_BANNER_MYMUSIC` as well as contextual advertising upgrades. The visible Try for free card actually came through Braze Content Cards; the Home/Library fragment now follows its native block-content-cards branch during initialization and cleanup. The expected two gates are required. The Hide Premium offers patch was installed alone (plus package suffix), and Home and Library showed no trial card. Editorial recommendations and the Deezer Year recap remain.
+- **Lyrics:** the new GraphQL loader returned `NoValue` on Basique and Tout va bien. The same issue reproduced with only the lyrics patch and suffix, excluding an interaction with the ads/download/selection patches. The patch now uses the app's authenticated native `lyrics.getData` reader and adapts its model to the current native lyrics screen. A common-track-interface overload supports queue entities without an invalid cast to the full-track model. Copyright and writer metadata are retained. Valid synchronized lines retain their timings; missing/malformed synchronization falls back to plain text. Missing translations remain null so the screen does not offer a translation for empty strings. No external lyrics provider or replacement UI is used.
+- **Runtime lyrics checks:** Basique displayed real text with the lyrics patch alone, after starting a native Free mix. The combined build displayed text for Basique and Tout va bien by Orelsan, and the visible lines changed with playback. The experimental queue-entity cast failure was corrected before the final build; its log is retained separately from final validation.
+- **Emulator keyboard / popup:** the floating bar was Gboard's stylus input UI. Set secure `stylus_handwriting_enabled=0` and `show_ime_with_hard_keyboard=1`, then restarted Gboard. The French AZERTY keyboard is visible, tapping its keys produced a search, and search input still worked after APK replacement. This is an emulator configuration repair, not an APK patch. A later follow-up concerned the Mac physical keyboard specifically, which the on-screen-key test did not validate. Enabled per-AVD `set\\enforceKeycodeForwarding=true` and restarted with `-use-keycode-forwarding`. The emulator log confirms direct Linux keycode forwarding. A cold boot was required because loading the saved VM snapshot failed; application data and the signed-in Deezer session were preserved. Physical typing from the user’s Mac keyboard still needs user confirmation. The Library's separate “Customize your page here” hint is native onboarding.
+
+All nine public patch selections were rebuilt and signed individually as 1.3.1. The combined nine-patch build and the eight-patch build without the optional suffix also rebuilt successfully. The latter was not installed over official Deezer. Individual runtime retests focused on the two changed patches; the previous unchanged-feature checks are recorded below. Reports, APKs and screenshots are local under `.local/test/` and `.android-tools/morphe/`.
+
+Final combined-build checks passed after a cold launch: Home and Library showed no trial card, both package IDs remained installed, WiFi and mobile data were enabled, playback was left paused, and the final crash buffer was empty. DEX comparison for both combined outputs found zero new unresolved app references. The bundle metadata exposes nine unique public patches targeting 9.0.28.3 / minSdk 29. `followup-1.3.1-validation.json` records the visible-state assertions.
+
+Lyrics availability still depends on Deezer's catalogue and responses. These tests cover the named songs and emulator, not every song, account, ad campaign, device or region.
+
+## Deezer 9.0.28.3 and bundle 1.3.0 — December 10, 2026
+
+The current sources target version **9.0.28.3** (9002803), Android 10+ (minSdk 29). Tests used the supplied ARM64 APKM and the Mac's Android 16 ARM64 emulator. Input archive SHA-256: `d822f32e31a7110e76af7488f1f5aa37c557dcaf1024b94f25d5a3679eeba065`. The original base APK passes signature verification with Deezer's certificate, SHA-256 `51a891a6c5d17b4e36a6f46bab675c1cae786a5af06f51d0105dab7ec6a94516`.
+
+Each of the nine public patches was applied, rebuilt, signed and installed separately. Feature tests retained only the package suffix plus the selected public patch and its declared dependencies. The complete nine-patch build also passed, installed and launched. The eight-patch build without the suffix was rebuilt and signed without replacing the official installation. The DEX comparison audit found no newly unresolved app-owned types or member references in the tested outputs. The final bundle exposes exactly nine uniquely named public patches, all targeting 9.0.28.3 with minSdk 29.
+
+The port updates obfuscated classes, methods, fields and changed resource IDs. Playlist sorting now targets the correct method in a merged menu class. The audio-quality offer filter now patches the static picker factory. The startup rule retains its native cases 0–7 and skips only the no-freemium default variant 8. Older app versions require their earlier bundles; the published JSON metadata remains tied to the last published release until 1.3.0 is released.
+
+| Public patch | Runtime check and result |
+| --- | --- |
+| Install alongside official Deezer | Both package IDs remain installed. The patched app launches, and its suffixed media-notification action resolves to its LauncherActivity. |
+| Choose tracks on demand | Album selection played Digital Love; search selection played Basique by Orelsan with its full 2:44 duration. Force-stop/reopen restored Basique paused at 18,379 ms. With all patches enabled, the artist page played Instant Crush, the expanded artist list rendered, and selecting One More Time from the library played that title. |
+| Enable player navigation | Ten successive next commands selected ten different titles. A seek moved Givin' Up to 3:20. The account remained signed in and the crash buffer stayed empty. |
+| Manage the playback queue | Add to queue and Play next appear in track menus and execute without an offer. In the isolated test, Play next for Aerodynamic was followed by Aerodynamic on Next. In the combined test, two insertions increased the displayed mix queue from 82 to 84; Aerodynamic followed Digital Love, and the current paused position remained around 50 seconds during insertion. |
+| Search and sort playlists | In En mode 60, searching Jude filtered to Hey Jude. Alphabetical track sorting began with (I Can't Get No) Satisfaction, (Sittin' On) the Dock of the Bay and Amsterdam; Default restored the original order. |
+| Block ads | The isolated build hid the tested native banner and started full-track playback without the pre-roll seen in builds with this patch disabled. The combined build showed no tested album banner or audio pre-roll. This does not cover every ad format. |
+| Hide Premium offers | The student startup offer and Premium tab were absent. In the combined build, Downloaded music displayed the downloaded album without the Premium banner seen with the download patch alone. |
+| Open lyrics from the player | The isolated build opened the lyrics view for Nuit bleue (Instrumental), including its report-problem control, without a Premium prompt. This verifies navigation, not lyrics availability for every title. |
+| Enable offline downloads | Discovery appeared as fully downloaded in the native downloads UI. With only this feature and its dependencies selected, WiFi and mobile data were disabled; One More Time played with its full 5:20 duration and advanced from 0:04 to 0:15. Both network settings were restored afterward. |
+
+Two additional runtime corrections were necessary after the initial builds succeeded:
+
+- The track-menu queue-edit check had changed names. Matching only the entitlement check left Add to queue and Play next hidden. The port now identifies and bypasses the correct local editing check, and requires that check to be present in track menus.
+- Downloads could complete while playback still followed a network-backed radio path. The offline feature now declares the shared collection-selection, collection-button and MOD-restoration components needed to play downloaded collections without networking. It does not select the public on-demand patch or its unrelated artist/search/profile components.
+
+Mix continuity was also checked with all patches enabled: launching the current Digital Love mix preserved the paused track at **46,000 ms**, produced an **82-track** queue, and resumed beyond that position. The app's queue view reports the full queue; Android's media session publishes at most 31 entries in these tests and must not be used as the total count for a longer queue.
+
+Isolated features retain behavior outside their scope: banners and native audio pre-rolls remain when Block ads is disabled, and the download-page upgrade banner remains without Hide Premium offers. During one isolated on-demand trial, a native pre-roll interrupted the initial album selection; selecting Digital Love again after the ad played the requested title. A later isolated repeat selected Digital Love directly, and the final combined build also selected it directly without that pre-roll; the intermittent ad interaction is not established as resolved when ads are retained. Native Free radio queues can show Just Heard rather than the full upcoming list; the combined on-demand queue displayed all 82/84 entries.
+
+Local reports and screenshots are kept under `.local/test/` and the workspace's `.android-tools/morphe/`, outside Git. `tools/DexSymbols.java` supports symbol comparison; `tools/DexAudit.java` compares unresolved app-owned references against an original APK. `test-bundle.sh` now detects emulator ABIs, supports an explicit `--abi` and existing test key, retains the suffix during isolated tests, validates the requested patch selection, and handles empty argument arrays with macOS Bash 3.
+
+Not validated: physical phones, x86/x86_64 inputs for this release, Android Auto or Cast hardware, Japanese/non-Free-region accounts, every advertising format, and every profile/recommendation or server-response scenario. These checks do not establish higher audio quality or server-side entitlement changes.
+
 ## Deezer 9.0.27.4 and bundle 1.2.4
 
 This bundle targets the tested 9.0.27.4 APKMirror archive (Android 8.0+, arm64-v8a/x86/x86_64, version code 9002704). The base APK passed signature verification with Deezer's certificate, SHA-256 `51a891a6c5d17b4e36a6f46bab675c1cae786a5af06f51d0105dab7ec6a94516`. Archive SHA-256: `82a688f3a44fcc6c95855176c06fd058d4a343c57d9f46f2449e0ae43bf0d08f`.
@@ -161,3 +228,20 @@ In historical version 1.0.4, the player could temporarily move the seek thumb ev
 - **JADX** helps find method usages and stable strings despite obfuscated names. For a poorly reconstructed coroutine, read the instructions directly with `tools/DexInspect.java`, which uses dexlib2 supplied by Morphe Desktop. [JADX](https://github.com/skylot/jadx)
 - **ADB** checks playing tracks through `dumpsys media_session`, **scrcpy** provides emulator control, and **Frida** confirms which path runs and where an error occurs. These three tools cover the current playback test loop. [ADB](https://developer.android.com/tools/adb) · [scrcpy](https://github.com/Genymobile/scrcpy) · [Frida for Android](https://frida.re/docs/android/)
 - **Maestro** can replay UI flows in YAML and locate elements by their labels. **Frida-DexDump** can help recover DEX files loaded into memory when the reference archive runs on a compatible architecture. Both tools were reviewed for future work. [Maestro Android](https://docs.maestro.dev/get-started/supported-platform/android) · [Frida-DexDump](https://github.com/hluwa/frida-dexdump)
+
+## Lyrics availability by title (December 11, 2026)
+
+Instrumenting the native `lyrics.getData` failure handler on 9.0.28.3 identified explicit server errors, rather than a synchronized-line parsing failure:
+
+- *Mon monde* (Yamê, Phazz), lyrics ID `213829321`: `DATA_ERROR`, `lyrics 213829321 are not available in country US`.
+- *Perdre la raison* (Lémofil), lyrics ID `74013257`: `DATA_ERROR`, `lyrics 74013257 are not available in country US`.
+
+Both were reproduced using the native network-first cache policy; the native GraphQL path also failed to display *Mon monde*. The patch does not send an explicit country in the lyrics request, which contains `LYRICS_ID`, and no patch sets a country. The Mac's public connection was reported as FR, whereas the emulator's telephony operator country was `us`. These facts do not establish which server-side or session setting selected US. Do not equate the emulator operator country with proof of the server's geolocation source.
+
+The user separately verified synchronized lyrics on *Sunlight Melody*, lyrics on *Basique*, and unsynchronized text on *Les Dieux et les Rois*. Availability and timestamps vary by title. The temporary error logging and cache-policy change were removed; a country availability error does not justify changing the synchronized-line adapter or forcing lyrics metadata.
+
+After the user selected France in Deezer’s Country selector, a new process and network-first fetch at 15:32:20 still returned the US availability error for *Mon monde*. The Country selector is documented by Deezer as the recommendation country setting: https://en.deezercommunity.com/product-updates/country-selector-a-global-feature-66475 . The stable APK was restored after this diagnostic run.
+
+## Physical-phone lyrics confirmation — December 11, 2026
+
+After installing the patched app on a physical phone, the user confirmed that lyrics work correctly. The remaining country-availability failures observed during the investigation occurred in the emulator session, which Deezer treated as US-based. The public release notes and issue response have been updated to reflect this confirmation.

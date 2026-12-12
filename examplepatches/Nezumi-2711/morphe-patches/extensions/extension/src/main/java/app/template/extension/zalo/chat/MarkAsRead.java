@@ -26,8 +26,8 @@ import app.template.extension.zalo.shared.ZaloEnv;
 public final class MarkAsRead {
     private static final String TAG = "MarkAsRead";
     private static final String VIEW_TAG = "nezumi_mark_as_read";
-    private static final int ICON_FALLBACK = 0x7f081632;
-    private static final int TITLE_FALLBACK = 0x7f1018eb;
+    private static final int ICON_FALLBACK = 0x7f081a3b;
+    private static final int TITLE_FALLBACK = 0x7f1018fa;
     private static final ThreadLocal<Boolean> SEEN_BYPASS = new ThreadLocal<>();
 
     private MarkAsRead() { }
@@ -40,7 +40,7 @@ public final class MarkAsRead {
     /** Called at the end of ChatView's drawer button refresh (UI thread). */
     public static void attach(Object chatView) {
         try {
-            Object drawerObject = fieldValue(chatView, "v4");
+            Object drawerObject = fieldValue(chatView, "y4");
             if (!(drawerObject instanceof View)) return;
             View drawer = (View) drawerObject;
             if (!(drawer.getParent() instanceof ViewGroup)) return;
@@ -51,7 +51,7 @@ public final class MarkAsRead {
             Context context = container.getContext();
             boolean show = presenter != null && ChatOptions.isReadReceiptsHidden(context)
                 && ChatOptions.isMarkAsReadButtonShown(context)
-                && !Boolean.TRUE.equals(presenter.getClass().getMethod("I3").invoke(presenter))
+                && !Boolean.TRUE.equals(presenter.getClass().getMethod("M3").invoke(presenter))
                 && drawer.getVisibility() == View.VISIBLE;
             if (!show) {
                 if (button != null) container.removeView(button);
@@ -109,11 +109,11 @@ public final class MarkAsRead {
     private static void onClick(Context context, Object chatView) {
         try {
             Object presenter = fieldValue(chatView, "H1");
-            String convId = (String) presenter.getClass().getMethod("e2").invoke(presenter);
+            String convId = (String) presenter.getClass().getMethod("g2").invoke(presenter);
             if (convId == null || convId.isEmpty()) return;
-            boolean group = Boolean.TRUE.equals(presenter.getClass().getMethod("B3").invoke(presenter));
-            Object chat = presenter.getClass().getMethod("f2").invoke(presenter);
-            Object messages = chat == null ? null : chat.getClass().getMethod("d0").invoke(chat);
+            boolean group = Boolean.TRUE.equals(presenter.getClass().getMethod("E3").invoke(presenter));
+            Object chat = presenter.getClass().getMethod("h2").invoke(presenter);
+            Object messages = chat == null ? null : chat.getClass().getMethod("R").invoke(chat);
             List<?> snapshot = messages instanceof List ? (List<?>) messages : null;
             Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             Thread worker = new Thread(() -> run(appContext, convId, group, snapshot), "nezumi-mark-read");
@@ -149,7 +149,7 @@ public final class MarkAsRead {
         qc.getClass().getField("a").setInt(qc, 3);
         ArrayList<Object> list = new ArrayList<>();
         list.add(qc);
-        Object manager = Class.forName("w4n").getMethod("c").invoke(null);
+        Object manager = Class.forName("qmn").getMethod("c").invoke(null);
         SEEN_BYPASS.set(Boolean.TRUE);
         try {
             manager.getClass().getMethod("j", ArrayList.class).invoke(manager, list);
@@ -163,17 +163,17 @@ public final class MarkAsRead {
     private static Object lastIncomingAck(String convId, List<?> messages) throws Exception {
         Object tracked = null;
         try {
-            Object store = Class.forName("y8g").getMethod("a").invoke(null);
-            tracked = store.getClass().getMethod("z", String.class).invoke(store, convId);
+            Object store = Class.forName("png").getMethod("a").invoke(null);
+            tracked = store.getClass().getMethod("t", String.class).invoke(store, convId);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (y8g)", failure);
+            NezumiLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (png)", failure);
         }
         if (tracked != null && !isValid(tracked)) tracked = null;
 
         Object latest = null;
         if (messages != null) {
-            Class<?> messageClass = Class.forName("vv3");
-            Constructor<?> constructor = Class.forName("qc").getConstructor(messageClass);
+            Class<?> messageClass = Class.forName("h04");
+            Constructor<?> constructor = Class.forName("sc").getConstructor(messageClass);
             for (int i = messages.size() - 1; i >= 0; i--) {
                 Object message = messages.get(i);
                 if (message == null || !messageClass.isInstance(message)) continue;
@@ -200,11 +200,11 @@ public final class MarkAsRead {
 
     private static void clearLocalUnread(String convId) throws Exception {
         // MarkAsReadConversation: clears notification, manual unread flag and the local badge.
-        Object useCase = Class.forName("cfj").getMethod("A0").invoke(null);
+        Object useCase = Class.forName("avj").getMethod("l0").invoke(null);
         ArrayList<String> ids = new ArrayList<>();
         ids.add(convId);
-        Object request = Class.forName("hcf").getConstructor(List.class).newInstance(ids);
-        useCase.getClass().getMethod("L", Object.class).invoke(useCase, request);
+        Object request = Class.forName("hrf").getConstructor(List.class).newInstance(ids);
+        useCase.getClass().getMethod("b0", Object.class).invoke(useCase, request);
     }
 
     private static Object fieldValue(Object owner, String name) throws ReflectiveOperationException {

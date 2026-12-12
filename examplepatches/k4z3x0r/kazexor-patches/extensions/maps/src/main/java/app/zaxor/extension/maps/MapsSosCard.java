@@ -90,6 +90,9 @@ public final class MapsSosCard {
         }
         boolean vi = MapsI18n.isVietnamese(activity);
         if (loc == null || !MapsParkingSpot.isValidLatLng(loc.getLatitude(), loc.getLongitude())) {
+            loc = MapsLiveHud.resolveBestKnownLocation(activity);
+        }
+        if (loc == null || !MapsParkingSpot.isValidLatLng(loc.getLatitude(), loc.getLongitude())) {
             Toast.makeText(activity,
                     vi ? "Chưa có tín hiệu GPS — hãy bật GPS ngoài trời" : "No GPS fix available yet",
                     Toast.LENGTH_LONG).show();

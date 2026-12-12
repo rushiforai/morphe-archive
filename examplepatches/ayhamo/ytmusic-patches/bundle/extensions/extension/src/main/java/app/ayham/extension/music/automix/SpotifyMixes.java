@@ -69,7 +69,6 @@ final class SpotifyMixes {
         Object list = j.get("mixes");
         if (!(list instanceof List) || ((List<?>) list).isEmpty()) return refuse(r, "the mix file has no mixes");
         List<Object> mixes = (List<Object>) list;
-        if (mixes.size() > MixFile.MAX) return refuse(r, "the mix file has " + mixes.size() + " mixes: " + MixFile.MAX + " is the most");
         Lost lost = new Lost();
         List<MixFile.Item> items = new ArrayList<>();
         for (int i = 0; i < mixes.size(); i++) {
@@ -291,6 +290,11 @@ final class SpotifyMixes {
         return d;
     }
 
+    /** A drawing's deck with nothing in it: no curves (a map) or no points (volume's list). */
+    private static boolean empty(Object deck) {
+        return deck == null || deck instanceof Map && ((Map<?, ?>) deck).isEmpty() || deck instanceof List && ((List<?>) deck).isEmpty();
+    }
+
     /** A curve's points if any is above 0 (the sends, the noise), else null. */
     private static List<double[]> above0(Object segs, Y f, double N) {
         if (!truthy(segs)) return null;
@@ -433,6 +437,15 @@ final class SpotifyMixes {
             if (t != null && t.send.equals("echoSend")) d.put("echoBeats", t.beats);
             if (t != null && t.send.equals("delaySend")) d.put("delayBeats", t.beats);
             lanes.put("fx", d);
+        }
+        // no bars: a lane still named is drawn over the mix's own length, else that length is lost and the
+        // mix plays the default seconds (spotify-mixes.md rule 4; bearsjourney's 5 s How Deep Is Your Love >
+        // Shake It Off played over 12 s, 2026-12-11)
+        if (bars == 0) for (String k : new String[]{"volume", "eq", "effect"}) {
+            Object v = lanes.get(k);
+            if (!(v instanceof String) || "none".equals(v)) continue;
+            Map<String, Object> d = shape(k, (String) v, D, N, unit);
+            if (!empty(d.get("out")) || !empty(d.get("in"))) lanes.put(k, d);
         }
         if ("none".equals(lanes.get("fx"))) lanes.remove("fx");
         if ("none".equals(lanes.get("looping"))) lanes.remove("looping");

@@ -32,6 +32,12 @@ whatever is picked.
 On mobile data the separate limit applies to how a stream starts and to Auto. A quality picked in the player is
 kept as picked, until Auto is chosen again or another stream starts.
 
+## Navigation
+
+**Fix Back on Home** lets Android leave Kick when you press Back on Home. If you open Search from Home,
+the first press returns to Home and the next leaves Kick. The switch is on by default. Restart Kick after
+changing it.
+
 ## System bars
 
 **System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under

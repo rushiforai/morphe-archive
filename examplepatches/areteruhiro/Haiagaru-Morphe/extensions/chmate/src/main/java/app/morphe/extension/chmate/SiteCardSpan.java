@@ -30,6 +30,15 @@ final class SiteCardSpan extends ReplacementSpan {
         boolean dark=Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114>=150000;
         RectF card=new RectF(x,top,x+width,top+h);paint.setColor(dark?0xff172321:0xfff3f6f4);
         c.drawRoundRect(card,10*density,10*density,paint);
+        if(data==null){
+            paint.setColor(color);
+            paint.setUnderlineText(false);
+            TextPaint placeholder=new TextPaint(paint);
+            CharSequence host=TextUtils.ellipsize(text.subSequence(start,end),placeholder,
+                    Math.max(1,width-2*pad),TextUtils.TruncateAt.END);
+            c.drawText(host.toString(),x+pad,top+pad-paint.ascent(),paint);
+            return;
+        }
         float imageSize=Math.min(80*density,h-pad*2),left=x+pad;
         if(!compact&&image!=null&&!image.isRecycled()) {
             float scale=Math.max(imageSize/image.getWidth(),imageSize/image.getHeight());

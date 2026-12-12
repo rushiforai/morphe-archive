@@ -15,12 +15,12 @@
     "brace-expansion": "5.0.12",
     "cross-spawn": "^7.1.0",
     "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.10",
     "tar": "^8.0.5",
     "npm": {
       "undici": "6.29.1",
       "glob": "^14.0.6",
-      "minimatch": "^11.0.8",
+      "minimatch": "^11.0.10",
       "tar": "^8.0.5"
     },
     "handlebars": "4.7.10"

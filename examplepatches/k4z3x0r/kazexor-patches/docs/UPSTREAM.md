@@ -1,9 +1,9 @@
 # Upstream Projects & Community Patch Bundles
 
-> **Scope:** Complete, URL-verified upstream attribution directory for the **4 applications** currently distributed in KazeXor Patches (`Zalo`, `Locket Widget`, `Netflix`, and `Google Photos`), separated cleanly from third-party libraries and historical removed-app attributions.  
+> **Scope:** Complete, URL-verified upstream attribution directory for the **5 applications** currently distributed in KazeXor Patches (`Google Maps`, `Google Photos`, `Locket Widget`, `Netflix`, and `Zalo` — **280 patches**), separated cleanly from third-party libraries and historical removed-app attributions.  
 > **Companion Documents:** [`README.md`](../README.md#license) · [`docs/PROVENANCE.md`](PROVENANCE.md) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) · [`NOTICE`](../NOTICE)
 
-All active upstream links below were verified live against GitHub on `2026-12-10`.
+All active upstream links below were verified live against GitHub on `2026-12-12`.
 
 ---
 
@@ -13,11 +13,16 @@ All active upstream links below were verified live against GitHub on `2026-12-10
 | :--- | :--- | :--- | :--- |
 | **Morphe Patcher** | https://github.com/MorpheApp/morphe-patcher | `GPL-3.0` | Core DEX/resource patcher SDK and `app.morphe.patches` Gradle plugin (`2.1.2`). |
 | **Morphe Patches** | https://github.com/MorpheApp/morphe-patches | `GPL-3.0` | Universal patch architecture patterns (Play Store auto-update disable, link sanitization, audio/video/display UX concepts) and release workflow template. |
-| **MicroG-RE** | https://github.com/MorpheApp/MicroG-RE | `Apache-2.0` | Non-root GmsCore compatibility layer referenced by Google Photos and Zalo Drive/Maps backup. |
+| **MicroG-RE** | https://github.com/MorpheApp/MicroG-RE | `Apache-2.0` | Non-root GmsCore compatibility layer referenced by Google Photos, Google Maps, and Zalo Drive/Maps backup. |
 
 ---
 
-## 2. Current 4-Application Community Patch Bundles
+## 2. Current 5-Application Community Patch Bundles
+
+### Google Maps (`com.google.android.apps.maps` — 48 patches · 100% Clean-Room KazeXor)
+
+- **Origin:** Re-architected from scratch after removing the legacy overlapping Maps bundle in `v1.96.0`. Zero copied upstream Kotlin/Java/XML sources (`modified_by=0`, verified by `MapsExtensionSyncTest` and `provenance_attribution_gate.py --strict`).
+- **Original KazeXor Innovations:** 5 Apex Labs (OLED Windshield HUD, G-Force/Lean/Sprint/Auto-SOS, Offline TSP 2-Opt Route Optimizer, Offline Geo-Fence Arrival Alarm, GNSS L5 Skyplot + Tunnel DR), Smart GMS Location Service Router (`#84`), Live Material 3 AMOLED Dynamic Surface Engine & Better Offline Maps (`#85`), 3-layer Play Protect Uncertified guard, and Aurora X0R v5.1 Hub.
 
 ### Zalo (`com.zing.zalo`)
 

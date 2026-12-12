@@ -16,3 +16,15 @@ internal object ChatViewDelegateFingerprint : Fingerprint(
         resourceLiteral(ResourceType.ID, "chat_main_content"),
     ),
 )
+
+// VOD chat inflates chomments_view instead of the live delegate. It looks up the title inside
+// the padded header, then the popups that sit over the messages.
+internal object ChatReplayDelegateFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V", parameters = listOf("L", "L", "Landroid/view/ViewGroup;", "L", "L"),
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "uploads_not_supported_view"),
+        resourceLiteral(ResourceType.ID, "chomments_header_title"),
+        resourceLiteral(ResourceType.ID, "chomments_list_popups"),
+    ),
+)

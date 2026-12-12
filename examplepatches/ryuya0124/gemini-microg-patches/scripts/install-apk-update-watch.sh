@@ -15,6 +15,10 @@ for package in com.google.android.googlequicksearchbox com.google.android.apps.b
   profiles="$runtime/docs/versions/$package"
   mkdir -p "$profiles"
   install -m 600 "$root/docs/versions/$package/"*.json "$profiles/"
+  # Remove retired profiles only from the watcher's private copy.
+  for record in "$profiles/"*.json; do
+    [[ -f "$root/docs/versions/$package/${record##*/}" ]] || rm -f -- "$record"
+  done
 done
 if [[ ! -f "$state/watch.json" && -f "$root/local/apk-updates/watch.json" ]]; then
   install -m 600 "$root/local/apk-updates/watch.json" "$state/watch.json"

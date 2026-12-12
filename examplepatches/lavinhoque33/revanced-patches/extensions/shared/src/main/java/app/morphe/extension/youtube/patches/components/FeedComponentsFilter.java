@@ -69,6 +69,8 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     /**
      * Template of the cards of the grid of the channel Videos tab: the cards are the children of a
      * {@code rich_grid_row} element, which reports its own identifier while they are converted.
+     * {@link ChannelGridReflow} regroups the cards that stay, so the cards are hidden here only as a fallback
+     * where the regrouping is not available.
      */
     private static final String MEMBERS_ONLY_GRID_ROW = "rich_grid_row.e";
 
@@ -345,7 +347,8 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
         );
 
         // The cards of a row of the grid layout of the channel Videos tab, which is shown on wide windows.
-        // The row is one component that holds two or more cards, so only the card is hidden, never the row.
+        // The row is one component that holds two or more cards, so only the card is hidden, never the row,
+        // except for a row that ChannelGridReflow left without cards.
         membersOnlyGridCard = new StringFilterGroup(
                 Settings.HIDE_MEMBERS_ONLY_VIDEOS,
                 MEMBERS_ONLY_GRID_ROW
@@ -955,6 +958,10 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
         }
 
         if (matchedGroup == membersOnlyGridCard) {
+            if (isElementRoot(path)) {
+                // A row that lost all its cards when the grid was reflowed would be an empty row.
+                return ChannelGridReflow.isEmptiedRow(buffer.get());
+            }
             return isFirstContainer(path) && isMembersOnlyGridCard(buffer.get());
         }
 

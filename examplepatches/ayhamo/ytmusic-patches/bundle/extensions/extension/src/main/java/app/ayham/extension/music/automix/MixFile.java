@@ -17,8 +17,11 @@ import java.util.regex.Pattern;
  */
 public final class MixFile {
     public static final String FORMAT = "vivi-mix";
-    /** mix-file.md rule 1: 500 mixes (300 until 2026-11-28, raised so the 388 research mixes import as one file); 500 come to about 0.6 MB, so 2 MB stays. */
-    public static final int VERSION = 1, MAX = 500, MAX_BYTES = 2 * 1024 * 1024;
+    /**
+     * mix-file.md rule 1: any number of mixes, at most 5 MB (ruled 2026-12-11: the research file grew to
+     * 516 mixes, 1.35 MB; until then 500 mixes and 2 MB, 300 mixes before 2026-11-28).
+     */
+    public static final int VERSION = 1, MAX_BYTES = 5 * 1024 * 1024;
     private static final Pattern VIDEO_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
 
     private MixFile() {
@@ -122,7 +125,7 @@ public final class MixFile {
     public static Read read(String text) {
         Read r = new Read();
         if (text == null) return refuse(r, "not a Vivimusic mix file");
-        if (text.length() > MAX_BYTES) return refuse(r, "the file is over 2 MB: not a Vivimusic mix file");
+        if (text.length() > MAX_BYTES) return refuse(r, "the file is over 5 MB: not a Vivimusic mix file");
         if (text.startsWith("﻿")) text = text.substring(1);
         Object j;
         try {
@@ -143,7 +146,6 @@ public final class MixFile {
         Object list = m.get("mixes");
         if (!(list instanceof List) || ((List<?>) list).isEmpty()) return refuse(r, "the mix file has no mixes");
         List<Object> mixes = (List<Object>) list;
-        if (mixes.size() > MAX) return refuse(r, "the mix file has " + mixes.size() + " mixes: " + MAX + " is the most");
         List<Item> items = new ArrayList<>();
         for (int i = 0; i < mixes.size(); i++) {
             Map<String, Object> x = mixes.get(i) instanceof Map ? (Map<String, Object>) mixes.get(i) : new HashMap<>();

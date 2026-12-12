@@ -22,7 +22,6 @@ private const val FRAGMENT = "Lcom/apple/android/music/player/fragment/PlayerLyr
 private const val SONG_INFO = "Lcom/apple/android/music/ttml/javanative/model/SongInfo\$SongInfoNative;"
 private const val SONG_PTR = "Lcom/apple/android/music/ttml/javanative/model/SongInfo\$SongInfoPtr;"
 private const val ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$f;"
-private const val HOLDER = "Landroidx/recyclerview/widget/RecyclerView\$D;"
 private const val HOOK = "Lapp/voidhack/extension/applemusic/lyrics/StaticLyricsPronunciation;"
 
 private object LegacyLyricsRender : Fingerprint(
@@ -42,6 +41,7 @@ private object PronunciationSelected : Fingerprint(
 
 internal val staticLyricsPronunciationPatch = bytecodePatch {
     execute {
+        val holderType = lyricsViewHolderType()
         val render = LegacyLyricsRender.method
         val sourceCall = render.instructions.indexOfFirst {
             val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
@@ -71,7 +71,7 @@ internal val staticLyricsPronunciationPatch = bytecodePatch {
 
         val adapter = mutableClassDefBy(lyricsField.definingClass)
         val bind = adapter.methods.single {
-            it.parameterTypes == listOf(HOLDER, "I") && it.returnType == "V"
+            it.parameterTypes == listOf(holderType, "I") && it.returnType == "V"
         }
         val readIndex = bind.instructions.indexOfFirst { instruction ->
             instruction.opcode == Opcode.IGET_OBJECT &&

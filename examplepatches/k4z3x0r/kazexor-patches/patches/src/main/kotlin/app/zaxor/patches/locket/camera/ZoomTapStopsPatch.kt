@@ -74,7 +74,7 @@ internal val zoomTapStopsPatch = patch {
         // delegates to LocketCameraHardwarePro.clampNativeZoomRequest(Object, double) which
         // guards NaN/Infinity, handles float-narrowing endpoint precision, and avoids clamping to
         // (1.0, 1.0) when CameraX ZoomState LiveData is not yet populated (Issue #32).
-        val setZoomMethod = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.method
+        val setZoomMethod = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.methodOrNull ?: return@execute
         val controllerClass = mutableClassDefBy(LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type)
         setZoomMethod.addInstructions(
             0,

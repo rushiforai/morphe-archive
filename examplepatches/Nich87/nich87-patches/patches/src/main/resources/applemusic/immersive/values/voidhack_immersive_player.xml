@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voidhack_immersive_category">Now Playing</string>
+    <string name="voidhack_immersive_name">Immersive player</string>
+    <string name="voidhack_immersive_enabled">Enable immersive player</string>
+    <string name="voidhack_immersive_artwork">Full-bleed static artwork</string>
+    <string name="voidhack_immersive_blend">Seamless blend</string>
+    <string name="voidhack_immersive_crop">Full-screen crop</string>
+    <string name="voidhack_immersive_bars">Hide system bars</string>
+    <string name="voidhack_immersive_fullscreen">Full screen</string>
+    <string name="voidhack_immersive_timeout">Auto-hide controls</string>
+    <string name="voidhack_immersive_hide_after">Auto-hide: %1$s</string>
+    <string name="voidhack_immersive_off">Off</string>
+    <string name="voidhack_immersive_seconds">%1$d seconds</string>
+    <string name="voidhack_immersive_awake">Keep screen on</string>
+    <string name="voidhack_immersive_retain">Keep title and artist visible</string>
+    <string name="voidhack_immersive_back">Back</string>
+    <string name="voidhack_immersive_artwork_section">Artwork</string>
+    <string name="voidhack_immersive_display_section">Display &amp; controls</string>
+    <string name="voidhack_immersive_enabled_description">Use immersive artwork and controls in Now Playing.</string>
+    <string name="voidhack_immersive_artwork_description">Extend still album covers to the edges of the screen.</string>
+    <string name="voidhack_immersive_blend_description">Soften the edges into a background drawn from the cover.</string>
+    <string name="voidhack_immersive_crop_description">Fill the screen by cropping the edges of the cover.</string>
+    <string name="voidhack_immersive_bars_description">Hide the status and navigation bars in Now Playing.</string>
+    <string name="voidhack_immersive_awake_description">Keep the display awake while Now Playing is open.</string>
+    <string name="voidhack_immersive_retain_description">Show the track title and artist even when playback controls are hidden.</string>
+    <string name="voidhack_immersive_short_seconds">%1$ds</string>
+    <string name="voidhack_immersive_gesture_hint">On phones, controls stay visible in landscape. Tap the artwork to show or hide controls. Touch and hold it to open these settings.</string>
+</resources>

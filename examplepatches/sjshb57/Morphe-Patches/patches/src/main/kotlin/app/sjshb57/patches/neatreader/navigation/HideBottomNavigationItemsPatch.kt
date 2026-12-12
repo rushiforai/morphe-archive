@@ -2,6 +2,7 @@ package app.sjshb57.patches.neatreader.navigation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -10,9 +11,11 @@ import app.morphe.patcher.util.returnEarly
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
+import com.android.tools.smali.dexlib2.iface.reference.Reference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val MAIN_ACTIVITY = "Lcom/gzhi/neatreader/r2/ui/MainActivity;"
 private const val NAVIGATION_VIEW = "Lcom/google/android/material/bottomnavigation/BottomNavigationView;"
@@ -22,9 +25,9 @@ private const val MENU_REMOVE = "Landroid/view/Menu;->removeItem(I)V"
 private const val PREMIUM = "Lcom/gzhi/neatreader/r2/main/R${'$'}id;->im_premium:I"
 
 private fun Method.hasReferences(vararg references: String): Boolean {
-    val found = implementation?.instructions?.mapNotNull {
-        (it as? ReferenceInstruction)?.reference?.toString()
-    }.orEmpty()
+    val found = instructionsOrNull?.mapNotNull {
+        it.getReference<Reference>()?.toString()
+    } ?: emptyList()
     return references.all { it in found }
 }
 
@@ -54,12 +57,12 @@ private fun MutableMethod.replaceMenuSize(size: Int) {
     val code = implementation!!.instructions
     val index = code.indices.single {
         code[it].opcode == Opcode.INVOKE_INTERFACE &&
-            (code[it] as ReferenceInstruction).reference.toString() == MENU_SIZE &&
+            code[it].getReference<MethodReference>()?.toString() == MENU_SIZE &&
             code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT &&
             code.getOrNull(it + 2)?.opcode == Opcode.CONST_4 &&
             (code[it + 2] as NarrowLiteralInstruction).narrowLiteral == 5
     } + 2
-    val register = (code[index] as OneRegisterInstruction).registerA
+    val register = code[index].registersUsed.single()
     replaceInstruction(index, "const/4 v$register, $size")
 }
 

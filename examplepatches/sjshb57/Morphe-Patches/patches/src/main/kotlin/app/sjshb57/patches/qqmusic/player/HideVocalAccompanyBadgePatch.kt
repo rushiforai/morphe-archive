@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.patch
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import app.sjshb57.patches.shared.registerName
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 
 private object VocalAccompanyBadgeFingerprint : Fingerprint(
     definingClass = $$"Lcom/tencent/qqmusiclite/activity/player/song/PlayerSongFragment$viewModelDataSet$1;",
@@ -37,8 +37,7 @@ val hideVocalAccompanyBadgePatch = patch(
     execute {
         val method = VocalAccompanyBadgeFingerprint.method
         val index = VocalAccompanyBadgeFingerprint.instructionMatches[1].index
-        val register = (method.implementation!!.instructions[index] as OneRegisterInstruction).registerA
-        val opcode = if (register <= 15) "const/4" else "const/16"
-        method.replaceInstruction(index, "$opcode ${method.registerName(register)}, 0x0")
+        val register = method.implementation!!.instructions[index].registersUsed.single()
+        method.replaceInstruction(index, "const/4 ${method.registerName(register)}, 0x0")
     }
 }

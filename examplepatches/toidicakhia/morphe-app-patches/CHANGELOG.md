@@ -1,3 +1,11 @@
+## [1.14.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.2...v1.14.3) (2026-12-12)
+
+### ✨ New Features
+
+* **locket:** add Disable haptic feedback and High refresh rate patches ([#91](https://github.com/toidicakhia/morphe-app-patches/issues/91)) ([861b497](https://github.com/toidicakhia/morphe-app-patches/commit/861b497c1243843acc21b705e71c9aebd1b2dc79))
+* **locket:** add Longer video recording patch for 2.2.0 ([#90](https://github.com/toidicakhia/morphe-app-patches/issues/90)) ([9ef59bd](https://github.com/toidicakhia/morphe-app-patches/commit/9ef59bdaafa138028aeb863cd4a565c1140a0261))
+* **w3schools:** add W3Schools 1.0.11 patches ([#98](https://github.com/toidicakhia/morphe-app-patches/issues/98)) ([6cfdced](https://github.com/toidicakhia/morphe-app-patches/commit/6cfdced108faf85b8ec1b05c5921ac202f1bf290))
+
 ## [1.14.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.1...v1.14.2) (2026-12-11)
 
 ### 🐛 Bug Fixes

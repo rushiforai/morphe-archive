@@ -17,6 +17,7 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.ensureNative223AnimatorsEnabledHookInstalled
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
@@ -27,6 +28,7 @@ internal val keepReactionAnimationsPatch = patch {
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
+        ensureNative223AnimatorsEnabledHookInstalled()
         LocketPolicyKernel.bindHermesPolicy(
             featureId = PatchFeatureId.KEEP_REACTION_ANIMATIONS,
             label = "Preserve smooth reaction particle motion",

@@ -192,4 +192,13 @@ public final class AuroraProWeaponsTest {
         assertEquals("Line1\nLine2", parsed.description);
         assertTrue(parsed.downloadUrl.endsWith("patches-1.102.0.mpp"));
     }
+
+    @Test
+    public void redactorStripsGoogleSpatulaAndFirebaseAppCheckHeaders() {
+        String raw = "X-Goog-Spatula: Cg0I12345secretSpatulaValue\nX-Firebase-AppCheck: eyJhbGciOiJFUzI1NiJ9.payload.sig";
+        String scrubbed = AuroraRedactor.redact(raw);
+        assertFalse(scrubbed.contains("secretSpatulaValue"));
+        assertFalse(scrubbed.contains("payload.sig"));
+        assertTrue(scrubbed.contains(AuroraRedactor.REDACTED));
+    }
 }

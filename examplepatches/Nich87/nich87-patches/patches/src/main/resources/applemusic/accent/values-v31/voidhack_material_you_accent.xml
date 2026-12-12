@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="key_color_light">@android:color/system_accent1_600</color>
+    <color name="key_color_dark">@android:color/system_accent1_200</color>
+    <color name="voidhack_material_you_accent_fill">@android:color/system_accent1_600</color>
+    <color name="entitled_live_bg">#0088ff</color>
+</resources>

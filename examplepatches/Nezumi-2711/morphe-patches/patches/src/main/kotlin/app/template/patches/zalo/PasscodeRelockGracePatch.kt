@@ -30,7 +30,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 // Passcode relock grace (issue 75): longer passcode lock timeouts plus a "When app closes or screen
-// turns off" option. Evidence: analysis/zalo/notes/passcode-timeout-targets.md (Zalo 26.11.01).
+// turns off" option. Evidence: analysis/zalo/notes/passcode-timeout-targets.md (Zalo 26.11.01; the relock state machine is y1i.T0 in 26.12.01).
 // Every obfuscated member is resolved here from the fingerprint below, never named directly.
 
 private const val GRACE_PREFERENCE = "SaveActiveTimePasscodeSetting"
@@ -45,11 +45,11 @@ private val passcodeRelockGraceCompatibility = Compatibility(
     packageName = "com.zing.zalo",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.11.01")),
+    targets = listOf(AppTarget(version = "26.12.01")),
 )
 
 /**
- * `mug.W(int, BaseZaloActivity, String)`: Zalo's passcode relock state machine (1 = onCreate,
+ * `y1i.T0(int, BaseZaloActivity, String)`: Zalo's passcode relock state machine (1 = onCreate,
  * 2 = onStart, 3 = onResume, 5 = onStop). The chain after "passcode_isInCall" is the onStop arming
  * block: the in-call flag is read back from its preference, then `if (!skipNext && !inCall) {
  * lock = true; needToShow(true); lastStop = now; save lastStop }`.
@@ -189,7 +189,7 @@ val passcodeRelockGracePatch = patch(
         // The extension logs its own breadcrumb when the screen-off receiver fires.
         registerApplied(PatchId.PASSCODE_RELOCK_GRACE, selfReportedHook = true)
 
-        // ---------- resolve Zalo's members from mug.W ----------
+        // ---------- resolve Zalo's members from y1i.T0 ----------
         check(PasscodeLockStateFingerprint.matchAll(1..1).size == 1)
         val lockState = PasscodeLockStateFingerprint.originalMethod
         val instructions = lockState.implementation!!.instructions.toList()
@@ -203,11 +203,11 @@ val passcodeRelockGracePatch = patch(
         val lastStop = matches[15].instruction.passcodeFieldRef()
         val saveLastStop = matches[16].getMethodCalled()
 
-        check(inCallRestored.passcodeSmali() == inCall.passcodeSmali()) { "mug.W: in-call flag mismatch" }
+        check(inCallRestored.passcodeSmali() == inCall.passcodeSmali()) { "y1i.T0: in-call flag mismatch" }
         val flags = listOf(skipNext, inCall, lockFlag).map { it.passcodeSmali() }
-        check(flags.toSet().size == 3) { "mug.W: lock flags are not distinct: $flags" }
+        check(flags.toSet().size == 3) { "y1i.T0: lock flags are not distinct: $flags" }
         check(listOf(skipNext, inCall, lockFlag, lastStop).map { it.definingClass }.toSet().size == 1) {
-            "mug.W: lock state fields are not on one class"
+            "y1i.T0: lock state fields are not on one class"
         }
         check(needToShow.returnType == "V" && needToShow.parameterTypes.map(CharSequence::toString) == listOf("Z"))
 
@@ -215,7 +215,7 @@ val passcodeRelockGracePatch = patch(
         val saveCall = matches[16].instruction as FiveRegisterInstruction
         check(saveCall.opcode == Opcode.INVOKE_STATIC && saveCall.registerCount == 4)
         check(constStringRegisters(instructions, LAST_STOP_PREFERENCE).contains(saveCall.registerF)) {
-            "mug.W: last-stop save is not keyed by $LAST_STOP_PREFERENCE"
+            "y1i.T0: last-stop save is not keyed by $LAST_STOP_PREFERENCE"
         }
 
         // Passcode-enabled gate: the method's first instruction, a static ()Z on its own class.
@@ -223,7 +223,7 @@ val passcodeRelockGracePatch = patch(
         val enabled = enabledCall.passcodeMethodRef()
         check(enabledCall.opcode == Opcode.INVOKE_STATIC && enabled != null &&
             enabled.definingClass == lockState.definingClass && enabled.returnType == "Z" &&
-            enabled.parameterTypes.isEmpty()) { "mug.W: passcode-enabled gate moved" }
+            enabled.parameterTypes.isEmpty()) { "y1i.T0: passcode-enabled gate moved" }
 
         // Grace read: the first static (int, String, boolean)int, called with (5000, "SaveActiveTimePasscodeSetting", false).
         val graceIndex = instructions.indexOfFirst {
@@ -231,16 +231,16 @@ val passcodeRelockGracePatch = patch(
             it.opcode == Opcode.INVOKE_STATIC && reference != null && reference.returnType == "I" &&
                 reference.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;", "Z")
         }
-        check(graceIndex >= 0) { "mug.W: grace read not found" }
+        check(graceIndex >= 0) { "y1i.T0: grace read not found" }
         val graceCall = instructions[graceIndex] as FiveRegisterInstruction
         val grace = graceCall.passcodeMethodRef()!!
         check(constStringRegisters(instructions, GRACE_PREFERENCE).contains(graceCall.registerD)) {
-            "mug.W: grace read is not keyed by $GRACE_PREFERENCE"
+            "y1i.T0: grace read is not keyed by $GRACE_PREFERENCE"
         }
         check(instructions.any {
             it is NarrowLiteralInstruction && it is OneRegisterInstruction &&
                 it.registerA == graceCall.registerC && it.narrowLiteral == DEFAULT_GRACE
-        }) { "mug.W: grace default is not $DEFAULT_GRACE" }
+        }) { "y1i.T0: grace default is not $DEFAULT_GRACE" }
 
         // Live call check (static (boolean)boolean) between "passcode_isInCall" and the arming block.
         val liveCallCall = instructions.subList(matches[2].index, matches[3].index).singleOrNull {
@@ -248,7 +248,7 @@ val passcodeRelockGracePatch = patch(
             it.opcode == Opcode.INVOKE_STATIC && reference != null && reference.returnType == "Z" &&
                 reference.parameterTypes.map(CharSequence::toString) == listOf("Z")
         }
-        check(liveCallCall != null) { "mug.W: live call check not found" }
+        check(liveCallCall != null) { "y1i.T0: live call check not found" }
         val liveCall = liveCallCall.passcodeMethodRef()!!
 
         listOf(enabled, grace, needToShow, saveLastStop, liveCall).forEach(::checkPublicStaticMethod)

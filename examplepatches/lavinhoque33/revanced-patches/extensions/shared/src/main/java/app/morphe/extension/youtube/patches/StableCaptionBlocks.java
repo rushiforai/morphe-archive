@@ -3,6 +3,9 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4149
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.youtube.patches;
 
@@ -27,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.CancellationException;
+import java.util.function.Function;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -312,7 +316,7 @@ public final class StableCaptionBlocks {
             boolean blocks = frame.usesBlockLayout();
             // Native sampling can run ahead on a worker; the player clock is main-thread only.
             if (blocks && state.translation != null && Utils.isCurrentlyOnMainThread()) {
-                long playbackTime = VideoInformation.getVideoTime();
+                long playbackTime = CaptionTimingPatch.sourceTime(VideoInformation.getVideoTime());
                 state.translation.demand(playbackTime >= 0 ? playbackTime : time,
                         VideoInformation.getPlaybackSpeed());
             }
@@ -493,7 +497,7 @@ public final class StableCaptionBlocks {
     private static void renderTranslation(View view, Frame frame, Cache cache,
                                           List<CharSequence> full, List<CharSequence> visible) {
         CaptionSession session = frame.state.translation;
-        long time = VideoInformation.getVideoTime();
+        long time = CaptionTimingPatch.sourceTime(VideoInformation.getVideoTime());
         if (time < 0) time = session.playbackTime();
         else session.demand(time, VideoInformation.getPlaybackSpeed());
         if (frame.state.nativePair != null) {
@@ -564,11 +568,46 @@ public final class StableCaptionBlocks {
             boolean includePad) {
         if (ENABLED
                 && text instanceof Spanned spans && spans.getSpanStart(FIXED_PARAGRAPH) >= 0) {
-            return blockLayout(text, paint, width)
+            return naturalLayout(text, paint, width, lines -> blockLayout(lines, paint, width)
                     .setLineSpacing(spacingAdd, spacingMult)
                     .setIncludePad(includePad)
-                    .build();
+                    .build());
         }
         return new StaticLayout(text, paint, width, alignment, spacingMult, spacingAdd, includePad);
+    }
+
+    /**
+     * Wraps a caption of two or more lines at sentence ends, clause punctuation and then plain word breaks,
+     * with the number of lines that the platform needs. A caption that the platform lays out in one line, or
+     * that cannot be improved, keeps the platform layout.
+     *
+     * @param build Creates the layout of a text with the font, width and spacing of the caption.
+     */
+    static StaticLayout naturalLayout(CharSequence text, TextPaint paint, int width,
+                                      Function<CharSequence, StaticLayout> build) {
+        StaticLayout platform = build.apply(text);
+        if (platform.getLineCount() < 2) return platform;
+
+        try {
+            List<CaptionLineBreaker.Break> breaks = CaptionLineBreaker.plan(
+                    text, width, (measured, start, end) -> paint.measureText(measured, start, end));
+            if (breaks.isEmpty()) return platform;
+
+            StaticLayout natural = build.apply(withBreaks(text, breaks));
+            return natural.getLineCount() <= platform.getLineCount() ? natural : platform;
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "naturalLayout failure", ex);
+            return platform;
+        }
+    }
+
+    /** Keeps the spans of the text; only the whitespace at the breaks is replaced. */
+    private static CharSequence withBreaks(CharSequence text, List<CaptionLineBreaker.Break> breaks) {
+        SpannableStringBuilder broken = new SpannableStringBuilder(text);
+        for (int i = breaks.size() - 1; i >= 0; i--) {
+            CaptionLineBreaker.Break lineBreak = breaks.get(i);
+            broken.replace(lineBreak.start(), lineBreak.end(), "\n");
+        }
+        return broken;
     }
 }

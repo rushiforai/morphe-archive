@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val STATE_FLOW = "Lkotlinx/coroutines/flow/StateFlow;"
 private const val FILTER_STATUS = "Lorg/webrtc/videofilter/ZVideoFilter\$StatusCode;"
 
-// 1-1 call engine's skin filter switch (26.11.01: qms.l1(Z)V), what the in-call "Mịn da" switch calls.
+// 1-1 call engine's skin filter switch (26.12.01: q8t.l1(Z)V), what the in-call "Mịn da" switch calls.
 private object SetSkinFilterFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
@@ -25,7 +25,7 @@ private object SetSkinFilterFingerprint : Fingerprint(
     filters = listOf(string("setSkinFilter ")),
 )
 
-// Engine: is the skin filter offered on this call (26.11.01: qms.l0()Z), i.e. is the in-call row shown.
+// Engine: is the skin filter offered on this call (26.12.01: q8t.l0()Z), i.e. is the in-call row shown.
 private object SkinFilterSupportedFingerprint : Fingerprint(
     classFingerprint = SetSkinFilterFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -49,7 +49,7 @@ val autoSkinFilterPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -62,7 +62,7 @@ val autoSkinFilterPatch = patch(
         check(SwitchToVideoAudioFingerprint.matchAll(1..1).size == 1)
         check(VideoCallServiceDestroyFingerprint.matchAll(1..1).size == 1)
 
-        // --- Resolve the obfuscated engine (26.11.01: ens) and its skin filter members. ---
+        // --- Resolve the obfuscated engine (26.12.01: f9t) and its skin filter members. ---
         val setSkinFilter = SetSkinFilterFingerprint.originalMethod
         val oneToOne = SetSkinFilterFingerprint.originalClassDef
         val engine = oneToOne.superclass!!
@@ -70,16 +70,16 @@ val autoSkinFilterPatch = patch(
         check(AccessFlags.ABSTRACT.isSet(engineClass.accessFlags)) { "Auto skin filter: $engine is not the abstract engine" }
         val supported = SkinFilterSupportedFingerprint.originalMethod
 
-        // filter on/off (26.11.01: m0()Z): the other no-arg boolean of the 1-1 engine reading StatusCode.ON.
+        // filter on/off (26.12.01: m0()Z): the other no-arg boolean of the 1-1 engine reading StatusCode.ON.
         val isOn = oneToOne.methods.single {
             it.returnType == "Z" && it.parameterTypes.isEmpty() && it.name != supported.name &&
                 it.reads { field -> field.type == FILTER_STATUS && field.name == "ON" }
         }
-        // Current engine (26.11.01: ens.z()): static, no args, returns the engine.
+        // Current engine (26.12.01: f9t.z()): static, no args, returns the engine.
         val current = engineClass.methods.single {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == engine
         }
-        // Newer filter's load state (26.11.01: ens.y()): the engine's only no-arg StateFlow getter.
+        // Newer filter's load state (26.12.01: f9t.y()): the engine's only no-arg StateFlow getter.
         val state = engineClass.methods.single { it.returnType == STATE_FLOW && it.parameterTypes.isEmpty() }
         // The extension reads the state by enum constant name.
         val stateEnum = supported.implementation!!.instructions.firstNotNullOf {

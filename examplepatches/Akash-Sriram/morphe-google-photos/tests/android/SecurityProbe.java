@@ -16,7 +16,7 @@ import java.util.*;
 /** Instrumented integration checks: accesses only probe-created media and synthetic errors. */
 public final class SecurityProbe extends Instrumentation {
     private int checks;
-    private boolean cloudOnly;
+    private String mode = "default";
     private final List<Uri> created = new ArrayList<>();
     private void check(boolean condition, String description) {
         checks++;
@@ -25,7 +25,13 @@ public final class SecurityProbe extends Instrumentation {
     private Class<?> production(String name) throws Exception {
         return getTargetContext().getClassLoader().loadClass("app.morphe.extension.shared." + name);
     }
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); cloudOnly = arguments != null && "cloud".equals(arguments.getString("mode")); start(); }
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        if (arguments != null && arguments.getString("mode") != null) {
+            mode = arguments.getString("mode");
+        }
+        start();
+    }
     /** Reads one existing cloud thumbnail into memory; reports only host/status, never identifiers or bytes. */
     private void observeCloud() {
         Bundle result = new Bundle();
@@ -77,8 +83,72 @@ public final class SecurityProbe extends Instrumentation {
             finish(Activity.RESULT_CANCELED, result);
         }
     }
+    /** Benchmarks cache write throughput and validates >4 GB sparse DedupBreaker + TimelineSqlRewriter on device. */
+    private void observeStress() {
+        Bundle result = new Bundle();
+        Context context = getTargetContext();
+        File sparseMp4 = null;
+        File benchFile = null;
+        int finishCode = Activity.RESULT_CANCELED;
+        try {
+            // 1. >4 GB sparse ISO-BMFF DedupBreaker validation on Android filesystem
+            sparseMp4 = File.createTempFile("stress_4gb_", ".mp4", context.getCacheDir());
+            long hugeMdat = (1L << 32) + 64L;
+            try (RandomAccessFile raf = new RandomAccessFile(sparseMp4, "rw")) {
+                raf.write(new byte[]{0, 0, 0, 12, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'});
+                raf.write(new byte[]{0, 0, 0, 1, 'm', 'd', 'a', 't'});
+                raf.writeLong(hugeMdat);
+                raf.setLength(12L + hugeMdat);
+            }
+            Class<?> dedupCls = production("patches.toolkit.DedupBreaker");
+            Method tagMethod = dedupCls.getMethod("tag", File.class, String.class);
+            boolean tagged = (Boolean) tagMethod.invoke(null, sparseMp4, "morphe-reupload:android-stress");
+            check(tagged, "DedupBreaker >4 GB sparse MP4 tag returned false on Android");
+            check(sparseMp4.length() > 12L + hugeMdat, "DedupBreaker >4 GB free box missing");
+
+            // 2. Sequential cache write + fsync throughput (diagnoses slow storage like eMMC/FBE)
+            benchFile = File.createTempFile("stress_io_", ".part", context.getCacheDir());
+            byte[] block = new byte[262144];
+            Arrays.fill(block, (byte) 0x33);
+            long t0 = System.nanoTime();
+            try (FileOutputStream fos = new FileOutputStream(benchFile)) {
+                for (int i = 0; i < 32; i++) fos.write(block); // 8 MiB
+                fos.getFD().sync();
+            }
+            double secs = Math.max(0.001, (System.nanoTime() - t0) / 1e9);
+            double mbPerSec = 8.0 / secs;
+
+            // 3. TimelineSqlRewriter Hide-selected-folders SQL check inside live APK
+            Class<?> sqlCls = production("patches.TimelineSqlRewriter");
+            Method rewrite = sqlCls.getMethod("rewriteTimelineSqlQuery", String.class, Set.class, boolean.class, boolean.class);
+            String rewritten = (String) rewrite.invoke(
+                    null,
+                    "SELECT _id FROM media LEFT JOIN burst_media USING (dedup_key) WHERE burst_media.bucket_id IS NULL AND (media.is_hidden = 0)",
+                    Collections.singleton("-1739773001"),
+                    true,
+                    true
+            );
+            check(rewritten.contains("NOT IN") || rewritten.contains("NOT EXISTS"),
+                    "Hide selected folders SQL rewrite missing exclusion clause");
+
+            result.putString("result", String.format(Locale.US,
+                    "PASS %d Android stress checks (>4GB DedupBreaker=OK, cache_write_fsync=%.1f MB/s)",
+                    checks, mbPerSec));
+            finishCode = Activity.RESULT_OK;
+        } catch (Throwable error) {
+            Throwable cause = error instanceof InvocationTargetException ? ((InvocationTargetException) error).getCause() : error;
+            result.putString("result", "FAIL stress after " + checks + " checks: "
+                    + cause.getClass().getSimpleName() + ": " + cause.getMessage());
+        } finally {
+            if (sparseMp4 != null) sparseMp4.delete();
+            if (benchFile != null) benchFile.delete();
+        }
+        finish(finishCode, result);
+    }
+
     @Override public void onStart() {
-        if (cloudOnly) { observeCloud(); return; }
+        if ("cloud".equals(mode)) { observeCloud(); return; }
+        if ("stress".equals(mode)) { observeStress(); return; }
         Bundle result = new Bundle();
         Context context = getTargetContext();
         File source = null;

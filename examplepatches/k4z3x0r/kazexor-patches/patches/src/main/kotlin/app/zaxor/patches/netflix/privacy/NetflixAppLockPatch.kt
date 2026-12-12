@@ -37,7 +37,12 @@ private val appLockTimeoutOption = intOption(
     required = true,
 ) { it in 0..3600 }
 
-internal val netflixAppLockPatch = patch {
+@Suppress("unused")
+val netflixAppLockPatch = patch(
+    name = "Fail-Closed Biometric & PIN Lock",
+    description = "Secures Netflix profiles and watch history behind fail-closed BiometricPrompt and device PIN.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -27,6 +27,8 @@ fun main(args: Array<String>) {
         }
         check("Lapp/geminipatch/extension/MicrogPermissions;" in runtimeTypes)
         check("Lapp/geminipatch/extension/MicrogPermissions\$PermissionDialog;" in runtimeTypes)
+        check("Lapp/geminipatch/extension/MicrogUpdates;" in runtimeTypes)
+        check("Lapp/geminipatch/extension/MicrogUpdates\$UpdateDialog;" in runtimeTypes)
         val update = checkNotNull(jar.getJarEntry("extensions/conversation-update.bin")) { "Missing conversation update runtime extension" }
         val updateTypes = jar.getInputStream(update).buffered().use {
             DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.map { clazz -> clazz.type }.toSet()
@@ -40,6 +42,7 @@ fun main(args: Array<String>) {
                 .containsAll(listOf("addPreference", "addComposePreference", "addListPreference", "performFeedback")))
         }
         for ((entry, type) in listOf(
+            "patch-pair.bin" to "PatchPair",
             "gemini-location.bin" to "GeminiLocationFallback",
             "gemini-task-history.bin" to "GeminiTaskHistory",
         )) {

@@ -22,7 +22,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
 /**
  * Hides and reorders the tabs of Zalo's main navigation bar.
  *
- * <p>Zalo builds the tab list once (y5f.p on 26.11.01) and derives the tab count, every tab's index
+ * <p>Zalo builds the tab list once (ykf.p on 26.12.01) and derives the tab count, every tab's index
  * and the per-position icon and preload arrays from it. {@link #applyTabConfig} runs right after the
  * list is filled and before any of that is read, so everything Zalo derives follows the new order.
  * It only removes tabs, never adds one, so a tab Zalo's server turned off stays off. Tabs are
@@ -254,14 +254,14 @@ public final class NavigationTabs {
         }
     }
 
-    /** y5f.h().o() marks the tab configuration stale, q() rebuilds it (y5f.p, which calls applyTabConfig). */
+    /** ykf.h().o() marks the tab configuration stale, q() rebuilds it (ykf.p, which calls applyTabConfig). */
     private static void refreshTabConfiguration() {
         try {
-            Object configuration = Class.forName("y5f").getMethod("h").invoke(null);
+            Object configuration = Class.forName("ykf").getMethod("h").invoke(null);
             configuration.getClass().getMethod("o").invoke(configuration);
             configuration.getClass().getMethod("q").invoke(configuration);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "tab configuration refresh unavailable (y5f)", failure);
+            NezumiLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "tab configuration refresh unavailable (ykf)", failure);
         }
     }
 }

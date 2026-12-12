@@ -11,9 +11,19 @@ fun main(args: Array<String>) {
     for (profile in VersionHookRegistry.profiles) {
         check(profile.versionCode.all(Char::isDigit))
         check(profile.validation.isNotEmpty())
+        if (profile.packageName == "com.google.android.apps.bard") {
+            val launcher = profile.hooks.getValue(HookId.GEMINI_TARGET_REDIRECT)
+            check(!launcher.className.isNullOrBlank() && launcher.methodName == "onCreate" &&
+                launcher.methodDescriptor == "(Landroid/os/Bundle;)V") { "Missing launcher MPP check for ${profile.versionName}" }
+        }
         if (profile.packageName == "com.google.android.googlequicksearchbox") {
             val required = listOf(HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_TASK_HISTORY,
                 HookId.GEMINI_LOCATION_FALLBACK, HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE)
+            check(profile.hooks[HookId.GEMINI_MODEL_POLICY]?.enabled == true)
+            val overlay = profile.hooks[HookId.GEMINI_ASSISTANT_ACTIVATION]
+            check(overlay?.enabled == true && !overlay.className.isNullOrBlank() && overlay.className != overlay.value("checkerClass")) {
+                "Missing assistant activation target for ${profile.versionName}"
+            }
             val missing = required.filterNot(profile.hooks::containsKey)
             check(missing.isEmpty()) { "Missing Google hook profiles for ${profile.versionName}: $missing" }
         }
@@ -61,6 +71,9 @@ fun main(args: Array<String>) {
     }
     for (packageName in VersionHookRegistry.profiles.map { it.packageName }.distinct()) {
         val profiles = VersionHookRegistry.profiles.filter { it.packageName == packageName }
+        val records = File(root, "docs/versions/$packageName").listFiles().orEmpty()
+            .filter { it.extension == "json" }.map { it.nameWithoutExtension }.toSet()
+        check(records == profiles.map { it.versionName }.toSet()) { "Stale or missing version records for $packageName" }
         val targets = VersionHookRegistry.compatibility(packageName).single().targets.orEmpty()
         check(targets.map { it.version } == profiles.map { it.versionName })
         check(targets.zip(profiles).all { (target, profile) ->
@@ -68,6 +81,13 @@ fun main(args: Array<String>) {
         }) { "Morphe must receive the exact supported APK versionCodes for $packageName" }
     }
     val google = "com.google.android.googlequicksearchbox"
+    check(VersionHookRegistry.findProfile(google, "17.54.18.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.70.11.ve.arm64") == null)
+    val assistantTargets = VersionHookRegistry.compatibility(google, hook = HookId.GEMINI_ASSISTANT_ACTIVATION)
+        .single().targets.orEmpty()
+    check(assistantTargets.map { it.version } == VersionHookRegistry.profiles.filter {
+        it.packageName == google
+    }.map { it.versionName })
     val managedTargets = VersionHookRegistry.compatibility(google, hook = HookId.GEMINI_MANAGED_PROFILE_GATE)
         .single().targets.orEmpty().map { it.version }.toSet()
     check(managedTargets == VersionHookRegistry.profiles.filter {

@@ -535,6 +535,32 @@ public final class BrowsingHistory {
         }
     }
 
+    private static boolean submitModernFold(View view, int mode) throws ReflectiveOperationException {
+        if (view == null) return false;
+        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
+            if (!type.getName().equals("androidx.recyclerview.widget.RecyclerView")) continue;
+            Object adapter = view.getClass().getMethod("getAdapter").invoke(view);
+            Display current = modernDisplay(adapter, mode);
+            if (current == null || current.expanded == null) return false;
+            int revision;
+            synchronized (orderRevisions) {
+                revision = orderRevisions.getOrDefault(mode, 0) + 1;
+                orderRevisions.put(mode, revision);
+            }
+            List<?> rows = HomeThreadOrder.refold(current.expanded, mode);
+            DisplayRows submission = new DisplayRows(rows, current.source, mode, revision);
+            submission.display.expanded = current.expanded;
+            adapter.getClass().getMethod("c", List.class).invoke(adapter, submission);
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+                if (submitModernFold(group.getChildAt(i), mode)) return true;
+        }
+        return false;
+    }
+
     /** Reapply HOME copies when settings or asynchronously confirmed status change. */
     static void refreshVisible(Activity activity){
         synchronized(displays){
@@ -575,17 +601,8 @@ public final class BrowsingHistory {
                 }
                 folding.set(true);
                 try{((BaseAdapter)adapter).notifyDataSetChanged();}finally{folding.remove();}
-            }else{
-                synchronized(displays){
-                    displays.removeIf(d->d.output.get()==null);
-                    for(Display display:displays)if(display.mode==mode&&display.expanded!=null){
-                        List<Object> output=display.output.get();if(output==null)continue;
-                        List<?> rows=HomeThreadOrder.refold(display.expanded,mode);
-                        output.clear();output.addAll(rows);
-                    }
-                }
-                View root=(View)fragment.getClass().getMethod("getView").invoke(fragment);
-                if(root!=null)notifyLists(root);
+            }else if (!submitModernFold((View)fragment.getClass().getMethod("getView").invoke(fragment), mode)) {
+                refreshVisible(activity);
             }
         }catch(Exception error){Log.w("Haiagaru","HOME heading projection unavailable",error);refreshVisible(activity);}
     }

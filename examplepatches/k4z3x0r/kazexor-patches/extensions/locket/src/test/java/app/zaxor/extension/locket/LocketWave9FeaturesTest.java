@@ -52,10 +52,11 @@ public class LocketWave9FeaturesTest {
     }
 
     @Test
-    public void accentColorEngineNormalizesParsesAndBlendsAll8Palettes() {
-        assertEquals(8, LocketAccentColorEngine.PALETTE_HEX.length);
+    public void accentColorEngineNormalizesParsesAndBlendsAllPalettes() {
+        assertEquals(12, LocketAccentColorEngine.PALETTE_HEX.length);
         assertEquals("#FF2D65", LocketAccentColorEngine.normalizeHex(" #ff2d65 "));
-        assertEquals("#FFD871", LocketAccentColorEngine.normalizeHex("#123456"));
+        assertEquals("#123456", LocketAccentColorEngine.normalizeHex("#123456"));
+        assertEquals("#FFD871", LocketAccentColorEngine.normalizeHex("not_a_hex"));
         assertEquals("#FFD871", LocketAccentColorEngine.normalizeHex(null));
 
         assertEquals(0xFFFF2D65, LocketAccentColorEngine.parseHexArgb("#FF2D65", 0));

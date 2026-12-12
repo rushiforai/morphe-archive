@@ -19,12 +19,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-// Zalo 26.11.01 names. MessagesView, TabMsgContextMenuView and the settings views keep their real
-// names; u24 (Conversation label setting), p8g (Messages repository), pup (Messages row), l7j
-// (context-menu option) and maf (MessagesView's listener) are obfuscated and pinned to this version.
+// Zalo 26.12.01 names. MessagesView, TabMsgContextMenuView and the settings views keep their real
+// names; i74 (Conversation label setting), gng (Messages repository), xeq (Messages row), hnj
+// (context-menu option) and dpf (MessagesView's listener) are obfuscated and pinned to this version.
 private const val FOLDERS_MESSAGES_VIEW = "Lcom/zing/zalo/ui/maintab/msg/MessagesView;"
 
-/** u24.b(): whether Conversation label ("Ưu tiên / Khác") is on; read once and cached by u24.a(). */
+/** i74.b(): whether Conversation label ("Ưu tiên / Khác") is on; read once and cached by i74.a(). */
 private object ChatLabelSettingFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -35,17 +35,17 @@ private object ChatLabelSettingFingerprint : Fingerprint(
     ),
 )
 
-/** MessagesView.T6(): hands `p8g.y(rbg.l())` (the list for the current label tab) to the adapter. */
+/** MessagesView.V6(): hands `gng.u(mqg.l())` (the list for the current label tab) to the adapter. */
 private object MessagesTabListFingerprint : Fingerprint(
     definingClass = FOLDERS_MESSAGES_VIEW,
     returnType = "V",
     parameters = listOf(),
     filters = listOf(
-        methodCall(definingClass = "Lp8g;", name = "y", returnType = "Ljava/util/List;"),
+        methodCall(definingClass = "Lgng;", name = "u", returnType = "Ljava/util/List;"),
     ),
 )
 
-/** MessagesView.T7(index, show, ...): updateTabUI, shows or hides the label tab bar and selects a tab. */
+/** MessagesView.X7(index, show, ...): updateTabUI, shows or hides the label tab bar and selects a tab. */
 private object MessagesTabUiFingerprint : Fingerprint(
     definingClass = FOLDERS_MESSAGES_VIEW,
     returnType = "V",
@@ -53,20 +53,20 @@ private object MessagesTabUiFingerprint : Fingerprint(
     filters = listOf(string("updateTabUI -> exception")),
 )
 
-/** TabMsgContextMenuView.Y6(pup): the long-press options of a Messages row. */
+/** TabMsgContextMenuView.Z6(xeq): the long-press options of a Messages row. */
 private object MessagesMenuItemsFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/maintab/msg/TabMsgContextMenuView;",
     returnType = "Ljava/util/List;",
-    parameters = listOf("Lpup;"),
+    parameters = listOf("Lxeq;"),
     filters = listOf(string("ENABLE_HIDDEN_CHAT_MY_CLOUD_")),
 )
 
-/** maf.e0(l7j, pup): MessagesView's handler for a picked context-menu option, by option id. */
+/** dpf.f0(hnj, xeq): MessagesView's handler for a picked context-menu option, by option id. */
 private object MessagesMenuClickFingerprint : Fingerprint(
-    definingClass = "Lmaf;",
-    name = "e0",
+    definingClass = "Ldpf;",
+    name = "f0",
     returnType = "V",
-    parameters = listOf("Ll7j;", "Lpup;"),
+    parameters = listOf("Lhnj;", "Lxeq;"),
 )
 
 /** ManageConversationLabelSetting.V6: inflates the Conversation label settings (separate switch, tags, filters). */
@@ -115,7 +115,7 @@ val conversationFoldersPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -143,14 +143,14 @@ val conversationFoldersPatch = patch(
             return v0
         """.trimIndent(), ExternalLabel("nezumi_original_label_setting", labelSetting.getInstruction(0)))
 
-        // 2. Filter the Messages list by the selected tab, right where T6 gets it.
+        // 2. Filter the Messages list by the selected tab, right where V6 gets it.
         val tabList = MessagesTabListFingerprint.method
         val repositoryCall = MessagesTabListFingerprint.instructionMatches.first().index
         val listResult = tabList.getInstruction(repositoryCall + 1)
-        check(listResult.opcode == Opcode.MOVE_RESULT_OBJECT) { "MessagesView.T6: no move-result-object after p8g.y" }
+        check(listResult.opcode == Opcode.MOVE_RESULT_OBJECT) { "MessagesView.V6: no move-result-object after gng.u" }
         val list = (listResult as OneRegisterInstruction).registerA
         val tabListView = tabList.implementation!!.registerCount - 1
-        check(list < 16 && tabListView < 16) { "MessagesView.T6: registers v$list/v$tabListView out of range" }
+        check(list < 16 && tabListView < 16) { "MessagesView.V6: registers v$list/v$tabListView out of range" }
         tabList.addInstructions(repositoryCall + 2, """
             invoke-static {v$tabListView, v$list}, $CONVERSATION_FOLDERS->filter(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
             move-result-object v$list
@@ -164,7 +164,7 @@ val conversationFoldersPatch = patch(
         val menuItems = MessagesMenuItemsFingerprint.method
         indicesOf(menuItems, Opcode.RETURN_OBJECT).forEach { index ->
             val register = menuItems.getInstruction<OneRegisterInstruction>(index).registerA
-            check(register < 16) { "TabMsgContextMenuView.Y6: return register v$register out of range" }
+            check(register < 16) { "TabMsgContextMenuView.Z6: return register v$register out of range" }
             menuItems.replaceInstruction(index,
                 "invoke-static {v$register}, $CONVERSATION_FOLDERS->addMenuItem(Ljava/util/List;)Ljava/util/List;")
             menuItems.addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
@@ -173,7 +173,7 @@ val conversationFoldersPatch = patch(
             "invoke-static/range {p1 .. p1}, $CONVERSATION_FOLDERS->rememberMenuTarget(Ljava/lang/Object;)V")
 
         val menuClick = MessagesMenuClickFingerprint.method
-        // this, l7j and pup take the last three registers; v0 is a local, free at entry.
+        // this, hnj and xeq take the last three registers; v0 is a local, free at entry.
         check(menuClick.implementation!!.registerCount >= 4)
         menuClick.addInstructionsWithLabels(0, """
             invoke-static/range {p1 .. p2}, $CONVERSATION_FOLDERS->onMenuClick(Ljava/lang/Object;Ljava/lang/Object;)Z

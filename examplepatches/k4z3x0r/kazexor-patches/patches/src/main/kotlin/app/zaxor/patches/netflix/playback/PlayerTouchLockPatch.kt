@@ -19,7 +19,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val playerTouchLockPatch = patch {
+@Suppress("unused")
+val playerTouchLockPatch = patch(
+    name = "1-Tap Child Player Touch Lock",
+    description = "Adds a 1-tap touch lock overlay to prevent accidental screen taps during playback.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -24,7 +24,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val FRAGMENT = "Lcom/apple/android/music/player/fragment/PlayerLyricsViewFragment;"
-private const val FRAGMENT_PKG = "Lcom/apple/android/music/player/fragment/"
 private const val RECYCLER_VIEW = "Landroidx/recyclerview/widget/RecyclerView;"
 private const val RECYCLER_VIEW_PREFIX = "Landroidx/recyclerview/widget/RecyclerView\$"
 private const val LAYOUT_MANAGER = "Landroidx/recyclerview/widget/LinearLayoutManager;"
@@ -44,8 +43,7 @@ internal object LyricsScrollStateListener : Fingerprint(
         methodCall(name = "setVerticalScrollBarEnabled", parameters = listOf("Z")),
     ),
     custom = { _, classDef ->
-        classDef.type.startsWith(FRAGMENT_PKG) &&
-            classDef.superclass?.startsWith(RECYCLER_VIEW_PREFIX) == true &&
+        classDef.superclass?.startsWith(RECYCLER_VIEW_PREFIX) == true &&
             classDef.fields.any { it.type == FRAGMENT }
     },
 )
@@ -58,7 +56,7 @@ private object LyricsActiveLineCallback : Fingerprint(
         methodCall(definingClass = LYRICS_VM, name = "setCurrentHighlightedLine", parameters = listOf("I")),
     ),
     custom = { _, classDef ->
-        classDef.type.startsWith(FRAGMENT_PKG) && classDef.fields.any { it.type == FRAGMENT }
+        classDef.fields.any { it.type == FRAGMENT }
     },
 )
 
@@ -70,8 +68,7 @@ private object LyricsItemTouchListener : Fingerprint(
         methodCall(definingClass = "Landroid/os/Handler;", name = "obtainMessage", parameters = listOf("I")),
     ),
     custom = { _, classDef ->
-        classDef.type.startsWith(FRAGMENT_PKG) &&
-            classDef.interfaces.any { it.startsWith(RECYCLER_VIEW_PREFIX) } &&
+        classDef.interfaces.any { it.startsWith(RECYCLER_VIEW_PREFIX) } &&
             classDef.fields.any { it.type == FRAGMENT }
     },
 )
@@ -81,8 +78,7 @@ private object LyricsWindowFocusListener : Fingerprint(
     parameters = listOf("Z"),
     returnType = "V",
     custom = { _, classDef ->
-        classDef.type.startsWith(FRAGMENT_PKG) &&
-            classDef.interfaces.contains("Landroid/view/ViewTreeObserver\$OnWindowFocusChangeListener;") &&
+        classDef.interfaces.contains("Landroid/view/ViewTreeObserver\$OnWindowFocusChangeListener;") &&
             classDef.fields.any { it.type == FRAGMENT }
     },
 )
@@ -152,7 +148,7 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
         val firstActiveLineField = activeLineIntFields[0]
         val lastActiveLineField = activeLineIntFields[1]
         val isLineVisibleRef = scrollInsns.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .first { it.definingClass == FRAGMENT && it.parameterTypes == listOf(FRAGMENT, "I") && it.returnType == "Z" }
+            .first { it.definingClass == FRAGMENT && it.parameterTypes in listOf(listOf(FRAGMENT, "I"), listOf("I")) && it.returnType == "Z" }
         val hasInstrumentalRef = scrollInsns.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
             .filter { it.definingClass == FRAGMENT && it.parameterTypes.isEmpty() && it.returnType == "Z" }
             .distinct()
@@ -250,7 +246,7 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
 
         // 4. Discover LinearLayoutManager visible range + findViewByPosition methods.
         val isLineVisibleMethod = fragmentClass.methods.single {
-            it.name == isLineVisibleRef.name && it.parameterTypes == listOf(FRAGMENT, "I") && it.returnType == "Z"
+            it == isLineVisibleRef
         }
         val visibleRangeCalls = isLineVisibleMethod.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
@@ -293,13 +289,9 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
         val isPlayingMethod = processEventsRefs.first { it.name == "isPlaying" && it.parameterTypes.isEmpty() && it.returnType == "Z" }
         val getCurrentPositionMethod = processEventsRefs.first { it.name == "getCurrentPosition" && it.parameterTypes.isEmpty() && it.returnType == "J" }
         val playbackStateMethod = fragmentClass.methods.single { method ->
-            method.parameterTypes == listOf("I") && method.returnType == "V" &&
-                method.implementation?.instructions?.any {
-                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == FRAGMENT && ref.name == processEventsMethod.name &&
-                            ref.parameterTypes == listOf("I") && ref.returnType == "J"
-                    } == true
-                } == true
+            if (method.parameterTypes != listOf("I") || method.returnType != "V") return@single false
+            val calls = method.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            processEventsMethod in calls && isPlayingMethod in calls
         }
         val mediaBrowserType = getMediaBrowserMethod.returnType
         val getPlaybackStateMethod = fragmentClass.methods.firstNotNullOf { method ->

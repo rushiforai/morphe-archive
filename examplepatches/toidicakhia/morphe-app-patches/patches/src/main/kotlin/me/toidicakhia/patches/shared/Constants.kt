@@ -209,4 +209,22 @@ object Constants {
             )
         )
     )
+
+    // W3Schools 1.0.11, distributed as an APKS bundle (Android 7.0+).
+    val W3SCHOOLS_COMPATIBILITY = Compatibility(
+        name = "W3Schools",
+        packageName = "com.w3schools.app.prod",
+        description = "Learn to code with W3Schools.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x04AA6D,
+        signatures = setOf(
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.0.11",
+                minSdk = 24
+            )
+        )
+    )
 }

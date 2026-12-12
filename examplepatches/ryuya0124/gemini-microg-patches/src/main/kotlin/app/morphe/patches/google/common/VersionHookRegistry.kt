@@ -1,6 +1,5 @@
 package app.morphe.patches.google.common
 
-import app.morphe.patches.google.common.versions.google177011
 import app.morphe.patches.google.common.versions.gemini10995038376
 import app.morphe.patches.google.common.versions.gemini101009090390
 import app.morphe.patches.google.common.versions.gemini101029085851
@@ -11,11 +10,12 @@ import app.morphe.patches.google.common.versions.google177815Sa
 import app.morphe.patches.google.common.versions.google178018Ve
 import app.morphe.patches.google.common.versions.google178018Sa
 import app.morphe.patches.google.common.versions.google178019Ve
+import app.morphe.patches.google.common.versions.google178215Sa
 import app.morphe.patches.google.common.versions.google178215Ve
+import app.morphe.patches.google.common.versions.google178219Ve
 import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patches.google.common.versions.google175418
 import app.morphe.patches.google.common.versions.gemini10958859967
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -39,12 +39,15 @@ enum class HookId(val displayName: String) {
     GEMINI_TASK_SWITCH("Chat / Task切り替えの表示"),
     GEMINI_TASK_HISTORY("GeminiのTask会話履歴"),
     GEMINI_MANAGED_PROFILE_GATE("Geminiの管理プロファイル判定"),
+    GEMINI_ASSISTANT_ACTIVATION("Geminiアシスタントオーバーレイの起動判定"),
     GEMINI_LOCATION_FALLBACK("Geminiの位置情報取得フォールバック"),
+    GEMINI_MODEL_POLICY("Geminiのモデル利用条件の更新"),
     GEMINI_NATIVE_UI("Geminiのモデル選択、ナビゲーションとメディアUI"),
     GEMINI_HAPTICS("Geminiの触覚フィードバック"),
     GEMINI_HAPTICS_VIBRATOR("Geminiの波形振動"),
     GEMINI_HAPTICS_COMPOSE("GeminiのCompose設定"),
     GEMINI_HAPTICS_SETTINGS_LIST("Geminiの設定一覧"),
+    GEMINI_HAPTICS_GROUPED_SETTINGS("Geminiのカテゴリ付き設定"),
     ACCOUNT_SWITCH_LOCK_BYPASS("無効: アカウントロック省略"),
     ACCOUNT_SYNC_LOOP_FIX("無効: Binder 成功偽装"),
     ACCOUNT_CONVERT_FALLBACK("無効: 固定 AccountId")
@@ -86,8 +89,8 @@ data class AppVersionProfile(
 object VersionHookRegistry {
     // Add a new version file and register it here. Never widen a verified version to .*.
     val profiles: List<AppVersionProfile> = listOf(
-        google175418, google177011, google177217, google177620, google177814, google177815Sa, google178018Ve, google178018Sa,
-        google178019Ve, google178215Ve,
+        google177217, google177620, google177814, google177815Sa, google178018Ve, google178018Sa,
+        google178019Ve, google178215Ve, google178215Sa, google178219Ve,
         gemini10958859967, gemini10995038376, gemini101009090390, gemini101029085851
     )
 

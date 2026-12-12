@@ -10,7 +10,7 @@ It runs discover.py on the bundle and then edits the Kotlin sources:
   * puts each new fingerprint in FRONT of the older one in every patch (`new ?: old` / list entries + imports),
   * adds the new build to Anti-delete (`AntiDeleteBuild`), the MessageObject class to Anti-disappearing media,
     the update-cache field to Disable auto-update,
-  * adds the version to `TELEGRAM_COMPATIBILITY_LATEST` in Constants.kt.
+  * sets `TELEGRAM_COMPATIBILITY_LATEST` in Constants.kt to ONLY the new version (older ones are dropped from the list).
 Afterwards run:  python3 tools/dex-audit/check_update.py telegram.apkm   (and review `git diff`).
 Run it only once per release (it refuses if the suffix already exists).
 """
@@ -156,13 +156,13 @@ def main():
         open(p2, "w", encoding="utf-8").write(s)
         print("auto-update: added update cache", ucls, ufld)
 
-    # --- Constants
+    # --- Constants: Morphe Manager should show ONLY the newest supported version
     s = open(CONST, encoding="utf-8").read()
-    if f'version = "{vname}"' not in s:
-        s = re.sub(r"(TELEGRAM_COMPATIBILITY_LATEST = Compatibility\([\s\S]*?targets = listOf\(\n)",
-                   lambda m: m.group(1) + f'            AppTarget(version = "{vname}", versionCode = {vcode}),\n', s, count=1)
-        open(CONST, "w", encoding="utf-8").write(s)
-        print("constants: added", vname, vcode)
+    s2 = re.sub(r"(TELEGRAM_COMPATIBILITY_LATEST = Compatibility\([\s\S]*?targets = listOf\(\n)([\s\S]*?)(\n        \)\n    \))",
+                lambda m: m.group(1) + f'            AppTarget(version = "{vname}", versionCode = {vcode}),' + m.group(3), s, count=1)
+    if s2 != s:
+        open(CONST, "w", encoding="utf-8").write(s2)
+        print("constants: supported version is now", vname, vcode, "(older versions removed from the list)")
     print("\nDone. Next: python3 tools/dex-audit/check_update.py", apkm, " and review `git diff`.")
 
 

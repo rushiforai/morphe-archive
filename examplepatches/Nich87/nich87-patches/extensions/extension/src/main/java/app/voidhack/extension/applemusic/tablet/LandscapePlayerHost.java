@@ -4,14 +4,56 @@ import android.content.Context;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.DisplayCutout;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewParent;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+
+import app.voidhack.extension.applemusic.glass.LiquidGlass;
+import app.voidhack.extension.applemusic.glass.PlayerCollapseDeadZone;
 
 public final class LandscapePlayerHost extends FrameLayout {
     private final int[] location = new int[2];
 
+    private boolean deadZoneActive;
+    private boolean deadZoneSwallow;
+
     public LandscapePlayerHost(Context context, AttributeSet attrs) {
         super(context, attrs);
+    }
+
+    @Override public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+        // A child can finish its part of a multi-pointer gesture before the host sees the final UP.
+        if (deadZoneActive && !disallowIntercept) return;
+        super.requestDisallowInterceptTouchEvent(disallowIntercept);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            View page = LiquidGlass.currentPlayerPage(this);
+            getRootView().getLocationOnScreen(location);
+            int x = (int) (event.getRawX() - location[0]);
+            int y = (int) (event.getRawY() - location[1]);
+            deadZoneActive = PlayerCollapseDeadZone.protects(page, x, y);
+            deadZoneSwallow = false;
+        }
+        if (!deadZoneActive) return super.dispatchTouchEvent(event);
+
+        ViewParent parent = getParent();
+        if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
+        if (action == MotionEvent.ACTION_DOWN) {
+            deadZoneSwallow = !super.dispatchTouchEvent(event);
+        } else {
+            if (!deadZoneSwallow) super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                deadZoneActive = false;
+                deadZoneSwallow = false;
+                if (parent != null) parent.requestDisallowInterceptTouchEvent(false);
+            }
+        }
+        return true;
     }
 
     @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {

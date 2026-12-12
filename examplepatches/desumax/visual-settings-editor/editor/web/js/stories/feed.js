@@ -710,6 +710,93 @@ scen("dearrow", "dearrow_clean_up_titles", (box, on) => {
 });
 SCN_HOLD.morphe_dearrow_clean_up_titles = 2400;
 
+// Show unblurred thumbnails (DeArrowPatch.overrideImageURL, Morphe 2.6.0-dev.10): YouTube blurs a sensitive video's
+// thumbnail with a blur radius in the image URL's options (DecodedThumbnailURL.isBlurred). When a page's thumbnails are
+// replaced (DeArrow or still captures; the setting needs that, ReplacedThumbnailsAvailability), Morphe leaves a blurred one
+// as YouTube sent it, so it stays blurred; with this on it is replaced like the others, so the new picture is not blurred.
+// Both phones: search results, every other video's thumbnail is replaced (its clickbait words go); the blurred one stays
+// blurred Off and is replaced with a clear picture On.
+const UB_ROWS = [[3, "Night city in 4K", 0], [0, "Lake at dusk, uncut", 1], [4, "Cabin build, day 3", 0]];
+const ubPic = (i, blur) => `<span class="ub7" style="position:absolute;inset:0;background:${ART[i]};${blur ? "filter:blur(2.2px) brightness(.85);transform:scale(1.15);" : ""}transition:opacity .35s"></span>`;
+scen("dearrow", "dearrow_unblur_thumbnails", (box, on) => {
+  const bait = `<b class="bt7" style="position:absolute;left:2px;top:1px;font:900 5px/1 Roboto,sans-serif;color:#ffeb3b;text-shadow:0 0 2px #e53935;transition:opacity .35s">WOW?!</b>`;
+  const card = ([i, t, sens]) => `<div style="display:flex;gap:4px;align-items:center"><div class="ut7" data-sens="${sens}" style="width:38px;height:21px;border-radius:2px;flex:none;position:relative;overflow:hidden">${ubPic(i, sens)}${sens ? "" : bait}</div>`
+    + `<div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div><div style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fjord & Timber</div></div></div>`;
+  box.innerHTML = device("port", pageRows(search7("cabin by the lake", UB_ROWS.map(card).join(""))));
+  const dev = box.querySelector(".dev");
+  // the replaced thumbnails come in: the others on both phones, the blurred one only On
+  at(700, () => dev.querySelectorAll(".ut7").forEach(t => {
+    if (t.dataset.sens === "1" && !on) return;
+    const i = UB_ROWS[[...dev.querySelectorAll(".ut7")].indexOf(t)][0];
+    t.insertAdjacentHTML("beforeend", ubPic(i, false).replace("transition:", "opacity:0;transition:"));
+    const n = t.lastElementChild; t.querySelector(".bt7")?.style.setProperty("opacity", "0");
+    void n.offsetWidth; n.style.opacity = "1";
+    if (t.dataset.sens === "1") flash7(t);
+  }));
+  return "";
+});
+SCN_HOLD.morphe_dearrow_unblur_thumbnails = 2200;
+
+// Scrub thumbnails to preview (FeedThumbnailScrubPatch + FeedThumbnailStoryboard, Morphe 2.6.0-dev.10): hold a feed
+// video's thumbnail (HOLD_TO_ARM_DELAY_MS, 220 ms) and drag sideways: the thumbnail shows the storyboard frame of the
+// time under the finger (computeScrubFraction: the finger's place on the track), with a dark scrim at the top and the
+// bottom, a pill at the top (play icon, the time in white, " / length" in grey) and a red track with a white-ringed
+// thumb at the bottom. Slide up or down well outside the thumbnail: a dark veil, the pill says "Release to cancel" and
+// the track turns grey; coming back resumes. Letting go opens the video at that time (openAtTimestamp). Off: the same
+// hold and drag do nothing to the thumbnail.
+const SCRUB_LEN = 760; // 12:40
+const scrubTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+SCN_HOLD.morphe_feed_thumbnail_scrub = 4600;
+scen("feed", "feed_thumbnail_scrub", (box, on) => {
+  const dur = `<span class="sd7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:1.5px;background:rgba(0,0,0,.8);font-size:5px;line-height:1.5">12:40</span>`;
+  const ov = `<div class="so7" style="position:absolute;inset:0;opacity:0;transition:opacity .2s">
+    <span class="sf7" style="position:absolute;inset:-20%;background:${ART[0]};transform-origin:0% 50%;transition:transform .12s linear"></span>
+    <span style="position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(rgba(0,0,0,.6),transparent)"></span>
+    <span style="position:absolute;left:0;right:0;bottom:0;height:28%;background:linear-gradient(transparent,rgba(0,0,0,.7))"></span>
+    <span class="sv7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s"></span>
+    <span class="sp7" style="position:absolute;left:50%;top:3px;translate:-50% 0;height:9px;padding:0 4px;border-radius:5px;background:rgba(15,15,15,.85);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);display:flex;align-items:center;gap:2px;font:600 5px/1 Roboto,sans-serif;white-space:nowrap"></span>
+    <span class="st7" style="position:absolute;left:6px;right:6px;bottom:5px;height:1.4px;border-radius:1px;background:rgba(255,255,255,.35)"><i class="sr7" style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:1px;background:#f03"></i><i class="sk7" style="position:absolute;left:0;top:50%;width:4.4px;height:4.4px;margin:-2.2px 0 0 -2.2px;border-radius:50%;background:#f03;box-shadow:0 0 0 .8px #fff"></i></span></div>`;
+  box.innerHTML = device("port", pageRows(feed7(`<div class="fd7" style="display:grid;gap:5px;transition:opacity .25s">${big7(0, "Lake at dusk, uncut", dur + ov, "height:45px;overflow:hidden")}${row7(4, "Night train to Bodø")}${row7(2, "Lo-fi beats")}</div>`)));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), th = dev.querySelector(".th7");
+  const so = dev.querySelector(".so7"), sp = dev.querySelector(".sp7"), st = dev.querySelector(".st7"), sf = dev.querySelector(".sf7");
+  let cancel = false, sec = 0;
+  const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${ico7("play", 4.5)}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
+  // the thumb sits under the finger, the frame and time follow it
+  const follow = () => {
+    const fr = f.getBoundingClientRect(), tr = st.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (fr.left + fr.width / 2 - tr.left) / (tr.width || 1)));
+    sec = Math.round(x * SCRUB_LEN);
+    st.querySelector(".sr7").style.width = x * 100 + "%"; st.querySelector(".sk7").style.left = x * 100 + "%";
+    sf.style.background = x > .55 ? ART[3] : ART[0]; sf.style.transform = `scale(${1 + x * .35}) translateX(${-x * 12}%)`;
+    pill();
+  };
+  const setCancel = c => { cancel = c; so.querySelector(".sv7").style.opacity = c ? 1 : 0; st.querySelectorAll("i").forEach(e => { e.style.background = c ? "rgba(255,255,255,.55)" : "#f03"; }); pill(); };
+  at(150, () => fingerOn(dev, f, th, .25, .55));
+  at(450, () => f.classList.add("hold"));
+  at(700, () => fingerOn(dev, f, th, .78, .55, 1100));
+  if (on) {
+    at(700, () => { follow(); so.style.opacity = 1; });
+    for (let t = 760; t <= 1860; t += 60) at(t, follow);
+    // up, well above the thumbnail: cancel
+    at(2050, () => fingerOn(dev, f, th, .95, -.62, 350));
+    at(2350, () => setCancel(true));
+    // back onto the thumbnail: the scrub goes on
+    at(2850, () => fingerOn(dev, f, th, .7, .55, 350));
+    at(3100, () => { setCancel(false); follow(); });
+    // let go: the video opens at that time
+    at(3400, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
+    at(3550, () => {
+      const at0 = sec, pct = at0 / SCRUB_LEN * 100;
+      dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`)
+        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats");
+      dev.querySelector(".pg7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
+    });
+    return "";
+  }
+  at(1900, () => f.classList.remove("hold", "show"));
+  return "";
+});
+
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
 // music card. Hide summary card only removes the summary; Hide all removes every one of them. A card that
@@ -853,7 +940,8 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
   durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
   viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
-  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, post7: () => post7,
+  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, UB_ROWS: () => UB_ROWS,
+  ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, post7: () => post7,
   subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
   watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
   wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,

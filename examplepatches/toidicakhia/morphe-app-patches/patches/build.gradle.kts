@@ -20,9 +20,16 @@ dependencies {
     implementation(libs.morphe.patches.library)
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+
+    testImplementation(kotlin("test-junit5"))
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks {
+    test {
+        useJUnitPlatform()
+    }
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 

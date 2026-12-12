@@ -856,7 +856,9 @@ module.exports = [
         // (Dec 11 bug pass, Windows' fonts: Auto-hide navigation bar on car displays has no description since Morphe 2.6, so its
         // toggle stands beside the title's only line; words that clear the corner pill but not the toggle wrap, as they must,
         // the toggle moved under them would leave the card just as tall)
-        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || ((r.named[k].tightPill || (r.named[k].tight && !r.named[k].sum)) && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        // (Dec 11, Max: "the drop down icon is looking awkward, clipping on top of the toggle": no corner pill any more; the
+        // title's words on one line, its sub-settings pill under them)
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok(!r.named[k].pillUp && (r.named[k].oneLine || r.named[k].tight && !r.named[k].sum) && !r.named[k].overlap, `${page}: ${k}: no sub-options pill in the corner over the toggle, the words on one line (or wrapped beside a toggle with no description under it): ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -1442,8 +1444,10 @@ module.exports = [
           const out = { n: keys.length, missing: [], noNeed: [], noGo: [] };
           for (const k of keys) { const row = document.querySelector(`#list [data-row="${k}"]`);
             if (!vis(row)) { out.missing.push(k); continue; }
-            if (!vis(row.querySelector(".need3"))) out.noNeed.push(k);
-            if (!vis(row.querySelector(".goto"))) out.noGo.push(k); }
+            // (or, a sub-setting its group's notice explains, with its Turn on button: Dec 11, one notice per locked group)
+            const note = vis(row.closest(".kids")?.querySelector(":scope > .kin > .kidnote")) ? row.closest(".kids").querySelector(".kidnote") : null;
+            if (!vis(row.querySelector(".need3")) && !note) out.noNeed.push(k);
+            if (!vis(row.querySelector(".goto")) && !(note && note.querySelector("[data-turnon]"))) out.noGo.push(k); }
           // and nowhere a lock line that names nothing
           out.vague = Object.keys(PREF).filter(k => inVersion(k) && PREF[k].type && !parentsOk(k) && /Parent setting must be enabled/.test(shortNeed(k)));
           out.glass = parentsOk("morphe_glass_menus");
@@ -2251,7 +2255,7 @@ module.exports = [
     async run() {
       { const { p, ctx, errors } = await open();
         const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
-          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about$/.test(k)).length; // (About notes are drawn as notes, not rows)
+          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
           setPicker(false); quickSection("new"); await __rt.wait(1200);
           return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
         ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);
@@ -2709,10 +2713,7 @@ module.exports = [
       const { p, ctx, errors } = await open();
       // List pickers (only pick in a menu) and settings with no visible effect (About notes, buttons that open a screen,
       // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
-      const NONE = ["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
-        "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
-        "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"];
+      const NONE = await p.evaluate(() => [...NO_PREVIEW]); // (the list lives in the code now: interactions.js NO_PREVIEW)
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
       ok(!errors.length, errors.join("; "));
@@ -2835,6 +2836,211 @@ module.exports = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "dec11-1258-one-outline-per-card-toolbar-settings-in-its-box-nav-bar-fits-every-button-swap-arrow-caption-reset-and-about",
+    report: "Dec 11 12:58 (Max): Comments carousel filter's blue pop-in \"a bit much, just a simple single blue outline box\"; the Toolbar's Cast outlines smaller than the rest; the top bar's Settings button and Settings button action not grouped with Toolbar; You / Settings / Watch later buttons off the navigation bar or past the glass bar's edge, \"scale down its icons/text dynamically to fit\"; an exchange arrow when Create and Notifications swap; Reset manual caption choices \"a separate special element\"; About Captions missing on the phone, no description, \"an info area\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        // the comparison's flash marks a carousel page whose title and line differ as one box
+        const seen = []; const A = Element.prototype.animate;
+        Element.prototype.animate = function (...a) { if (this.closest && this.closest("#canvas .dev")) seen.push(this.tagName); return A.apply(this, a); };
+        setPicker(false); goToSetting("morphe_hide_comments_carousel"); await w(1000); select("morphe_hide_comments_carousel", "list"); await w(900);
+        Element.prototype.animate = A; stopScenario();
+        out.flashB = seen.filter(t => t === "B" || t === "SPAN").length; out.flashAny = seen.length;
+        // the Toolbar box holds the Settings button and its action; the Cast button has the 40 px box of the others
+        setPicker(false); quickSection("nav"); await w(1200);
+        const box = document.querySelector('#list .shared[data-area="Toolbar"]');
+        out.inBox = !!box && !!box.querySelector('[data-row="morphe_show_toolbar_settings_button"]') && !!box.querySelector('[data-kids-of="morphe_show_toolbar_settings_button"] [data-row="morphe_show_toolbar_settings_button_type"]');
+        const sz = k => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
+        out.cast = sz("morphe_hide_toolbar_cast_button"); out.bell = sz("morphe_hide_toolbar_notification_button");
+        // every shown button on the navigation bar, plain and glass, inside the bar; one pressed into view as well
+        const fits = () => { const bar = document.querySelector("#stage .navbar"); if (!bar) return "no bar"; const B = bar.getBoundingClientRect();
+          return [...bar.children].filter(e => e.classList.contains("ntab") && (!e.classList.contains("off") || e.classList.contains("ghost"))).map(e => { const q = e.getBoundingClientRect(); return q.width > 4 && q.left >= B.left - 1 && q.right <= B.right + 1 ? 1 : 0; }); };
+        const many = { morphe_show_search_button: true, morphe_show_watch_later_button: true, morphe_show_settings_button: true };
+        for (const [k, v] of Object.entries(many)) setPref(k, v); commit(); await w(600); out.plain = fits();
+        setPref("morphe_navigation_bar_glass", true); commit(); await w(600); out.glass = fits();
+        setPref("morphe_hide_you_button", true); commit(); setPicker(false); goToSetting("morphe_hide_you_button"); await w(900); select("morphe_hide_you_button", "list"); await w(900); out.ghost = fits();
+        for (const k of [...Object.keys(many), "morphe_navigation_bar_glass", "morphe_hide_you_button"]) setPref(k, PREF[k].default); commit(); await w(300);
+        // the swap draws its arrow between the two buttons as they trade places
+        setPicker(false); goToSetting("morphe_swap_create_with_notifications_button"); await w(900);
+        document.querySelector('#list [data-row="morphe_swap_create_with_notifications_button"] .lt7').click(); await w(150);
+        out.arrow = !!document.querySelector("#stage svg.swaparr path");
+        setPref("morphe_swap_create_with_notifications_button", false); commit(); await w(300);
+        // Reset manual caption choices: an action pill; About Captions: an info note at the top of the screen, with its sections
+        setPicker(false); quickSection("captions"); await w(1200);
+        out.reset = !!document.querySelector('#list [data-row="morphe_caption_reset_cc"] .actpill');
+        const ab = document.querySelector('#list [data-row="morphe_captions_about_$section"]');
+        out.about = ab ? { note: ab.classList.contains("note"), text: /Automatic visibility/.test(ab.textContent) && /Limitations/.test(ab.textContent) } : null;
+        const rows = [...document.querySelectorAll("#list [data-row]")].filter(e => !e.closest(".newsec, .newgrp") && !isNewKey(e.dataset.row)).map(e => e.dataset.row);
+        out.aboutFirst = rows[0];
+        return out;
+      });
+      ok(r.flashAny > 0 && r.flashB === 0, `Comments carousel filter: a carousel page flashes as one box, not its title and line as two: ${JSON.stringify(r)}`);
+      ok(r.cast && r.bell && r.cast[0] === r.bell[0] && r.cast[1] === r.bell[1], `the Toolbar's Cast button has the same box as Notifications: ${JSON.stringify([r.cast, r.bell])}`);
+      ok(r.inBox, `the top bar's Settings button and its Settings button action sit in the Toolbar box`);
+      for (const k of ["plain", "glass", "ghost"]) ok(Array.isArray(r[k]) && r[k].length >= 8 && r[k].every(Boolean), `${k} navigation bar: every shown button is on the bar, inside its edges: ${JSON.stringify(r[k])}`);
+      ok(r.arrow, `Swap Create button with Notifications button: an arrow is drawn between the swapped buttons`);
+      ok(r.reset, `Reset manual caption choices has its own Reset pill`);
+      ok(r.about && r.about.note && r.about.text && r.aboutFirst === "morphe_captions_about_$section", `About Captions: an info note at the top with its sections: ${JSON.stringify([r.about, r.aboutFirst])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+      // in the app, the note is there when Morphe hands over any of its sections (the catalogue's key is Morphe's template)
+      const meta = { morphe_captions_about_visibility: { type: "action" }, morphe_auto_captions_style: { type: "enum", default: "DEFAULT" } };
+      const a = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, ...h.fakeApp({ values: { morphe_auto_captions_style: "DEFAULT" }, meta }) });
+      const inApp = await a.p.evaluate(() => !!PREF["morphe_captions_about_$section"]);
+      ok(inApp, "in the app, About Captions is kept when Morphe has its sections");
+      await a.ctx.close();
+    },
+  },
+  {
+    name: "dec11-1258-miniplayer-type-draws-the-miniplayer-whatever-the-overlay-opacity",
+    report: "Dec 11 12:58 (Max): on the phone, Miniplayer type \"all pills show a green outline but no UI element being drawn\". Measured on the phone: the outline sits where the miniplayer goes, nothing drawn inside. Overlay opacity (morphe_miniplayer_opacity) was applied to the whole miniplayer; in Morphe (MiniplayerPatch.adjustMiniplayerOpacity) it is only the Modern 1 overlay's image alpha",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        setPicker(false); goToSetting("morphe_miniplayer_type"); await w(1000);
+        const seen = e => { let a = 1; for (let x = e; x && x !== document.body; x = x.parentElement) a *= +getComputedStyle(x).opacity; const q = e.getBoundingClientRect(); return q.width > 20 && q.height > 20 ? Math.round(a * 100) / 100 : 0; };
+        for (const op of [0, 40, 100]) for (const t of ["MODERN_1", "MODERN_4", "MINIMAL_BAR", "MINIMAL_BAR_2"]) {
+          setPref("morphe_miniplayer_opacity", op); setPref("morphe_miniplayer_type", t); commit(); await w(500);
+          const m = document.querySelector("#stage .mini");
+          out[op + t] = m ? seen(m) : "none";
+          if (t === "MODERN_1") { const sc = m && m.querySelector("[data-scrim]"); out["scrim" + op] = sc ? +getComputedStyle(sc).opacity : null; }
+        }
+        for (const k of ["morphe_miniplayer_opacity", "morphe_miniplayer_type"]) setPref(k, PREF[k].default); commit();
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) if (!k.startsWith("scrim")) ok(v === 1, `Miniplayer type ${k.replace(/^\d+/, "")} with Overlay opacity ${parseInt(k)}: the miniplayer is drawn, fully: ${v}`);
+      ok(r.scrim0 === 0 && r.scrim40 === 0.4 && r.scrim100 === 1, `Overlay opacity sets only the Modern 1 overlay: ${JSON.stringify([r.scrim0, r.scrim40, r.scrim100])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1508-nav-buttons-shrink-gliding-top-bar-buttons-fit-swap-arrow-on-card-press",
+    report: "Dec 11 15:08 (Max): the navigation bar's shrink when You / Settings / Watch later buttons are shown \"almost pops in and out\", make it smoother; \"check if other similar overflow issues exist\" (the top bar with every Toolbar button shown put Settings past the screen's edge); Swap Create button with Notifications button: \"the arrow should also appear on settings card press, not just on toggling\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        const zoom = () => { const t = [...document.querySelectorAll("#stage .navbar .ntab")].find(e => getComputedStyle(e).display !== "none"); return t ? +(+getComputedStyle(t.firstElementChild).zoom).toFixed(3) : 0; };
+        // the buttons' size moves through values between the old and the new one, for a button pressed into view,
+        // leaving again, and turned on (the bar is drawn again then), on the plain and the glass bar
+        const glide = async () => { const a = zoom(), s = []; const t0 = performance.now(); while (performance.now() - t0 < 500) { s.push(zoom()); await new Promise(res => requestAnimationFrame(res)); } const b = zoom(); return { a, b, mid: s.filter(v => Math.abs(v - a) > .004 && Math.abs(v - b) > .004).length }; };
+        for (const glass of [false, true]) {
+          setPref("morphe_navigation_bar_glass", glass); setPref("morphe_show_search_button", true); setPref("morphe_show_watch_later_button", true); setPref("morphe_show_settings_button", false); commit(); await w(500);
+          setPicker(false); goToSetting("morphe_show_search_button"); await w(1100);
+          select("morphe_show_settings_button", "list"); out[glass + "in"] = await glide();
+          select("morphe_show_search_button", "list"); out[glass + "out"] = await glide(); await w(300);
+          setPref("morphe_show_settings_button", true); commit(); out[glass + "on"] = await glide();
+        }
+        // the top bar with every Toolbar button shown: all on the screen
+        for (const k of ["morphe_hide_toolbar_cast_button", "morphe_hide_toolbar_companion_button", "morphe_hide_toolbar_chat_button", "morphe_hide_toolbar_notification_button", "morphe_hide_toolbar_search_button"]) setPref(k, false);
+        setPref("morphe_show_toolbar_settings_button", true); commit(); await w(700);
+        const S = document.getElementById("stage").getBoundingClientRect();
+        out.top = [...document.querySelectorAll("#stage .fitrow > .c")].filter(e => e.getClientRects().length && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return q.left >= S.left - 1 && q.right <= S.right + 1 ? 1 : e.dataset.k; });
+        for (const k in PREF) if (/toolbar|show_search_button|watch_later_button|show_settings_button|navigation_bar_glass$/.test(k)) setPref(k, PREF[k].default); commit(); await w(300);
+        // pressing Swap Create button with Notifications button's card draws the arrow
+        setPicker(false); goToSetting("morphe_hide_you_button"); await w(900);
+        select("morphe_swap_create_with_notifications_button", "list"); await w(150);
+        out.arrow = !!document.querySelector("#stage svg.swaparr path"); out.swap = V("morphe_swap_create_with_notifications_button");
+        // both heads point straight at their button's icon (Dec 11 15:37, Max: "the bottom arrow pointer is a bit offset too much to the left")
+        const pa = document.querySelector("#stage svg.swaparr > path");
+        if (pa) { const L = pa.getTotalLength(), e = pa.getPointAtLength(L), e2 = pa.getPointAtLength(L - 4), s0 = pa.getPointAtLength(0), s1 = pa.getPointAtLength(4);
+          const svg = pa.ownerSVGElement.getBoundingClientRect(), sc = svg.width / pa.ownerSVGElement.viewBox.baseVal.width;
+          const ic = sel => { const q = [...document.querySelectorAll(`#stage ${sel}`)].find(x => !x.classList.contains("off") && x.getClientRects().length); const r = (q.querySelector("svg") || q).getBoundingClientRect(); return (r.left + r.width / 2 - svg.left) / sc; };
+          out.head = { endDx: +(e.x - e2.x).toFixed(1), startDx: +(s1.x - s0.x).toFixed(1), bottom: +(e.x - ic('[data-k="morphe_hide_notifications_button"], [data-k="morphe_hide_create_button"]')).toFixed(1), top: +(s0.x - ic('[data-k="morphe_hide_toolbar_create_button"], [data-k="morphe_hide_toolbar_notification_button"]')).toFixed(1) }; }
+        return out;
+      });
+      for (const k of ["falsein", "falseout", "falseon", "truein", "trueout", "trueon"]) ok(r[k] && r[k].a !== r[k].b && r[k].mid >= 3, `navigation bar (${k.startsWith("true") ? "glass" : "plain"}, ${k.replace(/^(true|false)/, "")}): the buttons' size glides, it doesn't jump: ${JSON.stringify(r[k])}`);
+      ok(r.top.length >= 7 && r.top.every(v => v === 1), `top bar with every Toolbar button shown: all on the screen: ${JSON.stringify(r.top)}`);
+      ok(r.head && Math.abs(r.head.endDx) < .5 && Math.abs(r.head.startDx) < .5 && Math.abs(r.head.bottom) < 1.5 && Math.abs(r.head.top) < 1.5, `swap arrow: both heads point straight at their icon's centre: ${JSON.stringify(r.head)}`);
+      ok(r.arrow && r.swap === false, `pressing Swap Create button with Notifications button's card draws the arrow (value unchanged): ${JSON.stringify([r.arrow, r.swap])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1724-a-toggle-on-a-long-list-does-not-rebuild-or-remeasure-the-cards-it-did-not-change",
+    report: "Dec 11 17:24 (Max): Feed flyout menu filter \"needs performance optimization on lock/unlock, including in all other such hogging specific animations\". Every redraw took each card's description bullets apart, measured and rebuilt them, cleared and re-measured every toggle's width a group at a time, and read the list's layout at the start of every frame for 900 ms (a second layout per frame)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = { bullets: 0, widths: 0 };
+        const K = "morphe_hide_feed_flyout_menu";
+        setPicker(false); goToSetting(K); await w(1500);
+        const mo = new MutationObserver(ms => ms.forEach(m => { const t = m.target;
+          if (m.type === "childList" && t.matches && t.matches(".sum ul.cols2") && !t.closest(`[data-row="${K}"]`)) out.bullets++;
+          if (m.type === "attributes" && t.classList && t.classList.contains("lt7") && !t.closest(`[data-row="${K}"]`) && (m.oldValue || "").includes("--lt-half")) out.widths++; }));
+        mo.observe(document.getElementById("list"), { subtree: true, childList: true, attributes: true, attributeFilter: ["style"], attributeOldValue: true });
+        // the frames after the tap: no layout read at the start of each one
+        let reads = 0; const G = Element.prototype.getBoundingClientRect, R = window.requestAnimationFrame;
+        window.requestAnimationFrame = fn => R.call(window, t => { const g = Element.prototype.getBoundingClientRect; let n = 0; Element.prototype.getBoundingClientRect = function () { n++; return G.call(this); }; try { fn(t); } finally { Element.prototype.getBoundingClientRect = g; reads += n; } });
+        document.querySelector(`#list [data-row="${K}"] .lt7`).click(); await w(1200);
+        document.querySelector(`#list [data-row="${K}"] .lt7`).click(); await w(1200);
+        window.requestAnimationFrame = R; mo.disconnect(); out.reads = reads;
+        return out;
+      });
+      ok(r.bullets === 0, `cards the toggle did not change keep their packed bullet lists: ${r.bullets} rebuilt`);
+      ok(r.widths === 0, `toggles whose group did not change keep their width: ${r.widths} rewritten`);
+      ok(r.reads < 100, `no layout read at the start of every frame after the tap: ${r.reads} reads in frame callbacks`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1733-settings-with-nothing-to-draw-show-no-preview-unsupported-message",
+    report: "Dec 11 17:33 (Max): All bookmarks \"spawns a 'preview unsupported yet' on the live preview when it's not applicable here\" (every list picker and no-visible-effect setting did the same)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = [];
+        for (const k of [...NO_PREVIEW].filter(k => PREF[k])) {
+          if (unsupported(k)) out.push(k + ":unsupported");
+        }
+        setPicker(false); goToSetting("morphe_video_bookmarks_library"); await w(900);
+        const row = document.querySelector('#list [data-row="morphe_video_bookmarks_library"]'); if (row) { select("morphe_video_bookmarks_library", "list"); await w(300); }
+        const t = document.querySelector(".pvtoast.show"); if (t) out.push("toast:" + t.textContent);
+        return out;
+      });
+      ok(!r.length, `no "preview not supported" for settings with nothing to draw: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-dev10-unblurred-thumbnails-glass-badges-and-thumbnail-scrub-draw-what-the-code-does",
+    report: "Dec 11 20:31 (Max): previews for the 3 Morphe 2.6.0-dev.10 settings (Show unblurred thumbnails, Glass thumbnail badges, Scrub thumbnails to preview), drawn from their patch code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        // Show unblurred thumbnails: the blurred one is replaced On only
+        await __rt.play("morphe_dearrow_unblur_thumbnails", 1400);
+        out.unblur = devs().map(d => { const t = d.querySelector('.ut7[data-sens="1"]'); return t ? t.querySelectorAll(".ub7").length : -1; });
+        // Scrub: On shows the time pill over the thumbnail while the finger drags, then the cancel pill
+        await __rt.play("morphe_feed_thumbnail_scrub", 1500);
+        out.pill = devs().map(d => { const o = d.querySelector(".so7"); return o && getComputedStyle(o).opacity === "1" ? d.querySelector(".sp7").textContent : ""; });
+        await __rt.swait(1000);
+        out.cancel = devs().map(d => d.querySelector(".sp7")?.textContent || "");
+        // Glass thumbnail badges: the duration and the thumbnail buttons turn to glass in the live feed
+        setPref("morphe_feed_glass_badges", true); setPref("morphe_feed_watch_later_button", true); commit(); await __rt.show("morphe_feed_glass_badges"); await __rt.wait(600);
+        const dur = document.querySelector('#stage [data-k="morphe_feed_glass_badges"].dur');
+        out.glass = dur ? [dur.classList.contains("gb7"), getComputedStyle(dur).backdropFilter, document.querySelectorAll("#stage .tbb7.gb7").length] : null;
+        setPref("morphe_feed_glass_badges", false); commit(); await __rt.wait(400);
+        out.plain = document.querySelectorAll("#stage .gb7").length;
+        return out; });
+      ok(JSON.stringify(r.unblur) === "[1,2]", `Show unblurred thumbnails: the blurred thumbnail stays Off and is replaced On: ${JSON.stringify(r.unblur)}`);
+      ok(r.pill[0] === "" && /^\d+:\d\d\/ 12:40$/.test(r.pill[1].replace(/\s+/g, " ").replace(" /", "/")), `Scrub: the time pill shows On only: ${JSON.stringify(r.pill)}`);
+      ok(r.cancel[1] === "Release to cancel", `Scrub: sliding up out of the thumbnail cancels: ${JSON.stringify(r.cancel)}`);
+      ok(r.glass && r.glass[0] && /blur\(8px\)/.test(r.glass[1]) && r.glass[2] > 0 && r.plain === 0, `Glass thumbnail badges: ${JSON.stringify(r.glass)}, ${r.plain} left when Off`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
 ];

@@ -88,6 +88,7 @@ internal object HermesOp {
     const val J_LESS = Op.J_LESS
     const val J_NOT_LESS_EQUAL = Op.J_NOT_LESS_EQUAL
     const val J_NOT_GREATER = Op.J_NOT_GREATER
+    const val J_STRICT_EQUAL = Op.J_STRICT_EQUAL
 }
 
 internal fun hex(value: String): ByteArray = hexBytes(value, "Kick")

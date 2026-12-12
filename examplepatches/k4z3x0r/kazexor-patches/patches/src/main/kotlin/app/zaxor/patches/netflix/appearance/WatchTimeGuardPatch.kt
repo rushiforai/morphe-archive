@@ -37,7 +37,12 @@ private val watchGuardMinutesOption = intOption(
     required = true,
 ) { it in 15..240 }
 
-internal val watchTimeGuardPatch = patch {
+@Suppress("unused")
+val watchTimeGuardPatch = patch(
+    name = "Watch-Time Binge Guard & Sparkline",
+    description = "Tracks local 7-day watch-time sparklines and provides gentle binge-session and bedtime pacer alerts.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, playerABLoopPatch)

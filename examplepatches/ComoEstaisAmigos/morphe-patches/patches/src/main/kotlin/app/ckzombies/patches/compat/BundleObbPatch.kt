@@ -2,7 +2,6 @@ package app.ckzombies.patches.compat
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
@@ -159,7 +158,7 @@ internal fun markUncompressed(json: String, path: String, extension: String): St
 internal fun hookFindGpkFile(method: MutableMethod) {
     if (method.implementation == null) throw PatchException("findGPKFile has no code")
     val first = method.getInstruction(0)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static {}, $EMBEDDED_OBB->findEmbedded()Ljava/io/File;

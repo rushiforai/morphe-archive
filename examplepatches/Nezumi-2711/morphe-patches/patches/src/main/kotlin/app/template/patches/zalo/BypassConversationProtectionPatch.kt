@@ -21,7 +21,8 @@ private object ConversationProtectedFingerprint : Fingerprint(
     filters = listOf(
         methodCall(definingClass = "Ljava/util/concurrent/ConcurrentHashMap;", name = "get"),
         methodCall(definingClass = "Lkotlinx/coroutines/flow/MutableStateFlow;", name = "getValue"),
-        fieldAccess(definingClass = BLOCK_SHARING_STATE, name = "a"),
+        // 26.12.01: BlockSharingState.a became an accessor method (was the public boolean field).
+        methodCall(definingClass = BLOCK_SHARING_STATE, name = "a", returnType = "Z"),
     ),
 )
 
@@ -47,7 +48,7 @@ val bypassConversationProtectionPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)

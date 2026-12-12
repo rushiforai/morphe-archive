@@ -411,6 +411,34 @@ public class StableCaptionBlockPolicyTest {
         assertEquals("windows.", blocks.get(0).text);
         assertFalse(blocks.get(0).fits);
     }
+
+    private static String abbreviationSource() {
+        return p(0, 8000, s(0, "We ") + s(1000, "met ") + s(2000, "Dr. ")
+                + s(3000, "Jones ") + s(4000, "again ") + s(5000, "today"));
+    }
+
+    @Test
+    public void measuredBlocksDoNotEndWithAnAbbreviationWhenAnotherSplitCostsAboutTheSame() {
+        // Without the penalty "We met Dr." | "Jones again today" is the cheapest split.
+        var blocks = policy(abbreviationSource()).plan(text -> text.length() <= 21);
+        assertEquals(2, blocks.size());
+        assertEquals("We met", blocks.get(0).text);
+        assertEquals("Dr. Jones again today", blocks.get(1).text);
+        assertTrue(blocks.get(0).fits && blocks.get(1).fits);
+        assertEquals(2000, blocks.get(0).end);
+        assertEquals(2000, blocks.get(1).start);
+    }
+
+    @Test
+    public void sourceBlocksThatFeedTheTranslationIgnoreTheSplitPreference() {
+        var blocks = policy(p(0, 9000, s(0, "We ") + s(1000, "met ") + s(2000, "Dr. ") + s(3000, "Jones")))
+                .sourceBlocks("en");
+        assertEquals(2, blocks.size());
+        assertEquals("We met Dr.", blocks.get(0).text);
+        assertEquals("Jones", blocks.get(1).text);
+        assertEquals(3000, blocks.get(1).start);
+    }
+
     @Test
     public void japaneseTimedPhrasesCanBreakWithoutAsciiSpaces() {
         var source = policy(p(0, 6000,

@@ -1,0 +1,61 @@
+name: Release
+
+# Push a tag like v1.2.2-c5.2 (matching gradle.properties `version`) → build the .mpp → GitHub release.
+# Patch bundle only: never attach Google APKs or signing keys.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)build and release
+        required: true
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        env:
+          # settings.gradle.kts falls back to these for the MorpheApp GitHub Packages registry.
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GPR_KEY || secrets.GITHUB_TOKEN }}
+        run: ./gradlew --no-daemon :patches:buildAndroid
+      - name: Check tag matches version
+        id: v
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          ver=$(sed -n 's/^version *= *//p' gradle.properties)
+          [ "$tag" = "v$ver" ] || { echo "::error::tag $tag != v$ver (gradle.properties)"; exit 1; }
+          mpp="patches/build/libs/patches-$ver.mpp"
+          [ -f "$mpp" ] || { echo "::error::missing $mpp"; exit 1; }
+          if unzip -l "$mpp" | grep -qiE '\.(apk|jks|keystore|p12|pem)$'; then echo "::error::APK or key inside $mpp"; exit 1; fi
+          grep -q "releases/download/$tag/patches-$ver.mpp" patches-bundle.json || { echo "::error::patches-bundle.json download_url is not $tag"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "mpp=$mpp" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum "$mpp" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Patch bundle only. No Google APKs, no signing keys.
+
+          \`$(basename ${{ steps.v.outputs.mpp }})\` sha256 \`${{ steps.v.outputs.sha }}\`"
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            # Never replace a published asset (consumers pin its sha256): only report whether the rebuild matches.
+            gh release download "${{ steps.v.outputs.tag }}" -p "$(basename ${{ steps.v.outputs.mpp }})" -O /tmp/published.mpp
+            echo "published $(sha256sum /tmp/published.mpp | cut -d' ' -f1), rebuilt ${{ steps.v.outputs.sha }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "${{ steps.v.outputs.tag }}" "${{ steps.v.outputs.mpp }}" --title "C5 Patches ${{ steps.v.outputs.tag }}" --notes "$notes"
+          fi

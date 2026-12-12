@@ -30,6 +30,13 @@ internal const val LYRICS_VM = "Lcom/apple/android/music/player/viewmodel/Player
 internal const val LYRICS_FRAGMENT = "Lcom/apple/android/music/player/fragment/PlayerLyricsViewFragment;"
 internal const val NATIVE_RENDER_LYRICS = "voidhackNativeRenderLyrics"
 
+internal fun BytecodePatchContext.lyricsViewHolderType(): String {
+    val adapter = classDefBy("Landroidx/recyclerview/widget/RecyclerView;").methods.single { it.name == "getAdapter" }
+    return classDefBy(adapter.returnType).methods.single {
+        it.parameterTypes == listOf("Landroid/view/ViewGroup;", "I") && it.implementation == null
+    }.returnType
+}
+
 internal fun BytecodePatchContext.enableLyricsFeature(methodName: String) {
     val method = mutableClassDefBy(LYRICS_FEATURES).methods.single {
         it.name == methodName && it.parameterTypes.isEmpty() && it.returnType == "Z"

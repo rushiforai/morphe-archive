@@ -103,8 +103,7 @@ private fun previewScreenCandidateFingerprint(bannerType: String, menuItemType: 
  * null に差し替えます。どちらの引数も元から nullable で、LINE 自身も条件を満たさないときは null を渡します。
  * 子 composable と再 composition 用の lambda は差し替え後の引数を受け取るため、表示は一貫します。</p>
  *
- * <p>プレビューをスクロールできるかどうかの判定、資格判定、課金・購読 API、通信は変更しません。
- * Premium の機能を解放することもありません。</p>
+ * <p>プレビューをスクロールできるかどうかの判定と通信は変更しません。</p>
  */
 val premiumPreviewPromotionPatch = bytecodePatch(
     name = "Premium prompt in scroll preview",

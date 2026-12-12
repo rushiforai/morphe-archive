@@ -13,6 +13,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -52,12 +55,14 @@ import app.zaxor.extension.zalo.ui.ZaloUi;
 public final class CleanChatList {
     private static final String TAG = "CleanChatList";
     public static final int MENU_ITEM_ID = 0x5A58434C; // "ZXCL"
+    public static final int MENU_ITEM_FLAG_ID = 0x5A58464C; // "ZXFL"
     private static final int MAX_CUSTOM_NAME_LENGTH = 80;
     private static final int MAX_CUSTOM_NAMES = 500;
     private static final Pattern MULTI_SPACE = Pattern.compile(" {2,}");
 
     private static final int FLAG_HID_TIME = 1;
     private static final int FLAG_HID_AVATAR = 2;
+    private static final int FLAG_HIGHLIGHTED = 4;
     private static final WeakHashMap<View, Integer> HIDDEN_STATE = new WeakHashMap<>();
 
     // Per-account in-memory caches (avoid JSON parsing & SharedPreferences scans on 120Hz row binds).
@@ -66,6 +71,7 @@ public final class CleanChatList {
     private static volatile Set<String> cachedHiddenPreviews;
     private static volatile Set<String> cachedHiddenAvatars;
     private static volatile Set<String> cachedNoUnread;
+    private static volatile Set<String> cachedHighlighted;
     private static volatile Map<String, String> cachedCustomNames;
     private static volatile Boolean cachedHideTime;
     private static volatile Boolean cachedHideDraft;
@@ -113,6 +119,7 @@ public final class CleanChatList {
             cachedHiddenPreviews = null;
             cachedHiddenAvatars = null;
             cachedNoUnread = null;
+            cachedHighlighted = null;
             cachedCustomNames = null;
             cachedHideTime = null;
             cachedHideDraft = null;
@@ -168,9 +175,11 @@ public final class CleanChatList {
         Set<String> prev = prefs.getStringSet(ZaxorPrefs.CLEAN_CHAT_HIDDEN_PREVIEW_IDS + suffix, Collections.emptySet());
         Set<String> av = prefs.getStringSet(ZaxorPrefs.CLEAN_CHAT_HIDDEN_AVATAR_IDS + suffix, Collections.emptySet());
         Set<String> nu = prefs.getStringSet(ZaxorPrefs.CLEAN_CHAT_NO_UNREAD_IDS + suffix, Collections.emptySet());
+        Set<String> hl = prefs.getStringSet(ZaxorPrefs.CLEAN_CHAT_HIGHLIGHTED_IDS + suffix, Collections.emptySet());
         cachedHiddenPreviews = prev == null ? Collections.emptySet() : new HashSet<>(prev);
         cachedHiddenAvatars = av == null ? Collections.emptySet() : new HashSet<>(av);
         cachedNoUnread = nu == null ? Collections.emptySet() : new HashSet<>(nu);
+        cachedHighlighted = hl == null ? Collections.emptySet() : new HashSet<>(hl);
         cachedCustomNames = loadCustomNamesFromPrefs(prefs, suffix);
         cachedAccount = suffix;
     }
@@ -219,6 +228,43 @@ public final class CleanChatList {
         }
         if (inPerChat) return true;
         return isReadOnlyNoUnreadEnabled(context) && ReadOnlyChats.isChatLocked(context, convId);
+    }
+
+    public static boolean isHighlighted(Context context, String convId) {
+        if (context == null || convId == null || convId.isEmpty() || ZaxorPrefs.isMasterPaused(context)) return false;
+        String suffix = acctSuffix();
+        synchronized (CACHE_LOCK) {
+            ensureAccountCacheLocked(context, suffix);
+            return cachedHighlighted != null && cachedHighlighted.contains(convId);
+        }
+    }
+
+    public static boolean toggleHighlighted(Context context, String convId) {
+        if (context == null || convId == null || convId.isEmpty()) return false;
+        boolean next = !isHighlighted(context, convId);
+        setInSet(context, ZaxorPrefs.CLEAN_CHAT_HIGHLIGHTED_IDS, convId, next);
+        return next;
+    }
+
+    /** Builds a lightweight 4dp glowing accent edge bar + subtle tint drawable for flagged inbox rows. */
+    private static Drawable buildHighlightOverlay(Context context, boolean dark) {
+        int accent = ZaloUi.accentColor(dark);
+        int tintAlpha = dark ? 0x1E000000 : 0x14000000;
+        GradientDrawable tint = new GradientDrawable();
+        tint.setColor(tintAlpha | (accent & 0x00FFFFFF));
+
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(0xFF000000 | (accent & 0x00FFFFFF));
+        float r = ZaloUi.px(context, 3);
+        bar.setCornerRadii(new float[] { 0f, 0f, r, r, r, r, 0f, 0f });
+
+        LayerDrawable layer = new LayerDrawable(new Drawable[] { tint, bar });
+        int barW = Math.max(ZaloUi.px(context, 4), 6);
+        int insetV = ZaloUi.px(context, 4);
+        layer.setLayerGravity(1, Gravity.START | Gravity.FILL_VERTICAL);
+        layer.setLayerWidth(1, barW);
+        layer.setLayerInset(1, 0, insetV, 0, insetV);
+        return layer;
     }
 
     public static String getCustomName(Context context, String convId) {
@@ -336,6 +382,12 @@ public final class CleanChatList {
                     String title = vi ? "Tùy chỉnh hiển thị chat" : "Customize chat display";
                     Drawable icon = ZaloUi.zdsIcon(context, "hide", dark);
                     items.add(ConversationMenuRegistry.createItem(menuView, MENU_ITEM_ID, icon, title));
+                    boolean flagged = isHighlighted(context, convId);
+                    String flagTitle = flagged
+                        ? (vi ? "Bỏ đánh dấu nổi bật" : "Remove highlight flag")
+                        : (vi ? "Đánh dấu nổi bật (cục bộ)" : "Highlight / Flag chat");
+                    Drawable flagIcon = ZaloUi.zdsIcon(context, "pin", dark);
+                    items.add(ConversationMenuRegistry.createItem(menuView, MENU_ITEM_FLAG_ID, flagIcon, flagTitle));
                 } catch (Throwable failure) {
                     ZaxorLog.swallowedOnce(Patch.CLEAN_CHAT_LIST, TAG, "menu append failed", failure);
                 }
@@ -343,6 +395,19 @@ public final class CleanChatList {
 
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, String convId, Object conversationRow) {
+                if (itemId == MENU_ITEM_FLAG_ID) {
+                    if (context != null && convId != null && !convId.isEmpty()) {
+                        boolean nowFlagged = toggleHighlighted(context, convId);
+                        MessagesTab.refreshList(Patch.CLEAN_CHAT_LIST);
+                        boolean vi = ZaloEnv.isVietnamese(Patch.CLEAN_CHAT_LIST, context);
+                        Toast.makeText(context,
+                            nowFlagged
+                                ? (vi ? "Đã đánh dấu nổi bật hội thoại" : "Chat highlighted locally")
+                                : (vi ? "Đã bỏ đánh dấu nổi bật" : "Highlight flag removed"),
+                            Toast.LENGTH_SHORT).show();
+                    }
+                    return true;
+                }
                 if (itemId != MENU_ITEM_ID) return false;
                 if (context != null && convId != null && !convId.isEmpty()) {
                     showPerChatDialog(context, convId);
@@ -451,6 +516,15 @@ public final class CleanChatList {
                         invokeCachedVis(avatarMod, View.VISIBLE);
                     }
                 }
+            }
+            // 2b. Per-chat local highlight / flag visual edge bar (restores clean foreground on recycled rows).
+            boolean highlighted = convId != null && isHighlighted(context, convId);
+            if (highlighted) {
+                boolean dark = ZaloUi.isDarkMode(context, rowView);
+                rowView.setForeground(buildHighlightOverlay(context, dark));
+                nextFlags |= FLAG_HIGHLIGHTED;
+            } else if ((prevFlags & FLAG_HIGHLIGHTED) != 0) {
+                rowView.setForeground(null);
             }
             if (nextFlags != 0) HIDDEN_STATE.put(rowView, nextFlags);
             else if (prevFlags != 0) HIDDEN_STATE.remove(rowView);

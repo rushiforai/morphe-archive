@@ -6,6 +6,8 @@ import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, def
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
 import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
 import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
+import { sbColor } from "./stories/sponsorblock.js";
+import { themeColor } from "./stories/misc.js";
 import { sectionOf } from "./stories/members.js";
 import { SEL_ENTS, pickSummary, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
@@ -41,6 +43,20 @@ function wordScale(ents) {
   return WORD_SCALES.some(sc => { const steps = words.map(w => sc.findIndex(st => st.split("|").includes(w))); const hit = steps.filter(i => i >= 0);
     return hit.length >= Math.min(3, ents.length) && hit.length * 2 > ents.length && hit.every((x, i) => !i || x > hit[i - 1]); });
 }
+// Theme backgrounds as colour swatches (Dec 11, Max, UX review: approved; "Dark yellow" said less than the colour, and 16
+// text pills took about 430 px): a grid of round swatches with short names, the colour each theme shows (stories/misc.js
+// themeColor); Material You ones carry a small M, they follow the wallpaper. Custom is a soft blended colour wheel
+// ("the rainbow circle looks like it's from 2010. like more blended").
+const SWATCHES = { morphe_theme_color_dark: { dark: true }, morphe_theme_color_light: { dark: false } };
+const swatchName = l => String(l).replace(/^(Dark|Light)\s+(?=\S)/, "").replace(/^Material You\s*/i, "").replace(/^\((.*)\)$/, "$1").replace(/^./, c => c.toUpperCase()) || String(l);
+function swatchGrid(k, ents, v, dis) {
+  const dark = SWATCHES[k].dark;
+  return `<div class="ctl swgrid">${ents.map(e => { const you = /^MATERIAL_YOU/.test(String(e.value)), custom = e.value === "CUSTOM";
+    const c = custom ? "" : themeColor(dark, x => x === k ? e.value : V(x)), on = sameVal(e.value, v);
+    return `<button class="opt swc${sameVal(e.value, defaults[k]) ? " def" : ""}${custom ? " swcustom" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${on}" aria-label="${esc(e.label)}" ${dis}><span class="swd"${custom ? "" : ` style="--c:${c}"`}>${you ? '<i class="swm">M</i>' : ""}${on ? I("check", "swk") : ""}</span><span class="swl">${you ? "You · " : ""}${esc(swatchName(e.label))}</span></button>`; }).join("")}</div>`;
+}
+const SB_ORDER = ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"];
+const sbAt = v => { const i = SB_ORDER.indexOf(String(v)); return i < 0 ? 2.5 : i; };
 function controlFor(k) {
   const p = PREF[k]; const v = V(k); const dis = !parentsOk(k) ? "disabled" : "";
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
@@ -53,6 +69,9 @@ function controlFor(k) {
   const offDef = ents.some(e => sameVal(e.value, defaults[k]) && OFF_CHOICE.test(String(e.label)));
   if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length && !wordScale(ents))
     ents = [...ents.filter(e => sameVal(e.value, defaults[k])), ...ents.filter(e => !sameVal(e.value, defaults[k]))];
+  // SponsorBlock's segment categories: the same choices in the same place in every category, the default lit wherever it
+  // is (Dec 11, Max, UX review: approved; "Skip automatically" was top right on Sponsor and top left on Hook)
+  if (sbColor(k)) ents = [...ents].sort((a, b) => sbAt(a.value) - sbAt(b.value));
   if (OFF_LIST.has(k) && String(v) === "off") return "";
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
   // of pills built from the same entries, so it follows whatever list Morphe ships; more: a dropdown
@@ -60,6 +79,7 @@ function controlFor(k) {
   // opens the text in the editor's text dialog and is the one lit while the text is none of the choices; the text
   // then shows under the pills in the same box as any text setting (a blank text is Morphe's default template)
   const tpl = TEMPLATE_CUSTOM.has(k), pv = tpl && !String(v ?? "").trim() ? defaults[k] : v, custom = tpl && !ents.some(e => sameVal(e.value, pv));
+  if (SWATCHES[k] && ents.length) return swatchGrid(k, ents, v, dis);
   if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, pv)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}${tpl ? `<button class="opt tplcustom" data-set="${k}" data-txtbtn="${k}" aria-haspopup="dialog" aria-pressed="${custom}" ${dis}><span class="ol">Custom</span></button>` : ""}</div>` // .ol: the label sits over the gliding colour, the colour over the pill borders
     + (custom ? `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>` : "");
   // more than 16: a button that opens the choices as one of the editor's own dialogs (the system's
@@ -107,7 +127,8 @@ function controlFor(k) {
 // a setting this editor doesn't know that holds code, showed hundreds of removable pills of garbled code).
 // Code, JSON objects, long lines or a very long list keep a plain text field (or Morphe's own editor, app-pre.js).
 const LIST_MAX = 60;
-const wordLine = t => t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t);
+// (a keyword in double quotes is a whole word, below: its own pair of quotes is not code)
+const wordLine = s => { const t = s.replace(/^"(.*)"$/, "$1"); return t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t); };
 const isListBox = k => {
   if (PREF[k].type !== "string" || !(String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
   if (/_channel_whitelist$/.test(k)) return true;
@@ -274,7 +295,7 @@ function listAdd0(k, t) {
     listFlip(k, () => { ensureMod(); touchSel(k); const before = state[k]; setPref(k, JSON.stringify(es)); afterChange(k, before); }, id); return null;
   }
   const items = listItems(k);
-  if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n > 0 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
+  if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n >= .05 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
   else { if (k === KW_LIST && wholeWordsOn() && !wwQuoted(t)) t = `"${t}"`; if (items.includes(t)) return "Already in the list"; items.push(t); }
   const shown = listNumeric(k) ? items.find(x => Number(x) === Number(t.replace(",", "."))) : t;
   listFlip(k, () => listSet(k, items), shown); return null;
@@ -301,7 +322,8 @@ const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${ke
 export { fmtSum, sameVal, pickControl, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek,
   inlineSwOf, listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
 expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  pickControl: () => pickControl, WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale,
+  pickControl: () => pickControl, WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale, SWATCHES: () => SWATCHES,
+  swatchName: () => swatchName, swatchGrid: () => swatchGrid, SB_ORDER: () => SB_ORDER, sbAt: () => sbAt,
   controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
   listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
   lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
@@ -312,11 +334,11 @@ expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, s
   setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
   listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
   whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
-  { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), controlFor: v => (controlFor = v),
-  jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v), lchPeek: v => (lchPeek = v),
-  setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v), listChoices: v => (listChoices = v),
-  listChoose: v => (listChoose = v), listBox: v => (listBox = v), listFlip: v => (listFlip = v),
-  listNope: v => (listNope = v), wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v),
-  setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v),
-  listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v),
-  listSet: v => (listSet = v) });
+  { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), swatchGrid: v => (swatchGrid = v),
+  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
+  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
+  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
+  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
+  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
+  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
+  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });

@@ -24,7 +24,18 @@ public final class LibrarySettings {
                 title, null, false, null, null, MusicReflection.action(onClick::run), 382);
     }
 
-    static Activity activity() { return owner.get(); }
+    public static List<?> withActionCategory(List<?> items, String category, String title, String summary,
+                                             Runnable action) throws ReflectiveOperationException {
+        Object row = MusicReflection.create("com.apple.android.music.settings2.model.b$b$b", title,
+                summary, false, null, null, MusicReflection.action(action::run), 378);
+        Object group = MusicReflection.create("com.apple.android.music.settings2.model.b$a", category,
+                java.util.Collections.singletonList(row), null, 58);
+        List<Object> result = new ArrayList<>(items);
+        result.add(Math.min(1, result.size()), group);
+        return result;
+    }
+
+    public static Activity activity() { return owner.get(); }
 
     public static List<?> withTools(List<?> items) {
         WeakReference<Activity> reference = owner;

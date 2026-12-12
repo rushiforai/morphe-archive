@@ -126,13 +126,15 @@ internal val weatherLocationSpooferPatch = patch {
 
         // Rewrite Expo's ReverseGeocodeResponse right before constructor return so swiping onto
         // the Location overlay pill displays the spoofed place immediately without manual search.
-        val rgMethod = reverseGeocodeResponseCtorFingerprint.method
-        val hookedRg = app.zaxor.patches.shared.insertSafeReturnVoidHook(
-            rgMethod,
-            "invoke-static/range {p0 .. p0}, $OVERLAY_FALLBACK_CLASS->onReverseGeocodeResponseCreated(Ljava/lang/Object;)V",
-            "LocketWeather/ReverseGeocodeCtor",
-            0,
-        )
-        require(hookedRg > 0) { "ReverseGeocodeResponse.<init>(Address) missing return-void" }
+        val rgMethod = reverseGeocodeResponseCtorFingerprint.methodOrNull
+        if (rgMethod != null) {
+            val hookedRg = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                rgMethod,
+                "invoke-static/range {p0 .. p0}, $OVERLAY_FALLBACK_CLASS->onReverseGeocodeResponseCreated(Ljava/lang/Object;)V",
+                "LocketWeather/ReverseGeocodeCtor",
+                0,
+            )
+            require(hookedRg > 0) { "ReverseGeocodeResponse.<init>(Address) missing return-void" }
+        }
     }
 }

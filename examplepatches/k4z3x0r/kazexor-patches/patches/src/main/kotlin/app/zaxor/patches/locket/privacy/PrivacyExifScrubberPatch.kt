@@ -53,7 +53,7 @@ internal val privacyExifScrubberPatch = patch {
         )
 
         // putFile(p1=appName, p2=remotePath, p3=localFilePath, p4=metadata, p5=taskId, p6=promise)
-        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.method.addInstructions(
+        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.methodOrNull?.addInstructions(
             0,
             """
                 invoke-static/range { p3 .. p3 }, $LOCKET_EXIF_SCRUBBER_CLASS->resolveScrubbedUploadPath(Ljava/lang/String;)Ljava/lang/String;

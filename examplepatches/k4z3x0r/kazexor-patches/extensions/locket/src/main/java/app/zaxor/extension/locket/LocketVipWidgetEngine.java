@@ -194,7 +194,7 @@ public final class LocketVipWidgetEngine {
             if (styled != decoded && !decoded.isRecycled()) {
                 decoded.recycle();
             }
-            int imageId = context.getResources().getIdentifier("locket_image_view", "id", context.getPackageName());
+            int imageId = resolveWidgetImageId(context.getResources(), context.getPackageName());
             if (imageId != 0) {
                 views.setImageViewBitmap(imageId, styled);
                 if (shuffleOn) {
@@ -216,6 +216,18 @@ public final class LocketVipWidgetEngine {
         } catch (Throwable t) {
             LocketPatchesLogger.warn("VipWidget", "Widget render skipped: " + t.getMessage());
         }
+    }
+
+    /** Resolves the home-screen widget photo ImageView ID across RN (locket_image_view) and Native 2.2.3+ (widget_image). */
+    static int resolveWidgetImageId(android.content.res.Resources res, String pkg) {
+        if (res == null || pkg == null || pkg.isEmpty()) {
+            return 0;
+        }
+        int id = res.getIdentifier("locket_image_view", "id", pkg);
+        if (id != 0) {
+            return id;
+        }
+        return res.getIdentifier("widget_image", "id", pkg);
     }
 
     /** Renders a live Studio preview bitmap using either a real VIP/Favorite photo or a rich fallback card. */

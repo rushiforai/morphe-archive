@@ -82,6 +82,58 @@ public final class MapsLiveHud {
         return lastLocation;
     }
 
+    /**
+     * Resolves the best available Location fix for Control Hub dialogs (SOS Card, Compass Radar,
+     * Parked-Car Saver, Local Places Vault, Quick Notes): prefers active HUD fix, then Virtual GPS
+     * teleport pin, then Android's freshest cached LocationManager fix if location permission is
+     * granted. Never triggers permission prompts or network requests.
+     */
+    public static Location resolveBestKnownLocation(Context ctx) {
+        Location cur = lastLocation;
+        if (MapsVirtualLocation.isActive()) {
+            if (cur == null) {
+                Location synth = MapsVirtualLocation.synthesizeTeleportLocation();
+                if (synth != null) return synth;
+            } else if (!lastLocationTransformed) {
+                return MapsVirtualLocation.transform(cur);
+            }
+        }
+        if (cur != null && MapsParkingSpot.isValidLatLng(cur.getLatitude(), cur.getLongitude())) {
+            return cur;
+        }
+        if (ctx == null) return null;
+        try {
+            boolean fine = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+            boolean coarse = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+            if (!fine && !coarse) return null;
+            LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) return null;
+            String[] providers = fine
+                    ? new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER }
+                    : new String[] { LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER };
+            Location best = null;
+            for (String p : providers) {
+                try {
+                    Location cand = lm.getLastKnownLocation(p);
+                    if (cand == null || !MapsParkingSpot.isValidLatLng(cand.getLatitude(), cand.getLongitude())) {
+                        continue;
+                    }
+                    if (best == null || cand.getTime() > best.getTime()) {
+                        best = cand;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (best != null && MapsVirtualLocation.isActive()) {
+                best = MapsVirtualLocation.transform(best);
+            }
+            return best;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /** True iff any clean-room GPS telemetry engine currently needs foreground location updates. */
     public static boolean hasAnyTelemetrySubscriber(Activity activity) {
         if (ZaxorMapsPrefs.isMasterPaused()) return false;
@@ -91,7 +143,7 @@ public final class MapsLiveHud {
         if (MapsGpxRecorder.isRecording() || MapsTripComputer.isActive()) return true;
         if (MapsWindshieldHudProjector.isActive()) return true;
         if (ZaxorMapsPrefs.gForceTelemetryPatched() && (ZaxorMapsPrefs.GFORCE_TELEMETRY_ENABLED || ZaxorMapsPrefs.IMPACT_SOS_GUARD)) return true;
-        if (ZaxorMapsPrefs.gnssSkyplotPatched() && (ZaxorMapsPrefs.GNSS_MONITOR_ENABLED || ZaxorMapsPrefs.TUNNEL_DEAD_RECKONING)) return true;
+        if (ZaxorMapsPrefs.gnssSkyplotPatched() && ZaxorMapsPrefs.GNSS_MONITOR_ENABLED) return true;
         if (ZaxorMapsPrefs.routeOptimizerAlarmPatched() && MapsGeoFenceAndDestinationWakeAlarmEngine.hasActiveAlarms(activity)) return true;
         return false;
     }
@@ -132,7 +184,7 @@ public final class MapsLiveHud {
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         Gravity.TOP | Gravity.END);
-                lp.topMargin = dp(activity, 176);
+                lp.topMargin = dp(activity, 248);
                 lp.rightMargin = dp(activity, 12);
                 decor.addView(pill, lp);
                 ZaxorMapsPrefs.recordHit("hud.attached");

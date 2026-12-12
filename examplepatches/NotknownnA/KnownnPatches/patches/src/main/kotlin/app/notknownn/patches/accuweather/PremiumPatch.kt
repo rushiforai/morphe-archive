@@ -12,9 +12,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PREMIUM_TIER = "PREMIUM_PLUS"
 
-// kotlin.text.isNullOrBlank wrapper used by the subscription combine, and its descriptor.
-private const val IS_NULL_OR_BLANK_CLASS = "Lo4a;"
-private const val IS_NULL_OR_BLANK_METHOD = "L"
+// The branch test is kotlin.text.isNullOrBlank(override). Its owning Kotlin-strings class is
+// renamed by every R8 build (o4a in 21.2.1, zba in 21.2.2), so the call is located by shape:
+// the only static call in the combine method that takes a single CharSequence and returns boolean.
+// Count verified on the pristine trees: pi4.smali:287 (v14), jk4.smali:287 (v14).
 
 @Suppress("unused")
 val accuPremiumPatch = patch(
@@ -36,32 +37,30 @@ val accuPremiumPatch = patch(
         val instructions = combine.implementation?.instructions
             ?: throw PatchException("The AccuWeather subscription combine lambda has no body.")
 
-        // Locate the single `isNullOrBlank(override)` branch test (pi4.smali:287). It is the only
-        // Lo4a->L(CharSequence)Z call in the method.
+        // Locate the single `isNullOrBlank(override)` branch test: the only static call in the
+        // method whose single parameter is a CharSequence and whose return type is boolean.
         val branchIndices = instructions.indices.filter { index ->
             val instruction = instructions[index]
             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             reference != null &&
                 (instruction.opcode == Opcode.INVOKE_STATIC ||
                     instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                reference.definingClass == IS_NULL_OR_BLANK_CLASS &&
-                reference.name == IS_NULL_OR_BLANK_METHOD &&
                 reference.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;") &&
                 reference.returnType.toString() == "Z"
         }
 
         if (branchIndices.size != 1) {
             throw PatchException(
-                "Expected exactly one isNullOrBlank branch in the AccuWeather subscription " +
-                    "combine, found ${branchIndices.size}."
+                "Expected exactly one isNullOrBlank(CharSequence):Z branch in the AccuWeather " +
+                    "subscription combine, found ${branchIndices.size}."
             )
         }
         val branchIndex = branchIndices.single()
 
-        // The tested value lives in one local register. In 21.2.1 it is v14: loaded from
-        // Lpi4;->y at :113, moved into v14 at :184, then consumed by Lo8b.valueOf at :321; it is
-        // not written again between :184 and :287. Read it from the call itself so a drift to
-        // another local still works (`.locals 23` makes v0..v22 valid).
+        // The tested value lives in one local register (v14 in both builds): loaded from the
+        // combine's `y` field, moved into v14, then consumed by the tier enum's valueOf
+        // (Lo8b on 21.2.1, Llfb on 21.2.2) and not written again before the branch. Read it from
+        // the call itself so a drift to another local still works (`.locals 23` makes v0..v22 valid).
         val register = when (val branchInstruction = instructions[branchIndex]) {
             is FiveRegisterInstruction -> branchInstruction.registerC
             is RegisterRangeInstruction -> branchInstruction.startRegister
@@ -69,10 +68,10 @@ val accuPremiumPatch = patch(
         }
 
         // Force the app's own SubscriptionOverride path to emit
-        // Success{setOf(ActiveSubscription(PREMIUM_PLUS, ""))}. Since that forced set flows
-        // pi4 -> bj4.l/m/n -> bj4.d() -> Lpn9, the ad gate returns FALSE on its own: this patch
-        // also disables ads, but as a side effect of a different hook. It does NOT edit
-        // Lpn9;->a, which is owned solely by the "Disable ads" patch.
+        // Success{setOf(ActiveSubscription(PREMIUM_PLUS, ""))}. That set flows combine ->
+        // subscription manager -> its flow accessor -> the ad gate lambda, which then returns
+        // FALSE on its own: this patch also disables ads, but as a side effect of a different
+        // hook. It does NOT edit the ad gate, which is owned solely by the "Disable ads" patch.
         combine.addInstructions(branchIndex, "const-string v$register, \"$PREMIUM_TIER\"")
     }
 }

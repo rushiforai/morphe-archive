@@ -14,19 +14,30 @@ build_extension() {
   local source="$1" output="$2" work="$extension_dir/$2"
   mkdir -p "$work/classes" "$work/dex"
   javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android_jar" \
-    -d "$work/classes" "$ROOT/extensions/src/main/java/app/geminipatch/extension/$source"
+    -d "$work/classes" "$ROOT/extensions/src/main/java/app/geminipatch/extension/$source" "${@:3}"
   jar cf "$work/runtime.jar" -C "$work/classes" .
   "$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android_jar" \
     --output "$work/dex" "$work/runtime.jar"
   # Keep raw extension DEX as an opaque resource so D8 does not treat it as patcher code.
   cp "$work/dex/classes.dex" "$extension_dir/resources/extensions/$output"
 }
-build_extension MicrogPermissions.java microg-permissions.bin
+build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/MicrogUpdates.java"
+# Run against the compiled extension without packaging test classes in its DEX.
+update_cp="$extension_dir/microg-permissions.bin/classes:$android_jar"
+javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMicrogUpdates.java"
+"$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyMicrogUpdates
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin
 build_extension GeminiLocationFallback.java gemini-location.bin
 build_extension GeminiTaskHistory.java gemini-task-history.bin
-"$KOTLINC" "$ROOT/src/main/kotlin" -cp "$MORPHE_API" -d "$BUILD_DIR/gemini-patches.jar"
+build_extension PatchPair.java patch-pair.bin
+pair_cp="$extension_dir/patch-pair.bin/classes:$android_jar"
+javac -cp "$pair_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchPair.java"
+"$JAVA" -cp "$extension_dir/tests:$pair_cp" app.geminipatch.extension.VerifyPatchPair
+version="$(jq -er '.version' "$ROOT/patches-bundle.json")"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z-]+(\.[0-9a-z-]+)*)?$ ]] || fail 'Invalid bundle version'
+printf 'package app.morphe.patches.google.common\ninternal const val MPP_VERSION = "%s"\n' "$version" > "$extension_dir/BundleVersion.kt"
+"$KOTLINC" "$ROOT/src/main/kotlin" "$extension_dir/BundleVersion.kt" -cp "$MORPHE_API" -d "$BUILD_DIR/gemini-patches.jar"
 printf 'Patcher-Version: %s\n' "$MORPHE_PATCHER_API_VERSION" > "$extension_dir/manifest.mf"
 jar ufm "$BUILD_DIR/gemini-patches.jar" "$extension_dir/manifest.mf" \
   -C "$extension_dir/resources" extensions

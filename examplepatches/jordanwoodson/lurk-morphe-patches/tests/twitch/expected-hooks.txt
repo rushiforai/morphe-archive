@@ -326,6 +326,7 @@ TwitchStreamInfo.attach
 
 # if chat_hide_input
 TwitchChatBars.attach
+TwitchChatBars.attachReplay
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach

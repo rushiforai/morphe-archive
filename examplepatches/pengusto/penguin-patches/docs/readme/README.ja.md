@@ -18,9 +18,9 @@ Penguin Patches は、既存アプリの機能を改善・修正する、Morphe 
 
 ## できること
 
-カレンダーの説明を読みやすくする修正、Feeder の画像拡大、Finamp の設定、Infinity+ 用の独自 Reddit OAuth クライアントなどを提供します。対象機能と対応する元 APK のバージョンは、一覧と各アプリのガイドで確認してください。
+カレンダーの説明を読みやすくする修正、Finamp の設定、Infinity+ 用の独自 Reddit OAuth クライアントなどを提供します。対象機能と対応する元 APK のバージョンは、一覧と各アプリのガイドで確認してください。
 
-**対応アプリ:** [Feeder](../FEEDER.md) · [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
+**対応アプリ:** [Finamp](../FINAMP_NATIVE.md) · [Fossify Calendar](../CALENDAR.md) · [Fossify Clock](../CLOCK.md) · [Fossify Contacts](../CONTACTS.md) · [Fossify File Manager](../FILE_MANAGER.md) · [Fossify Messages](../MESSAGES.md) · [Fossify Music Player](../MUSIC.md) · [Infinity+](../INFINITY.md) · [Komikku](../KOMIKKU.md) · [Kvaesitso](../KVAESITSO.md) · [Mihon](../MIHON.md) · [Read You](../READYOU.md) · [Tasks.org](../TASKS.md)
 
 [**対応アプリと正確なバージョン →**](../../README.md#generated-patch-catalogue)
 
@@ -52,7 +52,6 @@ Penguin Patches は、既存アプリの機能を改善・修正する、Morphe 
 - [検索メニューのウィジェット編集を復元](../../README.md#preview-restore-widget-editing-from-the-search-menu)
 - [終日の予定に別の既定リマインダー](../../README.md#preview-separate-all-day-reminder-defaults)
 - [統合連絡先のメールとメモを表示](../../README.md#preview-show-emails-and-notes-from-merged-contacts)
-- [記事内の画像を拡大](../../README.md#preview-zoom-article-images)
 
 ## インストール
 

@@ -1,3 +1,33 @@
+## [1.25.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-12)
+
+### Kick
+
+#### 🐛 Bug Fixes
+
+* let Back leave the app from Home ([2a79d32](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2a79d326b1ae414dc2231b35631c87f781e8ed8e))
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* catch early ad cues and resume with live segments ([62faab5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/62faab52641a181b636402391a0025c511794d79))
+* hide the chat replay header on videos in landscape ([01cdb90](https://github.com/jordanwoodson/lurk-morphe-patches/commit/01cdb9072ef4e21caaa8be8f7db2c7996eeee238))
+
+## [1.25.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.0...v1.25.1-dev.1) (2026-12-12)
+
+### Kick
+
+#### 🐛 Bug Fixes
+
+* let Back leave the app from Home ([2a79d32](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2a79d326b1ae414dc2231b35631c87f781e8ed8e))
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* catch early ad cues and resume with live segments ([62faab5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/62faab52641a181b636402391a0025c511794d79))
+* hide the chat replay header on videos in landscape ([01cdb90](https://github.com/jordanwoodson/lurk-morphe-patches/commit/01cdb9072ef4e21caaa8be8f7db2c7996eeee238))
+
 ## [1.25.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-10)
 
 ### Kick

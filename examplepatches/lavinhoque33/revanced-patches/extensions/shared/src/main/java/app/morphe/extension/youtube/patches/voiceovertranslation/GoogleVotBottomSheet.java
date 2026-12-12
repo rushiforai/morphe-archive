@@ -6,7 +6,7 @@
  * - Morphe (https://github.com/MorpheApp)
  * - COOLak (https://github.com/COOLak)
  *
- * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavinhoque33, 2026-12-11
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
@@ -306,7 +306,7 @@ public final class GoogleVotBottomSheet {
                             "morphe_vot_openrouter_not_configured_message");
                     return;
                 }
-                if (isCustom && !TranscriptTranslator.isCustomProviderConfigured()) {
+                if (isCustom && OpenAiChatClient.customConfigProblem() != null) {
                     showNotConfiguredDialog(context, "morphe_vot_custom_not_configured_title",
                             "morphe_vot_custom_not_configured_message");
                     return;

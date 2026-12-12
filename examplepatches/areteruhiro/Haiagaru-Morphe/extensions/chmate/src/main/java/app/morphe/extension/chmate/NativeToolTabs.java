@@ -405,7 +405,7 @@ public final class NativeToolTabs {
     public static Intent settingsIntent(Activity activity){
         Activity host=manualHost(activity);
         if(host!=null)settingsHost=new java.lang.ref.WeakReference<>(host);
-        return new Intent(activity,HaiagaruSettingsActivity.class).putExtra(FROM_TABLET,host!=null);
+        return NativeSettingsPage.indexIntent(activity).putExtra(FROM_TABLET,host!=null);
     }
     public static void showChooser(Activity activity){
         Activity host=manualHost(activity);
@@ -430,7 +430,9 @@ public final class NativeToolTabs {
                     try{
                         // Resume the owning tablet before mutating its Fragment state.
                         activity.startActivity(new Intent(activity,target.getClass()).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-                        if(activity instanceof HaiagaruSettingsActivity)activity.finish();
+                        if(activity instanceof HaiagaruSettingsActivity ||
+                                activity.getIntent().getIntExtra("preferenceXml",0)==NativeSettingsPage.indexResource(activity))
+                            activity.finish();
                     }catch(RuntimeException error){manualTabs.remove(target.getTaskId(),pending);android.util.Log.w("Haiagaru","Manual tab resume failed",error);
                         Toast.makeText(activity,"本体のタブレット画面に戻れませんでした",Toast.LENGTH_LONG).show();}
                 }
@@ -627,8 +629,8 @@ public final class NativeToolTabs {
         private static final String SELECTED="haiagaru.native.settings.category";
         final Activity activity;final Bundle args;final LinearLayout root,body;final TextView title;final ScrollView scroll;final FrameLayout categoryHost;final Object fragment;
         String selected;
-        final String[] ids={"DISPLAY","SOCIAL","CHECKER","ARCHIVE","POSTING","UPLOAD","MEDIA","NG","HISTORY","BACKUP","GENERAL","ADVANCED","EXPERT"};
-        final String[] labels={"画面と操作","リンクカード・X","IDチェッカー","過去ログ・保存レス","書き込む","画像・動画の投稿","画像・動画の表示","NG・ミュート","履歴","バックアップ","基本設定","通信・外部板","エキスパート設定"};
+        final String[] ids=SettingsAppearance.categoryIds();
+        final String[] labels=SettingsAppearance.categoryLabels();
         SettingsContent(Activity activity,Bundle args,Bundle restored,Object fragment){
             super(new LinearLayout(activity));this.activity=activity;this.args=args;this.fragment=fragment;root=(LinearLayout)view;root.setOrientation(1);
             int padding=(int)(12*activity.getResources().getDisplayMetrics().density);root.setPadding(padding,padding,padding,padding);
@@ -649,6 +651,13 @@ public final class NativeToolTabs {
             scroll.setVisibility(selected==null?View.VISIBLE:View.GONE);
             categoryHost.setVisibility(selected==null?View.GONE:View.VISIBLE);
             if(selected==null){
+                Button appearance=new Button(activity);appearance.setText("設定画面の表示方式");
+                appearance.setOnClickListener(v->SettingsAppearance.choose(activity,()->{
+                    if(!SettingsAppearance.usesHaiagaru(activity)){
+                        activity.startActivity(settingsIntent(activity));
+                        closeCurrentTab(activity,fragment);
+                    }
+                }));body.addView(appearance);
                 for(int i=0;i<ids.length;i++){final String id=ids[i];Button button=new Button(activity);button.setText(labels[i]);button.setOnClickListener(v->show(id));body.addView(button,new LinearLayout.LayoutParams(-1,-2));}
                 Button updates=new Button(activity);updates.setText("Haiagaru更新履歴");updates.setOnClickListener(v->UpdateHistory.show(activity));body.addView(updates);
                 Button share=new Button(activity);share.setText("設定を共有");share.setOnClickListener(v->SettingsProfiles.shareChoices(activity));body.addView(share);

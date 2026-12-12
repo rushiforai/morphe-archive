@@ -13,6 +13,7 @@
  * Modified by lavinhoque33, 2026-12-08.
  * Modified by lavinhoque33, 2026-12-10.
  * Modified by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -84,6 +85,34 @@ private val SETTINGS_TOOLBAR_ICONS = listOf("revanced_settings_toolbar_arrow_lef
 private const val RVX_SETTINGS_ICON = "revanced_settings_key_icon"
 private const val RVX_SETTINGS_CAIRO_ICON = "revanced_settings_cairo_key_icon"
 
+/** Row of the 48 dp regular and bold icons. The row of the stock-size icons is installed by the shared helper. */
+private const val REGULAR_ICON_LAYOUT = "revanced_preference_regular_icon"
+
+/** Where the app's own settings put the icon and the label: the 24 dp icon starts 18 dp from the row start. */
+private const val ROW_TITLE_INSET_DP = 60
+private const val STOCK_ROW_PADDING_START_DP = 18
+
+internal data class IconRowGeometry(val paddingStartDp: Int, val titleInsetDp: Int, val iconSizeDp: Int)
+
+/** The row of the stock-size icons, which is the reference for the margins of the settings. */
+internal fun stockIconRowGeometry() =
+    IconRowGeometry(STOCK_ROW_PADDING_START_DP, ROW_TITLE_INSET_DP, STOCK_PREFERENCE_ICON_SIZE_DP)
+
+/**
+ * The regular and bold icons come in a 48 dp box with air around the glyph. The box is centered on the stock icon and
+ * the label starts where the stock label does, so the glyph and the label line up with the app's own settings.
+ */
+internal fun regularIconRowGeometry(): IconRowGeometry {
+    val stock = stockIconRowGeometry()
+    val stockIconCenterDp = stock.paddingStartDp + stock.iconSizeDp / 2
+
+    return IconRowGeometry(
+        paddingStartDp = stockIconCenterDp - DEFAULT_PREFERENCE_ICON_SIZE_DP / 2,
+        titleInsetDp = stock.titleInsetDp,
+        iconSizeDp = DEFAULT_PREFERENCE_ICON_SIZE_DP,
+    )
+}
+
 private const val PARENT_KEYS_ARRAY = "revanced_settings_icon_parent_keys"
 private const val ALIASES_ARRAY = "revanced_settings_icon_aliases"
 
@@ -107,7 +136,11 @@ val visualPreferencesIconsPatch = resourcePatch(
         installRvxSettingsIconLayout()
 
         // The row with the size of the icons the app has in its own settings, for the styles that have them.
-        installStockPreferenceIconLayout(paddingStartDp = 18, titleInsetDp = 60)
+        val stock = stockIconRowGeometry()
+        installStockPreferenceIconLayout(paddingStartDp = stock.paddingStartDp, titleInsetDp = stock.titleInsetDp)
+
+        // The row of the regular and bold icons, which has the margins of the app's own settings too.
+        installRegularIconLayout()
 
         addPreference(
             arrayOf(
@@ -118,6 +151,19 @@ val visualPreferencesIconsPatch = resourcePatch(
         )
     }
 
+}
+
+/** The app's own icon view stays, so the icons are drawn at their own 48 dp size. */
+private fun ResourcePatchContext.installRegularIconLayout() {
+    val regular = regularIconRowGeometry()
+
+    installPreferenceIconLayout(
+        layoutName = REGULAR_ICON_LAYOUT,
+        paddingStartDp = regular.paddingStartDp,
+        titleInsetDp = regular.titleInsetDp,
+        iconSizeDp = regular.iconSizeDp,
+        keepAppIconView = true,
+    )
 }
 
 /** Apply after all feature patches and the optional section layout have assembled the final preferences. */
@@ -396,6 +442,24 @@ private val rvxPreferenceKey = mapOf(
     "morphe_app_refresh_rate" to "M 436.31 368.23 L 477.77 258.15 L 480.69 258.15 L 524.69 368.23 L 436.31 368.23 Z M 480.36 549.54 Q 397.62 549.54 341.23 493.33 Q 284.85 437.13 284.85 354.95 Q 284.85 272.77 340.87 216.38 Q 396.89 160 479.64 160 Q 562.38 160 618.77 216.2 Q 675.15 272.41 675.15 354.59 Q 675.15 436.77 619.13 493.15 Q 563.11 549.54 480.36 549.54 Z M 425.64 394.54 L 534.15 394.54 L 556.15 453 Q 557.38 457.46 561.65 460.19 Q 565.92 462.92 570.89 462.92 Q 579.42 462.92 583.67 456.35 Q 587.92 449.77 585.59 442.15 L 492.69 210.77 Q 491.46 208.64 488.97 206.78 Q 486.48 204.92 483.15 204.92 L 476.23 204.92 Q 473.15 204.92 470.46 206.78 Q 467.77 208.64 466.54 210.77 L 376.48 443.68 Q 374.15 449.67 378.41 456.3 Q 382.66 462.92 390.16 462.92 Q 393.92 462.92 397.88 460.61 Q 401.85 458.3 403.08 453.77 L 425.64 394.54 Z M 169.01 860 Q 162.38 860 158.12 855.58 Q 153.85 851.15 153.85 844.62 L 153.85 721.23 Q 153.85 714.69 158.33 710.27 Q 162.82 705.85 169.45 705.85 Q 176.08 705.85 180.35 710.27 Q 184.62 714.69 184.62 721.23 L 184.62 844.62 Q 184.62 851.15 180.13 855.58 Q 175.64 860 169.01 860 Z M 275.04 855.58 Q 270.77 851.15 270.77 844.62 L 270.77 721.23 Q 270.77 714.69 275.25 710.27 Q 279.74 705.85 286.37 705.85 Q 293 705.85 297.27 710.27 Q 301.54 714.69 301.54 721.23 L 301.54 844.62 Q 301.54 851.15 297.05 855.58 Q 292.57 860 285.94 860 Q 279.31 860 275.04 855.58 Z M 391.96 855.58 Q 387.69 851.15 387.69 844.62 L 387.69 721.23 Q 387.69 714.69 392.18 710.27 Q 396.66 705.85 403.29 705.85 Q 409.92 705.85 414.19 710.27 Q 418.46 714.69 418.46 721.23 L 418.46 844.62 Q 418.46 851.15 413.98 855.58 Q 409.49 860 402.86 860 Q 396.23 860 391.96 855.58 Z M 520 860 Q 513.46 860 509.04 855.58 Q 504.62 851.15 504.62 844.62 L 504.62 721.23 Q 504.62 714.69 509.04 710.27 Q 513.46 705.85 520 705.85 L 790.77 705.85 Q 797.31 705.85 801.73 710.27 Q 806.15 714.69 806.15 721.23 L 806.15 844.62 Q 806.15 851.15 801.73 855.58 Q 797.31 860 790.77 860 L 520 860 Z",
     "morphe_auto_pause_on_screen_lock" to "revanced_disable_resuming_miniplayer",
     "morphe_captions_screen" to "captions_key",
+    "morphe_hold_gesture_screen" to "revanced_overlay_button_speed_dialog",
+    "morphe_hold_gesture" to "revanced_swipe_press_to_engage",
+    "morphe_hold_gesture_haptic_feedback" to "revanced_swipe_haptic_feedback",
+    "morphe_hold_gesture_speed_swipe" to "revanced_swipe_horizontal_zone",
+    "morphe_hold_gesture_speed_step" to "revanced_overlay_button_speed_dialog",
+    "morphe_hold_gesture_speed_sensitivity" to "revanced_swipe_threshold",
+    "morphe_hold_gesture_speed_min" to "revanced_speed_overlay_value",
+    "morphe_hold_gesture_speed_max" to "revanced_speed_overlay_value",
+    "morphe_hold_gesture_lock" to "revanced_swipe_gestures_lock_mode",
+    "morphe_hold_gesture_lock_badge_always" to "revanced_swipe_overlay_style",
+    "morphe_hold_gesture_unlock_on_video_change" to "morphe_reload_video",
+    "morphe_hold_gesture_launcher" to "revanced_swipe_press_to_engage",
+    "morphe_hold_gesture_launcher_slot_count" to "revanced_swipe_threshold",
+    "morphe_hold_gesture_launcher_slot_1" to "revanced_overlay_buttons_order",
+    "morphe_hold_gesture_launcher_slot_2" to "revanced_overlay_buttons_order",
+    "morphe_hold_gesture_launcher_slot_3" to "revanced_overlay_buttons_order",
+    "morphe_hold_gesture_launcher_slot_4" to "revanced_overlay_buttons_order",
+    "morphe_hold_gesture_launcher_slot_5" to "revanced_overlay_buttons_order",
     "morphe_channel_search" to "revanced_hide_shorts_shelf_search",
     "morphe_custom_branding_icon" to "M 106 573.77 Q 100 567.77 100 559.15 Q 100 550.54 106 544.54 Q 112 538.54 120.62 538.54 Q 129.23 538.54 135.23 544.54 Q 141.23 550.54 141.23 559.15 Q 141.23 567.77 135.23 573.77 Q 129.23 579.77 120.62 579.77 Q 112 579.77 106 573.77 Z M 106 415.46 Q 100 409.46 100 400.85 Q 100 392.23 106 386.23 Q 112 380.23 120.62 380.23 Q 129.23 380.23 135.23 386.23 Q 141.23 392.23 141.23 400.85 Q 141.23 409.46 135.23 415.46 Q 129.23 421.46 120.62 421.46 Q 112 421.46 106 415.46 Z M 216.85 743.15 Q 207.38 733.69 207.38 720 Q 207.38 706.31 216.85 696.85 Q 226.31 687.38 240 687.38 Q 253.69 687.38 263.15 696.85 Q 272.62 706.31 272.62 720 Q 272.62 733.69 263.15 743.15 Q 253.69 752.62 240 752.62 Q 226.31 752.62 216.85 743.15 Z M 216.85 582.69 Q 207.38 573.23 207.38 559.15 Q 207.38 545.08 216.85 535.62 Q 226.31 526.15 240 526.15 Q 253.69 526.15 263.15 535.62 Q 272.62 545.08 272.62 559.15 Q 272.62 573.23 263.15 582.69 Q 253.69 592.15 240 592.15 Q 226.31 592.15 216.85 582.69 Z M 216.85 424.38 Q 207.38 414.92 207.38 400.85 Q 207.38 386.77 216.85 377.31 Q 226.31 367.85 240 367.85 Q 253.69 367.85 263.15 377.31 Q 272.62 386.77 272.62 400.85 Q 272.62 414.92 263.15 424.38 Q 253.69 433.85 240 433.85 Q 226.31 433.85 216.85 424.38 Z M 216.85 263.15 Q 207.38 253.69 207.38 240 Q 207.38 226.31 216.85 216.85 Q 226.31 207.38 240 207.38 Q 253.69 207.38 263.15 216.85 Q 272.62 226.31 272.62 240 Q 272.62 253.69 263.15 263.15 Q 253.69 272.62 240 272.62 Q 226.31 272.62 216.85 263.15 Z M 368.88 591.12 Q 355.69 577.92 355.69 559.15 Q 355.69 540.38 368.88 527.19 Q 382.08 514 400.85 514 Q 419.62 514 432.81 527.19 Q 446 540.38 446 559.15 Q 446 577.92 432.81 591.12 Q 419.62 604.31 400.85 604.31 Q 382.08 604.31 368.88 591.12 Z M 368.88 432.81 Q 355.69 419.62 355.69 400.85 Q 355.69 382.08 368.88 368.88 Q 382.08 355.69 400.85 355.69 Q 419.62 355.69 432.81 368.88 Q 446 382.08 446 400.85 Q 446 419.62 432.81 432.81 Q 419.62 446 400.85 446 Q 382.08 446 368.88 432.81 Z M 377.31 743.15 Q 367.85 733.69 367.85 720 Q 367.85 706.31 377.31 696.85 Q 386.77 687.38 400.85 687.38 Q 414.92 687.38 424.38 696.85 Q 433.85 706.31 433.85 720 Q 433.85 733.69 424.38 743.15 Q 414.92 752.62 400.85 752.62 Q 386.77 752.62 377.31 743.15 Z M 377.31 263.15 Q 367.85 253.69 367.85 240 Q 367.85 226.31 377.31 216.85 Q 386.77 207.38 400.85 207.38 Q 414.92 207.38 424.38 216.85 Q 433.85 226.31 433.85 240 Q 433.85 253.69 424.38 263.15 Q 414.92 272.62 400.85 272.62 Q 386.77 272.62 377.31 263.15 Z M 386.23 854 Q 380.23 848 380.23 839.38 Q 380.23 830.77 386.23 824.77 Q 392.23 818.77 400.85 818.77 Q 409.46 818.77 415.46 824.77 Q 421.46 830.77 421.46 839.38 Q 421.46 848 415.46 854 Q 409.46 860 400.85 860 Q 392.23 860 386.23 854 Z M 386.23 135.23 Q 380.23 129.23 380.23 120.62 Q 380.23 112 386.23 106 Q 392.23 100 400.85 100 Q 409.46 100 415.46 106 Q 421.46 112 421.46 120.62 Q 421.46 129.23 415.46 135.23 Q 409.46 141.23 400.85 141.23 Q 392.23 141.23 386.23 135.23 Z M 527.19 591.12 Q 514 577.92 514 559.15 Q 514 540.38 527.19 527.19 Q 540.38 514 559.15 514 Q 577.92 514 591.12 527.19 Q 604.31 540.38 604.31 559.15 Q 604.31 577.92 591.12 591.12 Q 577.92 604.31 559.15 604.31 Q 540.38 604.31 527.19 591.12 Z M 527.19 432.81 Q 514 419.62 514 400.85 Q 514 382.08 527.19 368.88 Q 540.38 355.69 559.15 355.69 Q 577.92 355.69 591.12 368.88 Q 604.31 382.08 604.31 400.85 Q 604.31 419.62 591.12 432.81 Q 577.92 446 559.15 446 Q 540.38 446 527.19 432.81 Z M 535.62 743.15 Q 526.15 733.69 526.15 720 Q 526.15 706.31 535.62 696.85 Q 545.08 687.38 559.15 687.38 Q 573.23 687.38 582.69 696.85 Q 592.15 706.31 592.15 720 Q 592.15 733.69 582.69 743.15 Q 573.23 752.62 559.15 752.62 Q 545.08 752.62 535.62 743.15 Z M 535.62 263.15 Q 526.15 253.69 526.15 240 Q 526.15 226.31 535.62 216.85 Q 545.08 207.38 559.15 207.38 Q 573.23 207.38 582.69 216.85 Q 592.15 226.31 592.15 240 Q 592.15 253.69 582.69 263.15 Q 573.23 272.62 559.15 272.62 Q 545.08 272.62 535.62 263.15 Z M 547.46 854 Q 541.46 848 541.46 839.38 Q 541.46 830.77 547.46 824.77 Q 553.46 818.77 562.08 818.77 Q 570.69 818.77 576.69 824.77 Q 582.69 830.77 582.69 839.38 Q 582.69 848 576.69 854 Q 570.69 860 562.08 860 Q 553.46 860 547.46 854 Z M 544.54 135.23 Q 538.54 129.23 538.54 120.62 Q 538.54 112 544.54 106 Q 550.54 100 559.15 100 Q 567.77 100 573.77 106 Q 579.77 112 579.77 120.62 Q 579.77 129.23 573.77 135.23 Q 567.77 141.23 559.15 141.23 Q 550.54 141.23 544.54 135.23 Z M 696.85 743.15 Q 687.38 733.69 687.38 720 Q 687.38 706.31 696.85 696.85 Q 706.31 687.38 720 687.38 Q 733.69 687.38 743.15 696.85 Q 752.62 706.31 752.62 720 Q 752.62 733.69 743.15 743.15 Q 733.69 752.62 720 752.62 Q 706.31 752.62 696.85 743.15 Z M 696.85 582.69 Q 687.38 573.23 687.38 559.15 Q 687.38 545.08 696.85 535.62 Q 706.31 526.15 720 526.15 Q 733.69 526.15 743.15 535.62 Q 752.62 545.08 752.62 559.15 Q 752.62 573.23 743.15 582.69 Q 733.69 592.15 720 592.15 Q 706.31 592.15 696.85 582.69 Z M 696.85 424.38 Q 687.38 414.92 687.38 400.85 Q 687.38 386.77 696.85 377.31 Q 706.31 367.85 720 367.85 Q 733.69 367.85 743.15 377.31 Q 752.62 386.77 752.62 400.85 Q 752.62 414.92 743.15 424.38 Q 733.69 433.85 720 433.85 Q 706.31 433.85 696.85 424.38 Z M 696.85 263.15 Q 687.38 253.69 687.38 240 Q 687.38 226.31 696.85 216.85 Q 706.31 207.38 720 207.38 Q 733.69 207.38 743.15 216.85 Q 752.62 226.31 752.62 240 Q 752.62 253.69 743.15 263.15 Q 733.69 272.62 720 272.62 Q 706.31 272.62 696.85 263.15 Z M 824.77 573.77 Q 818.77 567.77 818.77 559.15 Q 818.77 550.54 824.77 544.54 Q 830.77 538.54 839.38 538.54 Q 848 538.54 854 544.54 Q 860 550.54 860 559.15 Q 860 567.77 854 573.77 Q 848 579.77 839.38 579.77 Q 830.77 579.77 824.77 573.77 Z M 824.77 415.46 Q 818.77 409.46 818.77 400.85 Q 818.77 392.23 824.77 386.23 Q 830.77 380.23 839.38 380.23 Q 848 380.23 854 386.23 Q 860 392.23 860 400.85 Q 860 409.46 854 415.46 Q 848 421.46 839.38 421.46 Q 830.77 421.46 824.77 415.46 Z",
     "morphe_custom_branding_name" to "M 597.69 240.77 L 416.15 240.77 Q 407.82 240.77 401.99 234.86 Q 396.15 228.95 396.15 220.52 Q 396.15 212.08 401.99 206.04 Q 407.82 200 416.15 200 L 820 200 Q 828.33 200 834.17 205.91 Q 840 211.81 840 220.25 Q 840 228.69 834.17 234.73 Q 828.33 240.77 820 240.77 L 638.46 240.77 L 638.46 740 Q 638.46 748.33 632.55 754.17 Q 626.65 760 618.21 760 Q 609.77 760 603.73 753.94 Q 597.69 747.88 597.69 739.23 L 597.69 240.77 Z M 243.08 436.92 L 140 436.92 Q 131.67 436.92 125.83 431.02 Q 120 425.11 120 416.67 Q 120 408.23 125.83 402.19 Q 131.67 396.15 140 396.15 L 386.15 396.15 Q 394.49 396.15 400.32 402.06 Q 406.15 407.97 406.15 416.41 Q 406.15 424.85 400.32 430.88 Q 394.49 436.92 386.15 436.92 L 283.08 436.92 L 283.08 740 Q 283.08 748.33 277.17 754.17 Q 271.26 760 262.82 760 Q 254.38 760 248.73 754.17 Q 243.08 748.33 243.08 740 L 243.08 436.92 Z",
@@ -1092,6 +1156,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_app_refresh_rate_type" to "morphe_app_refresh_rate",
     "morphe_auto_translate_additional_languages" to "vot_source_language",
     "morphe_caption_scale" to "captions_key",
+    "morphe_caption_timing_offset" to "captions_key",
     "morphe_custom_branding_apply_to_rvx_settings" to "morphe_custom_branding_icon",
     "morphe_custom_branding_splash_animation_size" to "morphe_custom_dpi",
     "morphe_custom_branding_splash_icon" to "morphe_custom_branding_icon",
@@ -1221,9 +1286,11 @@ private val rvxPreferenceKey = mapOf(
     "morphe_unlock_queue" to "morphe_local_queue",
     "morphe_video_quality_prioritize" to "video_quality_settings_key",
     "morphe_volume_boost" to "vot_translation_volume",
+    "morphe_caption_custom_provider" to "captions_key",
     "morphe_vot_custom_api_key" to "morphe_proxy_auth_password",
     "morphe_vot_custom_base_url" to "sb_api_url",
     "morphe_vot_custom_model" to "revanced_preference_screen_vot_google",
+    "morphe_vot_custom_test" to "sb_toast_on_connection_error",
     "morphe_vot_mymemory_info" to "about_key",
     "morphe_vot_openrouter_api_key" to "morphe_proxy_auth_password",
     "morphe_vot_openrouter_info" to "about_key",

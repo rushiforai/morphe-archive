@@ -42,7 +42,9 @@ private fun Fingerprint.fieldPrintedAs(label: String): FieldReference {
 
 /**
  * The boolean field toString prints after [label] when it hands two labels and two values to one
- * helper, (label, nextLabel, builder, previousValue, value): the label's value is the last argument.
+ * helper. The previous field's value comes before the label's in the arguments however R8 orders
+ * them ((label, nextLabel, builder, previousValue, value) up to 12.50, (builder, previousValue,
+ * label, value, nextLabel) from 12.51), so the label's value is the last boolean argument.
  */
 context(_: BytecodePatchContext)
 private fun Fingerprint.printedByHelper(label: String): FieldReference {
@@ -53,11 +55,17 @@ private fun Fingerprint.printedByHelper(label: String): FieldReference {
 
     val helperIndex = instructions.indexOfFirst { instruction ->
         instructions.indexOf(instruction) > printed && instruction.opcode == Opcode.INVOKE_STATIC &&
-            (instruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction)?.registerC == labelRegister
+            (instruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction)?.let { call ->
+                listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+            }?.contains(labelRegister) == true
     }
     val helper = instructions.getOrNull(helperIndex) as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
         ?: throw PatchException("toString prints $label without a helper")
-    val valueRegister = listOf(helper.registerC, helper.registerD, helper.registerE, helper.registerF, helper.registerG)[helper.registerCount - 1]
+    val parameters = helper.getReference<MethodReference>()!!.parameterTypes.map { it.toString() }
+    if (parameters.size != helper.registerCount) throw PatchException("toString's $label helper takes a wide argument")
+    val valueRegister = listOf(helper.registerC, helper.registerD, helper.registerE, helper.registerF, helper.registerG)[
+        parameters.indexOfLast { it == "Z" }.takeIf { it >= 0 } ?: throw PatchException("toString's $label helper takes no boolean")
+    ]
 
     return instructions.take(helperIndex).last { instruction ->
         instruction.opcode == Opcode.IGET_BOOLEAN && (instruction as TwoRegisterInstruction).registerA == valueRegister

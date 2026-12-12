@@ -26,7 +26,7 @@ This guide summarizes the **4 applications** currently included in the KazeXor P
 | :--- | :--- | ---: | :--- | :---: | :--- |
 | **Zalo** | `com.zing.zalo` | 20 | `26.12.01` | **A** | [Catalog](zalo/RESEARCH_AND_CATALOG.md) · [Tests](zalo/TEST_MATRIX_AND_NON_ROOT.md) · [All Patches](../PATCHES.md#zalo-comzingzalo) |
 | **Google Photos** | `com.google.android.apps.photos` | 19 | `8.3.0.1035852144` | **A** | [Catalog](photos/PATCH_CATALOG.md) · [Tests](photos/TEST_RESULTS.md) · [All Patches](../PATCHES.md#google-photos-comgoogleandroidappsphotos) |
-| **Locket Widget** | `com.locket.Locket` | 18 | `1.247.3` | **A** | [All Patches](../PATCHES.md#locket-widget-comlocketlocket) |
+| **Locket Widget** | `com.locket.Locket` | 65 | `2.2.3` | **A** | [All Patches](../PATCHES.md#locket-widget-comlocketlocket) |
 | **Netflix** | `com.netflix.mediaclient` | 14 | `9.95.0 build 3 74836` | **A** *(clean-room `libkxguard.so`)* | [Tests](netflix/TEST_RESULTS.md) · [All Patches](../PATCHES.md#netflix-comnetflixmediaclient) |
 
 ## Removed Applications (Historical Consolidation)

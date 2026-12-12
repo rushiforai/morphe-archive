@@ -1,3 +1,19 @@
+## [1.13.1](https://github.com/ch3thanhs/stylus/compare/v1.13.0...v1.13.1) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **Bitwarden:** Update app support to 2026.12.0 ([c76c896](https://github.com/ch3thanhs/stylus/commit/c76c896016f04856bdc689d7c867841256ff249c))
+* **ChatGPT:** Update app support to 1.2026.342 ([0ead512](https://github.com/ch3thanhs/stylus/commit/0ead512f7288ded04a9712d3f48877d1f1156087))
+* **GitHub:** Update app support to 1.287.0 ([71c301d](https://github.com/ch3thanhs/stylus/commit/71c301d67bf7e985a2e40ac0c21b2af8dc7199ab))
+
+## [1.13.1-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.13.0...v1.13.1-dev.1) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **Bitwarden:** Update app support to 2026.12.0 ([c76c896](https://github.com/ch3thanhs/stylus/commit/c76c896016f04856bdc689d7c867841256ff249c))
+* **ChatGPT:** Update app support to 1.2026.342 ([0ead512](https://github.com/ch3thanhs/stylus/commit/0ead512f7288ded04a9712d3f48877d1f1156087))
+* **GitHub:** Update app support to 1.287.0 ([71c301d](https://github.com/ch3thanhs/stylus/commit/71c301d67bf7e985a2e40ac0c21b2af8dc7199ab))
+
 ## [1.13.0](https://github.com/ch3thanhs/stylus/compare/v1.12.3...v1.13.0) (2026-12-05)
 
 ### ✨ New Features

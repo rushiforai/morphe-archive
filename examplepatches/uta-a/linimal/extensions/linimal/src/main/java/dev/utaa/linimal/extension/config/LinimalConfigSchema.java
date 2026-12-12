@@ -62,8 +62,10 @@ final class LinimalConfigSchema {
     static final String CHAT_LIST_HEADER_OPEN_CHAT_ENABLED_KEY = "linimal.chat.header.open_chat";
     static final String READ_RECEIPT_MODE_KEY = "linimal.privacy.read_receipts.mode";
     static final String EXTERNAL_BROWSER_ENABLED_KEY = "linimal.browser.external";
+    static final String KEEP_UNSENT_MESSAGES_ENABLED_KEY = "linimal.chat.keep_unsent_messages";
     static final String PUSH_NOTIFICATIONS_ENABLED_KEY = "linimal.notifications.push_registration";
     static final String GOOGLE_DRIVE_BACKUP_ENABLED_KEY = "linimal.backup.microg_google_auth";
+    static final String TUTORIAL_SEEN_VERSION_KEY = "linimal.tutorial.seen_version";
 
     private LinimalConfigSchema() {
     }
@@ -162,6 +164,8 @@ final class LinimalConfigSchema {
                 return CHAT_LIST_HEADER_OPEN_CHAT_ENABLED_KEY;
             case EXTERNAL_BROWSER:
                 return EXTERNAL_BROWSER_ENABLED_KEY;
+            case KEEP_UNSENT_MESSAGES:
+                return KEEP_UNSENT_MESSAGES_ENABLED_KEY;
             case PUSH_NOTIFICATIONS:
                 return PUSH_NOTIFICATIONS_ENABLED_KEY;
             case GOOGLE_DRIVE_BACKUP:

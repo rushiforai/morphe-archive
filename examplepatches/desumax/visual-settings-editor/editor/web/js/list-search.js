@@ -5,8 +5,8 @@ import { ext, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, paint } from "./dom.js";
-import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, state, setPrefs, NEEDS, store, defaults,
-  changedOnly, stockOf, title, shownTitle } from "./core.js";
+import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, setSelected, state, setPrefs, NEEDS, store,
+  defaults, changedOnly, stockOf, title, shownTitle } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, setReturnTo } from "./scenes/sections.js";
 import { offDevice, inYtVersion, deviceWhy } from "./stories/version.js";
@@ -66,7 +66,7 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["translate", "translation", "language"], ["keyword", "word", "filter"], ["channel", "creator"], ["pip", "picture", "miniplayer", "mini"],
   ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
-const searchStem = w => { w = w.replace(/(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
+const searchStem = w => { w = w.replace(/(?<=.)(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
 const searchStems0 = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
 // (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
 // the text itself, so a change in what a setting says, in its title or place, is simply another text)
@@ -95,9 +95,16 @@ function searchEdits(a, b, n) {
   }
   return p[b.length] <= n ? p[b.length] : null;
 }
+// (each stem against each word of the settings is worked out once: a keystroke repeats most of them)
+const meetMemo = new Map();
+function searchMeet(w, h) {
+  let m = meetMemo.get(w); if (!m) { if (meetMemo.size > 200) meetMemo.clear(); meetMemo.set(w, m = new Map()); }
+  let r = m.get(h); if (r === undefined) m.set(h, r = searchMeet0(w, h));
+  return r;
+}
 // how well one typed stem w meets a word h of a setting: 0 the word, 1 its start, 3 inside it ("wap" in swap),
 // 4 a typo of the word or its start ("thumbnial", "queu"); null when it doesn't
-function searchMeet(w, h) {
+function searchMeet0(w, h) {
   if (h === w) return 0;
   if (h.startsWith(w)) return 1;
   if (w.length >= 3 && h.includes(w)) return 3;
@@ -106,6 +113,7 @@ function searchMeet(w, h) {
 }
 // the best a typed word (its stems) does among a field's words, or null
 const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) best = m + d; } return best; };
+let searchAll = false; // a long list of results, shown whole ("Show all")
 function renderSearch() {
   $("list").dataset.view = "search";
   const q = query.trim().toLowerCase();
@@ -123,6 +131,7 @@ function renderSearch() {
   // meets a setting inside one of its words, with a typo, or through a word of its group (SEARCH_SAME). Results are
   // ranked: the typed title first, then by how closely the words were met, those in the title ahead of the rest.
   const terms = searchTerms(q);
+  if (!terms.length) { paint($("list"), `<div class="shint">No settings match “${esc(query)}”.</div>`); return; } // only signs ("-")
   const hits = [];
   for (const p of all) {
     const rs = resSection(p.key), sec = SECTIONS.find(s => s.id === rs);
@@ -152,19 +161,20 @@ function renderSearch() {
   // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
   // Morphe and Switches designs ("compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
-    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p }) => {
+    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, searchAll ? hits.length : 120).map(({ p }) => {
         const par = PARENT_OF[p.key];
         const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);
         return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${sumHtml(summaryFor(p.key))}</div>` : ""}</div>`;
-      }).join("")}</div>`
+      }).join("")}</div>${!searchAll && hits.length > 120 ? `<div class="btnrow"><button class="btn" data-resall>Show all ${hits.length} results</button></div>` : ""}`
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }
 $("btnSearch").onclick = () => setSearch(true);
 $("qClose").onclick = () => { query = ""; setSearch(false); };
-$("q").addEventListener("input", e => { query = e.target.value; renderSearch(); });
-$("q").addEventListener("keydown", e => { if (e.key === "Escape") { query = ""; setSearch(false); } if (e.key === "Enter") { const f = $("list").querySelector("[data-res]"); if (f) openResult(f.dataset.res); } });
+$("q").addEventListener("input", e => { query = e.target.value; searchAll = false; renderSearch(); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const f = $("list").querySelector("[data-res]"); if (f) openResult(f.dataset.res); } });
 // a setting this device leaves out has no row to open: its result stays, and its reason pulses
+$("list").addEventListener("click", e => { if (e.target.closest("[data-resall]")) { searchAll = true; renderSearch(); } });
 function openResult(k) {
   if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
   const back = { q: query, top: $("scroller").scrollTop, menu: searchFromMenu };
@@ -234,7 +244,13 @@ function renderInspector() {
 function selectPre() { const pre = $("json"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); snack("Press Ctrl+C to copy"); }
 
 function renderAll() { renderBar(); renderStage(); renderList(); renderInspector(); applyLayout(); store.save(); }
-function commit() { ext.drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
+// sel: the setting about to be selected, when the preview draws from it: drawn for it straight away, so select() need not
+// draw the preview a second time in the same tap (afterChange)
+function commit(sel) {
+  ext.drawBehind = null; applyAppColors(); renderBar();
+  const was = selected; if (typeof sel === "string") setSelected(sel);
+  try { renderStage(); } finally { setSelected(was); }
+  renderList(); renderInspector(); store.save(); }
 // Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
 // the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
 // started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short
@@ -249,7 +265,8 @@ expose({ searching: () => searching, query: () => query, setQuery: () => setQuer
   backToResults: () => backToResults, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
   SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchStems0: () => searchStems0,
   stemMemo: () => stemMemo, searchStems: () => searchStems, searchTerms: () => searchTerms,
-  searchEdits: () => searchEdits, searchMeet: () => searchMeet, searchBest: () => searchBest,
+  searchEdits: () => searchEdits, meetMemo: () => meetMemo, searchMeet: () => searchMeet,
+  searchMeet0: () => searchMeet0, searchBest: () => searchBest, searchAll: () => searchAll,
   renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
   renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
   stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
@@ -257,6 +274,7 @@ expose({ searching: () => searching, query: () => query, setQuery: () => setQuer
   searchFromMenu: v => (searchFromMenu = v), fromResults: v => (fromResults = v),
   forgetResults: v => (forgetResults = v), backToResults: v => (backToResults = v), setSearch: v => (setSearch = v),
   searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
-  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
-  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
-  stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v) });
+  searchMeet0: v => (searchMeet0 = v), searchAll: v => (searchAll = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
+  commitAnswer: v => (commitAnswer = v) });

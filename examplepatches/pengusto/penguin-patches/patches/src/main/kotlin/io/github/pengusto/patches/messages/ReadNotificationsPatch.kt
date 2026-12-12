@@ -17,10 +17,10 @@ val readNotificationsPatch = bytecodePatch(
     description = "Remove the selected conversation's notification after Mark as read in the conversation list.",
     default = true
 ) {
-    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"))))
+    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"), AppTarget(version = "1.10.2"), AppTarget(version = "1.10.3"))))
     extendWith("extensions/extension.mpe")
     execute {
-        // R8's shared read/unread adapter lambda in the official 1.10.1 APK.
+        // R8's shared read/unread adapter lambda in the official 1.10.1-1.10.3 APKs (identical dex).
         // Patch only its read branch, after the original provider/database update.
         val method = Fingerprint(definingClass = "Lv90;", name = "a", returnType = "Ljava/lang/Object;", parameters = emptyList()).method
         val instructions = method.implementation!!.instructions

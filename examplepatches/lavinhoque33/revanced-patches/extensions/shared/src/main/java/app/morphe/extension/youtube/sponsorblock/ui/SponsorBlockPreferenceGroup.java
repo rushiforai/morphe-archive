@@ -156,17 +156,17 @@ public class SponsorBlockPreferenceGroup extends PreferenceGroup {
         boolean youTubeStyle = style == SettingsIconStyle.YOUTUBE;
         int emptyIcon = youTubeStyle ? 0 : ResourceUtils.getDrawableIdentifier(ICON_NAME_EMPTY);
 
-        // Bold (stock size) and YouTube have this row, other styles retain the framework layout.
-        int stockIconLayout = style.stockSize ? ResourceUtils.getLayoutIdentifier("revanced_preference_stock_icon") : 0;
-        setPreferenceIcons(this, youTubeStyle, stockIconLayout, emptyIcon);
+        // Every style has the margins of the app's own settings, as the rows of the RVX settings.
+        int iconLayout = SettingsIcons.getIconRowLayoutIdentifier(style);
+        setPreferenceIcons(this, youTubeStyle, iconLayout, emptyIcon);
     }
 
-    private void setPreferenceIcons(PreferenceGroup group, boolean youTubeStyle, int stockIconLayout, int emptyIcon) {
+    private void setPreferenceIcons(PreferenceGroup group, boolean youTubeStyle, int iconLayout, int emptyIcon) {
         for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
             Preference preference = group.getPreference(i);
 
             if (preference instanceof PreferenceGroup childGroup) {
-                setPreferenceIcons(childGroup, youTubeStyle, stockIconLayout, emptyIcon);
+                setPreferenceIcons(childGroup, youTubeStyle, iconLayout, emptyIcon);
                 continue;
             }
 
@@ -183,8 +183,8 @@ public class SponsorBlockPreferenceGroup extends PreferenceGroup {
             if (icon != 0) {
                 preference.setIcon(icon);
 
-                if (stockIconLayout != 0) {
-                    preference.setLayoutResource(stockIconLayout);
+                if (iconLayout != 0) {
+                    preference.setLayoutResource(iconLayout);
                 }
             }
         }

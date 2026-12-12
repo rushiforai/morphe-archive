@@ -43,6 +43,10 @@ public final class LocketBackdropTheme {
     public static final String PRESET_EMERALD_NIGHT = "emerald_night";
     public static final String PRESET_WARM_ESPRESSO = "warm_espresso";
     public static final String PRESET_ROYAL_INDIGO = "royal_indigo";
+    public static final String PRESET_CYBER_VIOLET = "cyber_violet";
+    public static final String PRESET_CHERRY_VELVET = "cherry_velvet";
+    public static final String PRESET_DEEP_TEAL = "deep_teal";
+    public static final String PRESET_CUSTOM_HEX = "custom_hex";
 
     private static volatile Method resolveMethod;
     private static final WeakHashMap<View, Integer> TRACKED_VIEWS = new WeakHashMap<>();
@@ -81,11 +85,36 @@ public final class LocketBackdropTheme {
         if (PRESET_EMERALD_NIGHT.equals(s)) return PRESET_EMERALD_NIGHT;
         if (PRESET_WARM_ESPRESSO.equals(s)) return PRESET_WARM_ESPRESSO;
         if (PRESET_ROYAL_INDIGO.equals(s)) return PRESET_ROYAL_INDIGO;
+        if (PRESET_CYBER_VIOLET.equals(s)) return PRESET_CYBER_VIOLET;
+        if (PRESET_CHERRY_VELVET.equals(s)) return PRESET_CHERRY_VELVET;
+        if (PRESET_DEEP_TEAL.equals(s)) return PRESET_DEEP_TEAL;
+        if (PRESET_CUSTOM_HEX.equals(s)) return PRESET_CUSTOM_HEX;
         return PRESET_AMOLED_BLACK;
     }
 
-    /** Returns the opaque RGB color int (0xFFRRGGBB) for [presetId]. */
+    /** Returns stored custom backdrop hex (defaults to {@code #000000}). */
+    public static String getCustomBackdropHex() {
+        String raw = LocketPatchesSettings.getExtraString(LocketComposeThemeEngine.PREF_CUSTOM_BACKDROP_HEX, "#000000");
+        String valid = LocketAccentColorEngine.normalizeValidHexOrNull(raw);
+        return valid != null ? valid : "#000000";
+    }
+
+    /** Persists a validated custom {@code #RRGGBB} backdrop color and refreshes the live theme cache. */
+    public static void setCustomBackdropHex(android.content.Context context, String rawHex) {
+        String valid = LocketAccentColorEngine.normalizeValidHexOrNull(rawHex);
+        if (valid == null) {
+            valid = "#000000";
+        }
+        LocketPatchesSettings.setExtraString(context, LocketComposeThemeEngine.PREF_CUSTOM_BACKDROP_HEX, valid);
+        LocketComposeThemeEngine.invalidateCache();
+    }
+
+    /** Returns the opaque RGB color int (0xFFRRGGBB) for [presetId] or a direct {@code #RRGGBB} hex. */
     public static int resolveOpaqueColor(String presetId) {
+        String directHex = LocketAccentColorEngine.normalizeValidHexOrNull(presetId);
+        if (directHex != null) {
+            return LocketAccentColorEngine.parseHexArgb(directHex, 0xFF000000);
+        }
         String id = normalizePreset(presetId);
         if (PRESET_MIDNIGHT_NAVY.equals(id)) return 0xFF070D19;
         if (PRESET_OBSIDIAN_GRAY.equals(id)) return 0xFF111216;
@@ -93,6 +122,12 @@ public final class LocketBackdropTheme {
         if (PRESET_EMERALD_NIGHT.equals(id)) return 0xFF07140E;
         if (PRESET_WARM_ESPRESSO.equals(id)) return 0xFF160F0A;
         if (PRESET_ROYAL_INDIGO.equals(id)) return 0xFF0E0A1D;
+        if (PRESET_CYBER_VIOLET.equals(id)) return 0xFF120822;
+        if (PRESET_CHERRY_VELVET.equals(id)) return 0xFF1A080D;
+        if (PRESET_DEEP_TEAL.equals(id)) return 0xFF061518;
+        if (PRESET_CUSTOM_HEX.equals(id)) {
+            return LocketAccentColorEngine.parseHexArgb(getCustomBackdropHex(), 0xFF000000);
+        }
         return 0xFF000000;
     }
 
@@ -172,11 +207,13 @@ public final class LocketBackdropTheme {
         return Integer.valueOf(alpha | themeRgb);
     }
 
-    /** Repaints all live tracked {@code ChromeRamp} / {@code ColorFill} views on the UI thread. */
+    /** Repaints all live tracked {@code ChromeRamp} / {@code ColorFill} views and Native Compose surfaces. */
     public static void refreshAttachedViews() {
+        LocketComposeThemeEngine.invalidateCache();
         final List<Map.Entry<View, Integer>> snapshot;
         synchronized (TRACKED_VIEWS) {
             if (TRACKED_VIEWS.isEmpty()) {
+                LocketComposeThemeEngine.refreshLiveHostUi(null);
                 return;
             }
             snapshot = new ArrayList<>(TRACKED_VIEWS.entrySet());

@@ -7,8 +7,6 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
 import app.template.patches.telegram.Telegram1344SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1346SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1343SendTypingNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1331SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1331SendTypingWebFingerprint
@@ -42,11 +40,7 @@ val telegramHideTypingPatch = bytecodePatch(
     name = "Hide typing indicator",
     description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

@@ -69,6 +69,19 @@ public final class ChatOptions {
         return ZaxorPrefs.bool(context, ZaxorPrefs.SHOW_MARK_AS_READ_BUTTON, true);
     }
 
+    /** Opt-in 1-tap Quick "Hide Seen" toggle button right inside the Chat Header toolbar; default off. */
+    public static boolean isQuickSeenToggleShown(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.SHOW_QUICK_SEEN_TOGGLE, false);
+    }
+
+    /** Flips {@link ZaxorPrefs#HIDE_READ_RECEIPTS} live and returns the new stealth state. */
+    public static boolean toggleReadReceiptsHidden(Context context) {
+        if (context == null) return false;
+        boolean next = !ZaxorPrefs.rawBool(context, ZaxorPrefs.HIDE_READ_RECEIPTS, false);
+        ZaxorPrefs.of(context).edit().putBoolean(ZaxorPrefs.HIDE_READ_RECEIPTS, next).apply();
+        return next;
+    }
+
     public static boolean isDeliveryReceiptsHidden(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_DELIVERY_RECEIPTS, false);
     }

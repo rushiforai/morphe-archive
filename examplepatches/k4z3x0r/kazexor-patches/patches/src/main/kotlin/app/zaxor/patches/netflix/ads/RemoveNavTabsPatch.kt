@@ -29,7 +29,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val BOTTOM_TAB_INTERFACE = "Lcom/netflix/android/widgetry/widget/tabs/BottomTab;"
 
-internal val removeNavTabsPatch = patch {
+@Suppress("unused")
+val removeNavTabsPatch = patch(
+    name = "Remove Unwanted Bottom Nav Tabs",
+    description = "Hides unwanted bottom navigation bar tabs for a cleaner browse layout.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

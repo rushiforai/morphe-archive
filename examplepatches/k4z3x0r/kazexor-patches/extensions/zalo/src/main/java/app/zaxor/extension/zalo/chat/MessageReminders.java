@@ -39,6 +39,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -93,6 +94,9 @@ public final class MessageReminders {
     private static final int MAX_ENTRIES = 200;
     private static final int MAX_TEXT_LENGTH = 2000;
     private static final int MAX_STORE_BYTES = 2_000_000;
+    private static final int MAX_CUSTOM_TEMPLATES = 24;
+    private static final int MAX_TEMPLATE_TITLE_LENGTH = 36;
+    private static final int MAX_TEMPLATE_BODY_LENGTH = 600;
     public static final long PENDING_DRAFT_TTL_MS = 5 * 60_000L;
 
     private static final Object LOCK = new Object();
@@ -137,6 +141,115 @@ public final class MessageReminders {
             this.fired = fired;
             this.createdAtMs = createdAtMs;
         }
+    }
+
+    /** Quick reusable template card for 1-tap scheduled reminder pre-fill. */
+    public static final class TemplateItem {
+        public final String title;
+        public final String body;
+        public final boolean builtIn;
+
+        public TemplateItem(String title, String body, boolean builtIn) {
+            this.title = title == null ? "" : title;
+            this.body = body == null ? "" : body;
+            this.builtIn = builtIn;
+        }
+    }
+
+    /** Built-in VN/EN quick template cards (pure-JVM). */
+    public static List<TemplateItem> defaultTemplates(boolean vi) {
+        List<TemplateItem> list = new ArrayList<>();
+        if (vi) {
+            list.add(new TemplateItem("🎂 Sinh nhật", "Chúc mừng sinh nhật! Chúc bạn tuổi mới thật nhiều sức khỏe, niềm vui và thành công nhé!", true));
+            list.add(new TemplateItem("📅 Nhắc họp", "Nhắc nhẹ mình có lịch họp sắp tới nhé, chuẩn bị vào đúng giờ nha!", true));
+            list.add(new TemplateItem("💸 Thanh toán", "Gửi bạn nhắc nhẹ thanh toán hóa đơn / chuyển khoản đợt này nhé. Cảm ơn bạn!", true));
+            list.add(new TemplateItem("📋 Báo cáo", "Em gửi báo cáo tiến độ công việc hôm nay ạ. Anh/chị xem qua giúp em nhé!", true));
+            list.add(new TemplateItem("🙏 Cảm ơn", "Cảm ơn bạn đã hỗ trợ rất nhiệt tình hôm nay nhé!", true));
+        } else {
+            list.add(new TemplateItem("🎂 Birthday", "Happy Birthday! Wishing you a wonderful year ahead filled with health and joy!", true));
+            list.add(new TemplateItem("📅 Meeting", "Quick reminder about our upcoming meeting — see you shortly!", true));
+            list.add(new TemplateItem("💸 Payment", "Friendly reminder regarding the pending invoice / payment. Thank you!", true));
+            list.add(new TemplateItem("📋 Report", "Sharing today's progress update — please let me know if you need anything else.", true));
+            list.add(new TemplateItem("🙏 Thanks", "Thank you so much for your help today!", true));
+        }
+        return list;
+    }
+
+    /** Pure JSON serializer for custom reminder templates (unit-tested). */
+    public static String serializeTemplates(List<TemplateItem> templates) {
+        List<Object> arr = new ArrayList<>();
+        if (templates != null) {
+            for (TemplateItem t : templates) {
+                if (t == null || t.builtIn) continue;
+                String title = sanitizeSnippet(t.title, MAX_TEMPLATE_TITLE_LENGTH);
+                String body = t.body == null ? "" : t.body.trim();
+                if (body.length() > MAX_TEMPLATE_BODY_LENGTH) {
+                    body = body.substring(0, MAX_TEMPLATE_BODY_LENGTH);
+                }
+                if (title.isEmpty() || body.isEmpty()) continue;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("t", title);
+                m.put("b", body);
+                arr.add(m);
+                if (arr.size() >= MAX_CUSTOM_TEMPLATES) break;
+            }
+        }
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("tpl", arr);
+        return SimpleJson.stringify(root, false);
+    }
+
+    /** Pure JSON parser for custom reminder templates (unit-tested). */
+    @SuppressWarnings("unchecked")
+    public static List<TemplateItem> parseTemplates(String raw) {
+        List<TemplateItem> out = new ArrayList<>();
+        if (raw == null || raw.trim().isEmpty()) return out;
+        try {
+            Map<String, Object> root = SimpleJson.parseObject(raw);
+            Object arrObj = root.get("tpl");
+            if (!(arrObj instanceof List)) return out;
+            for (Object itemObj : (List<?>) arrObj) {
+                if (out.size() >= MAX_CUSTOM_TEMPLATES) break;
+                if (!(itemObj instanceof Map)) continue;
+                Map<String, Object> m = (Map<String, Object>) itemObj;
+                String title = sanitizeSnippet(str(m.get("t"), MAX_TEMPLATE_TITLE_LENGTH), MAX_TEMPLATE_TITLE_LENGTH);
+                String body = str(m.get("b"), MAX_TEMPLATE_BODY_LENGTH);
+                if (title.isEmpty() || body.isEmpty()) continue;
+                out.add(new TemplateItem(title, body, false));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    public static List<TemplateItem> loadCustomTemplates(Context context) {
+        if (context == null) return new ArrayList<>();
+        return parseTemplates(ZaxorPrefs.string(context, ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON, ""));
+    }
+
+    public static boolean saveCustomTemplate(Context context, String rawTitle, String rawBody) {
+        if (context == null || rawBody == null) return false;
+        String body = rawBody.trim();
+        if (body.isEmpty()) return false;
+        if (body.length() > MAX_TEMPLATE_BODY_LENGTH) body = body.substring(0, MAX_TEMPLATE_BODY_LENGTH);
+        String title = sanitizeSnippet(rawTitle == null || rawTitle.trim().isEmpty() ? body : rawTitle, MAX_TEMPLATE_TITLE_LENGTH);
+        if (title.isEmpty()) return false;
+        List<TemplateItem> list = loadCustomTemplates(context);
+        list.add(0, new TemplateItem(title, body, false));
+        while (list.size() > MAX_CUSTOM_TEMPLATES) list.remove(list.size() - 1);
+        ZaxorPrefs.of(context).edit()
+            .putString(ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON, serializeTemplates(list))
+            .apply();
+        return true;
+    }
+
+    public static void deleteCustomTemplate(Context context, int index) {
+        if (context == null || index < 0) return;
+        List<TemplateItem> list = loadCustomTemplates(context);
+        if (index >= list.size()) return;
+        list.remove(index);
+        ZaxorPrefs.of(context).edit()
+            .putString(ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON, serializeTemplates(list))
+            .apply();
     }
 
     public static boolean isEnabled(Context context) {
@@ -1080,6 +1193,65 @@ public final class MessageReminders {
         edBg.setColor(darkMode ? 0xFF1F2228 : 0xFFF3F5F8);
         edBg.setCornerRadius(ZaloUi.px(activity, 10));
         ed.setBackground(edBg);
+
+        // Quick 1-tap template cards bar (built-in VN/EN templates + user saved templates).
+        HorizontalScrollView tplScroll = new HorizontalScrollView(activity);
+        tplScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tplRow = new LinearLayout(activity);
+        tplRow.setOrientation(LinearLayout.HORIZONTAL);
+        tplScroll.addView(tplRow);
+        LinearLayout.LayoutParams tplLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tplLp.bottomMargin = ZaloUi.px(activity, 8);
+        Runnable[] rebuildTemplates = new Runnable[1];
+        rebuildTemplates[0] = () -> {
+            tplRow.removeAllViews();
+            List<TemplateItem> custom = loadCustomTemplates(activity);
+            for (int idx = 0; idx < custom.size(); idx++) {
+                final int customIdx = idx;
+                final TemplateItem item = custom.get(idx);
+                TextView chip = buildTemplateChip(activity, "★ " + item.title, true, darkMode);
+                chip.setOnClickListener(v -> {
+                    ed.setText(item.body);
+                    ed.setSelection(item.body.length());
+                });
+                chip.setOnLongClickListener(v -> {
+                    deleteCustomTemplate(activity, customIdx);
+                    rebuildTemplates[0].run();
+                    Toast.makeText(activity, vi ? "Đã xóa mẫu nhắc nhở" : "Template deleted", Toast.LENGTH_SHORT).show();
+                    return true;
+                });
+                tplRow.addView(chip);
+            }
+            for (TemplateItem item : defaultTemplates(vi)) {
+                TextView chip = buildTemplateChip(activity, item.title, false, darkMode);
+                chip.setOnClickListener(v -> {
+                    ed.setText(item.body);
+                    ed.setSelection(item.body.length());
+                });
+                tplRow.addView(chip);
+            }
+            TextView saveTplChip = buildTemplateChip(activity, vi ? "+ Lưu mẫu" : "+ Save template", true, darkMode);
+            saveTplChip.setOnClickListener(v -> {
+                String current = ed.getText() == null ? "" : ed.getText().toString().trim();
+                if (current.isEmpty()) {
+                    Toast.makeText(activity,
+                        vi ? "Nhập nội dung tin nhắn trước để lưu thành mẫu" : "Type a message first to save as template",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String autoTitle = sanitizeSnippet(current, 18);
+                if (saveCustomTemplate(activity, autoTitle, current)) {
+                    rebuildTemplates[0].run();
+                    Toast.makeText(activity, vi ? "Đã lưu mẫu tin nhắn nhanh (giữ lâu để xóa)" : "Saved quick template (long-press to remove)",
+                        Toast.LENGTH_SHORT).show();
+                }
+            });
+            tplRow.addView(saveTplChip);
+        };
+        rebuildTemplates[0].run();
+        box.addView(tplScroll, tplLp);
+
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         elp.bottomMargin = ZaloUi.px(activity, 12);
@@ -1263,6 +1435,29 @@ public final class MessageReminders {
             card.addView(btnRow);
             list.addView(card, lp);
         }
+    }
+
+    private static TextView buildTemplateChip(Activity activity, String label, boolean accent, boolean darkMode) {
+        TextView chip = new TextView(activity);
+        chip.setText(label);
+        chip.setSingleLine(true);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setTextColor(accent ? ZaloUi.accentColor(darkMode) : ZaloUi.primaryText(activity, darkMode));
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(ZaloUi.px(activity, 10), ZaloUi.px(activity, 6),
+            ZaloUi.px(activity, 10), ZaloUi.px(activity, 6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(accent
+            ? (darkMode ? 0xFF1A2940 : 0xFFE6F0FF)
+            : (darkMode ? 0xFF232833 : 0xFFEEF2F8));
+        bg.setCornerRadius(ZaloUi.px(activity, 14));
+        chip.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(ZaloUi.px(activity, 6));
+        chip.setLayoutParams(lp);
+        return chip;
     }
 
     private static void addPresetChip(Activity activity, LinearLayout row, String label, boolean darkMode, Runnable action) {

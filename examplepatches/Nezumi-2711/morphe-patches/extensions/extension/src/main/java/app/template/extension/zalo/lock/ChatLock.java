@@ -42,8 +42,8 @@ public final class ChatLock {
     private static final String TAG = "ChatLock";
     /** {@code ZaloView.e}: the arguments bundle (public field of Zalo's view base class). */
     private static final String ARGUMENTS_FIELD = "e";
-    /** {@code ZaloView.J4()}: closes the view (pops it, or finishes the activity when it is the last one). */
-    private static final String CLOSE_METHOD = "J4";
+    /** {@code ZaloView.K4()}: closes the view (pops it, or finishes the activity when it is the last one). */
+    private static final String CLOSE_METHOD = "K4";
     private static final String CHAT_UID_EXTRA = "extra_chat_profile_uid";
     private static final String BUBBLE_ACTIVITY = "ZaloBubbleActivity";
 
@@ -139,7 +139,7 @@ public final class ChatLock {
         return activity == null || activity.isFinishing() ? null : activity;
     }
 
-    /** Zalo's display name of the chat (huj profile cache), or null. */
+    /** Zalo's display name of the chat (aak profile cache), or null. */
     static String displayName(String threadId) {
         return LockNames.lookup(threadId);
     }
@@ -308,7 +308,7 @@ public final class ChatLock {
         try {
             chatView.getClass().getMethod(CLOSE_METHOD).invoke(chatView);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "chat close failed (ZaloView.J4)", failure);
+            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "chat close failed (ZaloView.K4)", failure);
             if (activity != null) activity.finish();
             return;
         }

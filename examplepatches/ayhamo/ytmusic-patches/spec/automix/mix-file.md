@@ -18,8 +18,11 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    { "format": "vivi-mix", "version": 1, "mixes": [ … ] }
    ```
 
-   At most 500 mixes and 2 MB (raised from 300 on 2026-11-28 [all], the user: "Raise cap to 500", for
-   the 388 research mixes in one file; 500 mixes come to about 0.6 MB written out, so 2 MB stays).
+   At most 5 MB, any number of mixes (ruled 2026-12-11 [all], the user: "why put a cap? just put it at
+   5000k or just unlimited", then "make it 5mb": the research file grew to 516 mixes, 1.35 MB written
+   out, with the @ajmixez TikTok mixes; 5 MB holds about 8,500 mixes. A file over 5 MB is refused
+   with "the file is over 5 MB: not a Vivimusic mix file". Until then at most 500 mixes and 2 MB,
+   and 300 mixes before 2026-11-28).
 
 2. **[all] A mix.** `{ "from": song, "to": song, "override": override }`.
    - `from` is the playing song (A), `to` the next (B). A song is `{ "videoId", "title"?, "artist"? }`.
@@ -74,7 +77,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    - `version` isn't a whole number from 1 up: "the mix file has no valid version";
    - `version` is higher than the app reads: "this mix file is version N, newer than this app reads
      (1): update the app to import it";
-   - `mixes` is missing or empty: "the mix file has no mixes"; or it has more than 500.
+   - `mixes` is missing or empty: "the mix file has no mixes".
 
    Unknown fields are ignored at every level, so a newer writer's additions within version 1 don't
    break an older reader.
@@ -118,8 +121,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    plays ("beat match: auto → sync").
 
 6. **[all] Saving.** Each imported override is saved per pair as the editor would save it: this app's
-   `engine`, `savedAt` now, the 500-pair cap and the locked cap (editor.md §1). A lock past the
-   locked cap is refused for that pair with the editor's message. The pair plays the import the next
+   `engine`, `savedAt` now; every pair is kept (no cap, editor.md §1). The pair plays the import the next
    time it is planned, also when it is the pair on screen.
 
    **An imported mix beat-matches as Sync** (ruled 2026-11-26 [all]). A saved mix that carries

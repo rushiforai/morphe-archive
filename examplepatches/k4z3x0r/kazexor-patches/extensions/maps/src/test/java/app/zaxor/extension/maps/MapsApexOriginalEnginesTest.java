@@ -207,4 +207,74 @@ public final class MapsApexOriginalEnginesTest {
         }
         assertTrue(nonZero);
     }
+
+    // -------------------------------------------------------------------------
+    // 6. Issue #85: AMOLED Material 3 Dark Surface Tokens & Better Offline Maps Area Expansion
+    // -------------------------------------------------------------------------
+
+    @Test
+    public void amoledMaterial3TokensAndDarkGreySurfaceRemappingCoverMaps2649Surfaces() {
+        assertEquals(MapsThemeAndShapeEngine.TIER_PURE_BLACK,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("gm3_dark_default_color_background"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_PURE_BLACK,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("geo_sys_color_aqua_surface_dim"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_PURE_BLACK,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("background_material_dark"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_PURE_BLACK,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("gmm_night_white"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_PURE_BLACK,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("material_grey_white_1000"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_CONTAINER,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("geo_sys_color_tonal_surface"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_CONTAINER,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("settingslib_materialColorSurfaceContainer"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_CONTAINER_HIGH,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("geo_sys_color_surface4"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_CONTAINER_HIGH,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("og_elevation_dark_2"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_CONTAINER_HIGH,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("google_grey800"));
+        // Text/foreground tokens must NEVER be remapped to black.
+        assertEquals(MapsThemeAndShapeEngine.TIER_NONE,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("geo_sys_color_on_surface"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_NONE,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("settingslib_materialColorOnSurface"));
+        assertEquals(MapsThemeAndShapeEngine.TIER_NONE,
+                MapsThemeAndShapeEngine.classifyMaterial3ColorToken("gm3_sys_color_dark_on_background"));
+
+        // Dark charcoal surfaces (#131314..#444444) remap while colored pills & white text stay untouched.
+        assertEquals(0xFF000000, MapsThemeAndShapeEngine.remapDarkGreySurfaceColor(0xFF1F1F1F));
+        assertTrue(MapsThemeAndShapeEngine.remapDarkGreySurfaceColor(0xFF3C4043) != 0);
+        assertEquals(0, MapsThemeAndShapeEngine.remapDarkGreySurfaceColor(0xFF1A73E8)); // Google Blue button
+        assertEquals(0, MapsThemeAndShapeEngine.remapDarkGreySurfaceColor(0xFFE3E3E3)); // Light text
+
+        // Jetpack Compose ColorScheme 64-bit sRGB surface remapping (pure black in dark, untouched in light/OFF).
+        long composeDarkSurface = 0xFF13131400000000L;
+        long composePureBlack = 0xFF00000000000000L;
+        long composeLightSurface = 0xFFFFFFFF00000000L;
+        long composeBlueAccent = 0xFF1A73E800000000L;
+        assertEquals(composePureBlack, MapsThemeAndShapeEngine.resolveComposeDarkSurfaceColor(
+                composeDarkSurface, MapsThemeAndShapeEngine.TIER_PURE_BLACK, true, 0xFF0A0D10, 0xFF12161B));
+        assertEquals(composeDarkSurface, MapsThemeAndShapeEngine.resolveComposeDarkSurfaceColor(
+                composeDarkSurface, MapsThemeAndShapeEngine.TIER_PURE_BLACK, false, 0xFF0A0D10, 0xFF12161B));
+        assertEquals(composeLightSurface, MapsThemeAndShapeEngine.resolveComposeDarkSurfaceColor(
+                composeLightSurface, MapsThemeAndShapeEngine.TIER_PURE_BLACK, true, 0xFF0A0D10, 0xFF12161B));
+        assertEquals(composeBlueAccent, MapsThemeAndShapeEngine.resolveComposeDarkSurfaceColor(
+                composeBlueAccent, MapsThemeAndShapeEngine.TIER_PURE_BLACK, true, 0xFF0A0D10, 0xFF12161B));
+    }
+
+    @Test
+    public void betterOfflineMapsExpandsAreaLimitAndResizablePickerOnlyWhenEnabled() {
+        long stockKm2 = 117_649L;
+        assertEquals(stockKm2, MapsCommunityAlertsAndOfflineEngine.resolveMaxOfflineAreaKm2(stockKm2, false));
+        assertEquals(
+                MapsCommunityAlertsAndOfflineEngine.EXPANDED_OFFLINE_MAX_AREA_KM2,
+                MapsCommunityAlertsAndOfflineEngine.resolveMaxOfflineAreaKm2(stockKm2, true));
+        // Never downgrades if a future Maps build ships an even higher server limit.
+        assertEquals(2_000_000L, MapsCommunityAlertsAndOfflineEngine.resolveMaxOfflineAreaKm2(2_000_000L, true));
+        // Resizable 4-corner multi-map offline picker flag (#85).
+        assertFalse(MapsCommunityAlertsAndOfflineEngine.resolveResizableOfflinePicker(false, false));
+        assertTrue(MapsCommunityAlertsAndOfflineEngine.resolveResizableOfflinePicker(true, false));
+        assertTrue(MapsCommunityAlertsAndOfflineEngine.resolveResizableOfflinePicker(false, true));
+    }
 }

@@ -46,6 +46,42 @@ class LinimalManifestComponentRegistrationTest {
     }
 
     @Test
+    fun `Tutorial Activity is registered with internal attributes and no ActionBar`() {
+        val document = manifestDocument("<application />")
+
+        LinimalManifestComponentRegistration.register(document)
+
+        val activities = document.getElementsByTagName("activity")
+        val tutorial = (0 until activities.length).map { activities.item(it) as org.w3c.dom.Element }
+            .single { it.getAttribute("android:name") == LinimalManifestComponentRegistration.TUTORIAL_ACTIVITY }
+        assertEquals("false", tutorial.getAttribute("android:exported"))
+        assertEquals("true", tutorial.getAttribute("android:excludeFromRecents"))
+        assertEquals("Linimal", tutorial.getAttribute("android:label"))
+        assertEquals(
+            "@android:style/Theme.DeviceDefault.Light.NoActionBar",
+            tutorial.getAttribute("android:theme"),
+        )
+        assertEquals(0, tutorial.getElementsByTagName("intent-filter").length)
+    }
+
+    @Test
+    fun `already registered Tutorial Activity is rejected without duplication`() {
+        val document = manifestDocument(
+            """
+            <application>
+                <activity android:name="dev.utaa.linimal.extension.settings.LinimalTutorialActivity" />
+            </application>
+            """.trimIndent(),
+        )
+
+        assertFailsWith<ManifestComponentRegistrationException> {
+            LinimalManifestComponentRegistration.register(document)
+        }
+
+        assertEquals(1, document.getElementsByTagName("activity").length)
+    }
+
+    @Test
     fun `Settings Activity theme has no system ActionBar`() {
         val document = manifestDocument("<application />")
 

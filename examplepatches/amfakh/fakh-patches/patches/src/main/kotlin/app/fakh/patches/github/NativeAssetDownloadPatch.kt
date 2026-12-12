@@ -15,6 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -116,6 +117,17 @@ val downloadAssetsNativelyPatch = patch(
 
     execute {
         register(DOWNLOAD_ASSETS_NATIVELY, DOWNLOAD_LOCATION)
+
+        // The installer checks the app that queued a download. Without this permission, tapping a finished APK's
+        // notification closes the installer silently.
+        document("AndroidManifest.xml").use { manifest ->
+            manifest.documentElement.appendChild(
+                manifest.createElement("uses-permission").apply {
+                    setAttribute("android:name", "android.permission.REQUEST_INSTALL_PACKAGES")
+                },
+            )
+        }
+
         val method = NativeAssetDownloadFingerprint.method
         val instructions = method.implementation!!.instructions
 

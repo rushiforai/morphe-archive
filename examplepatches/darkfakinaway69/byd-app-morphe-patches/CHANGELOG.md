@@ -1,5 +1,260 @@
 # Changelog
 
+## 1.16.23
+
+- **Live card: Now playing**: the lyrics no longer make Android lay the card out twice when the lyrics box changes
+  size, and a song without a picture no longer makes Android warn about an empty picture.
+
+## 1.16.22
+
+- **Live card: Now playing**: the card is as tall in every layout (changing layout no longer changes its height), and
+  its top buttons are ordered lyrics, layout, close.
+- **Live card: Now playing**: a music app that refuses Maps (not patched with **Live card: Now playing support**) is
+  asked again less and less often (15 s, doubling, up to 10 min) instead of every 15 s, which kept waking it; patching
+  (reinstalling) it asks again straight away.
+- Fixed Maps logging "Invalid resource ID" several times a second while keeping the map centre clear of the card.
+
+## 1.16.21
+
+- **Live card: Now playing**: the layout button is one simple icon (three rounded tiles), like the lyrics and close
+  buttons. The backdrop picture is drawn a little larger than the card, so a picture's own thin edge no longer shows
+  as a line along the card's top or bottom.
+
+## 1.16.20
+
+- **Live card: Now playing support** (Spotify) now patches Spotify as modified for BYD head units by
+  [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (`com.spotify.musia`, **9.1.82.2161** and
+  **8.9.76.538**, its `.apkm`), the only Spotify it supports for now. One patch covers both versions (8.9.76 checks
+  callers differently; the patch finds either check).
+- **Assistant autoplay** (Spotify) moves to the same Spotify (both versions). **Rename Spotify** and **Patch log**
+  (Spotify) move to it too, **9.1.82.2161** only: BYD Multi Patcher renamed 8.9.76 in its manifest only (its resources
+  still say com.spotify.music), and Morphe can't rebuild an app like that. Rename Spotify now also renames Spotify's
+  dynamic-receiver permission, so two copies can be installed. The phone Spotify 9.2.8 is no longer supported.
+
+## 1.16.19
+
+- **Live card: Now playing**: a **layout button** next to the lyrics button switches the large card's layout. It
+  shows the layout now (not on/off) and only appears when the app has two or more layouts on.
+- **Live card: Now playing**: the pill at the top now shows which app's card this is (YouTube Music, Spotify), and a
+  sideways swipe switches between them. It only appears when there are two or more cards. The up/down swipe and the
+  dots on the card's side are gone.
+- **Morphe BYD Settings → Live cards** (was "Live card: Now playing"): **Cards shown** picks which apps' cards may
+  appear; Card size, Tap to change size and Move the map aside apply to every card; then a page per app.
+  **YouTube Music** and **Spotify** each have **Layouts** (which layouts are on, and the **Default layout** the card
+  opens in); YouTube Music also has Lyrics. The layouts are renamed **Backdrop** (was Background) and **Cover**.
+
+## 1.16.18
+
+- Removed **MicroG-RE support** for Spotify (added in 1.16.16).
+- Fixed: **Live card: Now playing** showed the whole song's lyrics over the title and buttons again (back since
+  1.16.11). The lyrics box now cuts the lyrics to its own size itself.
+- **Patch log** works for Spotify too (**Spotify log**), to find out why the BYD Destroyer Assistant can't play in the
+  background or the Live card can't connect.
+- **Assistant autoplay** and **Live card: Now playing support** (Spotify) let Spotify see the BYD Destroyer Assistant and
+  the patched Maps (Android 11+ hides other apps unless they are listed), and log when Spotify turns one away.
+
+## 1.16.17
+
+- Fixed: Maps crashed again and again on **Android 10 and 11** (Android 10 support). It removes a network capability
+  that only Android 12 and up know (NOT_VCN_MANAGED), which throws on older Android; that is now skipped there. Its
+  newer text drawing (glyph shaping, Android 12 and up) crashed too and now finds no glyphs on older Android instead.
+- **Rename Spotify** has an **App name** option: the name under the icon, Spotify's own name by default, or
+  **Spotify Morphe** (or your own) to tell it apart from the original Spotify.
+
+## 1.16.16
+
+- Fixed: since 1.16.15 Morphe treated Files by Google 1.13298.1030499603.1 as unsupported (the app's version is
+  **1.13298.1030499603.1-release**), so its patches were skipped. The stable version is now the right one.
+- New **MicroG-RE support** for Spotify: Google sign-in, Cast and push messages go through MicroG-RE instead of Google
+  Play services. It shares Files by Google's MicroG-RE code.
+- New **Rename Spotify** (on by default): the patched Spotify becomes `app.morphe.spotify.music`, the way Morphe
+  renames YouTube Music, so it installs next to the original Spotify. Its **Package name** option offers the renamed
+  name (default) or the original `com.spotify.music`.
+- **MicroG-RE support** (Maps) has a **Package name** option too: `app.morphe.android.apps.maps` (renamed, default)
+  or the original `com.google.android.apps.maps`.
+- **Live card: Now playing** finds a renamed Spotify (the renamed one first when both are installed), and Spotify lets
+  Maps in under either Maps name.
+
+## 1.16.15
+
+- Morphe Manager now shows the tested app versions as the stable ones: Google Maps Automotive **26.11.300002.E** and
+  Files by Google **1.13298.1030499603.1** (YouTube Music 9.35.54 and Spotify 9.2.8.2987 already were).
+
+## 1.16.14
+
+- New **Display size** (Maps): choose Maps' own display density (System, 200, 180 or 160 dpi) in Morphe BYD
+  Settings, for Maps only. Based on fangkampanat's UI density; thanks to him.
+- **Patch log** is only for Maps and Files by Google now: it no longer patches YouTube Music.
+
+## 1.16.13
+
+- **Assistant autoplay** can now patch **Spotify** (com.spotify.music, tested with 9.2.8.2987): the BYD Destroyer
+  Assistant connects to Spotify's player as Google Assistant and plays songs in the background, with no Spotify
+  screen. No other app is let in.
+
+## 1.16.12
+
+- **Live card: Now playing** works with **Spotify**: **Live card: Now playing support** can now patch Spotify
+  (com.spotify.music, tested with 9.2.8.2987). Spotify only lets apps on its list connect to its player (by name and
+  signature); a patched Maps is let in as Google Maps, and no other app. With the Music apps option empty, Maps now
+  follows YouTube Music and Spotify, and shows the one playing. Spotify sends no lyrics: its card shows the picture.
+- **Live card: Now playing**: swipe the large card up or down to switch between the music apps that have a song
+  (playing or paused). Dots on its inner side show how many there are; when another app starts playing, the card
+  goes to it.
+- **Live card: Now playing**: the play / previous / next icons and the wave could go missing after Maps came back
+  from the background or the card changed size. The card is now drawn again then.
+
+## 1.16.11
+
+- **Live card**, Cover layout, turning lyrics on: the cover no longer shows as a wide strip cut off at the bottom while
+  it shrinks (the rows around it cropped it to its new, smaller box), and the lyrics open at the line being sung instead
+  of fading in at earlier lines and then scrolling to it.
+
+## 1.16.10
+
+- **Navigation voice engine**: patches Maps 26.11 again ("Unrecognized navigation TTS layout ... provider selection").
+  Maps' voice choice is now recognized by what its code does rather than by its exact instruction layout, so 26.11
+  (and 26.10) work and small changes in later versions shouldn't break it.
+- **Navigation voice engine**: no longer needs fangkampanat's source; the README now explains it with this source's
+  own Maps patches.
+- **New: Morphe BYD Settings**: one row in Maps' Settings instead of a row per patch. It opens a panel in the middle
+  of the screen, light or dark as the system is set, with Voice engine, Live card: Now playing, BYD GPS stability and
+  BYD navigation voice volume, for the patches selected. The voice engine's dialogs follow the system's mode too.
+- Morphe BYD Settings' switches are Material 3 Expressive switches (a small handle off, a bigger one with a check on,
+  growing while pressed).
+- **Live card**: the card uses Google Sans again. It copied the font from Maps' first text on screen, which could
+  still be in Android's font; it now takes it only from a text actually in Google Sans (the one Maps gets through
+  MicroG-RE), and bold titles are bold.
+- **Live card**: swiping the large card sideways (Background ↔ Cover) moves it only a little now, with a firm limit,
+  and it settles back without wobbling.
+- **BYD GPS stability** and **BYD navigation voice volume**: on/off switches in Morphe BYD Settings; BYD GPS
+  stability's page shows the car's GPS rate.
+- **MicroG-RE support**: the app is named "Maps" again, with an **App name** option;
+  stock Google Maps Automotive says "Google Maps".
+- README: without YouTube Music's support patch the Live card doesn't "stay empty": the card and its bar don't show
+  at all (only while a connected music app has a song).
+
+## 1.16.9
+
+- **New: MicroG-RE support** (Google Maps Automotive): Maps runs without Google Play services, using MicroG-RE, as
+  `app.morphe.android.apps.maps` next to the car's own Maps. Works without Android Automotive's car service and on
+  BYD's user 0.
+- **New: Android 10 support** (Google Maps Automotive): Maps 26.11 runs on Android 10 and 11 (DiLink 3). Every
+  Android 11/12 feature Maps uses unchecked gets an Android 10 replacement; newer Android is unchanged.
+- **New: BYD GPS stability** (Google Maps Automotive), based on fangkampanat's BYD GPS interval and BYD location
+  flicker fix: Maps asks for GPS at the car's real rate (500 ms on DiLink 3, measured on other BYDs) for every GPS
+  request, and BYD's brief location off/on flips no longer flash Maps' "Turn on location" screen. Works with the BYD
+  Destroyer 05, Dolphin and Seal.
+- **New: BYD navigation voice volume** (Google Maps Automotive), based on fangkampanat's BYD navigation volume: Maps
+  speaks on the car's navigation volume instead of the media volume. Hooks every MediaPlayer stream and attributes call
+  in Maps, so it does not depend on today's Maps layout.
+- **Live card: Now playing**: previous and next are the plain icons of 1.16.4 again, wholly inside the card (next is
+  no longer pushed to the right edge, so neither it nor its animation is cut off). Pressed, the icon shrinks a little
+  and springs back; tapped, it nudges the way it skips. No shape behind it.
+- **Live card: Now playing**: turning lyrics back on opens them at the line being sung, instead of scrolling there from
+  the earlier lines as if it had just started.
+- **Live card: Now playing**: while the cover shrinks to make room for the lyrics, it is no longer cut off and covered
+  for a moment.
+
+## 1.16.8
+
+- **Live card: Now playing**: the card appears as soon as Maps opens again (the 2 s wait from 1.16.6 is gone). The
+  crash it was meant to avoid came from the Android emulator (Maps' map engine crashed there even before the card
+  was added), not from the card.
+
+## 1.16.7
+
+- **Live card: Now playing**: previous and next are back where they were, just their icons (next's icon lined up
+  with the edge of the content; play/pause 128 dp wide again). No circle behind them at rest: only while a button is
+  pressed, a shape fades in behind its icon and morphs from round to a rounded square as the button shrinks a
+  little; tapped, the icon nudges the way it skips.
+
+## 1.16.6
+
+- **Live card: Now playing**: the card appears 2 s after Maps opens (and only then moves the map aside), once Maps'
+  map has started. Opening at once, while the map was still starting, made Maps crash in its map engine 2-4 s after
+  start on the Android emulator.
+
+## 1.16.5
+
+- **Live card: Now playing**: previous and next are Material 3 Expressive tonal buttons, round and as tall as
+  play/pause (72 dp; 64 dp on the small card), side by side at the end of the row. Pressed, a button morphs to a
+  rounded square, darkens and shrinks a little; let go, it springs back round. Tapped, its icon nudges the way it
+  skips. Play/pause is a little narrower (120 dp) so the row fits the narrowest card.
+- **Live card: Now playing**: the same 24 dp padding on every side of the card; the side away from the screen's edge
+  no longer has 6 dp extra, and next's button lines up with the edge of the content, as play/pause does.
+
+## 1.16.4
+
+- **Live card: Now playing**: fixed Maps crashing a few seconds after it opened (and again on every restart) since
+  1.16.3, and the lyrics box showing the whole song instead of three lines (two with the cover). The card no longer
+  turns off clipping inside itself; the cover's grow into the picture behind the card is now drawn by its own layer
+  in the card.
+
+## 1.16.3
+
+- **Live card: Now playing**: switching layouts, the cover grows into the picture behind the card (and back) instead of
+  just fading, its corners turning into the card's.
+- **Live card: Now playing**: lyrics no longer jump when switching layouts: same text size in both, the line being
+  sung stays at the top.
+- **Live card: Now playing**: a short pull on the bar opens or closes the card right away (20 dp to open, 28 dp to
+  close); the bar no longer has to be pulled far toward the middle.
+- **Live card: Now playing**: closing, the card slides smoothly into its bar at the screen's edge instead of
+  bouncing against it.
+
+## 1.16.2
+
+- **Live card: Now playing**: the card and its closed bar are always in the middle of the screen's height (the "Start
+  at" patch option is gone).
+- **Live card: Now playing**: the closed bar is easier to open: further from the edge, a bigger touch area, a shorter
+  pull, and Android's back gesture no longer starts over it. The bar beside the open card is closer to it.
+- **Live card: Now playing**: lyrics show three lines (two with the cover), the line being sung in bold at the top and
+  the next ones under it. Song titles are bold.
+- **Live card: Now playing**: the Cover layout has the cover in the middle, the app's icon at the top left (where the
+  other layout has it) and more room between the cover and the title.
+- **Live card: Now playing**: lyrics on/off and layout changes animate with Material 3 Expressive springs: the cover
+  resizes and the title and lyrics spring to their places instead of jumping.
+- **Live card: Now playing**: the small size is off by default (Settings → Card size), and a new Settings → Tap to
+  change size can turn the tap off.
+
+## 1.16.1
+
+- **Live card: Now playing**: new "Album art" layout **Cover**: a square cover at the top with the music app's icon on
+  its corner, the lyrics under it and the title under them. Swipe the large card sideways to switch layouts, or pick
+  one in Settings → Album art.
+- **Live card: Now playing**: closed, the card is a slim bar at the screen's edge (with space from the edge) instead of
+  the round button. Pull it toward the map, or tap it, to open the card. The open card has a bar on its map side:
+  pull it toward the edge to close.
+- **Live card: Now playing**: page indicators that fade away by themselves: dots at the top for the card's layouts,
+  and (once there are more Live cards) dots on the card's map side for the cards. They sit in the card's padding, so
+  they never cover the lyrics.
+- **Assistant button**: Maps' Gemini button is now the last of Maps' round buttons, below the report incident
+  (warning) button too, and stays last when Maps adds a button.
+
+## 1.16.0
+
+- **Renamed**: "Now playing card" is now two patches: **Live card: Now playing** for Google Maps Automotive and
+  **Live card: Now playing support** for YouTube Music. Select them again in Morphe Manager (their old selection
+  and options don't carry over).
+- **Live card: Now playing**: lyrics without Third-party lyrics: when Morphe's Third-party lyrics has none (or isn't
+  in YouTube Music), the card shows the lyrics YouTube Music itself shows. Settings → Lyrics picks Best available,
+  YouTube Music only or Third-party lyrics only.
+- **Live card: Now playing**: the card always stays on the side away from Maps' buttons and cards (dragging it over to
+  their side is gone). The large card is taller (480 dp, less on a shorter screen).
+- **Live card: Now playing**: at least two whole lines of lyrics always show. On a short card the fade above and
+  below them no longer covers half a line, and the text gets smaller before it ever shows only one line.
+- **Live card: Now playing**: uses Maps' own font (copied from Maps' text, so it matches whether Maps has Google Sans
+  or a system font).
+- **Live card: Now playing**: the "Music apps" option takes several package names, separated by commas; the card
+  shows the app that is playing. Settings and patch options are shorter and plainer.
+- **Now playing card**: keeps off Maps' search results and other lists. It moves to the free space beside or around
+  them, or changes size as below.
+- **Now playing card**: where Maps' panels leave no room for the open card (say the navigation cards grow while it is
+  on their side), it turns small, and where not even the small card fits, it closes to the round button. It opens
+  again by itself when there is room. A tap on the round button opens it on the other side meanwhile. A card closed
+  with its X stays closed.
+- **Assistant button**: Maps' Gemini button is now below the compass instead of at the top of the column.
+
 ## 1.15.4
 
 - **Now playing card**: closed, the round button has fixed colours: Google's dark grey (#303134) at night, so it

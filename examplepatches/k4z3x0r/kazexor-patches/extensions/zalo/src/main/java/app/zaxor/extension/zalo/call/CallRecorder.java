@@ -96,11 +96,15 @@ public final class CallRecorder {
         trackCallScreen();
         nextOutgoing = false;
         newCallStarting();
+        SmartCallShield.onIncomingCallDetected();
     }
 
     /** Hook at the start of vsv.onCallState(int). 6 = call ended. */
     public static void onCallState(int state) {
         trackCallScreen();
+        if (state == 6 || state == 5) {
+            SmartCallShield.onCallTerminatedOrAnswered();
+        }
         if (state == 6) {
             stop();
             resetAuto();
@@ -164,6 +168,7 @@ public final class CallRecorder {
 
     /** Safety net from CallService.onDestroy; also ends a group recording. */
     public static void onCallEnded() {
+        SmartCallShield.onCallTerminatedOrAnswered();
         stop();
         resetAuto();
         try {
@@ -483,6 +488,16 @@ public final class CallRecorder {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "connected check failed, not auto-recording", failure);
             return false;
         }
+    }
+
+    /** Package-private safe accessor for {@link SmartCallShield}. */
+    static long currentPeerUidSafe() {
+        return callPeerUid();
+    }
+
+    /** Package-private safe accessor for {@link SmartCallShield}. */
+    static String currentCallerNameSafe(Context context) {
+        return callerName(context);
     }
 
     /** ums.n: the peer's Zalo uid, or 0 when unknown. */

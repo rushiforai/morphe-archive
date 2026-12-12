@@ -2,14 +2,16 @@ package app.sjshb57.patches.batteryguru.privacy
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val NATIVE_GUARD = "Lcrashguard/android/library/NativeCrashGuard;"
 
@@ -25,8 +27,8 @@ val disableCrashGuardPatch = patch(
         Fingerprint(
             returnType = "V",
             parameters = emptyList(),
-            custom = { method, _ -> method.implementation?.instructions?.any {
-                (it as? ReferenceInstruction)?.reference?.toString() ==
+            custom = { method, _ -> method.instructionsOrNull?.any {
+                it.getReference<MethodReference>()?.toString() ==
                     "Lcrashguard/android/library/CrashGuard;->initialize(Landroid/content/Context;Lcrashguard/android/library/CrashGuard${'$'}Project;)Lcrashguard/android/library/CrashGuard;"
             } == true },
         ).matchAll().single().method.returnEarly()
@@ -34,8 +36,8 @@ val disableCrashGuardPatch = patch(
             isStatic = true,
             returnType = "V",
             strings = listOf("CrashGuard "),
-            custom = { method, _ -> method.implementation?.instructions?.any {
-                (it as? ReferenceInstruction)?.reference?.toString() ==
+            custom = { method, _ -> method.instructionsOrNull?.any {
+                it.getReference<MethodReference>()?.toString() ==
                     "Lcrashguard/android/library/CrashGuard;->start()V"
             } == true },
         ).matchAll().single().method.returnEarly()
@@ -44,7 +46,7 @@ val disableCrashGuardPatch = patch(
         val constructor = guard.methods.single { it.name == "<init>" && it.parameterTypes.isEmpty() }
         val first = constructor.implementation!!.instructions.first()
         check(first.opcode == Opcode.INVOKE_DIRECT &&
-            (first as ReferenceInstruction).reference.toString() == "Ljava/lang/Object;-><init>()V")
+            first.getReference<MethodReference>()?.toString() == "Ljava/lang/Object;-><init>()V")
         constructor.addInstructions(1, "return-void")
         guard.methods.single { it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } ==
             listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;") }.returnEarly()

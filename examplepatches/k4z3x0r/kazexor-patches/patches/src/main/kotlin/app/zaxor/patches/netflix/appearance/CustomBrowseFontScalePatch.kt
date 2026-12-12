@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val customBrowseFontScalePatch = patch {
+@Suppress("unused")
+val customBrowseFontScalePatch = patch(
+    name = "Custom Browse Typography Scale",
+    description = "Adjusts browse UI typography scale cleanly (85%–125%) without breaking Widevine L1.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

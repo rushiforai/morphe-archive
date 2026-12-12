@@ -30,12 +30,15 @@ internal val removeShareWatermarksPatch = patch {
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.REMOVE_WATERMARKS)
 
-        val targetMethod = resolveSingleArrayGetterByAnchor(
-            packagePrefix = "Lcom/jimmydaddy/imagemarker/",
-            composerReturnType = "Landroid/graphics/Bitmap;",
-            anchorString = "Watermark bitmap at index ",
-            description = "Locket share watermark overlay getter",
-        )
-        targetMethod.guardEmptyArrayReturnEarly(PatchFeatureId.REMOVE_WATERMARKS, targetMethod.returnType)
+        runCatching {
+            resolveSingleArrayGetterByAnchor(
+                packagePrefix = "Lcom/jimmydaddy/imagemarker/",
+                composerReturnType = "Landroid/graphics/Bitmap;",
+                anchorString = "Watermark bitmap at index ",
+                description = "Locket share watermark overlay getter",
+            )
+        }.getOrNull()?.let { targetMethod ->
+            targetMethod.guardEmptyArrayReturnEarly(PatchFeatureId.REMOVE_WATERMARKS, targetMethod.returnType)
+        }
     }
 }

@@ -628,8 +628,12 @@ Some patches in this bundle are ports or updates of other creators' work — cre
 
 ## Disclaimer
 
-Use these patches at your own risk. They modify third-party apps, and a patched app can break, crash, lose data, or stop working when the app updates. Using them may also violate an app's terms of service — if your account gets banned or suspended, that is your responsibility, not mine.
+These patches are provided "as is", without warranty of any kind, strictly for educational and personal use:
 
-These patches are provided as-is, with no warranty of any kind, and I accept no responsibility for crashes, bans, data loss, or any other damage that comes from using them. If that is not acceptable to you, do not use them.
-
-
+- **Educational & Personal Use Only** — Use these patches solely for studying, accessibility tweaks, and personal customization of free software or apps you legally own.
+- **Anti-Piracy** — This is not a piracy tool: do not use these patches to obtain paid apps, subscriptions, or content you have not licensed, and do not redistribute patched copies of anyone's apps.
+- **No Apps Hosted** — No apps are distributed here; this repository holds only patch source code and build scripts, and hosts no APKs.
+- **Non-Commercial Project** — There are no paid tiers, no ads, and nothing for sale. Do not sell these patches or patched apps, and be wary of anyone who does.
+- **Use at Your Own Risk** — These patches modify third-party apps, which can break, crash, lose data, or stop working when the app updates. Modifying apps can also violate their Terms of Service — if your account gets restricted or banned, that is your responsibility, not mine. The authors give no guarantee of compatibility and accept no liability for any consequences.
+- **No Affiliation** — This project is not affiliated with, endorsed by, or connected to Google, ReVanced, or any app developer. All trademarks belong to their respective owners.
+- **Takedown Requests** — If you are a rights holder and believe something here infringes your rights, open an issue naming the exact file or patch and describing the concern so it can be reviewed promptly and in good faith.

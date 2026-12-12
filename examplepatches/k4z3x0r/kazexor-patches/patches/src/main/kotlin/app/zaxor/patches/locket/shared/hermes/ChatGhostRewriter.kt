@@ -86,8 +86,11 @@ internal object ChatGhostRewriter {
         // Shared universal action dispatcher (fn#56567, isolated from shared 0x40346d).
         sites.addAll(ensureUniversalDispatcher(doc, stringIds, closures.dispatcherFn, mutation.label))
 
-        // 1. DM markAsRead effect (fn#55458): cache markAsRead API + suppress auto RPC when active.
+        // 1. DM markAsRead effect (fn#55458): cache markAsRead API + clear local DM badge without server RPC.
         sites.addAll(patchDmMarkAsReadEffect(doc, stringIds, configKeyId, mutation.label))
+
+        // 1b. DM modifyConversations reducer closure (fn#44895/44902): keep locally seen DMs cleared across refreshes/restarts.
+        sites.addAll(patchDmModifyConversationsReducer(doc, stringIds, configKeyId, mutation.label))
 
         // 2. Group markAsRead generator (fn#44567): honor one-shot manual bypass, else track skipped ts + local setLastRead.
         sites.addAll(patchGroupMarkAsReadGenerator(doc, stringIds, configKeyId, mutation.label))
@@ -187,6 +190,8 @@ internal object ChatGhostRewriter {
         val readReceiptsId = stringIds.getValue("read_receipts")
         val conversationsId = stringIds.getValue("conversations")
         val convUidId = stringIds.getValue("conversation_uid")
+        val uidId = stringIds.getValue("uid")
+        val colonId = stringIds.getValue(":")
         val groupIdKeyId = stringIds.getValue("group_id")
         val lastReadAtId = stringIds.getValue("lastReadAt")
         val unreadId = stringIds.getValue("unread")
@@ -206,13 +211,15 @@ internal object ChatGhostRewriter {
         val typeId = stringIds.getValue("type")
         val momentUidId = stringIds.getValue("momentUid")
 
-        // Uses r0..r10 + Call3 (9 outgoing slots) = 20. Zero GetEnvironment!
-        val asm = HbcAssembler(doc, initialReadCacheIndex = 0, initialCapacity = 512)
+        // Uses r0..r11 + Call3 (9 outgoing slots) = 21. Zero GetEnvironment!
+        val asm = HbcAssembler(doc, initialReadCacheIndex = 0, initialCapacity = 640)
         val lblCheckGroup = asm.createLabel("dispCheckGroup")
         val lblCheckMoment = asm.createLabel("dispCheckMoment")
         val lblDmFallbackTs = asm.createLabel("dispDmFallbackTs")
         val lblDmHaveTs = asm.createLabel("dispDmHaveTs")
         val lblDmHaveAcks = asm.createLabel("dispDmHaveAcks")
+        val lblDmSkipClearSrv = asm.createLabel("dispDmSkipClearSrv")
+        val lblDmSkipClearUnread = asm.createLabel("dispDmSkipClearUnread")
         val lblDmSkipNav = asm.createLabel("dispDmSkipNav")
         val lblGrpHaveTs = asm.createLabel("dispGrpHaveTs")
         val lblGrpUseExtra = asm.createLabel("dispGrpUseExtra")
@@ -255,6 +262,38 @@ internal object ChatGhostRewriter {
         asm.putByVal(4, 6, 7)
         asm.bind(lblDmHaveAcks)
         asm.putByVal(7, 2, 5)
+
+        // Clear S.conversation_uid[uid] = 0 (server unread tracker) if present
+        asm.loadConstString(6, convUidId)
+        asm.getByVal(7, 4, 6)
+        asm.jmpFalse(7, lblDmSkipClearSrv)
+        asm.loadConstInt(8, 0)
+        asm.putByVal(7, 2, 8)
+        asm.bind(lblDmSkipClearSrv)
+
+        // Clear S.unread["uid:" + uid] = 0 and persist cleared state to native storage
+        asm.loadConstString(6, uidId)
+        asm.loadConstString(7, colonId)
+        asm.add(6, 6, 7)
+        asm.add(6, 6, 2) // r6 = "uid:" + uid
+        asm.loadConstString(7, unreadId)
+        asm.getByVal(7, 4, 7)
+        asm.jmpFalse(7, lblDmSkipClearUnread)
+        asm.loadConstInt(8, 0)
+        asm.putByVal(7, 6, 8)
+        asm.bind(lblDmSkipClearUnread)
+        asm.loadConstInt(7, 0)
+        emitPersistGroupUnread(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            rGroupId = 6,
+            rTs = 7,
+            rTmp0 = 8,
+            rTmp1 = 9,
+            rTmp2 = 10,
+            rTmp3 = 11,
+        )
 
         // extra?.navigation?.setParams?.({}) for instant <16ms header flip
         asm.jmpFalse(3, lblDmSkipNav)
@@ -399,9 +438,10 @@ internal object ChatGhostRewriter {
             doc = doc,
             orig = current,
             newCode = asm.finish(),
-            newFrameSize = 11 + CALL3_OUTGOING_SLOTS,
+            newFrameSize = 12 + CALL3_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:ghostActionDispatcher",
+            newParamCount = 3,
         ).sites
     }
 
@@ -426,14 +466,62 @@ internal object ChatGhostRewriter {
         }
         val origCode = doc.copySlice(dmEffectFn.codeOffset, dmEffectFn.codeSize)
         val markAsReadId = stringIds.getValue("markAsRead")
+        val convUidId = stringIds.getValue("conversation_uid")
+        val uidId = stringIds.getValue("uid")
+        val colonId = stringIds.getValue(":")
+        val unreadId = stringIds.getValue("unread")
+        val isReadId = stringIds.getValue("isRead")
+        val typeId = stringIds.getValue("type")
+        val modifyConvsId = stringIds.getValue("modifyConversations")
+        val changedConvsId = stringIds.getValue("changedConversations")
+        val dateId = stringIds.getValue("Date")
+        val nowId = stringIds.getValue("now")
+        val dispatchStrId = stringIds.getValue("conversationsDispatch")
+        val createdAtId = stringIds.getValue("createdAt")
+
         val (apiEnvLevel, apiEnvSlot) = findEnvLoadBeforeProp(origCode, markAsReadId)
+        val uidEnvSlot = findEnvLoadBeforeProp(origCode, convUidId).second
 
-        val baseCache = maxOf(dmEffectFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 180)
-        val lblReturnUndef = asm.createLabel("dmGhostSkip")
-        val lblRunStock = asm.createLabel("dmGhostStock")
+        // Find the `GetEnvironment ..., apiEnvLevel` that begins the outbound `api.markAsRead(...)` call
+        // AFTER stock `isFocused && appState === 'active' && isRead === false` checks succeed.
+        var rpcStartPc = -1
+        run {
+            var pos = 0
+            while (pos < origCode.size) {
+                val op = origCode[pos]
+                val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+                if (op == OP_GET_ENVIRONMENT && (origCode[pos + 2].toInt() and 0xff) == apiEnvLevel) {
+                    rpcStartPc = pos
+                    break
+                }
+                pos += step
+            }
+        }
+        require(rpcStartPc > 0) {
+            "Could not locate outbound markAsRead RPC boundary in DM t7 fn#${dmEffectFn.index}."
+        }
 
-        // 1. Always cache the real DM markAsRead API function into global["markAsRead"]["markAsRead"].
+        // Structurally locate `conversationsDispatch` and fallback `lastMessage?.createdAt` env slots on `Conversation`.
+        val convFn = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "Conversation",
+            requiredStrings = listOf("conversationsDispatch", "useIsFocused", "SEND_MESSAGE_INPUT_RESTING_HEIGHT"),
+        )
+        val convCode = doc.copySlice(convFn.codeOffset, convFn.codeSize)
+        val dispatchEnvSlot = findStoreEnvSlotAfterProp(convCode, dispatchStrId)
+        val lastCreatedAtEnvSlot = findStoreEnvSlotAfterPropOrNull(convCode, createdAtId) ?: -1
+
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, rpcStartPc, stub, "$label:dmMarkAsRead")
+        val body = inserted.code
+        val stubRelPc = inserted.insertedAtPc
+        val rpcResumeRelPc = inserted.origToNewPc.getValue(rpcStartPc)
+
+        val baseCache = maxOf(dmEffectFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 420)
+
+        // 1. Prologue: always cache the real DM markAsRead API function into global["markAsRead"]["markAsRead"].
         emitGetOrCreateGlobalBucket(asm, rObj = 0, rTmp0 = 1, rTmp1 = 2, keyId = markAsReadId)
         asm.getEnvironment(1, apiEnvLevel)
         asm.loadFromEnv(1, 1, apiEnvSlot)
@@ -441,36 +529,366 @@ internal object ChatGhostRewriter {
         asm.loadConstString(1, markAsReadId)
         asm.putByVal(0, 1, 2)
 
-        // 2. Suppress automatic markAsRead when Chat Ghost Mode is active.
+        val prefixLen = asm.pc
+        asm.emitRaw(body)
+
+        // 2. Trampoline at rpcStartPc (r0 holds Conversation env[0], after isFocused && appState === 'active' && isRead === false):
+        //    When Chat Ghost Mode is active, persist local DM seen timestamp & clear local `isRead` badge
+        //    via `conversationsDispatch({ type: "modifyConversations", changedConversations: [{ uid, isRead: true }] })`
+        //    with ZERO outbound server markAsRead RPC.
+        val trampPc = asm.pc
+        val lblGhostLocalClear = asm.createLabel("dmGhostLocalClear")
+        val lblRunStockRpc = asm.createLabel("dmGhostRunStockRpc")
+        val lblTryEnvTs = asm.createLabel("dmGhostTryEnvTs")
+        val lblHaveMsgTs = asm.createLabel("dmGhostHaveMsgTs")
+        val lblHaveSrvMap = asm.createLabel("dmGhostHaveSrvMap")
+        val lblHaveUnreadMap = asm.createLabel("dmGhostHaveUnreadMap")
+        val lblRetUndef = asm.createLabel("dmGhostRetUndef")
+
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
             asm = asm,
             doc = doc,
             stringIds = stringIds,
-            r0 = 0,
-            r1 = 1,
-            r2 = 2,
+            r0 = 3,
+            r1 = 4,
+            r2 = 5,
             configKeyId = configKeyId,
-            onTrue = lblReturnUndef,
-            onFalse = lblRunStock,
+            onTrue = lblGhostLocalClear,
+            onFalse = lblRunStockRpc,
         )
 
-        asm.bind(lblReturnUndef)
+        asm.bind(lblGhostLocalClear)
+        asm.loadFromEnv(3, 0, uidEnvSlot) // r3 = uid
+        asm.jmpFalse(3, lblRetUndef)
+
+        emitGetOrCreateGlobalBucket(asm, rObj = 4, rTmp0 = 5, rTmp1 = 6, keyId = markAsReadId)
+        emitHydrateGroupUnread(asm, stringIds, rBucket = 4, rTmp0 = 5, rTmp1 = 6, rTmp2 = 7)
+
+        // Resolve r5 = msgTs (prefer Firestore latestMessage.createdAt captured in S.conversation_uid[uid],
+        // else Conversation's lastCreatedAt env slot, else Date.now()).
+        asm.loadConstString(6, convUidId)
+        asm.getByVal(6, 4, 6)
+        asm.jmpFalse(6, lblTryEnvTs)
+        asm.getByVal(5, 6, 3)
+        asm.loadConstInt(6, 0)
+        asm.jGreater(5, 6, lblHaveMsgTs)
+
+        asm.bind(lblTryEnvTs)
+        if (lastCreatedAtEnvSlot >= 0) {
+            asm.loadFromEnv(5, 0, lastCreatedAtEnvSlot)
+            asm.loadConstInt(6, 0)
+            asm.jGreater(5, 6, lblHaveMsgTs)
+        }
+        asm.getGlobalObject(6)
+        asm.getById(6, 6, dateId)
+        asm.getById(7, 6, nowId)
+        asm.call1(5, 7, 6)
+
+        asm.bind(lblHaveMsgTs)
+        // Record server-still-unread tracker: S.conversation_uid[uid] = msgTs (keeps DM header eye icon active)
+        asm.loadConstString(6, convUidId)
+        asm.getByVal(7, 4, 6)
+        asm.jmpTrue(7, lblHaveSrvMap)
+        asm.newObject(7)
+        asm.putByVal(4, 6, 7)
+        asm.bind(lblHaveSrvMap)
+        asm.putByVal(7, 3, 5)
+
+        // Build DM persistence key r6 = "uid:" + uid, update S.unread[r6] = msgTs & persist natively
+        asm.loadConstString(6, uidId)
+        asm.loadConstString(7, colonId)
+        asm.add(6, 6, 7)
+        asm.add(6, 6, 3)
+
+        asm.loadConstString(7, unreadId)
+        asm.getByVal(8, 4, 7)
+        asm.jmpTrue(8, lblHaveUnreadMap)
+        asm.newObject(8)
+        asm.putByVal(4, 7, 8)
+        asm.bind(lblHaveUnreadMap)
+        asm.putByVal(8, 6, 5)
+
+        emitPersistGroupUnread(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            rGroupId = 6,
+            rTs = 5,
+            rTmp0 = 7,
+            rTmp1 = 8,
+            rTmp2 = 9,
+            rTmp3 = 10,
+        )
+
+        // Dispatch local badge clear: conversationsDispatch({ type: "modifyConversations", changedConversations: [{ uid, isRead: true }] })
+        asm.loadFromEnv(7, 0, dispatchEnvSlot)
+        asm.jmpFalse(7, lblRetUndef)
+        asm.newObject(8)
+        asm.putNewOwnById(8, 3, uidId)
+        asm.loadConstOp(OP_LOAD_CONST_TRUE, 9)
+        asm.putNewOwnById(8, 9, isReadId)
+        asm.newArray(9, 1)
+        asm.putOwnByIndex(9, 8, 0)
+        asm.newObject(8)
+        asm.loadConstString(10, modifyConvsId)
+        asm.putNewOwnById(8, 10, typeId)
+        asm.putNewOwnById(8, 9, changedConvsId)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 9)
+        asm.call2(8, 7, 9, 8)
+
+        asm.bind(lblRetUndef)
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
         asm.ret(0)
 
-        asm.bind(lblRunStock)
-        val prefixLen = asm.pc
-        asm.emitRaw(origCode)
+        asm.bind(lblRunStockRpc)
+        val jmpResumeOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le((prefixLen + rpcResumeRelPc) - jmpResumeOff)
 
-        val newFrameSize = maxOf(dmEffectFn.frameSize, 3 + CALL2_OUTGOING_SLOTS)
+        val finalCode = asm.finish()
+        val absStubPc = prefixLen + stubRelPc
+        HbcOpcodes.writeU32Le(finalCode, absStubPc + 1, (trampPc - absStubPc).toLong() and 0xffffffffL)
+
+        val newFrameSize = maxOf(dmEffectFn.frameSize, 11 + CALL2_OUTGOING_SLOTS)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = dmEffectFn,
-            newCode = asm.finish(),
+            newCode = finalCode,
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = maxOf(dmEffectFn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = "$label:dmMarkAsRead",
-            exceptionHandlerDelta = prefixLen,
+            exceptionHandlerMap = HbcRelocator.composePcMap(inserted.origToNewPc, delta = prefixLen),
+        ).sites
+    }
+
+    /**
+     * Instruments `conversationsStateReducer`'s `modifyConversations` inner `forEach` closure
+     * (`fn#44895`/`fn#44902`) right after `GetById isReadReg, param1, 'isRead'` (keeping its single
+     * `Ret` untouched so it composes commutatively with `Wave4Phase2Rewriter.AntiUnsend` in both orders):
+     * - For synthetic local-badge-clear dispatches (`latestMessage === undefined`), restores
+     *   `latestMessage` from existing `state.conversations[uid]` so inbox previews stay intact while
+     *   `isRead` flips to `true`.
+     * - For real Firestore snapshots (`latestMessage !== undefined`):
+     *   - When `isRead === false`: records `S.conversation_uid[uid] = msgTs || 1` for the DM header
+     *     manual eye icon, and overrides local `isRead = true` whenever persisted `S.unread["uid:" + uid] >= msgTs`
+     *     (so the unread dot and bottom Chat tab badge stay cleared across refreshes & cold restarts,
+     *     while automatically reappearing as soon as a newer message arrives).
+     *   - When `isRead === true`: clears `S.conversation_uid[uid]` and any persisted `S.unread["uid:" + uid]`.
+     */
+    private fun patchDmModifyConversationsReducer(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        configKeyId: Int,
+        label: String,
+    ): List<AppliedSite> {
+        val reducer = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "conversationsStateReducer",
+            requiredStrings = listOf("deletedMessageUids", "showsTimestamp", "pendingDeletions"),
+        )
+        val reducerCode = doc.copySlice(reducer.codeOffset, reducer.codeSize)
+        val latestMsgId = stringIds.getValue("latestMessage")
+        val isReadId = stringIds.getValue("isRead")
+        val uidId = stringIds.getValue("uid")
+        val createdAtId = stringIds.getValue("createdAt")
+        val conversationsId = stringIds.getValue("conversations")
+        val markAsReadId = stringIds.getValue("markAsRead")
+        val convUidId = stringIds.getValue("conversation_uid")
+        val unreadId = stringIds.getValue("unread")
+        val colonId = stringIds.getValue(":")
+
+        val allReducerClosures = collectClosureTargets(reducerCode).distinct().map { doc.readFunctionMeta(it) }
+        val modifyConvFn = allReducerClosures.filter { fn ->
+            fn.paramCount == 2 && HbcDecoder.containsAllStringRefs(doc, fn, listOf(latestMsgId, isReadId))
+        }.singleOrNull() ?: throw IllegalArgumentException(
+            "Expected unique modifyConversations closure inside conversationsStateReducer fn#${reducer.index}.",
+        )
+        require(!modifyConvFn.overflowed && (modifyConvFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "modifyConversations closure fn#${modifyConvFn.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(modifyConvFn.codeOffset, modifyConvFn.codeSize)
+
+        var uidReg = -1
+        var latestMsgReg = -1
+        var isReadReg = -1
+        var afterIsReadPc = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val sid = HbcDecoder.extractStringId(origCode, pos, origCode.size)
+            if (sid == uidId && uidReg < 0) {
+                uidReg = origCode[pos + 1].toInt() and 0xff
+            } else if (sid == latestMsgId && latestMsgReg < 0) {
+                latestMsgReg = origCode[pos + 1].toInt() and 0xff
+            } else if (sid == isReadId && isReadReg < 0) {
+                isReadReg = origCode[pos + 1].toInt() and 0xff
+                afterIsReadPc = pos + step
+                break
+            }
+            pos += step
+        }
+        require(uidReg >= 0 && latestMsgReg >= 0 && isReadReg >= 0 && afterIsReadPc > 0) {
+            "Could not locate uid/latestMessage/isRead loads in modifyConversations fn#${modifyConvFn.index}."
+        }
+
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, afterIsReadPc, stub, "$label:dmModifyConversations")
+        val body = inserted.code
+        val stubPc = inserted.insertedAtPc
+        val resumePc = inserted.origToNewPc.getValue(afterIsReadPc)
+
+        // Dedicated high registers r8..r14 (stock modifyConversations only uses r0..r7).
+        // Keep newFrameSize >= 15 + CALL4_OUTGOING_SLOTS (25) for commutative composition with AntiUnsend.
+        val rS0 = 8
+        val rS1 = 9
+        val rS2 = 10
+        val rS3 = 11
+        val rS4 = 12
+        val rS5 = 13
+        val rS6 = 14
+
+        val baseCache = maxOf(modifyConvFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 460)
+        asm.emitRaw(body)
+
+        val trampPc = asm.pc
+        val lblActive = asm.createLabel("dmModActive")
+        val lblRealSnap = asm.createLabel("dmModRealSnap")
+        val lblHaveTs = asm.createLabel("dmModHaveTs")
+        val lblHaveSrvMap = asm.createLabel("dmModHaveSrvMap")
+        val lblPutSrv = asm.createLabel("dmModPutSrv")
+        val lblOverrideTrue = asm.createLabel("dmModOverrideTrue")
+        val lblCheckTrue = asm.createLabel("dmModCheckTrue")
+        val lblSkipClearSrv = asm.createLabel("dmModSkipClearSrv")
+        val lblResume = asm.createLabel("dmModResume")
+
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = rS0,
+            r1 = rS1,
+            r2 = rS2,
+            configKeyId = configKeyId,
+            onTrue = lblActive,
+            onFalse = lblResume,
+        )
+
+        asm.bind(lblActive)
+        asm.jmpFalse(uidReg, lblResume)
+
+        // Synthetic local-badge-clear dispatch passes `{ uid, isRead: true }` with `latestMessage === undefined`.
+        // Restore `latestMsgReg` from `state.conversations[uid].latestMessage` and keep server/persisted trackers intact.
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rS0)
+        asm.jStrictNotEqual(latestMsgReg, rS0, lblRealSnap)
+        asm.getEnvironment(rS0, 0)
+        asm.loadFromEnv(rS0, rS0, 0)
+        asm.getById(rS0, rS0, conversationsId)
+        asm.jmpFalse(rS0, lblResume)
+        asm.getByVal(rS0, rS0, uidReg)
+        asm.jmpFalse(rS0, lblResume)
+        asm.getById(latestMsgReg, rS0, latestMsgId)
+        asm.jmp(lblResume)
+
+        // Real Firestore snapshot: compute rS3 = latestMessage?.createdAt || 0
+        asm.bind(lblRealSnap)
+        asm.loadConstInt(rS3, 0)
+        asm.jmpFalse(latestMsgReg, lblHaveTs)
+        asm.getById(rS0, latestMsgReg, createdAtId)
+        asm.jmpFalse(rS0, lblHaveTs)
+        asm.mov(rS3, rS0)
+
+        asm.bind(lblHaveTs)
+        emitGetOrCreateGlobalBucket(asm, rObj = rS0, rTmp0 = rS1, rTmp1 = rS2, keyId = markAsReadId)
+        emitHydrateGroupUnread(asm, stringIds, rBucket = rS0, rTmp0 = rS1, rTmp1 = rS2, rTmp2 = rS4)
+
+        // Build DM persistence key rS4 = "uid:" + uid
+        asm.loadConstString(rS4, uidId)
+        asm.loadConstString(rS5, colonId)
+        asm.add(rS4, rS4, rS5)
+        asm.add(rS4, rS4, uidReg)
+
+        // Case A: Firestore says isRead === false
+        asm.loadConstOp(OP_LOAD_CONST_FALSE, rS1)
+        asm.jStrictNotEqual(isReadReg, rS1, lblCheckTrue)
+
+        // Record server-still-unread tracker: S.conversation_uid[uid] = (msgTs > 0 ? msgTs : 1)
+        asm.loadConstString(rS1, convUidId)
+        asm.getByVal(rS2, rS0, rS1)
+        asm.jmpTrue(rS2, lblHaveSrvMap)
+        asm.newObject(rS2)
+        asm.putByVal(rS0, rS1, rS2)
+        asm.bind(lblHaveSrvMap)
+        asm.mov(rS5, rS3)
+        asm.loadConstInt(rS6, 0)
+        asm.jGreater(rS5, rS6, lblPutSrv)
+        asm.loadConstInt(rS5, 1)
+        asm.bind(lblPutSrv)
+        asm.putByVal(rS2, uidReg, rS5)
+
+        // Check persisted local seen timestamp S.unread["uid:" + uid]
+        asm.loadConstString(rS1, unreadId)
+        asm.getByVal(rS2, rS0, rS1)
+        asm.jmpFalse(rS2, lblResume)
+        asm.getByVal(rS5, rS2, rS4) // rS5 = seenTs
+        asm.jmpFalse(rS5, lblResume)
+        asm.loadConstInt(rS6, 0)
+        asm.jStrictEqual(rS3, rS6, lblOverrideTrue)
+        asm.jLess(rS5, rS3, lblResume) // Newer message arrived (msgTs > seenTs): keep unread dot!
+
+        asm.bind(lblOverrideTrue)
+        asm.loadConstOp(OP_LOAD_CONST_TRUE, isReadReg)
+        asm.jmp(lblResume)
+
+        // Case B: Real Firestore snapshot says isRead === true (server read confirmed)
+        asm.bind(lblCheckTrue)
+        asm.loadConstOp(OP_LOAD_CONST_TRUE, rS1)
+        asm.jStrictNotEqual(isReadReg, rS1, lblResume)
+
+        asm.loadConstString(rS1, convUidId)
+        asm.getByVal(rS2, rS0, rS1)
+        asm.jmpFalse(rS2, lblSkipClearSrv)
+        asm.loadConstInt(rS5, 0)
+        asm.putByVal(rS2, uidReg, rS5)
+        asm.bind(lblSkipClearSrv)
+
+        asm.loadConstString(rS1, unreadId)
+        asm.getByVal(rS2, rS0, rS1)
+        asm.jmpFalse(rS2, lblResume)
+        asm.getByVal(rS5, rS2, rS4)
+        asm.jmpFalse(rS5, lblResume)
+        asm.loadConstInt(rS5, 0)
+        asm.putByVal(rS2, rS4, rS5)
+        emitPersistGroupUnread(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            rGroupId = rS4,
+            rTs = rS5,
+            rTmp0 = rS1,
+            rTmp1 = rS2,
+            rTmp2 = rS3,
+            rTmp3 = rS6,
+        )
+
+        asm.bind(lblResume)
+        val jmpBackOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumePc - jmpBackOff)
+
+        val finalCode = asm.finish()
+        HbcOpcodes.writeU32Le(finalCode, stubPc + 1, (trampPc - stubPc).toLong() and 0xffffffffL)
+
+        val newFrameSize = maxOf(modifyConvFn.frameSize, 15 + CALL4_OUTGOING_SLOTS)
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = modifyConvFn,
+            newCode = finalCode,
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = maxOf(modifyConvFn.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "$label:dmModifyConversations",
+            exceptionHandlerMap = inserted.origToNewPc,
         ).sites
     }
 
@@ -820,11 +1238,13 @@ internal object ChatGhostRewriter {
         asm.loadConstInt(7, 22)
         asm.putNewOwnById(6, 7, widthId)
         asm.putNewOwnById(6, 7, heightId)
-        asm.getById(7, 0, tintColorId)
-        asm.putNewOwnById(6, 7, tintColorId)
+        asm.getById(8, 0, tintColorId)
+        asm.putNewOwnById(6, 8, tintColorId)
 
         asm.newObject(7)
         asm.putNewOwnById(7, 5, resourceNameId)
+        // Pass tintColor both top-level (for RN Fabric VectorDrawableManager delegate) and in style.
+        asm.putNewOwnById(7, 8, tintColorId)
         asm.putNewOwnById(7, 6, styleId)
         asm.getById(8, 0, vectorId)
         asm.call3(5, 3, 4, 8, 7) // r5 = iconEl
@@ -1135,6 +1555,9 @@ internal object ChatGhostRewriter {
         val createdAtId = stringIds.getValue("createdAt")
         val markAsReadId = stringIds.getValue("markAsRead")
         val conversationsId = stringIds.getValue("conversations")
+        val convUidId = stringIds.getValue("conversation_uid")
+        val unreadId = stringIds.getValue("unread")
+        val colonId = stringIds.getValue(":")
         val typeId = stringIds.getValue("type")
         val idKeyId = stringIds.getValue("id")
         val activeId = stringIds.getValue("active")
@@ -1207,8 +1630,8 @@ internal object ChatGhostRewriter {
         }
         val memoBypassPc = memoCheckPc + HbcOpcodes.stepInstruction(origCode, memoCheckPc, origCode.size)
 
-        // Dedicated high registers: r19 = saved props (LoadParam 1), r20..r26 = scratch.
-        // frameSize = max(28, 27 + CALL3_OUTGOING_SLOTS = 36).
+        // Dedicated high registers: r19 = saved props (LoadParam 1), r20..r27 = scratch.
+        // frameSize = max(28, 28 + CALL3_OUTGOING_SLOTS = 37).
         val rProps = 19
         val rM = 20 // moduleEnv / scratch
         val rA = 21
@@ -1217,6 +1640,7 @@ internal object ChatGhostRewriter {
         val rD = 24
         val rE = 25
         val rF = 26
+        val rG = 27
 
         val stub1 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
         val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(
@@ -1240,7 +1664,7 @@ internal object ChatGhostRewriter {
         val hrResumeFinal = ins2.origToNewPc.getValue(putHrRel1)
 
         val baseCache = maxOf(baseHeaderFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 420)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 640)
 
         asm.loadParam(rProps, 1)
         val prefixLen = asm.pc
@@ -1275,7 +1699,11 @@ internal object ChatGhostRewriter {
         // Trampoline 2 (before PutNewOwnById 'headerRight'): compute unread & bind descriptor onto headerRightFn!
         val tramp2Pc = asm.pc
         val lblCheckUid2 = asm.createLabel("dmBaseCheckUid2")
-        val lblIsReadFalse = asm.createLabel("dmBaseUnreadCheck")
+        val lblIsReadCheck = asm.createLabel("dmBaseIsReadCheck")
+        val lblCheckAck = asm.createLabel("dmBaseCheckAck")
+        val lblCheckServerSources = asm.createLabel("dmBaseCheckServer")
+        val lblCheckPersisted = asm.createLabel("dmBaseCheckPersisted")
+        val lblSetActive = asm.createLabel("dmBaseSetActive")
         val lblHaveUnread = asm.createLabel("dmBaseHaveUnread")
         val lblResumeHr = asm.createLabel("dmBaseResumeHr")
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
@@ -1293,31 +1721,70 @@ internal object ChatGhostRewriter {
         asm.getById(rA, rProps, uidId) // rA = conversation uid
         asm.jmpFalse(rA, lblResumeHr)
 
-        // rB = unread (default false), rC = latestMessage.createdAt (default 0)
+        // rB = active (default false), rC = latestMessage.createdAt (default 0), rG = (data.isRead === false)
         asm.loadConstOp(OP_LOAD_CONST_FALSE, rB)
         asm.loadConstInt(rC, 0)
+        asm.loadConstOp(OP_LOAD_CONST_FALSE, rG)
         asm.getById(rD, rProps, dataId) // rD = conversations[uid]
-        asm.jmpFalse(rD, lblHaveUnread)
+        asm.jmpFalse(rD, lblCheckAck)
         asm.getById(rE, rD, latestMessageId)
-        asm.jmpFalse(rE, lblIsReadFalse)
-        asm.getById(rC, rE, createdAtId)
-        asm.bind(lblIsReadFalse)
+        asm.jmpFalse(rE, lblIsReadCheck)
+        asm.getById(rF, rE, createdAtId)
+        asm.jmpFalse(rF, lblIsReadCheck)
+        asm.mov(rC, rF)
+        asm.bind(lblIsReadCheck)
         asm.getById(rE, rD, isReadId)
         asm.loadConstOp(OP_LOAD_CONST_FALSE, rF)
-        asm.jStrictNotEqual(rE, rF, lblHaveUnread)
-        // Check optimistic DM ack: if (S?.conversations?.[uid] >= rC && rC > 0) -> already read!
-        asm.getGlobalObject(rE)
-        asm.loadConstString(rF, markAsReadId)
-        asm.getByVal(rE, rE, rF)
-        asm.loadConstOp(OP_LOAD_CONST_TRUE, rB)
-        asm.jmpFalse(rE, lblHaveUnread)
-        asm.loadConstString(rF, conversationsId)
-        asm.getByVal(rE, rE, rF)
-        asm.jmpFalse(rE, lblHaveUnread)
+        asm.jStrictNotEqual(rE, rF, lblCheckAck)
+        asm.loadConstOp(OP_LOAD_CONST_TRUE, rG)
+
+        asm.bind(lblCheckAck)
+        // Hydrate S = global["markAsRead"] + persisted S.unread map once per session.
+        emitGetOrCreateGlobalBucket(asm, rObj = rD, rTmp0 = rE, rTmp1 = rF, keyId = markAsReadId)
+        emitHydrateGroupUnread(asm, stringIds, rBucket = rD, rTmp0 = rE, rTmp1 = rF, rTmp2 = rM)
+
+        // 1. Optimistic manual ack check: if (S.conversations?.[uid] > 0 && (rC === 0 || ackTs >= rC)) -> already read!
+        asm.loadConstString(rE, conversationsId)
+        asm.getByVal(rE, rD, rE)
+        asm.jmpFalse(rE, lblCheckServerSources)
         asm.getByVal(rE, rE, rA) // rE = optimisticAckTs
+        asm.jmpFalse(rE, lblCheckServerSources)
+        asm.loadConstInt(rF, 0)
+        asm.jStrictEqual(rC, rF, lblHaveUnread)
+        asm.jGreaterEqual(rE, rC, lblHaveUnread)
+
+        // 2. Server-still-unread checks (active = true even after local badge clearing flipped data.isRead -> true):
+        //    (a) data.isRead === false
+        asm.bind(lblCheckServerSources)
+        asm.jmpTrue(rG, lblSetActive)
+
+        //    (b) In-memory server unread tracker S.conversation_uid?.[uid] >= rC
+        asm.loadConstString(rE, convUidId)
+        asm.getByVal(rE, rD, rE)
+        asm.jmpFalse(rE, lblCheckPersisted)
+        asm.getByVal(rE, rE, rA)
+        asm.jmpFalse(rE, lblCheckPersisted)
+        asm.loadConstInt(rF, 0)
+        asm.jStrictEqual(rC, rF, lblSetActive)
+        asm.jGreaterEqual(rE, rC, lblSetActive)
+
+        //    (c) Persisted ghost-viewed DM tracker S.unread?.["uid:" + uid] >= rC (survives cold restarts)
+        asm.bind(lblCheckPersisted)
+        asm.loadConstString(rE, unreadId)
+        asm.getByVal(rE, rD, rE)
         asm.jmpFalse(rE, lblHaveUnread)
+        asm.loadConstString(rF, uidId)
+        asm.loadConstString(rM, colonId)
+        asm.add(rF, rF, rM)
+        asm.add(rF, rF, rA) // rF = "uid:" + uid
+        asm.getByVal(rE, rE, rF)
+        asm.jmpFalse(rE, lblHaveUnread)
+        asm.loadConstInt(rF, 0)
+        asm.jStrictEqual(rC, rF, lblSetActive)
         asm.jLess(rE, rC, lblHaveUnread)
-        asm.loadConstOp(OP_LOAD_CONST_FALSE, rB)
+
+        asm.bind(lblSetActive)
+        asm.loadConstOp(OP_LOAD_CONST_TRUE, rB)
 
         asm.bind(lblHaveUnread)
         // Build extra = { navigation: props.navigation, createdAt: rC }
@@ -1367,7 +1834,7 @@ internal object ChatGhostRewriter {
         val absHrStub = prefixLen + hrStubFinal
         HbcOpcodes.writeU32Le(finalCode, absHrStub + 1, (tramp2Pc - absHrStub).toLong() and 0xffffffffL)
 
-        val newFrameSize = maxOf(baseHeaderFn.frameSize, 27 + CALL3_OUTGOING_SLOTS)
+        val newFrameSize = maxOf(baseHeaderFn.frameSize, 28 + CALL3_OUTGOING_SLOTS)
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
             orig = baseHeaderFn,
@@ -2305,6 +2772,7 @@ internal object ChatGhostRewriter {
 
         asm.newObject(12)
         asm.putNewOwnById(12, 9, resourceNameId)
+        asm.putNewOwnById(12, 10, tintColorId)
         asm.putNewOwnById(12, 11, styleId)
 
         asm.loadFromEnv(8, 1, jsxEnvSlot)
@@ -2555,6 +3023,54 @@ internal object ChatGhostRewriter {
             pos += step
         }
         throw IllegalArgumentException("Could not find LoadFromEnvironment preceding stringId=$targetStringId.")
+    }
+
+    private fun findStoreEnvSlotAfterProp(code: ByteArray, propStringId: Int): Int =
+        findStoreEnvSlotAfterPropOrNull(code, propStringId)
+            ?: throw IllegalArgumentException("Could not find StoreToEnvironment following stringId=$propStringId.")
+
+    private fun findStoreEnvSlotAfterPropOrNull(code: ByteArray, propStringId: Int): Int? {
+        var trackedReg = -1
+        var pos = 0
+        while (pos < code.size) {
+            val op = code[pos]
+            val step = HbcOpcodes.stepInstruction(code, pos, code.size)
+            if (trackedReg < 0 && HbcDecoder.extractStringId(code, pos, code.size) == propStringId) {
+                trackedReg = code[pos + 1].toInt() and 0xff
+            } else if (trackedReg >= 0 && (op == OP_STORE_TO_ENVIRONMENT || op == OP_STORE_TO_ENVIRONMENT_L)) {
+                val slot = if (op == OP_STORE_TO_ENVIRONMENT) {
+                    code[pos + 2].toInt() and 0xff
+                } else {
+                    HbcOpcodes.readU16Le(code, pos + 2)
+                }
+                val valReg = if (op == OP_STORE_TO_ENVIRONMENT) {
+                    code[pos + 3].toInt() and 0xff
+                } else {
+                    code[pos + 4].toInt() and 0xff
+                }
+                if (valReg == trackedReg) {
+                    return slot
+                }
+            }
+            pos += step
+        }
+        return null
+    }
+
+    private fun collectClosureTargets(code: ByteArray): List<Int> {
+        val out = ArrayList<Int>()
+        var pos = 0
+        while (pos < code.size) {
+            val op = code[pos]
+            val step = HbcOpcodes.stepInstruction(code, pos, code.size)
+            if (op == OP_CREATE_CLOSURE) {
+                out.add(HbcOpcodes.readU16Le(code, pos + 3))
+            } else if (op == OP_CREATE_CLOSURE_LONG_INDEX) {
+                out.add(HbcOpcodes.readU32Le(code, pos + 3).toInt())
+            }
+            pos += step
+        }
+        return out
     }
 
     /**

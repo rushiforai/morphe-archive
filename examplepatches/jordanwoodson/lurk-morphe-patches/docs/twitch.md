@@ -3,6 +3,8 @@
 ## Ads and playback
 
 **Avoid stitched ads** switches to an ad-free feed at up to 360p during a live ad break when Twitch offers one.
+It can start switching as soon as Twitch announces the break in the playlist. On the way back it skips any
+ad segments still listed before the live video.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
 This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
@@ -13,6 +15,10 @@ This is kept per channel: one player moving to its ad-free feed leaves a break o
 including live ad muting and video stats, apply only when IVS is playing.
 
 ## Player
+
+**Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
+videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
+only to live chat.
 
 **Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
 speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player
@@ -68,6 +74,10 @@ screens (`bin/emu --fold`), not on a real device, and not in the React Native th
 
 Google sign-in can fail after the app is re-signed. Use your Twitch username and password.
 If you created the account with Google, set a password on Twitch’s website first.
+
+**Fix notifications** restores push registration after patching. If alerts are missing, check Android’s
+notification permission for the copy of Twitch you use and the alert settings for the channel you follow.
+Registration alone does not confirm that Twitch sent an alert or that the device received it.
 
 ## Development
 

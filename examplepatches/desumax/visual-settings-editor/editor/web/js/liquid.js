@@ -47,6 +47,7 @@ const lsdf = (px, py, hx, hy, r) => { const qx = Math.abs(px) - (hx - r), qy = M
 // or option pill keeps 14 to 20 px between its rim and its words, the toggle only 6, and the words would otherwise sit
 // where the bend has faded. Up and down it grows toward the rim over the whole height, WARP_Y as far.
 const liquidMaps = new Map();
+const lqKeep = (key, m) => { liquidMaps.set(key, m); if (liquidMaps.size > 48) liquidMaps.delete(liquidMaps.keys().next().value); };
 function lqBendMap(w, h, r, inset = 0) {
   const R = LR(), key = [Math.round(w), Math.round(h), Math.round(r), Math.round(inset), R].join(); if (liquidMaps.has(key)) return liquidMaps.get(key);
   const W = Math.max(2, Math.round(w * R)), H = Math.max(2, Math.round(h * R)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -64,7 +65,7 @@ function lqBendMap(w, h, r, inset = 0) {
   }
   cx.putImageData(im, 0, 0);
   const m = { href: cv.toDataURL(), cv, ready: false };
-  lqDecoded(m, [m.href]); liquidMaps.set(key, m); if (liquidMaps.size > 48) liquidMaps.delete(liquidMaps.keys().next().value);
+  lqDecoded(m, [m.href]); lqKeep(key, m);
   return m;
 }
 // Tabs and option pills: the two ends of the bend drawn at their real size (a left and a right piece of inset +
@@ -76,7 +77,7 @@ function lqCapMaps(h, r, inset) {
   const src = lqBendMap(2 * C + 4, h, r, inset).cv, W = src.width, H = src.height, cw = Math.round(C * R);
   const cut = (sx, w) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = H; cv.getContext("2d").drawImage(src, sx, 0, w, H, 0, 0, w, H); return cv.toDataURL(); };
   const set = { C: cw / R, left: cut(0, cw), mid: cut(Math.round(W / 2) - 1, 2), right: cut(W - cw, cw), ready: false };
-  lqDecoded(set, [set.left, set.mid, set.right]); liquidMaps.set(key, set);
+  lqDecoded(set, [set.left, set.mid, set.right]); lqKeep(key, set);
   return set;
 }
 // a picture is drawn by a filter only once the browser has decoded it (drawn earlier, the bent words were blank)
@@ -337,7 +338,8 @@ function lqPick(s) {
   const all = s.items.map(e => [e, lrel(s.box, e)]), mid = q => q[1].y + q[1].h / 2;
   let row = s.row; if (s.fy != null && all.length) row = mid(all.reduce((a, q) => Math.abs(mid(q) - s.fy) < Math.abs(mid(a) - s.fy) ? q : a));
   const x = s.tx, items = all.filter(q => row == null || Math.abs(mid(q) - row) < 2);
-  let best = items[0]; for (const q of items) if (Math.abs(lmid(q[1]) - x) < Math.abs(lmid(best[1]) - x)) best = q;
+  // (the one under the finger; between two, the nearer: by the middles alone, a tap near a long tab's end picked the short one beside it)
+  let best = items.find(q => x >= q[1].x && x <= q[1].x + q[1].w) || items[0]; if (!(x >= best[1].x && x <= best[1].x + best[1].w)) for (const q of items) if (Math.abs(lmid(q[1]) - x) < Math.abs(lmid(best[1]) - x)) best = q;
   s.picked = true; liquidClickOk = true;
   try {
     if (s.kind.flip) { const onRight = x > s.box.clientWidth / 2, wasRight = lqRightNow(s); if (onRight !== wasRight) s.box.click(); }
@@ -590,7 +592,9 @@ function liquidGlide(box, f, t, o) {
 let lqPressed = null, liquidClickOk = false;
 addEventListener("pointerdown", e => {
   if (e.button > 0 || liquidTier() < 0) return;
-  const box = e.target.closest && e.target.closest(LIQUID_CTL);
+  // (a press anywhere on a section band plays on its arrow pill, the band's own control: Dec 11 16:50, Max: the bands
+  // should follow "our glass design reactivity")
+  const box = e.target.closest && (e.target.closest(LIQUID_CTL) || e.target.closest(".band")?.querySelector(":scope > .bandbtn"));
   // (the sub-settings pill opens its list on a locked card too)
   if (!box || box.closest(".lenscopy, [disabled]") || !box.matches(".kidbtn") && box.closest(".dis, .off") || !$("phone").contains(box)) return;
   const kind = liquidKind(box); if (!kind) return;
@@ -618,6 +622,7 @@ let lqWait = null;
 function lqWaitStop() { if (lqWait) { clearTimeout(lqWait.t); lqWait = null; } }
 function lqBegin({ box, kind, id, x, y }) {
   if (!box.isConnected) return;
+  if (lqPressed && lqPressed.id !== id) liquidCancel(); // a second finger: the first one's glass lets go (only one is followed)
   let s = lqSessionOf(box, kind);
   if (s && !s.held && !s.settling) s = null;
   if (s) { s.held = true; s.from = s.p; s.change = performance.now(); s.letGo = false; s.picked = false; s.cancel = false; s.settling = false; s.downAt = performance.now(); s.moved = false; s.arrived = null; }
@@ -689,7 +694,7 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   ARRIVE_HOLD: () => ARRIVE_HOLD, STEP_MAX: () => STEP_MAX, GROW_PX: () => GROW_PX, ABERR: () => ABERR,
   EDGE_ZONE: () => EDGE_ZONE, EDGE_SPEED: () => EDGE_SPEED, EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG,
   LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier,
-  liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps,
+  liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps, lqKeep: () => lqKeep,
   lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded, lt7Find: () => lt7Find,
   liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom,
   lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,

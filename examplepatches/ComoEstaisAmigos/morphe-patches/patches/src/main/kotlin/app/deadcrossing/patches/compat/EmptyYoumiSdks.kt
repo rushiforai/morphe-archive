@@ -8,17 +8,13 @@ import app.deadcrossing.patches.shared.Constants.ORIGINAL_APK
 import app.deadcrossing.patches.shared.blankConstStrings
 import app.adebisi.patches.shared.removeActivities
 import app.adebisi.patches.shared.removeMetaData
-import app.adebisi.patches.shared.PUBLIC
-import app.adebisi.patches.shared.STATIC
-import app.adebisi.patches.shared.addStub
-import app.adebisi.patches.shared.emptySdkPrefixes
-import app.adebisi.patches.shared.rewriteOriginalDexThroughDexPool
+import app.adebisi.patches.shared.removeSdkPrefixes
+import app.adebisi.patches.shared.removeStaticInvokes
+import app.adebisi.patches.shared.replaceBodyWithStub
 import app.adebisi.patches.shared.requireFeelingtouchSigner
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.returnEarly
 
 internal const val YOUMI_PREFIX = "Lnet/youmi/"
 internal const val YOUMI_CLASSES = 153
@@ -30,23 +26,22 @@ internal val YOUMI_META_KEYS = listOf(
 )
 
 private const val YOUMI_OFFERS_MANAGER = "Lnet/youmi/android/appoffers/YoumiOffersManager;"
-private const val YOUMI_POINTS_MANAGER = "Lnet/youmi/android/appoffers/YoumiPointsManager;"
 
 /**
  * Youmi is not a player toggle: every visible Dead Crossing patch depends on this,
  * so the classes are gone whichever patch is selected. `onCreate` still names
- * `YoumiOffersManager.init`, so those entry points are stubbed after the empty.
- * The offer activity and YOUMI_* meta-data are dropped from the manifest.
- * [rewriteOriginalDexThroughDexPool] so emptied URL constants do not stay in the
- * original DEX string pool.
+ * `YoumiOffersManager.init` until that invoke is dropped; `showYoumi` and
+ * `getAndSpendYoumiPoints` return without leftover type refs. The offer activity
+ * and YOUMI_* meta-data are dropped from the manifest.
  */
 internal val emptyYoumiSdksPatch = patch {
     compatibleWith(COMPATIBILITY)
 
     execute {
         requireFeelingtouchSigner(ORIGINAL_APK)
-        ShowYoumiFingerprint.method.returnEarly()
-        GetAndSpendYoumiPointsFingerprint.method.returnEarly()
+        ShowYoumiFingerprint.method.replaceBodyWithStub()
+        GetAndSpendYoumiPointsFingerprint.method.replaceBodyWithStub()
+        skipYoumiInit()
         emptyYoumiSdks()
         val missingYoumiKeys = blankConstStrings(ActivityOnCreateFingerprint.method, YOUMI_META_KEYS)
         if (missingYoumiKeys.isNotEmpty()) {
@@ -56,56 +51,17 @@ internal val emptyYoumiSdksPatch = patch {
             removeActivities(document, listOf(YOUMI_ACTIVITY))
             removeMetaData(document, YOUMI_META_KEYS)
         }
-        rewriteOriginalDexThroughDexPool()
     }
 }
 
 internal fun emptyYoumiSdks() {
-    emptySdkPrefixes(listOf(YOUMI_PREFIX to YOUMI_CLASSES))
-    stubYoumiEntryPoints()
+    removeSdkPrefixes(listOf(YOUMI_PREFIX to YOUMI_CLASSES))
 }
 
-private fun stubYoumiEntryPoints() {
-    val offers = mutableClassDefBy(YOUMI_OFFERS_MANAGER)
-    offers.addStub(
-        name = "init",
-        parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
-        access = PUBLIC or STATIC,
-        registerCount = 3,
-        smali = "return-void",
-    )
-    offers.addStub(
-        name = "showOffers",
-        parameters = listOf("Landroid/content/Context;", "I"),
-        returnType = "Z",
-        access = PUBLIC or STATIC,
-        registerCount = 2,
-        smali = """
-            const/4 v0, 0x0
-            return v0
-        """,
-    )
-    val points = mutableClassDefBy(YOUMI_POINTS_MANAGER)
-    points.addStub(
-        name = "queryPoints",
-        parameters = listOf("Landroid/content/Context;"),
-        returnType = "I",
-        access = PUBLIC or STATIC,
-        registerCount = 1,
-        smali = """
-            const/4 v0, 0x0
-            return v0
-        """,
-    )
-    points.addStub(
-        name = "spendPoints",
-        parameters = listOf("Landroid/content/Context;", "I"),
-        returnType = "Z",
-        access = PUBLIC or STATIC,
-        registerCount = 2,
-        smali = """
-            const/4 v0, 0x0
-            return v0
-        """,
-    )
+private fun skipYoumiInit() {
+    val wanted = setOf(YOUMI_OFFERS_MANAGER to "init")
+    val found = ActivityOnCreateFingerprint.method.removeStaticInvokes(wanted)
+    if (found != wanted) {
+        throw PatchException("Youmi init: expected $wanted, found $found")
+    }
 }

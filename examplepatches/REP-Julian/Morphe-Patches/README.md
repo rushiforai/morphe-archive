@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/banner.svg?v=1.29.1" alt="REP-Julian Morphe Patches" width="100%"/>
+<img src=".github/banner.svg?v=1.29.0" alt="REP-Julian Morphe Patches" width="100%"/>
 
 <br/><br/>
 
@@ -16,7 +16,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Patches list
 
-> [v1.29.1](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Full details](PATCHES.md)
+> [v1.29.0](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Full details](PATCHES.md)
 
 ### Featured apps
 

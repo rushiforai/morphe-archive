@@ -47,8 +47,9 @@ internal val forceSilentShutterPatch = patch {
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.FORCE_SILENT_SHUTTER)
 
-        // 1. Primary policy gate on Nitro Camera HybridCameraPhotoOutputSpec subclass.
-        shouldPlayShutterSoundFingerprint.method.guardBooleanReturnEarly(
+        // 1. Primary policy gate on Nitro Camera HybridCameraPhotoOutputSpec subclass (when present).
+        val shouldPlayMethod = shouldPlayShutterSoundFingerprint.methodOrNull ?: return@execute
+        shouldPlayMethod.guardBooleanReturnEarly(
             PatchFeatureId.FORCE_SILENT_SHUTTER,
             returnValue = false,
         )

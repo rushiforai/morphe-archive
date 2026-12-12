@@ -14,6 +14,49 @@ public final class SplitControlsPolicy {
 
     private SplitControlsPolicy() {}
 
+    public static boolean protectsCollapseStart(boolean hitsSing, int smallestWidthDp,
+            boolean windowInLandscape, java.util.function.BooleanSupplier hitsLowerControls) {
+        return hitsSing || (smallestWidthDp >= 600 && windowInLandscape && hitsLowerControls.getAsBoolean());
+    }
+
+    /** Visible root-relative bounds of the tablet controls column below transport. */
+    public static final class CollapseZone {
+        private int left;
+        private int right;
+        private final int bottom;
+        private int transportBottom = Integer.MIN_VALUE;
+        private int actionTop = Integer.MAX_VALUE;
+
+        public CollapseZone(int left, int right, int bottom) {
+            this.left = left;
+            this.right = right;
+            this.bottom = bottom;
+        }
+
+        public void includeHorizontalSpan(int left, int right) {
+            this.left = Math.min(this.left, left);
+            this.right = Math.max(this.right, right);
+        }
+
+        public void includeSplitColumn(boolean rtl, int pageLeft, int pageRight,
+                int columnLeft, int columnRight) {
+            includeHorizontalSpan(rtl ? columnLeft : pageLeft, rtl ? pageRight : columnRight);
+        }
+
+        public void includeTransportBottom(int bottom) {
+            transportBottom = Math.max(transportBottom, bottom);
+        }
+
+        public void includeActionTop(int top) {
+            actionTop = Math.min(actionTop, top);
+        }
+
+        public boolean contains(int x, int y) {
+            int top = transportBottom == Integer.MIN_VALUE ? actionTop : transportBottom;
+            return x >= left && x < right && y >= top && y < bottom;
+        }
+    }
+
     /** Returns the timed-lyrics top inset fraction for the current viewport. */
     public static float lyricsTopInsetFraction(
             boolean splitInstalled, int smallestScreenWidthDp, int screenWidthDp) {

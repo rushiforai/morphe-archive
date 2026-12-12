@@ -223,6 +223,145 @@ public final class PhotosWave24SovereignTest {
         assertFalse("Non-hybrid Pixel 10 Pro XL must trigger quota warning", warnRep.quotaLockVerified);
     }
 
+    // ---- 7. Photos 8.4.0 Deep Structural Upgrades (BackupQueue, AuraTab, BottomNav, ExoPlayer, Cast/Memories) ----
+
+    private static final class SyntheticQueueItem {
+        final boolean imgFlag;
+        final long byteSize;
+        final android.net.Uri uri;
+
+        SyntheticQueueItem(boolean imgFlag, long byteSize) {
+            this.imgFlag = imgFlag;
+            this.byteSize = byteSize;
+            this.uri = null;
+        }
+    }
+
+    private static final class SyntheticTitleRef {
+        final int resId;
+
+        SyntheticTitleRef(int resId) {
+            this.resId = resId;
+        }
+    }
+
+    private static final class SyntheticAuraShortcut {
+        final SyntheticTitleRef title;
+        final String label;
+
+        SyntheticAuraShortcut(int resId, String label) {
+            this.title = new SyntheticTitleRef(resId);
+            this.label = label;
+        }
+    }
+
+    public static final class SyntheticMinifiedExoPlayer {
+        public boolean lastPlayWhenReady = true;
+        public int pauseCalls = 0;
+
+        public void customPwr(boolean playWhenReady) {
+            this.lastPlayWhenReady = playWhenReady;
+            if (!playWhenReady) pauseCalls++;
+        }
+    }
+
+    @Test
+    public void photos840BackupQueueAuraTabBottomNavExoBridgeAndWindowGuardsWork() {
+        // 1. BackupQueue item filter: keeps photos, filters oversize or all videos per cap
+        PhotosSettings.resetForTesting(new TestMapPrefs());
+        PhotosSettings.markApplied(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP.id);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP, true);
+        SyntheticQueueItem photo40Mb = new SyntheticQueueItem(true, 40L * 1024L * 1024L);
+        SyntheticQueueItem smallVid20Mb = new SyntheticQueueItem(false, 20L * 1024L * 1024L);
+        SyntheticQueueItem bigVid120Mb = new SyntheticQueueItem(false, 120L * 1024L * 1024L);
+        List<SyntheticQueueItem> batch = Arrays.asList(photo40Mb, smallVid20Mb, bigVid120Mb);
+        String spec = "imgFlag|byteSize|uri";
+
+        PhotosSettings.setVideoBackupCapMb(50);
+        List<?> cap50 = PhotosHooks.filterBackupQueueListWithSpec(batch, spec);
+        assertEquals(2, cap50.size());
+        assertTrue(cap50.contains(photo40Mb));
+        assertTrue(cap50.contains(smallVid20Mb));
+        assertFalse(cap50.contains(bigVid120Mb));
+
+        PhotosSettings.setVideoBackupCapMb(0); // Photos Only
+        List<?> photosOnly = PhotosHooks.filterBackupQueueListWithSpec(batch, spec);
+        assertEquals(1, photosOnly.size());
+        assertTrue(photosOnly.contains(photo40Mb));
+
+        PhotosSettings.setVideoBackupCapMb(-1); // Unlimited
+        List<?> unlimited = PhotosHooks.filterBackupQueueListWithSpec(batch, spec);
+        assertEquals(3, unlimited.size());
+
+        // 2. AuraTab 1-hop nested shortcut title ID filtering (Photos 8.4.0 Ltho->Lthz structure)
+        PhotosSettings.markApplied(PhotosPatchFeature.HIDE_AI_TOOLS.id);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_AI_TOOLS, true);
+        SyntheticAuraShortcut remix = new SyntheticAuraShortcut(2132018551, "Remix");
+        SyntheticAuraShortcut tryOn = new SyntheticAuraShortcut(2132018550, "Outfit");
+        SyntheticAuraShortcut gif = new SyntheticAuraShortcut(2132018549, "GIF");
+        List<Object> filteredTools = PhotosHooks.filterCreateTools(
+                Arrays.asList(remix, tryOn, gif), "2132018550,2132018551");
+        assertEquals(1, filteredTools.size());
+        assertEquals(gif, filteredTools.get(0));
+
+        // 3. Bottom Nav 8.4.0 resource IDs & Ask-over-Search-FAB priority
+        assertEquals(PhotosBottomNavController.TAB_CREATE,
+                PhotosBottomNavController.classifyTabKey("tab_aura", "", -1, null));
+        assertEquals(PhotosBottomNavController.TAB_CREATE,
+                PhotosBottomNavController.classifyTabKey("tab_creations", "", -1, null));
+        assertEquals(PhotosBottomNavController.TAB_UPDATES,
+                PhotosBottomNavController.classifyTabKey("tab_updates_hub", "", -1, null));
+        assertEquals(PhotosBottomNavController.TAB_SEARCH,
+                PhotosBottomNavController.classifyTabKey("search_destination", "Search", -1, null));
+        assertEquals(PhotosBottomNavController.TAB_ASK,
+                PhotosBottomNavController.classifyTabKey("search_fab", "Ask", -1, null));
+        assertEquals(null, PhotosBottomNavController.classifyTabKey("tab_photos", "Photos", -1, null));
+
+        // 4. R8-minified ExoPlayer bridge & headphone-disconnect auto-pause
+        PhotosVideoPlaybackController.resetForTesting();
+        PhotosVideoPlaybackController.configureExoBridge("com.example.Params", "mP", "mR", "mV", "customPwr");
+        assertEquals("customPwr", PhotosVideoPlaybackController.getResolvedSetPlayWhenReadyMethod());
+        SyntheticMinifiedExoPlayer stubExo = new SyntheticMinifiedExoPlayer();
+        PhotosVideoPlaybackController.onExoSetPlayWhenReady(stubExo, true);
+        assertTrue(PhotosVideoPlaybackController.pauseActiveVideoForHeadphoneDisconnect());
+        assertFalse(stubExo.lastPlayWhenReady);
+        assertEquals(1, stubExo.pauseCalls);
+        PhotosVideoPlaybackController.resetForTesting();
+
+        // 5. Photos 8.4.0 Cast action_bar_cast & Memories gridhighlights_carousel IDs
+        assertTrue(PhotosWindowController.isCastButtonCandidate("action_bar_cast", null, "ActionMenuItemView"));
+        assertTrue(PhotosWindowController.isMemoriesCarouselCandidate(
+                "photos_memories_gridhighlights_carousel_month_highlight_view_type", null, "FrameLayout"));
+    }
+
+    private static final class TestMapPrefs implements android.content.SharedPreferences {
+        private final java.util.Map<String, Object> data = new java.util.HashMap<>();
+        @Override public java.util.Map<String, ?> getAll() { return new java.util.HashMap<>(data); }
+        @Override public String getString(String k, String d) { Object v = data.get(k); return v instanceof String ? (String) v : d; }
+        @Override @SuppressWarnings("unchecked") public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { Object v = data.get(k); return v instanceof java.util.Set ? (java.util.Set<String>) v : d; }
+        @Override public int getInt(String k, int d) { Object v = data.get(k); return v instanceof Integer ? (Integer) v : d; }
+        @Override public long getLong(String k, long d) { Object v = data.get(k); return v instanceof Long ? (Long) v : d; }
+        @Override public float getFloat(String k, float d) { Object v = data.get(k); return v instanceof Float ? (Float) v : d; }
+        @Override public boolean getBoolean(String k, boolean d) { Object v = data.get(k); return v instanceof Boolean ? (Boolean) v : d; }
+        @Override public boolean contains(String k) { return data.containsKey(k); }
+        @Override public Editor edit() {
+            return new Editor() {
+                @Override public Editor putString(String k, String v) { data.put(k, v); return this; }
+                @Override public Editor putStringSet(String k, java.util.Set<String> v) { data.put(k, v); return this; }
+                @Override public Editor putInt(String k, int v) { data.put(k, v); return this; }
+                @Override public Editor putLong(String k, long v) { data.put(k, v); return this; }
+                @Override public Editor putFloat(String k, float v) { data.put(k, v); return this; }
+                @Override public Editor putBoolean(String k, boolean v) { data.put(k, v); return this; }
+                @Override public Editor remove(String k) { data.remove(k); return this; }
+                @Override public Editor clear() { data.clear(); return this; }
+                @Override public boolean commit() { return true; }
+                @Override public void apply() {}
+            };
+        }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+    }
+
     private static byte[] buildSyntheticJpegWithIjgDqt(int quality, String softwareTag) {
         int scale = (quality < 50) ? (5000 / quality) : (200 - 2 * quality);
         ByteArrayOutputStream out = new ByteArrayOutputStream();

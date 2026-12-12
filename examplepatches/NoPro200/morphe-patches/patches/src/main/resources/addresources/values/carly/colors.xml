@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        AMOLED overrides of the app's own colour resources.
+
+        Most of the app is XML/DataBinding, not Compose, and reads its surfaces from the theme
+        attributes (carlyArchColorSystemBackgroundStart/End, carlyArchColorCardBackground*,
+        carlyArchColorInfoCardBackground, ...), which point at these colour resources. Overriding
+        the resources blackens those screens too, which the Compose colour getters alone never reach.
+
+        The greys are the app's navy/grey surfaces; the text colours (carlyFont*, carlySteel) and
+        the accents (carlyBrand*, health statuses) are left alone so nothing becomes unreadable.
+    -->
+    <color name="carlyBackgroundDark">#FF000000</color>
+    <color name="carlyBackgroundLight">#FF0D0D0D</color>
+    <color name="carlyGrey50">#FF000000</color>
+    <color name="carlyGrey80">#FF000000</color>
+    <color name="carlyGrey85">#FF000000</color>
+    <color name="carlyGrey90">#FF000000</color>
+    <color name="carlyGrey60">#FF0A0A0A</color>
+    <color name="carlyGrey70">#FF050505</color>
+    <color name="carlyButtonPassive">#FF0A0A0A</color>
+    <color name="carlySeparatorBackground">#FF2A2A2A</color>
+    <!-- Borders/shadows: dark enough to stay visible against black, but no longer light grey. -->
+    <color name="carlyGrey30">#FF1A1A1A</color>
+    <color name="carlyGrey40">#FF141414</color>
+    <!-- Light surfaces used as backgrounds (subscription brand selection, remech banner). -->
+    <color name="colorGrey">#FF0D0D0D</color>
+    <color name="carlyRemechBg">#FF0D0D0D</color>
+</resources>

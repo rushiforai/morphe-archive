@@ -16,8 +16,10 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
 final class LibraryDownloads {
     private static final String CONTROLLER = "com.apple.android.music.download.controller.a";
-    private static final String SUBSCRIPTION = MusicReflection.classNameForVersion("Pb.a", "Qb.a");
-    private static final String CONNECTIVITY = MusicReflection.classNameForVersion("fc.d", "gc.d");
+    private static final String SUBSCRIPTION = MusicReflection.binding("Pb.a", "Qb.a", "cmk");
+    private static final String CONNECTIVITY = MusicReflection.binding("fc.d", "gc.d", "ir0");
+    private static final String EXPLICIT_CONTENT = MusicReflection.binding("ja.U", "dm7");
+    private static final String PREFERENCES = MusicReflection.binding("ja.u0", "fsf");
 
     static List<Object> pending(AtomicBoolean cancelled) throws ReflectiveOperationException, IOException {
         if (!(Boolean) invoke(SUBSCRIPTION, "j")) throw new LibraryFailure("subscription_required");
@@ -26,7 +28,7 @@ final class LibraryDownloads {
         }
         List<Object> pending = new ArrayList<>();
         Set<Long> ids = new HashSet<>();
-        boolean explicitAllowed = (Boolean) invoke("ja.U", "c");
+        boolean explicitAllowed = (Boolean) invoke(EXPLICIT_CONTENT, "c");
         MusicLibrary music = new MusicLibrary(cancelled);
         for (Object song : music.songs()) {
             music.checkCancelled();
@@ -42,7 +44,7 @@ final class LibraryDownloads {
 
     private static void checkPolicy(Activity activity) throws ReflectiveOperationException, IOException {
         if (!(Boolean) invoke(SUBSCRIPTION, "j")) throw new LibraryFailure("subscription_required");
-        Object library = invoke("com.apple.android.medialibrary.library.a", "d0");
+        Object library = MusicLibrary.sharedLibrary();
         if (library == null || !(Boolean) call(library, "isReady")) throw new LibraryFailure("sync_required");
         String transfer = "com.apple.android.music.settings.services.MediaTransferService";
         if (Class.forName(transfer).getField("f").get(null) == Class.forName(transfer + "$b").getField("ONGOING").get(null)) {
@@ -51,8 +53,8 @@ final class LibraryDownloads {
         if (!(Boolean) invoke(CONTROLLER, "k") || !(Boolean) invoke(CONNECTIVITY, "f", activity)) {
             throw new LibraryFailure("download_connection");
         }
-        if (!(Boolean) invoke(CONNECTIVITY, "g") && (Boolean) call(invoke("ja.u0", "j"), "d",
-                Class.forName("ja.u0").getField("o").get(null), false)) {
+        if (!(Boolean) invoke(CONNECTIVITY, "g") && (Boolean) call(invoke(PREFERENCES, "j"), "d",
+                Class.forName(PREFERENCES).getField("o").get(null), false)) {
             throw new LibraryFailure("download_data_saver");
         }
     }
@@ -71,7 +73,7 @@ final class LibraryDownloads {
             if (activity == null || !tools.isResumed()) { tools.resumeDownloads = this; return; }
             try {
                 checkPolicy(activity);
-                boolean explicitAllowed = (Boolean) invoke("ja.U", "c");
+                boolean explicitAllowed = (Boolean) invoke(EXPLICIT_CONTENT, "c");
                 for (int end = Math.min(position + 16, songs.size()); position < end; position++) {
                     if (tools.cancelled.get()) break;
                     Object song = songs.get(position);

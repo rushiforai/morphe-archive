@@ -87,12 +87,15 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
             }
 
             updatingPreference = true;
-            // Apply 'Setting <- Preference', unless during importing when it needs to be 'Setting -> Preference'.
-            // Updating here can cause a recursive call back into this same method.
-            updatePreference(pref, setting, true, settingImportInProgress);
-            // Update any other preference availability that may now be different.
-            updateUIAvailability();
-            updatingPreference = false;
+            try {
+                // Apply 'Setting <- Preference', unless during importing when it needs to be 'Setting -> Preference'.
+                // Updating here can cause a recursive call back into this same method.
+                updatePreference(pref, setting, true, settingImportInProgress);
+                // Update any other preference availability that may now be different.
+                updateUIAvailability();
+            } finally {
+                updatingPreference = false;
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "OnSharedPreferenceChangeListener failure", ex);
         }

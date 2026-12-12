@@ -43,13 +43,14 @@ import java.util.Properties;
 
 import javax.net.ssl.HttpsURLConnection;
 
+import static app.voidhack.extension.applemusic.sing.SingModelFiles.MODEL_BYTES;
+import static app.voidhack.extension.applemusic.sing.SingModelFiles.MODEL_NAME;
+
 final class SingInference implements AutoCloseable {
     private static final String TAG = "VoidhackSing";
-    private static final String MODEL_NAME = "UVR_MDXNET_1_9703.onnx";
     private static final String MODEL_URL = "https://huggingface.co/Francasio/sing-android-weights-db/resolve/"
         + "988da1f91b7941690aefa892c44cb4ffe5af8f8c/" + MODEL_NAME;
     private static final String MODEL_SHA256 = "e02220e80d8253f4c2209f8924298b2b686bbdf2868b788ff5500fb9bd94aadc";
-    private static final int MODEL_BYTES = 29_704_436;
     private static final int MAX_REDIRECTS = 5;
     private static final long[] SHAPE = {1, 4, MdxSpectrum.BINS, MdxSpectrum.TIME_STEPS};
     private static final String CACHE_FILE_NAME = "backend-v1.properties";
@@ -612,8 +613,15 @@ final class SingInference implements AutoCloseable {
         return entry.getKey();
     }
 
+    static boolean hasInstalledModel(Context context) {
+        if (context == null) return false;
+        Context app = context.getApplicationContext();
+        return SingModelFiles.hasInstalledModel((app != null ? app : context).getNoBackupFilesDir());
+    }
+
     private static File ensureDataDirectory(Context context) throws IOException {
-        File directory = new File(context.getNoBackupFilesDir(), "voidhack-sing");
+        File directory = SingModelFiles.directory(context.getNoBackupFilesDir());
+        if (directory == null) throw new IOException("Vocal model storage is unavailable");
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
             throw new IOException("Could not create vocal model directory");
         }
@@ -622,7 +630,7 @@ final class SingInference implements AutoCloseable {
 
     private static File getVerifiedModel(File directory) throws IOException, NoSuchAlgorithmException {
         File model = new File(directory, MODEL_NAME);
-        if (model.length() == MODEL_BYTES) {
+        if (SingModelFiles.hasExpectedSize(model)) {
             try (InputStream input = new FileInputStream(model)) {
                 if (verifyModel(input, null)) return model;
             } catch (InterruptedIOException exception) {

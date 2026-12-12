@@ -35,7 +35,12 @@ private const val TARGET_ABI = "arm64-v8a"
 private const val NATIVE_SHIM_NAME = "libkxguard.so"
 private const val BUNDLE_PROBE_LIB = "libsqlcipher.so"
 
-internal val bypassTamperProtectionPatch = patch {
+@Suppress("unused")
+val bypassTamperProtectionPatch = patch(
+    name = "libkxguard.so Native Launch Guard",
+    description = "Widevine-L1-safe clean-room native tamper bypass and 16 KB BTI/PAC launch guard.",
+    default = true,
+) {
     category(CATEGORY_SETUP)
     compatibleWith(COMPATIBILITY_NETFLIX)
     extendWith(EXTENSION_FILE)

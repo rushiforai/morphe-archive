@@ -86,6 +86,10 @@ public final class YouTubeTabletWatchLayout {
         ViewTreeObserver.OnPreDrawListener preDrawSyncListener;
 
         WeakReference<ViewGroup> leftWatchRvRef = new WeakReference<>(null);
+        WeakReference<FrameLayout> contentRootRef = new WeakReference<>(null);
+        WeakReference<View> cachedWatchPlayerRef = new WeakReference<>(null);
+        int cachedWatchPlayerId = 0;
+        boolean watchPlayerIdResolved = false;
         View.OnLayoutChangeListener leftWatchRvListener;
 
         YouTubeTabletWatchViews.UnifiedWatchScrollHost hostView;
@@ -319,6 +323,12 @@ public final class YouTubeTabletWatchLayout {
                     int left, int top, int right, int bottom,
                     int oldLeft, int oldTop, int oldRight, int oldBottom
             ) {
+                boolean boundsChanged = (left != oldLeft || top != oldTop
+                        || right != oldRight || bottom != oldBottom);
+                if (!boundsChanged && state.hostView == null) {
+                    // Ignore routine feed scrolling layout passes when no watch overlay is active.
+                    return;
+                }
                 Activity act = actRef.get();
                 if (act == null || act.isFinishing() || act.isDestroyed()) {
                     return;
@@ -376,10 +386,17 @@ public final class YouTubeTabletWatchLayout {
                     }
                     return true;
                 }
-                Window w = act.getWindow();
-                View rawContent = w != null ? w.findViewById(android.R.id.content) : null;
-                if (rawContent instanceof FrameLayout) {
-                    syncHostBoundsToLeftWatchRv(host, (FrameLayout) rawContent, leftRv);
+                FrameLayout contentRoot = state.contentRootRef.get();
+                if (contentRoot == null || !contentRoot.isAttachedToWindow()) {
+                    Window w = act.getWindow();
+                    View rawContent = w != null ? w.findViewById(android.R.id.content) : null;
+                    if (rawContent instanceof FrameLayout) {
+                        contentRoot = (FrameLayout) rawContent;
+                        state.contentRootRef = new WeakReference<>(contentRoot);
+                    }
+                }
+                if (contentRoot != null) {
+                    syncHostBoundsToLeftWatchRv(host, contentRoot, leftRv);
                 }
                 return true;
             };
@@ -409,11 +426,11 @@ public final class YouTubeTabletWatchLayout {
                 }
                 syncTabletWatchLayout(act, state);
                 if (state.watchPollRunnable == this && state.activityResumed) {
-                    MAIN_HANDLER.postDelayed(this, state.hostView != null ? 900L : 650L);
+                    MAIN_HANDLER.postDelayed(this, state.hostView != null ? 900L : 1600L);
                 }
             }
         };
-        MAIN_HANDLER.postDelayed(state.watchPollRunnable, 550L);
+        MAIN_HANDLER.postDelayed(state.watchPollRunnable, 750L);
     }
 
     private static void stopWatchPolling(WatchState state) {
@@ -505,7 +522,7 @@ public final class YouTubeTabletWatchLayout {
             return false;
         }
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity.isInPictureInPictureMode()) {
+            if (YouTubeFullscreenFilter.isFloatingOrSplitMode(activity)) {
                 return false;
             }
             Resources res = activity.getResources();
@@ -532,6 +549,51 @@ public final class YouTubeTabletWatchLayout {
         }
     }
 
+    private static boolean mayHaveExpandedWatchPlayerFast(
+            Activity activity,
+            FrameLayout contentRoot,
+            int screenW,
+            int screenH,
+            WatchState state
+    ) {
+        View cached = state.cachedWatchPlayerRef.get();
+        if (cached == null || !cached.isAttachedToWindow()) {
+            if (!state.watchPlayerIdResolved) {
+                state.watchPlayerIdResolved = true;
+                Resources res = activity.getResources();
+                String pkg = activity.getPackageName();
+                if (res != null && pkg != null) {
+                    String[] names = {"watch_player", "player_view", "player_fragment_container"};
+                    for (int i = 0; i < names.length; i++) {
+                        int id = res.getIdentifier(names[i], "id", pkg);
+                        if (id != 0) {
+                            View candidate = contentRoot.findViewById(id);
+                            if (candidate != null) {
+                                state.cachedWatchPlayerId = id;
+                                cached = candidate;
+                                state.cachedWatchPlayerRef = new WeakReference<>(candidate);
+                                break;
+                            }
+                        }
+                    }
+                }
+            } else if (state.cachedWatchPlayerId != 0) {
+                cached = contentRoot.findViewById(state.cachedWatchPlayerId);
+                state.cachedWatchPlayerRef = new WeakReference<>(cached);
+            }
+        }
+        if (cached == null) {
+            // Unknown player ID on this YouTube build; allow full check.
+            return true;
+        }
+        if (!cached.isShown()) {
+            return false;
+        }
+        // In miniplayer or collapsed state the player is small; skip full tree walk while browsing feeds.
+        return cached.getWidth() >= (int) (screenW * 0.35f)
+                && cached.getHeight() >= (int) (screenH * 0.22f);
+    }
+
     private static void syncTabletWatchLayout(Activity activity, WatchState state) {
         if (!isActive() || activity == null || activity.isFinishing() || activity.isDestroyed()) {
             teardownWatchOverlay(state);
@@ -550,6 +612,7 @@ public final class YouTubeTabletWatchLayout {
             return;
         }
         FrameLayout contentRoot = (FrameLayout) rawContent;
+        state.contentRootRef = new WeakReference<>(contentRoot);
         // Never tear down an active overlay while user is typing in the comment composer / soft keyboard or viewing a modal dialog.
         if (state.hostView != null && isImeOrDialogActive(activity, contentRoot)) {
             return;
@@ -557,6 +620,10 @@ public final class YouTubeTabletWatchLayout {
         int screenW = contentRoot.getWidth();
         int screenH = contentRoot.getHeight();
         if (screenW <= 0 || screenH <= 0) {
+            return;
+        }
+        // Fast O(1) bailout while user is browsing Home/Subscriptions/You (zero full-tree walks).
+        if (state.hostView == null && !mayHaveExpandedWatchPlayerFast(activity, contentRoot, screenW, screenH, state)) {
             return;
         }
         Resources res = activity.getResources();

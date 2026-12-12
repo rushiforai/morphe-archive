@@ -18,10 +18,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val SHORT_VIDEO = "Lcom/zing/zalo/shortvideo"
@@ -115,7 +116,7 @@ private object VideoAdDeeplinkParserFingerprint : Fingerprint(
     ),
 )
 
-// Target 6: Zinstant network bridge (bfu.b GET, bfu.a POST) for the Zalo Video feature templates,
+// Target 6: Zinstant network bridge (i2v.b GET, i2v.a POST) for the Zalo Video feature templates,
 // including the Tường nhà > Zalo Video grid, whose template JS fetches its ads separately.
 // "_useNativeZVideoAPI" occurs only in these two methods.
 private object ZinstantZVideoNetworkFingerprint : Fingerprint(
@@ -155,7 +156,7 @@ val hideZaloVideoAdsPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -179,15 +180,21 @@ val hideZaloVideoAdsPatch = patch(
         nativeFetch.returnEarlyWhenHidden(1, 0, "return-void")
         hooks += nativeFetch
 
-        // 3. Comment-panel ads: empty the ad context so Zalo takes its own skip branch.
+        // 3. Comment-panel ads: empty the ad context so Zalo takes its own skip branch. The context string
+        // (state.m, with the debug-mock fallback) is final in one register that the method null-checks and then
+        // length-checks (filter [2]); filter it right before that null check, which no branch targets.
         val commentTrigger = VideoCommentAdsTriggerFingerprint.method
         val contextRead = VideoCommentAdsTriggerFingerprint.instructionMatches.first()
         val contextField = (contextRead.instruction as ReferenceInstruction).reference as FieldReference
         check(contextField.definingClass != COMMENT_SOURCE)
-        check(commentTrigger.getInstruction(contextRead.index + 1).opcode == Opcode.MOVE_OBJECT)
-        val contextRegister = contextRead.getInstruction<TwoRegisterInstruction>().registerA
+        val lengthMatch = VideoCommentAdsTriggerFingerprint.instructionMatches[2]
+        val contextRegister = lengthMatch.getInstruction<FiveRegisterInstruction>().registerC
         check(contextRegister < 16)
-        commentTrigger.addInstructions(contextRead.index + 1, """
+        val nullCheckIndex = lengthMatch.index - 1
+        val nullCheck = commentTrigger.getInstruction<OneRegisterInstruction>(nullCheckIndex)
+        check(nullCheck.opcode == Opcode.IF_EQZ && nullCheck.registerA == contextRegister)
+        check((commentTrigger.getInstruction(nullCheckIndex) as BuilderInstruction).location.labels.isEmpty())
+        commentTrigger.addInstructions(nullCheckIndex, """
             invoke-static {v$contextRegister}, $VIDEO_ADS->filterContext(Ljava/lang/String;)Ljava/lang/String;
             move-result-object v$contextRegister
         """.trimIndent())

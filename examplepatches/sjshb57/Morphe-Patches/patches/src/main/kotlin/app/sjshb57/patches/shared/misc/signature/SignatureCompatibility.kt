@@ -5,13 +5,13 @@
 package app.sjshb57.patches.shared.misc.signature
 
 import app.morphe.patcher.apk.ApkSignatureScheme
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.security.MessageDigest
 import java.util.Base64
@@ -34,9 +34,9 @@ internal fun prepareSignatureCompatibility(expectedSha256: String) {
     val index = instructions.indices.single {
         val instruction = instructions[it]
         (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "<certificate>"
+            instruction.getReference<StringReference>()?.string == "<certificate>"
     }
-    val register = (instructions[index] as OneRegisterInstruction).registerA
+    val register = instructions[index].registersUsed.single()
     val encoded = Base64.getEncoder().encodeToString(certificate.encoded)
-    method.replaceInstruction(index, "const-string v$register, \"$encoded\"")
+    method.replaceInstructions(index, "const-string v$register, \"$encoded\"")
 }

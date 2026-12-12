@@ -1,3 +1,15 @@
+## [1.1.2](https://github.com/sftsang/sportsnet-patches/compare/v1.1.1...v1.1.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Watch from Scores for games Sportsnet+ will not look up ([119027a](https://github.com/sftsang/sportsnet-patches/commit/119027a6f3d13275166ca6b71e8c972817185e78))
+
+## [1.1.2-dev.1](https://github.com/sftsang/sportsnet-patches/compare/v1.1.1...v1.1.2-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Watch from Scores for games Sportsnet+ will not look up ([119027a](https://github.com/sftsang/sportsnet-patches/commit/119027a6f3d13275166ca6b71e8c972817185e78))
+
 ## [1.1.1](https://github.com/sftsang/sportsnet-patches/compare/v1.1.0...v1.1.1) (2026-11-24)
 
 ### 🐛 Bug Fixes

@@ -7,6 +7,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-13.
  */
 
@@ -39,6 +40,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 private const val GLASS = "Lapp/morphe/extension/music/patches/MusicGlassNavigationBar;"
 private const val MINIPLAYER = "Lapp/morphe/extension/music/patches/MusicGlassMiniplayer;"
 private const val FLOATING_FLAG = 45823962L
+private const val MAX_4BIT_REGISTER = 15
 
 private object GlassWatchWhileMeasureFingerprint : Fingerprint(
     definingClass = "WatchWhileLayout;",
@@ -111,6 +113,36 @@ val glassMusicPatch = bytecodePatch(
             addInstructions(index, "invoke-static {v$register}, $GLASS->navigationTabCreated(Landroid/view/View;)V")
         }
 
+        // The glass bar shows its indicator behind the button the app shows as selected. It is optional: without
+        // the hook, or on a version it does not fit, the indicator follows the selected tab of the tab layout.
+        NavigationButtonIconsFingerprint.clearMatch()
+        val iconMatch = runCatching { NavigationButtonIconsFingerprint.match() }.getOrNull()
+        if (iconMatch == null) {
+            printWarn(
+                "Music glass UI: the navigation button icon method is unavailable. " +
+                    "The glass indicator follows the selected tab of the tab layout instead."
+            )
+        } else {
+            iconMatch.method.apply {
+                val selectedRegister =
+                    getInstruction<OneRegisterInstruction>(iconMatch.instructionMatches[1].index).registerA
+                val iconIndex = iconMatch.instructionMatches[4].index
+                val iconRegister = getInstruction<OneRegisterInstruction>(iconIndex).registerA
+                if (selectedRegister > MAX_4BIT_REGISTER || iconRegister > MAX_4BIT_REGISTER) {
+                    printWarn(
+                        "Music glass UI: the navigation button icon registers are out of range. " +
+                            "The glass indicator follows the selected tab of the tab layout instead."
+                    )
+                } else {
+                    addInstructions(
+                        iconIndex + 1,
+                        "invoke-static {v$iconRegister, v$selectedRegister}, " +
+                            "$GLASS->navigationButtonIconSet(Landroid/view/View;Z)V"
+                    )
+                }
+            }
+        }
+
         measureMatch.method.apply {
             val index = measureMatch.instructionMatches.last().index
             val call = getInstruction<FiveRegisterInstruction>(index)
@@ -172,6 +204,10 @@ val glassMusicPatch = bytecodePatch(
                 setSummary = false,
                 titleKey = key + if (miniplayer) "_style_title" else "_size_title"
             )
+            if (!miniplayer) {
+                addSwitchPreference(category, "${key}_full_width", "true", key)
+                addSwitchPreference(category, "${key}_round", "false", key)
+            }
             addCustomPreference(
                 category, "${key}_blur",
                 "app.morphe.extension.shared.settings.preference.SeekBarPreference", key, setSummary = false

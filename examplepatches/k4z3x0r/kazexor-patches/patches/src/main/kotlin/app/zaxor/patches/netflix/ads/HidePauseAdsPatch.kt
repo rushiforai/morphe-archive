@@ -29,7 +29,12 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val hidePauseAdsPatch = patch {
+@Suppress("unused")
+val hidePauseAdsPatch = patch(
+    name = "Hide Pause-Screen Ads",
+    description = "Suppresses advertisements displayed when video playback is paused.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

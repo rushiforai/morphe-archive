@@ -117,7 +117,7 @@
   <!-- Stat pills -->
   <g transform="translate(600, 240)">
     <rect x="-245" y="-14" width="110" height="28" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1"/>
-    <text x="-190" y="4" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#38bdf8">v1.29.1</text>
+    <text x="-190" y="4" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#38bdf8">v1.29.0</text>
 
     <rect x="-115" y="-14" width="110" height="28" rx="8" fill="#0f172a" stroke="#a855f7" stroke-opacity="0.4" stroke-width="1"/>
     <text x="-60" y="4" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#c084fc">6 APPS</text>

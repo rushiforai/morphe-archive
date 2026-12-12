@@ -71,7 +71,7 @@ internal data class OpenFileInjection(val uriRegister: Int, val resultRegister: 
  * - 起動時タスクの「テーマを当てるか」の判定結果を hook に通し、取り込んだフォントがあるときは当てさせる
  * - `PremiumFontProvider.openFile` の先頭で、選択中のフォント（ID `-1`）の要求にだけ取り込んだファイルを返す
  *
- * provider の署名照合は [fontProviderOwnCertificatePatch] が通します。公式の選択値と契約の判定は変えません。
+ * provider の署名照合は [fontProviderOwnCertificatePatch] が通します。公式の選択値は変えません。
  */
 val customFontPatch = bytecodePatch(
     name = "Custom font",

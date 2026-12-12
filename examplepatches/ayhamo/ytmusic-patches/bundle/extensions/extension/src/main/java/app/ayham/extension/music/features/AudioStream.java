@@ -14,11 +14,12 @@ import java.util.List;
 /**
  * Fetches a song's audio file for the automix analysis: the streams come from Morphe's
  * StreamingDataRequest (the same clients the downloads use), the best audio format is read from
- * the player response, and the file is fetched in 1 MB ranges.
+ * the player response, and the file is fetched in one range.
  */
 public final class AudioStream {
     private static final String TAG = "AudioStream";
-    private static final long RANGE = 1 << 20;
+    /** One range is the whole file: googlevideo serves it whole (2026-12-11, playback TV_SIMPLY and visionOS links). */
+    private static final long RANGE = Long.MAX_VALUE / 4;
     private static final String USER_AGENT = "com.google.android.youtube/19.47.53 (Linux; U; Android 14) gzip";
     static final String[] CLIENTS = {
             "VISIONOS_1_03", "VISIONOS_1_02", "ANDROID_VR_DASH", "TV_DASH", "ANDROID_CREATOR", "TV_SIMPLY"
@@ -44,8 +45,65 @@ public final class AudioStream {
         }
     }
 
+    /** A player response and the user agent of the client that got it (its urls are fetched with it). */
+    static final class Source {
+        final byte[] response;
+        final String userAgent, from;
+        /** Morphe's ClientType that got it; signed out when it came from the download clients. */
+        final Object client;
+        final boolean downloadClient;
+
+        Source(byte[] response, String userAgent, String from, Object client, boolean downloadClient) {
+            this.response = response;
+            this.userAgent = userAgent;
+            this.from = from;
+            this.client = client;
+            this.downloadClient = downloadClient;
+        }
+    }
+
+    /**
+     * The song's playback streams from Morphe (the ones it already got, or fetched now as playback
+     * fetches them), when they have urls; else Morphe's download clients. The playback ones are the
+     * signed-in client's: the download clients ask signed out, which YouTube can refuse with its
+     * bot check while playback still plays (2026-12-11).
+     */
+    static Source source(String videoId) throws Exception {
+        Class<?> request = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest");
+        try {
+            // the playback fetch: kept in Morphe's cache, or started now with the app's headers and
+            // the playback clients, and then given to the player when the song plays (one fetch)
+            Object req = request.getMethod("getOrFetchRequest", String.class).invoke(null, videoId);
+            Source s = req == null ? null : sourceOf(req, "playback");
+            if (s != null && best(s.response) != null) return s;
+            Log.i(TAG, videoId + ": " + (req == null ? "no playback streams" : "playback streams have no audio url") + ", asking the download clients");
+        } catch (Throwable t) {
+            Log.w(TAG, videoId + ": playback streams not read: " + t);
+        }
+        return downloadClients(videoId);
+    }
+
+    private static Source sourceOf(Object req, String from) throws Exception {
+        Object stream = req.getClass().getMethod("getStream").invoke(req);
+        if (stream == null) return null;
+        byte[] response = (byte[]) stream.getClass().getMethod("streamingData").invoke(stream);
+        Object client = stream.getClass().getMethod("client").invoke(stream);
+        String ua = null;
+        try {
+            ua = (String) client.getClass().getField("userAgent").get(client);
+        } catch (Throwable ignored) {
+        }
+        return response == null ? null : new Source(response, ua == null || ua.isEmpty() ? USER_AGENT : ua, from + " " + client, client, "download".equals(from));
+    }
+
     /** The player response of a song from Morphe's download clients, or null. */
     static byte[] playerResponse(String videoId) throws Exception {
+        Source s = source(videoId);
+        return s == null ? null : s.response;
+    }
+
+    private static Source downloadClients(String videoId) throws Exception {
+        Class<?> request = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest");
         Class<?> clientType = Class.forName("app.morphe.extension.shared.spoof.ClientType");
         List<Object> clients = new ArrayList<>();
         for (String name : CLIENTS) {
@@ -54,12 +112,9 @@ public final class AudioStream {
             }
         }
         if (clients.isEmpty()) throw new IOException("no download clients");
-        Class<?> request = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest");
         Object req = request.getMethod("fetchRequestForDownload", String.class, List.class, clientType)
                 .invoke(null, videoId, clients, clients.get(0));
-        Object stream = request.getMethod("getStream").invoke(req);
-        if (stream == null) return null;
-        return (byte[]) stream.getClass().getMethod("streamingData").invoke(stream);
+        return sourceOf(req, "download");
     }
 
     /**
@@ -147,14 +202,53 @@ public final class AudioStream {
         return videoId != null && videoId.matches("[A-Za-z0-9_-]+");
     }
 
-    /** Fetches the song's best audio into {@code dir}; throws when no stream is found or a range fails. */
+    /** googlevideo refused a range (403). */
+    static final class Refused extends IOException {
+        Refused(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * Fetches the song's best audio into {@code dir}; throws when no stream is found or a range fails.
+     * A download client's links refused (403) are asked for once more with a new visitor id: YouTube
+     * serves some signed-out visitor ids only the first 1 MB of a file, about a minute of the song,
+     * and refuses every range after it, whatever the request carries (user agent, range in the url,
+     * cpn, a PoToken); a new visitor id's links give the whole file (emulator, 2026-12-11, visionOS
+     * 1.02 and 1.03 alike).
+     */
     public static File download(File dir, String videoId) throws Exception {
         if (!plainId(videoId)) throw new IOException("not a video id: " + videoId);
-        byte[] response = playerResponse(videoId);
-        if (response == null) throw new IOException("no stream for " + videoId);
-        Pick pick = best(response);
+        Source source = source(videoId);
+        if (source == null) throw new IOException("no stream for " + videoId);
+        try {
+            return fetch(dir, videoId, source);
+        } catch (Refused e) {
+            if (!source.downloadClient || !discardVisitorId(source.client)) throw e;
+            Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from + ", asking again with a new visitor id");
+            source = downloadClients(videoId);
+            if (source == null) throw new IOException("no stream for " + videoId);
+            return fetch(dir, videoId, source);
+        }
+    }
+
+    /** Morphe's signed-out visitor id of the client is dropped: the next request gets a new one. */
+    private static boolean discardVisitorId(Object client) {
+        try {
+            Class<?> clientType = Class.forName("app.morphe.extension.shared.spoof.ClientType");
+            Class.forName("app.morphe.extension.shared.spoof.requests.VisitorIdRequester")
+                    .getMethod("discardVisitorId", clientType, boolean.class).invoke(null, client, false);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "visitor id not discarded: " + t);
+            return false;
+        }
+    }
+
+    private static File fetch(File dir, String videoId, Source source) throws Exception {
+        Pick pick = best(source.response);
         if (pick == null) throw new IOException("no audio format for " + videoId);
-        Log.i(TAG, videoId + ": itag=" + pick.itag + " " + pick.mime + " length=" + pick.length);
+        Log.i(TAG, videoId + ": itag=" + pick.itag + " " + pick.mime + " length=" + pick.length + " from " + source.from);
         saveLoudness(dir, videoId, pick);
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -162,6 +256,7 @@ public final class AudioStream {
         byte[] buffer = new byte[64 * 1024];
         try (FileOutputStream os = new FileOutputStream(out)) {
             String url = pick.url;
+            long got = 0;
             for (long start = 0; start < pick.length; start += RANGE) {
                 long end = Math.min(pick.length, start + RANGE) - 1;
                 HttpURLConnection conn = null;
@@ -174,7 +269,7 @@ public final class AudioStream {
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(15_000);
                     conn.setReadTimeout(30_000);
-                    conn.setRequestProperty("User-Agent", USER_AGENT);
+                    conn.setRequestProperty("User-Agent", source.userAgent);
                     conn.setRequestProperty("Referer", "https://music.youtube.com/");
                     conn.setRequestProperty("Range", "bytes=" + start + "-" + end);
                     try {
@@ -192,18 +287,24 @@ public final class AudioStream {
                 }
                 try {
                     // a 200 is the whole file: the same bytes only when this one range is all of it
-                    boolean whole = code == HttpURLConnection.HTTP_OK && start == 0 && pick.length <= RANGE;
+                    boolean whole = code == HttpURLConnection.HTTP_OK && start == 0;
                     if (code != HttpURLConnection.HTTP_PARTIAL && !whole) {
-                        throw new IOException("range " + start + "-" + end + ": HTTP " + code);
+                        String m = "range " + start + "-" + end + ": HTTP " + code;
+                        throw code == HttpURLConnection.HTTP_FORBIDDEN ? new Refused(m) : new IOException(m);
                     }
                     try (InputStream in = conn.getInputStream()) {
                         int n;
-                        while ((n = in.read(buffer)) > 0) os.write(buffer, 0, n);
+                        while ((n = in.read(buffer)) > 0) {
+                            os.write(buffer, 0, n);
+                            got += n;
+                        }
                     }
                 } finally {
                     conn.disconnect();
                 }
             }
+            // one long answer can end early (a dropped connection): a short file is no song
+            if (got != pick.length) throw new IOException("got " + got + " of " + pick.length + " bytes");
         } catch (Exception e) {
             //noinspection ResultOfMethodCallIgnored
             out.delete();

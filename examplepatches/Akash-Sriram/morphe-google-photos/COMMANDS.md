@@ -1,6 +1,6 @@
 # Morphe Google Photos (MGP) Commands Runbook
 
-Executable command reference for developing, building, releasing, deploying, and debugging **Morphe Google Photos (MGP)** and **GooglePhotos-Patched**.
+Executable command reference for developing, building, releasing, deploying, and debugging **Morphe Google Photos (MGP)**.
 
 ---
 
@@ -53,22 +53,12 @@ gh run watch --repo Akash-Sriram/morphe-google-photos
 
 ---
 
-## 3. Downstream APK Builder (`GooglePhotos-Patched`)
+## 3. Patching & Signing Local APKs
 
-### Trigger Downstream Build Manually
+### Patch Locally with Morphe CLI
 ```bash
-gh workflow run build_and_patch.yml --repo Akash-Sriram/GooglePhotos-Patched
-```
-
-### Monitor Downstream Build Status
-```bash
-gh run list --repo Akash-Sriram/GooglePhotos-Patched -L 1
-gh run view --repo Akash-Sriram/GooglePhotos-Patched
-```
-
-### Download the Latest Patched APK
-```bash
-gh release download --repo Akash-Sriram/GooglePhotos-Patched --pattern "*.apk" --dir /tmp/
+./gradlew :patches:buildAndroid
+java -jar morphe-cli.jar patch -p patches/build/libs/patches-*.mpp -o patched-photos.apk stock-photos.apk
 ```
 
 ---
@@ -115,11 +105,8 @@ adb shell "ls -la /storage/emulated/0/Android/media/app.morphe.android.apps.phot
 adb push photos_models.zip /storage/emulated/0/Android/media/app.morphe.android.apps.photos/photos_models.zip
 ```
 
-### Scan Official App for New Models & Flags
-```bash
-cd ../GooglePhotos-Patched
-python3 tools/sync_and_detect_new_models.py --diff-only
-```
+### Verify Stock App Models & Flags
+Inspect `phenotype.xml` inside `extensions/shared/library/src/main/assets/phenotype/` and run `./scripts/verify-bindings.sh` against target stock APKs.
 
 ---
 

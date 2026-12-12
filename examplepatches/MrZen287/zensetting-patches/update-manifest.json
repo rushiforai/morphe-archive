@@ -1,22 +1,14 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-11T07:28:06Z",
-  "big_update": {
-    "version": "2.4.4.0",
-    "tag": "v2.4.4.0",
-    "notes": "Chế độ Liquid Glass hoàn toàn mới - Full Glass\nBổ sung mở khóa sinh trắc học cho tin nhắn đã ẩn & khóa từng cuộc hội thoại (ZenLock)\nBổ sung chế độ Hotfix Update\nFix hết các lỗi đã được phản ánh & bổ sung thêm các lỗi chưa được phát hiện",
-    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/Zen-Zalo-26.12.01-2.4.4.0-arm64.apk",
-    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/Zen-Zalo-26.12.01-2.4.4.0-clone-arm64.apk",
-    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/patches-2.4.4.0.mpp",
-    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.4.4.0"
-  },
-  "hotfix": {
-    "version": "2.4.4.1",
-    "min_base_version": "2.4.4.0",
-    "max_base_version": "2.4.4.0",
-    "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/zen-hotfix-2.4.4.1.dex",
-    "sha256": "e6a7bd4ba481ebd266e4332830af5872695a4a4968c75de1ecf73c27f0cbeaea",
-    "size": 138048,
-    "notes": "Đổi nền các mục trong Chuyển sang tab phân loại sang màu đặc."
-  }
+    "schema_version":  1,
+    "updated_at":  "2026-12-12T12:45:16Z",
+    "big_update":  {
+                       "version":  "2.5.0.1",
+                       "tag":  "v2.5.0.1",
+                       "notes":  "- **Ghi âm và ghi chú**: màn Danh sách ghi âm giờ gộp cả ghi chú tin nhắn quan trọng. Mỗi hội thoại có hai tab **Ghi âm** và **Ghi chú**; tab Ghi âm lọc nhanh Tất cả / Cuộc gọi / Tin nhắn thoại.\n- **Phân loại**: nút Phân loại xem ghi chú của mọi hội thoại, lọc theo 5 màu nhãn, bật **Chỉ media** để xem ảnh, video, tệp và tin nhắn thoại đã đánh dấu. Có Sao chép và Bỏ đánh dấu trên từng ghi chú.\n- Ô tìm kiếm tìm theo tên hội thoại, người gửi và nội dung ghi chú.\n- Sửa lỗi thoát chat nhúng trên màn Fold bị nhảy sang màn hình chính.\n- Gỡ tùy chọn **Nền đen màn hình gọi**.",
+                       "apk_main_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/Zen-Zalo-26.12.01-2.5.0.1-arm64.apk",
+                       "apk_clone_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/Zen-Zalo-26.12.01-2.5.0.1-clone-arm64.apk",
+                       "mpp_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/patches-2.5.0.1.mpp",
+                       "release_url":  "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.5.0.1"
+                   },
+    "hotfix":  null
 }

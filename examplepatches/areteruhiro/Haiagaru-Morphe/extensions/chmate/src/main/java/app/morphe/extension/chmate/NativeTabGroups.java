@@ -33,6 +33,9 @@ public final class NativeTabGroups implements InvocationHandler {
                 if(bridge.owner!=owner||Math.abs(offset)!=1)continue;
                 int next=host.adapter.adjacentPage(bridge.pages,bridge.current,offset);
                 if(next<0)return requested;
+                // On 191 a failed left move hands focus back to the board pane.
+                // A zero-distance native selection reports success and blocks that fallback.
+                if(bridge.relative&&offset<0&&next==bridge.current)return -bridge.current-1;
                 return bridge.relative?next-bridge.current:next;
             }catch(Exception error){return requested;}
         }

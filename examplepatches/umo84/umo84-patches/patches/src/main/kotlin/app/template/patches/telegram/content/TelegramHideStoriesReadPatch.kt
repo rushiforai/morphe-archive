@@ -5,8 +5,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY_LATEST
 import app.template.patches.telegram.Telegram1343StoriesReadReceiptNormalFingerprint
 import app.template.patches.telegram.Telegram1346StoriesReadReceiptNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
 import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
 import app.template.patches.telegram.Telegram1331StoriesReadReceiptNormalFingerprint
@@ -24,11 +22,7 @@ val telegramHideStoriesReadPatch = bytecodePatch(
     description = "Prevents the client from processing and sending Stories read receipts.",
     default = true,
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
 
     execute {
         // The target method returns Z. Returning true preserves its success/handled

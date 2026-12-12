@@ -5,8 +5,9 @@ import android.content.Context;
 import org.ungoogled.car.CarHubVoiceSettings;
 
 /**
- * The quick mute tile under the zoom tiles in navigation, while Carhub reads the signs out: a tap mutes
- * or unmutes the voice alerts, without touching which signs are read. The icon shows the state.
+ * The quick mute tile on the map while Carhub is the source: a tap mutes or unmutes the voice alerts, without
+ * touching which signs are read. The icon shows the state. It floats on its own, in navigation and out of it,
+ * in the corner chosen in settings (CarHubVoiceSettings.mutePosition).
  */
 public final class VoiceMute {
     private VoiceMute() {}
@@ -26,10 +27,7 @@ public final class VoiceMute {
     private static final Runnable TICK = VoiceMute::refresh;
     private static final org.ungoogled.car.OverlayPlacement PLACEMENT = new org.ungoogled.car.OverlayPlacement();
 
-    /**
-     * Maps' main screen in front: outside navigation the tile floats at the left edge of the map, so the voice
-     * can be muted whether or not a route is being followed. In navigation the tile column carries it instead.
-     */
+    /** Maps' main screen in front: the tile floats over the map, whether or not a route is being followed. */
     public static void attach(android.app.Activity a) {
         front = new java.lang.ref.WeakReference<>(a);
         refresh();
@@ -48,8 +46,7 @@ public final class VoiceMute {
         android.app.Activity a = front == null ? null : front.get();
         if (a == null) { removeFloating(); return; }
         try {
-            boolean navigating = (android.os.SystemClock.uptimeMillis() - Shapes.navCamAt) < 3000L;
-            boolean show = button() && !navigating;
+            boolean show = button();
             android.view.ViewGroup decor = (android.view.ViewGroup) a.getWindow().getDecorView();
             if (!show) removeFloating();
             else {
@@ -71,9 +68,9 @@ public final class VoiceMute {
     }
 
     /**
-     * Where Maps' own buttons leave room: above whatever sits at the bottom left (the re-center button, the
-     * bottom panel), on the row of the nearest button in the column down the right, 16 dp from the edge like
-     * the speed badge. Worked out again on every tick, so it follows those buttons as they come and go.
+     * The chosen corner, 16 dp from the edges like the speed sign. At the bottom: above whatever sits low on
+     * that side (the re-center button, the bottom panel, Maps' buttons), on the row of the nearest round button
+     * down the right. Worked out again on every tick, so it follows those buttons as they come and go.
      */
     private static void place(android.view.ViewGroup decor, android.view.View tile) {
         int w = decor.getWidth(), h = decor.getHeight();
@@ -81,19 +78,35 @@ public final class VoiceMute {
         Context ctx = decor.getContext();
         float d = ctx.getResources().getDisplayMetrics().density;
         int side = Shapes.tileSide(ctx), pad = Shapes.tilePad(ctx), face = side - 2 * pad;
-        int[] origin = new int[2];
-        decor.getLocationOnScreen(origin);
-        int[] limit = {h};
-        java.util.List<Integer> rows = new java.util.ArrayList<>();
-        scan(decor, tile, origin, w, h, face, limit, rows);
+        int corner = CarHubVoiceSettings.mutePosition(ctx);
+        boolean right = corner == 1 || corner == 3, low = corner >= 2;
         int gap = Math.round(16f * d);
-        int bottom = limit[0] - gap;
-        int centre = -1;
-        for (int row : rows) if (row + face / 2 <= bottom && row > centre) centre = row;
-        if (centre < 0) centre = bottom - face / 2;
-        // Then as the speed sign does: moved clear of Maps' cards (search, a place sheet, a menu), hidden when
-        // there is no room left for it. The same placement and the same cards as the sign.
-        int left = Math.round(16f * d) - pad, top = Math.max(0, centre - side / 2);
+        android.graphics.Rect view = new android.graphics.Rect(0, 0, w, h);
+        android.view.WindowInsets insets = decor.getRootWindowInsets();
+        if (insets != null) {
+            view.left += insets.getSystemWindowInsetLeft();
+            view.top += insets.getSystemWindowInsetTop();
+            view.right -= insets.getSystemWindowInsetRight();
+            view.bottom -= insets.getSystemWindowInsetBottom();
+        }
+        int top;
+        if (low) {
+            int[] origin = new int[2];
+            decor.getLocationOnScreen(origin);
+            int[] limit = {view.bottom};
+            java.util.List<Integer> rows = new java.util.ArrayList<>();
+            scan(decor, tile, origin, w, h, face, right, limit, rows);
+            int bottom = limit[0] - gap;
+            int centre = -1;
+            for (int row : rows) if (row + face / 2 <= bottom && row > centre) centre = row;
+            if (centre < 0) centre = bottom - face / 2;
+            top = Math.max(0, centre - side / 2);
+        } else {
+            top = view.top + gap - pad;
+        }
+        // Then as the speed sign does: moved clear of Maps' cards (search, a place sheet, a menu) and of the
+        // sign itself, hidden when there is no room left for it. The same placement and the same cards.
+        int left = right ? view.right - gap + pad - side : view.left + gap - pad;
         android.graphics.Rect wanted = new android.graphics.Rect(left, top, left + side, top + side);
         android.graphics.Rect self = new android.graphics.Rect();
         if (!tile.isShown() || !tile.getGlobalVisibleRect(self)) self.setEmpty();
@@ -102,8 +115,9 @@ public final class VoiceMute {
             if (card.equals(self)) continue;   // the tile itself
             cards.add(card);
         }
+        if (!org.ungoogled.car.PhoneSpeedLimit.SIGN.isEmpty()) cards.add(new android.graphics.Rect(org.ungoogled.car.PhoneSpeedLimit.SIGN));
         org.ungoogled.car.OverlayPlacement.Result fit = PLACEMENT.fit(new android.graphics.Rect(0, 0, w, h), wanted,
-                false, 1f, Math.round(6f * d), cards);
+                right, 1f, Math.round(6f * d), cards);
         if (fit == null) {
             tile.setVisibility(android.view.View.INVISIBLE);
             return;
@@ -117,9 +131,12 @@ public final class VoiceMute {
         tile.setVisibility(android.view.View.VISIBLE);
     }
 
-    /** Collects the top of what is at the bottom left, and the centres of the round buttons down the right. */
+    /**
+     * Collects the top of what sits low on the tile's side (left, or right), and the centres of the round
+     * buttons down the right.
+     */
     private static void scan(android.view.View v, android.view.View self, int[] origin, int w, int h, int face,
-                             int[] limit, java.util.List<Integer> rows) {
+                             boolean right, int[] limit, java.util.List<Integer> rows) {
         if (v == self || !v.isShown() || v.getAlpha() < 0.5f) return;
         int vw = v.getWidth(), vh = v.getHeight();
         if (vw > 0 && vh > 0 && (v.isClickable() || v.getBackground() != null) && vh < h / 2) {
@@ -127,15 +144,16 @@ public final class VoiceMute {
             v.getLocationOnScreen(at);
             int x = at[0] - origin[0], y = at[1] - origin[1];
             boolean lower = y + vh / 2 > h / 2;
-            // the re-center button, or the panel across the bottom
-            if (lower && x < w / 3 && (vw <= w * 0.6f || vw >= w * 0.85f) && y < limit[0]) limit[0] = y;
+            // the re-center button, Maps' buttons, or the panel across the bottom
+            boolean side = right ? x + vw > w * 2 / 3 : x < w / 3;
+            if (lower && side && (vw <= w * 0.6f || vw >= w * 0.85f) && y < limit[0]) limit[0] = y;
             // a round button in the column down the right: its row is the grid the tile lines up with
             if (v.isClickable() && x > w / 2 && x + vw > w * 0.75f && Math.abs(vw - vh) <= vw / 4
                     && vw >= face * 0.6f && vw <= face * 1.8f) rows.add(y + vh / 2);
         }
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) scan(g.getChildAt(i), self, origin, w, h, face, limit, rows);
+            for (int i = 0; i < g.getChildCount(); i++) scan(g.getChildAt(i), self, origin, w, h, face, right, limit, rows);
         }
     }
 

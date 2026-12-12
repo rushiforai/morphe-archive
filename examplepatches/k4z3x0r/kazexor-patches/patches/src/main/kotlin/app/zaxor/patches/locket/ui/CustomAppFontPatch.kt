@@ -15,6 +15,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
@@ -25,12 +26,13 @@ import app.zaxor.patches.locket.shared.LOCKET_CUSTOM_FONT_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
+import app.zaxor.patches.locket.shared.ensureNative223FontAndScaleHookInstalled
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private val ALLOWED_FONT_PRESETS = setOf(
-    "system", "serif", "monospace", "sans_condensed", "casual", "sans_thin", "custom_file",
+    "system", "serif", "monospace", "sans_condensed", "casual", "sans_thin", "cursive", "sans_light", "sans_black", "custom_file",
 )
 
 /**
@@ -69,6 +71,9 @@ internal val customAppFontPatch = patch {
             "Condensed Sans" to "sans_condensed",
             "Casual Rounded" to "casual",
             "Thin Editorial" to "sans_thin",
+            "Handwritten Cursive" to "cursive",
+            "Modern Light" to "sans_light",
+            "Bold Display" to "sans_black",
         ),
         title = "Default app font",
         description = "Initial custom font family (also live-previewable and customizable with .ttf/.otf files in Locket X0R Font Studio).",
@@ -83,14 +88,27 @@ internal val customAppFontPatch = patch {
         required = false,
     )
 
+    val fontScalePct by intOption(
+        key = "fontScalePct",
+        default = 100,
+        title = "UI text size scale (%)",
+        description = "Scales Jetpack Compose text size across Locket (85–125%).",
+        required = false,
+    ) { it != null && it in 85..125 }
+
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CUSTOM_APP_FONT)
 
         val resolvedFont = (defaultFont ?: "system").takeIf { it in ALLOWED_FONT_PRESETS } ?: "system"
         applyPatchDefaultInMainApplication(PatchOptionId.CUSTOM_FONT_PRESET, resolvedFont)
         applyPatchDefaultInMainApplication(PatchOptionId.CUSTOM_FONT_WEIGHT_BOLD, (boldWeight ?: false).toString())
+        val resolvedScale = (fontScalePct ?: 100).coerceIn(85, 125)
+        applyPatchDefaultInMainApplication(PatchOptionId.CUSTOM_FONT_SCALE_PCT, resolvedScale.toString())
 
-        val loader = reactFontLoaderFingerprint.method
+        // Native 2.2.3+ Jetpack Compose & Widget Canvas font + text-scale interceptor.
+        ensureNative223FontAndScaleHookInstalled()
+
+        val loader = reactFontLoaderFingerprint.methodOrNull ?: return@execute
         if (loader.localRegisterCount() < 1) {
             throw PatchException(
                 "${loader.definingClass}->${loader.name} needs >= 1 local register for CustomAppFont hook.",

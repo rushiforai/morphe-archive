@@ -1202,6 +1202,35 @@ the app with `ClassCastException: ua.c cannot be cast to java.lang.Boolean` in
 the two addresses apart and changes nothing about a yes-or-no. **Any patch that rewrites an
 address has to check that it does not land on one another request already asks for.**
 
+**Reddit already applies a subreddit's suggested comment sort, through the post.** A post's
+`suggested_sort` is its own where a moderator set one and its subreddit's otherwise: measured,
+all 23 ordinary posts in r/AmItheAsshole (which asks for `top`) carried `top`, while its two
+pinned posts carried their own `new`. With the reader's sort on *Suggested*, Sync asks for no
+sort at all and Reddit sorts by that, so nothing needs adding. `Sort comments the way the
+subreddit asks` was written on the opposite belief — having measured that subreddits *have* a
+suggestion, not whether it was already applied — and replaced the request's sort with the
+subreddit's, which overrode every pinned post's own. **And some subreddits answer
+`suggested_comment_sort` as the word `blank`**: r/Genshin_Impact_Leaks does, the patch asked for
+`&sort=blank`, and Reddit fell back to Best — issue #70, a megathread suggesting New read in
+Best. The patch was removed. The cached posts are the quickest check of what a subreddit
+suggests: `tbl_posts.suggested_sort`, grouped by `subreddit`.
+
+**What Sync shows of the sort is its own guess, and was wrong three ways.**
+`CommentsFragment.F(sort, suggested)` writes the toolbar: the suggestion as Reddit spelled it
+where the reader's sort defers, and *Top* where nothing is suggested. The sort sheet (`Lt9/u;`,
+found by `" (suggested) "`) is opened from `CommentsFragment$d.onMenuItemClick` with the same
+guess, and `A4` compares that one sort twice per entry, once for the words and once for whether
+it is selected — so *(suggested)* landed on the selected sort, and a post suggesting
+`confidence` matched nothing, the sheet calling it `best`. `commentSortLabelsPatch` answers the
+toolbar whole, passes `best` for the guess, spells what the sheet is opened with its way, and
+points the first of each pair of reads at the post's suggestion. It also writes Sync's
+` (suggested) ` as ` (Suggested)`, the name of the setting it stands for, beside sorts that are
+all capitalised, and takes it off again when the entry is tapped, since the sheet hands back the
+entry's words as the sort. A read is the words' where the
+entry's `StringBuilder.toString` comes before its constructor. The setting behind the reader's
+sort is `comment_sort_preference` in the app-wide settings file: 0 Top, 1 Best, 2 New, 3 Old,
+4 Controversial, 5 Q&A, 6 Suggested.
+
 **Sync asks for no `modself` or `modmail` scope.** The authorize URL names
 `identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
 mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.
@@ -1880,6 +1909,33 @@ Measured, `occludesParent` for `CasualActivity`: `false` opened from the panel, 
 home and back through recents with the log saying the note was cleared, `false` through two
 rotations, `false` after Settings over it, and mid-swipe the feed's own window, rail and all, is
 what is revealed.
+
+**Every change of translucency is a window transition, and two of Sync's landed on the ones
+that open and close screens.** Turn on the window manager's own log —
+`adb shell wm logging enable-text WM_DEBUG_WINDOW_TRANSITIONS`, which works on the `user` emulator
+image — and every `setTranslucent` shows up as a `TO_BACK` or `TO_FRONT` of the task beneath.
+Measured opening posts from a subreddit held in the search panel:
+
+- **Sync makes a window opaque just before it starts another screen** (`Ly7/a;->c0` calls
+  `BaseMaterialDragActivity.I0`) **and just before it closes** (`finish` calls `wc.n.a`, then
+  finishes on the next frame). That `TO_BACK` was still animating when the new screen was asked
+  for, so the open or close was collected into it and never had a transition of its own: three
+  opens in five, and one close in eight. A post then arrived see-through over a feed sliding
+  away. Both requests are now declined, noted from a call injected just before each, and the
+  window is made opaque in `onStop`, behind whatever covered it.
+- **A screen makes itself see-through 280ms after it resumes**, from `onPostResume`, while its
+  own entry is still animating. The shell **merged** that `TO_FRONT` into the `OPEN`, which ended
+  100ms in where it takes 450. Seen from the other side, a subreddit coming back made itself
+  see-through 6ms after the reader had tapped a picture, and the main feed slid across the
+  screen as the viewer opened. The request is now held until `onEnterAnimationComplete`, which
+  the patch adds to `BaseMaterialDragActivity` since none of Sync's screens override it. **Only a
+  window that has just been created is told its entry is over**; one coming back is not, so it
+  waits 650ms, and a pause drops whatever it was owed.
+
+After both: ten opens and ten closes each had a transition of their own, nothing merged, and
+the swipe still shows the feed behind a post and the main feed behind a subreddit. Note that a
+drag from the very edge of the screen is Android's own back gesture, not Sync's, so a test drag
+has to start a little way in.
 
 **The flash itself could not be reproduced here in eleven tries**, scripted through the reported
 sequence with `screenrecord` at 30fps and every frame compared against a capture of the home
@@ -3274,6 +3330,36 @@ makes a problem happen, and the screen as well if they ask. Then it offers the f
   `Problems.choose` is how any list of ours is offered in Sync's own sheet.
 - **Its 10 MB cap is what GitHub takes for a video on a free account**, about a minute at 1.2
   Mbps and 1280 on the longer side. The reader is told before recording, not after.
+- **A video that stops while the log goes on has to say so everywhere the recording shows.**
+  The cap, Android ending the projection, and the screen never starting at all each left the
+  pill's red dot and both clocks running, so a reader on a Fold recorded for a minute and a half
+  and got no video and no word of it. `Recording.screenCutShort` and `screenFailed` turn the
+  pill grey with *Log only*, retitle the notification, and put the reason in the log's header
+  and the report.
+- **The video is kept as a run of pieces, so a recording can wait for a problem.** From
+  Android 8 `MediaRecorder.setNextOutputFile` moves the recorder on to a new file with no
+  frame lost, so `ScreenPieces` keeps the newest five pieces of 2 MB and joins them with
+  `MediaMuxer` once the recording stops — however long it ran, the video is the last minute or
+  so and fits what GitHub takes. *Done* on the floating button and the notification marks
+  the moment, records ten seconds more, and the report says where in the video it fell. It is
+  the only button: a Stop beside it did the same thing without saying when the problem
+  happened, so once tapped the same button reads *Stop now* for anyone who will not wait. It was
+  briefly *Save it*, which read as though the files were saved by default. Keeping only the last
+  minute is said at every turn where someone could expect the whole: the Record a problem row
+  before starting, *Last minute kept* in small words above the clock once the first piece is let go of
+  (*Finishing up…* once *Done* is tapped),
+  the notification, and "the last 0:54 of 3:12 recorded" in the log and the report.
+  **Do not wait for `MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING`**, which the documentation
+  says to: on the emulator it never arrived, the recorder logged `No FileDescriptor for next
+  recording` and stopped five seconds in. The next piece is handed over as each one begins
+  instead, and the recorder holds it until it is needed. Each piece starts on a keyframe, and a
+  piece left half written by a crash is left out of the join rather than failing it.
+- **The log loses its own beginning unless it is told not to.** `logcat` without `-T` hands
+  back everything the app has said since it opened, and Sync logs about 30 KB a second, so on a
+  phone where the app had been open a while the 5 MB of rotating halves held nothing from
+  before the last minute — including every line saying whether the screen began to be
+  recorded. The log now starts five seconds before the recording and keeps its first 256 KB in
+  a file that is never dropped, with a line marking where the middle went.
 
 **While the screen is being recorded, nothing private is drawn.** `OnScreen` is built from the
 same `Secrets` the log is cleaned with. Every settings row passes through

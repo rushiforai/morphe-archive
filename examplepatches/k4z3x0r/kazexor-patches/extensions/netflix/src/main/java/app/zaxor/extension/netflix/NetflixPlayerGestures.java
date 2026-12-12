@@ -28,6 +28,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -40,6 +41,7 @@ import java.lang.ref.WeakReference;
 public final class NetflixPlayerGestures {
 
     private static final String HUD_TAG = "zaxor_netflix_gesture_hud";
+    public static final float MIN_OLED_BRIGHTNESS = 0.01f;
     private static final int MODE_NONE = 0;
     private static final int MODE_BRIGHTNESS = 1;
     private static final int MODE_VOLUME = 2;
@@ -47,6 +49,7 @@ public final class NetflixPlayerGestures {
 
     private static float downX;
     private static float downY;
+    private static long downTimeMs;
     private static float startBrightness;
     private static int startVolume;
     private static int maxVolume;
@@ -54,6 +57,9 @@ public final class NetflixPlayerGestures {
     private static long pendingSeekTargetMs = -1L;
     private static int activeMode = MODE_NONE;
     private static boolean tracking;
+    private static boolean seekGuardPending;
+    private static boolean seekGuardReplaying;
+    private static WeakReference<View> guardedSeekBarRef;
     private static final Handler UI_HANDLER = new Handler(Looper.getMainLooper());
     private static Runnable hideHudRunnable;
     private static WeakReference<TextView> hudRef;
@@ -65,9 +71,13 @@ public final class NetflixPlayerGestures {
         if (activity == null || ev == null) {
             return false;
         }
+        if (seekGuardReplaying) {
+            return false;
+        }
         boolean verticalOn = NetflixSettings.isActive(NetflixPatchFeature.PLAYER_SWIPE_GESTURES);
         boolean horizSeekOn = NetflixSettings.isActive(NetflixPatchFeature.HORIZONTAL_SWIPE_SEEK);
-        if ((!verticalOn && !horizSeekOn)
+        boolean tapSeekGuardOn = verticalOn && NetflixSettings.isPreventTapSeek();
+        if ((!verticalOn && !horizSeekOn && !tapSeekGuardOn)
                 || NetflixPlayerToolbox.isBlackoutActive()
                 || NetflixPlayerToolbox.isTouchLockActive()
                 || NetflixPlayerToolbox.isPillDragging()) {
@@ -94,15 +104,38 @@ public final class NetflixPlayerGestures {
                     reset();
                     float x = ev.getRawX();
                     float y = ev.getRawY();
+                    downX = x;
+                    downY = y;
+                    downTimeMs = ev.getEventTime();
+                    if (tapSeekGuardOn) {
+                        View sb = findVisibleHorizontalSeekBarAt(activity, x, y, width);
+                        if (sb != null || isInSeekbarTrackBand(x, y, width, height)) {
+                            // Hold ACTION_DOWN so neither classic AbsSeekBar nor Netflix 9.95.0+'s
+                            // Jetpack Compose playerSeekbar can jump immediately on an accidental tap.
+                            // Intentional horizontal drags replay ACTION_DOWN + ACTION_MOVE cleanly.
+                            seekGuardPending = true;
+                            guardedSeekBarRef = sb != null ? new WeakReference<>(sb) : null;
+                            return true;
+                        }
+                    }
                     if (y < edgeMargin || y > height - edgeMargin) {
                         return false;
                     }
-                    downX = x;
-                    downY = y;
                     tracking = true;
                     return false;
 
                 case MotionEvent.ACTION_MOVE:
+                    if (seekGuardPending) {
+                        float gdx = Math.abs(ev.getRawX() - downX);
+                        float gdy = Math.abs(ev.getRawY() - downY);
+                        if (gdx > touchSlop * 1.3f && gdx > gdy) {
+                            seekGuardPending = false;
+                            guardedSeekBarRef = null;
+                            replaySeekBarTouch(activity, ev);
+                            return false;
+                        }
+                        return true;
+                    }
                     if (!tracking) {
                         return false;
                     }
@@ -146,10 +179,14 @@ public final class NetflixPlayerGestures {
                     }
 
                     float travel = Math.max(200f, height * 0.55f);
-                    float deltaRatio = (downY - ev.getRawY()) / travel;
+                    float deltaRatio = computeScaledDeltaRatio(
+                            (downY - ev.getRawY()) / travel,
+                            NetflixSettings.getGestureSensitivityPct());
                     if (activeMode == MODE_SEEK) {
                         float horizTravel = Math.max(240f, width * 0.65f);
-                        long deltaMs = Math.round(((ev.getRawX() - downX) / horizTravel) * 120_000L);
+                        long deltaMs = computeSeekDeltaMs(
+                                (ev.getRawX() - downX) / horizTravel,
+                                NetflixSettings.getSwipeSeekRangeSec());
                         long targetMs = Math.max(0L, seekStartMs + deltaMs);
                         pendingSeekTargetMs = targetMs;
                         long deltaSec = (targetMs - seekStartMs) / 1000L;
@@ -157,7 +194,7 @@ public final class NetflixPlayerGestures {
                         showHud(activity, sign + deltaSec + "s  [" + NetflixPlayerToolbox.formatMs(targetMs) + "]");
                         return true;
                     } else if (activeMode == MODE_BRIGHTNESS) {
-                        float next = clamp(startBrightness + deltaRatio, 0.02f, 1.0f);
+                        float next = clamp(startBrightness + deltaRatio, MIN_OLED_BRIGHTNESS, 1.0f);
                         Window w = activity.getWindow();
                         if (w != null) {
                             WindowManager.LayoutParams lp = w.getAttributes();
@@ -180,14 +217,24 @@ public final class NetflixPlayerGestures {
                     return false;
 
                 case MotionEvent.ACTION_UP:
+                    if (seekGuardPending) {
+                        reset();
+                        showHud(activity, NetflixI18n.t("🔒 Kéo để tua (Chống chạm nhầm)", "🔒 Drag to seek (Tap-Seek Guard)"));
+                        return true;
+                    }
                     boolean consumedUp = activeMode != MODE_NONE;
                     if (activeMode == MODE_SEEK && pendingSeekTargetMs >= 0L) {
                         NetflixPlayerToolbox.seekActivePlayerTo(pendingSeekTargetMs);
+                    } else if (!consumedUp && tapSeekGuardOn
+                            && isAccidentalSeekbarTap(downX, downY, ev.getRawX(), ev.getRawY(),
+                            width, height, touchSlop, ev.getEventTime() - downTimeMs)) {
+                        showHud(activity, NetflixI18n.t("🔒 Kéo để tua (Chống chạm nhầm)", "🔒 Drag to seek (Tap-Seek Guard)"));
+                        consumedUp = true;
                     }
                     reset();
                     return consumedUp;
                 case MotionEvent.ACTION_CANCEL:
-                    boolean consumed = activeMode != MODE_NONE;
+                    boolean consumed = activeMode != MODE_NONE || seekGuardPending;
                     reset();
                     return consumed;
                 default:
@@ -202,8 +249,71 @@ public final class NetflixPlayerGestures {
 
     private static void reset() {
         tracking = false;
+        seekGuardPending = false;
+        guardedSeekBarRef = null;
         activeMode = MODE_NONE;
         pendingSeekTargetMs = -1L;
+    }
+
+    /**
+     * Finds a visible horizontal playback {@link SeekBar} whose on-screen hit rect (with slight
+     * vertical padding) contains {@code (rawX, rawY)}, explicitly excluding narrow vertical sliders
+     * like Netflix's brightness slider.
+     */
+    private static View findVisibleHorizontalSeekBarAt(Activity activity, float rawX, float rawY, int screenWidth) {
+        Window w = activity.getWindow();
+        View decor = w != null ? w.getDecorView() : null;
+        if (decor == null) return null;
+        int[] loc = new int[2];
+        float padY = 18f * activity.getResources().getDisplayMetrics().density;
+        return scanSeekBarHit(decor, 0, rawX, rawY, padY, screenWidth, loc);
+    }
+
+    private static View scanSeekBarHit(View v, int depth, float rawX, float rawY, float padY, int screenWidth, int[] loc) {
+        if (v == null || depth > 14 || v.getVisibility() != View.VISIBLE || !v.isShown()) return null;
+        if (v instanceof SeekBar) {
+            int vw = v.getWidth();
+            int vh = v.getHeight();
+            if (vw > vh * 3 && vw >= screenWidth * 0.40f) {
+                v.getLocationOnScreen(loc);
+                if (rawX >= loc[0] && rawX <= loc[0] + vw
+                        && rawY >= loc[1] - padY && rawY <= loc[1] + vh + padY) {
+                    return v;
+                }
+            }
+            return null;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                View hit = scanSeekBarHit(vg.getChildAt(i), depth + 1, rawX, rawY, padY, screenWidth, loc);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static void replaySeekBarTouch(Activity activity, MotionEvent moveEv) {
+        Window w = activity.getWindow();
+        View decor = w != null ? w.getDecorView() : null;
+        if (decor == null) return;
+        MotionEvent syntheticDown = MotionEvent.obtain(
+                downTimeMs,
+                moveEv.getEventTime(),
+                MotionEvent.ACTION_DOWN,
+                downX,
+                downY,
+                0
+        );
+        seekGuardReplaying = true;
+        try {
+            decor.dispatchTouchEvent(syntheticDown);
+            decor.dispatchTouchEvent(moveEv);
+        } catch (Throwable ignored) {
+        } finally {
+            seekGuardReplaying = false;
+            syntheticDown.recycle();
+        }
     }
 
     private static float resolveCurrentBrightness(Activity activity) {
@@ -216,10 +326,62 @@ public final class NetflixPlayerGestures {
         }
         try {
             int sys = Settings.System.getInt(activity.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
-            return clamp(sys / 255f, 0.02f, 1.0f);
+            return clamp(sys / 255f, MIN_OLED_BRIGHTNESS, 1.0f);
         } catch (Throwable ignored) {
             return 0.5f;
         }
+    }
+
+    /** Pure-JVM helper: scales vertical swipe travel by user sensitivity percent (50..180%). */
+    public static float computeScaledDeltaRatio(float rawRatio, int sensitivityPct) {
+        int clamped = Math.max(50, Math.min(180, sensitivityPct));
+        return rawRatio * (clamped / 100.0f);
+    }
+
+    /** Pure-JVM helper: maps horizontal swipe fraction onto configured seek range (30..300s). */
+    public static long computeSeekDeltaMs(float horizFraction, int seekRangeSec) {
+        int clamped = Math.max(30, Math.min(300, seekRangeSec));
+        return Math.round(horizFraction * (clamped * 1000L));
+    }
+
+    /**
+     * Pure-JVM helper: checks whether {@code (x, y)} lies inside the horizontal playback seekbar
+     * strip ({@code 76%..86%} height, {@code 6%..92%} width — covering Netflix 9.95.0+'s Jetpack
+     * Compose {@code playerSeekbar} while keeping the bottom action bar at {@code 88%..96%} untouched).
+     */
+    public static boolean isInSeekbarTrackBand(float x, float y, int width, int height) {
+        if (width <= 0 || height <= 0) return false;
+        return y >= height * 0.76f && y <= height * 0.86f
+                && x >= width * 0.06f && x <= width * 0.92f;
+    }
+
+    /**
+     * Pure-JVM helper: detects accidental single taps in the lower central seekbar track band
+     * ({@code 76%..94%} height, {@code 6%..92%} width, stationary, {@code <= 260ms}) so users must
+     * intentionally drag instead of accidentally jumping minutes ahead.
+     */
+    public static boolean isAccidentalSeekbarTap(
+            float startX,
+            float startY,
+            float endX,
+            float endY,
+            int width,
+            int height,
+            float touchSlop,
+            long durationMs
+    ) {
+        if (width <= 0 || height <= 0 || durationMs < 0L || durationMs > 260L) {
+            return false;
+        }
+        float dx = endX - startX;
+        float dy = endY - startY;
+        float maxMove = Math.max(12f, touchSlop * 1.5f);
+        if ((dx * dx + dy * dy) > (maxMove * maxMove)) {
+            return false;
+        }
+        boolean inSeekY = startY >= height * 0.76f && startY <= height * 0.94f;
+        boolean inSeekX = startX >= width * 0.06f && startX <= width * 0.92f;
+        return inSeekY && inSeekX;
     }
 
     private static void showHud(Activity activity, String label) {
@@ -278,7 +440,7 @@ public final class NetflixPlayerGestures {
                 }
             }
         };
-        UI_HANDLER.postDelayed(hideHudRunnable, 900L);
+        UI_HANDLER.postDelayed(hideHudRunnable, 1400L);
     }
 
     private static float clamp(float v, float lo, float hi) {

@@ -1,0 +1,6 @@
+[versions]
+morphe-patcher = "2.8.2"
+smali = "a68ae1212f"
+
+[libraries]
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }

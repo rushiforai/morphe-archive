@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-12T04:14:02",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Pixel Camera - Open photos in your gallery:** Fixed the thumbnail going black and returning to the camera with galleries like AOSP Gallery\n",
+  "download_url": "https://github.com/Leoo0x1/morphe-patches/releases/download/v1.2.1/patches-1.2.1.mpp",
+  "page_url": "https://github.com/Leoo0x1/morphe-patches/releases/tag/v1.2.1",
+  "signature_download_url": "",
+  "version": "1.2.1"
+}

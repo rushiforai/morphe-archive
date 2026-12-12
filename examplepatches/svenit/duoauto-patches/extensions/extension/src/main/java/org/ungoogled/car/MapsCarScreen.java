@@ -40,7 +40,6 @@ final class MapsCarScreen extends Screen {
     private final ProjectionHost maps;
     private final MapsCarNavigation guidance;
     private final WazeModClient waze;
-    private final XadasClient xadas;
     private final OverlaySettings settings;
     private final WazeOverlay overlay;
     private final OverspeedBorder overspeedBorder;
@@ -121,10 +120,6 @@ final class MapsCarScreen extends Screen {
                 main.post(() -> askAccess(request));
             }
         });
-        xadas = new XadasClient(context, (meters, verdict) -> {
-            overlay.lead(meters, verdict);
-            maps.redraw();
-        });
         maps.setKeyboard(new ProjectionHost.Keyboard() {
             @Override
             public boolean show(InputConnection field, EditorInfo info, Runnable onClosed) {
@@ -152,7 +147,6 @@ final class MapsCarScreen extends Screen {
                 WazeModAccessActivity.onGranted = waze::connect;
                 main.post(watchPanels);
                 waze.connect();
-                xadas.start();
             }
 
             @Override
@@ -162,7 +156,6 @@ final class MapsCarScreen extends Screen {
                 guidance.close();
                 WazeModAccessActivity.onGranted = null;
                 waze.close();
-                xadas.close();
                 hasSurface = false;
                 overspeedBorder.clear();
                 main.removeCallbacks(watchPanels);

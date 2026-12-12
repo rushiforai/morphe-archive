@@ -235,8 +235,13 @@ Reports are public and are reviewed before a channel is added to a list. Removal
     <string name="revanced_copy_video_title_title">Copy video title</string>
     <string name="morphe_caption_block_translation_failed">Some caption translations are unavailable. Showing available captions</string>
     <string name="morphe_caption_blocks_too_large">Both caption languages do not fit in this player. Showing the primary language</string>
+    <string name="morphe_caption_custom_provider_not_configured">Custom caption translation is on, but the custom provider needs a valid base URL and a model name. Using Google Translate</string>
+    <string name="morphe_caption_custom_provider_summary">Translate stable and bilingual captions with the custom provider above, instead of Google Translate. Takes effect for the next video. Needs a base URL and a model name</string>
+    <string name="morphe_caption_custom_provider_title">Translate captions with the custom provider</string>
     <string name="morphe_caption_scale_summary">Applies to single-language and bilingual captions</string>
     <string name="morphe_caption_scale_title">Caption size</string>
+    <string name="morphe_caption_timing_offset_summary">Shows all captions earlier or later, in milliseconds. A negative value shows captions earlier, a positive value later. Applies to stable caption blocks too. 0 keeps the original timing</string>
+    <string name="morphe_caption_timing_offset_title">Caption timing offset</string>
     <string name="morphe_captions_screen_summary">Manage automatic captions and caption cookies</string>
     <string name="morphe_captions_screen_title">Captions</string>
     <string name="revanced_copy_select_text_copy_all">Copy all</string>
@@ -1056,11 +1061,28 @@ Turn off Premium-style queue to use Unlock queue"</string>
     <string name="morphe_vot_custom_api_key_title">Custom API key</string>
     <string name="morphe_vot_custom_base_url_summary">Base URL of an OpenAI-compatible server, for example https://api.openai.com/v1 or http://192.168.1.10:11434/v1. Requests go to the chat/completions path below it</string>
     <string name="morphe_vot_custom_base_url_title">Custom base URL</string>
+    <string name="morphe_vot_custom_base_url_invalid">The custom base URL is not valid. It must start with https:// or http://</string>
     <string name="morphe_vot_custom_error">Custom provider translation failed (HTTP %s)</string>
+    <string name="morphe_vot_custom_model_missing">The custom model name is not set</string>
     <string name="morphe_vot_custom_model_summary">Model name the server expects, for example gpt-4o-mini</string>
     <string name="morphe_vot_custom_model_title">Custom model name</string>
     <string name="morphe_vot_custom_not_configured_message">Select Custom as the translation provider in the voice over translation settings, then enter a valid base URL and a model name there</string>
     <string name="morphe_vot_custom_not_configured_title">Custom provider not configured</string>
+    <string name="morphe_vot_custom_test_dialog_title">Connection test</string>
+    <string name="morphe_vot_custom_test_empty">(empty)</string>
+    <string name="morphe_vot_custom_test_error">Error:</string>
+    <string name="morphe_vot_custom_test_host">Host: %s</string>
+    <string name="morphe_vot_custom_test_model">Model: %s</string>
+    <string name="morphe_vot_custom_test_not_chat_completion">The server answered, but not with a chat completion</string>
+    <string name="morphe_vot_custom_test_provider_note">Voice over translation uses %s, not the custom provider. Select Custom (OpenAI-compatible) as the translation provider to use these settings for it</string>
+    <string name="morphe_vot_custom_test_response">Response:</string>
+    <string name="morphe_vot_custom_test_running">Testing…</string>
+    <string name="morphe_vot_custom_test_status">HTTP status: %s</string>
+    <string name="morphe_vot_custom_test_status_none">HTTP status: none</string>
+    <string name="morphe_vot_custom_test_summary">Sends one small request with the base URL, API key and model above, and shows the model, HTTP status, time and the answer</string>
+    <string name="morphe_vot_custom_test_time">Time: %s ms</string>
+    <string name="morphe_vot_custom_test_title">Test connection</string>
+    <string name="morphe_vot_custom_test_unexpected">The test failed unexpectedly. See the debug log</string>
     <string name="morphe_vot_enabled_title">Voice over translation</string>
     <string name="morphe_vot_export_api_key_warning">"Your settings contain a translation provider API key
 
@@ -1081,6 +1103,7 @@ Tap here to open MyMemory.translated.net"</string>
     <string name="morphe_vot_mymemory_quota_message_with_email">You\'ve used today\'s MyMemory translation quota (50,000 characters). Switch to a different translation service or try again tomorrow</string>
     <string name="morphe_vot_mymemory_quota_next_available">Next available at %s</string>
     <string name="morphe_vot_mymemory_quota_title">MyMemory daily limit reached</string>
+    <string name="morphe_vot_no_captions">This video has no captions to translate</string>
     <string name="morphe_vot_openrouter_api_key_summary">Your OpenRouter API key. Create a key at OpenRouter.ai &gt; Workspace &gt; API Keys</string>
     <string name="morphe_vot_openrouter_api_key_title">OpenRouter API key</string>
     <string name="morphe_vot_openrouter_credits_message">Your OpenRouter credit limit has been reached. Top up your balance or increase your key spending limit at OpenRouter.ai</string>
@@ -1098,6 +1121,8 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_vot_openrouter_not_configured_title">OpenRouter not configured</string>
     <string name="morphe_vot_openrouter_open_website">Open OpenRouter.ai</string>
     <string name="morphe_vot_original_audio_volume_summary">Volume of the original YouTube audio while the translation is speaking</string>
+    <string name="morphe_vot_provider_failure">%1$s translation failed: %2$s</string>
+    <string name="morphe_vot_same_language">The captions are already in the translation language, so nothing is sent to the translation provider</string>
     <string name="morphe_vot_service_custom" translatable="false">Custom (OpenAI-compatible)</string>
     <string name="morphe_vot_service_google" translatable="false">Google Translate</string>
     <string name="morphe_vot_service_mymemory" translatable="false">MyMemory</string>
@@ -4271,4 +4296,54 @@ Authorization is required to request translation with live voices for videos tha
     <string name="morphe_ghost_play_channels_recent_video_item" translatable="false">• %s</string>
     <string name="morphe_ghost_play_channels_loading_details">Loading recent videos…</string>
     <string name="morphe_ghost_play_channels_no_recent_videos">No recent videos found. Tap to retry</string>
+    <string name="morphe_hold_gesture_screen_title">Hold gesture</string>
+    <string name="morphe_hold_gesture_screen_summary">Change and lock the playback speed, and run actions, by dragging after tapping and holding</string>
+    <string name="morphe_hold_gesture_title">Enable hold gesture</string>
+    <string name="morphe_hold_gesture_summary">Tapping and holding the video can be followed by a drag. The speed while holding is the tap and hold playback speed. Not available while Disable speed overlay is on</string>
+    <string name="morphe_hold_gesture_press_to_swipe_summary">Not used while press to swipe is on. Tap to change</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_title">Press to swipe is on</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_message">The hold gesture and the press to swipe gesture of the swipe controls both start with tapping and holding, so only one of them can be on.</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_turn_off">Turn off press to swipe</string>
+    <string name="morphe_hold_gesture_press_to_swipe_toast">Hold gesture is not used while press to swipe is on</string>
+    <string name="morphe_hold_gesture_dialog_title">Hold gesture is on</string>
+    <string name="morphe_hold_gesture_dialog_turn_off">Turn off hold gesture</string>
+    <string name="morphe_hold_gesture_haptic_feedback_title">Enable haptic feedback</string>
+    <string name="morphe_hold_gesture_haptic_feedback_summary">Vibrates when the speed changes and when the speed is locked</string>
+    <string name="morphe_hold_gesture_speed_swipe_title">Drag sideways to change the speed</string>
+    <string name="morphe_hold_gesture_speed_swipe_summary">After tapping and holding, drag left to play slower and right to play faster. Farther out, the speed keeps changing until the finger comes back</string>
+    <string name="morphe_hold_gesture_speed_step_title">Speed step</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_title">Drag sensitivity</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_1">Low</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_2">Normal</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_3">High</string>
+    <string name="morphe_hold_gesture_speed_min_title">Slowest speed</string>
+    <string name="morphe_hold_gesture_speed_min_summary">The slowest speed a drag can reach</string>
+    <string name="morphe_hold_gesture_speed_max_title">Fastest speed</string>
+    <string name="morphe_hold_gesture_speed_max_summary">The fastest speed a drag can reach (up to 8)</string>
+    <string name="morphe_hold_gesture_lock_title">Drag down to lock the speed</string>
+    <string name="morphe_hold_gesture_lock_summary">After tapping and holding, drag down to keep the speed when the finger is lifted. Tap the badge or tap and hold again to unlock</string>
+    <string name="morphe_hold_gesture_lock_badge_always_title">Always show the lock badge</string>
+    <string name="morphe_hold_gesture_lock_badge_always_summary">The badge of a locked speed stays visible while the player controls are hidden</string>
+    <string name="morphe_hold_gesture_unlock_on_video_change_title">Unlock when the video changes</string>
+    <string name="morphe_hold_gesture_unlock_on_video_change_summary">A locked speed ends when another video starts</string>
+    <string name="morphe_hold_gesture_lock_hint">Pull down to lock</string>
+    <string name="morphe_hold_gesture_lock_release">Release to lock %s</string>
+    <string name="morphe_hold_gesture_launcher_title">Drag up to open the launcher</string>
+    <string name="morphe_hold_gesture_launcher_summary">After tapping and holding, drag up to show actions around the finger. Lift the finger on an action to run it, or anywhere else to cancel</string>
+    <string name="morphe_hold_gesture_launcher_slot_count_title">Number of actions</string>
+    <string name="morphe_hold_gesture_launcher_slot_1_title">Action 1</string>
+    <string name="morphe_hold_gesture_launcher_slot_2_title">Action 2</string>
+    <string name="morphe_hold_gesture_launcher_slot_3_title">Action 3</string>
+    <string name="morphe_hold_gesture_launcher_slot_4_title">Action 4</string>
+    <string name="morphe_hold_gesture_launcher_slot_5_title">Action 5</string>
+    <string name="morphe_hold_gesture_launcher_action_screen_lock">Lock screen</string>
+    <string name="morphe_hold_gesture_launcher_action_loop">Always repeat</string>
+    <string name="morphe_hold_gesture_launcher_action_loop_off">Stop repeating</string>
+    <string name="morphe_hold_gesture_launcher_action_screenshot">Save frame</string>
+    <string name="morphe_hold_gesture_launcher_action_timestamp_url">Copy link at current time</string>
+    <string name="morphe_hold_gesture_launcher_loop_toast_on">Always repeat is on</string>
+    <string name="morphe_hold_gesture_launcher_loop_toast_off">Always repeat is off</string>
+    <string name="morphe_hold_gesture_screen_unlock">Tap to unlock</string>
+    <string name="morphe_hold_gesture_frame_saved">Frame saved to %s</string>
+    <string name="morphe_hold_gesture_frame_failed">Could not save the frame</string>
 </resources>

@@ -92,7 +92,7 @@ jobs:
         if: steps.release.outputs.new_release_published == 'true'
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'TV Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-name: 'TV Stream Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
       # patches-list.json describes the released bundle for third-party tools.

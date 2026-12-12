@@ -3,8 +3,8 @@ package app.template.extension.zalo.chat;
 /**
  * Typed access to Zalo's obfuscated ChatInfo ("Options" / right menu) classes. Every body here is a
  * placeholder: the shared ChatInfo rows patch replaces each one with smali that uses the members it
- * resolved from fingerprints (the option list builder {@code fc1}, the option row model {@code e04},
- * the action strip {@code f04}, the conversation), so no reflection on obfuscated names is needed at
+ * resolved from fingerprints (the option list builder {@code kf1}, the option row model {@code q44},
+ * the action strip {@code r44}, the conversation), so no reflection on obfuscated names is needed at
  * runtime. A placeholder that survives means the patch did not run; callers treat the defaults as
  * "unknown" and add nothing.
  *
@@ -13,7 +13,7 @@ package app.template.extension.zalo.chat;
 public final class ChatInfoBridge {
     private ChatInfoBridge() { }
 
-    /** The conversation the option list builder shows ({@code fc1.f.h}), or null. */
+    /** The conversation the option list builder shows ({@code kf1.f.i}), or null. */
     public static Object conversation(Object builder) {
         return null;
     }
@@ -36,18 +36,18 @@ public final class ChatInfoBridge {
         return -1;
     }
 
-    /** Option id ({@code e04.b}) of a list item, or -1 when it is not an option row. */
+    /** Option id ({@code q44.b}) of a list item, or -1 when it is not an option row. */
     public static int optionId(Object item) {
         return -1;
     }
 
-    /** True for the horizontal action strip ({@code f04}). */
+    /** True for the horizontal action strip ({@code r44}). */
     public static boolean isStrip(Object item) {
         return false;
     }
 
     /**
-     * New option row ({@code e04(id, icon, divider, title)}), with a subtitle (empty for none), an icon tint
+     * New option row ({@code q44(id, icon, divider, title)}), with a subtitle (empty for none), an icon tint
      * attribute (0 keeps the drawable's colours) and, when {@code switchShown}, a switch set to {@code checked}.
      */
     public static Object newRow(int id, int icon, int tintAttr, String title, String subtitle, boolean switchShown,
@@ -55,7 +55,7 @@ public final class ChatInfoBridge {
         return null;
     }
 
-    /** The builder's scroll-to row index ({@code fc1.k}); -1 when none. */
+    /** The builder's scroll-to row index ({@code kf1.k}); -1 when none. */
     public static int scrollIndex(Object builder) {
         return -1;
     }

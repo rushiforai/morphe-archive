@@ -31,7 +31,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val disablePostPlayShrinkPatch = patch {
+@Suppress("unused")
+val disablePostPlayShrinkPatch = patch(
+    name = "Keep End Credits Full-Screen",
+    description = "Stops end-credits from shrinking into tiny post-play boxes.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

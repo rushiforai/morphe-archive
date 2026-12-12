@@ -13,6 +13,9 @@ internal object Constants {
         targets = listOf(
             // Versions the patch has been tested against. Newest first, so Morphe suggests it.
             AppTarget(
+                version = "2026.17.1" // build 21890. Tested with the app's own swipe actions (added in 2026.17) off.
+            ),
+            AppTarget(
                 version = "2026.16" // build 21869
             ),
             AppTarget(

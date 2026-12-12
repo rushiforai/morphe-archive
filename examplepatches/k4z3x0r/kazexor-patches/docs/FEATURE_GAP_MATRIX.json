@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
   "wave": "Wave W (Global Omni + Gmail X0R + 222 Distinct Languages)",
-  "generated_at": "2026-12-11T04:15:00Z",
+  "generated_at": "2026-12-12T00:00:00Z",
   "repositories_probed": 332,
   "active_external_providers": 16,
-  "portfolio_apps_count": 4,
-  "total_live_kazexor_patches": 71,
+  "portfolio_apps_count": 5,
+  "total_live_kazexor_patches": 280,
   "total_unique_external_candidates": 244,
   "global_status_counts": {
     "ALREADY_IMPLEMENTED": 220,
@@ -233,7 +233,7 @@
     "com.google.android.apps.photos": {
       "app_name": "Google Photos",
       "package_name": "com.google.android.apps.photos",
-      "our_patch_count": 19,
+      "our_patch_count": 36,
       "external_providers_count": 13,
       "external_providers": [
         {
@@ -496,7 +496,7 @@
           ],
           "target_versions": [],
           "kazexor_patch_names": [
-            "Hide promos, upsells & nags"
+            "Hide Google One & storage upsell banners"
           ],
           "rationale": "Equivalent Google One storage warning suppression already implemented"
         },
@@ -524,7 +524,7 @@
             "7.98.0.1001971222"
           ],
           "kazexor_patch_names": [
-            "DCIM & camera backup control"
+            "Per-folder DCIM backup switches & classification"
           ],
           "rationale": "Consolidated into unified DCIM & camera backup control patch with live per-subfolder toggles."
         },
@@ -547,7 +547,7 @@
             "7.98.0.1001971222"
           ],
           "kazexor_patch_names": [
-            "DCIM & camera backup control"
+            "Per-folder DCIM backup switches & classification"
           ],
           "rationale": "Consolidated into unified DCIM & camera backup control patch with live classification toggle."
         },
@@ -652,7 +652,9 @@
             "8.1.0.1016919706"
           ],
           "kazexor_patch_names": [
-            "Hide promos, upsells & nags"
+            "Hide Google One & storage upsell banners",
+            "Hide Memories nags & top stories carousel",
+            "Hide print & photo-book store offers"
           ],
           "rationale": "Equivalent Google One, Memories & print promo hiding consolidated into Hide promos, upsells & nags"
         },
@@ -727,7 +729,7 @@
             "8.2.1.1030356022"
           ],
           "kazexor_patch_names": [
-            "DCIM & camera backup control"
+            "Only DCIM/Camera counts as Camera roll"
           ],
           "rationale": "Equivalent DCIM/Camera classification fix consolidated into DCIM & camera backup control"
         },
@@ -827,7 +829,7 @@
           "rationale": "Policy-excluded: Pixel/Google One paid server-gated editing tool spoofing"
         }
       ],
-      "live_patch_count": 19,
+      "live_patch_count": 36,
       "status_breakdown": {
         "ALREADY_IMPLEMENTED": 20,
         "DUPLICATE": 1,
@@ -837,7 +839,7 @@
     "com.locket.Locket": {
       "app_name": "Locket Widget",
       "package_name": "com.locket.Locket",
-      "our_patch_count": 18,
+      "our_patch_count": 65,
       "external_providers_count": 2,
       "external_providers": [
         {
@@ -883,7 +885,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Auto-Save Sent, VIP Friends & Batch Exporter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Account data export & profile link copy' in patches-list.json."
         },
@@ -902,7 +904,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Hold-to-Torch LED & Viewfinder Mic Mute"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Continuous hold-to-torch LED' in patches-list.json."
         },
@@ -921,7 +923,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "Gold Accent Palette, AMOLED & Backdrop Blur"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'True-black & curated backdrop themes' in patches-list.json."
         },
@@ -957,7 +959,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Biometric App Lock & Panic Privacy Blur"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Biometric vault lock for app & chats' in patches-list.json."
         },
@@ -976,7 +978,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Auto-Save Sent, VIP Friends & Batch Exporter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Automatic local backup of sent moments' in patches-list.json."
         },
@@ -994,7 +996,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Instant Shutter & Snapshot Fallback"
           ],
           "rationale": "Equivalent duplicate shutter & photo fallback guards already implemented"
         },
@@ -1013,7 +1015,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Auto-Save Sent, VIP Friends & Batch Exporter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Batch moment gallery exporter' in patches-list.json."
         },
@@ -1050,7 +1052,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Radar, Wrapped & Memories Studio"
+            "3D QR Friend Code, Groups Chat & @Handles"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Cached username lookup fallback' in patches-list.json."
         },
@@ -1102,7 +1104,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Composition Grid, Horizon & Outdoor HUD"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Viewfinder composition guide grid' in patches-list.json."
         },
@@ -1121,7 +1123,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Landscape Viewfinder & Home Gallery Preview"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Landscape & portrait viewfinder rotation' in patches-list.json."
         },
@@ -1140,7 +1142,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Landscape Viewfinder & Home Gallery Preview"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Home viewfinder gallery thumbnail' in patches-list.json."
         },
@@ -1158,7 +1160,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
           ],
           "rationale": "Equivalent interactive zoom picker bar already implemented"
         },
@@ -1178,7 +1180,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Smooth Camera UI & Photo Resolution Cap"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable photo capture resolution cap' in patches-list.json."
         },
@@ -1197,7 +1199,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Auto-Save Sent, VIP Friends & Batch Exporter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Offline chat transcript exporter' in patches-list.json."
         },
@@ -1215,7 +1217,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
           ],
           "rationale": "Equivalent HybridCameraController.setZoom hardware [minZoom, maxZoom] clamp already implemented in ZoomTapStopsPatch.kt"
         },
@@ -1235,7 +1237,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "Global Custom .ttf/.otf Font Studio"
           ],
           "rationale": "Wave O: Cleanly implemented and verified on live APK as 'Global custom app font' (zero Redex hardcodes, 100% policy-clean)."
         },
@@ -1254,7 +1256,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "History Emoji Reactions & Custom Quick-React"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable quick-react emoji bar' in patches-list.json."
         },
@@ -1273,7 +1275,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Rear Camera Default & Unmirrored Selfie"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Launch viewfinder on rear lens' in patches-list.json."
         },
@@ -1291,7 +1293,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "History Emoji Reactions & Custom Quick-React"
           ],
           "rationale": "Equivalent quick reaction customization already implemented"
         },
@@ -1310,7 +1312,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "120Hz Refresh Lock, Start Tab & Mute Haptics"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Choose initial startup screen' in patches-list.json."
         },
@@ -1328,7 +1330,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Rear Camera Default & Unmirrored Selfie"
           ],
           "rationale": "Equivalent default back camera already implemented"
         },
@@ -1346,7 +1348,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Ad-Free History & Zero-Telemetry Blocker"
           ],
           "rationale": "Equivalent telemetry blocker already implemented"
         },
@@ -1365,7 +1367,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "120Hz Refresh Lock, Start Tab & Mute Haptics"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Silence tactile vibration feedback' in patches-list.json."
         },
@@ -1383,7 +1385,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Ad-Free History & Zero-Telemetry Blocker"
           ],
           "rationale": "Equivalent ads removal already implemented"
         },
@@ -1402,7 +1404,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Ad-Free History & Zero-Telemetry Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Block telemetry & analytics SDKs' in patches-list.json."
         },
@@ -1420,7 +1422,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Friend Mute, Retract Sent & Secret Moment Vault"
           ],
           "rationale": "Equivalent unsend message patch already implemented"
         },
@@ -1439,7 +1441,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "Exact Timestamps, Caption Copy & Keep Awake"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Precise clock & date timestamps' in patches-list.json."
         },
@@ -1458,7 +1460,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Multi-step optical zoom presets' in patches-list.json."
         },
@@ -1476,7 +1478,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "Vietnamese Viral & Seasonal Caption Packs"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Expanded curated caption packs' in patches-list.json."
         },
@@ -1496,7 +1498,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Instant Shutter & Snapshot Fallback"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Low-latency instant camera shutter' in patches-list.json."
         },
@@ -1516,7 +1518,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Instant Shutter & Snapshot Fallback"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Quick preview snapshot capture fallback' in patches-list.json."
         },
@@ -1536,7 +1538,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "History Emoji Reactions & Custom Quick-React"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Restore emoji reactions in History' in patches-list.json."
         },
@@ -1555,7 +1557,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "Poll, Streak, Live Badges & Music/Weather Spoofer"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Reliable Weather & Location caption data' in patches-list.json."
         },
@@ -1574,7 +1576,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "High-Clarity Media & 92% JPEG Upload"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-clarity JPEG upload encoder' in patches-list.json."
         },
@@ -1594,7 +1596,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Silent Shutter & Mechanical Shutter Sounds"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Silent shutter capture mode' in patches-list.json."
         },
@@ -1613,7 +1615,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "Gold Accent Palette, AMOLED & Backdrop Blur"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Translucent frosted backdrop blur' in patches-list.json."
         },
@@ -1632,7 +1634,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Auto-Save Sent, VIP Friends & Batch Exporter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'HD profile avatar inspector & saver' in patches-list.json."
         },
@@ -1651,7 +1653,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Stealth Moment & Chat Ghost Mode"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Stealth moment viewing mode' in patches-list.json."
         },
@@ -1669,7 +1671,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Stealth Moment & Chat Ghost Mode"
           ],
           "rationale": "Equivalent chat ghost mode already implemented"
         },
@@ -1687,7 +1689,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Stealth Moment & Chat Ghost Mode"
           ],
           "rationale": "Equivalent Locket ghost mode already implemented"
         },
@@ -1707,7 +1709,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio"
+            "Gold Accent Palette, AMOLED & Backdrop Blur"
           ],
           "rationale": "Equivalent Locket Gold palette selector already implemented"
         },
@@ -1726,7 +1728,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Hide Upsells, Rollcall & Streak Nudge Banners"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide friend recommendation cards' in patches-list.json."
         },
@@ -1745,7 +1747,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Recents Thumbnail & Lockscreen Push Shield"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Blur app preview in Recents switcher' in patches-list.json."
         },
@@ -1764,7 +1766,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Hide Upsells, Rollcall & Streak Nudge Banners"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide Rollcall prompt banners' in patches-list.json."
         },
@@ -1783,7 +1785,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Hide Upsells, Rollcall & Streak Nudge Banners"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide upsell & referral banners' in patches-list.json."
         },
@@ -1802,8 +1804,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Visual Themes, Gold Accent & 120Hz Studio",
-            "History Archive, Catch Up & Reactions"
+            "120Hz Refresh Lock, Start Tab & Mute Haptics",
+            "iOS-Smooth History & 120Hz FlashList Gallery"
           ],
           "rationale": "Equivalent 120Hz & FlashList fast gallery already implemented"
         },
@@ -1822,7 +1824,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "High-Clarity Media & 92% JPEG Upload"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-bitrate photo & video capture' in patches-list.json."
         },
@@ -1874,7 +1876,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "Vietnamese Viral & Seasonal Caption Packs"
           ],
           "rationale": "Reclaimed in Wave V via zero-hardcoded-offset dynamic overlay_items JSON preservation in Locket X0R (crediting toidicakhia/morphe-app-patches GPL-3.0)."
         },
@@ -1892,7 +1894,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "History Emoji Reactions & Custom Quick-React"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Preserve smooth reaction particle motion' in patches-list.json."
         },
@@ -1911,7 +1913,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "Exact Timestamps, Caption Copy & Keep Awake"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Prevent display sleep while viewing' in patches-list.json."
         },
@@ -1946,7 +1948,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Friend Mute, Retract Sent & Secret Moment Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide selected friends from feed' in patches-list.json."
         },
@@ -1982,7 +1984,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "Exact Timestamps, Caption Copy & Keep Awake"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hold caption text to copy' in patches-list.json."
         },
@@ -2001,7 +2003,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Video Speed, BGM & Playback Studio"
+            "Zero-Recrop Square Video Passthrough"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Zero-recrop square video passthrough' in patches-list.json."
         },
@@ -2021,7 +2023,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Hold-to-Torch LED & Viewfinder Mic Mute"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'On-viewfinder video mic mute toggle' in patches-list.json."
         },
@@ -2040,7 +2042,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Pro, Slideshow & Backup"
+            "Home Widget Scheduler, Minimal & VIP Slideshow"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Clean frameless home widget layout' in patches-list.json."
         },
@@ -2058,7 +2060,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Rear Camera Default & Unmirrored Selfie"
           ],
           "rationale": "Equivalent front camera mirror control already implemented"
         },
@@ -2077,7 +2079,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "Catch Up Recap Deck & 24/7 Monthly Rewind"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Always-accessible Monthly Rewind' in patches-list.json."
         },
@@ -2097,7 +2099,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "Poll, Streak, Live Badges & Music/Weather Spoofer"
           ],
           "rationale": "Equivalent Now Playing music caption already implemented"
         },
@@ -2116,8 +2118,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Dual-Cam, Half-Frame & Photobooth Studio",
-            "Pro Video Speed, BGM & Playback Studio"
+            "No-Crop Gallery Blur Fit & Polaroid Frame",
+            "GPU Video Filters & Retro Stamp Sync"
           ],
           "rationale": "Equivalent No-Crop photo & video pipeline already implemented"
         },
@@ -2135,7 +2137,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Instant Shutter & Snapshot Fallback",
+            "Smooth Camera UI & Photo Resolution Cap"
           ],
           "rationale": "Equivalent async CameraConfigModule.setCaptureOverrides & applyCaptureOverrides HBC96 patch already implemented in SmoothCameraRenderPatch.kt"
         },
@@ -2154,7 +2157,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Recents Thumbnail & Lockscreen Push Shield"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Lockscreen push notification redactor' in patches-list.json."
         },
@@ -2173,7 +2176,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Friend Mute, Retract Sent & Secret Moment Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Selective per-friend alert mute' in patches-list.json."
         },
@@ -2192,7 +2195,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Instant Shutter & Snapshot Fallback"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Debounce accidental double-shutter taps' in patches-list.json."
         },
@@ -2211,7 +2214,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Pro Exposure EV, Focus Ring & Night Boost"
           ],
           "rationale": "Equivalent Pro EV & focus ring already implemented"
         },
@@ -2229,7 +2232,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Radar, Wrapped & Memories Studio"
+            "3D QR Friend Code, Groups Chat & @Handles"
           ],
           "rationale": "Equivalent QR scanner already implemented"
         },
@@ -2247,7 +2250,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Video Speed, BGM & Playback Studio"
+            "Zero-Recrop Square Video Passthrough",
+            "Video Slow-Mo, 2x Speed, BGM & Voice FX"
           ],
           "rationale": "Equivalent video camera & upload pipeline already implemented"
         },
@@ -2285,7 +2289,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Ad-Free History & Zero-Telemetry Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Ad-free History & feed' in patches-list.json."
         },
@@ -2304,7 +2308,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Watermark-Free Moment & Clean Share Downloads"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Clean share-card moment exports' in patches-list.json."
         },
@@ -2323,7 +2327,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "VIP Downloads, Bulk Export & Transcripts"
+            "Watermark-Free Moment & Clean Share Downloads"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Direct moment download & share' in patches-list.json."
         },
@@ -2375,7 +2379,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Selfie Screen Flash & Viewfinder Brightness"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Soft-box selfie screen illumination' in patches-list.json."
         },
@@ -2432,7 +2436,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Radar, Wrapped & Memories Studio"
+            "3D QR Friend Code, Groups Chat & @Handles"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Display @handles in friend lists' in patches-list.json."
         },
@@ -2450,7 +2454,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Video Speed, BGM & Playback Studio"
+            "Zero-Recrop Square Video Passthrough"
           ],
           "rationale": "Equivalent lossless video passthrough already implemented"
         },
@@ -2469,7 +2473,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Smooth Camera UI & Photo Resolution Cap"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-fluidity camera UI rendering' in patches-list.json."
         },
@@ -2506,7 +2510,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free, Zero-Telemetry & Clean Feed"
+            "Hide Upsells, Rollcall & Streak Nudge Banners"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Mute daily streak & nudge prompts' in patches-list.json."
         },
@@ -2526,7 +2530,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "24/7 Camera Overlays & Unlimited Captions"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Extended multi-line caption limits' in patches-list.json."
         },
@@ -2545,7 +2549,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "24/7 Camera Overlays & Unlimited Captions"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable all interactive caption overlays' in patches-list.json."
         },
@@ -2564,7 +2568,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Archive, Catch Up & Reactions"
+            "Catch Up Recap Deck & 24/7 Monthly Rewind"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable Catch Up recap deck' in patches-list.json."
         },
@@ -2616,7 +2620,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Radar, Wrapped & Memories Studio"
+            "3D QR Friend Code, Groups Chat & @Handles"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable QR friend code & scanner' in patches-list.json."
         },
@@ -2635,7 +2639,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Camera Engine & Shutter Lab"
+            "Rear Camera Default & Unmirrored Selfie"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Natural unmirrored selfie orientation' in patches-list.json."
         },
@@ -2653,7 +2657,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Video Speed, BGM & Playback Studio"
+            "Adaptive Wi-Fi Video Autoplay Control"
           ],
           "rationale": "Equivalent unmuted video moment playback & tap-to-unmute already implemented in VideoPlaybackControlPatch.kt"
         },
@@ -2672,7 +2676,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Friend Mute, Retract Sent & Secret Moment Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Retract & delete sent items' in patches-list.json."
         },
@@ -2690,7 +2694,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Ghost Mode & Privacy Shield"
+            "Friend Mute, Retract Sent & Secret Moment Vault"
           ],
           "rationale": "Equivalent unsend message patch already implemented"
         },
@@ -2745,7 +2749,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Video Speed, BGM & Playback Studio"
+            "Adaptive Wi-Fi Video Autoplay Control"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Adaptive video autoplay & bandwidth saver' in patches-list.json."
         },
@@ -2764,7 +2768,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Optical Pro, Zoom & Hardware Controls"
+            "Volume-Key Zoom, Self-Timer & Remote Shutter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hardware volume-key zoom & countdown timer' in patches-list.json."
         },
@@ -2783,7 +2787,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive Captions, Spoofers & Packs"
+            "Poll, Streak, Live Badges & Music/Weather Spoofer"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Custom Weather & Location caption editor' in patches-list.json."
         },
@@ -2802,7 +2806,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Pro, Slideshow & Backup"
+            "Home Widget Scheduler, Minimal & VIP Slideshow"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable widget sync scheduler' in patches-list.json."
         },
@@ -2820,12 +2824,12 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Pro, Slideshow & Backup"
+            "Home Widget Scheduler, Minimal & VIP Slideshow"
           ],
           "rationale": "Equivalent widget refresh interval control already implemented"
         }
       ],
-      "live_patch_count": 137,
+      "live_patch_count": 65,
       "status_breakdown": {
         "ALREADY_IMPLEMENTED": 103,
         "VERIFIED": 2
@@ -2834,7 +2838,7 @@
     "com.netflix.mediaclient": {
       "app_name": "Netflix",
       "package_name": "com.netflix.mediaclient",
-      "our_patch_count": 14,
+      "our_patch_count": 71,
       "external_providers_count": 1,
       "external_providers": [
         {
@@ -2869,7 +2873,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Smart Skip, Autoplay & Binge Controls"
+            "Smart Auto-Skip Intros & Recaps"
           ],
           "rationale": "Equivalent auto-skip intro & recap already implemented"
         },
@@ -2889,7 +2893,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Hidden Categories & Watchlist Studio"
+            "382 Hidden Genre Codes & IMDb/TMDB"
           ],
           "rationale": "Equivalent searchable hidden Netflix genres already implemented"
         },
@@ -2909,7 +2913,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Netflix X0R Core & Aurora Hub"
+            "libkxguard.so Native Launch Guard"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -2929,7 +2933,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Smart Skip, Autoplay & Binge Controls"
+            "Disable Trailer & Episode Autoplay"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -2949,7 +2953,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Smart Skip, Autoplay & Binge Controls"
+            "Disable Player Pause Timeout"
           ],
           "rationale": "Equivalent pause timeout disable already implemented"
         },
@@ -2969,7 +2973,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Biometric Lock & Anti-Tracking Shield"
+            "Mask Device IDs, VPN & Bluetooth"
           ],
           "rationale": "Equivalent device identifier & VPN hiding already implemented"
         },
@@ -2989,7 +2993,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Cinema Codecs, HDR & Bitrate Suite"
+            "Background Audio Playback"
           ],
           "rationale": "Equivalent background playback already implemented"
         },
@@ -3009,7 +3013,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Pro Gestures, Zoom & Touch Lock"
+            "Preserve System Screen Brightness"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -3029,7 +3033,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Cinema Codecs, HDR & Bitrate Suite"
+            "Always-On Picture-in-Picture (PiP)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -3049,7 +3053,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Clean Home Feed Shield"
+            "Remove Unwanted Bottom Nav Tabs"
           ],
           "rationale": "Equivalent bottom navigation tab removal already implemented"
         },
@@ -3069,7 +3073,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Pro Gestures, Zoom & Touch Lock"
+            "Respect System Rotation Lock"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Netflix patches-list.json."
         },
@@ -3089,7 +3093,7 @@
             "9.94.0 build 2 74816"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Clean Home Feed Shield"
+            "Ad-Free Video & Ad Break Skipper"
           ],
           "rationale": "Equivalent opt-in skip video ads already implemented"
         }
@@ -3102,7 +3106,7 @@
     "com.zing.zalo": {
       "app_name": "Zalo",
       "package_name": "com.zing.zalo",
-      "our_patch_count": 20,
+      "our_patch_count": 60,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -3302,7 +3306,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "MicroG-RE Google Drive Backup & OAuth Recovery"
           ],
           "rationale": "Equivalent Drive Contacts permission bypass already implemented"
         },
@@ -3320,7 +3324,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pure-Java Call Studio & Quality HUD"
+            "Pure-Java 1:1 & Group Voice/Video Call Recorder"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3414,7 +3418,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pure-Java Call Studio & Quality HUD"
+            "Floating Mini Chat Heads & Foldable Bounds Guard"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3451,7 +3455,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3509,7 +3513,7 @@
             "26.08.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "Configurable Backup Intervals & Unlimited Media Age"
           ],
           "rationale": "Equivalent configurable native backup interval already implemented"
         },
@@ -3527,7 +3531,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "PrismGlass AGSL & Visual Theme Studio"
+            "Dynamic Accent Colors, Bubble Text & Avatar Comet"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3563,7 +3567,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Custom & Per-Contact Notification Ringtones"
           ],
           "rationale": "Equivalent incoming-call ringtone & notification sound picker already implemented in CustomSoundsPatch.kt"
         },
@@ -3581,7 +3585,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "PrismGlass AGSL & Visual Theme Studio"
+            "Custom Typeface & App Font Scale (89%–160%)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3599,7 +3603,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Custom & Per-Contact Notification Ringtones"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3618,7 +3622,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Custom & Per-Contact Notification Ringtones"
           ],
           "rationale": "Equivalent incoming-call ringtone picker already implemented in CustomSoundsPatch.kt"
         },
@@ -3636,7 +3640,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Bottom Navigation Customizer & Minimal Top Bar"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3656,7 +3660,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "PrismGlass AGSL & Visual Theme Studio"
+            "Dynamic Accent Colors, Bubble Text & Avatar Comet"
           ],
           "rationale": "Equivalent accent color customization already implemented"
         },
@@ -3692,7 +3696,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent comprehensive Zalo ad removal already implemented"
         },
@@ -3712,7 +3716,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent sponsored placement suppression already implemented"
         },
@@ -3732,7 +3736,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Zero-Telemetry, Background Trackers & QoS Blocker"
           ],
           "rationale": "Equivalent telemetry & tracker blockers already implemented"
         },
@@ -3752,7 +3756,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "1-Tap Media, Story, ZVideo Saver & Expired Access"
           ],
           "rationale": "Equivalent profile avatar Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -3770,7 +3774,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pure-Java Call Studio & Quality HUD"
+            "Floating Mini Chat Heads & Foldable Bounds Guard"
           ],
           "rationale": "Equivalent floating chat bubble / heads control already implemented"
         },
@@ -3790,7 +3794,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "MicroG-RE Google Drive Backup & OAuth Recovery"
           ],
           "rationale": "Equivalent Google Drive backup restoration already implemented"
         },
@@ -3810,7 +3814,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "1-Tap Media, Story, ZVideo Saver & Expired Access"
           ],
           "rationale": "Equivalent profile cover Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -3829,7 +3833,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Notification Quick Mark-Read, Promo & Stranger Filter"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3849,7 +3853,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Notification Quick Mark-Read, Promo & Stranger Filter"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3867,7 +3871,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Custom & Per-Contact Notification Ringtones"
           ],
           "rationale": "Equivalent notification channel sound preservation already implemented in CustomSoundsPatch.kt"
         },
@@ -3903,7 +3907,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3921,7 +3925,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -3939,7 +3943,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3958,7 +3962,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Bottom Navigation Customizer & Minimal Top Bar"
           ],
           "rationale": "Equivalent bottom navigation tab customization already implemented"
         },
@@ -3978,7 +3982,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent Business Box hiding already implemented"
         },
@@ -3996,7 +4000,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4016,7 +4020,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent chat list ad hiding already implemented"
         },
@@ -4034,7 +4038,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4052,7 +4056,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4072,7 +4076,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -4091,7 +4095,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -4109,7 +4113,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4128,7 +4132,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4147,7 +4151,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Bottom Navigation Customizer & Minimal Top Bar"
           ],
           "rationale": "Equivalent bottom navigation tab customization already implemented"
         },
@@ -4166,8 +4170,8 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield",
-            "Inbox, Timeline & Navigation Declutter"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
+            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)"
           ],
           "rationale": "Equivalent newsfeed promo & ZVideo hiding already implemented"
         },
@@ -4185,7 +4189,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4203,7 +4207,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4221,7 +4225,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4239,7 +4243,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4258,8 +4262,8 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter",
-            "Ad-Free & Zero-Telemetry Shield"
+            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)",
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent Timeline ZVideo & newsfeed hiding already implemented"
         },
@@ -4278,7 +4282,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent zStyle & OA hiding already implemented"
         },
@@ -4297,7 +4301,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent zStyle & OA hiding already implemented"
         },
@@ -4315,8 +4319,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter",
-            "Personal CRM, Notes & Chat Exporter"
+            "Glass Inbox Filter Chips, Tags & Work Labels"
           ],
           "rationale": "Equivalent chat list highlighting/filtering already implemented"
         },
@@ -4356,7 +4359,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "1-Tap Media, Story, ZVideo Saver & Expired Access"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4392,7 +4395,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "PrismGlass AGSL & Visual Theme Studio"
+            "PrismGlass AGSL Nav Dock, Chat & Context Menu"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4410,7 +4413,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Notification Quick Mark-Read, Promo & Stranger Filter"
           ],
           "rationale": "Equivalent promo/timeline notification filtering already implemented"
         },
@@ -4428,7 +4431,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Notification Quick Mark-Read, Promo & Stranger Filter"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4447,7 +4450,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Notification Quick Mark-Read, Promo & Stranger Filter"
           ],
           "rationale": "Equivalent notification mark-as-read action already implemented"
         },
@@ -4465,7 +4468,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "Rich Text Toolbar, Inline VN Calculator & Quick Replies"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4485,7 +4488,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "MicroG-RE Google Drive Backup & OAuth Recovery"
           ],
           "rationale": "Equivalent microG Google Drive backup support already implemented"
         },
@@ -4503,7 +4506,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Bottom Navigation Customizer & Minimal Top Bar"
           ],
           "rationale": "Equivalent minimal top bar already implemented"
         },
@@ -4521,7 +4524,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "VN Notification Rules, Quiet Schedule, History & Cooldown"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4539,7 +4542,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "External Browser Links, Substring Copy & Exact Time"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -4558,7 +4561,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "Configurable Backup Intervals & Unlimited Media Age"
           ],
           "rationale": "Equivalent backup interval configuration already implemented"
         },
@@ -4612,7 +4615,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Fast Push & Smart Notification Engine"
+            "Custom & Per-Contact Notification Ringtones"
           ],
           "rationale": "Equivalent notification sound customization already implemented"
         },
@@ -4632,7 +4635,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "External Browser Links, Substring Copy & Exact Time"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -4650,7 +4653,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "External Browser Links, Substring Copy & Exact Time"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4668,7 +4671,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Vietnam Anti-Scam & Security Shield"
+            "Biometric App Lock & Relock Grace Timer"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4688,7 +4691,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -4706,7 +4709,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Per-Chat Read-Only Composer Lock"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4726,7 +4729,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Zero-Telemetry, Background Trackers & QoS Blocker"
           ],
           "rationale": "Equivalent AD_ID removal already implemented"
         },
@@ -4744,7 +4747,8 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
+            "Zero-Telemetry, Background Trackers & QoS Blocker"
           ],
           "rationale": "Equivalent ads & tracking removal already implemented"
         },
@@ -4763,7 +4767,8 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
+            "Zero-Telemetry, Background Trackers & QoS Blocker"
           ],
           "rationale": "Equivalent ads & telemetry removal already implemented"
         },
@@ -4783,7 +4788,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "Configurable Backup Intervals & Unlimited Media Age"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4801,7 +4806,8 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG Drive, Backup & Maps Suite"
+            "MicroG-RE Google Drive Backup & OAuth Recovery",
+            "MicroG Dynamite Google Maps Location Bridge"
           ],
           "rationale": "Equivalent microG Drive & Maps support already implemented"
         },
@@ -4819,7 +4825,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "Rich Text Toolbar, Inline VN Calculator & Quick Replies"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4837,7 +4843,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "1-Tap Media, Story, ZVideo Saver & Expired Access"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4873,7 +4879,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "1-Tap Media, Story, ZVideo Saver & Expired Access"
           ],
           "rationale": "Equivalent Zalo story & media saver already implemented"
         },
@@ -4891,7 +4897,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Media, Voice & Sticker Studio"
+            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4911,7 +4917,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4931,7 +4937,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -4949,7 +4955,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pure-Java Call Studio & Quality HUD"
+            "Pure-Java 1:1 & Group Voice/Video Call Recorder"
           ],
           "rationale": "Equivalent 1-on-1 call recording already implemented"
         },
@@ -4967,7 +4973,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Power Composer, Translator & Auto-Reply"
+            "Rich Text Toolbar, Inline VN Calculator & Quick Replies"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4985,7 +4991,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "1-Tap Master Ghost Mode & Private Presence"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5020,7 +5026,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent Business Box hiding already implemented"
         },
@@ -5038,7 +5044,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Inbox Declutter (Hide Media, Business & OA Boxes)"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -5056,7 +5062,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent Timeline ad hiding already implemented"
         },
@@ -5074,7 +5080,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ad-Free & Zero-Telemetry Shield"
+            "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent ZInstant message ad hiding already implemented"
         },
@@ -5092,7 +5098,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -5110,7 +5116,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Ghost Mode, Anti-Recall & Stealth Privacy Suite"
+            "Stealth Read, Delivery & Typing Receipt Shields"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -5128,12 +5134,12 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox, Timeline & Navigation Declutter"
+            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)"
           ],
           "rationale": "Equivalent Zalo Video recommendation hiding already implemented"
         }
       ],
-      "live_patch_count": 20,
+      "live_patch_count": 60,
       "status_breakdown": {
         "ALREADY_IMPLEMENTED": 97,
         "DUPLICATE": 2,
@@ -5144,15 +5150,15 @@
     "com.google.android.apps.maps": {
       "app_name": "Google Maps",
       "package_name": "com.google.android.apps.maps",
-      "our_patch_count": 23,
+      "our_patch_count": 48,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": [],
-      "live_patch_count": 23,
+      "live_patch_count": 48,
       "status_breakdown": {}
     }
   },
-  "total_live_patches": 94,
+  "total_live_patches": 280,
   "portfolio_packages_count": 5,
   "source_commit": "8bfb3e7d",
   "status_breakdown": {

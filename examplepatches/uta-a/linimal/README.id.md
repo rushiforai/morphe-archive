@@ -67,6 +67,8 @@ LINE yang sudah di-patch memiliki tanda tangan yang berbeda dari aplikasi resmi,
 
 `Linimal` ditambahkan di bagian paling bawah layar pengaturan LINE. Pengaturannya dibagi menjadi 8 halaman: `Iklan`, `Fitur AI`, `Item tampilan`, `Privasi`, `Pembaca`, `Chat`, `Tampilan`, dan `Notifikasi & masuk`.
 
+Panduan singkat akan tampil sekali saat Anda pertama kali membuka layar utama LINE setelah memasang atau memperbarui Linimal. Anda dapat membukanya kembali kapan saja melalui `Panduan memulai` di layar pengaturan Linimal.
+
 Layar pengaturan, pemberitahuan, dan notifikasi Linimal mengikuti bahasa tampilan LINE dan ditampilkan dalam bahasa Jepang, Inggris, Tionghoa Tradisional, Thai, atau Indonesia. Bahasa lain akan ditampilkan dalam bahasa Inggris.
 
 Nilai default berlaku untuk pemasangan baru. Pengaturan Anda tetap dipertahankan saat memperbarui. Fitur yang targetnya tidak dapat ditemukan (misalnya karena perubahan pada LINE) akan dinonaktifkan secara otomatis dan tidak dapat diubah di layar pengaturan.
@@ -108,9 +110,10 @@ Pengaturan tampilan yang menyembunyikan elemen layar berlaku setelah aplikasi di
 | Chat | Jangan pakai pratinjau | OFF | Menekan lama chat di daftar chat membuka menu tekan lama klasik, bukan pratinjau. Selama aktif, dua pengaturan pratinjau di bawah tidak dapat diubah (nilai yang tersimpan tetap ada). LINE Labs dan status langganan Premium tidak berubah. Berlaku setelah dimulai ulang. |
 | Chat | Pratinjau dapat digulir | OFF | Membuat pratinjau chat yang dibuka dengan tekan lama dapat digulir. Tidak mengubah ketentuan penyediaan pratinjau itu sendiri. Berlaku setelah dimulai ulang. |
 | Chat | Sembunyikan info Premium di pratinjau | OFF | Menyembunyikan info LINE Premium dan baris menu di pratinjau gulir. Pemberitahuan "Anda dapat menggulir layar" tetap ada. |
+| Chat | Simpan pesan yang dibatalkan | OFF | Menyimpan pesan yang dibatalkan orang lain di perangkat (chat biasa termasuk pembatalan senyap, serta OpenChat) dan menampilkan "Dibatalkan" di bawah waktu. Pesan yang Anda batalkan sendiri tetap dihapus seperti biasa. Pesan yang dibatalkan sebelum perangkat sempat menerimanya tidak dapat dipulihkan. |
 | Chat | Buka tautan di browser eksternal | OFF | Membuka tautan http / https di teks chat, pesan kaya, menu kaya, dan kartu di browser perangkat. Tautan login dan pembayaran LINE tetap dibuka seperti biasa. |
 | Tampilan | Mode gelap hitam pekat | OFF | Saat perangkat dalam mode gelap, latar layar, tab bawah, dan bilah navigasi menjadi hitam pekat (`#000000`). Kartu dan gelembung pesan tetap berwarna seperti semula. Bagian yang warnanya ditentukan oleh tema tidak berubah. Berlaku setelah dimulai ulang. |
-| Tampilan | Aktifkan pengaturan font LINE | ON | Memungkinkan Anda memilih dan memakai font di pengaturan LINE meskipun LINE ditandatangani ulang. Pemeriksaan tanda tangan hanya dilewati untuk provider font milik LINE sendiri. Font yang bisa dipakai bergantung pada langganan LINE Anda; font yang tidak Anda langgani tidak akan terbuka. Berlaku setelah dimulai ulang. |
+| Tampilan | Aktifkan pengaturan font LINE | ON | Memungkinkan Anda memilih dan memakai font di pengaturan LINE meskipun LINE ditandatangani ulang. Pemeriksaan tanda tangan hanya dilewati untuk provider font milik LINE sendiri. Font yang bisa dipakai bergantung pada langganan LINE Anda. Berlaku setelah dimulai ulang. |
 | Tampilan | Gunakan font kustom | OFF | Memakai font TrueType / OpenType (maksimal 64 MB) yang diimpor lewat "Pilih file font" untuk teks di layar LINE. Lebih diutamakan daripada font yang dipilih di pengaturan LINE. File disimpan di penyimpanan khusus aplikasi LINE dan tidak dikirim ke mana pun. Jika LINE berulang kali berhenti saat dibuka, font tersebut tidak lagi dipakai. Berlaku setelah dimulai ulang. |
 | Notifikasi & masuk | Terima notifikasi saat ditutup | ON | Lihat di bawah. |
 | Notifikasi & masuk | Masuk Google dengan MicroG-RE | ON | Lihat di bawah. |

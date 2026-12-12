@@ -52,20 +52,74 @@ public final class ZaxorExtras {
         return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.FORCE_HIGH_VIDEO_QUALITY, true);
     }
 
+    /** Opt-in Skip Video Re-Encode / near-lossless pass-through ceiling (25 Mbps, 500 MB, ultrafast). */
+    public static final int SKIP_REENCODE_MAX_SIZE_BYTES = 524_288_000;
+    public static final int SKIP_REENCODE_BITRATE = 25_000_000;
+
+    public static boolean isVideoSkipReencodeEnabled() {
+        Context context = ZaloEnv.appContext(Patch.FORCE_HIGHEST_VIDEO_QUALITY);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.VIDEO_SKIP_REENCODE, false);
+    }
+
+    /** Pure-JVM helper lifting Zalo's 100 MB transcode cap to 500 MB when Skip Re-Encode is enabled. */
+    public static int videoMaxSizeLimitBytes(int original, boolean skipReencode) {
+        return skipReencode ? Math.max(original, SKIP_REENCODE_MAX_SIZE_BYTES) : original;
+    }
+
+    public static int videoMaxSizeLimitBytes(int original) {
+        return videoMaxSizeLimitBytes(original, isVideoSkipReencodeEnabled());
+    }
+
+    /** Pure-JVM helper for the JSON transcode {@code "maxSize"} parameter. */
+    public static String videoMaxSizeLimitString(String original, boolean skipReencode) {
+        return skipReencode ? String.valueOf(SKIP_REENCODE_MAX_SIZE_BYTES) : original;
+    }
+
+    public static String videoMaxSizeLimitString(String original) {
+        return videoMaxSizeLimitString(original, isVideoSkipReencodeEnabled());
+    }
+
+    /** Pure-JVM helper boosting native transcode bitrate ceiling (8 Mbps high quality / 25 Mbps skip re-encode). */
+    public static int videoBitrateCap(int original, boolean forceHigh, boolean skipReencode) {
+        if (skipReencode) return Math.max(original, SKIP_REENCODE_BITRATE);
+        if (forceHigh) return Math.max(original, 8_000_000);
+        return original;
+    }
+
+    public static int videoBitrateCap(int original) {
+        return videoBitrateCap(original, isHighVideoQualityForced(), isVideoSkipReencodeEnabled());
+    }
+
+    /** Pure-JVM helper switching encoder preset to {@code "ultrafast"} when Skip Re-Encode is enabled. */
+    public static String videoPresetOverride(String original, boolean skipReencode) {
+        return skipReencode ? "ultrafast" : original;
+    }
+
+    public static String videoPresetOverride(String original) {
+        return videoPresetOverride(original, isVideoSkipReencodeEnabled());
+    }
+
     /**
      * Called at the end of {@code VideoNativeCompressConfig.<init>(6x String)} and right after {@code c()} in
      * {@code g(JSONObject)} so {@code c()}'s 3 Mbps clamp cannot revert our values.
-     * Upgrades resolution, bitrate, blend bitrate, FPS, and H.264 profile to 1080p / 8 Mbps / 60 fps / high.
+     * Upgrades resolution, bitrate, blend bitrate, FPS, and H.264 profile to 1080p / 8 Mbps / 60 fps / high
+     * (or 25 Mbps / ultrafast when Skip Re-Encode mode is enabled).
      */
     public static void applyHighVideoQuality(Object config) {
-        if (config == null || !isHighVideoQualityForced()) return;
+        if (config == null) return;
+        boolean skipReencode = isVideoSkipReencodeEnabled();
+        if (!skipReencode && !isHighVideoQualityForced()) return;
         try {
             Class<?> cls = config.getClass();
             cls.getField("a").set(config, "1080p");
-            cls.getField("b").set(config, "8000000");
-            cls.getField("c").set(config, "8000000");
+            String bitrate = skipReencode ? String.valueOf(SKIP_REENCODE_BITRATE) : "8000000";
+            cls.getField("b").set(config, bitrate);
+            cls.getField("c").set(config, bitrate);
             cls.getField("d").set(config, "60");
             cls.getField("e").set(config, "high");
+            if (skipReencode) {
+                cls.getField("f").set(config, "ultrafast");
+            }
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(Patch.FORCE_HIGHEST_VIDEO_QUALITY, TAG,
                 "VideoNativeCompressConfig fields unavailable", failure);

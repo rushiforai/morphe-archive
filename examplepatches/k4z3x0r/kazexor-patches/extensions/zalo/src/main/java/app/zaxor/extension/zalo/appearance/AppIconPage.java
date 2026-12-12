@@ -35,7 +35,7 @@ public final class AppIconPage {
 
     /** Settings row showing the active preset; opens the picker. */
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese) {
-        String title = vietnamese ? "Biểu tượng ứng dụng" : "App icon";
+        String title = vietnamese ? "Biểu tượng & ngụy trang tên ứng dụng" : "App icon & disguise name";
         View row = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, "more_grid", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> {
@@ -66,11 +66,18 @@ public final class AppIconPage {
                 if (checks[preset] != null) checks[preset].setVisibility(preset == current[0] ? View.VISIBLE : View.INVISIBLE);
             }
         };
+        boolean disguiseHeaderAdded = false;
         for (int preset = 0; preset < count; preset++) {
             // Custom is only declared when the patch was given custom images; otherwise show how to add one.
             if (!CustomIcon.exists(context, preset)) {
                 if (preset == CustomIcon.CUSTOM) list.addView(customPlaceholder(context, darkMode, vietnamese));
                 continue;
+            }
+            if (!disguiseHeaderAdded && CustomIcon.isDisguisePreset(preset)) {
+                disguiseHeaderAdded = true;
+                ZaloUi.addGroup(list, context,
+                    vietnamese ? "Ngụy trang tên ứng dụng (Launcher)" : "Disguise app name (Launcher)",
+                    darkMode);
             }
             int choice = preset;
             Drawable icon = CustomIcon.icon(context, preset);

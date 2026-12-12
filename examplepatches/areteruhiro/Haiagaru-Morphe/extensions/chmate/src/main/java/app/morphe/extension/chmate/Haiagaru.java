@@ -3554,8 +3554,14 @@ public final class Haiagaru {
     }
 
     static void showSettingsDialog(Activity activity) {
-        if (NativeToolTabs.open(activity, "settings")) return;
-        activity.startActivity(NativeToolTabs.settingsIntent(activity));
+        if (!SettingsAppearance.chosen(activity)) {
+            SettingsAppearance.choose(activity, () -> showSettingsDialog(activity));
+            return;
+        }
+        if (SettingsAppearance.usesHaiagaru(activity)) {
+            if (!NativeToolTabs.open(activity, "settings"))
+                SettingsAppearance.openHaiagaru(activity);
+        } else activity.startActivity(NativeToolTabs.settingsIntent(activity));
     }
 
     /** Existing preference writers, rendered by the Compose settings catalog. */
@@ -3564,6 +3570,7 @@ public final class Haiagaru {
             case "EXPERT": return ExpertSettings.create(activity);
             case "GENERAL": return settingsGENERAL(activity);
             case "DISPLAY": return settingsDISPLAY(activity);
+            case "THEME": return settingsTHEME(activity);
             case "POSTING": return settingsPOSTING(activity);
             case "ADVANCED": return settingsADVANCED(activity);
             case "CHECKER": return settingsCHECKER(activity);
@@ -3626,22 +3633,32 @@ public final class Haiagaru {
     private static LinearLayout settingsGENERAL(Activity activity) {
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
-        StorageUsage.addButton(layout,activity);
-        MediaCacheMaintenance.addSettings(layout,activity);
-        AppTrafficUsage.addSettings(layout,activity);
-        LinearLayout basics=SettingsSection.add(layout,text("基本設定・言語", "Basics and language"),text("言語、広告、設定リンク、初期設定", "Language, ads, setting links and defaults"),true);
+        LinearLayout basics=SettingsSection.add(layout,text("基本設定・言語", "Basics and language"),text("言語、広告、設定リンク", "Language, ads and setting links"),true);
         LinearLayout sites=SettingsSection.add(layout,text("外部掲示板・板一覧", "External boards and board list"),text("使うサイトと板一覧の分類", "Sites to use and board grouping"),true);
         LinearLayout tabs=SettingsSection.add(layout,text("追加画面のタブ設定", "Tool screen tabs"),text("タブの追加先、自動表示する画面、手動追加", "Target pane, automatic screens and manual tabs"),true);
         LinearLayout gestures=SettingsSection.add(layout,text("設定画面のジェスチャー", "Settings gestures"),text("設定内で使うスワイプの感度", "Swipe sensitivity inside settings"),true);
+        LinearLayout shortcuts = SettingsSection.add(layout, text("板・スレへのショートカット", "Board and thread shortcuts"),
+                text("板を開くボタン、登録したURL", "Board buttons and saved URLs"), true);
+        LinearLayout notifications = SettingsSection.add(layout, text("新着通知", "New reply notifications"),
+                text("監視するスレの管理", "Manage watched threads"), true);
+        LinearLayout storage = SettingsSection.add(layout, text("保存容量・キャッシュ", "Storage and cache"),
+                text("保存ファイルの内訳、キャッシュの自動削除", "Storage breakdown and automatic cache cleanup"), true);
+        LinearLayout traffic = SettingsSection.add(layout, text("通信量の記録", "Data usage"),
+                text("通信量の計測と内訳", "Measure and review data usage"), true);
+        LinearLayout recovery = SettingsSection.add(layout, text("初期設定・表示の復旧", "Initial setup and display recovery"),
+                text("プリセット、HOMEの表示、設定のリセット", "Presets, HOME display and reset"), true);
+        StorageUsage.addButton(storage, activity);
+        MediaCacheMaintenance.addSettings(storage, activity);
+        AppTrafficUsage.addSettings(traffic, activity);
         // Keep existing setting links and settings search working after moving
         // the primary entry to the Haiagaru home screen.
         Button addedFeatures = new Button(activity);
         addedFeatures.setText("更新履歴");
         addedFeatures.setOnClickListener(view -> UpdateHistory.show(activity));
-        layout.addView(addedFeatures);
-        ThreadWatch.addSettingsButton(layout, activity);
-        BoardUrlPicker.addSettings(layout,activity);
-        DirectBoardShortcut.addSettings(layout,activity);
+        basics.addView(addedFeatures);
+        ThreadWatch.addSettingsButton(notifications, activity);
+        BoardUrlPicker.addSettings(shortcuts, activity);
+        DirectBoardShortcut.addSettings(shortcuts, activity);
         SharedPreferences preferences = preferences(activity);
         SharedPreferences chMatePreferences = PreferenceManager.getDefaultSharedPreferences(activity);
         String chMateVersion = "";
@@ -3753,12 +3770,12 @@ public final class Haiagaru {
 
         live.choice(settingsLanguage, () -> preferences.edit().putString("settingsLanguage", SettingsLanguage.value(settingsLanguage.getSelectedItemPosition())).apply());
         live.toggle(hideAd, "hideAd");
-        LightweightSetup.controls(activity,basics);
-        HomeDisplayRecovery.addSettings(basics,activity);
+        LightweightSetup.controls(activity, recovery);
+        HomeDisplayRecovery.addSettings(recovery, activity);
         Button resetSettings=new Button(activity);
         resetSettings.setText(text("Haiagaruの設定を初期設定に戻す","Reset Haiagaru settings to defaults"));
         resetSettings.setOnClickListener(v->SettingsProfiles.confirmReset(activity));
-        basics.addView(resetSettings);
+        recovery.addView(resetSettings);
         return layout;
     }
 
@@ -3857,11 +3874,6 @@ public final class Haiagaru {
                 "Additional position recovery, separate from ChMate. Initially off; when website or X cards are enabled, an unset value turns on automatically. A manual choice is kept. Restart required; native read positions and logs are kept."));
         behavior.addView(readingRecoveryHelp);
         live.toggle(readingRecovery, ReadingPosition.ENABLED);
-        Button importThemes = new Button(activity);
-        importThemes.setText(text("自作テーマをファイル／フォルダから取り込み・削除", "Import / delete custom themes from files / folder"));
-        importThemes.setOnClickListener(view -> activity.startActivity(new Intent(activity, ThemeImportActivity.class)));
-        appearance.addView(importThemes);
-        if (NativeThemeSync.supported(activity)) NativeThemeSync.addControls(activity, appearance, live);
         Switch topAlignShortThreads = null;
         if (supportsModernThreadList(activity)) {
             topAlignShortThreads = addSwitch(
@@ -3878,13 +3890,18 @@ public final class Haiagaru {
                                 "Use 191/226-style long-press auto-scroll"),
                         legacyAutoReloadEnabled()), LegacyAutoReload.KEY);
                 TextView modeHelp = new TextView(activity);
-                modeHelp.setText(text("オンでは末尾までスクロールしてから間隔を空けて更新します。オフでは242標準の長押し動作に戻ります。",
-                        "When on, scrolls to the bottom and waits before refreshing. When off, uses 242's standard long-press behavior."));
+                modeHelp.setText(text("オンでは末尾までスクロールしてから間隔を空けて更新します。この設定・通知音・スクロールしない設定の3つをオフにすると、242標準の長押し動作に戻ります。",
+                        "When on, scrolls to the bottom and waits before refreshing. Turn off this switch, the notification sound and keep-position switches to use 242's standard long-press behavior."));
                 behavior.addView(modeHelp);
                 live.toggle(addSwitch(behavior, activity,
                         text("自動リロードで新着があったら通知音を鳴らす",
                                 "Play a notification sound for new replies on auto-reload"),
                         preferences.getBoolean(LegacyAutoReload.SOUND, false)), LegacyAutoReload.SOUND);
+                Button autoReloadSound = new Button(activity);
+                autoReloadSound.setText(text("通知音を選択（端末の通知音から選べます）",
+                        "Choose an auto-reload sound from this device"));
+                autoReloadSound.setOnClickListener(view -> LegacyAutoReload.chooseSound(activity));
+                behavior.addView(autoReloadSound);
                 live.toggle(addSwitch(behavior, activity,
                         text("自動リロードの新着時にスクロールしない",
                                 "Keep the current position when auto-reload finds new replies"),
@@ -4059,6 +4076,24 @@ public final class Haiagaru {
         live.toggle(readThreadsFirstSwitch,"readThreadsFirst",Haiagaru::refreshBoardListAfterReadSortChange);
         live.toggle(edgeReporterId,"edgeReporterId");
         live.toggle(edgeReporterBoardList,EdgeReporterOptions.BOARD);
+        return layout;
+    }
+
+    private static LinearLayout settingsTHEME(Activity activity) {
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        if (NativeThemeSync.supported(activity)) {
+            SharedPreferences settings = FeatureSwitches.prefs(activity);
+            LiveSettings live = new LiveSettings(settings, () -> {
+                View decor = activity.getWindow().getDecorView();
+                decor.requestLayout(); decor.invalidate();
+            });
+            NativeThemeSync.addControls(activity, layout, live);
+        }
+        Button importThemes = new Button(activity);
+        importThemes.setText(text("自作テーマをファイル／フォルダから取り込み・削除", "Import / delete custom themes from files / folder"));
+        importThemes.setOnClickListener(view -> activity.startActivity(new Intent(activity, ThemeImportActivity.class)));
+        layout.addView(importThemes);
         return layout;
     }
 
@@ -4249,20 +4284,30 @@ public final class Haiagaru {
     private static LinearLayout settingsADVANCED(Activity activity) {
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout boards = SettingsSection.add(layout, text("外部板の認証・サイト別設定", "External board sign-in and options"),
+                text("エッヂ、爆サイ、あにまん", "Edge, Bakusai and Animanch"), true);
+        LinearLayout cookies = SettingsSection.add(layout, text("5chの投稿・Cookie", "5ch posting and cookies"),
+                text("投稿時の案内、板別Cookie、MonaKey", "Posting help, board-specific cookies and MonaKey"), true);
+        LinearLayout transport = SettingsSection.add(layout, text("URL・接続方式", "URLs and connections"),
+                text("5ch.ioへの変換、HTTPS、User-Agent", "5ch.io conversion, HTTPS and User-Agent"), true);
+        LinearLayout refresh = SettingsSection.add(layout, text("板・スレの取得", "Board and thread fetching"),
+                text("タブ切替時の再読込と191の取得設定", "Reload on tab changes and fetching options for 191"), true);
+        LinearLayout diagnostics = SettingsSection.add(layout, text("診断・登録の整理", "Diagnostics and board cleanup"),
+                text("クラッシュ報告、板登録の整理、詳細な識別情報", "Crash reports, board cleanup and advanced identifiers"), true);
         Button crashReporting = new Button(activity);
         CrashReportDelivery.bindSetting(activity, crashReporting);
-        layout.addView(crashReporting);
+        diagnostics.addView(crashReporting);
         Button edgeBrowser = new Button(activity);
         edgeBrowser.setText(text("エッヂの閲覧確認をブラウザで開く", "Open Edge browsing verification in a browser"));
         edgeBrowser.setOnClickListener(view ->
                 ExternalBoardAuth.openBrowser(activity, "https://bbs.eddibb.cc/liveedge/"));
-        layout.addView(edgeBrowser, rowParams(activity));
+        boards.addView(edgeBrowser, rowParams(activity));
         TextView edgeBrowserHelp = new TextView(activity);
         edgeBrowserHelp.setText(text(
                 "VPN接続中などにCloudflareの確認が表示されたら、ブラウザでサイトの案内に従って操作してください。確認後はそのブラウザで閲覧を続けられます。",
                 "If Cloudflare asks for verification, such as on a VPN, follow the site's instructions in the browser. You can continue reading in that browser."));
-        layout.addView(edgeBrowserHelp, rowParams(activity));
-        Switch animanchHeart = addSwitch(layout,activity,"あにまんのレスにハートボタンを表示",preferences(activity).getBoolean("animanchHeart",true));
+        boards.addView(edgeBrowserHelp, rowParams(activity));
+        Switch animanchHeart = addSwitch(boards,activity,"あにまんのレスにハートボタンを表示",preferences(activity).getBoolean("animanchHeart",true));
         animanchHeart.setOnCheckedChangeListener((button,on)->preferences(activity).edit().putBoolean("animanchHeart",on).apply());
         SharedPreferences preferences = preferences(activity);
         SharedPreferences chMatePreferences = PreferenceManager.getDefaultSharedPreferences(activity);
@@ -4273,10 +4318,10 @@ public final class Haiagaru {
             View decor = activity.getWindow().getDecorView();
             decor.requestLayout(); decor.invalidate();
         });
-        Switch viewingUa = addSwitch(layout,activity,text("User-Agentを変更する","Change User-Agent"),
+        Switch viewingUa = addSwitch(transport,activity,text("User-Agentを変更する","Change User-Agent"),
                 preferences.getBoolean(BrowserUaTemplates.ENABLED,false));
-        Button uaTemplate = new Button(activity);layout.addView(uaTemplate);
-        TextView selectedUa = new TextView(activity);selectedUa.setTextIsSelectable(true);layout.addView(selectedUa);
+        Button uaTemplate = new Button(activity);transport.addView(uaTemplate);
+        TextView selectedUa = new TextView(activity);selectedUa.setTextIsSelectable(true);transport.addView(selectedUa);
         Runnable updateUa=()->{
             String saved=preferences.getString("userAgent",BrowserUaTemplates.DEFAULT);
             boolean enabled=preferences.getBoolean(BrowserUaTemplates.ENABLED,false);
@@ -4296,56 +4341,56 @@ public final class Haiagaru {
         TextView uaHelp = new TextView(activity);
         uaHelp.setText(text("閲覧・投稿・認証に選択したAndroid版を適用し、機種名はこの端末から取得します。3つのテンプレートはAndroid版だけが異なり、ChMateが付ける識別名と版番号は保持します。Cookie・SessionIDを保持します。開いている認証画面のUAは変更しないため、認証中の切替は避けてください。UAの変更は、投稿制限や認証の解除を保証するものではありません。",
                 "Applies the selected Android release to reading, posting and authentication and reads the model name from this device. The three templates differ only by Android release; ChMate's client name and version are retained. Cookies and SessionID are preserved. Existing authentication windows keep their original UA, so avoid switching during authentication. UA does not guarantee removal of restrictions or authentication."));
-        layout.addView(uaHelp);
-        live.toggle(addSwitch(layout, activity, FiveChPostingHelp.LABEL,
+        transport.addView(uaHelp);
+        live.toggle(addSwitch(cookies, activity, FiveChPostingHelp.LABEL,
                 preferences.getBoolean(FiveChPostingHelp.ENABLED, false)), FiveChPostingHelp.ENABLED);
         TextView postingHelp = new TextView(activity);
         postingHelp.setText(FiveChPostingHelp.DESCRIPTION);
-        layout.addView(postingHelp);
-        Switch boardCookies=addSwitch(layout,activity,text("Cookieを板ごとに管理する","Manage cookies separately for each board"),preferences.getBoolean(BoardCookies.KEY,false));
+        cookies.addView(postingHelp);
+        Switch boardCookies=addSwitch(cookies,activity,text("Cookieを板ごとに管理する","Manage cookies separately for each board"),preferences.getBoolean(BoardCookies.KEY,false));
         live.toggle(boardCookies,BoardCookies.KEY);
         TextView cookieHelp=new TextView(activity);
         cookieHelp.setText("オンにしてアクセスした板からCookieを個別に保存します。既存の共通Cookieを使う板は「Cookieに合う板を探して割り当て」から選択してください。板を特定できない通信は、従来の共通Cookieをそのまま使います。書き込みメニューのCookie削除はその板のみが対象です。オフにすると本体の共通Cookieへ戻ります。保存済みの板別Cookieや他の板の認証は自動で削除しません。");
-        layout.addView(cookieHelp);BoardCookies.addSettings(layout,activity);
+        cookies.addView(cookieHelp);BoardCookies.addSettings(cookies,activity);
         Switch removeMonaKey = addSwitch(
-                layout,
+                cookies,
                 activity,
                 text("MonaKeyを削除", "Make MonaKey removable"),
                 preferences.getBoolean("removeMonaKey", false)
         );
         EditText cookieClass = addTextField(
-                layout,
+                diagnostics,
                 activity,
                 text("SharedPrefsCookiePersistor クラス", "SharedPrefsCookiePersistor class"),
                 preferences.getString("cookieClass", DEFAULT_COOKIE_CLASS)
         );
         EditText monaKeyFile = addTextField(
-                layout,
+                diagnostics,
                 activity,
                 text("2chapi 設定ファイル", "2chapi preference file"),
                 preferences.getString("prefMonaKeyFile", DEFAULT_MONAKEY_FILE)
         );
         EditText monaKeyName = addTextField(
-                layout,
+                diagnostics,
                 activity,
                 text("2chapi_monakey 設定キー", "2chapi_monakey preference key"),
                 preferences.getString("prefMonaKeyName", DEFAULT_MONAKEY_KEY)
         );
         EditText adClass = addTextField(
-                layout,
+                diagnostics,
                 activity,
                 text("広告クラス名", "Ad ClassName"),
                 configuredAdClass(preferences)
         );
         Switch chtoio = addSwitch(
-                layout,
+                transport,
                 activity,
                 "5ch.netのリンクを5ch.ioに変換",
                 preferences.getBoolean("chtoio", true)
         );
 
         Switch forceHttps = addSwitch(
-                layout,
+                transport,
                 activity,
                 text("HTTP通信をHTTPSへ切り替える（画像を含む）", "Upgrade HTTP to HTTPS (including images)"),
                 preferences.getBoolean("forceHttps", false)
@@ -4356,12 +4401,12 @@ public final class Haiagaru {
                 "HTTP requests to hissi.org are excluded. Turn this off if another server does not support HTTPS."
         ));
         httpsDescription.setTextSize(13);
-        layout.addView(httpsDescription, rowParams(activity));
+        transport.addView(httpsDescription, rowParams(activity));
         Switch tabletResumeReloadSetting = null;
         if ("0.8.10.191 dev".equals(chMateVersion)
                 || "0.8.10.226 dev".equals(chMateVersion)
                 || "0.8.10.242 dev".equals(chMateVersion)) {
-            tabletResumeReloadSetting = addSwitch(layout, activity,
+            tabletResumeReloadSetting = addSwitch(refresh, activity,
                     text("タブレットでスレ切替時の自動再読込を抑える",
                             "Avoid automatic reload when switching tablet thread tabs"),
                     preferences.getBoolean("suppressTabletThreadResumeReload", true));
@@ -4370,14 +4415,14 @@ public final class Haiagaru {
                     "オンの場合、タブレットで同じスレへ戻った時の自動再読込を抑えます。初回読込と更新ボタンは変わりません。アプリをバックグラウンドから戻した時の読込は維持します。",
                     "When enabled, prevents automatic reloads when returning to an already opened thread tab. Initial loads and the refresh button are unchanged. Reloads after returning to the app from the background are preserved."));
             tabletResumeReloadDescription.setTextSize(13);
-            layout.addView(tabletResumeReloadDescription, rowParams(activity));
+            refresh.addView(tabletResumeReloadDescription, rowParams(activity));
         }
         Switch update191Progress = null;
         Switch update191Connect = null;
         Switch update191FreshConnection = null;
         Spinner update191Timeout = null;
         if ("0.8.10.191 dev".equals(chMateVersion)) {
-            update191FreshConnection = addSwitch(layout, activity,
+            update191FreshConnection = addSwitch(refresh, activity,
                     text("191の板・スレ取得で接続を再利用しない", "Avoid reusing board/thread connections (191)"),
                     fresh191UpdateConnection());
             TextView freshConnectionDescription = new TextView(activity);
@@ -4385,8 +4430,8 @@ public final class Haiagaru {
                     "巡回やスレ取得が詰まる場合に試してください。板・スレ取得ごとに専用の接続プールを使い、以前の接続を借りずに接続し直します。使い終わった接続も閉じます。通信量・接続時間・電池消費が増える場合があります。投稿・画像・動画の取得は変更しません。次の取得から反映し、既に待機中の通信は中断しません。",
                     "Try this when patrol or thread loading stalls. Uses an isolated connection pool per board/thread request, and closes connections after use. New connections may increase latency, traffic and battery use. Posting and media are unchanged. Applies to future requests; does not interrupt an existing wait."));
             freshConnectionDescription.setTextSize(13);
-            layout.addView(freshConnectionDescription, rowParams(activity));
-            update191Connect = addSwitch(layout, activity,
+            refresh.addView(freshConnectionDescription, rowParams(activity));
+            update191Connect = addSwitch(refresh, activity,
                     text("191の代替IPへの切り替えを速くする", "Faster alternative IP fallback (191)"),
                     fast191UpdateConnect());
             TextView connectDescription = new TextView(activity);
@@ -4394,13 +4439,13 @@ public final class Haiagaru {
                     "板・スレ取得で複数の接続先IPがある場合、約50ms後に次のTCP接続も並行して試します。取得時間は回線や接続先に依存します。投稿・画像取得・プロキシ経由・TLS認証は変更しません。オフで従来の逐次接続に戻ります。次の新規接続から反映します。",
                     "For board/thread GETs with multiple direct IPs, starts another TCP connection after about 50ms. Actual load time depends on the network and server. Leaves posting, media, proxies and TLS verification unchanged. Turn off to restore sequential connections; applies to new connections."));
             connectDescription.setTextSize(13);
-            layout.addView(connectDescription, rowParams(activity));
-            update191Progress = addSwitch(layout, activity,
+            refresh.addView(connectDescription, rowParams(activity));
+            update191Progress = addSwitch(refresh, activity,
                     text("191の更新進捗通知をまとめる", "Coalesce update progress notifications (191)"),
                     optimize191UpdateProgress());
             int timeoutChoice = update191TimeoutSeconds() == 30 ? 1
                     : update191TimeoutSeconds() == 60 ? 2 : update191TimeoutSeconds() == 120 ? 3 : 0;
-            update191Timeout = addSpinner(layout, activity,
+            update191Timeout = addSpinner(refresh, activity,
                     text("191の板・スレ取得の通信全体の上限", "Overall board/thread call timeout (191)"),
                     new String[]{text("変更しない", "Unchanged"), "30s", "60s", "120s"}, timeoutChoice);
             TextView updateDescription = new TextView(activity);
@@ -4408,18 +4453,18 @@ public final class Haiagaru {
                     "進捗の途中表示だけを最大毎秒10回にまとめます。受信データ・完了通知は省略しません。通信上限の初期値は60秒です。保存済みの「変更しない」は維持します。次の取得から適用し、投稿・画像取得には適用しません。DNS等のOS処理は直ちに中断できない場合があります。",
                     "Coalesces intermediate progress to at most 10 updates/second without dropping data or completion. The optional call timeout applies to subsequent standard thread/board GETs, not posts or media. OS operations such as DNS may not stop immediately."));
             updateDescription.setTextSize(13);
-            layout.addView(updateDescription, rowParams(activity));
+            refresh.addView(updateDescription, rowParams(activity));
         }
         final Switch update191ProgressSetting = update191Progress;
         final Switch update191ConnectSetting = update191Connect;
         final Switch update191FreshConnectionSetting = update191FreshConnection;
         final Spinner update191TimeoutSetting = update191Timeout;
 
-        ExternalBoardAuth.addSettingsButton(layout, activity);
-        SiteBoardSettingsActivity.addBakusaiControls(activity, layout);
+        ExternalBoardAuth.addSettingsButton(boards, activity);
+        SiteBoardSettingsActivity.addBakusaiControls(activity, boards);
         addOptionalSettingsSection(
                 "duplicate board cleanup",
-                () -> addBoardDuplicateCleanupControl(activity, layout)
+                () -> addBoardDuplicateCleanupControl(activity, diagnostics)
         );
 
         live.toggle(removeMonaKey,"removeMonaKey");live.string(cookieClass,"cookieClass");
@@ -4784,6 +4829,12 @@ public final class Haiagaru {
             Switch toggle=addSwitch(siteDetails,activity,option[1],preferences.getBoolean(key,initial));
             toggle.setOnCheckedChangeListener((button,on)->{preferences.edit().putBoolean(key,on).apply();SiteCards.changed();});
         }
+        Switch reserveCardSpace=addSwitch(siteDetails,activity,"Webリンクカードの表示領域を先に確保する",
+                preferences.getBoolean(SiteCards.RESERVE_SPACE,false));
+        reserveCardSpace.setOnCheckedChangeListener((button,on)->{
+            preferences.edit().putBoolean(SiteCards.RESERVE_SPACE,on).apply();
+            SiteCards.changed();
+        });
         TextView cardOptionsHelp=new TextView(activity);cardOptionsHelp.setText("長押しメニューではタイトル・URLのコピーとサムネイルの表示・保存ができます。ドメイン除外はexample.comだけの文章を対象外にし、https://や省略形のttps://で始まるURLは日本語に続いていても対象にします。コンパクト表示では画像・説明を省き、タイトルを最大2行で表示します。YouTubeのカードを表示したい場合は除外URLからyoutube.comとyoutu.beを削除してください。");siteDetails.addView(cardOptionsHelp);
         Switch siteImages = addSwitch(siteDetails, activity,
                 text("サイトカードにサムネイルを表示", "Show thumbnails in website cards"), siteCardImages());

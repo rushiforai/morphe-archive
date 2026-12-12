@@ -16,12 +16,20 @@ import app.fakh.patches.smartlife.shared.Constants.SWIPE_TABS
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.w3c.dom.Element
 
 /** The Liquid Glass switch in Settings, which turns the glass bar and the glass cards on and off. */
 private val liquidGlassSwitchPatch = patch {
@@ -38,6 +46,12 @@ private val hideTabLabelsSwitchPatch = patch {
 }
 
 /**
+ * The home screen's root, whose window insets listener pads its bottom by the system bars' height. The listener is
+ * the class's own static method in older SDKs and an R8 synthetic lambda in newer ones, so it is found by its call.
+ */
+private const val ROOT_LAYOUT = "Lcom/thingclips/smart/hometab/InterceptFitSystemFrameLayout;"
+
+/**
  * `ThingFragmentTabHost.a(ViewGroup, View, Fragment, boolean, boolean)`: adds one tab to the bottom bar. The tab
  * widget exists only after the host's setup, so the capsule goes in here instead of when the host is attached. Found
  * by its parameters, since R8 renames the method.
@@ -48,6 +62,21 @@ private object AddTabFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/ViewGroup;", "Landroid/view/View;", "Landroidx/fragment/app/Fragment;", "Z", "Z"),
 )
 
+/**
+ * The tab bar is 50 dp tall in the app's layouts and in the theme that sets its height on every layout, so a taller
+ * bar has to come from the dimension. The glass capsule gets the room, and the page runs on behind it.
+ */
+private val tallerTabBarPatch = patch {
+    execute {
+        document("res/values/dimens.xml").use { dimens ->
+            val nodes = dimens.getElementsByTagName("dimen")
+            (0 until nodes.length).map { nodes.item(it) as Element }
+                .firstOrNull { it.getAttribute("name") == "thing_appshell_tab_height" }
+                ?.textContent = "56.0dp"
+        }
+    }
+}
+
 @Suppress("unused")
 val glassNavigationBarPatch = patch(
     name = "Glass navigation bar",
@@ -57,7 +86,7 @@ val glassNavigationBarPatch = patch(
     compatibleWith(COMPATIBILITY_SMARTLIFE, COMPATIBILITY_TUYA_SMART, COMPATIBILITY_BARDI, COMPATIBILITY_KRISBOW)
     category("Theme")
     extendWith("extensions/extension.mpe")
-    dependsOn(liquidGlassSwitchPatch, hideTabLabelsSwitchPatch, settingsSwitchesPatch)
+    dependsOn(liquidGlassSwitchPatch, hideTabLabelsSwitchPatch, tallerTabBarPatch, settingsSwitchesPatch)
 
     execute {
         val method = AddTabFingerprint.method
@@ -71,6 +100,117 @@ val glassNavigationBarPatch = patch(
                 it,
                 "invoke-static { p0 }, Lapp/fakh/extension/smartlife/GlassNavigationBar;->install(Landroid/widget/TabHost;)V",
             )
+        }
+
+        // The root's bottom padding leaves a strip of its background under the bar; the bottom it pads goes through
+        // rootBottom, which drops it while the pages reach under the bar.
+        fun pads(instruction: Instruction) = instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            ((instruction as ReferenceInstruction).reference as MethodReference).name == "setPadding"
+        // R8 binds the call to View.setPadding, so the listener is the method that pads and names the root's class.
+        fun listener(method: Method) = method.implementation?.instructions?.let { instructions ->
+            instructions.any(::pads) && (method.definingClass == ROOT_LAYOUT || ROOT_LAYOUT in method.parameterTypes ||
+                instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == ROOT_LAYOUT })
+        } == true
+        var pads = 0
+        classDefForEach { classDef ->
+            if (classDef.methods.none(::listener)) return@classDefForEach
+            mutableClassDefBy(classDef).methods.filter(::listener).forEach { method ->
+                val instructions = method.implementation!!.instructions.toList()
+                // From the last call up, so the earlier indexes stay valid.
+                instructions.indices.filter { pads(instructions[it]) }.reversed().forEach { index ->
+                    pads++
+                    val bottom = (instructions[index] as FiveRegisterInstruction).registerG
+                    method.addInstructions(
+                        index,
+                        """
+                            invoke-static { v$bottom }, Lapp/fakh/extension/smartlife/GlassNavigationBar;->rootBottom(I)I
+                            move-result v$bottom
+                        """,
+                    )
+                }
+            }
+        }
+        if (pads != 1) throw PatchException("Smart Life: expected one root padding call, found $pads")
+
+        // The home theme sets the bottom margin of the tab content to the bar's height on every frame; the transformer
+        // that does it is a named Kotlin class. Apps whose theme has none keep the room above the bar.
+        classDefForEach { classDef ->
+            if (classDef.type != "Lcom/thingclips/smart/home/theme/transformer/TabContentTransformer;") return@classDefForEach
+            val transform = mutableClassDefBy(classDef).methods.single {
+                it.name == "transform" && it.returnType == "Ljava/lang/Integer;"
+            }
+            transform.implementation!!.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .map { it.index to (it.value as OneRegisterInstruction).registerA }
+                .reversed()
+                .forEach { (index, register) ->
+                    transform.addInstructions(
+                        index,
+                        """
+                            invoke-static { v$register }, Lapp/fakh/extension/smartlife/GlassNavigationBar;->tabContentMargin(Ljava/lang/Integer;)Ljava/lang/Integer;
+                            move-result-object v$register
+                        """,
+                    )
+                }
+        }
+
+        // The home theme also sets a list's bottom padding on every frame, through this holder.
+        classDefForEach { classDef ->
+            if (classDef.type != "Lcom/thingclips/smart/home/theme/transformer/BottomPaddingHolder;") return@classDefForEach
+            mutableClassDefBy(classDef).methods.single {
+                it.name == "setToView" && it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/view/View;", "Ljava/lang/Integer;")
+            }.addInstructions(
+                0,
+                """
+                    invoke-static { p1, p2 }, Lapp/fakh/extension/smartlife/GlassNavigationBar;->themePadding(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+                    move-result-object p2
+                """,
+            )
+        }
+
+        // Newer apps pad the pages under the AI ask bar themselves: a layout listener of the ask bar's controller sets
+        // each registered list's bottom padding to the ask bar's height on every layout. A second padding would fight
+        // it, so the bar's share goes into the padding that listener sets. The controller is found by its public
+        // registerRetreatTarget, the listener by its field of the controller's type; apps without an ask bar have neither.
+        var controller: String? = null
+        classDefForEach { classDef ->
+            if (classDef.methods.any { it.name == "registerRetreatTarget" }) controller = classDef.type
+        }
+        controller?.let { type ->
+            var retreats = 0
+            classDefForEach { classDef ->
+                val listener = classDef.fields.any { it.type == type } && "Landroid/view/View\$OnLayoutChangeListener;" in classDef.interfaces
+                if (!listener && classDef.type != type) return@classDefForEach
+                mutableClassDefBy(classDef).methods.forEach methods@{ method ->
+                    val instructions = method.implementation?.instructions?.toList() ?: return@methods
+                    if (instructions.none { (it as? ReferenceInstruction)?.reference.let { ref -> ref is MethodReference && ref.name == "setClipToPadding" } }) return@methods
+                    // The controller and its layout listener compare the list's padding with the value they are about
+                    // to set, so the value is changed where it is known, before that comparison: after it, the two
+                    // differ on every layout and the list is padded again, forever. The value is the other register of
+                    // the comparison.
+                    val read = instructions.indexOfFirst {
+                        it.opcode == Opcode.INVOKE_VIRTUAL &&
+                            ((it as ReferenceInstruction).reference as MethodReference).name == "getPaddingBottom"
+                    }
+                    if (read < 0 || instructions[read + 1].opcode != Opcode.MOVE_RESULT) return@methods
+                    val result = (instructions[read + 1] as OneRegisterInstruction).registerA
+                    val compareIndex = instructions.indexOfFirst { instructions.indexOf(it) > read + 1 && (it.opcode == Opcode.IF_NE || it.opcode == Opcode.IF_EQ) }
+                    if (compareIndex < 0) return@methods
+                    val compare = instructions[compareIndex] as TwoRegisterInstruction
+                    val bottom = if (compare.registerA == result) compare.registerB else compare.registerA
+                    val list = (instructions[read] as FiveRegisterInstruction).registerC
+                    retreats++
+                    // Not before the padding read: a branch of the app can land right on it and skip what is put there.
+                    method.addInstructions(
+                        compareIndex,
+                        """
+                            invoke-static { v$bottom, v$list }, Lapp/fakh/extension/smartlife/GlassNavigationBar;->retreatBottom(ILandroid/view/View;)I
+                            move-result v$bottom
+                        """,
+                    )
+                }
+            }
+            if (retreats == 0) throw PatchException("Smart Life: found no ask bar padding call")
         }
     }
 }

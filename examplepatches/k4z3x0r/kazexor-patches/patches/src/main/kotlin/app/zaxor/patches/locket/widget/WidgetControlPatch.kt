@@ -30,14 +30,14 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_SYSTEM_TOOLS
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_WIDGET_CONTROLLER_CLASS
-import app.zaxor.patches.locket.shared.MAIN_ACTIVITY_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.indexAfterSuperCall
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.mainActivityOnNewIntentFingerprint
-import app.zaxor.patches.locket.shared.mainApplicationOnCreateFingerprint
+import app.zaxor.patches.locket.shared.resolveMainActivityClass
+import app.zaxor.patches.locket.shared.resolveMainActivityOnNewIntentMethodOrNull
+import app.zaxor.patches.locket.shared.resolveMainApplicationOnCreateMethod
 import app.zaxor.patches.locket.shared.smaliRegisterName
 import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
@@ -126,8 +126,8 @@ internal val widgetControlPatch = patch {
             resolvedStealthOpen.toString(),
         )
 
-        // 1. Resolve AlarmManager & WorkManager helper classes/methods dynamically.
-        val alarmStartMethod = widgetAlarmStartFingerprint.method
+        // 1. Resolve AlarmManager & WorkManager helper classes/methods dynamically (RN builds).
+        val alarmStartMethod = widgetAlarmStartFingerprint.methodOrNull ?: return@execute
         val alarmClassType = widgetAlarmStartFingerprint.classDef.type
         val alarmClass = mutableClassDefBy(alarmClassType)
         val alarmStopMethod = alarmClass.methods.firstOrNull { method ->
@@ -158,7 +158,7 @@ internal val widgetControlPatch = patch {
         } ?: throw PatchException("Could not locate cancel periodic work method on $workClassType.")
 
         // 2. Register fingerprinted class/method names in MainApplication.onCreate (1 local register `v0`).
-        val onCreate = mainApplicationOnCreateFingerprint.method
+        val onCreate = resolveMainApplicationOnCreateMethod()
         if (onCreate.localRegisterCount() < 1) {
             throw PatchException("MainApplication.onCreate has no spare local register for widget reflection config.")
         }
@@ -312,20 +312,20 @@ internal val widgetControlPatch = patch {
             """.trimIndent(),
         )
 
-        val mainActivity = mutableClassDefBy(MAIN_ACTIVITY_CLASS)
+        val mainActivity = resolveMainActivityClass()
         val mainOnCreate = mainActivity.methods.firstOrNull { method ->
             method.name == "onCreate" &&
                 method.returnType == "V" &&
                 method.parameterTypes.size == 1 &&
                 method.parameterTypes[0].toString() == BUNDLE_TYPE &&
                 method.implementation != null
-        } ?: throw PatchException("Could not locate onCreate(Bundle)V on $MAIN_ACTIVITY_CLASS.")
+        } ?: throw PatchException("Could not locate onCreate(Bundle)V on ${mainActivity.type}.")
         mainOnCreate.addInstructions(
             0,
             "invoke-static {p0}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeActivityWidgetIntent($ACTIVITY_TYPE)V",
         )
 
-        mainActivityOnNewIntentFingerprint.method.addInstructions(
+        resolveMainActivityOnNewIntentMethodOrNull()?.addInstructions(
             0,
             "invoke-static {p1}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeWidgetIntent($INTENT_TYPE)V",
         )

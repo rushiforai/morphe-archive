@@ -340,7 +340,7 @@ public class YouTubeAddonPreference extends Preference {
         PreferenceScreen screen = pm.createPreferenceScreen(context);
         screen.setKey(screenKey);
         screen.setTitle("Remove top black bar");
-        screen.setSummary("Extend portrait fullscreen video into the status bar and camera cutout");
+        screen.setSummary("Extend YouTube into the status bar and display cutout on tablets and phones");
 
         List<Preference> dependents = new ArrayList<>();
         List<Runnable> syncCallbacks = new ArrayList<>();
@@ -351,8 +351,8 @@ public class YouTubeAddonPreference extends Preference {
 
         addSwitch(context, mainCat, syncCallbacks,
                 YouTubeAddonSettings.FULLSCREEN_BLACK_BAR_ENABLED,
-                "Remove top black bar in fullscreen",
-                "Eliminate the black status bar band above fullscreen videos",
+                "Remove top black bar",
+                "Eliminate the black status bar band above YouTube on tablets and phones",
                 checked -> {
                     YouTubeFullscreenFilter.refreshFromSettings();
                     refresh.run();
@@ -361,8 +361,8 @@ public class YouTubeAddonPreference extends Preference {
 
         dependents.add(addSwitch(context, mainCat, syncCallbacks,
                 YouTubeAddonSettings.FULLSCREEN_PORTRAIT_ONLY,
-                "Portrait fullscreen only",
-                "Apply only in portrait fullscreen and leave landscape fullscreen untouched",
+                "Portrait only",
+                "Apply only in portrait orientation and leave landscape untouched",
                 checked -> YouTubeFullscreenFilter.refreshFromSettings(),
                 false));
 

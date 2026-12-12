@@ -3,6 +3,9 @@ package app.mapsvoice.extension;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
+
+import app.mapsvoice.extension.settings.SettingsPage;
+
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -25,15 +28,17 @@ import java.util.Locale;
  */
 @SuppressWarnings("unused")
 public final class VoiceEngineSettings {
-    private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
 
     private VoiceEngineSettings() {
     }
 
     // Injection points: the row's title, subtitle and click action.
 
-    public static String getSettingsTitle(Context context) {
-        return "Voice engine";
+    public static final String TITLE = "Voice engine";
+
+    /** Turned on by the Navigation voice engine patch: its settings are in Morphe BYD Settings. */
+    public static boolean patched() {
+        return false;
     }
 
     public static String getSettingsSummary(Context context) {
@@ -45,19 +50,18 @@ public final class VoiceEngineSettings {
         }
     }
 
-    public static Runnable getSettingsAction(Context context, View container) {
-        return () -> {
-            Activity activity = activity(context);
-            if (activity == null && container != null) activity = activity(container.getContext());
-            if (activity == null || activity.isFinishing()) {
-                Log.w(VoiceEngine.TAG, "No activity for the voice engine settings");
-                return;
-            }
-            showChooser(activity);
-        };
+    /** The voice engine's page in Morphe BYD Settings. */
+    public static void openPage(Activity host) {
+        SettingsPage.open(host, null, TITLE, () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.open("Voice engine", label(host, VoiceEngine.stored(host)),
+                    () -> showChooser(host)));
+            rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence with the chosen engine",
+                    () -> testVoice(host)));
+            rows.add(SettingsPage.Row.open("Status", "What Maps' voice uses now", () -> showStatus(host)));
+            return rows;
+        });
     }
-
-    // Dialogs.
 
     private static void showChooser(Activity host) {
         String current = VoiceEngine.stored(host);
@@ -65,30 +69,23 @@ public final class VoiceEngineSettings {
         choices.add(VoiceEngine.MAPS);
         choices.add(VoiceEngine.SYSTEM);
         for (String[] engine : VoiceEngine.installedEngines(host)) choices.add(engine[0]);
-        // A chosen engine that was removed stays listed, so the dialog shows what is chosen.
+        // A chosen engine that was removed stays listed, so the page shows what is chosen.
         if (!choices.contains(current)) choices.add(current);
         String[] labels = new String[choices.size()];
         int checked = 0;
         for (int index = 0; index < labels.length; index++) {
-            labels[index] = label(host, choices.get(index));
+            labels[index] = label(host, choices.get(index)).replace(": ", " ");
             if (choices.get(index).equals(current)) checked = index;
         }
-        new AlertDialog.Builder(host, THEME)
-                .setTitle("Voice engine")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    String picked = choices.get(which);
-                    if (!picked.equals(current)) confirmRestart(host, picked);
-                })
-                .setPositiveButton("Test voice", (dialog, which) -> testVoice(host))
-                .setNeutralButton("Status", (dialog, which) -> showStatus(host))
-                .setNegativeButton("Close", null)
-                .show();
+        SettingsPage.choose(host, null, "Voice engine", labels, checked, which -> {
+            String picked = choices.get(which);
+            if (!picked.equals(current)) confirmRestart(host, picked);
+        });
     }
 
     // Maps reads the choice once per process, so it restarts to use a new one.
     private static void confirmRestart(Activity host, String choice) {
-        new AlertDialog.Builder(host, THEME)
+        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
                 .setTitle("Voice engine")
                 .setMessage("Maps restarts to use " + label(host, choice) + ". Active navigation stops.")
                 .setPositiveButton("Restart", (dialog, which) -> {
@@ -140,10 +137,10 @@ public final class VoiceEngineSettings {
         for (String[] engine : VoiceEngine.installedEngines(host)) {
             text.append("\n· ").append(engine[1]).append(" (").append(engine[0]).append(")");
         }
-        AlertDialog.Builder status = new AlertDialog.Builder(host, THEME)
+        AlertDialog.Builder status = new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
                 .setTitle("Voice engine status")
                 .setMessage(text.toString())
-                .setPositiveButton("Back", (dialog, which) -> showChooser(host))
+                .setPositiveButton("Close", null)
                 .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
         // The "Patch log" patch's log screen, when that patch is in Maps too (named, not linked, so that patch can be
         // removed on its own).
@@ -202,10 +199,10 @@ public final class VoiceEngineSettings {
     private static void showResult(Activity host, String message) {
         host.runOnUiThread(() -> {
             if (host.isFinishing()) return;
-            new AlertDialog.Builder(host, THEME)
+            new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
                     .setTitle("Test voice")
                     .setMessage(message)
-                    .setPositiveButton("Back", (dialog, which) -> showChooser(host))
+                    .setPositiveButton("OK", null)
                     .show();
         });
     }
@@ -222,14 +219,6 @@ public final class VoiceEngineSettings {
         } catch (Throwable error) {
             return null;
         }
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 
     private static String label(Context context, String choice) {

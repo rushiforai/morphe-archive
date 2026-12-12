@@ -1,3 +1,9 @@
+## [1.4.1](https://github.com/way-lo/waylo-patches/compare/v1.4.0...v1.4.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **podcastaddict:** list 2026.17.1 as supported ([e036ce5](https://github.com/way-lo/waylo-patches/commit/e036ce5762d736cc0bacdba25e256bd65c528a70))
+
 ## [1.4.0](https://github.com/way-lo/waylo-patches/compare/v1.3.4...v1.4.0) (2026-12-05)
 
 ### ✨ New Features

@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val earHealthGuardPatch = patch {
+@Suppress("unused")
+val earHealthGuardPatch = patch(
+    name = "Safe-Listening Ear Health Guard",
+    description = "Protects hearing with configurable maximum volume limits and safe-listening alerts.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, playerABLoopPatch)

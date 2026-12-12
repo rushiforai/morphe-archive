@@ -11,7 +11,7 @@ Morphe patch source for Ekşi Sözlük.
 ## Supported App
 
 - Package: `com.eksiteknoloji.eksisozluk`
-- Version: `2.5.1` (patch bundle 0.1.7). Older bundles support older app versions.
+- Version: `2.5.2` (patch bundle 0.1.8). Older bundles support older app versions.
 - APK type: regular APK
 
 ## Morphe Manager Source
@@ -32,18 +32,11 @@ Then select the original Ekşi Sözlük APK and apply either patch, or both.
 
 ## Local Build
 
-This repo uses Morphe's Gradle plugin and libraries as sibling composite builds.
+This repo uses the published Morphe Gradle plugin and libraries. You need JDK 17 or later.
 
 ```powershell
 git clone https://github.com/HvQ/eksi-morphe.git
-git clone https://github.com/MorpheApp/morphe-patches-gradle-plugin.git
-git clone https://github.com/MorpheApp/morphe-patcher.git
-git clone https://github.com/MorpheApp/morphe-patches-library.git
-
 cd eksi-morphe
-$env:GITHUB_ACTOR = "local"
-$env:GITHUB_TOKEN = "local"
-.\gradlew.bat --no-parallel :morphe-patcher:jar :morphe-patches-library:patch-library:jar
 .\gradlew.bat --no-parallel :patches:buildAndroid :patches:generatePatchesList
 ```
 

@@ -39,27 +39,18 @@ private val discordPresenceHooks = bytecodePatch {
                 return-object p0
             """)
         }
-        val (factory, methodName) = when (packageMetadata.versionName) {
-            "7.0.0" -> "LFi/N;" to "n"
-            "7.0.1" -> "LBh/b;" to "j"
-            else -> "LC4/f;" to "h"
-        }
-        val mutableStateOf = mutableClassDefBy(factory).methods.single {
-            it.name == methodName && it.parameterTypes == listOf("Ljava/lang/Object;")
-        }
-        mutableClassDefBy(SETTINGS).methods.single { it.name == "mutableState" }.addInstructions(0, """
-            invoke-static {p0}, $mutableStateOf
-            move-result-object p0
-            return-object p0
-        """)
+        bindSettingsMutableState(SETTINGS)
         val parameters = listOf(CONTEXT_TYPE, "Ljava/lang/String;")
         for (signature in listOf(parameters, parameters + "Landroid/os/Bundle;")) {
-            val factory = PlaybackSessionFactory(signature)
-            val method = factory.method
-            val index = factory.instructionMatches.first().index
-            val call = method.instructions[index] as FiveRegisterInstruction
-            method.addInstruction(index + 1,
-                "invoke-static {v${call.registerD}, v${call.registerC}}, $PRESENCE->observe(${CONTEXT_TYPE}$SESSION)V")
+            val factories = PlaybackSessionFactory(signature).matchAll()
+            check(factories.isNotEmpty()) { "Missing platform MediaSession factory for $signature" }
+            for (factory in factories) {
+                val method = factory.method
+                val index = factory.instructionMatches.first().index
+                val call = method.instructions[index] as FiveRegisterInstruction
+                method.addInstruction(index + 1,
+                    "invoke-static {v${call.registerD}, v${call.registerC}}, $PRESENCE->observe(${CONTEXT_TYPE}$SESSION)V")
+            }
         }
         LibrarySettingsCreated.method.addInstruction(0,
             "invoke-static/range {p0 .. p0}, Lapp/voidhack/extension/applemusic/library/LibrarySettings;->attach(Ljava/lang/Object;)V")

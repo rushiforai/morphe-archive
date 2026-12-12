@@ -41,6 +41,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,6 +56,7 @@ public final class GboardSecondToolbarRuntime {
     static final String TOOLBAR_TAG = "gboard-second-toolbar-row";
     static final String SURFACE_TAG = "gboard-second-toolbar-surface.keyboard-header-area";
     static final String BUTTONS_CONTAINER_TAG = "gboard-second-toolbar-buttons";
+    static final String PIN_ICON_TAG = "gboard-second-toolbar-pin-icon";
     private static final String HEADER_HOLDER_ENTRY_NAME = "keyboard_header_view_holder";
     private static final String HEADER_AREA_TAG_MARKER = ".keyboard-header-area";
     private static final String ACCESS_POINT_ICON_TAG_MARKER = ".icon.for-access-point-icon";
@@ -106,6 +108,9 @@ public final class GboardSecondToolbarRuntime {
 
         default void setEnabled(Context context, boolean enabled) {
         }
+
+        default void setAutoCloseAfterTap(Context context, boolean autoClose) {
+        }
     }
 
     public static final class ToolbarButton {
@@ -129,6 +134,8 @@ public final class GboardSecondToolbarRuntime {
         public final String alignment;
         public final int iconScalePercent;
         public final int rowHeightPercent;
+        public final boolean autoCloseAfterTap;
+        public final boolean toolbarToggleEnabled;
         public final boolean catalogReady;
         public final int expectedButtonCount;
         public final List<ToolbarButton> buttons;
@@ -144,7 +151,10 @@ public final class GboardSecondToolbarRuntime {
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                    false,
+                    true,
                     catalogReady,
+                    buttons == null ? 0 : buttons.size(),
                     buttons);
         }
 
@@ -162,6 +172,8 @@ public final class GboardSecondToolbarRuntime {
                     alignment,
                     iconScalePercent,
                     rowHeightPercent,
+                    false,
+                    true,
                     catalogReady,
                     buttons == null ? 0 : buttons.size(),
                     buttons);
@@ -173,6 +185,8 @@ public final class GboardSecondToolbarRuntime {
                 String alignment,
                 int iconScalePercent,
                 int rowHeightPercent,
+                boolean autoCloseAfterTap,
+                boolean toolbarToggleEnabled,
                 boolean catalogReady,
                 int expectedButtonCount,
                 List<ToolbarButton> buttons) {
@@ -183,11 +197,17 @@ public final class GboardSecondToolbarRuntime {
                     GboardSecondToolbarConfig.sanitizeIconScalePercent(iconScalePercent);
             this.rowHeightPercent =
                     GboardSecondToolbarConfig.sanitizeRowHeightPercent(rowHeightPercent);
+            this.autoCloseAfterTap = autoCloseAfterTap;
+            this.toolbarToggleEnabled = toolbarToggleEnabled;
             this.catalogReady = catalogReady;
             this.buttons = buttons == null
                     ? Collections.emptyList()
                     : Collections.unmodifiableList(new ArrayList<>(buttons));
             this.expectedButtonCount = Math.max(this.buttons.size(), expectedButtonCount);
+        }
+
+        public boolean closesAfterTap() {
+            return autoCloseAfterTap && toolbarToggleEnabled;
         }
     }
 
@@ -196,6 +216,28 @@ public final class GboardSecondToolbarRuntime {
 
     public static void setToolbarHost(ToolbarHost host) {
         toolbarHost = host;
+    }
+
+    public static ToolbarButton createPinButton(Context context) {
+        try {
+            float density = context != null
+                    ? context.getResources().getDisplayMetrics().density : 1f;
+            int color = 0xFFFFFFFF;
+            Drawable icon = GboardPatchesIcons.create(
+                    GboardPatchesIcons.PIN_FILLED, color, density);
+            return new ToolbarButton(
+                    GboardSecondToolbarConfig.PIN_TOKEN,
+                    "Pin second toolbar",
+                    icon,
+                    false);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static boolean isPinButton(ToolbarButton button) {
+        return button != null
+                && GboardSecondToolbarConfig.PIN_TOKEN.equals(button.token);
     }
 
     public static void onInputViewStarted(Object receiver) {
@@ -433,8 +475,11 @@ public final class GboardSecondToolbarRuntime {
                     .append(':')
                     .append(button.icon != null ? 'i' : 't')
                     .append(':')
-                    .append(button.label)
-                    .append('|');
+                    .append(button.label);
+            if (isPinButton(button)) {
+                sb.append(":a|p").append(state.autoCloseAfterTap ? 't' : 'n');
+            }
+            sb.append('|');
         }
         return sb.toString();
     }
@@ -1837,7 +1882,8 @@ public final class GboardSecondToolbarRuntime {
                     service,
                     expectedEditor,
                     expectedGeneration,
-                    host);
+                    host,
+                    state);
             LinearLayout.LayoutParams itemParams = distributeEvenly
                     ? new LinearLayout.LayoutParams(0, buttonHeight, 1f)
                     : new LinearLayout.LayoutParams(buttonWidth, buttonHeight);
@@ -1854,7 +1900,8 @@ public final class GboardSecondToolbarRuntime {
             InputMethodService service,
             EditorInfo expectedEditor,
             long expectedGeneration,
-            ToolbarHost host) {
+            ToolbarHost host,
+            ToolbarState state) {
         FrameLayout container = new FrameLayout(context);
         container.setTag(button.token);
         container.setContentDescription(button.label);
@@ -1867,12 +1914,33 @@ public final class GboardSecondToolbarRuntime {
         container.setAlpha(button.disabled ? 0.38f : 1f);
         container.setBackground(circleRipple(palette.ripple, rippleRadiusPx));
 
-        if (button.icon != null) {
+        boolean pinButton = isPinButton(button);
+        boolean toolbarToggleEnabled = state != null && state.toolbarToggleEnabled;
+        boolean autoCloseAfterTap = state != null && state.autoCloseAfterTap;
+        boolean effectiveAutoClose = autoCloseAfterTap && toolbarToggleEnabled;
+        boolean inert = button.disabled || (pinButton && !toolbarToggleEnabled);
+        container.setClickable(!inert);
+        container.setEnabled(!inert);
+        container.setAlpha(inert ? 0.38f : (button.disabled ? 0.38f : 1f));
+
+        if (button.icon != null || pinButton) {
             ImageView iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            Drawable tinted = button.icon.mutate();
-            tinted.setColorFilter(palette.iconTint, PorterDuff.Mode.SRC_IN);
-            iconView.setImageDrawable(tinted);
+            int pinIconId = effectiveAutoClose
+                    ? GboardPatchesIcons.PIN_OUTLINED
+                    : GboardPatchesIcons.PIN_FILLED;
+            if (pinButton) {
+                float density = context.getResources().getDisplayMetrics().density;
+                Drawable pinDrawable = GboardPatchesIcons.create(
+                        pinIconId, palette.iconTint, density);
+                iconView.setImageDrawable(pinDrawable);
+                iconView.setTag(PIN_ICON_TAG);
+                iconView.setActivated(!effectiveAutoClose);
+            } else {
+                Drawable tinted = button.icon.mutate();
+                tinted.setColorFilter(palette.iconTint, PorterDuff.Mode.SRC_IN);
+                iconView.setImageDrawable(tinted);
+            }
             FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
                     iconSizePx, iconSizePx, Gravity.CENTER);
             container.addView(iconView, iconParams);
@@ -1894,7 +1962,7 @@ public final class GboardSecondToolbarRuntime {
 
         container.setOnClickListener(view -> {
             try {
-                if (button.disabled) {
+                if (button.disabled || inert) {
                     return;
                 }
                 if (!isSessionStillValid(service, expectedEditor, expectedGeneration)) {
@@ -1911,7 +1979,14 @@ public final class GboardSecondToolbarRuntime {
                     return;
                 }
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                host.triggerButton(service, button.token);
+                if (pinButton) {
+                    togglePin(view, service, host, state, expectedGeneration);
+                    return;
+                }
+                boolean triggered = host.triggerButton(service, button.token);
+                if (triggered && state != null && state.closesAfterTap()) {
+                    postCollapseAfterTap(service, host, expectedGeneration);
+                }
             } catch (Throwable ignored) {
             }
         });
@@ -2021,6 +2096,80 @@ public final class GboardSecondToolbarRuntime {
             } else {
                 handler.sendMessageAtTime(message, SystemClock.uptimeMillis() + delayMs);
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void togglePin(
+            View view,
+            InputMethodService service,
+            ToolbarHost host,
+            ToolbarState state,
+            long expectedGeneration) {
+        try {
+            boolean nextAutoClose = !(state != null && state.autoCloseAfterTap);
+            synchronized (LOCK) {
+                if (activeState != null) {
+                    // rebuild state with new autoClose
+                    activeState = new ToolbarState(
+                            activeState.enabled,
+                            activeState.positionAbove,
+                            activeState.alignment,
+                            activeState.iconScalePercent,
+                            activeState.rowHeightPercent,
+                            nextAutoClose,
+                            activeState.toolbarToggleEnabled,
+                            activeState.catalogReady,
+                            activeState.expectedButtonCount,
+                            activeState.buttons);
+                }
+                activeButtonSignature = buttonStateSignature(activeState);
+            }
+            // swap icon
+            if (view instanceof ViewGroup group) {
+                View icon = group.findViewWithTag(PIN_ICON_TAG);
+                if (icon instanceof ImageView iv) {
+                    float density = view.getContext().getResources().getDisplayMetrics().density;
+                    int iconId = nextAutoClose
+                            ? GboardPatchesIcons.PIN_OUTLINED
+                            : GboardPatchesIcons.PIN_FILLED;
+                    Drawable d = GboardPatchesIcons.create(iconId, 0xFFFFFFFF, density);
+                    if (d != null) {
+                        iv.setImageDrawable(d);
+                    }
+                    iv.setActivated(!nextAutoClose);
+                }
+            }
+            if (host != null) {
+                host.setAutoCloseAfterTap(service, nextAutoClose);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void postCollapseAfterTap(
+            InputMethodService service,
+            ToolbarHost host,
+            long expectedGeneration) {
+        try {
+            Handler handler = mainHandler();
+            if (handler == null) {
+                return;
+            }
+            Runnable collapse = () -> runSafely(() -> {
+                if (!isSessionStillValid(service, service.getCurrentInputEditorInfo(), expectedGeneration)) {
+                    // still attempt
+                }
+                if (host != null) {
+                    host.setEnabled(service, false);
+                }
+                synchronized (LOCK) {
+                    sessionGeneration++;
+                }
+                detachNow();
+            });
+            // post without callback token
+            handler.post(collapse);
         } catch (Throwable ignored) {
         }
     }

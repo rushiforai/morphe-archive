@@ -1,7 +1,7 @@
 # Third-Party Notices
 
 KazeXor Patches is licensed under the **GNU General Public License v3.0** ([`LICENSE`](LICENSE)).  
-This file preserves required copyright notices, trademark/naming restrictions, and third-party license attributions for all software, patch derivations, and datasets used in the active **4-application** KazeXor Patches bundle (**Zalo**, **Locket Widget**, **Netflix**, and **Google Photos**).
+This file preserves required copyright notices, trademark/naming restrictions, and third-party license attributions for all software, patch derivations, and datasets used in the active **5-application** KazeXor Patches bundle (**Google Maps**, **Google Photos**, **Locket Widget**, **Netflix**, and **Zalo** — **280** modular patches).
 
 For the full repository-by-repository attribution table with direct URLs and technical modification notes, see [`docs/UPSTREAM.md`](docs/UPSTREAM.md) and [`NOTICE`](NOTICE).
 
@@ -16,7 +16,7 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ---
 
-## 2. Third-Party Libraries & Embedded Datasets (Active 4-App Bundle)
+## 2. Third-Party Libraries & Embedded Datasets (Active 5-App Bundle)
 
 ### Legacy Native Tamper Shim (`libnfkill.so` — `GNU GPL-3.0`, Historical Reference — Replaced)
 - **Source:** https://github.com/semicoloncolonel/mobile-morphe-patches
@@ -33,7 +33,7 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ### MicroG-RE (`Apache License 2.0`)
 - **Source:** https://github.com/MorpheApp/MicroG-RE
-- **Used in:** Side-by-side non-root GmsCore compatibility integration across Google Photos and Zalo Drive/Maps backup.
+- **Used in:** Side-by-side non-root GmsCore compatibility integration across Google Photos, Google Maps, and Zalo Drive/Maps backup.
 
 ### Unicode CLDR Data (`Unicode License v3`)
 - **Source:** https://www.unicode.org/license.txt
@@ -42,11 +42,12 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ---
 
-## 3. Upstream Open-Source Patch Bundles (`GPL-3.0` — Active 4 Apps)
+## 3. Upstream Open-Source Patch Bundles (`GPL-3.0` — Active 5 Apps)
 
-Portions of KazeXor Patches are derived from or adapted from GPL-3.0 community Morphe patch bundles. Copyright remains with the respective upstream authors, and all derivative works in this repository are distributed under GPL-3.0 in compliance with GPL-3.0 §5 and §7(b)/(c)/(e):
+Portions of KazeXor Patches were historically inspired by or adapted from GPL-3.0 community Morphe patch bundles (Google Maps was re-architected 100% clean-room from scratch). Copyright remains with the respective upstream authors, and all derivative works in this repository are distributed under GPL-3.0 in compliance with GPL-3.0 §5 and §7(b)/(c)/(e):
 
 - **Framework:** `MorpheApp/morphe-patcher`, `MorpheApp/morphe-patches`
+- **Google Maps:** 100% clean-room KazeXor architecture (`48` patches; zero copied upstream code; legacy removed Maps suite attributions preserved in `NOTICE`)
 - **Zalo:** `Nezumi-2711/morphe-patches`, `zeldrisho/morphe-patches`, `PATCoder97/morphe-zalo-tp75`, `rustybrozen/anhpan-patches`, `segfawlt/morphe-patches-zalo`, `MrZen287/zensetting-patches`, `mnhqngl/quang-patches`, `ElectroHeavenVN/morphe-patches`
 - **Locket Widget:** `RyuuseiAkira/locket-patches`, `toidicakhia/morphe-app-patches`
 - **Netflix:** `semicoloncolonel/mobile-morphe-patches`, `ajstrick81/morphe-androidtv-patches`

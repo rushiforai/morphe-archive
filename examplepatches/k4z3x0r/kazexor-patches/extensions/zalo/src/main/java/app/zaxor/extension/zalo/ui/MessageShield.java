@@ -351,6 +351,9 @@ public final class MessageShield {
             : new String[] { "chatlinelist", "chat_list_view" };
         for (String name : candidateIds) {
             int id = context.getResources().getIdentifier(name, "id", pkg);
+            if (id == 0 && !"com.zing.zalo".equals(pkg)) {
+                id = context.getResources().getIdentifier(name, "id", "com.zing.zalo");
+            }
             if (id != 0) {
                 View found = root.findViewById(id);
                 if (found != null) return found;

@@ -293,6 +293,8 @@ val amoledDarkThemePatch = resourcePatch(
         var changedColors = 0
         var changedStyles = 0
 
+        val injectedNightQualifiers = mutableSetOf<String>()
+
         resDirectory.walkTopDown()
             .onEnter { dir -> dir == resDirectory || dir.name.startsWith("values", ignoreCase = true) }
             .filter { file ->
@@ -313,7 +315,7 @@ val amoledDarkThemePatch = resourcePatch(
                 document(resourcePath).use { document ->
                     changedColors += document.blackenAmoledColors(isNightFile)
                     changedStyles += document.forceAmoledThemeItems(isNightFile)
-                    if (isNightFile && isStyleFile) {
+                    if (isNightFile && isStyleFile && injectedNightQualifiers.add(file.parentFile?.name.orEmpty())) {
                         changedStyles += document.ensureProtectedTranslucentThemes()
                     }
                 }

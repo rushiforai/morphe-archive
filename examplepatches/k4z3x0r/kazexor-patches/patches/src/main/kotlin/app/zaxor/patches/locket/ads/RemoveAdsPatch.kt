@@ -12,6 +12,7 @@
 package app.zaxor.patches.locket.ads
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
@@ -19,6 +20,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketPolicyKernel.bindHermesWithDexVoidGuard
 import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.guardVoidEarly
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 
@@ -27,6 +29,11 @@ private val nimbusAdsInitializeFingerprint = Fingerprint(
     name = "initialize",
     parameters = emptyList(),
     returnType = "V",
+)
+
+private val nativeNimbusGuardFingerprint = Fingerprint(
+    returnType = "V",
+    strings = listOf("Nimbus not initialized"),
 )
 
 internal val removeAdsPatch = patch {
@@ -57,5 +64,12 @@ internal val removeAdsPatch = patch {
                 requiredStrings = listOf("historyAdsEarliestLegalNoticeDate"),
             ),
         )
+
+        // Native 2.2.3+ Adsbynimbus SDK request/init guard (zero hardcoded obfuscated class names).
+        nativeNimbusGuardFingerprint.methodOrNull?.let { nativeNimbus ->
+            mutableClassDefBy(nativeNimbus.definingClass).methods
+                .firstOrNull { it.name == nativeNimbus.name && it.parameterTypes == nativeNimbus.parameterTypes }
+                ?.guardVoidEarly(PatchFeatureId.REMOVE_ADS)
+        }
     }
 }

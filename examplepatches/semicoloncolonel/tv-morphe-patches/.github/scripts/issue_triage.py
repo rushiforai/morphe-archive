@@ -41,11 +41,11 @@ DEV_LABEL = "dev pre-release"
 TESTING_LABEL = "testing on dev"
 APP_UPDATE_PREFIX = "App update: "
 INCOMPLETE_LABEL = "incomplete"
-# tv-morphe-patches runs this script from a checkout of this repository, with
+# tv-stream-patches runs this script from a checkout of this repository, with
 # its own forms, which have no "Phone or Android TV build" field.
 FORMS_DIR = os.environ.get("TRIAGE_FORMS_DIR", ".github/ISSUE_TEMPLATE")
 DEFAULT_BUILD = os.environ.get("TRIAGE_DEFAULT_BUILD", "")
-# The repository that takes Android TV reports ("owner/name"). mobile-morphe-patches
+# The repository that takes Android TV reports ("owner/name"). mobile-enhancement-patches
 # sets it; this repository leaves it empty.
 TV_REPO = os.environ.get("TRIAGE_TV_REPO", "")
 # A heading that only one form has, which tells the forms apart.

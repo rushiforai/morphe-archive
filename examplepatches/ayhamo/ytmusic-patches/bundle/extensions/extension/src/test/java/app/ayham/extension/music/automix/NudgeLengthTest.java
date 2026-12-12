@@ -47,4 +47,23 @@ public class NudgeLengthTest {
         }
         assertTrue("steps " + steps, steps <= 3);
     }
+
+    /** The addon's next song stops being nudged once it is in time for the hand-over (each nudge restarts its settle). */
+    @Test
+    public void theAddonsNextSongIsHeldOnlyToTheHandOversTolerance() {
+        assertEquals(8, Engine.okMs(false));
+        assertEquals(Engine.ALIGNED_MS, Engine.okMs(true));
+        // the 2026-12-11 run: 11 ms was nudged again, keeping the addon from locking
+        assertTrue(11 <= Engine.okMs(true));
+        assertTrue(11 > Engine.okMs(false));
+    }
+
+    /** A seek's landing teaches the next seek's lead (the emulator's: 260 ms ahead landed 263 ms ahead). */
+    @Test
+    public void aSeeksLandingTeachesTheNextLead() {
+        assertEquals(-3, Engine.nextLead(260, 263));
+        assertEquals(-464, Engine.nextLead(260, 724));
+        assertEquals(1000, Engine.nextLead(260, -5000));
+        assertEquals(-1000, Engine.nextLead(-464, 900));
+    }
 }

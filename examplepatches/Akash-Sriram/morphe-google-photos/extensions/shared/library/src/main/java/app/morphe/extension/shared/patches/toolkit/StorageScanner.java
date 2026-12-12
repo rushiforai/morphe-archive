@@ -2,14 +2,18 @@ package app.morphe.extension.shared.patches.toolkit;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.AbstractWindowedCursor;
 import android.database.Cursor;
+import android.database.CursorWindow;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -18,6 +22,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
+import android.os.StatFs;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import app.morphe.extension.shared.diagnostics.SafeLog;
@@ -113,7 +118,7 @@ public class StorageScanner {
     }
 
     /**
-     * 1:1 criteria matching every filter from google_photos_toolkit.user.js (Lines 121-289)
+     * Native filter criteria for library, trash, archive, favorites, albums, and locked folder scans.
      */
     public static class FilterCriteria {
         public SourceType source = SourceType.LIBRARY;
@@ -147,6 +152,7 @@ public class StorageScanner {
         // 8. Similarity
         public float similarityThreshold = 0f; // 0 = disabled, 0.01 - 1.0
         public int imageHeight = 16;           // pixels for hashing (default 16)
+        public int compareLimit = 5000;        // max items per similarity scan (100 - 50000)
 
         // 9. Size (bytes)
         public long lowerBoundarySize = 0;
@@ -195,6 +201,9 @@ public class StorageScanner {
 
         // 21. Sort by size
         public boolean sortBySize = true;
+
+        // 22. Smart batch cumulative byte cap (0 = disabled, -1 = auto-fit free device storage, > 0 = cap bytes)
+        public long maxCumulativeBytes = 0L;
 
         // Limit (matching Google Photos max album limit)
         public int limit = 20000;
@@ -522,12 +531,6 @@ public class StorageScanner {
                     try { db.close(); } catch (Throwable ignored) {}
                 }
             }
-            try {
-                Context appCtx = app.morphe.extension.shared.Utils.getContextOrNull();
-                if (appCtx != null) {
-                    syncPendingLocalTrash(appCtx, account.accountId);
-                }
-            } catch (Throwable ignored) {}
         }, "morphe-archive-consistency").start();
     }
 
@@ -684,6 +687,17 @@ public class StorageScanner {
             }
         }
         return albums;
+    }
+
+    private static final long SCAN_CURSOR_WINDOW_BYTES = 16L * 1024L * 1024L;
+
+    private static void tuneScanCursorWindow(Cursor c) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && c instanceof AbstractWindowedCursor) {
+            try {
+                ((AbstractWindowedCursor) c).setWindow(
+                        new CursorWindow("MorpheScan", SCAN_CURSOR_WINDOW_BYTES));
+            } catch (Throwable ignored) {}
+        }
     }
 
     public static List<MediaItem> queryMedia(AccountInfo account, FilterCriteria crit) {
@@ -1022,6 +1036,7 @@ public class StorageScanner {
             Pattern descPat = getCachedPattern(crit.descriptionRegex);
 
             try (Cursor c = db.rawQuery(sql, args.toArray(new String[0]))) {
+                tuneScanCursorWindow(c);
                 if (c != null) {
                     final int cDedupKey = 0;
                     final int cMediaKey = 1;
@@ -1127,6 +1142,7 @@ public class StorageScanner {
                             sharedLatExpr + ", " + sharedLonExpr + ", " + sharedCapExpr + " " +
                             "FROM shared_media WHERE " + sharedWhere;
                     try (Cursor sc = db.rawQuery(sharedSql, sharedArgs.toArray(new String[0]))) {
+                        tuneScanCursorWindow(sc);
                         if (sc != null) {
                             final int scDedupKey = 0;
                             final int scMediaKey = 1;
@@ -2142,6 +2158,190 @@ public class StorageScanner {
         return false;
     }
 
+    /**
+     * Checks which Safe Offload originals have a confirmed, quota-free active cloud re-upload
+     * under a distinct dedup_key in Photos' local_media + remote_media tables.
+     */
+    public static java.util.Set<String> findVerifiedReuploadDedupKeys(
+            Context context, AccountInfo account, java.util.Map<String, String> origDedupToPublishedUri) {
+        java.util.Set<String> verified = new java.util.HashSet<>();
+        if (account == null || account.dbPath == null || origDedupToPublishedUri == null || origDedupToPublishedUri.isEmpty()) {
+            return verified;
+        }
+        File dbf = new File(account.dbPath);
+        if (!dbf.exists()) return verified;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                dbf.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+            if (!hasTable(db, "remote_media") || !hasTable(db, "local_media")) return verified;
+            boolean hasQuotaCol = hasColumn(db, "remote_media", "quota_charged_bytes");
+            boolean hasTrashCol = hasColumn(db, "remote_media", "trash_timestamp");
+            String quotaFilter = hasQuotaCol ? "AND (quota_charged_bytes IS NULL OR quota_charged_bytes = 0) " : "";
+            String trashFilter = hasTrashCol ? "AND (trash_timestamp IS NULL OR trash_timestamp = 0) " : "";
+
+            for (java.util.Map.Entry<String, String> pair : origDedupToPublishedUri.entrySet()) {
+                String origDedup = pair.getKey();
+                String publishedUri = pair.getValue();
+                if (origDedup == null || origDedup.isEmpty() || publishedUri == null || publishedUri.isEmpty()) continue;
+
+                String copyDedup = null;
+                try (Cursor lc = db.rawQuery(
+                        "SELECT dedup_key FROM local_media WHERE (content_uri = ? OR filepath = ?) LIMIT 1",
+                        new String[]{publishedUri, publishedUri})) {
+                    if (lc != null && lc.moveToFirst()) {
+                        copyDedup = lc.getString(0);
+                    }
+                } catch (Throwable ignored) {}
+
+                if (copyDedup == null || copyDedup.isEmpty() || copyDedup.equals(origDedup)) continue;
+
+                try (Cursor rc = db.rawQuery(
+                        "SELECT 1 FROM remote_media WHERE dedup_key = ? AND state = 0 "
+                                + trashFilter + quotaFilter + "LIMIT 1",
+                        new String[]{copyDedup})) {
+                    if (rc != null && rc.moveToFirst()) {
+                        verified.add(origDedup);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error verifying Safe Offload re-uploads", t);
+        }
+        return verified;
+    }
+
+    /**
+     * Resolves Photos' local {@code dedup_key} values for already-published export URIs/paths so
+     * {@link ManualBackupScheduler} can schedule their re-upload.
+     */
+    public static java.util.Map<String, String> resolveExportedCopyDedupKeys(
+            Context context, AccountInfo account, java.util.Map<String, String> origDedupToPublishedUri) {
+        java.util.Map<String, String> result = new java.util.LinkedHashMap<>();
+        if (account == null || account.dbPath == null || origDedupToPublishedUri == null || origDedupToPublishedUri.isEmpty()) {
+            return result;
+        }
+        File dbf = new File(account.dbPath);
+        if (!dbf.exists()) return result;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                dbf.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+            if (!hasTable(db, "local_media")) return result;
+            for (java.util.Map.Entry<String, String> pair : origDedupToPublishedUri.entrySet()) {
+                String origDedup = pair.getKey();
+                String publishedUri = pair.getValue();
+                if (origDedup == null || origDedup.isEmpty() || publishedUri == null || publishedUri.isEmpty()) continue;
+                try (Cursor lc = db.rawQuery(
+                        "SELECT dedup_key FROM local_media WHERE (content_uri = ? OR filepath = ?) LIMIT 1",
+                        new String[]{publishedUri, publishedUri})) {
+                    if (lc != null && lc.moveToFirst()) {
+                        String copyDedup = lc.getString(0);
+                        if (copyDedup != null && !copyDedup.isEmpty() && !copyDedup.equals(origDedup)) {
+                            result.put(origDedup, copyDedup);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error resolving exported copy dedup keys", t);
+        }
+        return result;
+    }
+
+    /**
+     * Scans a local folder, matches readable media files against quota-consuming cloud originals
+     * (via {@code local_media} or {@code filename + size_bytes}), stamps each copy in-place via
+     * {@link DedupBreaker}, and returns matching {@link MediaItem}s paired with their file paths.
+     */
+    public static java.util.Map<MediaItem, String> prepareOffloadFolderCandidates(
+            Context context, AccountInfo account, File folder, String stampTag) {
+        java.util.Map<MediaItem, String> matched = new java.util.LinkedHashMap<>();
+        if (account == null || account.dbPath == null || folder == null || !folder.isDirectory()) {
+            return matched;
+        }
+        File[] files = folder.listFiles();
+        if (files == null || files.length == 0) return matched;
+
+        File dbf = new File(account.dbPath);
+        if (!dbf.exists()) return matched;
+
+        String tag = (stampTag != null && !stampTag.trim().isEmpty())
+                ? stampTag.trim()
+                : ("morphe-offload:" + Long.toHexString(System.currentTimeMillis()));
+
+        List<String> rescannedPaths = new ArrayList<>();
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                dbf.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+            if (!hasTable(db, "remote_media")) return matched;
+            String mediaKeyExpr = hasColumn(db, "remote_media", "remote_media_key")
+                    ? "COALESCE(NULLIF(remote_media_key, ''), media_key)"
+                    : "media_key";
+            String quotaExpr = hasColumn(db, "remote_media", "quota_charged_bytes") ? "quota_charged_bytes" : "0";
+            String trashFilter = hasColumn(db, "remote_media", "trash_timestamp")
+                    ? "AND (trash_timestamp IS NULL OR trash_timestamp = 0) " : "";
+
+            for (File f : files) {
+                if (!f.isFile() || f.length() <= 0L) continue;
+                String absPath = f.getAbsolutePath();
+                String fileName = f.getName();
+                long fileSize = f.length();
+
+                MediaItem found = null;
+                if (hasTable(db, "local_media")) {
+                    try (Cursor lc = db.rawQuery(
+                            "SELECT r.dedup_key, " + mediaKeyExpr.replace("remote_media_key", "r.remote_media_key").replace("media_key", "r.media_key")
+                                    + ", r.filename, r.size_bytes, r.quota_charged_bytes, r.capture_timestamp, r.remote_url, r.mime_type "
+                                    + "FROM local_media l JOIN remote_media r ON l.dedup_key = r.dedup_key "
+                                    + "WHERE l.filepath = ? AND r.state = 0 " + trashFilter
+                                    + "AND COALESCE(r.quota_charged_bytes, 0) > 0 LIMIT 1",
+                            new String[]{absPath})) {
+                        if (lc != null && lc.moveToFirst()) {
+                            found = new MediaItem(
+                                    lc.getString(0), lc.getString(1), lc.getString(2),
+                                    lc.getLong(3), lc.getLong(4), lc.getLong(5), lc.getString(6),
+                                    0L, 0, 0, 0L, false, false, false, lc.getString(7), 0.0, 0.0, "");
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                if (found == null) {
+                    try (Cursor rc = db.rawQuery(
+                            "SELECT dedup_key, " + mediaKeyExpr + ", filename, size_bytes, " + quotaExpr
+                                    + ", capture_timestamp, remote_url, mime_type "
+                                    + "FROM remote_media WHERE filename = ? AND size_bytes = ? AND state = 0 "
+                                    + trashFilter + "AND COALESCE(" + quotaExpr + ", 0) > 0 LIMIT 1",
+                            new String[]{fileName, String.valueOf(fileSize)})) {
+                        if (rc != null && rc.moveToFirst()) {
+                            found = new MediaItem(
+                                    rc.getString(0), rc.getString(1), rc.getString(2),
+                                    rc.getLong(3), rc.getLong(4), rc.getLong(5), rc.getString(6),
+                                    0L, 0, 0, 0L, false, false, false, rc.getString(7), 0.0, 0.0, "");
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                if (found != null) {
+                    try {
+                        if (DedupBreaker.tag(f, tag + ":" + found.dedupKey)) {
+                            matched.put(found, absPath);
+                            rescannedPaths.add(absPath);
+                        }
+                    } catch (Throwable t) {
+                        Logger.printException(() -> "Offload folder stamp failed for " + fileName, t);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error scanning offload folder", t);
+        }
+
+        if (context != null && !rescannedPaths.isEmpty()) {
+            try {
+                android.media.MediaScannerConnection.scanFile(
+                        context.getApplicationContext(),
+                        rescannedPaths.toArray(new String[0]),
+                        null, null);
+            } catch (Throwable ignored) {}
+        }
+        return matched;
+    }
+
     private static List<String> resolveRemoteMediaKeys(Context context, int accountId, List<MediaItem> items) {
         Set<String> mediaKeys = new LinkedHashSet<>();
         if (items == null || items.isEmpty()) return new ArrayList<>(mediaKeys);
@@ -2393,10 +2593,14 @@ public class StorageScanner {
     }
 
     private static List<?> loadMediaCollection(Context context, Object mediaCollection) {
+        return loadMediaCollection(context, mediaCollection, null);
+    }
+
+    private static List<?> loadMediaCollection(Context context, Object mediaCollection, Object featuresOverride) {
         if (context == null || mediaCollection == null) return Collections.emptyList();
         resolveCoreLoader();
         Class<?> loaderClass = sCoreMediaLoaderClass;
-        Object featuresRequest = sDefaultFeaturesRequest;
+        Object featuresRequest = featuresOverride != null ? featuresOverride : sDefaultFeaturesRequest;
 
         if (loaderClass != null) {
             // 1. Try 3-arg static method: (Context, MediaCollection, FeaturesRequest) -> List
@@ -2639,26 +2843,36 @@ public class StorageScanner {
         return ids;
     }
 
+    private static Object resolveTrashFeatures(Context context) {
+        resolveCoreLoader();
+        for (String name : ToolkitMappings.TRASH_PROVIDER_CLASSES) {
+            Class<?> c = ReflectionCache.findClassOrNull(name);
+            if (c != null) {
+                try {
+                    Object fVal = c.getField("a").get(null);
+                    if (fVal != null) return fVal;
+                } catch (Throwable ignored) {}
+            }
+        }
+        return buildCoreFeaturesRequest(context);
+    }
+
     private static List<?> loadCoreMediaItems(Context context, int accountId, List<MediaItem> items) {
+        return loadCoreMediaItems(context, accountId, items, false);
+    }
+
+    private static List<?> loadCoreMediaItems(Context context, int accountId, List<MediaItem> items, boolean forTrash) {
         List<Object> result = new ArrayList<>();
         if (context == null || items == null || items.isEmpty()) return result;
+        Object features = forTrash ? resolveTrashFeatures(context) : null;
 
-        // Strategy 1: Remote media keys via dynamic KeysMediaCollection
+        // Strategy 1: Remote media keys via dynamic KeysMediaCollection (bisecting on partial/missing failures)
         List<String> keys = resolveRemoteMediaKeys(context, accountId, items);
         if (!keys.isEmpty()) {
             int chunkSize = 100;
             for (int i = 0; i < keys.size(); i += chunkSize) {
                 List<String> chunkKeys = keys.subList(i, Math.min(i + chunkSize, keys.size()));
-                try {
-                    Object mediaCollection = createMediaCollectionForKeys(context, accountId, chunkKeys);
-                    if (mediaCollection == null) continue;
-                    List<?> loaded = loadMediaCollection(context, mediaCollection);
-                    if (loaded != null && !loaded.isEmpty()) {
-                        result.addAll(loaded);
-                    }
-                } catch (Throwable t) {
-                    SafeLog.e("morphe: StorageScanner", "Error loading core media items chunk (" + chunkKeys.size() + " keys)", t);
-                }
+                loadKeysSplitting(context, accountId, chunkKeys, features, result);
             }
         }
 
@@ -2669,22 +2883,65 @@ public class StorageScanner {
                 int chunkSize = 100;
                 for (int i = 0; i < mediaIds.size(); i += chunkSize) {
                     List<Long> chunkIds = mediaIds.subList(i, Math.min(i + chunkSize, mediaIds.size()));
-                    try {
-                        Object idCollection = createMediaCollectionForIds(accountId, chunkIds);
-                        if (idCollection == null) continue;
-                        List<?> loaded = loadMediaCollection(context, idCollection);
-                        if (loaded != null && !loaded.isEmpty()) {
-                            result.addAll(loaded);
-                        }
-                    } catch (Throwable t) {
-                        SafeLog.e("morphe: StorageScanner", "Error loading core media items by ID chunk (" + chunkIds.size() + " ids)", t);
-                    }
+                    loadIdsSplitting(context, accountId, chunkIds, features, result);
                 }
             }
         }
 
         SafeLog.i("morphe: StorageScanner", "Loaded " + result.size() + " core media items for " + items.size() + " requested items");
         return result;
+    }
+
+    private static void loadKeysSplitting(Context context, int accountId, List<String> chunkKeys,
+                                          Object features, List<Object> out) {
+        if (chunkKeys.isEmpty()) return;
+        try {
+            Object mediaCollection = createMediaCollectionForKeys(context, accountId, chunkKeys);
+            if (mediaCollection != null) {
+                List<?> loaded = loadMediaCollection(context, mediaCollection, features);
+                if (loaded != null && loaded.size() >= chunkKeys.size()) {
+                    out.addAll(loaded);
+                    return;
+                }
+                if (chunkKeys.size() == 1 && loaded != null && !loaded.isEmpty()) {
+                    out.addAll(loaded);
+                    return;
+                }
+            }
+        } catch (Throwable t) {
+            SafeLog.e("morphe: StorageScanner", "Error loading core media items chunk (" + chunkKeys.size() + " keys)", t);
+        }
+        if (chunkKeys.size() >= 2) {
+            int half = chunkKeys.size() / 2;
+            loadKeysSplitting(context, accountId, chunkKeys.subList(0, half), features, out);
+            loadKeysSplitting(context, accountId, chunkKeys.subList(half, chunkKeys.size()), features, out);
+        }
+    }
+
+    private static void loadIdsSplitting(Context context, int accountId, List<Long> chunkIds,
+                                         Object features, List<Object> out) {
+        if (chunkIds.isEmpty()) return;
+        try {
+            Object idCollection = createMediaCollectionForIds(accountId, chunkIds);
+            if (idCollection != null) {
+                List<?> loaded = loadMediaCollection(context, idCollection, features);
+                if (loaded != null && loaded.size() >= chunkIds.size()) {
+                    out.addAll(loaded);
+                    return;
+                }
+                if (chunkIds.size() == 1 && loaded != null && !loaded.isEmpty()) {
+                    out.addAll(loaded);
+                    return;
+                }
+            }
+        } catch (Throwable t) {
+            SafeLog.e("morphe: StorageScanner", "Error loading core media items by ID chunk (" + chunkIds.size() + " ids)", t);
+        }
+        if (chunkIds.size() >= 2) {
+            int half = chunkIds.size() / 2;
+            loadIdsSplitting(context, accountId, chunkIds.subList(0, half), features, out);
+            loadIdsSplitting(context, accountId, chunkIds.subList(half, chunkIds.size()), features, out);
+        }
     }
 
     public static void syncPendingLocalTrash(Context context, int accountId) {
@@ -2892,8 +3149,9 @@ public class StorageScanner {
             boolean chunkSuccess = false;
 
             // Strategy 1: MoveToTrashActionWrapper (Official TaskRunner task with REMOTE_ONLY)
+            // Uses trash features request + recursive bisecting (splitting) so one missing key fails alone.
             try {
-                List<?> coreItems = loadCoreMediaItems(context, accountId, chunk);
+                List<?> coreItems = loadCoreMediaItems(context, accountId, chunk, true);
                 if (!coreItems.isEmpty()) {
                     Class<?> wrapperClass = Class.forName("com.google.android.apps.photos.trash.MoveToTrashActionWrapper");
                     Constructor<?> wrapperCtor = wrapperClass.getConstructors()[0];
@@ -5777,6 +6035,634 @@ public class StorageScanner {
             if (db != null) try { db.close(); } catch (Throwable ignored) {}
         }
         return null;
+    }
+
+    /**
+     * Resolves a full-quality local original path or {@code content://} URI via:
+     * 1) exact {@code local_media.dedup_key},
+     * 2) {@code local_media} matching {@code filename} and {@code capture_timestamp} (±2s), or
+     * 3) Android {@code MediaStore} matching {@code DISPLAY_NAME} and {@code datetaken} (±2s),
+     * verifying byte size and pixel resolution before returning a candidate.
+     */
+    public static String resolveLocalOriginalPath(Context context, AccountInfo account, MediaItem item) {
+        if (context == null || item == null) return null;
+
+        // 1. Direct local_media dedup_key hit
+        if (account != null && item.dedupKey != null && !item.dedupKey.isEmpty()) {
+            String direct = resolveLocalFilePath(account, item.dedupKey);
+            if (isVerifiedLocalSource(context, direct, item)) {
+                return direct;
+            }
+        }
+
+        // 2. Fallback match inside local_media by filename + capture_timestamp (±2s)
+        if (account != null && account.dbPath != null && item.filename != null && !item.filename.isEmpty()) {
+            File dbFile = new File(account.dbPath);
+            if (dbFile.exists()) {
+                SQLiteDatabase db = null;
+                try {
+                    db = SQLiteDatabase.openDatabase(
+                            dbFile.getAbsolutePath(), null,
+                            SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING);
+                    if (hasTable(db, "local_media")) {
+                        String pathCol = hasColumn(db, "local_media", "content_uri") ? "content_uri"
+                                : hasColumn(db, "local_media", "filepath") ? "filepath"
+                                : hasColumn(db, "local_media", "_data") ? "_data"
+                                : hasColumn(db, "local_media", "file_path") ? "file_path" : null;
+                        String tsCol = hasColumn(db, "local_media", "capture_timestamp") ? "capture_timestamp"
+                                : hasColumn(db, "local_media", "utc_timestamp") ? "utc_timestamp" : null;
+                        if (pathCol != null && tsCol != null) {
+                            String sizeExpr = hasColumn(db, "local_media", "size_bytes") ? "size_bytes" : "0";
+                            String wExpr = hasColumn(db, "local_media", "width") ? "width" : "0";
+                            String hExpr = hasColumn(db, "local_media", "height") ? "height" : "0";
+                            String stateFilter = hasColumn(db, "local_media", "state")
+                                    ? " AND (state IS NULL OR state = 0)" : "";
+                            long itemMs = LocalOriginalStaging.normalizeEpochMs(item.captureTimestamp);
+                            long minTs = itemMs > LocalOriginalStaging.CAPTURE_TOLERANCE_MS
+                                    ? itemMs - LocalOriginalStaging.CAPTURE_TOLERANCE_MS : 0L;
+                            long maxTs = itemMs > 0L
+                                    ? itemMs + LocalOriginalStaging.CAPTURE_TOLERANCE_MS : Long.MAX_VALUE;
+                            boolean hasFn = hasColumn(db, "local_media", "filename");
+                            String sql = "SELECT " + pathCol + ", " + tsCol + ", " + sizeExpr + ", " + wExpr + ", " + hExpr
+                                    + " FROM local_media WHERE "
+                                    + (hasFn ? "filename = ? AND " : "")
+                                    + tsCol + " BETWEEN ? AND ?" + stateFilter + " LIMIT 16";
+                            String[] args = hasFn
+                                    ? new String[]{item.filename, String.valueOf(minTs), String.valueOf(maxTs)}
+                                    : new String[]{String.valueOf(minTs), String.valueOf(maxTs)};
+                            try (Cursor c = db.rawQuery(sql, args)) {
+                                while (c != null && c.moveToNext()) {
+                                    String path = c.getString(0);
+                                    long ts = c.getLong(1);
+                                    long sz = c.getLong(2);
+                                    int w = c.getInt(3);
+                                    int h = c.getInt(4);
+                                    if (path == null || path.isEmpty()) continue;
+                                    if (!hasFn && !item.filename.equalsIgnoreCase(new File(path).getName())) continue;
+                                    if (itemMs > 0L && !LocalOriginalStaging.withinTimestampTolerance(ts, itemMs)) continue;
+                                    if (isVerifiedLocalSource(context, path, item, sz, w, h)) {
+                                        return path;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (db != null) try { db.close(); } catch (Throwable ignored) {}
+                }
+            }
+        }
+
+        // 3. Fallback match in Android MediaStore by DISPLAY_NAME + datetaken (±2s)
+        if (item.filename != null && !item.filename.isEmpty()) {
+            long itemMs = LocalOriginalStaging.normalizeEpochMs(item.captureTimestamp);
+            if (itemMs > 0L) {
+                Uri[] collections = new Uri[]{
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                };
+                String[] projection = new String[]{"_id", "_size", "width", "height", "datetaken"};
+                String selection = "_display_name = ? AND datetaken BETWEEN ? AND ?";
+                String[] selArgs = new String[]{
+                        item.filename,
+                        String.valueOf(itemMs - LocalOriginalStaging.CAPTURE_TOLERANCE_MS),
+                        String.valueOf(itemMs + LocalOriginalStaging.CAPTURE_TOLERANCE_MS)
+                };
+                ContentResolver cr = context.getContentResolver();
+                for (Uri baseUri : collections) {
+                    try (Cursor c = cr.query(baseUri, projection, selection, selArgs, null)) {
+                        while (c != null && c.moveToNext()) {
+                            long id = c.getLong(0);
+                            long sz = c.getLong(1);
+                            int w = c.getInt(2);
+                            int h = c.getInt(3);
+                            long taken = c.getLong(4);
+                            if (!LocalOriginalStaging.withinTimestampTolerance(taken, itemMs)) continue;
+                            if (!LocalOriginalStaging.matchesQuality(sz, w, h, item)) continue;
+                            String contentStr = ContentUris.withAppendedId(baseUri, id).toString();
+                            if (isVerifiedLocalSource(context, contentStr, item, sz, w, h)) {
+                                return contentStr;
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isVerifiedLocalSource(Context context, String source, MediaItem item) {
+        return isVerifiedLocalSource(context, source, item, 0L, 0, 0);
+    }
+
+    private static boolean isVerifiedLocalSource(Context context, String source, MediaItem item,
+                                                 long hintBytes, int hintW, int hintH) {
+        if (source == null || source.isEmpty() || item == null) return false;
+        if (source.startsWith("content://")) {
+            try (java.io.InputStream is = context.getContentResolver().openInputStream(Uri.parse(source))) {
+                if (is == null) return false;
+            } catch (Throwable t) {
+                return false;
+            }
+            if (hintBytes > 0L || item.sizeBytes <= 0L) {
+                return LocalOriginalStaging.matchesQuality(
+                        hintBytes > 0L ? hintBytes : Math.max(1L, item.sizeBytes), hintW, hintH, item);
+            }
+            return false;
+        }
+        String filePath = source.startsWith("file://") ? source.substring(7) : source;
+        File f = new File(filePath);
+        if (!f.exists() || !f.isFile() || !f.canRead()) return false;
+        long len = f.length();
+        int w = hintW;
+        int h = hintH;
+        boolean isVideo = item.duration > 0L
+                || (item.mimeType != null && item.mimeType.toLowerCase(Locale.ROOT).startsWith("video/"));
+        if ((w <= 0 || h <= 0) && item.width > 0 && item.height > 0 && !isVideo) {
+            try {
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+                if (opts.outWidth > 0 && opts.outHeight > 0) {
+                    w = opts.outWidth;
+                    h = opts.outHeight;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return LocalOriginalStaging.matchesQuality(len, w, h, item);
+    }
+
+    /**
+     * Reads favorite, archive, and album memberships for an item from {@code gphotos<id>.db}.
+     */
+    public static LibraryCarry.MetadataSnapshot readItemMetadataSnapshot(
+            Context context, int accountId, String dedupKey) {
+        if (context == null || dedupKey == null || dedupKey.isEmpty()) {
+            return new LibraryCarry.MetadataSnapshot(dedupKey, false, false, Collections.emptyList());
+        }
+        File dbFile = context.getDatabasePath("gphotos" + accountId + ".db");
+        if (dbFile == null || !dbFile.exists()) {
+            return new LibraryCarry.MetadataSnapshot(dedupKey, false, false, Collections.emptyList());
+        }
+        boolean isFav = false;
+        boolean isArch = false;
+        Set<String> albumKeys = new LinkedHashSet<>();
+        SQLiteDatabase db = null;
+        try {
+            db = SQLiteDatabase.openDatabase(
+                    dbFile.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING);
+            if (hasTable(db, "remote_media")) {
+                String favCol = hasColumn(db, "remote_media", "is_favorite") ? "MAX(is_favorite)" : "0";
+                String archCol = hasColumn(db, "remote_media", "is_archived") ? "MAX(is_archived)" : "0";
+                try (Cursor c = db.rawQuery(
+                        "SELECT " + favCol + ", " + archCol + " FROM remote_media WHERE dedup_key = ?",
+                        new String[]{dedupKey})) {
+                    if (c != null && c.moveToFirst()) {
+                        isFav = c.getInt(0) == 1;
+                        isArch = c.getInt(1) == 1;
+                    }
+                }
+                if (hasColumn(db, "remote_media", "collection_id")) {
+                    String trashFilter = hasColumn(db, "remote_media", "trash_timestamp")
+                            ? " AND (trash_timestamp IS NULL OR trash_timestamp = 0)" : "";
+                    String stateFilter = hasColumn(db, "remote_media", "state")
+                            ? " AND (state IS NULL OR state = 0)" : "";
+                    String colFilter = hasTable(db, "collections")
+                            ? " AND collection_id IN (SELECT collection_media_key FROM collections)"
+                            : "";
+                    try (Cursor c = db.rawQuery(
+                            "SELECT DISTINCT collection_id FROM remote_media WHERE dedup_key = ?"
+                                    + " AND collection_id IS NOT NULL AND collection_id != ''"
+                                    + trashFilter + stateFilter + colFilter,
+                            new String[]{dedupKey})) {
+                        while (c != null && c.moveToNext()) {
+                            String ck = c.getString(0);
+                            if (ck != null && !ck.isEmpty()) albumKeys.add(ck);
+                        }
+                    }
+                }
+            }
+            if ((!isFav || !isArch) && hasTable(db, "media")) {
+                String favCol = hasColumn(db, "media", "is_favorite") ? "MAX(is_favorite)" : "0";
+                String archCol = hasColumn(db, "media", "is_archived") ? "MAX(is_archived)" : "0";
+                try (Cursor c = db.rawQuery(
+                        "SELECT " + favCol + ", " + archCol + " FROM media WHERE dedup_key = ?",
+                        new String[]{dedupKey})) {
+                    if (c != null && c.moveToFirst()) {
+                        if (c.getInt(0) == 1) isFav = true;
+                        if (c.getInt(1) == 1) isArch = true;
+                    }
+                }
+            }
+            if (hasTable(db, "shared_media") && hasColumn(db, "shared_media", "collection_id")) {
+                try (Cursor c = db.rawQuery(
+                        "SELECT DISTINCT collection_id FROM shared_media WHERE dedup_key = ?"
+                                + " AND collection_id IS NOT NULL AND collection_id != ''",
+                        new String[]{dedupKey})) {
+                    while (c != null && c.moveToNext()) {
+                        String ck = c.getString(0);
+                        if (ck != null && !ck.isEmpty()) albumKeys.add(ck);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "readItemMetadataSnapshot failed", t);
+        } finally {
+            if (db != null) try { db.close(); } catch (Throwable ignored) {}
+        }
+        return new LibraryCarry.MetadataSnapshot(dedupKey, isFav, isArch, new ArrayList<>(albumKeys));
+    }
+
+    public static final class LocalExportFile {
+        public final Uri contentUri;
+        public final String filePath;
+        public final String displayName;
+        public final long sizeBytes;
+        public final String dedupKey;
+        public final ToolkitBatchPlanner.LocalCleanVerdict verdict;
+
+        public LocalExportFile(Uri contentUri, String filePath, String displayName,
+                               long sizeBytes, String dedupKey,
+                               ToolkitBatchPlanner.LocalCleanVerdict verdict) {
+            this.contentUri = contentUri;
+            this.filePath = filePath;
+            this.displayName = displayName;
+            this.sizeBytes = sizeBytes;
+            this.dedupKey = dedupKey;
+            this.verdict = verdict;
+        }
+    }
+
+    public static final class LocalCleanScanResult {
+        public final List<LocalExportFile> safeFiles;
+        public final List<LocalExportFile> blockedFiles;
+        public final long safeBytes;
+        public final long blockedBytes;
+        public final int cloudTrashCount;
+        public final String errorMessage;
+
+        public LocalCleanScanResult(List<LocalExportFile> safeFiles,
+                                    List<LocalExportFile> blockedFiles,
+                                    long safeBytes, long blockedBytes,
+                                    int cloudTrashCount, String errorMessage) {
+            this.safeFiles = safeFiles;
+            this.blockedFiles = blockedFiles;
+            this.safeBytes = safeBytes;
+            this.blockedBytes = blockedBytes;
+            this.cloudTrashCount = cloudTrashCount;
+            this.errorMessage = errorMessage;
+        }
+    }
+
+    /**
+     * Scans {@code Pictures/GooglePhotos_Export} via MediaStore and cross-checks each file's exact
+     * {@code local_media} dedup key against {@code remote_media} so only confirmed, backed-up
+     * zero-quota (or allowed) cloud items are eligible for local cleanup.
+     */
+    public static LocalCleanScanResult scanExportFolderForSafeClean(Context context,
+                                                                    AccountInfo account,
+                                                                    boolean allowQuotaConsuming) {
+        List<LocalExportFile> safe = new ArrayList<>();
+        List<LocalExportFile> blocked = new ArrayList<>();
+        long safeBytes = 0L;
+        long blockedBytes = 0L;
+        int cloudTrashCount = 0;
+
+        if (context == null || account == null || account.dbPath == null) {
+            return new LocalCleanScanResult(safe, blocked, 0L, 0L, 0, "Missing account database");
+        }
+        File dbFile = new File(account.dbPath);
+        if (!dbFile.exists()) {
+            return new LocalCleanScanResult(safe, blocked, 0L, 0L, 0, "Photos database not found");
+        }
+
+        List<LocalExportFile> candidates = queryExportFolderMediaStore(context);
+        if (candidates.isEmpty()) {
+            return new LocalCleanScanResult(safe, blocked, 0L, 0L, 0, "");
+        }
+
+        SQLiteDatabase db = null;
+        try {
+            db = SQLiteDatabase.openDatabase(
+                    dbFile.getAbsolutePath(),
+                    null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING
+            );
+            try (Cursor pr = db.rawQuery("PRAGMA busy_timeout = 3000", null)) {
+                if (pr != null) pr.moveToFirst();
+            } catch (Throwable ignored) {}
+
+            if (hasTable(db, "remote_media")) {
+                try (Cursor tc = db.rawQuery(
+                        "SELECT COUNT(*) FROM remote_media WHERE state = 2 OR trash_timestamp > 0", null)) {
+                    if (tc != null && tc.moveToFirst()) cloudTrashCount = tc.getInt(0);
+                } catch (Throwable ignored) {}
+            }
+
+            Map<String, String> uriToDedup = new LinkedHashMap<>();
+            Map<String, String> pathToDedup = new LinkedHashMap<>();
+            if (hasTable(db, "local_media")) {
+                boolean hasUriCol = hasColumn(db, "local_media", "content_uri");
+                String pathCol = hasColumn(db, "local_media", "filepath") ? "filepath"
+                        : (hasColumn(db, "local_media", "file_path") ? "file_path"
+                        : (hasColumn(db, "local_media", "_data") ? "_data" : null));
+                String uriExpr = hasUriCol ? "content_uri" : "''";
+                String pathExpr = pathCol != null ? pathCol : "''";
+
+                if (pathCol != null) {
+                    try (Cursor lc = db.rawQuery(
+                            "SELECT dedup_key, " + uriExpr + ", " + pathExpr + " FROM local_media WHERE " + pathCol + " LIKE ?",
+                            new String[]{"%GooglePhotos_Export%"})) {
+                        if (lc != null) {
+                            while (lc.moveToNext()) {
+                                String dk = lc.getString(0);
+                                String cu = lc.getString(1);
+                                String fp = lc.getString(2);
+                                if (dk == null || dk.isEmpty()) continue;
+                                if (cu != null && !cu.isEmpty()) uriToDedup.put(cu, dk);
+                                if (fp != null && !fp.isEmpty()) pathToDedup.put(fp, dk);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                if (hasUriCol) {
+                    List<String> missingUris = new ArrayList<>();
+                    for (LocalExportFile f : candidates) {
+                        String u = f.contentUri != null ? f.contentUri.toString() : "";
+                        if (!u.isEmpty() && !uriToDedup.containsKey(u)) missingUris.add(u);
+                    }
+                    for (int off = 0; off < missingUris.size(); off += 150) {
+                        int end = Math.min(missingUris.size(), off + 150);
+                        List<String> chunk = missingUris.subList(off, end);
+                        try (Cursor lc = db.rawQuery(
+                                "SELECT dedup_key, content_uri FROM local_media WHERE content_uri IN (" + buildPlaceholders(chunk.size()) + ")",
+                                chunk.toArray(new String[0]))) {
+                            if (lc != null) {
+                                while (lc.moveToNext()) {
+                                    String dk = lc.getString(0);
+                                    String cu = lc.getString(1);
+                                    if (dk != null && !dk.isEmpty() && cu != null) uriToDedup.put(cu, dk);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+
+            Set<String> dedupKeys = new LinkedHashSet<>();
+            List<String> resolvedDks = new ArrayList<>(candidates.size());
+            for (LocalExportFile c : candidates) {
+                String u = c.contentUri != null ? c.contentUri.toString() : "";
+                String dk = uriToDedup.get(u);
+                if ((dk == null || dk.isEmpty()) && c.filePath != null && !c.filePath.isEmpty()) {
+                    dk = pathToDedup.get(c.filePath);
+                }
+                resolvedDks.add(dk);
+                if (dk != null && !dk.isEmpty()) dedupKeys.add(dk);
+            }
+
+            Map<String, long[]> remoteMeta = new LinkedHashMap<>(); // [active, trashed, width, height, size, quota]
+            if (!dedupKeys.isEmpty() && hasTable(db, "remote_media")) {
+                List<String> dkList = new ArrayList<>(dedupKeys);
+                String quotaCol = hasColumn(db, "remote_media", "quota_charged_bytes") ? "quota_charged_bytes" : "0";
+                String mediaKeyCol = hasColumn(db, "remote_media", "media_key") ? "media_key" : "''";
+                String trashCol = hasColumn(db, "remote_media", "trash_timestamp") ? "trash_timestamp" : "0";
+                for (int off = 0; off < dkList.size(); off += 150) {
+                    int end = Math.min(dkList.size(), off + 150);
+                    List<String> chunk = dkList.subList(off, end);
+                    try (Cursor rc = db.rawQuery(
+                            "SELECT dedup_key, state, " + mediaKeyCol + ", width, height, size_bytes, " + quotaCol + ", " + trashCol +
+                                    " FROM remote_media WHERE dedup_key IN (" + buildPlaceholders(chunk.size()) + ")",
+                            chunk.toArray(new String[0]))) {
+                        if (rc != null) {
+                            while (rc.moveToNext()) {
+                                String dk = rc.getString(0);
+                                int st = rc.getInt(1);
+                                String mk = rc.getString(2);
+                                int w = rc.getInt(3);
+                                int h = rc.getInt(4);
+                                long sz = rc.getLong(5);
+                                long qb = rc.getLong(6);
+                                long ts = rc.getLong(7);
+                                if (dk == null) continue;
+                                long[] cur = remoteMeta.get(dk);
+                                if (cur == null) {
+                                    cur = new long[6];
+                                    remoteMeta.put(dk, cur);
+                                }
+                                boolean hasServerKey = mk != null && !mk.isEmpty() && !mk.startsWith("local:");
+                                if (st == 2 || ts > 0L) {
+                                    cur[1] = 1L;
+                                } else if (st == 0 && hasServerKey) {
+                                    cur[0] = 1L;
+                                    cur[2] = Math.max(cur[2], w);
+                                    cur[3] = Math.max(cur[3], h);
+                                    cur[4] = Math.max(cur[4], sz);
+                                    cur[5] = Math.max(cur[5], qb);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+
+            Set<String> pendingUploads = new HashSet<>();
+            if (!dedupKeys.isEmpty() && hasTable(db, "backup_item_status")
+                    && hasColumn(db, "backup_item_status", "try_reupload_if_remote_exists")) {
+                List<String> dkList = new ArrayList<>(dedupKeys);
+                for (int off = 0; off < dkList.size(); off += 150) {
+                    int end = Math.min(dkList.size(), off + 150);
+                    List<String> chunk = dkList.subList(off, end);
+                    try (Cursor bc = db.rawQuery(
+                            "SELECT dedup_key FROM backup_item_status WHERE dedup_key IN (" + buildPlaceholders(chunk.size()) + ") AND try_reupload_if_remote_exists > 0",
+                            chunk.toArray(new String[0]))) {
+                        if (bc != null) {
+                            while (bc.moveToNext()) {
+                                String dk = bc.getString(0);
+                                if (dk != null) pendingUploads.add(dk);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+
+            for (int i = 0; i < candidates.size(); i++) {
+                LocalExportFile c = candidates.get(i);
+                String dk = resolvedDks.get(i);
+                long[] rm = (dk != null) ? remoteMeta.get(dk) : null;
+                boolean hasActive = rm != null && rm[0] == 1L;
+                boolean hasTrash = rm != null && rm[1] == 1L;
+                int rw = rm != null ? (int) rm[2] : 0;
+                int rh = rm != null ? (int) rm[3] : 0;
+                long rsz = rm != null ? rm[4] : 0L;
+                long rqb = rm != null ? rm[5] : 0L;
+                boolean isPending = dk != null && pendingUploads.contains(dk);
+
+                ToolkitBatchPlanner.LocalCleanVerdict verdict = ToolkitBatchPlanner.evaluateLocalCleanCandidate(
+                        hasActive, hasTrash, isPending, rw, rh, rsz, rqb, allowQuotaConsuming);
+                LocalExportFile evaluated = new LocalExportFile(
+                        c.contentUri, c.filePath, c.displayName, c.sizeBytes, dk != null ? dk : "", verdict);
+                if (verdict == ToolkitBatchPlanner.LocalCleanVerdict.SAFE_TO_DELETE) {
+                    safe.add(evaluated);
+                    safeBytes += Math.max(0L, c.sizeBytes);
+                } else {
+                    blocked.add(evaluated);
+                    blockedBytes += Math.max(0L, c.sizeBytes);
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "Safe Local Clean scan failed", t);
+            return new LocalCleanScanResult(safe, blocked, safeBytes, blockedBytes, cloudTrashCount,
+                    t.getMessage() != null ? t.getMessage() : "Scan failed");
+        } finally {
+            if (db != null) try { db.close(); } catch (Throwable ignored) {}
+        }
+        return new LocalCleanScanResult(safe, blocked, safeBytes, blockedBytes, cloudTrashCount, "");
+    }
+
+    /** Returns available user storage bytes across external/internal storage partitions. */
+    public static long getAvailableDeviceBytes() {
+        try {
+            StatFs ext = new StatFs(Environment.getExternalStorageDirectory().getPath());
+            long avail = ext.getAvailableBytes();
+            if (avail > 0L) return avail;
+        } catch (Throwable ignored) {}
+        try {
+            StatFs data = new StatFs(Environment.getDataDirectory().getPath());
+            long avail = data.getAvailableBytes();
+            if (avail > 0L) return avail;
+        } catch (Throwable ignored) {}
+        return 0L;
+    }
+
+    /** Returns [fileCount, totalBytes] for exported media in Pictures/GooglePhotos_Export. */
+    public static long[] getExportFolderSummary(Context context) {
+        if (context == null) return new long[]{0L, 0L};
+        List<LocalExportFile> msFiles = queryExportFolderMediaStore(context);
+        if (!msFiles.isEmpty()) {
+            long bytes = 0L;
+            for (LocalExportFile f : msFiles) {
+                bytes += Math.max(0L, f.sizeBytes);
+            }
+            return new long[]{msFiles.size(), bytes};
+        }
+        long count = 0L;
+        long bytes = 0L;
+        try {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "GooglePhotos_Export");
+            File[] files = dir.exists() ? dir.listFiles() : null;
+            if (files != null) {
+                for (File f : files) {
+                    if (f != null && f.isFile() && !f.getName().endsWith(".part")
+                            && !f.getName().startsWith("export_failures_")) {
+                        count++;
+                        bytes += f.length();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return new long[]{count, bytes};
+    }
+
+    private static List<LocalExportFile> queryExportFolderMediaStore(Context context) {
+        List<LocalExportFile> list = new ArrayList<>();
+        try {
+            ContentResolver cr = context.getContentResolver();
+            Uri filesUri = MediaStore.Files.getContentUri("external");
+            String[] proj = new String[]{
+                    MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    MediaStore.Files.FileColumns.SIZE,
+                    MediaStore.Files.FileColumns.DATA,
+                    MediaStore.Files.FileColumns.MEDIA_TYPE
+            };
+            String sel;
+            String[] args;
+            if (Build.VERSION.SDK_INT >= 29) {
+                sel = MediaStore.Files.FileColumns.MEDIA_TYPE + " IN (1, 3) AND ("
+                        + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? OR "
+                        + MediaStore.Files.FileColumns.DATA + " LIKE ?)";
+                args = new String[]{"Pictures/GooglePhotos_Export%", "%/Pictures/GooglePhotos_Export/%"};
+            } else {
+                sel = MediaStore.Files.FileColumns.MEDIA_TYPE + " IN (1, 3) AND "
+                        + MediaStore.Files.FileColumns.DATA + " LIKE ?";
+                args = new String[]{"%/Pictures/GooglePhotos_Export/%"};
+            }
+            try (Cursor c = cr.query(filesUri, proj, sel, args, MediaStore.Files.FileColumns._ID + " DESC")) {
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        long id = c.getLong(0);
+                        String name = c.getString(1);
+                        long sz = c.getLong(2);
+                        String path = c.getString(3);
+                        int mType = c.getInt(4);
+                        Uri base = (mType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO)
+                                ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                        Uri itemUri = ContentUris.withAppendedId(base, id);
+                        list.add(new LocalExportFile(
+                                itemUri,
+                                path != null ? path : "",
+                                name != null ? name : ("file_" + id),
+                                Math.max(0L, sz),
+                                "",
+                                ToolkitBatchPlanner.LocalCleanVerdict.BLOCKED_NOT_BACKED_UP
+                        ));
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "queryExportFolderMediaStore failed", t);
+        }
+        return list;
+    }
+
+    public static ActionResult deleteLocalExportFiles(Context context, List<LocalExportFile> files) {
+        if (context == null || files == null || files.isEmpty()) {
+            return new ActionResult(true, 0, "No verified local export files to clean");
+        }
+        ContentResolver cr = context.getContentResolver();
+        int deleted = 0;
+        long freedBytes = 0L;
+        int skipped = 0;
+        for (LocalExportFile f : files) {
+            boolean removed = false;
+            try {
+                if (f.contentUri != null && cr.delete(f.contentUri, null, null) > 0) {
+                    removed = true;
+                }
+            } catch (Throwable ignored) {}
+            if (!removed && f.filePath != null && !f.filePath.isEmpty()) {
+                try {
+                    File disk = new File(f.filePath);
+                    if (disk.exists() && disk.delete()) {
+                        removed = true;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (removed) {
+                deleted++;
+                freedBytes += Math.max(0L, f.sizeBytes);
+            } else {
+                skipped++;
+            }
+        }
+        String msg = "Cleaned " + deleted + " verified local file(s), freed " + formatBytes(freedBytes)
+                + (skipped > 0 ? " (" + skipped + " skipped due to storage permission)" : "");
+        return new ActionResult(deleted > 0 || skipped == 0, deleted, msg);
+    }
+
+    private static String buildPlaceholders(int count) {
+        StringBuilder ph = new StringBuilder(Math.max(1, count * 2));
+        for (int i = 0; i < count; i++) {
+            if (i > 0) ph.append(',');
+            ph.append('?');
+        }
+        return ph.toString();
     }
 
     public static String formatBytes(long bytes) {

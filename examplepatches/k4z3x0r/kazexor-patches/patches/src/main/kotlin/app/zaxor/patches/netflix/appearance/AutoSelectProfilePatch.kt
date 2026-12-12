@@ -36,7 +36,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val autoSelectProfilePatch = patch {
+@Suppress("unused")
+val autoSelectProfilePatch = patch(
+    name = "Auto-Select Default Profile",
+    description = "Automatically selects your saved Netflix profile on app launch.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

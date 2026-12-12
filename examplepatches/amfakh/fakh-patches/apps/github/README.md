@@ -7,8 +7,8 @@ Patches for the GitHub app (`com.github.android`, version `1.287.0`, APKM from A
 Enabled by default.
 
 Settings gets a **Patches** card with a **Fakh Patches** row. It opens the patches in groups
-(Appearance, Navigation bar, Titles and lists, Repositories, Profiles, Comments and markdown, Code, Files
-and downloads), with a switch or a setting for each patch in the bundle. Titles and lists, Repositories,
+(Appearance, Navigation bar, Issues, pull requests and commits, Repositories, Profiles, Comments and markdown, Code, Files
+and downloads), with a switch or a setting for each patch in the bundle. Issues, pull requests and commits, Repositories,
 Comments and markdown and Files and downloads have headers within. **Disable analytics** has no switch,
 because it changes the app's manifest. Every switch starts on, except **Pitch black**,
 **Hide navigation bar labels**, **Background blur** and
@@ -51,7 +51,9 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Show download count for assets | Shows how many times each file of a release was downloaded, with a download icon next to its size. |
 | Feature | Show tags on commits | A commit with a tag shows the tag's name under its author in commit lists. Only the 100 tags with the newest commits are read. |
 | Feature | Return to repository from links | Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab. |
+| Feature | Open pull request from review links | A review notification, such as one for an approved pull request, opens the pull request instead of a screen that shows only that review. Links to a review elsewhere open the pull request too. |
 | Feature | Show base branch in pull requests | In pull request lists, a pull request into another branch than the repository's default shows that branch. |
+| Feature | Open issue forms in the app | An issue form (a `.yml` template in `.github/ISSUE_TEMPLATE`) opens as a form in the app instead of the browser, with its dropdowns, inputs, text areas and checkboxes, and the issue is created when you submit it. The form is read from the repository, private repositories included. If it cannot be read, the browser opens as before. |
 | Feature | Pin important branches | The branch picker lists `develop`, `main`, `master` and `staging` right after the default branch. The rest stays alphabetical, and so do search results. |
 | Feature | Pin recent branches | The branch picker lists the most recently pushed branches near the top, after any pinned ones, with how long ago. You pick how many: **Off**, 3, 5 (default), 10 or 15. They come from the repository's latest 100 pushes, merges and branch changes. |
 | Feature | Show if a profile follows you | A **Follows you** row shows on the profile of someone who follows you. |

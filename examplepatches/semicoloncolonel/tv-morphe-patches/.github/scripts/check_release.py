@@ -265,7 +265,7 @@ def main():
     published = sub.add_parser("published")
     published.add_argument("--branch", required=True)
     published.add_argument("--repair", action="store_true")
-    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "semicoloncolonel/tv-morphe-patches"))
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "semicoloncolonel/tv-stream-patches"))
     args = parser.parse_args()
 
     if args.mode == "built":

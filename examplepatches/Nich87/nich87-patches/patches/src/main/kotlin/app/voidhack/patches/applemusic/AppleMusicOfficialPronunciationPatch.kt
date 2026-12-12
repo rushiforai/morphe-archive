@@ -32,21 +32,20 @@ private fun parseTtmlCall() = methodCall(
 private object OfflineOfficialLyrics : Fingerprint(
     returnType = SONG_INFO,
     filters = listOf(parseTtmlCall()),
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/apple/android/music/ttml/") &&
-            AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 4
-    },
+    parameters = listOf(STRING_ARGUMENT, "J", "J", "L"),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
 )
 
 private object OnlineOfficialLyrics : Fingerprint(
     returnType = "Ljava/io/Serializable;",
     filters = listOf(parseTtmlCall()),
-    custom = { _, classDef -> classDef.type.startsWith("Lcom/apple/android/music/ttml/") },
+    parameters = listOf("J", "[Ljava/lang/String;", "J", "[Ljava/lang/String;", "L"),
 )
 
 internal val appleMusicOfficialPronunciation = bytecodePatch {
     execute {
         val callers = listOf(OfflineOfficialLyrics.method, OnlineOfficialLyrics.method)
+        check(callers.map { it.definingClass }.distinct().size == 1)
         val parser = mutableClassDefBy(TTML_PARSER)
         val native = parser.methods.single { it.name == NATIVE_PARSE }
         val wrapper = ImmutableMethod(

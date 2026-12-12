@@ -41,7 +41,9 @@ val libraryMetadataRepairPatch = bytecodePatch(
         )
         LibrarySettingsItems.method.apply {
             checkNotNull(implementation).instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (index, instruction) ->
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                .also { check(it.isNotEmpty()) { "No settings preference list return found" } }
+                .reversed().forEach { (index, instruction) ->
                     val register = (instruction as OneRegisterInstruction).registerA
                     addInstructions(
                         index,

@@ -32,7 +32,12 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import app.zaxor.aurora.AuroraHubRecovery;
 
 /**
  * 100% clean-room KazeXor Google Maps runtime orchestrator.
@@ -48,7 +53,17 @@ public final class MapsX0RRuntime {
     private static final String DEEP_LINK_HOST = "settings";
 
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+    private static final Map<Window, Boolean> OWNED_HIGH_REFRESH_WINDOWS =
+            Collections.synchronizedMap(new WeakHashMap<Window, Boolean>());
+    private static final Map<Window, Runnable> PENDING_REFRESH_REASSERTS =
+            Collections.synchronizedMap(new WeakHashMap<Window, Runnable>());
     private static volatile Application appRef;
+
+    private static final class Api30Display {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
 
     private MapsX0RRuntime() {}
 
@@ -64,6 +79,64 @@ public final class MapsX0RRuntime {
             MapsWindowSecurity.installLifecycle(app);
             ZaxorMapsPrefs.recordHit("runtime.app_create");
             app.registerActivityLifecycleCallbacks(new LifecycleCoordinator());
+            // Run non-critical disk/Binder initialization off main thread to prevent BOOT_COMPLETED ANRs.
+            Thread bgInit = new Thread(() -> {
+                try {
+                    MapsCarHostAndEvBridge.initialize(app);
+                    MapsCommunityAlertsAndOfflineEngine.refreshOfflineCacheTimestamps(app);
+                    AuroraHubRecovery.registerLauncherShortcut(
+                            app, "zaxor_maps_settings", "Maps X0R", "Cài đặt Maps X0R");
+                } catch (Throwable ignored) {}
+            }, "zaxor-maps-bg-init");
+            bgInit.setDaemon(true);
+            bgInit.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** Resolves the installed MicroG-RE / Morphe GmsCore package name when MicroG bridge is patched. */
+    public static String resolveInstalledMicrogPackage(Context ctx) {
+        if (ctx == null) return null;
+        PackageManager pm = ctx.getPackageManager();
+        if (pm == null) return null;
+        String[] candidates = {"app.revanced.android.gms", "app.morphe.android.gms"};
+        for (String pkg : candidates) {
+            try {
+                pm.getPackageInfo(pkg, 0);
+                return pkg;
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    /** Returns true when installed MicroG-RE / Morphe GmsCore lacks Android Location permission. */
+    public static boolean isMicrogMissingLocationPermission(Context ctx) {
+        if (ctx == null || !ZaxorMapsPrefs.microgCleanRoomPatched()) return false;
+        String gmsPkg = resolveInstalledMicrogPackage(ctx);
+        if (gmsPkg == null) return false;
+        PackageManager pm = ctx.getPackageManager();
+        if (pm == null) return false;
+        try {
+            int fine = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, gmsPkg);
+            int coarse = pm.checkPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION, gmsPkg);
+            return fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Opens Android App Info for installed MicroG-RE so users can grant Location in 1 tap. */
+    public static void openMicrogPermissionSettings(Context ctx) {
+        if (ctx == null) return;
+        String gmsPkg = resolveInstalledMicrogPackage(ctx);
+        if (gmsPkg == null) gmsPkg = "app.revanced.android.gms";
+        try {
+            Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + gmsPkg));
+            if (!(ctx instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            ctx.startActivity(intent);
+            ZaxorMapsPrefs.recordHit("microg.loc_settings_opened");
         } catch (Throwable ignored) {}
     }
 
@@ -119,7 +192,8 @@ public final class MapsX0RRuntime {
 
     /** Bridges LocationManager.getLastKnownLocation(String) for Virtual GPS Shield. */
     public static Location interceptLastKnownLocation(LocationManager lm, String provider) {
-        return MapsVirtualLocation.getLastKnownLocation(lm, provider);
+        String resolved = MapsDeepPrivacyAndLocationEngine.resolveLocationProvider(provider);
+        return MapsVirtualLocation.getLastKnownLocation(lm, resolved);
     }
 
     /** Bridges Intent.putExtra(String, CharSequence/String) to sanitize shared Maps URLs. */
@@ -190,34 +264,102 @@ public final class MapsX0RRuntime {
 
     /** Requests highest display refresh rate (120Hz/144Hz) on supported windows without private APIs. */
     public static void applyHighRefreshRate(Activity activity) {
-        if (activity == null || !ZaxorMapsPrefs.highRefreshPatched() || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.HIGH_REFRESH) {
-            return;
-        }
+        if (activity == null) return;
         try {
             Window w = activity.getWindow();
             if (w == null) return;
-            Display display = (Build.VERSION.SDK_INT >= 30)
-                    ? activity.getDisplay()
-                    : activity.getWindowManager().getDefaultDisplay();
-            if (display == null) return;
-            Display.Mode[] modes = display.getSupportedModes();
-            if (modes == null || modes.length == 0) return;
-            Display.Mode cur = display.getMode();
-            Display.Mode best = cur;
-            for (Display.Mode m : modes) {
-                if (m.getPhysicalWidth() == cur.getPhysicalWidth()
-                        && m.getPhysicalHeight() == cur.getPhysicalHeight()
-                        && m.getRefreshRate() > best.getRefreshRate()) {
-                    best = m;
+            cancelPendingRefreshReassert(w);
+            if (!ZaxorMapsPrefs.highRefreshPatched() || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.HIGH_REFRESH) {
+                if (Boolean.TRUE.equals(OWNED_HIGH_REFRESH_WINDOWS.remove(w))) {
+                    WindowManager.LayoutParams lp = w.getAttributes();
+                    if (lp != null && (lp.preferredDisplayModeId != 0 || lp.preferredRefreshRate != 0f)) {
+                        lp.preferredDisplayModeId = 0;
+                        lp.preferredRefreshRate = 0f;
+                        w.setAttributes(lp);
+                    }
                 }
+                return;
             }
-            if (best.getModeId() != cur.getModeId()) {
-                WindowManager.LayoutParams lp = w.getAttributes();
-                lp.preferredDisplayModeId = best.getModeId();
-                w.setAttributes(lp);
-                ZaxorMapsPrefs.recordHit("display.high_refresh");
+            if (MapsWaveVController.isThermalCapActive(activity)) {
+                return;
             }
+            applyHighRefreshOnce(activity, w);
+            scheduleRefreshReassert(activity, w);
         } catch (Throwable ignored) {}
+    }
+
+    private static void applyHighRefreshOnce(Activity activity, Window w) {
+        if (activity == null || w == null || MapsWaveVController.isThermalCapActive(activity)) return;
+        Display display = resolveDisplayCompat(activity);
+        if (display == null) return;
+        Display.Mode[] modes = display.getSupportedModes();
+        if (modes == null || modes.length == 0) return;
+        Display.Mode cur = display.getMode();
+        if (cur == null) return;
+        Display.Mode best = cur;
+        for (Display.Mode m : modes) {
+            if (m.getPhysicalWidth() == cur.getPhysicalWidth()
+                    && m.getPhysicalHeight() == cur.getPhysicalHeight()
+                    && m.getRefreshRate() > best.getRefreshRate()) {
+                best = m;
+            }
+        }
+        WindowManager.LayoutParams lp = w.getAttributes();
+        if (lp == null) return;
+        if (needsHighRefreshApply(lp.preferredDisplayModeId, lp.preferredRefreshRate, best.getModeId(), best.getRefreshRate())) {
+            lp.preferredDisplayModeId = best.getModeId();
+            lp.preferredRefreshRate = best.getRefreshRate();
+            w.setAttributes(lp);
+            OWNED_HIGH_REFRESH_WINDOWS.put(w, Boolean.TRUE);
+            ZaxorMapsPrefs.recordHit("display.high_refresh");
+        } else {
+            OWNED_HIGH_REFRESH_WINDOWS.put(w, Boolean.TRUE);
+        }
+    }
+
+    static boolean needsHighRefreshApply(int currentModeId, float currentPrefHz, int targetModeId, float targetHz) {
+        if (targetModeId <= 0 || targetHz <= 0f) return false;
+        return currentModeId != targetModeId || Math.abs(currentPrefHz - targetHz) > 0.5f;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Display resolveDisplayCompat(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            Display d = Api30Display.getDisplay(activity);
+            if (d != null) return d;
+        }
+        WindowManager wm = activity.getWindowManager();
+        return wm != null ? wm.getDefaultDisplay() : null;
+    }
+
+    private static void scheduleRefreshReassert(Activity activity, Window window) {
+        View decor = window.getDecorView();
+        if (decor == null) return;
+        final WeakReference<Activity> ref = new WeakReference<>(activity);
+        Runnable task = () -> {
+            Activity a = ref.get();
+            if (a == null || a.isFinishing() || a.isDestroyed()) return;
+            if (!ZaxorMapsPrefs.highRefreshPatched() || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.HIGH_REFRESH) {
+                return;
+            }
+            Window win = a.getWindow();
+            if (win != null) {
+                try {
+                    applyHighRefreshOnce(a, win);
+                } catch (Throwable ignored) {}
+            }
+        };
+        PENDING_REFRESH_REASSERTS.put(window, task);
+        decor.postDelayed(task, 900L);
+        decor.postDelayed(task, 2200L);
+    }
+
+    private static void cancelPendingRefreshReassert(Window window) {
+        Runnable prev = PENDING_REFRESH_REASSERTS.remove(window);
+        if (prev != null) {
+            View decor = window.getDecorView();
+            if (decor != null) decor.removeCallbacks(prev);
+        }
     }
 
     private static void handleDeepLinkIfPresent(Activity activity) {
@@ -225,11 +367,8 @@ public final class MapsX0RRuntime {
         try {
             Intent intent = activity.getIntent();
             if (intent == null) return;
-            Uri data = intent.getData();
-            if (data != null
-                    && DEEP_LINK_SCHEME.equalsIgnoreCase(data.getScheme())
-                    && DEEP_LINK_HOST.equalsIgnoreCase(data.getHost())) {
-                intent.setData(null);
+            if (AuroraHubRecovery.consumeOpenHubTrigger(
+                    intent, DEEP_LINK_SCHEME, DEEP_LINK_HOST)) {
                 if (!MapsAppLock.isLockedOrUnauthenticated(activity)) {
                     openSettingsHub(activity);
                 }
@@ -275,7 +414,8 @@ public final class MapsX0RRuntime {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.END);
-            lp.topMargin = Math.round(132 * d);
+            // Position cleanly below Google Maps' Map Layers button (both Home & Search layouts).
+            lp.topMargin = Math.round(205 * d);
             lp.rightMargin = Math.round(12 * d);
 
             final float[] dragState = new float[4]; // downX, downY, startTx, startTy
@@ -379,14 +519,17 @@ public final class MapsX0RRuntime {
             }
             if (ZaxorMapsPrefs.emergencySosPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
                 labels.add(vi ? "Thẻ Cấp Cứu SOS Tọa độ GPS" : "Emergency SOS GPS Card");
-                actions.add(() -> MapsSosCard.show(activity, MapsLiveHud.getLastLocation()));
+                actions.add(() -> MapsSosCard.show(activity, MapsLiveHud.resolveBestKnownLocation(activity)));
             }
             labels.add(vi ? "Mở Trung tâm Điều khiển Maps X0R" : "Open Full Maps X0R Control Hub");
             actions.add(() -> openSettingsHub(activity));
             labels.add(ZaxorMapsPrefs.isMasterPaused()
                     ? (vi ? "Tiếp tục Maps X0R (Bỏ Master Pause)" : "Resume Maps X0R (Exit Master Pause)")
                     : (vi ? "Tạm dừng toàn bộ (Master Pause)" : "Master Pause (Stock Behavior)"));
-            actions.add(() -> ZaxorMapsPrefs.setMasterPaused(activity, !ZaxorMapsPrefs.isMasterPaused()));
+            actions.add(() -> {
+                ZaxorMapsPrefs.setMasterPaused(activity, !ZaxorMapsPrefs.isMasterPaused());
+                syncActivityRuntimeOnStateChange(activity);
+            });
 
             android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(activity)
                     .setTitle(vi ? "Bảng Điều Khiển Nhanh Maps X0R" : "Maps X0R Quick Cockpit Sheet")
@@ -401,12 +544,42 @@ public final class MapsX0RRuntime {
         } catch (Throwable ignored) {}
     }
 
+    /** Immediately synchronizes active window/HUD/theme controllers after a live in-place state toggle (e.g. Quick Sheet Master Pause). */
+    static void syncActivityRuntimeOnStateChange(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        try {
+            ZaxorMapsPrefs.refresh(activity);
+            MapsPrivacyShield.onResume(activity);
+            if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
+            MapsMapUiTweaks.applyToActivity(activity);
+            applyHighRefreshRate(activity);
+            MapsKeepAwake.apply(activity);
+            MapsDisplayControl.onResume(activity);
+            MapsScreenComfort.apply(activity);
+            MapsLiveHud.onResume(activity);
+            MapsWaveVController.onActivityResume(activity);
+            MapsSpeedCameraRadar.onForegroundResume(activity);
+            MapsFloatingMediaStrip.onForegroundResume(activity);
+            MapsWindshieldHudProjector.syncOverlay(activity, MapsLiveHud.getLastLocation());
+            MapsViewDeclutterAndZoomEngine.onActivityResume(activity);
+            MapsThemeAndShapeEngine.apply(activity);
+            MapsDoubleBackExit.syncPredictiveBack(activity);
+            MapsCarHostAndEvBridge.initialize(activity);
+            attachFloatingPill(activity);
+        } catch (Throwable ignored) {}
+    }
+
     private static final class LifecycleCoordinator implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
             try {
                 ZaxorMapsPrefs.refresh(activity);
                 MapsAndroid18CompatGuard.applySafeEdgeToEdgeCutout(activity.getWindow());
+                if (!(activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity)) {
+                    MapsMapUiTweaks.applyToActivity(activity);
+                    MapsExternalLinks.rewriteActivityIntent(activity);
+                    MapsDoubleBackExit.syncPredictiveBack(activity);
+                }
                 handleDeepLinkIfPresent(activity);
             } catch (Throwable ignored) {}
         }
@@ -421,6 +594,12 @@ public final class MapsX0RRuntime {
                 MapsAppLock.onResume(activity);
                 MapsPrivacyShield.onResume(activity);
                 if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
+                MapsExternalLinks.rewriteActivityIntent(activity);
+                handleDeepLinkIfPresent(activity);
+                MapsMapUiTweaks.applyToActivity(activity);
+                if (ZaxorMapsPrefs.ttsEnhancePatched()) {
+                    MapsTtsEnhancement.warmUp(activity);
+                }
                 applyHighRefreshRate(activity);
                 MapsKeepAwake.apply(activity);
                 MapsDisplayControl.onResume(activity);
@@ -438,6 +617,10 @@ public final class MapsX0RRuntime {
                 MapsWindshieldHudProjector.syncOverlay(activity, MapsLiveHud.getLastLocation());
                 MapsCornerAndGForceTelemetryEngine.onActivityResume(activity);
                 MapsGnssSatelliteAndTunnelDeadReckoningEngine.onActivityResume(activity);
+                MapsViewDeclutterAndZoomEngine.onActivityResume(activity);
+                MapsThemeAndShapeEngine.apply(activity);
+                MapsDoubleBackExit.syncPredictiveBack(activity);
+                MapsApiIdentityBridge.maybeRequestMicroGLocationFromForeground(activity);
                 attachFloatingPill(activity);
             } catch (Throwable ignored) {}
         }
@@ -448,6 +631,9 @@ public final class MapsX0RRuntime {
                 MapsAppLock.onPause(activity);
                 MapsPrivacyShield.onPause(activity);
                 if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
+                Window w = activity.getWindow();
+                if (w != null) cancelPendingRefreshReassert(w);
+                MapsKeepAwake.cancelPending(activity);
                 MapsScreenComfort.onPause(activity);
                 MapsLiveHud.onPause(activity);
                 MapsGpxRecorder.onActivityPause(activity);
@@ -460,6 +646,8 @@ public final class MapsX0RRuntime {
                 MapsFloatingMediaStrip.onForegroundPause(activity);
                 MapsCornerAndGForceTelemetryEngine.onActivityPause();
                 MapsGnssSatelliteAndTunnelDeadReckoningEngine.onActivityPause();
+                MapsViewDeclutterAndZoomEngine.onActivityPause(activity);
+                MapsThemeAndShapeEngine.onActivityPause(activity);
             } catch (Throwable ignored) {}
         }
 
@@ -476,7 +664,16 @@ public final class MapsX0RRuntime {
         @Override
         public void onActivityDestroyed(Activity activity) {
             try {
+                if (activity != null) {
+                    Window w = activity.getWindow();
+                    if (w != null) {
+                        cancelPendingRefreshReassert(w);
+                        OWNED_HIGH_REFRESH_WINDOWS.remove(w);
+                    }
+                    MapsKeepAwake.cancelPending(activity);
+                }
                 MapsAppLock.onActivityDestroyed(activity);
+                MapsDoubleBackExit.unregisterPredictiveBack(activity);
                 MapsWaveVController.onActivityDestroyed(activity);
             } catch (Throwable ignored) {}
         }

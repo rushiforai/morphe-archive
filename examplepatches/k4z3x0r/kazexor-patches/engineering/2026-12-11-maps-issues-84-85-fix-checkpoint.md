@@ -19,5 +19,12 @@
 - Shifted default floating `X0R` pill `topMargin` from `72dp` -> `132dp` (`MapsX0RRuntime.java`) and Live HUD `116dp` -> `176dp` (`MapsLiveHud.java`) so the Google Account avatar is unobstructed.
 - Added unit tests in `MapsApiIdentityBridgeTest.java` and `MapsExtensionSyncTest.kt`.
 
+## Play Protect Uncertified Device Follow-Up Fix (`#84` Screenshot Feedback on `v1.106.2`)
+- **Verified Symptom (`thebahdguyy`, Samsung SM-S928B, Android 17 / API 37, `v1.106.2`):** Full-screen `Google Play Protect — This device isn't Play Protect certified` (`Go to google.com/maps` | `Close`) launched by Google's bundled `com.google.android.gms.gmscompliance` client (`UncertifiedDeviceActivity` + `Activity.finish()`).
+- **3-Layer Clean-Room Fix (`MapsPatchKernel.ensureDeviceCertificationGuardInstalled` & `MapsApiIdentityBridge`):**
+  1. Neutralizes Google's `GmsDeviceCompliance` status object (structurally matched via `toString()` containing `ENFORCE`/`DO_NOT_ENFORCE`/`NOT_SET`/`UNKNOWN`, forcing `(I)V` constructor to `DO_NOT_ENFORCE` and `()Z` check to non-enforcing with verified polarity).
+  2. Redirects `Context.startActivity` and `Activity.finish`/`finishAffinity`/`finishAndRemoveTask` ONLY inside DEX methods referencing `UncertifiedDeviceActivity` (safe inside merged R8 lambda dispatchers), dropping `UncertifiedDeviceActivity` launches and suppressing only the immediate follow-up `finish()` on the same `Activity` within a 500ms window.
+  3. Defense-in-depth short-circuit inside `UncertifiedDeviceActivity.onCreate(Bundle)` immediately after `super.onCreate(p1)` calling `finish(); return-void`.
+
 ## Verification Limitations (Rule 17)
 - No stock Google Maps APK or physical Android device is present locally (`NOT_RUN` for Morphe CLI `--validate` on stock Maps APK and physical ADB testing; reporters #84 and #85 must confirm on-device after release).

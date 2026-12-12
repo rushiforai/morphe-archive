@@ -1,10 +1,17 @@
 # Fossify Messages: dismiss read conversation notifications
 
 Patch: **Dismiss notifications when marking conversations read**.
-Target: official Fossify Messages 1.10.1, `org.fossify.messages`, `messages-25-foss-release.apk`.
-Original SHA-256: `af81e85e0e5442cf22d9669f43ecc42e39737389cff8fe91fd0ef58dab59703d`.
-Original release: https://github.com/FossifyOrg/Messages/releases/tag/1.10.1
 Issue: https://github.com/FossifyOrg/Messages/issues/929
+
+All three Messages patches support the original official Fossify Messages APKs below (`org.fossify.messages`).
+
+| Version | Official APK | SHA-256 |
+| --- | --- | --- |
+| 1.10.1, code 25 | [messages-25-foss-release.apk](https://github.com/FossifyOrg/Messages/releases/tag/1.10.1) | `af81e85e0e5442cf22d9669f43ecc42e39737389cff8fe91fd0ef58dab59703d` |
+| 1.10.2, code 26 | [messages-26-foss-release.apk](https://github.com/FossifyOrg/Messages/releases/tag/1.10.2) | `7077dae6613d7a9d775841c4c10be16e255f8af8d5152bc84a5e6984740b56e1` |
+| 1.10.3, code 27 | [messages-27-foss-release.apk](https://github.com/FossifyOrg/Messages/releases/tag/1.10.3) | `76cb0756d22fae9b8b24683d550d7391963b9b856d331dd536f74de8bf628674` |
+
+All three APKs share the official Fossify signer and their `classes.dex` differs only in the version name and version code constants (compared with `dexdump`), so the same bytecode bindings apply. 1.10.2 and 1.10.3 change resources only.
 
 ## Behavior
 
@@ -26,7 +33,7 @@ Screenshots: native 1080 × 1920, identical emulator/viewport, original release 
 
 ## Installation and limits
 
-Input must be the original official 1.10.1 APK. The patched package remains `org.fossify.messages`. A different certificate cannot update official Fossify in place. Export/verify message backups and signing-key recovery before any migration; never recommend uninstalling an existing real installation without a verified backup. Existing Morphe-patched installations using the same signing key can update in place. Users may need to select the patched app as default SMS app again.
+Input must be one of the original official APKs listed above. The patched package remains `org.fossify.messages`. A different certificate cannot update official Fossify in place. Export/verify message backups and signing-key recovery before any migration; never recommend uninstalling an existing real installation without a verified backup. Existing Morphe-patched installations using the same signing key can update in place. Users may need to select the patched app as default SMS app again.
 
 Not independently tested: physical Samsung/One UI launcher badges, mobile Morphe Manager execution, carrier delivery, actual MMS reception or Android versions other than the isolated Android 15 environment. The original read path handles both SMS and MMS; this does not establish real-network MMS acceptance.
 
@@ -40,7 +47,7 @@ Not independently tested: physical Samsung/One UI launcher badges, mobile Morphe
 
 ## Optional lifecycle fixes: #927 and #928
 
-Two independent patches target the same official 1.10.1 input:
+Two independent patches target the same official inputs:
 
 - **Keep background conversations unread** (#927): gate only the original per-message read branch in ThreadActivity's message-list construction by that exact Activity's visibility. A synchronized weak Activity-to-thread registry is populated after onResume's super call and cleared at onPause entry/onDestroy. The message's original already-read condition remains intact. Original onResume read behavior is retained.
 - **Avoid notifications for visible conversations** (#928): check the registry inside the original main-thread notification Handler Runnable. Suppress only notifications for a currently visible positive thread ID. An ordered background worker marks only the exact incoming provider message ID/thread pair read/seen, then uses the original refresh events to reconcile app/UI caches. Messages arriving after pause or for another thread retain the original notification path. A failed provider write replays the original Runnable on main exactly once with a reentry guard.

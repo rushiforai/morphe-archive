@@ -21,13 +21,25 @@ import app.morphe.extension.shared.Logger;
  * down — and nothing from any other app.
  *
  * <p>Kept to {@link #MOST_BYTES} by keeping two halves and dropping the older one, so the most
- * recent part of a long recording is what survives.
+ * recent part of a long recording is what survives. <b>Its opening is kept as well</b>, in a
+ * file of its own that is never dropped: that is where the recording says how it started, and
+ * whether the screen began to be recorded. Sync logs so much that a minute and a half filled
+ * the halves on a phone and the start was gone, which left a recording with no video and
+ * nothing to say why.
  */
 final class LogTail extends Thread {
     /** The whole of what is kept: the last half of it, and the half before that. */
     static final long MOST_BYTES = 5L * 1024 * 1024;
 
-    private static final String[] FOLLOW = {"logcat", "-v", "threadtime"};
+    /** How much of the start is kept whatever happens after it: about ten seconds of Sync. */
+    static final long HEAD_BYTES = 256L * 1024;
+
+    /**
+     * How long before the recording began the log is read from. {@code logcat} otherwise hands
+     * back everything the app has said since it opened, which on a phone where the app had been
+     * open a while was enough to fill the opening with what came before the recording.
+     */
+    private static final long CONTEXT_MS = 5_000;
 
     private static final String[] AS_IT_STANDS = {"logcat", "-d", "-v", "threadtime"};
 
@@ -35,15 +47,31 @@ final class LogTail extends Thread {
 
     private final File older;
 
+    /** The opening, which is never dropped. */
+    private final File head;
+
+    /** Written where a half was dropped, so the join can say that something is missing. */
+    private final File dropped;
+
     @Nullable
     private volatile Process reading;
 
     private volatile boolean stopping;
 
+    /** When the recording began, or 0 where only the files are being joined. */
+    private final long since;
+
     LogTail(File into) {
+        this(into, 0);
+    }
+
+    LogTail(File into, long since) {
         super("sync-up-log");
+        this.since = since;
         this.into = into;
         this.older = new File(into.getParentFile(), into.getName() + ".1");
+        this.head = new File(into.getParentFile(), into.getName() + ".head");
+        this.dropped = new File(into.getParentFile(), into.getName() + ".dropped");
         setDaemon(true);
     }
 
@@ -51,19 +79,33 @@ final class LogTail extends Thread {
     public void run() {
         OutputStream out = null;
         try {
-            reading = Runtime.getRuntime().exec(FOLLOW);
+            reading = Runtime.getRuntime().exec(since <= 0
+                    ? new String[]{"logcat", "-v", "threadtime"}
+                    : new String[]{"logcat", "-v", "threadtime", "-T",
+                            new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",
+                                    java.util.Locale.US).format(
+                                    new java.util.Date(since - CONTEXT_MS))});
             BufferedReader lines = new BufferedReader(new InputStreamReader(
                     reading.getInputStream(), StandardCharsets.UTF_8));
-            out = new FileOutputStream(into, true);
-            long written = into.length();
+            boolean opening = !into.exists() && !older.exists();
+            out = new FileOutputStream(opening ? head : into, true);
+            long written = opening ? head.length() : into.length();
             String line;
             while (!stopping && (line = lines.readLine()) != null) {
                 byte[] bytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
                 out.write(bytes);
                 written += bytes.length;
-                if (written > MOST_BYTES / 2) {
+                if (opening && written > HEAD_BYTES) {
                     out.close();
-                    older.delete();
+                    opening = false;
+                    out = new FileOutputStream(into, true);
+                    written = into.length();
+                } else if (!opening && written > MOST_BYTES / 2) {
+                    out.close();
+                    if (older.exists()) {
+                        older.delete();
+                        new FileOutputStream(dropped, false).close();
+                    }
                     into.renameTo(older);
                     out = new FileOutputStream(into, false);
                     written = 0;
@@ -98,20 +140,37 @@ final class LogTail extends Thread {
         }
     }
 
-    /** @return The two halves as one file, older first, in place of the newer one. */
+    /**
+     * @return The opening and the two halves as one file, in order, in place of the newer one,
+     *         with a line where something between them was dropped.
+     */
     File joined() {
-        if (!older.exists()) {
+        if (!older.exists() && !head.exists()) {
             return into;
         }
         File whole = new File(into.getParentFile(), "log.joined");
         try {
             OutputStream out = new FileOutputStream(whole, false);
             try {
-                copy(older, out);
-                copy(into, out);
+                if (head.exists()) {
+                    copy(head, out);
+                }
+                if (dropped.exists()) {
+                    out.write(("\n--- The log was too long to keep whole. What was said "
+                            + "between here and the next line was dropped. ---\n\n")
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+                if (older.exists()) {
+                    copy(older, out);
+                }
+                if (into.exists()) {
+                    copy(into, out);
+                }
             } finally {
                 out.close();
             }
+            head.delete();
+            dropped.delete();
             older.delete();
             into.delete();
             whole.renameTo(into);

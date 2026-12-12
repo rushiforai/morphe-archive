@@ -27,7 +27,7 @@ object Constants {
             // The exact version this was developed and tested against (versionCode 3251200).
             // Class names in this app are obfuscated and change between releases, so the
             // fingerprints may need a small update for other versions.
-            AppTarget(version = "9.16")
+            AppTarget(version = "9.18")
         )
     )
 

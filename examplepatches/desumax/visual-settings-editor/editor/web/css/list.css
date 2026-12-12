@@ -15,9 +15,16 @@
 @property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
 .row.sel { --sel: 1; }
 @starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
-.zgrid > .row.zprev { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 0; width: 52px; padding: 12px 0; justify-content: center; align-items: center; border-left: 1px solid rgba(67,71,78,.55); }
-.zgrid > .row.zprev .txt { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; } .zgrid > .row.zprev .ttl { text-align: center; } .zgrid > .row.zprev .sum { display: none; }
-.zgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .zgrid > .zcol { min-width: 0; }
+/* the swipe zones' preview: a button under the zones (Dec 11, Max: "a normal button ... a nice glass effect on press") */
+.row.zprev { justify-content: center; padding-top: 6px; padding-bottom: 14px; border-top: 0 !important; }
+.row.zprev > .txt { flex: none; }
+.row.zprev .sum { display: none; }
+.row.zprev .ttl { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; font-size: calc(14px * var(--tx, 1)); font-weight: 600; background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05)); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.35); transition: transform .18s var(--ease, ease), box-shadow .18s, background .18s; }
+.row.zprev:is(.pressing, :active) .ttl { transform: scale(.95); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.14)); box-shadow: inset 0 2px 4px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.12); }
+.theme-glass .row.zprev .ttl { background: rgba(255,255,255,.1); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.25); }
+.theme-glass .row.zprev:is(.pressing, :active) .ttl { transform: scale(1.06); background: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.22), 0 6px 20px rgba(0,0,0,.3); }
+.phone.lite .row.zprev .ttl { background: linear-gradient(180deg, #fff, #f1f1f1); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.08); }
+.phone.lite .row.zprev:is(.pressing, :active) .ttl { background: linear-gradient(180deg, #ececec, #f6f6f6); box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
 .group > * + .zgrid, .zgrid + * { border-top: 1px solid rgba(67,71,78,.55); }
 .row + .row, .unit + .row, .unit + .unit > .row:first-child, .row + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
 /* rows of one Morphe sub-screen ("Filter bar") in one card, its title once on top (shareCards) */

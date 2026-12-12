@@ -602,9 +602,12 @@ final class LocalAnalysisFlow {
      * 0 effectiveElo makes chess.com hide its Game Rating row, and gameRatingV2 (the rating
      * estimate 4.10.33 added) stays null, the app's own default for a review without a rating.
      */
+    // The phase accuracies stay boxed: a game can have no moves in a phase (no endgame, or no
+    // middlegame at all), LichessMath leaves that phase null, and phaseGlyph maps null to a null
+    // glyph — unboxing here threw the NPE behind "Sorry. I was not able to review your game."
     private static Object reportEntry(Constructor<?> constructor, Class<?> glyphsClass,
-                                      Constructor<?> glyphsConstructor, float opening, float middlegame,
-                                      float endgame) throws Throwable {
+                                      Constructor<?> glyphsConstructor, Float opening, Float middlegame,
+                                      Float endgame) throws Throwable {
         Object glyphs = glyphsConstructor.newInstance(
             phaseGlyph(opening), phaseGlyph(middlegame), phaseGlyph(endgame));
         Class<?>[] types = constructor.getParameterTypes();

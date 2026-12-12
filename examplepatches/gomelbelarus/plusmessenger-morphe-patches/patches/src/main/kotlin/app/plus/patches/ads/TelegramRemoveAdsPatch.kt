@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
  * 1. Отключает загрузку «промо»-данных: метод W(Z)V (getPromoData) в MessagesController
  *    (Luo8) переписывается в return-void — приложение не запрашивает
  *    спонсорские/промо-сообщения.
- * 2. Обработка ответа: в методе run(TLObject, TL_error) (ek8) — обработчике
+ * 2. Обработка ответа: в методе run(TLObject, TL_error) (dk8) — обработчике
  *    TL_messages_sponsoredMessages — проверка messages.isEmpty() заменяется на
  *    const/4 0x1. Список спонсорованных сообщений всегда считается пустым,
  *    рекламные посты игнорируются (ручная правка, проверена пользователем).
@@ -44,7 +44,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
         }
 
         // ─── Обработка ответа sponsored messages ─────────────────────────
-        // В run(TLObject, TL_error) ek8: iget-object messages → invoke isEmpty
+        // В run(TLObject, TL_error) dk8: iget-object messages → invoke isEmpty
         // → move-result заменяется на const/4 0x1. Список всегда «пуст»,
         // рекламные посты игнорируются. Защищён try/catch: если指纹 не
         // совпал, часть 1 (getPromoData) всё равно применяется.

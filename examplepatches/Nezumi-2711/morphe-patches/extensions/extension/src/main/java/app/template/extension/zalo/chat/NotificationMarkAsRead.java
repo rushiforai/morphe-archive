@@ -235,11 +235,11 @@ public final class NotificationMarkAsRead {
         }
     }
 
-    /** MarkAsReadConversation: cfj.A0().L(new hcf(ids)), called once for all ids. */
+    /** MarkAsReadConversation: avj.l0().b0(new hrf(ids)), called once for all ids. */
     private static void markRead(ArrayList<String> ids) throws Exception {
-        Object useCase = Class.forName("cfj").getMethod("A0").invoke(null);
-        Object request = Class.forName("hcf").getConstructor(List.class).newInstance(ids);
-        useCase.getClass().getMethod("L", Object.class).invoke(useCase, request);
+        Object useCase = Class.forName("avj").getMethod("l0").invoke(null);
+        Object request = Class.forName("hrf").getConstructor(List.class).newInstance(ids);
+        useCase.getClass().getMethod("b0", Object.class).invoke(useCase, request);
     }
 
     /** Conversation id for an eligible notification, or null. */

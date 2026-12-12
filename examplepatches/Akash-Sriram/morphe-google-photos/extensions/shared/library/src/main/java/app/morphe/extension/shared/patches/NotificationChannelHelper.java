@@ -52,6 +52,14 @@ public final class NotificationChannelHelper {
                 // 1. Create Channel Groups (best effort)
                 try {
                     nm.createNotificationChannelGroup(new NotificationChannelGroup(
+                        "backup",
+                        getResString(context, "photos_notificationchannels_backup_channels_group", "Backup")
+                    ));
+                    nm.createNotificationChannelGroup(new NotificationChannelGroup(
+                        "memories",
+                        getResString(context, "photos_notificationchannels_new_memories_channel", "Memories")
+                    ));
+                    nm.createNotificationChannelGroup(new NotificationChannelGroup(
                         "assistant",
                         getResString(context, "photos_notificationchannels_backup_channels_group", "Assistant")
                     ));
@@ -64,25 +72,25 @@ public final class NotificationChannelHelper {
                 }
 
                 // 2. Register Channels
-                // Primary backup progress channel (critical for UIDT UserInitiatedBackupJobService)
+                // Primary backup progress channel (critical for BackupStatusNotif and UIDT UserInitiatedBackupJobService)
                 createChannel(nm, "backup_1_progress",
                     getResString(context, "photos_notificationchannels_backup_progress_channel", "Backup"),
-                    NotificationManager.IMPORTANCE_LOW, "assistant", false);
+                    NotificationManager.IMPORTANCE_LOW, "backup", false);
 
                 // Backup suggestions channel
                 createChannel(nm, "backup_2_suggestions",
                     getResString(context, "photos_notificationchannels_backup_suggestions_channel", "Backup suggestions"),
-                    NotificationManager.IMPORTANCE_LOW, "assistant", false);
+                    NotificationManager.IMPORTANCE_DEFAULT, "backup", true);
 
                 // Backup alerts channel
                 createChannel(nm, "backup_3_alerts",
                     getResString(context, "photos_notificationchannels_backup_alerts_channel", "Backup alerts"),
-                    NotificationManager.IMPORTANCE_DEFAULT, "assistant", true);
+                    NotificationManager.IMPORTANCE_HIGH, "backup", true);
 
                 // Backup removable drive channel
                 createChannel(nm, "backup_4_new_volume",
                     getResString(context, "photos_notificationchannels_backup_new_removable_drive_channel", "Removable storage"),
-                    NotificationManager.IMPORTANCE_LOW, "assistant", false);
+                    NotificationManager.IMPORTANCE_HIGH, "backup", true);
 
                 // Restore channel
                 createChannel(nm, "restore",
@@ -140,6 +148,9 @@ public final class NotificationChannelHelper {
         String groupId,
         boolean showBadge
     ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
         try {
             if (nm.getNotificationChannel(id) == null) {
                 NotificationChannel channel = new NotificationChannel(id, name, importance);

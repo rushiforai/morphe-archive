@@ -95,8 +95,9 @@ internal val notificationPrivacyShieldPatch = patch {
         applyPatchDefaultInMainApplication(PatchOptionId.NOTIF_PRIVACY_MODE, resolvedMode)
         applyPatchDefaultInMainApplication(PatchOptionId.NOTIF_PRIVACY_TEXT, resolvedText)
 
-        // 1. Hook NotificationWorker's shared notify helper `(Context, Map, Notification) -> String`.
-        val workerClass = mutableClassDefBy(NOTIFICATION_WORKER_CLASS)
+        // 1. Hook NotificationWorker's shared notify helper `(Context, Map, Notification) -> String` when present.
+        val workerClass = runCatching { mutableClassDefBy(NOTIFICATION_WORKER_CLASS) }.getOrNull()
+            ?: return@execute
         val workerNotifyMethod = workerClass.methods.firstOrNull { method ->
             method.implementation != null &&
                 !AccessFlags.STATIC.isSet(method.accessFlags) &&

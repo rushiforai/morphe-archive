@@ -1,0 +1,242 @@
+package app.morphe.extension.shared.patches.toolkit
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.requests.MediaExport
+import app.morphe.extension.shared.requests.TrustedGoogleMedia
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+
+/** Whether an item's original made it into its stage file. */
+internal sealed interface StageResult {
+    data object Copied : StageResult
+
+    /** No source had it; [reason] says why the device copy could not be read, if one was there. */
+    data class Missing(val reason: String?) : StageResult
+}
+
+/**
+ * Gets one item into its stage file, from the device when it is there and by download otherwise,
+ * and publishes it to the export folder.
+ */
+internal class ItemPipeline(
+    private val context: Context,
+    private val ledger: ExportSessionLedger,
+    private val link: DownloadLink,
+) {
+    fun stage(
+        entry: ExportSessionLedger.Entry,
+        stageFile: File,
+        account: StorageScanner.AccountInfo?,
+    ): StageResult {
+        if (stageFromDevice(entry, stageFile)) {
+            return StageResult.Copied
+        }
+        val local = stageFromLocalMedia(entry, stageFile, account)
+        return if (local.getOrNull() == true || download(entry, stageFile)) {
+            StageResult.Copied
+        } else {
+            StageResult.Missing(
+                local.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
+            )
+        }
+    }
+
+    /** Photos and free items outside Safe Offload may fall back to a full-size thumbnail. */
+    fun stageThumbnail(
+        entry: ExportSessionLedger.Entry,
+        stageFile: File,
+        account: StorageScanner.AccountInfo?,
+    ): Boolean {
+        if (
+            !ItemPipelinePolicy.mayUseThumbnail(
+                entry.isVideo,
+                entry.item.quotaBytes,
+                ledger.mode == ExportMode.SAFE_OFFLOAD,
+            )
+        ) {
+            return false
+        }
+        val bitmap =
+            runCatching { ThumbnailLoader.fetch(context, entry.item.remoteUrl, account) }
+                .getOrNull()
+        val bytes = bitmap?.let(::jpegBytes) ?: return false
+        return runCatching {
+                FileOutputStream(stageFile).use { it.write(bytes) }
+                entry.progressed(bytes.size.toLong())
+                entry.sizeKnown(bytes.size.toLong())
+                stageFile.length() > 0L
+            }
+            .getOrDefault(false)
+    }
+
+    /**
+     * Tags and stamps the staged copy as Safe Offload needs, publishes it, and marks the item
+     * published. Returns the published size.
+     */
+    fun publish(entry: ExportSessionLedger.Entry, stageFile: File, staged: StagedCopy): Long {
+        val tagged =
+            !ItemPipelinePolicy.needsDedupTag(entry.item.quotaBytes) ||
+                tagForReupload(entry, stageFile)
+        val safeOffload = ledger.mode == ExportMode.SAFE_OFFLOAD
+        if (safeOffload && staged == StagedCopy.ORIGINAL) {
+            runCatching { ExportStamp.stampFile(stageFile, "$STAMP_PREFIX${entry.item.dedupKey}") }
+                .onFailure { Logger.printException({ "Could not stamp export $stageFile" }, it) }
+        }
+        val committedBytes = stageFile.length()
+        val reuploadKey = if (safeOffload) reuploadKeyOf(stageFile) else null
+        val saved =
+            MediaExport.publish(
+                context,
+                stageFile,
+                entry.sanitizedFilename,
+                entry.resolvedMime,
+                entry.item.captureTimestamp,
+            )
+        stageFile.delete()
+        val published =
+            when {
+                staged == StagedCopy.THUMBNAIL -> PublishedCopy.Thumbnail
+                !tagged -> PublishedCopy.Untagged
+                else -> PublishedCopy.Original(reuploadKey)
+            }
+        entry.published(published, committedBytes, saved)
+        return committedBytes
+    }
+
+    private fun reuploadKeyOf(stageFile: File): String? =
+        runCatching { BackupFolderEnforcer.dedupKeyOf(stageFile) }
+            .onFailure {
+                Logger.printException({ "Could not compute dedup key for $stageFile" }, it)
+            }
+            .getOrNull()
+
+    private fun stageFromDevice(entry: ExportSessionLedger.Entry, stageFile: File): Boolean =
+        ItemPipelinePolicy.localPath(entry.item.remoteUrl)
+            ?.let(::File)
+            ?.takeIf(File::canRead)
+            ?.let { copyToStage(FileInputStream(it), stageFile, entry) } == true
+
+    private fun stageFromLocalMedia(
+        entry: ExportSessionLedger.Entry,
+        stageFile: File,
+        account: StorageScanner.AccountInfo?,
+    ): Result<Boolean> = runCatching {
+        val candidates = LocalMediaPath.findCandidates(context, account, entry.item, entry.isVideo)
+        for (match in candidates) {
+            if (link.stopRequested) return@runCatching false
+            val size = probeLocalSize(match.location)
+            if (size <= 0L) continue
+            val (w, h) =
+                if (!entry.isVideo) probeImageBounds(match.location) else (0 to 0)
+            if (
+                !ItemPipelinePolicy.isFullQualityLocalCopy(
+                    exactDedupMatch = match.exactDedupMatch,
+                    isVideo = entry.isVideo,
+                    localBytes = size,
+                    remoteBytes = entry.item.sizeBytes,
+                    localWidth = w,
+                    localHeight = h,
+                    remoteWidth = entry.item.width,
+                    remoteHeight = entry.item.height,
+                )
+            ) {
+                continue
+            }
+            val input = openLocalStream(match.location) ?: continue
+            if (copyToStage(input, stageFile, entry)) {
+                val stagedBytes = stageFile.length()
+                entry.sizeKnown(stagedBytes)
+                Logger.printInfo {
+                    "Staged full-quality local copy (exact=${match.exactDedupMatch}) for " +
+                        "${entry.sanitizedFilename} ($stagedBytes B), skipped download"
+                }
+                return@runCatching true
+            }
+        }
+        false
+    }
+
+    private fun openLocalStream(location: String): InputStream? =
+        runCatching {
+                if (location.startsWith("content://")) {
+                    context.contentResolver.openInputStream(Uri.parse(location))
+                } else {
+                    File(location).takeIf(File::canRead)?.let(::FileInputStream)
+                }
+            }
+            .getOrNull()
+
+    private fun probeLocalSize(location: String): Long =
+        runCatching {
+                if (location.startsWith("content://")) {
+                    context.contentResolver.openAssetFileDescriptor(Uri.parse(location), "r")?.use {
+                        it.length
+                    } ?: -1L
+                } else {
+                    File(location).takeIf(File::canRead)?.length() ?: -1L
+                }
+            }
+            .getOrDefault(-1L)
+
+    private fun probeImageBounds(location: String): Pair<Int, Int> =
+        runCatching {
+                openLocalStream(location)?.use { stream ->
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeStream(stream, null, opts)
+                    opts.outWidth to opts.outHeight
+                } ?: (0 to 0)
+            }
+            .getOrDefault(0 to 0)
+
+    private fun download(entry: ExportSessionLedger.Entry, stageFile: File): Boolean {
+        val remote = entry.item.remoteUrl
+        return !link.stopRequested &&
+            remote != null &&
+            TrustedGoogleMedia.isMediaUrl(remote) &&
+            RemoteDownload(link, entry, stageFile).run()
+    }
+
+    private fun copyToStage(
+        input: InputStream,
+        stageFile: File,
+        entry: ExportSessionLedger.Entry,
+    ): Boolean = input.use { source ->
+        FileOutputStream(stageFile).use { output ->
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            var written = 0L
+            var read = source.read(buffer)
+            while (read > 0 && !link.stopRequested) {
+                output.write(buffer, 0, read)
+                written += read
+                entry.progressed(written)
+                link.received(read)
+                read = source.read(buffer)
+            }
+            entry.progressed(written)
+            !link.stopRequested && written > 0L
+        }
+    }
+
+    private fun tagForReupload(entry: ExportSessionLedger.Entry, stageFile: File): Boolean =
+        runCatching { DedupBreaker.tag(stageFile, "morphe-reupload:${entry.item.dedupKey}") }
+            .onFailure { Logger.printException({ "DedupBreaker tag skipped" }, it) }
+            .getOrDefault(false)
+
+    private fun jpegBytes(bitmap: Bitmap): ByteArray =
+        ByteArrayOutputStream()
+            .also { bitmap.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_QUALITY, it) }
+            .toByteArray()
+
+    companion object {
+        const val STAMP_PREFIX = "morphe-safe-offload source="
+        private const val COPY_BUFFER_BYTES = 256 * 1024
+        private const val THUMBNAIL_QUALITY = 95
+    }
+}

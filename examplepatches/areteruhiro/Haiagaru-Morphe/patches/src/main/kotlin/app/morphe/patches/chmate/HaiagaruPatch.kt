@@ -5373,8 +5373,11 @@ val haiagaruPatch = resourcePatch(
                 textContent="Haiagaru設定"
             })
         }
+        checkNotNull(EmojiFontResourceMarker::class.java.getResourceAsStream("/chmate/haiagaru_settings_index.xml"))
+            .use { input -> get("res/xml/haiagaru_settings_index.xml").outputStream().use(input::copyTo) }
         PublicXmlManager(get("res/values/public.xml")).use {
             it.createPublicId("string","haiagaru_settings_entry")
+            it.createPublicId("xml", "haiagaru_settings_index")
         }
         val boardXmls = get("res/xml").listFiles().orEmpty().filter {
             it.extension == "xml" && it.readText().contains("updateBbsMenu")

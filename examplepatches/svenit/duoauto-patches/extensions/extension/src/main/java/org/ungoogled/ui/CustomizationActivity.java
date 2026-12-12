@@ -86,7 +86,7 @@ public final class CustomizationActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        refreshAccess();   // back from Waze Mod's or xADAS' screen: the answer may have changed
+        refreshAccess();   // back from Waze Mod's screen: the answer may have changed
         if (proxySub != null) proxySub.setText(proxySummary());
         if (playingMediaSub != null) playingMediaSub.setText(playingMediaSummary(Screens.declared(this, MediaListener.class)));
         if (autoLocationSub != null) autoLocationSub.setText(autoLocationSummary());
@@ -194,8 +194,7 @@ public final class CustomizationActivity extends Activity {
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation"));
         section(body, PAGE_AUTO, names(
-                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Alert source",
-                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "xADAS"));
+                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Alert source"));
         if (Shapes.debugLogExportPatched()) {
             LinearLayout row = rowBase("Export debug logs", "Save the last minute of Maps logs as a ZIP file");
             row.setOnClickListener(v -> captureDebugLog(row));
@@ -339,6 +338,9 @@ public final class CustomizationActivity extends Activity {
         Switch enabled = new Switch(this);
         enabled.setChecked(org.ungoogled.car.CarHubVoiceSettings.enabled(this));
         body.addView(toggleRow("Read alerts aloud", "Played like navigation directions, silent when they are muted", enabled));
+        addChoiceRow(body, "Mute button position", org.ungoogled.car.PhoneSpeedLimit.POSITION_LABELS,
+                org.ungoogled.car.CarHubVoiceSettings.mutePosition(this),
+                which -> org.ungoogled.car.CarHubVoiceSettings.setMutePosition(this, which));
 
         String[] labels = org.ungoogled.car.CarHubVoiceSettings.LABELS;
         LinearLayout kinds = rowBase("Signs to read", voiceKindsSummary());
@@ -409,11 +411,6 @@ public final class CustomizationActivity extends Activity {
                 }));
         body.addView(hudRow);
 
-        // xADAS (Pro): the distance to the vehicle ahead. xADAS asks the user itself once Maps connects.
-        LinearLayout xadasRow = rowBase("Request xADAS permission", XADAS_DESC);
-        xadasRow.setOnClickListener(v -> requestXadas());
-        body.addView(xadasRow);
-        xadasSub = (TextView) ((LinearLayout) xadasRow.getChildAt(0)).getChildAt(1);
         LinearLayout styleRow = rowBase("Style", OverlaySettings.STYLE_LABELS[styleIndex(OverlaySettings.style(this))]);
         TextView styleSub = (TextView) ((LinearLayout) styleRow.getChildAt(0)).getChildAt(1);
         styleRow.setOnClickListener(v -> choose("Style", OverlaySettings.STYLE_LABELS, styleIndex(OverlaySettings.style(this)), which -> {
@@ -506,45 +503,16 @@ public final class CustomizationActivity extends Activity {
         buildWazeSourceRows(body);
     }
 
-    private Runnable xadasRequest;
-
-    /**
-     * Asks xADAS for access for Maps: xADAS then lists Maps in its Settings and asks the user in a notification (what
-     * it says is shown, and xADAS is opened to finish there). The connection is kept while this screen is open.
-     */
-    private void requestXadas() {
-        if (xadasRequest != null) xadasRequest.run();
-        xadasRequest = org.ungoogled.car.AccessCheck.requestXadas(this, access -> {
-            if (isFinishing() || isDestroyed()) return;
-            String message;
-            switch (access) {
-                case org.ungoogled.car.AccessCheck.ALLOWED: message = "Maps is already allowed in xADAS"; break;
-                case org.ungoogled.car.AccessCheck.PENDING: message = "Allow Maps in xADAS: open its notification or Settings"; break;
-                case org.ungoogled.car.AccessCheck.SHARING_OFF: message = "Turn on sharing with other apps in xADAS Pro Settings first"; break;
-                case org.ungoogled.car.AccessCheck.NOT_INSTALLED: message = "xADAS is not installed"; break;
-                default: message = "Maps is turned off in xADAS Settings"; break;
-            }
-            Toast.makeText(this, Vi.t(message), Toast.LENGTH_LONG).show();
-            refreshAccess();
-            if (access != org.ungoogled.car.AccessCheck.ALLOWED && access != org.ungoogled.car.AccessCheck.NOT_INSTALLED) {
-                Intent open = getPackageManager().getLaunchIntentForPackage("com.kaibatech.drivedeck.xadas");
-                if (open != null) startActivity(open);
-            }
-        });
-    }
-
     @Override protected void onDestroy() {
-        if (xadasRequest != null) xadasRequest.run();
         if (isFinishing() && pendingDebugLog != null) pendingDebugLog.delete();
         super.onDestroy();
     }
 
-    private TextView wazeSub, xadasSub;
+    private TextView wazeSub;
     private int accessCheckGeneration;
     private static final String WAZE_DESC = "Lets Maps read speed, speed limit and alerts from Waze Mod";
-    private static final String XADAS_DESC = "Distance to the vehicle ahead. In xADAS Pro turn on sharing with other apps, then allow Maps";
 
-    /** Asks Waze Mod and xADAS whether Maps is allowed, and shows the answers under their rows. */
+    /** Asks the alert source whether Maps is allowed, and shows the answer under its row. */
     private void refreshAccess() {
         if (wazeSub == null) return;
         String source = WazeModSource.selected(this);
@@ -558,13 +526,6 @@ public final class CustomizationActivity extends Activity {
             if (generation != accessCheckGeneration) return;
             showAccess(wazeSub, access, description, "Not allowed yet", org.ungoogled.car.AccessCheck.wazeInstalled(this));
         });
-        if (xadasSub != null) {
-            org.ungoogled.car.AccessCheck.xadas(this, access -> {
-                if (generation != accessCheckGeneration) return;
-                showAccess(xadasSub, access, XADAS_DESC, "Not allowed, or sharing is off in xADAS Pro",
-                        org.ungoogled.car.AccessCheck.xadasInstalled(this));
-            });
-        }
     }
 
     private String duoAutoDescription() {

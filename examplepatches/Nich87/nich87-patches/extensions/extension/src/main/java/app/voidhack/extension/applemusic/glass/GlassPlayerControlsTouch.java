@@ -10,13 +10,17 @@ import android.view.Window;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.SeekBar;
 
+import app.voidhack.extension.applemusic.immersive.ImmersivePlayerController;
+
 /** Keeps control touches with their views until a downward drag claims the stream. */
 final class GlassPlayerControlsTouch {
     private final View sheet;
     private final GlassPlayerGesture gesture;
     private final Rect hit = new Rect();
     private final int[] location = new int[2];
+    private final Runnable clearSheetSuppression = () -> suppressSheetDrag = false;
     private GlassPlayerSheet bridge;
+    private boolean suppressSheetDrag;
     private int pointerId = -1;
     private int startTop;
     private boolean claimed;
@@ -28,26 +32,47 @@ final class GlassPlayerControlsTouch {
     }
 
     boolean ownsStream() {
-        return bridge != null;
+        return bridge != null || suppressSheetDrag;
     }
 
     boolean onTouch(Window window, MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             reset();
-            if (event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && sheet.isShown()
-                    && sheet.getLayoutParams() instanceof GlassPlayerSheet playerSheet
-                    && playerSheet.glassPlayerCanDrag(sheet) && startsInControls(event)) {
+            if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) || !sheet.isShown()
+                    || !(sheet.getLayoutParams() instanceof GlassPlayerSheet playerSheet)
+                    || !playerSheet.glassPlayerCanDrag(sheet)) return false;
+
+            sheet.getRootView().getLocationOnScreen(location);
+            int x = (int) (event.getRawX() - location[0]);
+            int y = (int) (event.getRawY() - location[1]);
+            View page = LiquidGlass.currentPlayerPage(LiquidGlass.find(sheet, "player_fragments_host"));
+            if (page == null) page = sheet;
+            View controls = LiquidGlass.findVisible(page, "player_controls");
+            if (PlayerCollapseDeadZone.protects(page, controls, x, y)) {
+                suppressSheetDrag = true;
+            } else if (startsInControls(page, controls, x, y)) {
                 bridge = playerSheet;
                 startTop = sheet.getTop();
                 pointerId = event.getPointerId(0);
                 sheet.getWindowVisibleDisplayFrame(hit);
-                float y = event.getRawY();
-                gesture.start(event.getEventTime(), event.getRawX(), y, hit.bottom - y);
+                float rawY = event.getRawY();
+                gesture.start(event.getEventTime(), event.getRawX(), rawY, hit.bottom - rawY);
             }
             return false;
         }
 
+        if (suppressSheetDrag) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (sheet.isAttachedToWindow()) {
+                    sheet.removeCallbacks(clearSheetSuppression);
+                    sheet.post(clearSheetSuppression);
+                } else {
+                    suppressSheetDrag = false;
+                }
+            }
+            return false;
+        }
         if (bridge == null) return false;
         if (action == MotionEvent.ACTION_CANCEL) {
             boolean handled = claimed;
@@ -83,8 +108,10 @@ final class GlassPlayerControlsTouch {
     }
 
     void reset() {
+        sheet.removeCallbacks(clearSheetSuppression);
         settle(false);
         bridge = null;
+        suppressSheetDrag = false;
         claimed = false;
     }
 
@@ -106,16 +133,14 @@ final class GlassPlayerControlsTouch {
         gesture.sample(event.getEventTime(), event.getX(index) + offsetX, event.getY(index) + offsetY);
     }
 
-    private boolean startsInControls(MotionEvent event) {
+    private boolean startsInControls(View page, View controls, int x, int y) {
         AccessibilityManager accessibility = (AccessibilityManager)
                 sheet.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
-        sheet.getRootView().getLocationOnScreen(location);
-        int x = (int) (event.getRawX() - location[0]);
-        int y = (int) (event.getRawY() - location[1]);
-        View page = LiquidGlass.currentPlayerPage(LiquidGlass.find(sheet, "player_fragments_host"));
-        if (page == null) page = sheet;
-        View controls = LiquidGlass.findVisible(page, "player_controls");
+        if (ImmersivePlayerController.hidesChrome(controls)) {
+            if (contains(LiquidGlass.findVisible(page, "voidhack_landscape_lyrics"), x, y)) return false;
+            return contains(controls, x, y) || contains(page.findViewWithTag("app.voidhack.sing.controls"), x, y);
+        }
         if (controls == null || contains(LiquidGlass.findVisible(page, "vocal_ctrl"), x, y)) return false;
         View progress = LiquidGlass.find(controls, "progress");
         if (progress instanceof SeekBar && contains(progress, x, y)) return false;

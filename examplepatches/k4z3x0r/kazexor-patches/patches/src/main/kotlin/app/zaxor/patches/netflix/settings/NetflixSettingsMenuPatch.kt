@@ -27,6 +27,7 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_PREFIX
 import app.zaxor.patches.netflix.shared.NetflixConstants.RUNTIME_CLASS
 import app.zaxor.patches.netflix.shared.NetflixConstants.SETTINGS_ACTIVITY_NAME
+import app.zaxor.patches.netflix.shared.NetflixConstants.SUBTITLE_PICKER_ACTIVITY
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.indexAfterSuperCall
@@ -55,7 +56,12 @@ private val settingsLanguageOption = stringOption(
     required = true,
 ) { it in setOf("auto", "vi", "tr", "en") }
 
-internal val netflixSettingsMenuPatch = patch {
+@Suppress("unused")
+val netflixSettingsMenuPatch = patch(
+    name = "Aurora X0R v5.1 Settings Hub",
+    description = "Injects the Aurora X0R v5.1 Spatial Glass Settings Hub (222+ languages, 1-Tap Scenarios, Safe Mode, Hook Health & .kxprof Backup).",
+    default = true,
+) {
     compatibleWith(COMPATIBILITY_NETFLIX)
     category(CATEGORY_SETTINGS)
     dependsOn(bypassTamperProtectionPatch)
@@ -89,6 +95,20 @@ internal val netflixSettingsMenuPatch = patch {
                                 ),
                             ),
                         ),
+                    ),
+                )
+            }
+            val pickerExists = (0 until activities.length).any {
+                (activities.item(it) as? Element)?.getAttribute("android:name") == SUBTITLE_PICKER_ACTIVITY
+            }
+            if (!pickerExists) {
+                application.appendChild(
+                    manifest.el(
+                        "activity",
+                        "android:name" to SUBTITLE_PICKER_ACTIVITY,
+                        "android:exported" to "false",
+                        "android:label" to "Netflix X0R Subtitles",
+                        "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
                     ),
                 )
             }

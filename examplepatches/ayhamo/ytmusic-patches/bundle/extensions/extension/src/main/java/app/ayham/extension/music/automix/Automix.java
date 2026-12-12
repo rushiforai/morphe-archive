@@ -1133,8 +1133,7 @@ public final class Automix {
     /**
      * Saves a pair's override (null, or nothing but Auto: removed), kept for the next time the pair
      * plays; returns why it was refused, or null. The pair playing now is planned again, unless its
-     * mix has begun (editor.md §8). Unlocked overrides past MAX_UNLOCKED go oldest first; a lock
-     * past MAX_LOCKED is refused.
+     * mix has begun (editor.md §8). Every override is kept, locked or not (editor.md §1, no cap).
      */
     public static String setOverride(String pairKey, MixOverride ov) {
         synchronized (Automix.class) {

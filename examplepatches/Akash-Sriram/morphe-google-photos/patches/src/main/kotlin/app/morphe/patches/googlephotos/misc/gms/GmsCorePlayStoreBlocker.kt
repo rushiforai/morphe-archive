@@ -2,6 +2,7 @@ package app.morphe.patches.googlephotos.misc.gms
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
@@ -69,7 +70,7 @@ internal fun BytecodePatchContext.applyGmsCorePlayStoreBlockerFinalize() {
                 return@matchAllMethodIndicesForEach
             }
 
-            addInstruction(
+            addInstructions(
                 moveResultIndex,
                 """
                     move-result v$free

@@ -16,6 +16,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
@@ -24,6 +25,8 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+
+import app.zaxor.aurora.AuroraReflectCache;
 
 import java.io.File;
 
@@ -59,7 +62,8 @@ public final class PhotosHooks {
     private static final String[] AI_PROMO_WORDS = {
             "ask_photos", "ellmann", "agent_chat", "gemini", "remix", "bluejay",
             "kefir", "soba", "looks", "mft", "my_fits", "outfit", "magic", "udon",
-            "genai", "gen_ai", "help_me_edit"
+            "genai", "gen_ai", "help_me_edit", "aura_tab", "auratab", "veo",
+            "nano_banana", "me_meme", "poptart"
     };
 
     private static final String[] PRINT_SHOP_WORDS = {
@@ -159,14 +163,37 @@ public final class PhotosHooks {
     }
 
     private static boolean hasAnyIntField(Object obj, int[] ids, int count) {
-        if (obj == null || count == 0) return false;
-        for (Field f : obj.getClass().getDeclaredFields()) {
-            if (f.getType() != int.class || Modifier.isStatic(f.getModifiers())) continue;
+        return hasAnyIntFieldDepth(obj, ids, count, 0);
+    }
+
+    private static boolean hasAnyIntFieldDepth(Object obj, int[] ids, int count, int depth) {
+        if (obj == null || count == 0 || depth > 1) return false;
+        Class<?> cls = obj.getClass();
+        String clsName = cls.getName();
+        if (cls.isPrimitive() || cls.isArray() || cls.isEnum()
+                || clsName.startsWith("java.")
+                || clsName.startsWith("android.")) {
+            return false;
+        }
+        for (Field f : cls.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers())) continue;
             try {
-                f.setAccessible(true);
-                int val = f.getInt(obj);
-                for (int i = 0; i < count; i++) {
-                    if (val == ids[i]) return true;
+                Class<?> fType = f.getType();
+                if (fType == int.class) {
+                    f.setAccessible(true);
+                    int val = f.getInt(obj);
+                    for (int i = 0; i < count; i++) {
+                        if (val == ids[i]) return true;
+                    }
+                } else if (depth == 0 && !fType.isPrimitive() && !fType.isArray() && !fType.isEnum()) {
+                    String ftName = fType.getName();
+                    if (!ftName.startsWith("java.") && !ftName.startsWith("android.")) {
+                        f.setAccessible(true);
+                        Object nested = f.get(obj);
+                        if (nested != null && nested != obj && hasAnyIntFieldDepth(nested, ids, count, 1)) {
+                            return true;
+                        }
+                    }
                 }
             } catch (Throwable ignored) {
             }
@@ -322,6 +349,120 @@ public final class PhotosHooks {
                 && PhotosSettings.getVideoBackupCapMb() == 0;
         if (active) recordHit("smart_video_backup_photos_only");
         return active;
+    }
+
+    private static volatile Class<?> cachedQueueItemClass;
+    private static volatile String cachedQueueFieldSpec = "";
+    private static volatile Field cachedQueueIsImageField;
+    private static volatile Field cachedQueueSizeBytesField;
+    private static volatile Field cachedQueueContentUriField;
+
+    /**
+     * Filters Google Photos' real BackupQueue {@code List<QueueItem>} batch before cloud upload:
+     * enforces Power/Network defer (Charging-only, Battery floor, Anti-Roaming/Metered) and
+     * Smart Video Backup Cap (Photos-Only or max video MB) while keeping all eligible photos intact.
+     */
+    public static List<?> filterBackupQueueList(List<?> items) {
+        String spec = PhotosSettings.getBuildDefault("photos_backup_queue_item_fields");
+        return filterBackupQueueListWithSpec(items, spec);
+    }
+
+    public static List<?> filterBackupQueueListWithSpec(List<?> items, String fieldSpec) {
+        if (items == null || items.isEmpty()) return items;
+        if (shouldDeferBackupByPowerOrNetwork()) {
+            return Collections.emptyList();
+        }
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP)) {
+            return items;
+        }
+        int capMb = PhotosSettings.getVideoBackupCapMb();
+        if (capMb < 0) return items; // unlimited (up to 10 GiB)
+        if (fieldSpec == null || fieldSpec.isEmpty()) return items;
+
+        String[] parts = fieldSpec.split("\\|", -1);
+        if (parts.length < 3 || parts[0].isEmpty() || parts[1].isEmpty() || parts[2].isEmpty()) {
+            return items;
+        }
+
+        long limitBytes = capMb * 1024L * 1024L;
+        Context appCtx = PhotosSettings.getAppContext();
+        ArrayList<Object> kept = null;
+
+        for (int i = 0; i < items.size(); i++) {
+            Object item = items.get(i);
+            boolean skip = false;
+            if (item != null) {
+                try {
+                    Class<?> cls = item.getClass();
+                    if (cachedQueueItemClass != cls || !fieldSpec.equals(cachedQueueFieldSpec)) {
+                        cachedQueueIsImageField = AuroraReflectCache.findField(cls, parts[0]);
+                        cachedQueueSizeBytesField = AuroraReflectCache.findField(cls, parts[1]);
+                        cachedQueueContentUriField = AuroraReflectCache.findField(cls, parts[2]);
+                        cachedQueueFieldSpec = fieldSpec;
+                        cachedQueueItemClass = cls;
+                    }
+                    Field fImg = cachedQueueIsImageField;
+                    if (fImg != null) {
+                        boolean isImage = fImg.getBoolean(item);
+                        if (!isImage) {
+                            if (capMb == 0) {
+                                recordHit("smart_video_backup_skip_all");
+                                skip = true;
+                            } else {
+                                long sizeBytes = -1L;
+                                Field fSize = cachedQueueSizeBytesField;
+                                if (fSize != null) {
+                                    sizeBytes = fSize.getLong(item);
+                                }
+                                if (sizeBytes <= 0L && appCtx != null && cachedQueueContentUriField != null) {
+                                    Object rawUri = cachedQueueContentUriField.get(item);
+                                    if (rawUri instanceof Uri) {
+                                        sizeBytes = queryContentUriLength(appCtx, (Uri) rawUri);
+                                    }
+                                }
+                                if (sizeBytes > limitBytes) {
+                                    recordHit("smart_video_backup_skip_oversize");
+                                    skip = true;
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            if (skip) {
+                if (kept == null) {
+                    kept = new ArrayList<>(items.size());
+                    for (int k = 0; k < i; k++) {
+                        kept.add(items.get(k));
+                    }
+                }
+            } else if (kept != null) {
+                kept.add(item);
+            }
+        }
+        return kept != null ? kept : items;
+    }
+
+    private static long queryContentUriLength(Context ctx, Uri uri) {
+        if (ctx == null || uri == null) return -1L;
+        AssetFileDescriptor afd = null;
+        try {
+            afd = ctx.getContentResolver().openAssetFileDescriptor(uri, "r");
+            if (afd != null) {
+                long len = afd.getLength();
+                if (len > 0L) return len;
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (afd != null) {
+                try {
+                    afd.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return -1L;
     }
 
     public static boolean shouldSkipVideoBackup(String mimeOrPath) {

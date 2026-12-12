@@ -4,7 +4,7 @@ import app.ckzorigins.patches.mono.gluBackupPatch
 import app.ckzorigins.patches.shared.Constants.COMPATIBILITY
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -59,7 +59,7 @@ val playIntroOncePatch = patch(
             0,
             "invoke-static {p0}, $INTRO_ONCE->markSeen(Landroid/content/Context;)V",
         )
-        onCreate.addInstructionsWithLabels(
+        onCreate.addInstructions(
             superIndex + 1,
             """
                 invoke-static {p0}, $INTRO_ONCE->skip(Landroid/content/Context;)Z

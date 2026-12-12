@@ -11,11 +11,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Export chat history (issue 85, part C). Everything runs in the extension: a "Export chat" row in the ChatInfo
 // list (shared rows hook) starts the system "save as" picker and streams the chat's locally stored messages,
-// read with reflection from Zalo's message DAO (`wv6.b()` -> `yv6.T(fromIndex, loadSize, fromLast, threadId)`),
+// read with reflection from Zalo's message DAO (`s17.b()` -> `u17.S(fromIndex, loadSize, fromLast, threadId)`),
 // to a .zip with index.html and the photos found on the device. Own hooks: the foreground activity tracker the
-// picker needs, and `ExportBridge.photoPath`, which calls the message's local media path `vv3.S0(TRUE)` (types
+// picker needs, and `ExportBridge.photoPath`, which calls the message's local media path `h04.S0(TRUE)` (types
 // 3, 4 and 31), resolved from the download dispatch fingerprint shared with Chat File Keeper.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, yv6.T / vv3.p / vv3.S0 (Zalo 26.11.01).
+// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, u17.S / h04.p / h04.S0 (Zalo 26.11.01 names yv6.T / vv3.p / vv3.S0; 26.12.01 ported).
 @Suppress("unused")
 val exportChatHistoryPatch = patch(
     name = "Export chat history",
@@ -28,7 +28,7 @@ val exportChatHistoryPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(chatInfoRowsPatch)
@@ -44,7 +44,7 @@ val exportChatHistoryPatch = patch(
         attach.addInstructions(attachReturn, "invoke-static {p0}, $EXPORT_CHAT_HOOKS->install(Landroid/content/Context;)V")
         registerTouched(PatchId.EXPORT_CHAT_HISTORY, attach)
 
-        // Local path of a photo message: vv3.S0(Boolean.TRUE), the path Zalo's download dispatch checks and writes.
+        // Local path of a photo message: h04.S0(Boolean.TRUE), the path Zalo's download dispatch checks and writes.
         val pathMethod = (MediaDownloadDispatchFingerprint.instructionMatches[2].instruction as ReferenceInstruction)
             .reference as MethodReference
         check(pathMethod.definingClass == MediaDownloadDispatchFingerprint.method.definingClass) { "S0 is not on the message class" }

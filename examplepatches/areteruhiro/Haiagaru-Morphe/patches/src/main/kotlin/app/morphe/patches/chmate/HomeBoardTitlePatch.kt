@@ -30,6 +30,10 @@ internal fun BytecodePatchContext.patchBoardTitleFromSubject() {
     check(readSettings > 0 && body[readSettings - 1].opcode == Opcode.RETURN_VOID)
     check(htmlTitle > readSettings && body[htmlTitle + 1].opcode == Opcode.MOVE_RESULT_OBJECT)
     val join = (htmlTitle + 2 until body.size).first { body[it].opcode == Opcode.IF_NEZ }
+    val titlePattern = body.indices.single {
+        ((body[it] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+            ?.string == "<title>(.*?)</title>"
+    }
     val guarded = MutableMethod(ImmutableMethod(owner.type, "haiagaruDiscoverBoardTitle",
         original.parameters + ImmutableMethodParameter("Lo/showCloseButton;", emptySet(), null),
         original.returnType, original.accessFlags, original.annotations, original.hiddenApiRestrictions,
@@ -53,6 +57,11 @@ internal fun BytecodePatchContext.patchBoardTitleFromSubject() {
         if-nez v14, :write_title
         nop
     """.trimIndent(), ExternalLabel("write_title", writeTitle))
+    guarded.addInstructionsWithLabels(titlePattern, """
+        iget-object v3, p2, Ljp/syoboi/a2chMate/client/BBSUrlInfo;->g:Ljava/lang/String;
+        invoke-static {v1, v3}, Lapp/morphe/extension/chmate/BbsMenuHtml;->boardDocument(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        move-result-object v1
+    """.trimIndent())
     // The native fast return keeps already named boards. Reopen only a name
     // that exactly matches one of the threads freshly downloaded for this board.
     guarded.replaceInstruction(readSettings - 1, "iget-object v1, v14, Lo/KeJGNk;->h:Ljava/lang/String;")

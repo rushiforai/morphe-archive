@@ -209,6 +209,16 @@ export type RoomPlayRecord = {
   playedAt: number;
 };
 
+// How one upload of a song has gone down, in every room: see songReception.
+export type SongReception = {
+  sourceId: string;
+  title: string;
+  artist: string;
+  plays: number;
+  skips: number;
+  removals: number;
+};
+
 export type SkipRecord = {
   userId: string;
   title: string;
@@ -498,6 +508,9 @@ const addedColumns = [
   // rather than once, as during a YouTube outage.
   ["tracks", "lasting_failure", "INTEGER NOT NULL DEFAULT 0"],
   ["scrobbles", "play", "INTEGER NOT NULL DEFAULT 0"],
+  // An autoplay pick taken out of the queue before it played, rather than
+  // skipped while playing. Older rows don't say, and read as skips.
+  ["room_skips", "removed", "INTEGER NOT NULL DEFAULT 0"],
 ] as const;
 
 // Every song one user (?1) skipped, once each, newest skip first: autoplay
@@ -2098,12 +2111,13 @@ export class Store {
     title: string;
     artist: string;
     skippedAt?: number;
+    removed?: boolean;
   }) {
     this.db
       .query(
         `INSERT INTO room_skips
-          (id, room_id, session_id, user_id, source_id, title, artist, skipped_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, room_id, session_id, user_id, source_id, title, artist, skipped_at, removed)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         crypto.randomUUID(),
@@ -2114,6 +2128,7 @@ export class Store {
         skip.title,
         skip.artist,
         skip.skippedAt ?? Date.now(),
+        skip.removed ? 1 : 0,
       );
   }
 
@@ -2132,6 +2147,33 @@ export class Store {
       ...(row.user_id ? { userId: String(row.user_id) } : {}),
       ...(row.source_id ? { sourceId: String(row.source_id) } : {}),
     }));
+  }
+
+  // How each song has gone down since `since`, in any room: how often it
+  // played, a skip included, and how often someone turned it away, by a room
+  // skip (an early skip by someone other than whoever chose it) or by taking
+  // it out of the queue as autoplay's pick. Video mode's plays count too, as
+  // its skips are in the room's, and each loop of a track is a play of its
+  // own; a row from before plays were counted played once. One row per upload.
+  songReception(since: number): SongReception[] {
+    return this.db
+      .query(
+        `SELECT source_id AS sourceId, MAX(title) AS title,
+          MAX(artist) AS artist, SUM(plays) AS plays, SUM(skips) AS skips,
+          SUM(removals) AS removals
+        FROM (
+          SELECT source_id, title, artist, MAX(plays, 1) AS plays, 0 AS skips,
+            0 AS removals
+          FROM tracks
+          WHERE status = 'played' AND created_at >= ?
+          UNION ALL
+          SELECT source_id, title, artist, 0, 1 - removed, removed
+          FROM room_skips
+          WHERE source_id IS NOT NULL AND skipped_at >= ?
+        )
+        GROUP BY source_id`,
+      )
+      .all(since, since) as SongReception[];
   }
 
   // Songs that failed since `since` in a way that will happen again (gone,

@@ -53,8 +53,8 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     static final float LIFT_TAU_MS = 60f;
     static final float GROW_DP = 5f;
     static final float COMPACT_PAD_X_DP = 6f;
-    static final float COMPACT_PAD_Y_DP = 7f;
-    static final float MAX_COMPACT_DROP_WIDTH_DP = 56f;
+    static final float COMPACT_PAD_Y_DP = 5f;
+    static final float MAX_COMPACT_DROP_WIDTH_DP = 52f;
     static final float MAX_PAD_Y_RATIO = 0.14f;
     static final float SELECTED_ICON_SCALE = 1.15f;
     static final int UNREAD_COLOR = 0xFFFF3B47;
@@ -129,17 +129,17 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         padX = LiquidGlassNav.dpf(pill, COMPACT_PAD_X_DP);
         padY = LiquidGlassNav.dpf(pill, COMPACT_PAD_Y_DP);
         liftGrow = LiquidGlassNav.dpf(pill, GROW_DP);
-        bevel = LiquidGlassNav.dpf(pill, 8f);
-        refract = LiquidGlassNav.dpf(pill, 3f);
+        bevel = LiquidGlassNav.dpf(pill, 9f);
+        refract = LiquidGlassNav.dpf(pill, 6.5f);
         liftRefract = LiquidGlassNav.dpf(pill, 12f);
-        restBlur = LiquidGlassNav.dpf(pill, 4f);
-        dispersion = 0.12f;
-        int accent = ZaloUi.accentColor(dark);
-        tintRgb = dark ? (accent & 0x00FFFFFF) : 0xE6F2FF;
-        restAlpha = dark ? 0x48 : 0xC4;
-        liftAlpha = dark ? 0x2C : 0x7A;
-        flatTint = dark ? (0x58000000 | (accent & 0x00FFFFFF)) : 0xD8E8F4FF;
-        hairline = LiquidGlassNav.withAlpha(accent, dark ? 0x74 : 0x56);
+        restBlur = LiquidGlassNav.dpf(pill, 1.1f);
+        dispersion = 0.08f;
+        // Pure crystal water-drop lens: ultra-transparent pearl optical mist, zero heavy white plastic wash.
+        tintRgb = 0xFFFFFF;
+        restAlpha = dark ? 0x16 : 0x1E;
+        liftAlpha = dark ? 0x0C : 0x10;
+        flatTint = dark ? 0x34FFFFFF : 0xB8FFFFFF;
+        hairline = dark ? 0x80FFFFFF : 0x3312243D;
         blurMode = ChatScreenGlass.isSoftBlurEnabled(ctx);
 
         drop = new LiquidGlassView(ctx);
@@ -148,9 +148,11 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         drop.setDynamicBackground(true);
         drop.setPressEffect(false);
         drop.setAdaptiveLens(false);
-        drop.setSaturation(170f);
-        drop.setLensHairline(!dark);
-        if (!dark) drop.setElevation(LiquidGlassNav.dpf(pill, 1.5f));
+        drop.setSaturation(155f);
+        drop.setSpecular(1.18f);
+        drop.setLensHairline(false);
+        drop.setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, true));
+        drop.setElevation(0f);
         applyLift(0f);
         drop.setClickable(false);
         drop.setFocusable(false);
@@ -194,18 +196,20 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     void applyConfig(LiquidGlassNav.GlassConfig config, boolean forcePrism) {
         if (config == null) return;
         blurMode = !forcePrism && ChatScreenGlass.isSoftBlurEnabled(pill.getContext());
-        restBlur = LiquidGlassNav.dpf(pill, Math.max(0f, config.blurDp * 0.55f));
-        refract = LiquidGlassNav.dpf(pill, Math.max(1f, config.refractDp * 0.25f));
-        liftRefract = LiquidGlassNav.dpf(pill, Math.max(4f, config.refractDp * 0.60f));
-        dispersion = Math.max(0f, config.dispersionValue() * 0.35f);
+        restBlur = LiquidGlassNav.dpf(pill, Math.min(1.6f, Math.max(0f, config.blurDp * 0.16f)));
+        refract = LiquidGlassNav.dpf(pill, Math.min(8f, Math.max(4f, config.refractDp * 0.28f)));
+        liftRefract = LiquidGlassNav.dpf(pill, Math.min(14f, Math.max(8f, config.refractDp * 0.50f)));
+        dispersion = Math.min(0.10f, Math.max(0f, config.dispersionValue() * 0.18f));
         int baseTint = config.tintAlpha(darkTheme);
         if (darkTheme) {
-            restAlpha = Math.max(0x20, Math.min(0xA8, Math.round(baseTint * 0.95f)));
-            liftAlpha = Math.max(0x16, Math.round(restAlpha * 0.62f));
+            restAlpha = Math.max(0x10, Math.min(0x22, Math.round(baseTint * 0.30f)));
+            liftAlpha = Math.max(0x08, Math.round(restAlpha * 0.55f));
         } else {
-            restAlpha = Math.max(0x40, Math.min(0xDC, Math.round(0x48 + baseTint * 1.15f)));
-            liftAlpha = Math.max(0x28, Math.round(restAlpha * 0.62f));
+            restAlpha = Math.max(0x16, Math.min(0x2E, Math.round(baseTint * 0.32f)));
+            liftAlpha = Math.max(0x0E, Math.round(restAlpha * 0.55f));
         }
+        drop.setElevation(0f);
+        drop.setForeground(LiquidGlassNav.createCrystalRimDrawable(darkTheme, true));
         appliedLift = -1f;
         applyLift(lift);
         setDropEnabled(config.drop);
@@ -931,26 +935,23 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         appliedLift = value;
         if (blurMode) {
             LiquidGlassNav.applySoftBlur(drop, false);
-            drop.setBlurRadius(Math.max(restBlur, LiquidGlassNav.dpf(pill, 4f)) * (1f - 0.35f * value));
-            drop.setElevation(LiquidGlassNav.dpf(pill, 2f));
+            drop.setBlurRadius(Math.max(restBlur, LiquidGlassNav.dpf(pill, 1.8f)) * (1f - 0.40f * value));
+            drop.setElevation(0f);
             boolean dark = ZaloUi.isDarkMode(pill.getContext(), pill);
-            int accent = ZaloUi.accentColor(dark);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                drop.setOutlineAmbientShadowColor(dark ? 0x50000000 : LiquidGlassNav.withAlpha(accent, 0x30));
-                drop.setOutlineSpotShadowColor(dark ? 0x70000000 : LiquidGlassNav.withAlpha(accent, 0x48));
-            }
             int softAlpha = Math.round(lerp(restAlpha, liftAlpha, value));
-            int softRgb = dark ? (accent & 0x00FFFFFF) : 0xEAF3FF;
             drop.setTints(
-                (softAlpha << 24) | softRgb,
+                (softAlpha << 24) | 0x00FFFFFF,
                 flatTint,
-                LiquidGlassNav.withAlpha(accent, dark ? 0x70 : 0x52)
+                dark ? 0x7AFFFFFF : 0x3312243D
             );
+            drop.setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, true));
             return;
         }
         drop.setBlurOnly(false);
         drop.setBlurRadius(restBlur * (1f - value));
-        drop.setLens(bevel * (1f + 0.3f * value), lerp(refract, liftRefract, value), 1.2f, dispersion * (1f + 1.5f * value));
+        drop.setLens(bevel * (1f + 0.25f * value), lerp(refract, liftRefract, value), 1.65f, dispersion * (1f + 0.6f * value));
+        drop.setSaturation(155f);
+        drop.setSpecular(1.18f);
         int alpha = Math.round(lerp(restAlpha, liftAlpha, value));
         drop.setTints((alpha << 24) | tintRgb, flatTint, hairline);
     }

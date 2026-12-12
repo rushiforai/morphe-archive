@@ -55,6 +55,7 @@ public final class LocketBridgeDispatcher {
     public static final String TAG_CHAT = "locket:chat:";
     public static final String TAG_GROUP_UNREAD = "locket:unread:";
     public static final String TAG_GALLERY = "locket:gallery:";
+    public static final String TAG_SETTINGS = "locket:settings:";
 
     private static final String PREF_GROUP_GHOST_UNREAD_JSON = "lp_group_ghost_unread_json";
     private static final int MAX_PERSISTED_GROUP_UNREAD = 100;
@@ -91,6 +92,8 @@ public final class LocketBridgeDispatcher {
     private static float touchDensity = 1f;
     private static Runnable pendingAvatarLongPress;
     private static Runnable pendingCopyLongPress;
+    private static Runnable pendingHubLongPress;
+    private static final long HUB_TWO_FINGER_HOLD_MS = 650L;
     private static final Object GROUP_UNREAD_LOCK = new Object();
 
     private LocketBridgeDispatcher() {
@@ -151,6 +154,11 @@ public final class LocketBridgeDispatcher {
             } else if ("Home".equals(target)) {
                 LocketAppLock.onHomeTabEntered();
             }
+            return true;
+        }
+        // Settings entry bridge remains strictly immune to Master Pause so users can always reopen X0R Settings.
+        if (raw.startsWith(TAG_SETTINGS)) {
+            postMain(() -> LocketPatchesEntry.show(LocketPatchesEntry.getCurrentActivity()));
             return true;
         }
         if (LocketPatchesSettings.isPaused()) {
@@ -568,7 +576,50 @@ public final class LocketBridgeDispatcher {
             touchUpUptimeMs = SystemClock.uptimeMillis();
             cancelPendingAvatarLongPress();
             cancelPendingCopyLongPress();
+            if (action == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 2 && activity != null) {
+                scheduleTwoFingerHubOpen(activity);
+            } else {
+                cancelPendingHubLongPress();
+            }
+            return;
         }
+        if (action == MotionEvent.ACTION_POINTER_UP && event.getPointerCount() <= 2) {
+            cancelPendingHubLongPress();
+        }
+    }
+
+    private static void scheduleTwoFingerHubOpen(final Activity activity) {
+        cancelPendingHubLongPress();
+        final WeakReference<Activity> ref = new WeakReference<>(activity);
+        final Runnable task = () -> {
+            pendingHubLongPress = null;
+            Activity target = ref.get();
+            if (target != null && !target.isFinishing() && !target.isDestroyed()) {
+                LocketPatchesEntry.show(target);
+            }
+        };
+        pendingHubLongPress = task;
+        postMainDelayed(task, HUB_TWO_FINGER_HOLD_MS);
+    }
+
+    private static void cancelPendingHubLongPress() {
+        Runnable r = pendingHubLongPress;
+        if (r != null) {
+            pendingHubLongPress = null;
+            Handler h = mainHandler;
+            if (h != null) {
+                h.removeCallbacks(r);
+            }
+        }
+    }
+
+    private static void postMainDelayed(Runnable task, long delayMs) {
+        Handler h = mainHandler;
+        if (h == null) {
+            h = new Handler(Looper.getMainLooper());
+            mainHandler = h;
+        }
+        h.postDelayed(task, delayMs);
     }
 
     private static void cancelPendingAvatarLongPress() {

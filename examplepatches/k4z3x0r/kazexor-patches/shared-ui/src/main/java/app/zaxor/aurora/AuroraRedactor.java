@@ -39,7 +39,8 @@ public final class AuroraRedactor {
     // 2. HTTP / Auth / Cookie headers (matches start-of-line OR prefixed/indented log lines)
     private static final Pattern HEADER_SECRET = Pattern.compile(
         "(?im)(^|[\\s,;{\\[(])((?:authorization|proxy-authorization|cookie|set-cookie|x-auth-token|x-api-key|"
-            + "x-access-token|x-session-token|x-csrf-token|x-ig-www-claim|x-fb-lsd|x-discord-token)\\s*:\\s*)([^\\r\\n]+)");
+            + "x-access-token|x-session-token|x-csrf-token|x-ig-www-claim|x-fb-lsd|x-discord-token|"
+            + "x-goog-spatula|x-firebase-appcheck)\\s*:\\s*)([^\\r\\n]+)");
 
     // 3. URL / Proxy Basic-Auth userinfo (https://user:pass@host, socks5://user:pass@host)
     private static final Pattern URL_USERINFO = Pattern.compile(

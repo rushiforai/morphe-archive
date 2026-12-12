@@ -22,6 +22,8 @@ public final class ZaxorPrefs {
     public static final String HIDE_READ_RECEIPTS = "hide_read_receipts";
     /** Child of {@link #HIDE_READ_RECEIPTS}: whether the chat toolbar shows the Mark as read button. */
     public static final String SHOW_MARK_AS_READ_BUTTON = "show_mark_as_read_button";
+    /** Opt-in 1-tap Hide Seen stealth eye button in chat header toolbar; default off. */
+    public static final String SHOW_QUICK_SEEN_TOGGLE = "show_quick_seen_toggle";
     public static final String HIDE_DELIVERY_RECEIPTS = "hide_delivery_receipts";
     public static final String RICH_TEXT = "rich_text_toolbar";
     /** Whether the formatting toolbar above the composer is open; global, remembered across chats. */
@@ -34,6 +36,16 @@ public final class ZaxorPrefs {
     public static final String MUTE_OA_MESSAGES = "mute_oa_messages";
     public static final String OA_MUTED_UIDS = "oa_muted_uids:";
     public static final String OA_KNOWN_UIDS = "oa_known_uids:";
+    /** Per-OA allowlist mode (keep selected/VN Bank/EVN OAs visible even when Hide OAs is on); default off. */
+    public static final String OA_ALLOWLIST_MODE = "oa_allowlist_mode";
+    /** Auto-allow essential VN Bank / EVN / VNeID / Water / Telco OAs in allowlist mode; default on. */
+    public static final String OA_ALLOWLIST_VN_BANKS = "oa_allowlist_vn_banks";
+    /** Comma-separated custom OA allowlist keywords; portable string pref. */
+    public static final String OA_ALLOWLIST_KEYWORDS = "oa_allowlist_keywords";
+    /** Per-account explicitly allowlisted OA UIDs (device-local). */
+    public static final String OA_ALLOWLIST_UIDS = "oa_allowlist_uids:";
+    /** Per-account explicitly blocked OA UIDs (device-local). */
+    public static final String OA_BLOCKED_UIDS = "oa_blocked_uids:";
     /** Global "Block @All in muted chats"; per-group overrides under {@link #MUTE_ALL_GROUP_OVERRIDE} win over it. */
     public static final String MUTE_ALL_IN_MUTED_GROUPS = "mute_mention_all_muted_groups";
     /** Prefix of a per-group override, followed by "account:group_id"; value "block" or "allow". Local only. */
@@ -352,6 +364,8 @@ public final class ZaxorPrefs {
     public static final String CLEAN_CHAT_STRIP_EMOJIS = "clean_chat_strip_emojis";
     /** Clean chat list: auto-suppress unread highlight & badge on Read-only chats; opt-in default off. */
     public static final String CLEAN_CHAT_READONLY_NO_UNREAD = "clean_chat_readonly_no_unread";
+    /** Clean chat list: per-account local highlight / flag conversation IDs (device-local). */
+    public static final String CLEAN_CHAT_HIGHLIGHTED_IDS = "clean_chat_highlighted_ids:";
     /** Per-account prefixes for per-chat clean chat list overrides (excluded from backup). */
     public static final String CLEAN_CHAT_HIDDEN_PREVIEW_IDS = "clean_chat_hidden_preview:";
     public static final String CLEAN_CHAT_HIDDEN_AVATAR_IDS = "clean_chat_hidden_avatar:";
@@ -504,6 +518,83 @@ public final class ZaxorPrefs {
     public static final String LOCAL_KXV_PIN_SALT = "zaxor_kxv_pin_salt";
     public static final String LOCAL_KXV_PIN_HASH = "zaxor_kxv_pin_hash";
     public static final String LOCAL_KXV_DECOY_HASH = "zaxor_kxv_decoy_hash";
+    /** Opt-in Full-Bleed iOS 26 Floating Liquid Glass mode (content scrolls behind top, filter, and bottom glass bars); default off. */
+    public static final String LIQUID_GLASS_FULL_BLEED = "liquid_glass_full_bleed";
+    /** Route Zalo Location Google Maps via MicroG Dynamite with 16KB ELF preflight safety; default on. */
+    public static final String GOOGLE_MAPS_VIA_MICROG = "google_maps_via_microg";
+    /** Auto-enable GPU Bilateral Studio Beauty filter on all video calls (opt-in); default off. */
+    public static final String VIDEO_BEAUTY_ENABLED = "video_beauty_enabled";
+    /** Upgrade Zalo's native in-call beauty filter shader with KazeXor's clean bilateral GPU shader; default on. */
+    public static final String VIDEO_BEAUTY_UPGRADE_NATIVE = "video_beauty_upgrade_native";
+    /** Active Studio Beauty preset index (-1 = custom, 0..5 = built-in presets). */
+    public static final String VIDEO_BEAUTY_PRESET = "video_beauty_preset";
+    /** Studio Beauty bilateral skin smoothing intensity (0..100). */
+    public static final String VIDEO_BEAUTY_SMOOTH = "video_beauty_smooth";
+    /** Studio Beauty adaptive portrait radiance lift (0..100). */
+    public static final String VIDEO_BEAUTY_BRIGHT = "video_beauty_bright";
+    /** Studio Beauty natural rosé cheek undertone (0..100). */
+    public static final String VIDEO_BEAUTY_ROSY = "video_beauty_rosy";
+    /** Studio Beauty color temperature (0 = cool, 50 = neutral, 100 = warm golden). */
+    public static final String VIDEO_BEAUTY_WARMTH = "video_beauty_warmth";
+    /** Studio Beauty selective eye & detail clarity sharpening (0..100). */
+    public static final String VIDEO_BEAUTY_CLARITY = "video_beauty_clarity";
+    /** Clean-room 20-feature wave preferences: */
+    /** Long-press Peek & Pop read-only chat preview (zero read receipts); default on. */
+    public static final String CHAT_PEEK_PREVIEW = "chat_peek_preview";
+    /** Opt-in protected chat screenshot, copy & forward freedom (preserves passcode/payment); default off. */
+    public static final String PROTECTED_CHAT_FREEDOM = "protected_chat_freedom";
+    /** Opt-in self-recall retention: also keep messages recalled by yourself; default off. */
+    public static final String RECALLED_KEEP_OWN = "recalled_keep_own";
+    /** Pin favorite chats (and optional My Cloud) at top of Zalo's Share & Forward sheet; default on. */
+    public static final String SHARE_SHEET_PINNED_ENABLED = "share_sheet_pinned_enabled";
+    /** Auto-pin My Cloud at top of Share & Forward sheet; default on. */
+    public static final String SHARE_SHEET_PIN_MY_CLOUD = "share_sheet_pin_my_cloud";
+    /** Per-account ordered CSV of Share & Forward sheet pinned UIDs (device-local). */
+    public static final String SHARE_SHEET_PINNED_UIDS = "share_sheet_pinned_uids:";
+    /** On-device Voice-to-Text transcript action in voice message menu; default on. */
+    public static final String VOICE_TRANSCRIPT_ENABLED = "voice_transcript_enabled";
+    /** Unlock Zalo's native expanded reaction bottom-sheet '+' gate; default on. */
+    public static final String UNLOCK_NATIVE_EXPAND_REACTION = "unlock_native_expand_reaction";
+    /** Portable JSON array of custom scheduled reminder quick templates. */
+    public static final String REMINDER_CUSTOM_TEMPLATES_JSON = "reminder_custom_templates_json";
+    /** Opt-in circular self-avatar / monogram badge inside the floating Liquid Glass search pill; default off. */
+    public static final String LIQUID_GLASS_HEADER_AVATAR = "liquid_glass_header_avatar";
+    /** Opt-in circular PrismGlass X0R quick-hub jump pill beside the floating bottom dock; default off. */
+    public static final String DOCK_X0R_SHORTCUT = "dock_x0r_shortcut";
+    /** Opt-in adaptive Dual-Pane split Messages layout on foldables & tablets (>=640dp); default off. */
+    public static final String DUAL_PANE_FOLDABLE = "dual_pane_foldable";
+    /** Opt-in compact inbox row spacing layout for denser chat lists; default off. */
+    public static final String COMPACT_INBOX_LAYOUT = "compact_inbox_layout";
+    /** Opt-in hide floating quick-forward/share & quick-heart icons next to chat media bubbles; default off. */
+    public static final String HIDE_QUICK_MEDIA_BUTTONS = "hide_quick_media_buttons";
+    /** Guard Android 8+ NotificationChannel tones against Zalo resetting custom sounds; default on. */
+    public static final String GUARD_NOTIF_SOUND_RESET = "guard_notif_sound_reset";
+    /** Opt-in remote-only video call recording (omits self PiP overlay); default off. */
+    public static final String CALL_RECORDING_REMOTE_ONLY = "call_recording_remote_only";
+    /** Opt-in skip video re-encode / 25 Mbps ultrafast 500 MB pass-through ceiling; default off. */
+    public static final String VIDEO_SKIP_REENCODE = "video_skip_reencode";
+    /** Automated media cache janitor retention days (0=off, 30, 60, 90); default 0. */
+    public static final String AUTO_CACHE_JANITOR_DAYS = "auto_cache_janitor_days";
+    /** Device-local timestamp of last automatic media cache janitor sweep. */
+    public static final String AUTO_CACHE_JANITOR_LAST_SWEEP = "auto_cache_janitor_last_sweep";
+    /** Call recording library audio playback speed in percent (100, 125, 150, 200); default 100. */
+    public static final String CALL_RECORDING_PLAYBACK_SPEED_PCT = "call_recording_playback_speed_pct";
+    /** Archive local images/voice notes/files before incoming recall deletes Zalo's temp cache; default on. */
+    public static final String RECALLED_MEDIA_ARCHIVE = "recalled_media_archive";
+    /** Opt-in Smart Stranger & Quiet-Hours Call Shield master toggle; default off. */
+    public static final String CALL_SHIELD_ENABLED = "call_shield_enabled";
+    /** Call Shield action mode: 0 = Silence ringer safely (default), 1 = Auto-decline incoming call. */
+    public static final String CALL_SHIELD_MODE = "call_shield_mode";
+    /** Call Shield caller scope: 0 = Strangers / non-friends only, 1 = All non-VIP calls. */
+    public static final String CALL_SHIELD_SCOPE = "call_shield_scope";
+    /** Call Shield schedule gate: true = active only during quiet hours (default), false = always active 24/7. */
+    public static final String CALL_SHIELD_QUIET_ONLY = "call_shield_quiet_only";
+    /** Call Shield quiet window start hour (0..23); default 22. */
+    public static final String CALL_SHIELD_START_HOUR = "call_shield_start_hour";
+    /** Call Shield quiet window end hour (0..23); default 7. */
+    public static final String CALL_SHIELD_END_HOUR = "call_shield_end_hour";
+    /** Also treat Work Quiet Schedule VIP contacts as Call Shield VIPs; default on. */
+    public static final String CALL_SHIELD_SHARE_QUIET_VIPS = "call_shield_share_quiet_vips";
     /** Global Master Pause: temporarily pauses non-security Zalo X0R tweaks (Biometric Lock stays immune). */
     public static final String MASTER_PAUSE = "zaxor_master_pause";
     /** In-app UI language override for Zalo X0R: "" (Auto), "vi" (Tiếng Việt), "tr" (Türkçe), or "en" (English). */
@@ -558,6 +649,12 @@ public final class ZaxorPrefs {
         try {
             app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);
         } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.call.VideoCallBeautyFilter.invalidateCache();
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.call.SmartCallShield.invalidateCache();
+        } catch (Throwable ignored) { }
     }
 
     public static String normalizeLanguageOverride(String raw) {
@@ -603,6 +700,17 @@ public final class ZaxorPrefs {
         if (context == null) return fallback;
         try {
             return of(context).getInt(key, fallback);
+        } catch (ClassCastException wrongType) {
+            return fallback;
+        }
+    }
+
+    /** Reads a string option; a missing context or wrong type returns {@code fallback}. */
+    public static String string(Context context, String key, String fallback) {
+        if (context == null) return fallback;
+        try {
+            String value = of(context).getString(key, fallback);
+            return value == null ? fallback : value;
         } catch (ClassCastException wrongType) {
             return fallback;
         }

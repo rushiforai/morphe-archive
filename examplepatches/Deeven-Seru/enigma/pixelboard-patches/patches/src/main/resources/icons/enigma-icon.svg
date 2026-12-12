@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22242A" />
+      <stop offset="52%" stop-color="#121317" />
+      <stop offset="100%" stop-color="#07080A" />
+    </linearGradient>
+
+
+    <linearGradient id="rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4F525C" stop-opacity="0.72" />
+      <stop offset="35%" stop-color="#282A31" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </linearGradient>
+
+
+    <linearGradient id="deck-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B2D35" />
+      <stop offset="60%" stop-color="#16181D" />
+      <stop offset="100%" stop-color="#0C0D10" />
+    </linearGradient>
+
+
+    <linearGradient id="deck-stroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#626673" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#2A2D35" stop-opacity="0.2" />
+    </linearGradient>
+
+
+    <linearGradient id="ember-grad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFB25C" />
+      <stop offset="52%" stop-color="#FF7A26" />
+      <stop offset="100%" stop-color="#E64808" />
+    </linearGradient>
+
+
+    <radialGradient id="core-glow" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#FF7A26" stop-opacity="0.30" />
+      <stop offset="60%" stop-color="#FF6B1A" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FF6B1A" stop-opacity="0" />
+    </radialGradient>
+
+    <filter id="key-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg-grad)" />
+  <rect x="25.5" y="25.5" width="461" height="461" rx="110.5" fill="none" stroke="url(#rim-grad)" stroke-width="2.5" />
+
+
+  <circle cx="256" cy="268" r="175" fill="url(#core-glow)" />
+
+
+  <rect x="82" y="148" width="348" height="216" rx="40" fill="url(#deck-grad)" stroke="url(#deck-stroke)" stroke-width="2.5" />
+
+
+  <g fill="#23252C" stroke="#3D404A" stroke-width="1.5">
+    <rect x="112" y="182" width="34" height="34" rx="9" />
+    <rect x="158" y="182" width="34" height="34" rx="9" />
+    <rect x="204" y="182" width="34" height="34" rx="9" />
+    <rect x="250" y="182" width="34" height="34" rx="9" />
+    <rect x="296" y="182" width="34" height="34" rx="9" />
+    <rect x="342" y="182" width="58" height="34" rx="9" />
+  </g>
+
+
+  <g fill="#23252C" stroke="#3D404A" stroke-width="1.5">
+    <rect x="112" y="228" width="48" height="34" rx="9" />
+    <rect x="172" y="228" width="34" height="34" rx="9" />
+    <rect x="218" y="228" width="34" height="34" rx="9" />
+    <rect x="264" y="228" width="34" height="34" rx="9" />
+    <rect x="310" y="228" width="34" height="34" rx="9" />
+    <rect x="356" y="228" width="44" height="34" rx="9" />
+  </g>
+
+
+  <rect x="264" y="228" width="34" height="34" rx="9" fill="url(#ember-grad)" stroke="none" filter="url(#key-glow)" />
+
+
+  <g fill="#23252C" stroke="#3D404A" stroke-width="1.5">
+    <rect x="112" y="274" width="42" height="34" rx="9" />
+    <rect x="166" y="274" width="42" height="34" rx="9" />
+  </g>
+
+
+  <rect x="220" y="274" width="116" height="34" rx="9" fill="url(#ember-grad)" filter="url(#key-glow)" />
+
+  <rect x="348" y="274" width="52" height="34" rx="9" fill="#23252C" stroke="#3D404A" stroke-width="1.5" />
+</svg>

@@ -11,9 +11,12 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
@@ -42,6 +45,7 @@ import java.text.Bidi;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -361,7 +365,9 @@ public class Utils {
         // Ref: https://developer.android.com/about/versions/14/behavior-changes-14#safer-intents
         mainIntent.setPackage(packageName);
         context.startActivity(mainIntent);
-        System.exit(0);
+        // Kill immediately via SIGKILL before the main Looper can launch HomeActivity inside the old PID;
+        // otherwise ATMS sees the fresh HomeActivity die with no saved state and force-removes the task.
+        android.os.Process.killProcess(android.os.Process.myPid());
     }
 
     public static Resources getResources() {
@@ -386,10 +392,76 @@ public class Utils {
         return activityRef.get();
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean sShortcutRegistered = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     public static void setActivity(Activity mainActivity) {
         Logger.printInfo(() -> "Set activity: " + mainActivity);
         activityRef = new WeakReference<>(mainActivity);
         checkPostCrashPrompt(mainActivity);
+        ensureToolkitLauncherShortcuts(mainActivity);
+        handleMorpheLaunchAction(mainActivity);
+    }
+
+    private static void ensureToolkitLauncherShortcuts(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
+        if (!activity.getClass().getName().endsWith("HomeActivity")) return;
+        if (sShortcutRegistered.getAndSet(true)) return;
+        try {
+            ShortcutManager sm = activity.getSystemService(ShortcutManager.class);
+            Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+            if (sm == null || launch == null) return;
+
+            Icon appIcon = activity.getApplicationInfo().icon != 0
+                    ? Icon.createWithResource(activity, activity.getApplicationInfo().icon)
+                    : null;
+
+            Intent toolkitIntent = new Intent(launch);
+            toolkitIntent.setAction(Intent.ACTION_VIEW);
+            toolkitIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            toolkitIntent.putExtra("morphe_action", "open_toolkit");
+
+            ShortcutInfo.Builder tb = new ShortcutInfo.Builder(activity, "morphe_open_toolkit")
+                    .setShortLabel("Storage Toolkit")
+                    .setLongLabel("Open Storage Toolkit")
+                    .setIntent(toolkitIntent);
+            if (appIcon != null) tb.setIcon(appIcon);
+
+            Intent queueIntent = new Intent(launch);
+            queueIntent.setAction(Intent.ACTION_VIEW);
+            queueIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            queueIntent.putExtra("morphe_action", "open_queue");
+
+            ShortcutInfo.Builder qb = new ShortcutInfo.Builder(activity, "morphe_open_queue")
+                    .setShortLabel("Export Queue")
+                    .setLongLabel("Open Export Queue")
+                    .setIntent(queueIntent);
+            if (appIcon != null) qb.setIcon(appIcon);
+
+            sm.setDynamicShortcuts(Arrays.asList(tb.build(), qb.build()));
+        } catch (Throwable ignored) {}
+    }
+
+    private static void handleMorpheLaunchAction(Activity activity) {
+        if (activity == null) return;
+        try {
+            Intent intent = activity.getIntent();
+            if (intent == null) return;
+            String action = intent.getStringExtra("morphe_action");
+            if (action == null || action.isEmpty()) return;
+            intent.removeExtra("morphe_action");
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    if ("open_toolkit".equals(action)) {
+                        app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog.show(activity);
+                    } else if ("open_queue".equals(action)) {
+                        app.morphe.extension.shared.patches.toolkit.ExportQueueDialog.show(activity);
+                    }
+                } catch (Throwable t) {
+                    Logger.printException(() -> "handleMorpheLaunchAction failed: " + action, t);
+                }
+            }, 350L);
+        } catch (Throwable ignored) {}
     }
 
     private static final java.util.concurrent.atomic.AtomicBoolean sCrashPromptShown = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -527,8 +599,8 @@ public class Utils {
             app.morphe.extension.shared.diagnostics.SessionLogManager.initialize(appContext);
         } catch (Throwable ignored) {}
 
-        // Set activity if not already set.
-        if (appContext instanceof Activity activity && getActivity() == null) {
+        // Set current activity.
+        if (appContext instanceof Activity activity) {
             setActivity(activity);
         }
 
@@ -558,6 +630,10 @@ public class Utils {
     }
 
     public static void seedPhenotypeEarly(Context context) {
+        if (!app.morphe.extension.shared.patches.PhenotypeFlagManager.isPatchIncluded()
+                && !app.morphe.extension.shared.patches.GmsCoreSupportPatch.isPatchIncluded()) {
+            return;
+        }
         try {
             app.morphe.extension.shared.patches.PhenotypeSeedData.ensureSeeded(context);
         } catch (Throwable t) {
@@ -566,6 +642,10 @@ public class Utils {
     }
 
     public static void seedPhenotypeFlags(Context context) {
+        if (!app.morphe.extension.shared.patches.PhenotypeFlagManager.isPatchIncluded()
+                && !app.morphe.extension.shared.patches.GmsCoreSupportPatch.isPatchIncluded()) {
+            return;
+        }
         try {
             app.morphe.extension.shared.patches.PhenotypeSeedData.ensureSeeded(context);
         } catch (Throwable ignored) {}

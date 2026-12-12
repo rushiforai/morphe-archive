@@ -194,6 +194,14 @@ final class LocalLrcParser {
         return KNOWN_META_KEYS.contains(key);
     }
 
+    static LrclibParser.PreparedRecord prepare(
+            String fileName, String rawText, int trackDurationSec, boolean allowWordSync, boolean forceUnsynced) {
+        if (LocalTtmlLyrics.isCandidate(fileName, rawText)) {
+            return new LrclibParser.PreparedRecord(LocalTtmlLyrics.parse(rawText));
+        }
+        return prepareLocalLrc(rawText, trackDurationSec, allowWordSync, forceUnsynced);
+    }
+
     static LrclibParser.PreparedRecord prepareLocalLrc(
             String rawText,
             int trackDurationSec,

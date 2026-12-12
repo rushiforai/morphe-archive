@@ -88,7 +88,7 @@ public final class FoldersPage {
 
             @Override
             public void save(List<String> order) {
-                FolderStore store = Folders.load(context);
+                FolderStore store = Folders.edit(context);
                 store.setOrder(order);
                 Folders.save(context, store);
             }
@@ -133,7 +133,7 @@ public final class FoldersPage {
         toggle.setContentDescription(title);
         toggle.setChecked(!store.isHidden(id));
         toggle.setOnCheckedChangeListener((button, checked) -> {
-            FolderStore latest = Folders.load(context);
+            FolderStore latest = Folders.edit(context);
             latest.setHidden(id, !checked);
             Folders.save(context, latest);
         });

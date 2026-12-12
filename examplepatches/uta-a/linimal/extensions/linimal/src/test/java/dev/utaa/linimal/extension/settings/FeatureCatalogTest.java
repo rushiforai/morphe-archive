@@ -158,15 +158,18 @@ public final class FeatureCatalogTest {
         List<FeatureCatalog.Group> groups = FeatureCatalog.installedGroupsForPage(
                 SettingsPage.TALK, allCatalogFeatureIds());
 
-        assertEquals(2, groups.size());
+        assertEquals(3, groups.size());
         assertGroup(groups.get(0), SettingsSection.CHAT_PREVIEW,
                 "linimal.preview-disable",
                 "linimal.preview-scroll",
                 "linimal.premium-preview-promotion");
-        assertGroup(groups.get(1), SettingsSection.CHAT_LINKS,
+        assertGroup(groups.get(1), SettingsSection.CHAT_MESSAGES,
+                "linimal.keep-unsent-messages");
+        assertGroup(groups.get(2), SettingsSection.CHAT_LINKS,
                 "linimal.external-browser");
         assertEquals("プレビューを使わない", groups.get(0).getEntries().get(0).getTitle());
         assertEquals("プレビューの Premium 案内を非表示", groups.get(0).getEntries().get(2).getTitle());
+        assertEquals("送信取消メッセージを残す", groups.get(1).getEntries().get(0).getTitle());
     }
 
     @Test

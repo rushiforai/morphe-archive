@@ -105,7 +105,7 @@ body:
     id: apk-source
     attributes:
       label: Where the APK came from
-      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md) explains how to get the right one.
+      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md) explains how to get the right one.
       options:
         - APKMirror
         - APKPure

@@ -821,3 +821,45 @@ On the device, signed in, saved reviews deleted first so the analysis runs fresh
 Not exercised this round: **Review on chess.com** and the Lichess reviewers (the chooser
 remembers the pick and the settings page has no switch back), Deep/Maximum depth, and the
 clone build.
+
+### Game Review: a game with no endgame phase (issue #144)
+
+2026-12-12, same emulator (API 36 `sdk_gphone64_x86_64`), Morphe Desktop 2.6.3, project
+signing key (`07c15a63…`), bundle built from this tree. Reproduced first on the build
+installed that day: Game Review → **Local Stockfish** runs the analysis (`Review ready in
+21 s`), then the coach bubble says *Sorry. I was not able to review your game. Try again.*
+(`screenshots/issue144-01-failure.png`). The engine is fine — the throw is after it, building
+the report card:
+
+```text
+LocalAnalysisFlow: Local stockfish analysis failed
+java.lang.NullPointerException: Attempt to invoke virtual method 'float java.lang.Float.floatValue()'
+    at …LocalAnalysisFlow.runCollect(LocalAnalysisFlow.java:493)
+```
+
+`ReviewData.whitePhases`/`blackPhases` are `Float[]` with null where Lichess has no accuracy
+for a phase (`LichessMath.phaseAccuracies`: no middlegame division → every phase null; no
+endgame → the endgame phase null). `phaseGlyph(Float)` already maps null to a null glyph,
+and the `Glyphs` fields are nullable, but `reportEntry` took primitive `float` parameters —
+the Dec 7 round's refactor put the null check one unboxing too late. A game that reaches the
+endgame has all three phases and never sees it, which is why the Dec 7 Philidor game (and
+long arm64 games) passed while shorter ones fail. The parameters are `Float` again. The
+saved review is written before the report card is built, so an affected game kept failing
+identically on every retry, saved numbers and all.
+
+Verified with the fix (fresh bundle, `--validate` + `--striplibs x86_64` on the four-ABI
+APKM, 19 of 19 applied, `Stockfish 19 (x86_64) written to lib/x86_64/libstockfish.so`,
+installed over the failing build with data kept):
+
+- A pasted six-ply game (`1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0`, no middlegame division, every
+  phase null): **Local Stockfish** finishes (`Review ready in 5 s`) and the summary shows
+  "Ruy Lopez: Morphy Defense", 100.0 / 100.0, the tally table and **Start Review**
+  (`screenshots/issue144-02-short-game-summary.png`). No failure line in `logcat`.
+- The Dec 7 Philidor game reopens from its saved review unchanged (86.0 / 78.0,
+  `screenshots/issue144-03-long-game-summary.png`).
+
+Not exercised: the Lichess reviewers (untouched by this change), a fresh analysis on a
+physical arm64 device (the code path is ABI-independent; the fixed build was only installed
+on the emulator), and **Start Review** on the six-ply game beyond reaching its summary
+screen — the walkthrough taps overshot into the New Game menu, and the walkthrough reads
+per-move judgements rather than the phase glyphs this fix touches.

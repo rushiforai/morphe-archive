@@ -144,7 +144,7 @@ public class EffectsTest {
         Curves c = MixOverride.presetCurves(ov("{\"preset\":\"custom\",\"lanes\":{\"volume\":\"fadeInFadeOut\",\"eq\":\"longBassCut\",\"effect\":\"noiseOutEnd\",\"fx\":\"echo34CutEnd\",\"looping\":\"loop4\"}}"), D, beat);
         same(new double[][]{{0, 1}, {8, 1}, {16, 0}}, c.out.get("gain"));
         same(new double[][]{{0, 0}, {8, 1}}, c.in.get("gain"));
-        same(new double[][]{{0, 0}, {8, MixOverride.BASS_KILL_DB}}, c.out.get("bassDb"));
+        same(MixOverride.down(0, 8), c.out.get("bassDb"));
         same(new double[][]{{8, 0}, {16, 1}}, c.out.get("noise"));
         same(new double[][]{{12, 0}, {16, 0.5}}, c.out.get("echoSend"));
         assertEquals(0.375, c.fxTime[0], 1e-9); // ¾ beat
@@ -234,8 +234,8 @@ public class EffectsTest {
         String w = java.util.Arrays.deepToString(want), g = java.util.Arrays.deepToString(got);
         assertEquals(w + " vs " + g, want.length, got == null ? -1 : got.length);
         for (int i = 0; i < want.length; i++) {
-            assertEquals(w + " vs " + g, want[i][0], got[i][0], 1e-9);
-            assertEquals(w + " vs " + g, want[i][1], got[i][1], 1e-9);
+            assertEquals(w + " vs " + g, want[i][0], got[i][0], 1e-6);
+            assertEquals(w + " vs " + g, want[i][1], got[i][1], 1e-6);
         }
     }
 

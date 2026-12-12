@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-13.
  */
 
@@ -43,6 +44,7 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
+import app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry;
 import app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout;
 
 /**
@@ -108,6 +110,13 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
          *         as the bar shows them, such as without labels.
          */
         public static PreviewButtons fromLastBar(int iconId, int labelId) {
+            return fromLastBar(iconId, labelId, null);
+        }
+
+        /**
+         * @param selected The selected button, if the app does not select it in the bar, or null.
+         */
+        public static PreviewButtons fromLastBar(int iconId, int labelId, @Nullable View selected) {
             PreviewButtons buttons = new PreviewButtons();
             for (WeakReference<View> reference : GlassNavigationBarLayout.lastButtons) {
                 if (!(reference.get() instanceof ViewGroup button)) continue;
@@ -121,7 +130,9 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
                     picture.endRecording();
                 }
                 View label = labelId == 0 ? null : button.findViewById(labelId);
-                if (button.isSelected()) buttons.selected = buttons.labels.size();
+                if (selected != null ? button == selected : button.isSelected()) {
+                    buttons.selected = buttons.labels.size();
+                }
                 if (label instanceof TextView text && text.getVisibility() == View.VISIBLE) buttons.showLabels = true;
                 buttons.labels.add(label instanceof TextView text ? text.getText().toString() : "");
                 buttons.icons.add(picture);
@@ -173,9 +184,24 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
         return true;
     }
 
+    /**
+     * @return The corner radius of the capsule in parts of its height, by default half of it: round ends.
+     */
+    protected float getCornerRadiusFraction() {
+        return 0.5f;
+    }
+
+    /**
+     * @return If the buttons share the whole width the capsule may have, also if they need less.
+     */
+    protected boolean isFullWidth() {
+        return false;
+    }
+
     @Override
     protected View createPreview(Context context, int[] values) {
-        PreviewView preview = new PreviewView(context, getButtons(), values, getHorizontalMargin());
+        PreviewView preview = new PreviewView(context, getButtons(), values, getHorizontalMargin(),
+                getCornerRadiusFraction(), isFullWidth());
         TextView shownButtons = new TextView(context);
         shownButtons.setGravity(Gravity.CENTER);
         shownButtons.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -205,7 +231,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
                 app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry.shownButtons(
                         GlassNavigationBarLayout.getButtonsLayout(screenWidth, buttons, preview.getContentWidth(),
                                 GlassNavigationBarLayout.lastMinButtonWidth, values[1], Dim.dp(values[2]),
-                                getHorizontalMargin())),
+                                getHorizontalMargin(), isFullWidth())),
                 buttons));
     }
 
@@ -237,12 +263,15 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
          * The least room between the ends of the capsule and the edges of the screen.
          */
         private final int margin;
+        private final float cornerRadiusFraction;
+        private final boolean fullWidth;
 
         private final GlassCapsuleDrawable glass;
         private final Rect capsule = new Rect();
         private boolean indicatorShown = true;
 
-        PreviewView(Context context, PreviewButtons buttons, int[] values, int margin) {
+        PreviewView(Context context, PreviewButtons buttons, int[] values, int margin, float cornerRadiusFraction,
+                    boolean fullWidth) {
             super(context);
             this.labels = buttons.labels;
             this.icons = buttons.icons;
@@ -250,6 +279,8 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
             this.showLabels = buttons.showLabels;
             this.values = values;
             this.margin = margin;
+            this.cornerRadiusFraction = cornerRadiusFraction;
+            this.fullWidth = fullWidth;
             labelPaint.setTextAlign(Paint.Align.CENTER);
             // Also the custom font of the Custom font patch, which a paint without a typeface does not use.
             labelPaint.setTypeface(Typeface.DEFAULT);
@@ -269,6 +300,11 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
         @Override
         public void getCapsule(Rect bounds, RectF out) {
             out.set(bounds);
+        }
+
+        @Override
+        public float getCornerRadius(RectF capsule) {
+            return capsule.height() * cornerRadiusFraction;
         }
 
         @Nullable
@@ -327,7 +363,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
             final int baseHeight = GlassNavigationBarLayout.lastBaseHeight > 0
                     ? GlassNavigationBarLayout.lastBaseHeight : Dim.dp48;
             final long layout = GlassNavigationBarLayout.getButtonsLayout(screenWidth, buttons, contentWidth,
-                    GlassNavigationBarLayout.lastMinButtonWidth, values[1], Dim.dp(values[2]), margin);
+                    GlassNavigationBarLayout.lastMinButtonWidth, values[1], Dim.dp(values[2]), margin, fullWidth);
             final int shownButtons = app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry.shownButtons(layout);
             final float buttonWidth =
                     app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry.buttonWidth(layout) * scale;
@@ -349,7 +385,9 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
                 final float selectedLeft = left + buttonWidth * selectedSlot;
                 paint.setColor(dark ? 0x26FFFFFF : 0x14000000);
                 rect.set(selectedLeft + inset, top + inset, selectedLeft + buttonWidth - inset, bottom - inset);
-                canvas.drawRoundRect(rect, (capsuleHeight - 2 * inset) / 2, (capsuleHeight - 2 * inset) / 2, paint);
+                final float indicatorRadius = GlassCapsuleGeometry.indicatorRadius(
+                        capsuleHeight * cornerRadiusFraction, rect.height(), inset);
+                canvas.drawRoundRect(rect, indicatorRadius, indicatorRadius, paint);
             }
 
             // The icon and the label of each button, in the middle of the capsule.

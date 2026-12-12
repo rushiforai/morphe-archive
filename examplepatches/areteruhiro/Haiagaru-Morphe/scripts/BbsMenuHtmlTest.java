@@ -36,6 +36,13 @@ public final class BbsMenuHtmlTest {
   ok(BbsMenuHtml.prepare("https://example.org/menu.html",null)==null,"null unchanged");
   ok(BbsMenuHtml.prepare("https://example.org/news/","<title>A &amp; B &#x1F423;</title><a href='/test/read.cgi/news/1234567890/'>x</a>").contains("A &amp; B 🐣"),"HTML entity decoded exactly once and non-BMP title preserved");
   ok(!BbsMenuHtml.prepare("https://example.org/about","<title>About</title><p>Info</p>").contains("HREF="),"ordinary page is not invented into a board");
+  String thread="<title>Thread headline</title><link rel='canonical' href='/test/read.cgi/news/1234567890/'>"
+    +"<a href='/test/read.cgi/news/1234567891/'>Related thread</a>";
+  ok(BbsMenuHtml.isThreadDocument(thread),"thread canonical URL identifies the document");
+  ok(!BbsMenuHtml.prepare("https://example.org/news/",thread).contains("Thread headline"),"menu must not import a thread headline");
+  ok(BbsMenuHtml.boardDocument(thread,"news").equals("<title>news</title>"),"native board discovery uses its board code for thread HTML");
+  String board="<title>News</title><meta property='og:url' content='https://example.org/news/'>";
+  ok(BbsMenuHtml.boardDocument(board,"news").equals(board),"real board title survives");
   for(String url:new String[]{"https://example.org/menu.html","https://example.org/","https://example.org/about?x=1","file:///local/news/","https://name@example.org/news/"})ok(BbsMenuHtml.countForValidation(1,url)==1,"menu minimum retained: "+url);
   ok(BbsMenuHtml.countForValidation(1,"https://bbs.eddibb.cc/liveedge")==2,"single board accepted by native minimum check");
   ok(BbsMenuHtml.countForValidation(0,"https://bbs.eddibb.cc/liveedge")==0,"empty parse still fails");

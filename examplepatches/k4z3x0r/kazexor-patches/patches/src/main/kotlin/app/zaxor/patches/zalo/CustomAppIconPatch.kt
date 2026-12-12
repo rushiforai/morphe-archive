@@ -20,6 +20,7 @@ import app.morphe.patcher.patch.imageOption
 import app.morphe.patcher.patch.listDecodableFiles
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -91,6 +92,13 @@ private val customBackgroundColorOption = colorOption(
     description = "Solid adaptive icon background. Set this or the background image, not both.",
     required = false,
 )
+private val alternateAppNameOption = stringOption(
+    key = "alternateAppName",
+    default = null,
+    title = "Disguise alias: alternate app name",
+    description = "Optional custom disguise launcher name (e.g. \"Work Notes\") switchable live inside X0R Settings without re-patching.",
+    required = false,
+)
 
 /** `zalo-launcher-shortcut` pinned shortcut: `setActivity(new ComponentName(ctx, "...SplashActivity"))`. */
 private object LauncherShortcutFingerprint : Fingerprint(
@@ -150,7 +158,7 @@ private class CustomImages(
 @Suppress("unused")
 val customAppIconPatch = patch(
     name = "Adaptive Launcher Icon Studio",
-    description = "[10 Presets] • 9 Built-In Adaptive Launcher Icons (Original, Nature, Glitch, Pixel, AMOLED Black, Cyberpunk Neon, Gold VIP, Minimal White, Stealth Notes) + Custom User Icon Import • Live switching in Aurora v5.0 Hub with synced splash & notification icons",
+    description = "[13+ Presets] • 9 Adaptive Icons + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -161,14 +169,16 @@ val customAppIconPatch = patch(
     customNotificationOption()
     customBackgroundImageOption()
     customBackgroundColorOption()
+    alternateAppNameOption()
 
     execute {
         val custom = readCustomImages()
+        val alternateName = alternateAppNameOption.value?.trim()?.takeIf { it.isNotEmpty() }?.take(32)
         addIconResources(custom)
-        rewriteManifest(custom != null)
+        rewriteManifest(custom != null, alternateName)
         neutralizeSplash()
 
-        registerApplied(PatchId.CUSTOM_APP_ICON, mapOf("custom" to (custom != null)))
+        registerApplied(PatchId.CUSTOM_APP_ICON, mapOf("custom" to (custom != null), "disguiseName" to (alternateName != null)))
         check(LauncherShortcutFingerprint.matchAll(1..1).size == 1)
         check(LauncherBadgeFingerprint.matchAll(1..1).size == 1)
         check(NotificationBuildFingerprint.matchAll(1..1).size == 1)
@@ -381,7 +391,9 @@ private fun Element.childElements(tag: String): List<Element> {
     return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }.filter { it.tagName == tag }
 }
 
-private fun rewriteManifest(hasCustom: Boolean) {
+private data class AliasSpec(val alias: String, val icon: String, val roundIcon: String, val label: String)
+
+private fun rewriteManifest(hasCustom: Boolean, alternateAppName: String?) {
     document("AndroidManifest.xml").use { document ->
         val application = document.getElementsByTagName("application").item(0) as Element
         if (hasCustom) {
@@ -418,21 +430,32 @@ private fun rewriteManifest(hasCustom: Boolean) {
         val label = stock.getAttribute("android:label").ifEmpty { "@string/app_name" }
 
         val presets = buildList {
-            add(Triple("Original", "@mipmap/ic_launcher", "@mipmap/ic_launcher_round"))
-            for ((key, alias) in bundledPresets) add(Triple(alias, "@mipmap/zaxor_icon_$key", "@mipmap/zaxor_icon_$key"))
-            if (hasCustom) add(Triple("Custom", "@mipmap/zaxor_icon_custom", "@mipmap/zaxor_icon_custom"))
+            add(AliasSpec("Original", "@mipmap/ic_launcher", "@mipmap/ic_launcher_round", label))
+            for ((key, alias) in bundledPresets) {
+                add(AliasSpec(alias, "@mipmap/zaxor_icon_$key", "@mipmap/zaxor_icon_$key", label))
+            }
+            if (hasCustom) {
+                add(AliasSpec("Custom", "@mipmap/zaxor_icon_custom", "@mipmap/zaxor_icon_custom", label))
+            }
+            // Live-switchable App Name Disguise aliases (reusing existing clean-room adaptive icons).
+            add(AliasSpec("DisguiseNotes", "@mipmap/zaxor_icon_stealth", "@mipmap/zaxor_icon_stealth", "Notes"))
+            add(AliasSpec("DisguiseCalculator", "@mipmap/zaxor_icon_minimal", "@mipmap/zaxor_icon_minimal", "Calculator"))
+            add(AliasSpec("DisguiseCalendar", "@mipmap/zaxor_icon_amoled", "@mipmap/zaxor_icon_amoled", "Calendar"))
+            if (alternateAppName != null) {
+                add(AliasSpec("DisguiseCustom", "@mipmap/zaxor_icon_stealth", "@mipmap/zaxor_icon_stealth", alternateAppName))
+            }
         }
         val enabledAlias = if (hasCustom) "Custom" else "Original"
         var anchor: org.w3c.dom.Node = stock
-        for ((alias, icon, roundIcon) in presets) {
+        for (spec in presets) {
             val element = document.createElement("activity-alias")
-            element.setAttribute("android:name", ALIAS_PREFIX + alias)
+            element.setAttribute("android:name", ALIAS_PREFIX + spec.alias)
             element.setAttribute("android:targetActivity", LAUNCHER_TARGET)
-            element.setAttribute("android:enabled", (alias == enabledAlias).toString())
+            element.setAttribute("android:enabled", (spec.alias == enabledAlias).toString())
             element.setAttribute("android:exported", "true")
-            element.setAttribute("android:label", label)
-            element.setAttribute("android:icon", icon)
-            element.setAttribute("android:roundIcon", roundIcon)
+            element.setAttribute("android:label", spec.label)
+            element.setAttribute("android:icon", spec.icon)
+            element.setAttribute("android:roundIcon", spec.roundIcon)
             val filter = document.createElement("intent-filter")
             filter.appendChild(document.createElement("action").also {
                 it.setAttribute("android:name", "android.intent.action.MAIN")

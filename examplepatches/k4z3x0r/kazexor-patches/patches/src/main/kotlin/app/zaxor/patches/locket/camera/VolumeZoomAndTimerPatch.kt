@@ -23,7 +23,7 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_BRIDGE_DISPATCHER_CLASS
-import app.zaxor.patches.locket.shared.MAIN_ACTIVITY_CLASS
+import app.zaxor.patches.locket.shared.resolveMainActivityClass
 import app.zaxor.patches.locket.shared.PREVIEW_VIEW_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
@@ -106,42 +106,45 @@ internal val volumeZoomAndTimerPatch = patch {
 
         // 1. Ensure LocketGridDrawable is attached to PreviewView and MainActivity touch dispatch is
         //    hooked so the self-timer icon & countdown HUD work even if CameraGridOverlayPatch is unselected.
-        ensurePreviewGridDrawableHooked(mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS))
-        ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
+        runCatching { mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS) }.getOrNull()
+            ?.let { ensurePreviewGridDrawableHooked(it) }
+        ensureMainActivityTouchHooked(resolveMainActivityClass())
 
-        // 2. Hook VolumeButtonModule.handleKeyEvent(KeyEvent)Z for live Volume Zoom / System Volume.
-        val volumeModuleClass = mutableClassDefBy(VOLUME_BUTTON_MODULE_CLASS)
-        val handleKeyMethod = volumeModuleClass.methods.firstOrNull { method ->
-            method.name == "handleKeyEvent" &&
-                method.returnType == "Z" &&
-                method.parameterTypes.size == 1 &&
-                method.parameterTypes[0].toString() == "Landroid/view/KeyEvent;" &&
-                method.implementation != null
-        } ?: throw PatchException(
-            "Could not locate handleKeyEvent(KeyEvent)Z on $VOLUME_BUTTON_MODULE_CLASS.",
-        )
-        if (handleKeyMethod.localRegisterCount() < 2) {
-            throw PatchException(
-                "$VOLUME_BUTTON_MODULE_CLASS->handleKeyEvent needs >= 2 local registers.",
+        // 2. Hook VolumeButtonModule.handleKeyEvent(KeyEvent)Z when present (React Native builds).
+        val volumeModuleClass = runCatching { mutableClassDefBy(VOLUME_BUTTON_MODULE_CLASS) }.getOrNull()
+        if (volumeModuleClass != null) {
+            val handleKeyMethod = volumeModuleClass.methods.firstOrNull { method ->
+                method.name == "handleKeyEvent" &&
+                    method.returnType == "Z" &&
+                    method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == "Landroid/view/KeyEvent;" &&
+                    method.implementation != null
+            } ?: throw PatchException(
+                "Could not locate handleKeyEvent(KeyEvent)Z on $VOLUME_BUTTON_MODULE_CLASS.",
+            )
+            if (handleKeyMethod.localRegisterCount() < 2) {
+                throw PatchException(
+                    "$VOLUME_BUTTON_MODULE_CLASS->handleKeyEvent needs >= 2 local registers.",
+                )
+            }
+            handleKeyMethod.addInstructions(
+                0,
+                """
+                    iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
+                    invoke-static {p0, p1, v0}, $LOCKET_BRIDGE_DISPATCHER_CLASS->handleVolumeKeyEvent(Ljava/lang/Object;Landroid/view/KeyEvent;Z)I
+                    move-result v1
+                    if-eqz v1, :cond_vk_stock
+                    const/4 v0, 0x1
+                    if-ne v1, v0, :cond_vk_consume
+                    const/4 v0, 0x0
+                    return v0
+                    :cond_vk_consume
+                    iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
+                    return v0
+                    :cond_vk_stock
+                """.trimIndent(),
             )
         }
-        handleKeyMethod.addInstructions(
-            0,
-            """
-                iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
-                invoke-static {p0, p1, v0}, $LOCKET_BRIDGE_DISPATCHER_CLASS->handleVolumeKeyEvent(Ljava/lang/Object;Landroid/view/KeyEvent;Z)I
-                move-result v1
-                if-eqz v1, :cond_vk_stock
-                const/4 v0, 0x1
-                if-ne v1, v0, :cond_vk_consume
-                const/4 v0, 0x0
-                return v0
-                :cond_vk_consume
-                iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
-                return v0
-                :cond_vk_stock
-            """.trimIndent(),
-        )
 
         // 3. Hermes bytecode rewrites for live Volume Zoom, timer config sync, and self-timer capture.
         queueBundleMutations(

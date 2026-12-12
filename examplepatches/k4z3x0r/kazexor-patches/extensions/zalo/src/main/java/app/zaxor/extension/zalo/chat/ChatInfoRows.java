@@ -129,6 +129,7 @@ public final class ChatInfoRows {
             installed = true;
         }
         try {
+            ChatUidInspector.registerChatInfoRows();
             installFeatures();
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.e(Patch.CORE, TAG, "ChatInfo row features failed to register", failure);

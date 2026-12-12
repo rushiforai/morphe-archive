@@ -41,6 +41,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.MaterialYouAccent;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -292,7 +294,7 @@ public final class Replay2025Hook {
                 dot.setTag(PILL_DOT_TAG);
                 GradientDrawable dotBg = new GradientDrawable();
                 dotBg.setShape(GradientDrawable.OVAL);
-                dotBg.setColor(APPLE_MUSIC_RED);
+                dotBg.setColor(MaterialYouAccent.forSurface(context, true, APPLE_MUSIC_RED));
                 dot.setBackground(dotBg);
                 LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(context, 6), dp(context, 6));
                 dotLp.setMarginEnd(dp(context, 7));

@@ -29,7 +29,8 @@ Spotify arm64 builds, as an APKM or XAPK bundle. Any other build is refused:
 
 | Version | Version code |
 |---|---|
-| **9.2.4.2644** | 148916300 |
+| **9.2.8.2982** | 149442954 |
+| 9.2.4.2644 | 148916300 |
 | 9.2.0.2053 | 148387875 |
 | 9.1.94.1929 | 147600575 |
 

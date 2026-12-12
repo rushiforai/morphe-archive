@@ -159,19 +159,23 @@ scen("ghost", "ghost_play_anonymize_requests", (box, on) => {
 // left on the video rewinds 1-10 s by the swipe's length, previewed as "Replay N s". No toast on a normal replay (only an
 // invalid speed or an unavailable video gets one). A 60 s video so a few seconds show on the seekbar; the story's clock
 // runs 4x faster than the video's.
-function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe = false }) {
+// other: the side beside it, so both sides run on one clock
+function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe = false, other = {} }) {
   // (drawn zoomed in on the player's lower half, CROP7 "bot" in kit.js: SEEK_ZOOM; the five Replay stories
   // "appear almost the same ... hard to tell what they do": now the jump shows as a large "−N s" over the seekbar with a
   // mark where the video was, and the slow part as a large speed readout beside the time, back to 1x when it ends)
-  const LEN = 60, T0 = 30, TICK = 100, PER = .4; // video seconds per tick at 1x
+  // (a rewind past half a minute gets a longer video, and a long slow part a faster clock: it always ends, back at 1x, in view)
+  const back = Math.max(rewind, other.rewind || 0), LEN = back > 30 ? back * 2 : 60, T0 = LEN / 2, TICK = 100;
+  const PER = Math.max(.4, slow / speed / 20, (other.slow || slow) / (other.speed || speed) / 20); // video seconds per tick at 1x
+  const mss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const rb = button ? `<span class="rb7" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:background .2s">${ico7("restart", 8)}</span>` : "";
-  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime("0:30 / 1:00")}<span class="sr7" style="position:absolute;left:34%;bottom:calc(16% + 4px);padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.3;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s"></span><span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime(`${mss(T0)} / ${mss(LEN)}`)}<span class="sr7" style="position:absolute;left:34%;bottom:calc(16% + 4px);padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.3;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s"></span><span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), b = dev.querySelector(".rb7"), sr = dev.querySelector(".sr7"), sk = dev.querySelector(".msk");
   const W = dev.clientWidth, H = dev.clientHeight;
   mp.style.transition = "none";
   let t = T0, rate = 1, slowLeft = 0;
   const fmt = x => `${x}`.replace(/^0\./, "0.") + "x";
-  const show = () => { const s = Math.max(0, Math.round(t)); tm.textContent = `0:${String(s).padStart(2, "0")} / 1:00`; mp.style.width = (t / LEN * 100) + "%"; };
+  const show = () => { const s = Math.max(0, Math.round(t)); tm.textContent = `${mss(s)} / ${mss(LEN)}`; mp.style.width = (t / LEN * 100) + "%"; };
   const start = () => {
     const from = t; t = Math.max(0, t - rewind); rate = speed; slowLeft = slow;
     // where the video was, a white mark on the seekbar, and the jump back over it in large type
@@ -181,7 +185,7 @@ function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe =
     sr.textContent = fmt(speed); sr.style.opacity = 1; show();
     later(() => { dev.querySelector(".jr7")?.remove(); dev.querySelectorAll(".jm7").forEach(e => { e.style.opacity = 0; }); }, 1400);
   };
-  for (let i = 0; i < 52; i++) at(i * TICK, () => { if (slowLeft > 0) { slowLeft -= PER * rate; if (slowLeft <= 0) { rate = 1; sr.textContent = "1x"; later(() => { sr.style.opacity = 0; }, 700); if (b) { b.style.background = "rgba(0,0,0,.45)"; b.querySelector("svg").style.fill = ""; } } } t += PER * rate; show(); });
+  for (let i = 0; i < 52; i++) at(i * TICK, () => { if (slowLeft > 0) { slowLeft -= PER * rate; if (slowLeft <= 0) { rate = 1; sr.textContent = "1x"; later(() => { sr.style.opacity = 0; }, 700); if (b) { b.style.background = "rgba(0,0,0,.45)"; b.querySelector("svg").style.fill = ""; } } } t = Math.min(LEN, t + PER * rate); show(); });
   if (swipe) {
     // the swipe's length picks the seconds: about a tenth of the screen's width per second, 1 to 10 (low on the video, so
     // it stays in the zoomed-in half)
@@ -197,9 +201,9 @@ function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe =
   return "";
 }
 scen("player", "replay_video_button", (box, on) => (situation(on ? "Tapping Replay slower" : "Watching a video"), replay7(box, { button: on, rewind: on ? +V("morphe_replay_video_seconds") || 4 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 })));
-scen("player", "replay_video_seconds", (box, v) => replay7(box, { rewind: +v || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }));
-scen("player", "replay_video_slow_seconds", (box, v) => replay7(box, { rewind: +V("morphe_replay_video_seconds") || 4, slow: +v || 3, speed: +V("morphe_replay_video_speed") || .5 }));
-scen("player", "replay_video_speed", (box, v) => replay7(box, { rewind: +V("morphe_replay_video_seconds") || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: Math.min(1, +v || .5) }));
+scen("player", "replay_video_seconds", (box, v, o) => replay7(box, { rewind: +v || 4, other: { rewind: +o || 0 }, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }));
+scen("player", "replay_video_slow_seconds", (box, v, o) => replay7(box, { other: { slow: +o || 0 }, rewind: +V("morphe_replay_video_seconds") || 4, slow: +v || 3, speed: +V("morphe_replay_video_speed") || .5 }));
+scen("player", "replay_video_speed", (box, v, o) => replay7(box, { other: { speed: Math.min(1, +o || 0) }, rewind: +V("morphe_replay_video_seconds") || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: Math.min(1, +v || .5) }));
 // Off: the same swipe left on the video does nothing (the button still works)
 scen("player", "replay_video_swipe", (box, on) => { const r = replay7(box, { swipe: true, rewind: on ? 5 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }); return r; });
 
@@ -216,7 +220,8 @@ function holdg7(box, c) {
   const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
   const hold = +V("morphe_speed_tap_and_hold") || 2;
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, dx = (o.plan === "left" ? -60 : o.plan === "swipe" ? 70 : 0) * o.drag, // the whole drag stays on the phone: a finger that left the glass holds nothing
+    x0 = Math.min(W - 14 - Math.max(0, dx), Math.max(14 - Math.min(0, dx), W * .42)), y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
   const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
   const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
@@ -250,8 +255,8 @@ function holdg7(box, c) {
     at(5000, () => { f.classList.remove("hold", "show"); pill(""); });
     return "";
   }
-  if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
-  if (o.plan === "left") { drag(650, -60 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "swipe") { drag(650, dx, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "left") { drag(650, dx, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "launcher") {
     const L = L0; at(0, KEEP);
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));

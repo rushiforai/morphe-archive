@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="voidhack_material_you_accent">@color/key_color</color>
+    <color name="voidhack_material_you_accent_fill">@color/color_primary</color>
+</resources>

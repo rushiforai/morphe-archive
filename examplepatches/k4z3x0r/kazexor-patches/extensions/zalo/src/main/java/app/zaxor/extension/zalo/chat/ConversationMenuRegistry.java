@@ -38,7 +38,9 @@ public final class ConversationMenuRegistry {
         boolean handleClick(int itemId, Object menuView, Context context, String convId, Object conversationRow);
     }
 
+    private static final int SLIDE_TO_SELECT_MAX_ITEMS = 6;
     private static final CopyOnWriteArrayList<Contributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
+    private static volatile boolean lastSlideToSelectAllowed = true;
 
     private ConversationMenuRegistry() { }
 
@@ -51,7 +53,13 @@ public final class ConversationMenuRegistry {
     /** Hooked once after {@code ConversationContextMenuView.Z6(Lxeq;)} builds the native item list. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static void appendAll(List items, Object menuView, Object conversationRow) {
-        if (items == null || menuView == null || conversationRow == null) return;
+        if (items == null) {
+            lastSlideToSelectAllowed = true;
+            return;
+        }
+        int beforeSize = items.size();
+        lastSlideToSelectAllowed = beforeSize <= SLIDE_TO_SELECT_MAX_ITEMS;
+        if (menuView == null || conversationRow == null) return;
         try {
             ensureDefaultsRegistered();
             Context context = extractContext(menuView);
@@ -67,7 +75,27 @@ public final class ConversationMenuRegistry {
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CORE, TAG, "appendAll failed", failure);
+        } finally {
+            lastSlideToSelectAllowed = computeSlideToSelectAllowed(beforeSize, items.size());
         }
+    }
+
+    /**
+     * Controls PopoverView's press-and-slide item selection listener ({@code PopoverConfig.i}).
+     * Preserves stock {@code false} and disables slide-to-select whenever Zaxor appends menu rows
+     * or total items exceed {@value #SLIDE_TO_SELECT_MAX_ITEMS} so holding/dragging to scroll the
+     * conversation menu never accidentally clicks the held row (Issue #102).
+     */
+    public static boolean shouldEnableSlideToSelect(boolean stockEnabled) {
+        return stockEnabled && lastSlideToSelectAllowed;
+    }
+
+    public static boolean shouldEnableSlideToSelect() {
+        return shouldEnableSlideToSelect(true);
+    }
+
+    static boolean computeSlideToSelectAllowed(int beforeSize, int afterSize) {
+        return afterSize <= beforeSize && afterSize <= SLIDE_TO_SELECT_MAX_ITEMS;
     }
 
     /** Hooked once at the start of {@code ConversationContextMenuView.Y6()}. Returns true if handled. */
@@ -214,11 +242,32 @@ public final class ConversationMenuRegistry {
         return false;
     }
 
+    /** Baked to {@code true} by {@code ChatPeekPreviewPatch} when applied. */
+    public static boolean isChatPeekPreviewPatchApplied() {
+        return false;
+    }
+
+    /** Baked to {@code true} by {@code HideOfficialAccountsPatch} when applied. */
+    public static boolean isOfficialAccountsPatchApplied() {
+        return false;
+    }
+
+    /** Baked to {@code true} by {@code CallRecordingPatch} when applied. */
+    public static boolean isCallRecordingPatchApplied() {
+        return false;
+    }
+
     private static volatile boolean defaultsRegistered;
 
     /** Best-effort display title extractor from a Zalo conversation row model, falling back to convId. */
     public static String extractConversationTitle(Object row, String fallback) {
         if (row != null) {
+            // 1. Inspect attached ContactProfile field (e.g. xeq.c in 26.12.01) for alias-aware display name.
+            String profileName = extractProfileDisplayName(row, fallback);
+            if (profileName != null && !profileName.isEmpty()) {
+                return profileName;
+            }
+            // 2. Fallback to direct String fields on alternative row models.
             for (String field : new String[] { "displayName", "name", "title", "d", "c", "e" }) {
                 try {
                     Field f = findField(row.getClass(), field);
@@ -233,6 +282,57 @@ public final class ConversationMenuRegistry {
             }
         }
         return fallback == null ? "" : fallback;
+    }
+
+    private static String extractProfileDisplayName(Object row, String fallback) {
+        try {
+            Class<?> cls = row.getClass();
+            while (cls != null && cls != Object.class) {
+                for (Field f : cls.getDeclaredFields()) {
+                    if (f.getType().isPrimitive() || f.getType() == String.class) continue;
+                    if (!"com.zing.zalo.control.ContactProfile".equals(f.getType().getName())) continue;
+                    f.setAccessible(true);
+                    Object profile = f.get(row);
+                    if (profile == null) continue;
+                    String resolved = invokeProfileName(profile, fallback);
+                    if (resolved != null) return resolved;
+                }
+                cls = cls.getSuperclass();
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static String invokeProfileName(Object profile, String fallback) {
+        Class<?> pCls = profile.getClass();
+        for (String methodName : new String[] { "C0", "u0" }) {
+            try {
+                Method m = ZaloReflectCache.findPublicMethod(pCls, methodName, boolean.class);
+                if (m != null && m.getReturnType() == String.class) {
+                    Object val = m.invoke(profile, Boolean.TRUE);
+                    String clean = cleanDisplayName(val, fallback);
+                    if (clean != null) return clean;
+                }
+            } catch (Throwable ignored) { }
+        }
+        for (String methodName : new String[] { "u0", "getDisplayName", "getName" }) {
+            try {
+                Method m = ZaloReflectCache.findPublicMethod(pCls, methodName);
+                if (m != null && m.getReturnType() == String.class) {
+                    Object val = m.invoke(profile);
+                    String clean = cleanDisplayName(val, fallback);
+                    if (clean != null) return clean;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
+    private static String cleanDisplayName(Object val, String fallback) {
+        if (!(val instanceof String)) return null;
+        String s = ((String) val).trim();
+        if (s.isEmpty() || s.equals(fallback) || s.startsWith("http") || s.length() > 80) return null;
+        return s;
     }
 
     private static void ensureDefaultsRegistered() {
@@ -250,6 +350,9 @@ public final class ConversationMenuRegistry {
                 if (isRemindersPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.MessageReminders", "registerConversationMenu");
                 if (isChatEntityExtractorPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatEntityExtractor", "registerConversationMenu");
                 if (isChatTagsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.ChatTags", "registerMenuContributor");
+                if (isChatPeekPreviewPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatPeekPreview", "registerConversationMenu");
+                if (isOfficialAccountsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.OfficialAccounts", "registerConversationMenu");
+                if (isCallRecordingPatchApplied()) tryRegister("app.zaxor.extension.zalo.call.RecordingLibrary", "registerConversationMenu");
             } finally {
                 defaultsRegistered = true;
             }

@@ -33,13 +33,15 @@ internal data class GboardPointerTargets(
  * for: a projection only ever describes one release, and applying the family to another build has
  * to fall through to the audited table instead of resolving names that are not there.
  */
-internal fun gboardPointerTargets(context: BytecodePatchContext): GboardPointerTargets =
-    selectReleaseTargets(
-        context = context,
-        projection = ::projectedPointerTargets,
-        probe = GboardPointerTargets::pointerOwner,
-        audited = GBOARD_POINTER_18_8,
-    )
+internal fun gboardPointerTargets(context: BytecodePatchContext): GboardPointerTargets {
+    val projected = projectedPointerTargets()
+    if (projected.pointerOwner.resolveOrNull(context) != null) return projected
+    if (GBOARD_POINTER_18_8.pointerOwner.resolveOrNull(context) != null) return GBOARD_POINTER_18_8
+    // The 18.8.3 release renamed the owner again (`Lagyw;` -> `Lqmf;`, the dispatcher `Lagyx;` ->
+    // `Lqmg;`) and the two prototyped parameters with it, so it gets its own audited table rather
+    // than a projection that cannot describe it.
+    return GBOARD_POINTER_18_8_3_RELEASE
+}
 
 /**
  * Reads the generated projection at call time rather than at class-init time, so a build that does
@@ -102,6 +104,61 @@ private val GBOARD_POINTER_18_8 = GboardPointerTargets(
         "Lagyw;",
         "Lagkl;",
         "Lagmb;",
+        SOFT_KEY_DEF,
+        "J",
+        "Z",
+        "Z",
+        "I",
+        "Z",
+        "J",
+        "I",
+    ),
+    finishDispatchReturnType = "V",
+    updateTargetViewName = "H",
+)
+
+/**
+ * The 18.8.3 release upload, audited on gboard-18.8.3.1022711984-release-arm64-v8a: the owner moved
+ * from `Lagyw;` to `Lqmf;` (same member names `D`, `t`, `u`, `E`, `ad` and the same 21-register
+ * contract), and the dispatcher from `Lagyx;` to `Lqmg;`, whose `f` takes `Lqmf;`, `Lqdz;` (the
+ * event enum) and `Lqey;` (the bound view) where 18.8 took `Lagyw;`, `Lagkl;` and `Lagmb;`.
+ */
+private val GBOARD_POINTER_18_8_3_RELEASE = GboardPointerTargets(
+    pointerOwner = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "D",
+        parameterTypes = listOf(SOFT_KEY_VIEW, "F", "F", "J", "I"),
+        returnType = "V",
+    ),
+    pointerFinish = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "t",
+        parameterTypes = listOf("J", "I"),
+        returnType = "V",
+    ),
+    pointerPreReset = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "ad",
+        parameterTypes = emptyList(),
+        returnType = "V",
+    ),
+    pointerCancel = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "u",
+        parameterTypes = listOf("J"),
+        returnType = "V",
+    ),
+    pointerReset = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "E",
+        parameterTypes = emptyList(),
+        returnType = "V",
+    ),
+    finishDispatchOwner = "Lqmg;",
+    finishDispatchParameters = listOf(
+        "Lqmf;",
+        "Lqdz;",
+        "Lqey;",
         SOFT_KEY_DEF,
         "J",
         "Z",

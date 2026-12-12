@@ -11,6 +11,9 @@
 
 package app.zaxor.patches.locket.camera
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
@@ -64,5 +67,20 @@ internal val noCropGalleryFitPatch = patch {
         applyPatchDefaultInMainApplication(PatchOptionId.NO_CROP_FIT_STYLE, resolvedStyle)
 
         ensurePhotoPipelineHooked()
+
+        // Native 2.2.3+ SquareCropActivity high-quality crop intent hook.
+        Fingerprint(
+            definingClass = "Lcom/locket/media/SquareCropActivity;",
+            name = "onCreate",
+            parameters = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+        ).methodOrNull?.let { cropOnCreate ->
+            mutableClassDefBy(cropOnCreate.definingClass).methods
+                .firstOrNull { it.name == cropOnCreate.name && it.parameterTypes == cropOnCreate.parameterTypes }
+                ?.addInstructions(
+                    0,
+                    "invoke-static {p0}, Lapp/zaxor/extension/locket/LocketDisplayRefresh;->onCropActivityCreate(Landroid/app/Activity;)V",
+                )
+        }
     }
 }

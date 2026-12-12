@@ -21,5 +21,6 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 
-# AI Studio internal metadata (keep out of public GitHub commits)
+# AI Studio internal metadata & uploaded chat attachments (keep out of public GitHub commits)
 metadata.json
+public/assets/aistudio/

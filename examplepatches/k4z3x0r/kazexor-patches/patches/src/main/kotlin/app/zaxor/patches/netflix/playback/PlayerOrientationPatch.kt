@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.ensureOrientationIntercepted
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val playerOrientationPatch = patch {
+@Suppress("unused")
+val playerOrientationPatch = patch(
+    name = "Custom Player Orientation Lock",
+    description = "Lets you lock player orientation (landscape, reverse-landscape, or sensor).",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

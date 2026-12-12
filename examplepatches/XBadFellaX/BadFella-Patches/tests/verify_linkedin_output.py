@@ -7,6 +7,7 @@ import struct
 import subprocess
 import tempfile
 import zipfile
+from functools import cache
 from collections import Counter
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -50,9 +51,6 @@ DIVIDER_CLASSES = (
 )
 
 NEW_PATCH_HOOKS = {
-    "Disable screenshot share sheet": (
-        ("Lcom/linkedin/android/feed/pages/shareactions/UpdateScreenCaptureManagerImpl;", "Settings;.blockScreenshotShare:"),
-    ),
     "Hide top bar buttons": (
         ("Lcom/linkedin/android/home/HomeBottomNavFragment;", "HomeTopBar;.install:"),
     ),
@@ -61,6 +59,21 @@ NEW_PATCH_HOOKS = {
     ),
 }
 NEW_HOOK_CALLERS = {caller for hooks in NEW_PATCH_HOOKS.values() for caller, _ in hooks}
+CAPTURE_PREFIXES = (
+    "Lcom/linkedin/android/feed/pages/shareactions/UpdateScreenCaptureManagerImpl$",
+    "Lcom/linkedin/android/infra/sdui/view/SduiFragment$",
+)
+TRACKING_HOOKS = {
+    "Lcom/linkedin/android/litrackinglib/network/MetricQueue;": ("queueMetric",),
+    "Lcom/linkedin/tracking/grpc/extensions/LiTrackerExtensionKt;": ("sendEvent",),
+    "Lcom/linkedin/android/ads/attribution/AttributionTrackerImpl;": ("convert", "save"),
+    "Lcom/linkedin/android/ads/attribution/impl/tracker/AttributionTrackerSenderImpl;": ("sendEvent",),
+    "Lcom/linkedin/android/tracking/sensor/MetricsSensor;": ("startPeriodicUploadToNetwork",),
+    "Lcom/bitmovin/analytics/utils/HttpClient;": ("post",),
+    "Lcom/linkedin/android/infra/app/FlagshipAdvertisingIdProvider;": ("fetchAdvertisingIdInfo",),
+    "Lcom/linkedin/android/litrackinglib/metric/Tracker;": ("getAdvertiserId", "isAdTrackingLimited"),
+}
+EXPANDABLE_TEXT = "Lcom/linkedin/android/infra/sdui/components/text/expandableText/ExpandableTextState;"
 LINKEDIN_SIGNATURE = "443cb997718d0ac5162888bae5e4724582862676"
 
 
@@ -152,7 +165,7 @@ with tempfile.TemporaryDirectory() as workspace:
             file.write_bytes(data)
             for descriptor in class_descriptors(data):
                 classes[descriptor] += 1
-                if descriptor in NEW_HOOK_CALLERS or descriptor in DIVIDER_CLASSES or descriptor in (
+                if descriptor in TRACKING_HOOKS or descriptor == EXPANDABLE_TEXT or descriptor.startswith(CAPTURE_PREFIXES) or descriptor in NEW_HOOK_CALLERS or descriptor in DIVIDER_CLASSES or descriptor in (
                         SDUI_FILTER, POST_MENU, COMPONENT_TRANSFORMER, SETTINGS, SETTINGS_ACTIVITY,
                                   MATERIAL_YOU, HIDE_ADS, GLASS_BAR, NAVIGATION_BAR, SLIM_BEHAVIOR,
                                   APP_COMPAT, MAIN_ACTIVITY, NAV_PANEL_TRANSFORMER, NAV_PANEL_PRESENTER) or descriptor.startswith(
@@ -171,10 +184,21 @@ with tempfile.TemporaryDirectory() as workspace:
     assert classes[MAIN_ACTIVITY] == 1, "MainActivity missing or duplicated"
     assert all(count == 1 for count in classes.values()), "Duplicate DEX classes"
 
+    @cache
     def disassemble(name):
         return subprocess.check_output(
             [str(SDK / "dexdump.exe"), "-d", str(root / name)],
             text=True, encoding="utf-8", errors="replace")
+
+    def class_code(descriptor):
+        code = disassemble(targets[descriptor])
+        match = re.search(r"Class descriptor\s*: '" + re.escape(descriptor) + r"'(.*?)(?=\nClass #|\Z)", code, re.S)
+        assert match, f"No disassembly for {descriptor}"
+        return match.group(1)
+
+    def method_code(descriptor, name):
+        return [part for part in re.split(r"\n    #\d+\s*: \(in ", class_code(descriptor))
+                if re.search(r"name\s*: '" + re.escape(name) + "'", part)]
 
     for patch, hooks in NEW_PATCH_HOOKS.items():
         if patch in applied:
@@ -211,6 +235,27 @@ with tempfile.TemporaryDirectory() as workspace:
                 f"Firebase identity header is not restored in {name}: {instructions[offset - 1]}"
     assert verified_headers.keys() == identity_headers.keys(), "Firebase identity headers missing"
     print(f"Firebase: {dict(verified_headers)} restored; push uses {push_vendor}")
+
+    if "Disable screenshot share sheet" in applied:
+        for prefix in CAPTURE_PREFIXES:
+            callbacks = [method for descriptor in targets if descriptor.startswith(prefix)
+                         for method in method_code(descriptor, "onScreenCaptured")]
+            assert callbacks, f"No screen capture classes found for {prefix}"
+            assert all("Settings;.blockScreenshotShare:" in code for code in callbacks), \
+                f"Screen capture callback guard missing for {prefix}"
+
+    if "Block tracking" in applied:
+        for descriptor, names in TRACKING_HOOKS.items():
+            for name in names:
+                hook = "advertiserId" if name == "getAdvertiserId" else "blockTracking"
+                methods = method_code(descriptor, name)
+                assert methods and all(f"TrackingPatch;.{hook}:" in code for code in methods), \
+                    f"Missing tracking guard in {descriptor}->{name}"
+
+    if "Expand posts" in applied:
+        constructors = method_code(EXPANDABLE_TEXT, "<init>")
+        assert constructors and all("LinkedInHooks;.expandPostState:" in code for code in constructors), \
+            "Expand posts constructor hook missing"
 
     transformer = disassemble(targets[COMPONENT_TRANSFORMER])
     assert "SduiComponentFilter" in transformer, "SDUI filter class not referenced from ComponentTransformer"

@@ -34,15 +34,16 @@ This is the Free-specific list published in [Deezer’s support article](https:/
 | **Manage the playback queue** | Open the queue and use “Add to queue” and “Play Next”. |
 | **Search and sort playlists** | Search from playlist headers and sort from playlist menus. |
 | **Block ads** | Hide banner and native ads and skip visual pre-rolls and audio ad breaks. |
-| **Hide Premium offers** | Hide offer pop-ups, the Premium tab, upgrade buttons, and audio quality upgrade prompts. |
-| **Open lyrics from the player** | Open the lyrics view from the player. |
-| **Enable offline downloads** | Enable download actions, subject to server-side stream availability. |
+| **Hide Premium offers** | Hide offer pop-ups, Home and Library marketing cards, the Premium tab, upgrade buttons, and audio quality upgrade prompts. |
+| **Open lyrics from the player** | Load available plain or synchronized lyrics in Deezer's native player view. |
+| **Enable offline downloads** | Download albums and playlists and play saved collections offline, subject to server-side stream availability. Includes the shared collection playback components needed without a network connection. |
 
 ## Known limitations
 
 - Downloads and audio quality depend on the streams Deezer provides. Quality choices follow the native account permissions; the bundle does not add Basic, HQ, or HiFi. **Hide Premium offers** still removes quality upgrade prompts. In the tested Free account, streaming and album downloads remained `MP3_128` even when HQ or HiFi was requested during diagnostic tests.
 - The shared session-persistence component disables `log.listen` and `log.batch_listen`, which may affect listening history and recommendations.
 - Behavior can vary with the account, region, and server responses. Not every ad format or playback scenario has been verified.
+- Lyrics and synchronized timestamps depend on what Deezer supplies for each title and country. Lyrics have been confirmed working on a physical phone; the earlier US-country availability errors occurred in the emulator test session. Plain lyrics remain plain when no synchronized lines are supplied.
 - Android Auto has not been validated in a car or with a physical phone. Emulator media controls and local queue restoration do not cover the complete car-host experience.
 
 For Android Auto, sideloaded media apps may require **Allow unknown sources** in Android Auto's developer settings; see [Google's testing instructions](https://developer.android.com/training/cars/testing). This setting does not establish compatibility with every host.
@@ -50,6 +51,8 @@ For Android Auto, sideloaded media apps may require **Allow unknown sources** in
 Previous investigations and test details are in [`morphe/DIAGNOSTIC.md`](morphe/DIAGNOSTIC.md).
 
 ## Development
+
+Bundle **1.3.0** targets **Deezer 9.0.28.3**, Android 10+ (version code 9002803), supplied as an original APKM archive. Runtime validation used ARM64. For Deezer 9.0.27.4 or 9.0.27.3, use the corresponding older bundle from GitHub Releases. See the [changelog](CHANGELOG.md) for the release changes and earlier fixes since 9.0.27.3.
 
 Sources are in [`morphe/src/`](morphe/src/), with the bundle version in [`morphe/VERSION`](morphe/VERSION). The build uses a JDK, the Kotlin compiler supplied by Gradle, the Android SDK, and a [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) JAR. Check [`morphe/build-bundle.sh`](morphe/build-bundle.sh) for compiler, SDK, and Patcher requirements, and the [metadata workflow](.github/workflows/sync-community-patches.yml) for the pinned Desktop release. Use compatible tool versions rather than assuming the latest releases will work.
 
@@ -61,7 +64,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 ./morphe/build-bundle.sh .local/tools/morphe-desktop.jar /path/to/gradle
 ```
 
-The bundle is written to `morphe/build/`. For device testing, import it into Morphe Manager. The optional [`morphe/test-bundle.sh`](morphe/test-bundle.sh) helper builds signed x86_64 APKs and applies all patches by default; it requires a compatible original archive, a local test signing key, and Android Platform Tools. Set `DEEZER_ARCHIVE` to your archive’s path. Validate changes with all patches enabled together. Keep accounts, APKs, signing keys, and session logs out of Git; `.local/` is ignored.
+The bundle is written to `morphe/build/`. For device testing, import it into Morphe Manager. The optional [`morphe/test-bundle.sh`](morphe/test-bundle.sh) helper builds signed APKs and applies all patches by default; it requires a compatible original archive, a local test signing key, and Android Platform Tools. Set `DEEZER_ARCHIVE` to your archive’s path. The helper detects the emulator ABI with `--install`; for a build without installation, specify `--abi arm64-v8a` for an ARM64 input (the fallback is x86_64). `MORPHE_TEST_KEYSTORE` selects an existing test key. Use `--patch "Exact name"` to isolate a feature together with the package suffix, then validate all patches enabled together. Keep accounts, APKs, signing keys, and session logs out of Git; `.local/` is ignored.
 
 ## Publishing
 

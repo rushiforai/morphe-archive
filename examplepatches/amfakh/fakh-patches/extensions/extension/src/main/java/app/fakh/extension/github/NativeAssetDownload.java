@@ -160,7 +160,6 @@ public final class NativeAssetDownload {
                 return;
             }
             DownloadManager.Request request = new DownloadManager.Request(uri)
-                    .setTitle(fileName)
                     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                     .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, subPath);
             if (mime != null) request.setMimeType(mime);

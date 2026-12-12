@@ -29,7 +29,7 @@ In Morphe Manager, copy a source URL and add it as a **remote JSON source**:
 The [original combined source](https://morphe.software/add-source?github=pengusto/penguin-patches) also switches to the compact Finamp patch. Existing installations and signing keys are unaffected. After the source update, Morphe can immediately start patching Finamp with all available fixes selected; enable Expert mode to review the selection first. Choose either Finamp Complete or individual patches for a patching run, not both. [Setup and migration details →](docs/SETUP.md#add-the-source-and-patch)
 
 <!-- PATCHES_SUMMARY_START -->
-**17 patches · 14 apps · [v1.9.3](https://github.com/pengusto/penguin-patches/releases/tag/v1.9.3)**
+**16 patches · 13 apps · [v1.9.5](https://github.com/pengusto/penguin-patches/releases/tag/v1.9.5)**
 <!-- PATCHES_SUMMARY_END -->
 
 [Before & after](#patch-previews) · [Supported apps](#generated-patch-catalogue) · [Setup & signing](#patch-an-app) · [Latest release](https://github.com/pengusto/penguin-patches/releases/latest)
@@ -50,9 +50,9 @@ The [original combined source](https://morphe.software/add-source?github=pengust
 **More apps**
 
 <table>
-<tr><td align="center"><a href="docs/FEEDER.md"><img src="https://raw.githubusercontent.com/spacecowboy/Feeder/846b19d39b932b1a9864b4317365034f36fc4856/fastlane/metadata/android/en-US/images/icon.png" alt="Feeder app icon" width="32" height="32"><br>Feeder</a></td><td align="center"><a href="docs/KOMIKKU.md"><img src="https://raw.githubusercontent.com/komikku-app/komikku/383ffaa81667f45fc6c2975edb1760a7606531d3/.github/readme-images/app-icon.png" alt="Komikku app icon" width="32" height="32"><br>Komikku</a></td></tr>
-<tr><td align="center"><a href="docs/KVAESITSO.md"><img src="https://raw.githubusercontent.com/MM2-0/Kvaesitso/c4805f3f18d5bcf071c5287f81466efd79169b20/fastlane/metadata/android/en-US/images/icon.png" alt="Kvaesitso app icon" width="32" height="32"><br>Kvaesitso</a></td><td align="center"><a href="docs/MIHON.md"><img src="https://raw.githubusercontent.com/mihonapp/mihon/ede052af170e2ef2949dac2acd91adfb58043a96/fastlane/metadata/android/en-US/images/icon.png" alt="Mihon app icon" width="32" height="32"><br>Mihon</a></td></tr>
-<tr><td align="center"><a href="docs/READYOU.md"><img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/d2b979ccad9a3e54b9499929a9dc2824578b0fd9/fastlane/metadata/android/en-US/images/icon.png" alt="Read You app icon" width="32" height="32"><br>Read You</a></td><td align="center"><a href="docs/TASKS.md"><img src="https://raw.githubusercontent.com/tasks/tasks/d7c0afdb94f913943fd54833d3e108871e78bc36/fastlane/metadata/android/en-US/images/icon.png" alt="Tasks.org app icon" width="32" height="32"><br>Tasks.org</a></td></tr>
+<tr><td align="center"><a href="docs/KOMIKKU.md"><img src="https://raw.githubusercontent.com/komikku-app/komikku/383ffaa81667f45fc6c2975edb1760a7606531d3/.github/readme-images/app-icon.png" alt="Komikku app icon" width="32" height="32"><br>Komikku</a></td><td align="center"><a href="docs/KVAESITSO.md"><img src="https://raw.githubusercontent.com/MM2-0/Kvaesitso/c4805f3f18d5bcf071c5287f81466efd79169b20/fastlane/metadata/android/en-US/images/icon.png" alt="Kvaesitso app icon" width="32" height="32"><br>Kvaesitso</a></td></tr>
+<tr><td align="center"><a href="docs/MIHON.md"><img src="https://raw.githubusercontent.com/mihonapp/mihon/ede052af170e2ef2949dac2acd91adfb58043a96/fastlane/metadata/android/en-US/images/icon.png" alt="Mihon app icon" width="32" height="32"><br>Mihon</a></td><td align="center"><a href="docs/READYOU.md"><img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/d2b979ccad9a3e54b9499929a9dc2824578b0fd9/fastlane/metadata/android/en-US/images/icon.png" alt="Read You app icon" width="32" height="32"><br>Read You</a></td></tr>
+<tr><td align="center"><a href="docs/TASKS.md"><img src="https://raw.githubusercontent.com/tasks/tasks/d7c0afdb94f913943fd54833d3e108871e78bc36/fastlane/metadata/android/en-US/images/icon.png" alt="Tasks.org app icon" width="32" height="32"><br>Tasks.org</a></td><td align="center"></td></tr>
 </table>
 
 **Optional Finamp**
@@ -96,9 +96,9 @@ Feeder includes article image zoom [since 2.26.0](https://github.com/spacecowboy
 
 <a id="patch-previews"></a>
 
-## Every patch, before & after
+## Patch examples, before & after
 
-Open any patch below to see its matching before/after pair, right here. Grouped by app, with the capture baseline and evidence beside every pair. [Open the separate gallery →](docs/PATCH_EXAMPLES.md)
+Open an example below to see a matching before/after pair, grouped by app with its capture baseline and evidence. [Open the separate gallery →](docs/PATCH_EXAMPLES.md)
 
 <!-- PATCHES_PREVIEWS_START -->
 <a id="previews-ml-docilealligator-infinityforreddit-plus"></a>
@@ -292,7 +292,7 @@ Keep nested favorites pointing to the right folder after a parent-folder rename.
 <summary><strong>Avoid notifications for visible conversations</strong> · Before / after</summary>
 <br>
 
-**Fossify Messages 1.10.1** · [Setup & patch details](docs/MESSAGES.md)
+**Fossify Messages 1.10.1, 1.10.2 and 1.10.3** · [Setup & patch details](docs/MESSAGES.md)
 
 Avoid leaving a notification for a message already received in the currently visible conversation.
 
@@ -313,7 +313,7 @@ Avoid leaving a notification for a message already received in the currently vis
 <summary><strong>Dismiss notifications when marking conversations read</strong> · Before / after</summary>
 <br>
 
-**Fossify Messages 1.10.1** · [Setup & patch details](docs/MESSAGES.md)
+**Fossify Messages 1.10.1, 1.10.2 and 1.10.3** · [Setup & patch details](docs/MESSAGES.md)
 
 Remove a conversation notification after marking that conversation read from the app list.
 
@@ -334,7 +334,7 @@ Remove a conversation notification after marking that conversation read from the
 <summary><strong>Keep background conversations unread</strong> · Before / after</summary>
 <br>
 
-**Fossify Messages 1.10.1** · [Setup & patch details](docs/MESSAGES.md)
+**Fossify Messages 1.10.1, 1.10.2 and 1.10.3** · [Setup & patch details](docs/MESSAGES.md)
 
 Keep an incoming message unread when its conversation is open in a background Activity.
 
@@ -371,31 +371,6 @@ Show the artwork embedded in the current track rather than reusing another track
 | <img src="https://raw.githubusercontent.com/pengusto/penguin-patches/8177428db162ed2e1a1b8de245cce479969046d3/contact-music/music/before.png" width="300" alt="Before: Penguin Blue and Penguin Red both show red artwork"> | <img src="https://raw.githubusercontent.com/pengusto/penguin-patches/8177428db162ed2e1a1b8de245cce479969046d3/contact-music/music/after.png" width="300" alt="After: Penguin Blue shows blue; Penguin Red stays red"> |
 
 [Capture provenance & checks](https://github.com/pengusto/penguin-patches/tree/8177428db162ed2e1a1b8de245cce479969046d3/contact-music) · [Back to patch index](#patch-previews)
-
-</details>
-
-<a id="previews-com-nononsenseapps-feeder"></a>
-
-### <img src="https://raw.githubusercontent.com/spacecowboy/Feeder/846b19d39b932b1a9864b4317365034f36fc4856/fastlane/metadata/android/en-US/images/icon.png" alt="Feeder app icon" width="24" height="24"> Feeder · v1.9.3 archive
-
-<a id="preview-zoom-article-images"></a>
-
-<details>
-<summary><strong>Zoom article images</strong> · Before / after</summary>
-<br>
-
-**Feeder 2.25.0 · project GitHub F-Droid APK** · [Setup & patch details](docs/FEEDER.md)
-
-Open an article image in its own viewer and pinch, pan or double-tap to inspect small details.
-
-**Android APK captures.** Same synthetic offline article and image; the after capture shows actual zoom in the separate Morphe-patched viewer.
-
-| Before | After |
-| :---: | :---: |
-| **Diagram stays at article width** | **Same diagram enlarged in the image viewer** |
-| <img src="https://raw.githubusercontent.com/pengusto/penguin-patches/8177428db162ed2e1a1b8de245cce479969046d3/feeder-391/2026-10-24/before.png" width="300" alt="Before: Diagram stays at article width"> | <img src="https://raw.githubusercontent.com/pengusto/penguin-patches/8177428db162ed2e1a1b8de245cce479969046d3/feeder-391/2026-10-24/zoomed.png" width="300" alt="After: Same diagram enlarged in the image viewer"> |
-
-[Capture provenance & checks](https://github.com/pengusto/penguin-patches/tree/8177428db162ed2e1a1b8de245cce479969046d3/feeder-391/2026-10-24) · [Back to patch index](#patch-previews)
 
 </details>
 
@@ -737,9 +712,9 @@ full locally built bundle. See the evidence for the scope of that test.
 
 <!-- PATCHES_START -->
 <details>
-<summary><strong>All 14 apps and supported versions</strong></summary>
+<summary><strong>All 13 apps and supported versions</strong></summary>
 
-> **[v1.9.3](https://github.com/pengusto/penguin-patches/releases/tag/v1.9.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;17 patches total
+> **[v1.9.5](https://github.com/pengusto/penguin-patches/releases/tag/v1.9.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
 <details>
 <summary><img src="https://raw.githubusercontent.com/Docile-Alligator/Infinity-For-Reddit/cc2845af8c4bb9375ee56b93944c5a0fa3ad70e0/fastlane/metadata/android/en-US/images/icon.png" alt="Infinity+ app icon" width="24" height="24"> Infinity+&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -822,8 +797,8 @@ full locally built bundle. See the evidence for the scope of that test.
 
 **🎯 Supported versions:**
 
-| 1.10.1 |
-| :---: |
+| 1.10.1 | 1.10.2 | 1.10.3 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -845,21 +820,6 @@ full locally built bundle. See the evidence for the scope of that test.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | <a id="prefer-each-track-s-embedded-cover"></a><a id="prefer-each-tracks-embedded-cover"></a>[Prefer each track's embedded cover](docs/MUSIC.md)<br>[Before / after](#preview-prefer-each-track-s-embedded-cover) | Use file-specific cover artwork before shared album art, retaining the original fallback and worker callback. |  |
-
-</details>
-
-<details>
-<summary><img src="https://raw.githubusercontent.com/spacecowboy/Feeder/846b19d39b932b1a9864b4317365034f36fc4856/fastlane/metadata/android/en-US/images/icon.png" alt="Feeder app icon" width="24" height="24"> Feeder&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 2.25.0 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| <a id="zoom-article-images"></a>[Zoom article images](docs/FEEDER.md)<br>[Before / after](#preview-zoom-article-images) | Open article images in a separate viewer with pinch, pan, double-tap and accessible zoom controls. Linked images offer View image or Open link. Uses Feeder's existing image loader and network policy. Official project F-Droid APK 2.25.0 only. |  |
 
 </details>
 

@@ -15,6 +15,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_MEDIA_DCIM
+import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_SETTINGS
 import app.zaxor.patches.photos.shared.PhotosConstants.COMPATIBILITY_PHOTOS
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
@@ -55,11 +57,9 @@ val photosSettingsMenuPatch = patch(
         ensurePhotosLifecycleHooked()
         applyPhotosDefault("photos_language", photosDefaultLanguageOption.value ?: "auto")
 
-        // Built-in core utilities owned directly by Photos X0R Hub (zero redundant checkboxes, live-toggleable inside Hub)
+        // Built-in core utilities owned directly by Photos X0R Hub
         markPhotosFeatureApplied(PhotosFeatureId.FLOATING_SETTINGS_PILL)
         markPhotosFeatureApplied(PhotosFeatureId.CRASH_HANDLER_LOGS)
-        markPhotosFeatureApplied(PhotosFeatureId.CACHE_DIAGNOSTICS_CLEANER)
-        markPhotosFeatureApplied(PhotosFeatureId.STORAGE_HYGIENE_CLEANER)
 
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0) as? Element
@@ -118,5 +118,37 @@ val photosSettingsMenuPatch = patch(
                 }
             }
         }
+    }
+}
+
+@Suppress("unused")
+val photosStorageHygieneCleanerPatch = patch(
+    name = "Storage hygiene, duplicate & heavy-video cleaner",
+    description = "Full-gallery 3-zone SHA-256 duplicate finder, dHash blur/similar & corrupt sweeper, heavy video finder (>= 100 MB), aging screenshot auto-expire, swipe cleaner, and Android 11+ reversible System Trash.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_MEDIA_DCIM)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.STORAGE_HYGIENE_CLEANER)
+    }
+}
+
+@Suppress("unused")
+val photosCacheDiagnosticsCleanerPatch = patch(
+    name = "Storage cache cleaner & .nomedia shield",
+    description = "Inspects and safely clears temporary Photos caches with automatic external .nomedia protection and low-RAM thumbnail trim without touching local photos.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.CACHE_DIAGNOSTICS_CLEANER)
     }
 }

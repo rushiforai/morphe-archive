@@ -1,3 +1,209 @@
+## [1.12.0](https://github.com/Nich87/nich87-patches/compare/v1.11.0...v1.12.0) (2026-12-12)
+
+### ✨ New Features
+
+* Add Apple Music clone support ([18220d1](https://github.com/Nich87/nich87-patches/commit/18220d1d7812c6d35ee20b8daf6375e1b5982222))
+* Add Apple Music library picker for predetermined tracks ([9f3ff4f](https://github.com/Nich87/nich87-patches/commit/9f3ff4f3b3c35d39171385c41633567f46c9a7be)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+* Add classic and custom launcher icons for Apple Music ([66ab57d](https://github.com/Nich87/nich87-patches/commit/66ab57de74fd1b546fd3238001b073639a290f5b))
+* Add custom HEX accent colors for Apple Music ([d2d5dd5](https://github.com/Nich87/nich87-patches/commit/d2d5dd587f52b2cc9f53238752cd78cbab31eb0a)), closes [#40](https://github.com/Nich87/nich87-patches/issues/40)
+* Add full Apple Music library browsing in Android Auto ([1d394c2](https://github.com/Nich87/nich87-patches/commit/1d394c2041f2d3111501333d370fdfc429d43658))
+* Add immersive Now Playing player for Apple Music ([cc22913](https://github.com/Nich87/nich87-patches/commit/cc2291394f933455cc88226f7856210dbc0976fd))
+* Add local TTML lyrics support for Apple Music ([c41ff12](https://github.com/Nich87/nich87-patches/commit/c41ff1275232df7937d3125009551a19f69dd510)), closes [#39](https://github.com/Nich87/nich87-patches/issues/39)
+* Add Material You accent colors to Apple Music ([a710def](https://github.com/Nich87/nich87-patches/commit/a710deffbe4656dc75988d3f034e4b2a9d608858))
+* Add native Discord message translation ([1825db1](https://github.com/Nich87/nich87-patches/commit/1825db19974fd8a27f078092c3ed7dfd6fd22d77))
+* Add native Discord message translation ([6504728](https://github.com/Nich87/nich87-patches/commit/6504728374706cb0b879f763eeba5ce6d3d2f0fc))
+* Add predetermined tracks mode for Apple Music lyrics ([1bb15fc](https://github.com/Nich87/nich87-patches/commit/1bb15fccb52b70d2becf9a1bd68daaa1c8906795)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+* Animate the Apple Music Sing button and mix slider ([63c812e](https://github.com/Nich87/nich87-patches/commit/63c812ec3ec461e8e0b99d7554ef3104da6d6c1c)), closes [#41](https://github.com/Nich87/nich87-patches/issues/41)
+* Hide Apple Music bottom bar tabs ([093f718](https://github.com/Nich87/nich87-patches/commit/093f718cd6ca069378b39439002dfb6848cc3fbd))
+* Separate LRCLIB lyrics and Local LRC into independent patches and settings ([0a21625](https://github.com/Nich87/nich87-patches/commit/0a21625a3b030371d837e3383058574f0a5f96c2)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+* Show the full Apple Music queue in Android Auto ([6944284](https://github.com/Nich87/nich87-patches/commit/6944284ee446d3a74d73cdb7e687b7458ba3d2cd))
+* Support Apple Music 7.1.0-beta ([266ff72](https://github.com/Nich87/nich87-patches/commit/266ff728e2353542a5c45193776d95e16247ea32))
+
+### 🐛 Bug Fixes
+
+* Bind Apple Music AAC badges to the displayed queue item ([5144387](https://github.com/Nich87/nich87-patches/commit/5144387520b04fb1c6ba91b50b7a4cfd6bb3219f))
+* Equalize Apple Music bottom tab selection pill widths ([1ba3514](https://github.com/Nich87/nich87-patches/commit/1ba3514e084062ae37a2ddc96fab50f9866a5e92)), closes [#47](https://github.com/Nich87/nich87-patches/issues/47)
+* Improve Apple Music USB Direct recovery and native-rate mixer selection ([a9239cf](https://github.com/Nich87/nich87-patches/commit/a9239cfe46dad21b7379031f83e9dc149f92e86d))
+* Improve USB Direct multi-config/UAC3 handling and per-track PCM conversion guard ([062dcdf](https://github.com/Nich87/nich87-patches/commit/062dcdf67b8e5f3ac3e6deb5d72a9dbad4791ac1))
+* Match Apple Music selection pill insets at the ends of the tab bar ([002fcd5](https://github.com/Nich87/nich87-patches/commit/002fcd505dc4bf8f73d6b3e80817174fd5eb95b1)), closes [#47](https://github.com/Nich87/nich87-patches/issues/47)
+* Preserve the selected larger lyrics text after restart ([7eb4e66](https://github.com/Nich87/nich87-patches/commit/7eb4e6624692b232b356f5e8de0851886bead2bd)), closes [#38](https://github.com/Nich87/nich87-patches/issues/38)
+* Protect Apple Music Sing drags and refine tablet Now Playing controls ([918aff1](https://github.com/Nich87/nich87-patches/commit/918aff122164e65034a4e1a5babbcf24ce49b904)), closes [#41](https://github.com/Nich87/nich87-patches/issues/41)
+* Refresh Liquid Glass when the bottom bar moves ([2394ee3](https://github.com/Nich87/nich87-patches/commit/2394ee3549b916778c272865c152130aad7d508a)), closes [#42](https://github.com/Nich87/nich87-patches/issues/42)
+* Release the Apple Music AAC badge update ([5af0640](https://github.com/Nich87/nich87-patches/commit/5af06407803fbc6b28b1da489303f1613e8cd818))
+* Restore tab hiding in Apple Music tablet navigation ([1dcd51e](https://github.com/Nich87/nich87-patches/commit/1dcd51e04e001598e07b5a5c58565a2ca201f9df))
+* Show Apple Music AAC badges for stereo tracks ([58a92b9](https://github.com/Nich87/nich87-patches/commit/58a92b9251c1690bf1078148a45dfe0333bce7fe))
+* Stop Apple Music search history download icon flicker ([94be665](https://github.com/Nich87/nich87-patches/commit/94be665a24672e8814a9c96726e8269a5db6ea43))
+
+## [1.12.0-dev.25](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.24...v1.12.0-dev.25) (2026-12-11)
+
+### ✨ New Features
+
+* Add full Apple Music library browsing in Android Auto ([1d394c2](https://github.com/Nich87/nich87-patches/commit/1d394c2041f2d3111501333d370fdfc429d43658))
+* Show the full Apple Music queue in Android Auto ([6944284](https://github.com/Nich87/nich87-patches/commit/6944284ee446d3a74d73cdb7e687b7458ba3d2cd))
+
+## [1.12.0-dev.24](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.23...v1.12.0-dev.24) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Show Apple Music AAC badges for stereo tracks ([58a92b9](https://github.com/Nich87/nich87-patches/commit/58a92b9251c1690bf1078148a45dfe0333bce7fe))
+
+## [1.12.0-dev.23](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.22...v1.12.0-dev.23) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Release the Apple Music AAC badge update ([5af0640](https://github.com/Nich87/nich87-patches/commit/5af06407803fbc6b28b1da489303f1613e8cd818))
+
+## [1.12.0-dev.22](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.21...v1.12.0-dev.22) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Bind Apple Music AAC badges to the displayed queue item ([5144387](https://github.com/Nich87/nich87-patches/commit/5144387520b04fb1c6ba91b50b7a4cfd6bb3219f))
+
+## [1.12.0-dev.21](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.20...v1.12.0-dev.21) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* Equalize Apple Music bottom tab selection pill widths ([1ba3514](https://github.com/Nich87/nich87-patches/commit/1ba3514e084062ae37a2ddc96fab50f9866a5e92)), closes [#47](https://github.com/Nich87/nich87-patches/issues/47)
+
+## [1.12.0-dev.20](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.19...v1.12.0-dev.20) (2026-12-10)
+
+### ✨ New Features
+
+* Add Apple Music clone support ([18220d1](https://github.com/Nich87/nich87-patches/commit/18220d1d7812c6d35ee20b8daf6375e1b5982222))
+
+## [1.12.0-dev.19](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.18...v1.12.0-dev.19) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* Match Apple Music selection pill insets at the ends of the tab bar ([002fcd5](https://github.com/Nich87/nich87-patches/commit/002fcd505dc4bf8f73d6b3e80817174fd5eb95b1)), closes [#47](https://github.com/Nich87/nich87-patches/issues/47)
+
+## [1.12.0-dev.18](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.17...v1.12.0-dev.18) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* Improve USB Direct multi-config/UAC3 handling and per-track PCM conversion guard ([062dcdf](https://github.com/Nich87/nich87-patches/commit/062dcdf67b8e5f3ac3e6deb5d72a9dbad4791ac1))
+
+## [1.12.0-dev.17](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.16...v1.12.0-dev.17) (2026-12-09)
+
+### ✨ New Features
+
+* Add Apple Music library picker for predetermined tracks ([9f3ff4f](https://github.com/Nich87/nich87-patches/commit/9f3ff4f3b3c35d39171385c41633567f46c9a7be)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+
+## [1.12.0-dev.16](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.15...v1.12.0-dev.16) (2026-12-09)
+
+### ✨ New Features
+
+* Add predetermined tracks mode for Apple Music lyrics ([1bb15fc](https://github.com/Nich87/nich87-patches/commit/1bb15fccb52b70d2becf9a1bd68daaa1c8906795)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+
+## [1.12.0-dev.15](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.14...v1.12.0-dev.15) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* Improve Apple Music USB Direct recovery and native-rate mixer selection ([a9239cf](https://github.com/Nich87/nich87-patches/commit/a9239cfe46dad21b7379031f83e9dc149f92e86d))
+
+## [1.12.0-dev.14](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.13...v1.12.0-dev.14) (2026-12-08)
+
+### ✨ New Features
+
+* Add immersive Now Playing player for Apple Music ([cc22913](https://github.com/Nich87/nich87-patches/commit/cc2291394f933455cc88226f7856210dbc0976fd))
+
+## [1.12.0-dev.13](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.12...v1.12.0-dev.13) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* Stop Apple Music search history download icon flicker ([94be665](https://github.com/Nich87/nich87-patches/commit/94be665a24672e8814a9c96726e8269a5db6ea43))
+
+## [1.12.0-dev.12](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.11...v1.12.0-dev.12) (2026-12-08)
+
+### ✨ New Features
+
+* Support Apple Music 7.1.0-beta ([266ff72](https://github.com/Nich87/nich87-patches/commit/266ff728e2353542a5c45193776d95e16247ea32))
+
+## [1.12.0-dev.11](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.10...v1.12.0-dev.11) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* Protect Apple Music Sing drags and refine tablet Now Playing controls ([918aff1](https://github.com/Nich87/nich87-patches/commit/918aff122164e65034a4e1a5babbcf24ce49b904)), closes [#41](https://github.com/Nich87/nich87-patches/issues/41)
+
+## [1.12.0-dev.10](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.9...v1.12.0-dev.10) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* Restore tab hiding in Apple Music tablet navigation ([1dcd51e](https://github.com/Nich87/nich87-patches/commit/1dcd51e04e001598e07b5a5c58565a2ca201f9df))
+
+## [1.12.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.8...v1.12.0-dev.9) (2026-12-07)
+
+### ✨ New Features
+
+* Hide Apple Music bottom bar tabs ([093f718](https://github.com/Nich87/nich87-patches/commit/093f718cd6ca069378b39439002dfb6848cc3fbd))
+
+### 🐛 Bug Fixes
+
+* Restore tab hiding in Apple Music tablet navigation ([1dcd51e](https://github.com/Nich87/nich87-patches/commit/1dcd51e04e001598e07b5a5c58565a2ca201f9df))
+
+## [1.12.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.8...v1.12.0-dev.9) (2026-12-07)
+
+### ✨ New Features
+
+* Hide Apple Music bottom bar tabs ([093f718](https://github.com/Nich87/nich87-patches/commit/093f718cd6ca069378b39439002dfb6848cc3fbd))
+
+## [1.12.0-dev.8](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.7...v1.12.0-dev.8) (2026-12-07)
+
+### ✨ New Features
+
+* Animate the Apple Music Sing button and mix slider ([63c812e](https://github.com/Nich87/nich87-patches/commit/63c812ec3ec461e8e0b99d7554ef3104da6d6c1c)), closes [#41](https://github.com/Nich87/nich87-patches/issues/41)
+
+## [1.12.0-dev.7](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.6...v1.12.0-dev.7) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* Refresh Liquid Glass when the bottom bar moves ([2394ee3](https://github.com/Nich87/nich87-patches/commit/2394ee3549b916778c272865c152130aad7d508a)), closes [#42](https://github.com/Nich87/nich87-patches/issues/42)
+
+## [1.12.0-dev.6](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.5...v1.12.0-dev.6) (2026-12-07)
+
+### ✨ New Features
+
+* Add custom HEX accent colors for Apple Music ([d2d5dd5](https://github.com/Nich87/nich87-patches/commit/d2d5dd587f52b2cc9f53238752cd78cbab31eb0a)), closes [#40](https://github.com/Nich87/nich87-patches/issues/40)
+
+## [1.12.0-dev.5](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.4...v1.12.0-dev.5) (2026-12-06)
+
+### ✨ New Features
+
+* Add local TTML lyrics support for Apple Music ([c41ff12](https://github.com/Nich87/nich87-patches/commit/c41ff1275232df7937d3125009551a19f69dd510)), closes [#39](https://github.com/Nich87/nich87-patches/issues/39)
+
+## [1.12.0-dev.4](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.3...v1.12.0-dev.4) (2026-12-06)
+
+### ✨ New Features
+
+* Add classic and custom launcher icons for Apple Music ([66ab57d](https://github.com/Nich87/nich87-patches/commit/66ab57de74fd1b546fd3238001b073639a290f5b))
+* Add Material You accent colors to Apple Music ([a710def](https://github.com/Nich87/nich87-patches/commit/a710deffbe4656dc75988d3f034e4b2a9d608858))
+
+## [1.12.0-dev.3](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* Preserve the selected larger lyrics text after restart ([7eb4e66](https://github.com/Nich87/nich87-patches/commit/7eb4e6624692b232b356f5e8de0851886bead2bd)), closes [#38](https://github.com/Nich87/nich87-patches/issues/38)
+
+## [1.12.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-06)
+
+### ✨ New Features
+
+* Add native Discord message translation ([1825db1](https://github.com/Nich87/nich87-patches/commit/1825db19974fd8a27f078092c3ed7dfd6fd22d77))
+* Separate LRCLIB lyrics and Local LRC into independent patches and settings ([0a21625](https://github.com/Nich87/nich87-patches/commit/0a21625a3b030371d837e3383058574f0a5f96c2)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+
+## [1.12.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-06)
+
+### ✨ New Features
+
+* Add native Discord message translation ([1825db1](https://github.com/Nich87/nich87-patches/commit/1825db19974fd8a27f078092c3ed7dfd6fd22d77))
+* Separate LRCLIB lyrics and Local LRC into independent patches and settings ([0a21625](https://github.com/Nich87/nich87-patches/commit/0a21625a3b030371d837e3383058574f0a5f96c2)), closes [#37](https://github.com/Nich87/nich87-patches/issues/37)
+
+## [1.12.0-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* Add native Discord message translation ([6504728](https://github.com/Nich87/nich87-patches/commit/6504728374706cb0b879f763eeba5ce6d3d2f0fc))
+
 ## [1.11.0](https://github.com/Nich87/nich87-patches/compare/v1.10.1...v1.11.0) (2026-12-05)
 
 ### ✨ New Features

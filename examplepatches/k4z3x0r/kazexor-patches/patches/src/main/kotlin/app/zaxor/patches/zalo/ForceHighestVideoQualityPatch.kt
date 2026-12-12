@@ -18,11 +18,22 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val VIDEO_COMPRESS_CONFIG = "Lcom/zing/zalo/config/VideoNativeCompressConfig;"
+private const val VIDEO_COMPRESS_ENCODER = "Lcom/zing/zalo/videoencode/VideoNativeCompressEncoder;"
+private const val ZVIDEO_TRANSCODE = "Lcom/zing/zalo/zvideotranscode/ZVideoTranscode;"
+
+private object VideoCompressEncoderRunFingerprint : Fingerprint(
+    definingClass = VIDEO_COMPRESS_ENCODER,
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(string("[VNCE] Start transcode"), string("104857600")),
+)
 
 private object VideoCompressResolutionFingerprint : Fingerprint(
     definingClass = VIDEO_COMPRESS_CONFIG,
@@ -101,7 +112,52 @@ internal val forceHighestVideoQualityPatch = patch {
             0,
         )
 
-        registerHooks(PatchId.FORCE_HIGHEST_VIDEO_QUALITY, resMethod, parseMethod, primaryCtor)
+        // 4. Native transcode runner: lift 100 MB maxSize clamp, bitrate cap, and preset when Skip Re-Encode is ON.
+        check(VideoCompressEncoderRunFingerprint.matchAll(1..1).size == 1)
+        val encoderRun = VideoCompressEncoderRunFingerprint.method
+        val encInsns = checkNotNull(encoderRun.implementation).instructions.toList()
+        val edits = mutableListOf<Pair<Int, () -> Unit>>()
+        for (i in encInsns.indices) {
+            val ins = encInsns[i]
+            if (ins.opcode == Opcode.CONST_STRING &&
+                ((ins as ReferenceInstruction).reference as? StringReference)?.string == "104857600"
+            ) {
+                val reg = (ins as OneRegisterInstruction).registerA
+                edits.add((i + 1) to {
+                    ZaloPolicyKernel.bindSingleObjectFilter(
+                        encoderRun, i + 1, reg, ZAXOR_EXTRAS, "videoMaxSizeLimitString", "Ljava/lang/String;",
+                    )
+                })
+                continue
+            }
+            if (ins.opcode != Opcode.INVOKE_STATIC && ins.opcode != Opcode.INVOKE_STATIC_RANGE) continue
+            val mRef = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (mRef.definingClass != ZVIDEO_TRANSCODE) continue
+            val argReg = when (ins) {
+                is FiveRegisterInstruction -> ins.registerC
+                is RegisterRangeInstruction -> ins.startRegister
+                else -> continue
+            }
+            when (mRef.name) {
+                "setMaxSize" -> edits.add(i to {
+                    ZaloPolicyKernel.bindSingleIntFilter(encoderRun, i, argReg, ZAXOR_EXTRAS, "videoMaxSizeLimitBytes")
+                })
+                "setBitrate" -> edits.add(i to {
+                    ZaloPolicyKernel.bindSingleIntFilter(encoderRun, i, argReg, ZAXOR_EXTRAS, "videoBitrateCap")
+                })
+                "setPreset" -> edits.add(i to {
+                    ZaloPolicyKernel.bindSingleObjectFilter(
+                        encoderRun, i, argReg, ZAXOR_EXTRAS, "videoPresetOverride", "Ljava/lang/String;",
+                    )
+                })
+            }
+        }
+        check(edits.size >= 4) {
+            "Expected >=4 ZVideoTranscode filter sites in VideoNativeCompressEncoder, found ${edits.size}"
+        }
+        edits.sortedByDescending { it.first }.forEach { it.second() }
+
+        registerHooks(PatchId.FORCE_HIGHEST_VIDEO_QUALITY, resMethod, parseMethod, primaryCtor, encoderRun)
         attachZaxorSettings("attachHighVideoQuality")
     }
 }

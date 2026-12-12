@@ -3,12 +3,12 @@
   "brand": "Photos X0R",
   "package": "com.google.android.apps.photos",
   "clone_package": "com.google.android.apps.photos.x0r",
-  "target_version": "8.3.0.1035852144",
-  "target_version_code": 52801740,
-  "target_apk_sha256": "581bbebc6f99754a9406ab3f73bf10dba8d0294539ab7300a37f478cd67f7249",
-  "patch_count": 30,
-  "feature_count": 29,
-  "default_enabled_count": 20,
+  "target_version": "8.4.0.1038368332",
+  "target_version_code": 52841751,
+  "target_apk_sha256": "7ae6a0cf7006e3cb819551e151aca7d5315839938452df2abfbb130880640a2f",
+  "patch_count": 36,
+  "feature_count": 43,
+  "default_enabled_count": 32,
   "status": "VERIFIED_DUAL_DEVICE_AUDITED",
   "devices_verified": [
     {

@@ -183,6 +183,12 @@ internal object PatchId {
     const val ON_DEVICE_IMAGE_OCR = "on-device-image-ocr"
     const val OLED_NIGHT_DIMMER = "oled-night-dimmer"
     const val RECALLED_MESSAGE_VAULT = "recalled-message-vault"
+    const val CHAT_PEEK_PREVIEW = "chat-peek-preview"
+    const val PROTECTED_CHAT_FREEDOM = "protected-chat-freedom"
+    const val SHARE_SHEET_PINNED_CHATS = "share-sheet-pinned-chats"
+    const val DUAL_PANE_FOLDABLE_LAYOUT = "dual-pane-foldable-layout"
+    const val COMPACT_INBOX_LAYOUT = "compact-inbox-layout"
+    const val HIDE_QUICK_MEDIA_BUTTONS = "hide-quick-media-buttons"
 }
 
 private class BugLogRegistry {

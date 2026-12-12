@@ -34,7 +34,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val customControlsTimeoutPatch = patch {
+@Suppress("unused")
+val customControlsTimeoutPatch = patch(
+    name = "Custom Player Controls Timeout",
+    description = "Customizes how long player HUD controls remain visible before auto-hiding.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

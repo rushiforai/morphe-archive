@@ -15,5 +15,10 @@ version="$(jq -er '.version' "$ROOT/patches-bundle.json")"
 bundle="$BUILD_DIR/release/gemini-microg-patches-$version.mpp"
 "$KOTLINC" "$ROOT/scripts/kotlin/VerifyMpp.kt" -cp "$MORPHE" -d "$BUILD_DIR/verify-mpp.jar"
 "$JAVA" -cp "$BUILD_DIR/verify-mpp.jar:$MORPHE" VerifyMppKt "$bundle" "$version"
-"$JAVA" -jar "$MORPHE" list-patches --patches "$bundle" --out "$BUILD_DIR/mpp-patch-list.txt"
+"$JAVA" -jar "$MORPHE" list-patches -pvx --patches "$bundle" --out "$BUILD_DIR/mpp-patch-list.txt"
+# Check Morphe's exported list, including optional and experimental targets.
+grep -Fq 'Compatible versions:' "$BUILD_DIR/mpp-patch-list.txt" || fail 'Missing Morphe compatibility metadata'
+if grep -Eq '17[.]54[.]18[.]ve[.]arm64|17[.]70[.]11[.]ve[.]arm64|301800642|301827586' "$BUILD_DIR/mpp-patch-list.txt"; then
+  fail 'Retired Google version found in Morphe compatibility metadata'
+fi
 printf 'Verified Morphe bundle: %s\n' "$bundle"

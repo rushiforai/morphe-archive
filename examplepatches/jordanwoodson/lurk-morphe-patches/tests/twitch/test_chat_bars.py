@@ -20,7 +20,8 @@ VIEWS = {
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public Configuration getConfiguration(){return new Configuration();}
         public int getIdentifier(String n,String t,String p){
-            return n.equals("chat_header_container")?1:n.equals("chat_message_input_view_container")?2:0;}
+            return n.equals("chat_header_container")?1:n.equals("chat_message_input_view_container")?2:
+                n.equals("chomments_header_container")?3:0;}
         public String getResourcePackageName(int i){return "app";}
         public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
     'android/content/Context.java': '''package android.content; public class Context {
@@ -171,9 +172,31 @@ public class TwitchChatBarsProbe {
         check(root.observer.listeners.size() == 1, "one listener after attaching again");
         expect(WRAP, 0, "applied on attach");
 
+        // A recording has its own header and no input, even when the live input is set to always hide.
+        root = new View();
+        root.attached = true;
+        header = new View();
+        header.params = new ViewGroup.LayoutParams(-1, WRAP);
+        root.children.put(3, header);
+        Configuration.current = Configuration.ORIENTATION_LANDSCAPE;
+        TwitchChatBars.attachReplay(root);
+        check(header.writes == 0 && root.observer.listeners.size() == 1, "replay off, already attached");
+        Settings.values.put("chat_hide_landscape_header", "true");
+        layout(Configuration.ORIENTATION_LANDSCAPE);
+        check(header.params.height == 0, "landscape replay header hidden");
+        layout(Configuration.ORIENTATION_PORTRAIT);
+        check(header.params.height == WRAP, "portrait replay restored");
+        layout(Configuration.ORIENTATION_LANDSCAPE);
+        Settings.values.put("chat_hide_landscape_header", "false");
+        layout(Configuration.ORIENTATION_LANDSCAPE);
+        check(header.params.height == WRAP && header.writes == 4, "replay switch off restores height");
+        root.attach.get(0).onViewDetachedFromWindow(root);
+        check(root.observer.listeners.isEmpty(), "replay detached");
+
         // A layout without the containers is left alone.
         View other = new View();
         TwitchChatBars.attach(other);
+        TwitchChatBars.attachReplay(other);
         TwitchChatBars.attach(null);
         check(other.attach.isEmpty(), "unknown layout: nothing attached");
         System.out.println("PASS: header hidden only in landscape, input by its choice, heights restored (Twitch's "

@@ -121,7 +121,7 @@ public final class NativeFontObserver implements Application.ActivityLifecycleCa
             Typeface font = baseFont;
             if (current != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    font = Typeface.create(font, current.getWeight(), current.isItalic());
+                    font = Typeface.create(font, CustomFont.clampWeight(current.getWeight(), current.isBold()), current.isItalic());
                 } else {
                     font = Typeface.create(font, current.getStyle());
                 }

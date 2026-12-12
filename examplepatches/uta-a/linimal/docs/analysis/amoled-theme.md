@@ -48,15 +48,21 @@ LINE のダークモードは、既定の着せかえでは Android の夜間リ
 下部タブの背景は `bnb_background_image`（`ImageView`、高さ `wrap_content`）で、`ng8.p.b()` が着せかえとダークモードに応じて `navi_bottom_bg_dark` か `navi_bottom_bg` を背景に設定する。
 
 - 単色（`ColorDrawable`）に差し替えると固有の高さがなく、View の高さが 0 になって後ろの View が見えた（実機で白い帯として確認）
-- そこで、元の画像を同じ density・同じ寸法のまま読み、不透明な画素だけを黒にした PNG を実行時に作り、loader の `AssetsProvider` から返す。table 側では夜間かつ元の画像と同じ density の設定に置く
+- そこで、元の画像を同じ density・同じ寸法のまま読み、不透明な画素だけを黒にした PNG を実行時に作り、`resources.arsc` と同じ無圧縮 ZIP（ミニ APK）に同梱して `ResourcesProvider.loadFromApk(descriptor)` で読み込む。table 側では夜間かつ元の画像と同じ density の設定に置く
 - 上部の半透明の影は元のまま残し、内容との境目を保つ
 - `navi_bottom_bg`（昼間用で、着せかえが色を付ける）は対象外。着せかえを使っている場合に下部タブを黒くしないため
 
+### `AssetsProvider` コールバックを使わない理由
+
+`ResourcesProvider.loadFromTable(descriptor, assetsProvider)` のように Java の `AssetsProvider` 実装を渡すと、Android フレームワーク（`android_content_res_ApkAssets.cpp`）はネイティブ側に `LoaderAssetsProvider` を生成する。`AssetManager2::Open` は `assets/` を開く際に loader 側から先に `OpenInternal` を呼ぶため、**JVM にアタッチされていないネイティブスレッドから `AAssetManager_open` が呼ばれると `LoaderAssetsProvider::OpenInternal` が `CHECK(env != nullptr)` で `SIGABRT` する**。
+
+LINE のカメラ機能（トークのカメラボタン等）はエフェクトエンジン Elsa（`libElsaEngine.so` / `libElsaFile.so` / `libElsaDispatcher.so`）を JVM 未アタッチのネイティブスレッドで動かして `AAssetManager_open` を呼ぶため、Java の `AssetsProvider` を渡した状態ではカメラ起動時に必ず強制終了する。`ResourcesProvider.loadFromApk(descriptor)`（`assetsProvider = null`）を使えば、純粋な C++ の `ZipAssetsProvider` だけが生成され、ネイティブスレッドからの `AAssetManager_open` でも JNI を呼ばず安全にフォールバックする。
+
 ## 実装
 
-- runtime: `features/theme/AmoledThemeHooks`（loader の生成と各 Activity への追加）、`AmoledThemeColors`（対象一覧と表の組み立て、画像の塗り替え）、`NightResourceTable`（Android に依存しない arsc encoder）
+- runtime: `features/theme/AmoledThemeHooks`（loader の生成と各 Activity への追加）、`AmoledThemeColors`（対象一覧と表の組み立て、画像の塗り替え、無圧縮ミニ APK の生成）、`NightResourceTable`（Android に依存しない arsc encoder）
 - Application の Resources と、`onActivityPreCreated` で各 Activity の Resources に同じ loader を足す。`Resources.addLoaders` は既存の Theme を新しい実装へ rebase する。`createConfigurationContext` で作られる Context は元の Resources の loader を引き継ぐ
-- arsc と PNG は process ごとの一時ファイルに書き、開いた直後に削除する。provider は descriptor を複製して読むので、ファイル名を process 間で共有しない
+- `resources.arsc` と PNG は 1 つの無圧縮 ZIP（`.apk`）にまとめ、process ごとの一時ファイルに書いて開いた直後に削除する。`ResourcesProvider.loadFromApk(descriptor)` は descriptor を複製して読むので、ファイル名を process 間で共有せず、Java の `AssetsProvider` も持たない
 - resource ID は build 時に固定せず、実行時に `getIdentifier` で名前から解決する。type 名の表は `getResourceTypeName` で埋める
 - patch: `AmoledThemeResourcePatch` は APK を変更しない確認用の resource patch。対象の色のダークモードでの値が上表のとおりであること、`navi_bottom_bg_dark` の画像が `drawable*` にあることを確かめ、patch status `linimal.patch.amoled-theme-colors` を記録する。名前が欠けたら PARTIAL / TARGET_NOT_FOUND、値が違えば ERROR になり、runtime はこの機能を無効にする
 - runtime と patch の対象一覧は `AmoledThemeResourcePatchTest` が Java ソースを読んで一致を検証する

@@ -42,12 +42,12 @@ private const val FRAME_LAYOUT = "Landroid/widget/FrameLayout;"
 private const val LINEAR_LAYOUT = "Landroid/widget/LinearLayout;"
 private const val MENTION_SPAN = "Lcom/zing/zalo/social/presentation/callback_span/MentionSpan;"
 private const val MESSAGE_ID = "Lcom/zing/zalo/data/entity/chat/message/MessageId;"
-private const val RICH_TEXT_FORMAT = "Lcom/zing/zalo/control/RichTextFormat;"
 private const val STRING = "Ljava/lang/String;"
 
 // Message.isRichText(): `msgType == 0 && content.action == "rtf" && content instanceof TextContent
-// && !((TextContent) content).styles.isEmpty()`. Only three methods in 26.11.01 load "rtf"; this is
-// the only one returning boolean. Yields the obfuscated message, text-content and content-field types.
+// && !((TextContent) content).styles.isEmpty()`. Only three methods in 26.12.01 load "rtf"; this is
+// the only one returning boolean (26.12.01: h04.r4 / zg4). Yields the obfuscated message, text-content
+// and content-field types. The styles list is an ArrayList there (was a LinkedList), so isEmpty is matched by name.
 private object RichTextGateFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -57,7 +57,7 @@ private object RichTextGateFingerprint : Fingerprint(
         methodCall(definingClass = "Landroid/text/TextUtils;", name = "equals"),
         opcode(Opcode.INSTANCE_OF),
         opcode(Opcode.CHECK_CAST),
-        methodCall(definingClass = "Ljava/util/List;", name = "isEmpty"),
+        methodCall(name = "isEmpty"),
     ),
 )
 
@@ -89,9 +89,9 @@ private object FlattenComposerFingerprint : Fingerprint(
 )
 
 // Zalo's rtf style token parser: reads the font size range and color whitelist from remote config.
+// 26.12.01: nnq.a(String) -> onq (TextStyle); the readable com.zing.zalo.control.TextStyle is gone.
 private object TextStyleParseFingerprint : Fingerprint(
-    definingClass = "Lcom/zing/zalo/control/TextStyle;",
-    returnType = "Lcom/zing/zalo/control/TextStyle;",
+    returnType = "L",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf(STRING),
     filters = listOf(
@@ -116,7 +116,7 @@ private object ChatInputBarInitFingerprint : Fingerprint(
     ),
 )
 
-// Refills the right-functions group (more / mic / image) next to the composer; kept name in 26.11.01.
+// Refills the right-functions group (more / mic / image) next to the composer; kept name in 26.12.01.
 private object RightFunctionsFingerprint : Fingerprint(
     definingClass = CHAT_INPUT_BAR,
     name = "setupLayoutRightFunctions",
@@ -131,8 +131,8 @@ private object RightFunctionsFingerprint : Fingerprint(
 )
 
 // Rich-text content parse: `if (action == "rtf" && params not empty) styles = new JSONObject(params)
-// .optJSONArray("styles")` mapped through RichTextFormat (stable class name). The field fed to
-// `new JSONObject(String)` is the content's params field.
+// .optJSONArray("styles")` mapped through the per-item parser (26.12.01: qdm.a(JSONObject) -> rdm, the
+// old readable RichTextFormat). The field fed to `new JSONObject(String)` is the content's params field.
 private object RichTextParamsFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -141,7 +141,7 @@ private object RichTextParamsFingerprint : Fingerprint(
         string("rtf"),
         methodCall(definingClass = "Lorg/json/JSONObject;", name = "<init>", parameters = listOf(STRING)),
         string("styles"),
-        methodCall(definingClass = RICH_TEXT_FORMAT, returnType = RICH_TEXT_FORMAT),
+        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf("Lorg/json/JSONObject;"), returnType = "L"),
     ),
 )
 
@@ -177,7 +177,7 @@ val richTextFormattingPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -282,10 +282,10 @@ val richTextFormattingPatch = patch(
         })
         check(send.getInstruction<FiveRegisterInstruction>(layoutIndex).registerC == messageRegister)
 
-        // Scratch registers v3/v4: dead here in 26.11.01 (next access to each is a plain write).
+        // Scratch registers v3/v4: dead here in 26.11.01 and 26.12.01 (next access to each is a plain write).
         // Text is p1, unchanged until after this point.
         // The check is linear: it follows the instruction list from the hook, not the control flow, so
-        // it relies on the verified 26.11.01 shape (no branch between the hook and the first write of
+        // it relies on the verified 26.12.01 shape (no branch between the hook and the first write of
         // v3/v4 leads to a read of them). It also rejects any wide (long/double) instruction touching
         // v3 or v4 as half of a vN/vN+1 pair (operands v2..v4) before that write.
         check(send.implementation!!.registerCount == 15)
@@ -361,7 +361,7 @@ val richTextFormattingPatch = patch(
 
         // 7. Message copy: stash the styles of a formatted message when its Copy menu action starts.
         //    Fields come from structure, not names: message text = the message String field the send
-        //    builder fills from the text parameter; params = the content field kc4.h() parses.
+        //    builder fills from the text parameter; params = the content field zg4.h() parses.
         val sendOriginal = SendTextMessageFingerprint.originalMethod
         val sendOriginalCode = sendOriginal.implementation!!.instructions.toList()
         val textParameter = sendOriginal.implementation!!.registerCount - 9 // p1 of 9 non-wide parameters

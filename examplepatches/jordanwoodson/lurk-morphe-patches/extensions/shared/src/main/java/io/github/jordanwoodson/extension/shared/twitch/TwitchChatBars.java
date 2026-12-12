@@ -9,10 +9,8 @@ import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * The bars around native live chat (issue 111): the header above the messages, which in landscape is the "Chat"
- * title with the leaderboard and extension buttons, and the message input below them. Each is a container of
- * the chat layout that Twitch fills and shows or hides as it likes; Lurk leaves that alone and gives the
- * container no height while it should be out of the way, so the messages take its room.
+ * The bars around native chat: the live header and message input, or the replay header on a video.
+ * Twitch controls visibility and content. Collapsing the container lets messages take its space.
  */
 @SuppressWarnings("unused")
 public final class TwitchChatBars {
@@ -24,15 +22,24 @@ public final class TwitchChatBars {
 
     /** Injection point: the chat view delegate is being made for [root], its inflated layout. */
     public static void attach(View root) {
+        attach(root, false);
+    }
+
+    /** Replays have no message input. Collapse the padded container, not just its title. */
+    public static void attachReplay(View root) {
+        attach(root, true);
+    }
+
+    private static void attach(View root, boolean replay) {
         try {
             if (root == null) return;
-            View header = find(root, "chat_header_container");
-            View input = find(root, "chat_message_input_view_container");
-            if (header == null || input == null) {
+            View header = find(root, replay ? "chomments_header_container" : "chat_header_container");
+            View input = replay ? null : find(root, "chat_message_input_view_container");
+            if (header == null || (!replay && input == null)) {
                 Logger.d("chat bars: unexpected layout");
                 return;
             }
-            Chat chat = new Chat(root, new Bar(header), new Bar(input));
+            Chat chat = new Chat(root, new Bar(header), input == null ? null : new Bar(input));
             root.addOnAttachStateChangeListener(chat);
             if (root.isAttachedToWindow()) chat.onViewAttachedToWindow(root);
         } catch (RuntimeException e) {
@@ -123,7 +130,7 @@ public final class TwitchChatBars {
                 boolean landscape =
                         root.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
                 header.collapse(hideHeader(landscape));
-                input.collapse(hideInput(landscape));
+                if (input != null) input.collapse(hideInput(landscape));
             } catch (RuntimeException e) {
                 Logger.w("chat bars", e);
             }

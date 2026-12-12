@@ -38,7 +38,6 @@ FEEDS = {
     'com.linkedin.android': 'linkedin/linkedin-linkedin',
     'com.mb.android': 'emby-media/emby-for-android',
     'com.ticktick.task': 'ticktick-limited/ticktick-to-do-list-with-reminder-day-planner',
-    'com.wellocution.androidapp': 'boldvoice/boldvoice-accent-training',
     'com.wanderlog.android': 'wanderlog/wanderlog-trip-planner-app',
     'tech.simha.androidtvremote': 'simha-software/remote-for-android-tv',
 }

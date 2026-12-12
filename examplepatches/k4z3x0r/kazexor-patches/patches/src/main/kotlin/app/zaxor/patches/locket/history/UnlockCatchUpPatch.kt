@@ -69,8 +69,8 @@ internal val unlockCatchUpPatch = patch {
         val alwaysOpen = alwaysOpenFromWidget ?: false
         applyPatchDefaultInMainApplication(PatchOptionId.CATCH_UP_ALWAYS_OPEN, alwaysOpen.toString())
 
-        // Hook native widget/MainActivity Remote Config gate so widget taps attach locket://widget?type=catchup.
-        nativeCatchUpEnabledFingerprint.method.guardBooleanReturnEarly(
+        // Hook native widget/MainActivity Remote Config gate when present.
+        nativeCatchUpEnabledFingerprint.methodOrNull?.guardBooleanReturnEarly(
             PatchFeatureId.UNLOCK_CATCH_UP,
             true,
         )

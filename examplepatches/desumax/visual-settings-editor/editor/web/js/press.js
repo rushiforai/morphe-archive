@@ -23,7 +23,7 @@ import { blockerOf, availKeys } from "./list-needs.js";
 import { choiceDialog, pickDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide } from "./list-glide.js";
+import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, toggleBand } from "./list-glide.js";
 import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
 import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
 import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
@@ -111,6 +111,9 @@ function up() {
     if (from !== "stage" && document.querySelector(`#stage [data-k="${k}"]`)) ghost(k);
   } else select(k, from);
 }
+// a section band folds and unfolds what it heads (list-glide.js toggleBand)
+$("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
+$("list").addEventListener("keydown", e => { const h = e.target.closest && e.target.closest(".band"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleBand(h); } });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.act, "list"); runActionRow(b.dataset.act); } });
 $("list").addEventListener("change", e => {
   const inp = e.target.closest("input[data-file]"); if (!inp || !inp.files || !inp.files[0]) return;
@@ -158,6 +161,7 @@ $("app").addEventListener("wheel", e => {
 // the list editor's + comes up once there is something to add (list.css .ladd.has)
 $("list").addEventListener("input", e => { const inp = e.target.closest && e.target.closest("[data-lin]"); if (inp) inp.closest(".ladd")?.classList.toggle("has", !!inp.value.trim()); });
 $("list").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("[data-res]")) { openResult(e.target.dataset.res); e.preventDefault(); return; }
   const row = e.target.closest("[data-row]"); if (!row || e.target !== row) return;
   if (e.key === "Enter") { select(row.dataset.row, "list"); e.preventDefault(); }
   if (e.key === " ") { toggle(row.dataset.row); e.preventDefault(); }
@@ -458,6 +462,9 @@ $("list").addEventListener("click", e => {
     try { if (app) { MorpheApp.ytSettings(); snack(where); return; } } catch { /* an older app */ }
     snack(where); return;
   }
+  // a group's lock notice (list-render.js groupNotice): its button switches the card right above, as its toggle would
+  const tn = e.target.closest("[data-turnon]");
+  if (tn) { const k = tn.dataset.turnon, want = tn.dataset.want === "1"; if (!!state[k] !== want) { select(k); toggle(k); } return; }
   const go = e.target.closest("[data-goto]");
   if (go) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
@@ -644,7 +651,11 @@ function askOrderReset() {
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { setCustomOrder(null); setGroupOrder(null); applyOrder(); renderBar(); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") { setPicker(false); closeDialog(); if (searching) { setQuery(""); setSearch(false); } } });
+document.addEventListener("keydown", e => { 
+  // Escape leaves what is on top, one layer at a time: the dialog, then the search, then the screen menu
+  if (e.key !== "Escape" || e.defaultPrevented) return;
+  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) { setQuery(""); setSearch(false); } else setPicker(false);
+});
 function setMode(m) {
   const was = mode; setModeValue(m);
   modeButtons(was, m); // glides like every other toggle

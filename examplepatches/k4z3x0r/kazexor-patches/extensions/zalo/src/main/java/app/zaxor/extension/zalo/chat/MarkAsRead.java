@@ -39,6 +39,7 @@ import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 public final class MarkAsRead {
     private static final String TAG = "MarkAsRead";
     private static final String VIEW_TAG = "zaxor_mark_as_read";
+    private static final String QUICK_SEEN_TAG = "zaxor_quick_seen_toggle";
     private static final int ICON_FALLBACK = 0x7f081632;
     private static final int TITLE_FALLBACK = 0x7f1018eb;
     private static final int MAX_PENDING_ATTACH_DEPTH = 8;
@@ -110,15 +111,35 @@ public final class MarkAsRead {
             if (!(drawer.getParent() instanceof ViewGroup)) return;
             ViewGroup container = (ViewGroup) drawer.getParent();
             View button = findButton(container);
+            View quickSeenBtn = findButtonByTag(container, QUICK_SEEN_TAG);
 
             Object presenter = fieldValue(chatView, "H1");
             Context context = container.getContext();
             Method isGroupOrHidden = presenter == null ? null : ZaloReflectCache.findPublicMethod(presenter.getClass(), "I3");
-            boolean show = presenter != null && isGroupOrHidden != null
-                && ChatOptions.isReadReceiptsHidden(context)
-                && ChatOptions.isMarkAsReadButtonShown(context)
+            boolean normalChat = presenter != null && isGroupOrHidden != null
                 && !Boolean.TRUE.equals(isGroupOrHidden.invoke(presenter))
                 && drawer.getVisibility() == View.VISIBLE;
+
+            // 1. Optional 1-tap Quick "Hide Seen" stealth toggle button in Chat Header toolbar.
+            boolean showQuickSeen = normalChat && ChatOptions.isQuickSeenToggleShown(context);
+            if (!showQuickSeen) {
+                if (quickSeenBtn != null) container.removeView(quickSeenBtn);
+            } else {
+                if (quickSeenBtn == null) quickSeenBtn = createQuickSeenButton(context);
+                if (quickSeenBtn != null) {
+                    updateQuickSeenVisual(quickSeenBtn, context);
+                    quickSeenBtn.setOnClickListener(view -> onQuickSeenToggleClick(view.getContext(), chatView));
+                    if (quickSeenBtn.getParent() != null) {
+                        ((ViewGroup) quickSeenBtn.getParent()).removeView(quickSeenBtn);
+                    }
+                    container.addView(quickSeenBtn, Math.max(0, container.indexOfChild(drawer)));
+                }
+            }
+
+            // 2. On-demand "Mark as read" button while Hide read receipts is active.
+            boolean show = normalChat
+                && ChatOptions.isReadReceiptsHidden(context)
+                && ChatOptions.isMarkAsReadButtonShown(context);
             if (!show) {
                 if (button != null) container.removeView(button);
                 return;
@@ -135,11 +156,81 @@ public final class MarkAsRead {
     }
 
     private static View findButton(ViewGroup container) {
+        return findButtonByTag(container, VIEW_TAG);
+    }
+
+    private static View findButtonByTag(ViewGroup container, String tag) {
         for (int i = 0; i < container.getChildCount(); i++) {
             View child = container.getChildAt(i);
-            if (VIEW_TAG.equals(child.getTag())) return child;
+            if (tag.equals(child.getTag())) return child;
         }
         return null;
+    }
+
+    private static View createQuickSeenButton(Context context) {
+        try {
+            Class<?> btnClass = ZaloReflectCache.findClass("com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton");
+            Constructor<?> constructor = ZaloReflectCache.findConstructor(btnClass, Context.class, android.util.AttributeSet.class);
+            if (constructor == null) return null;
+            View button = (View) constructor.newInstance(context, null);
+            button.setTag(QUICK_SEEN_TAG);
+            return button;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            ZaxorLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to create quick seen toggle button", error);
+            return null;
+        }
+    }
+
+    private static void updateQuickSeenVisual(View button, Context context) {
+        try {
+            boolean hiding = ChatOptions.isReadReceiptsHidden(context);
+            boolean vi = ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context);
+            Resources resources = context.getResources();
+            String pkg = context.getPackageName();
+            String iconName = hiding ? "zds_ic_hide_line_24" : "zds_ic_unhide_line_24";
+            int icon = resources.getIdentifier(iconName, "drawable", pkg);
+            if (icon == 0) icon = resources.getIdentifier(iconName, "drawable", "com.zing.zalo");
+            if (icon == 0) icon = ICON_FALLBACK;
+            Drawable drawable = context.getDrawable(icon);
+            if (drawable != null) {
+                Drawable mutated = drawable.mutate();
+                if (hiding) {
+                    mutated.setTint(0xFFFFB020);
+                }
+                Method setIcon = ZaloReflectCache.findPublicMethod(button.getClass(), "setIconDrawable", Drawable.class);
+                if (setIcon != null) setIcon.invoke(button, mutated);
+            }
+            button.setAlpha(hiding ? 1.0f : 0.78f);
+            CharSequence label = hiding
+                ? (vi ? "Đang ẩn Đã xem (chạm để tắt)" : "Hide Seen ON (tap to disable)")
+                : (vi ? "Đang hiện Đã xem (chạm để ẩn)" : "Hide Seen OFF (tap to hide)");
+            button.setContentDescription(label);
+            button.setTooltipText(label);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            ZaxorLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "updateQuickSeenVisual failed", error);
+        }
+    }
+
+    private static void onQuickSeenToggleClick(Context context, Object chatView) {
+        if (context == null) return;
+        boolean nowHiding = ChatOptions.toggleReadReceiptsHidden(context);
+        boolean vi = ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context);
+        Toast.makeText(context,
+            nowHiding
+                ? (vi ? "Đã BẬT Ẩn Đã Xem" : "Hide Read Receipts: ON")
+                : (vi ? "Đã TẮT Ẩn Đã Xem" : "Hide Read Receipts: OFF"),
+            Toast.LENGTH_SHORT).show();
+        attach(chatView);
+    }
+
+    /** Clears local unread state quietly on a worker thread (used by Read-Only Peek & Pop quick action). */
+    public static void markConversationReadQuietly(Context context, String convId) {
+        if (context == null || convId == null || convId.isEmpty()) return;
+        Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        boolean group = convId.startsWith("group_");
+        Thread worker = new Thread(() -> run(appContext, convId, group, null), "zaxor-peek-mark-read");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private static View createButton(Context context) {

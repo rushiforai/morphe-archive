@@ -1,3 +1,110 @@
+## [1.7.0](https://github.com/2kshoka/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Add 'Glass player widget' option to verify_mpp.sh ([0b77f91](https://github.com/2kshoka/morphe-patches/commit/0b77f911148286e23b3c42a957dd6089fc75bbae))
+* Application crash ([57268a6](https://github.com/2kshoka/morphe-patches/commit/57268a62bd2cdb7b153a40ea1443e1b3cc6b7686))
+* bugs and design fix ([db8c0f9](https://github.com/2kshoka/morphe-patches/commit/db8c0f97cbc035d3734a2425a344d7642d195588))
+* directory animations ([6846e4b](https://github.com/2kshoka/morphe-patches/commit/6846e4bfdb013b091f9dbcde254760bbd9399c48))
+* downloading from likes, reposts and all track ([7a21fd0](https://github.com/2kshoka/morphe-patches/commit/7a21fd04b853d862948d5de891d1312cb68b5d44))
+* DTFA crush ([6b43308](https://github.com/2kshoka/morphe-patches/commit/6b433087fe5a6b68a367b76070ed85f55cfdef61))
+* fix ([861ff5c](https://github.com/2kshoka/morphe-patches/commit/861ff5c3bfc3143a7d7afcdf54ed8b62e1a10aa8))
+* fix 2 ([f5f82e1](https://github.com/2kshoka/morphe-patches/commit/f5f82e18973a8cbdac1e115ca55db6042a32617a))
+* fix2 ([a15b5df](https://github.com/2kshoka/morphe-patches/commit/a15b5dfe5c64a568856672d047c7332d51aed95f))
+* liquid glass lens cutting ([2ed6124](https://github.com/2kshoka/morphe-patches/commit/2ed6124547cadf21adfd2c247636a4df76849ab5))
+* redesign soundcloud widget patch ([624d8bd](https://github.com/2kshoka/morphe-patches/commit/624d8bdfc567873b417f6aeac9005158a16f25a3))
+* upd widget ([39949db](https://github.com/2kshoka/morphe-patches/commit/39949db1d819de297bef696b2104ce028bfff20f))
+* update design ([0c07c0b](https://github.com/2kshoka/morphe-patches/commit/0c07c0bd657ab5a93caff86d27602049c7fb6c17))
+* widget cover animation directions ([10dc900](https://github.com/2kshoka/morphe-patches/commit/10dc900c37f7d02d8962b73fe13455455b3a811e))
+
+### ✨ New Features
+
+* Add new patches ([0b86089](https://github.com/2kshoka/morphe-patches/commit/0b86089f20a511b5bba879121ec0515c32118802))
+* Download tracks from anywhere patch ([a30b011](https://github.com/2kshoka/morphe-patches/commit/a30b011c7cbef7d225566a47a152df75c5e1b3db))
+* Download tracks from anywhere patch ([15e4a8d](https://github.com/2kshoka/morphe-patches/commit/15e4a8dbdb8b332b65da70d2345a4923a659e182))
+* Download tracks from everywhere patch ([7b6fe45](https://github.com/2kshoka/morphe-patches/commit/7b6fe45735057fb754da892184985874b8fd3bf0))
+
+## [1.7.0-dev.7](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* DTFA crush ([6b43308](https://github.com/2kshoka/morphe-patches/commit/6b433087fe5a6b68a367b76070ed85f55cfdef61))
+
+## [1.7.0-dev.6](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* downloading from likes, reposts and all track ([7a21fd0](https://github.com/2kshoka/morphe-patches/commit/7a21fd04b853d862948d5de891d1312cb68b5d44))
+
+## [1.7.0-dev.5](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* widget cover animation directions ([10dc900](https://github.com/2kshoka/morphe-patches/commit/10dc900c37f7d02d8962b73fe13455455b3a811e))
+
+## [1.7.0-dev.4](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* liquid glass lens cutting ([2ed6124](https://github.com/2kshoka/morphe-patches/commit/2ed6124547cadf21adfd2c247636a4df76849ab5))
+
+## [1.7.0-dev.3](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* fix 2 ([f5f82e1](https://github.com/2kshoka/morphe-patches/commit/f5f82e18973a8cbdac1e115ca55db6042a32617a))
+
+## [1.7.0-dev.2](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* fix ([861ff5c](https://github.com/2kshoka/morphe-patches/commit/861ff5c3bfc3143a7d7afcdf54ed8b62e1a10aa8))
+
+## [1.7.0-dev.1](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.6...v1.7.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* Download tracks from anywhere patch ([a30b011](https://github.com/2kshoka/morphe-patches/commit/a30b011c7cbef7d225566a47a152df75c5e1b3db))
+* Download tracks from anywhere patch ([15e4a8d](https://github.com/2kshoka/morphe-patches/commit/15e4a8dbdb8b332b65da70d2345a4923a659e182))
+* Download tracks from everywhere patch ([7b6fe45](https://github.com/2kshoka/morphe-patches/commit/7b6fe45735057fb754da892184985874b8fd3bf0))
+
+## [1.6.1-dev.6](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.5...v1.6.1-dev.6) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* upd widget ([39949db](https://github.com/2kshoka/morphe-patches/commit/39949db1d819de297bef696b2104ce028bfff20f))
+
+## [1.6.1-dev.5](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.4...v1.6.1-dev.5) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* bugs and design fix ([db8c0f9](https://github.com/2kshoka/morphe-patches/commit/db8c0f97cbc035d3734a2425a344d7642d195588))
+
+## [1.6.1-dev.4](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.3...v1.6.1-dev.4) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* directory animations ([6846e4b](https://github.com/2kshoka/morphe-patches/commit/6846e4bfdb013b091f9dbcde254760bbd9399c48))
+
+## [1.6.1-dev.3](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.2...v1.6.1-dev.3) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* update design ([0c07c0b](https://github.com/2kshoka/morphe-patches/commit/0c07c0bd657ab5a93caff86d27602049c7fb6c17))
+
+## [1.6.1-dev.2](https://github.com/2kshoka/morphe-patches/compare/v1.6.1-dev.1...v1.6.1-dev.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* Application crash ([57268a6](https://github.com/2kshoka/morphe-patches/commit/57268a62bd2cdb7b153a40ea1443e1b3cc6b7686))
+
+## [1.6.1-dev.1](https://github.com/2kshoka/morphe-patches/compare/v1.6.0...v1.6.1-dev.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* Add 'Glass player widget' option to verify_mpp.sh ([0b77f91](https://github.com/2kshoka/morphe-patches/commit/0b77f911148286e23b3c42a957dd6089fc75bbae))
+* redesign soundcloud widget patch ([624d8bd](https://github.com/2kshoka/morphe-patches/commit/624d8bdfc567873b417f6aeac9005158a16f25a3))
+
 ## [1.6.0](https://github.com/2kshoka/morphe-patches/compare/v1.5.5...v1.6.0) (2026-12-04)
 
 ### 🐛 Bug Fixes

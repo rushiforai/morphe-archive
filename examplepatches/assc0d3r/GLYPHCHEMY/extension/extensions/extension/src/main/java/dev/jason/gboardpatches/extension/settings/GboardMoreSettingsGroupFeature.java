@@ -5,6 +5,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.advisor.GboardPatchAdvisorSettingsFeature;
 import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature;
+import dev.jason.gboardpatches.extension.customsettings.GboardCustomSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
@@ -22,7 +23,8 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 GboardSettingsText.get(context, R.string.gboard_patches_header_badge), summary,
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_summary),
-                List.of(new GboardLanFtpSettingsFeature(context),
+                List.of(new GboardCustomSettingsFeature(),
+                        new GboardLanFtpSettingsFeature(context),
                         new GboardSettingsHomepageSettingsFeature(),
                         new GboardBackupRestoreSettingsFeature(context),
                         new GboardPatchAdvisorSettingsFeature(context),

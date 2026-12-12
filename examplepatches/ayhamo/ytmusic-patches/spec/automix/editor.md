@@ -41,11 +41,9 @@ SHORTLIST "Overview → editor".
   - A nudge that rounds to 0 ms is not stored.
 - **Lock** marks an edit, so it is never saved alone. On a pair with no edit the Lock button is off.
   When the last edit of a locked pair goes (its fields back to Auto), the override goes with its lock.
-- **The cap:** 500 unlocked overrides, oldest saved first out (300 until 2026-11-28 [all]: raised with
-  the mix file's cap, mix-file.md rule 1, so a file of 500 mixes is kept whole). Locked overrides don't count against
-  it and are never evicted. A lock is the user saying "keep this one". Locked overrides have a cap of
-  their own, 500, and a lock beyond it is refused, with exactly this message:
-  "500 pairs are locked already: unlock one first".
+- **No cap:** every override is kept, locked or not (ruled 2026-12-11 [all] with the mix file's,
+  mix-file.md rule 1; until then 500 unlocked, oldest saved first out, and 500 locked, a lock past
+  that refused). A lock is the user saying "keep this one".
 - **Today's picks migrate** as they're read, with no rewrite pass:
 
   | Today's `{style, bars}` | Becomes |
@@ -178,7 +176,7 @@ entirely at y = 0 (measured −45 dB at 85 Hz, −33 at 120, −20 at 170, −10
 |---|---|---|
 | smooth | cos(x·π/2) at x = 0, 1/16 … 1 (17 points) | sin(x·π/2) at the same 17 points |
 | crossfade | [0, 1] [1, 0] | [0, 0] [1, 1] |
-| overlap | [0, 1] [0.75, 1] [1, 0] | [0, 0] [0.25, 1] |
+| overlap | [0, 1] [1−2·hb, 1] [1, 0] | [0, 0] [e, 1] |
 | cutInFadeOut | [0, 1] [1, 0] | [0, 0] [e, 1] |
 | fadeInCutOut | [0, 1] [1−e, 1] [1, 0] | [0, 0] [1, 1] |
 | centerCut | [0, 1] [0.5, 1] [0.5+e, 0] | [0, 0] [0.5, 0] [0.5+e, 1] |
@@ -189,26 +187,39 @@ entirely at y = 0 (measured −45 dB at 85 Hz, −33 at 120, −20 at 170, −10
 
 `b` is one bar before the end: `max(0.5, 1 − 4 · beatSec / D)`; with beat match Off, `0.875`.
 
+Overlap is Spotify's (measured 2026-12-11): both songs at full through the window, B from its first
+moment, A until its last beat (`2·hb`, one beat; 0.04 of the window with no beat known), then out over
+that beat. The recordings: DJ club Lush Life > Lean On and Let Me Love You > Sorry (B's mids in at
+full within 0.25 s of the window's start; A's within 1 dB of full until 0.6 s before the end), and
+the bearsjourney editor drawings. Until then it faded B in over the first quarter and A out over the
+last, a third of the window with one song below full that Spotify plays with both.
+
 ### EQ (`bassDb`, `highDb` per deck)
 
 | Shape | Outgoing | Incoming |
 |---|---|---|
 | centerBassSwap | bass [0.5−hb, 0] [0.5+hb, KILL] | bass [0, KILL] [0.5−hb, KILL] [0.5+hb, 0] |
 | endBassSwap | bass [1−h2, 0] [1, KILL] | bass [0, KILL] [1−h2, KILL] [1, 0] |
-| threeBandFade | as centerBassSwap, plus high [0.5, 0] [1, CUT] | as centerBassSwap, plus high [0, CUT] [0.5, 0] |
-| quickBassCut | bass [0, 0] [2·hb, KILL] | none |
+| threeBandFade | as centerBassSwap, plus high [0, 0] [0.3, −6] [0.5, −12] [0.7, −18] [1, −20], mid [0, 0] [0.2, −2] [0.5, −6] [0.7, −10.5] [1, −15] (knob dB; Spotify's, measured 2026-12-11 on 3 pairs, where the bands fell about half as far) | as centerBassSwap, plus high and mid [0, CUT] [0.5, 0] |
+| quickBassCut | none | bass [0, KILL] [1 − 2·hb, KILL], then the knob up to [1, 0] (Spotify's, measured 2026-12-11 on 1 recorded pair: B's bass out for the window, A's untouched) |
 | startBassSwap | bass [0, 0] [h2, KILL] | bass [0, KILL] [h2, 0] |
 | longBassCut | bass [0, 0] [0.5, KILL] | none |
 | bassFadeOut | bass `bassDbOfY(0.25 · (1 + cos(t·π)))` at x = t / 2, t = 0, 1/16 … 1 (17 points; an S-curve on the knob, y 0.5 to 0 at 0.5) | none |
 | none | none | none |
+
+Every bass ramp above moves the EQ knob in a straight line, y 0.5 to 0 (or 0 to 0.5), drawn as 17
+points through `bassDbOfY`: −9 dB at its middle, the band out only at its end. Spotify's does the same
+(measured 2026-12-11 on 19 recorded swaps: its bass dips 4-10 dB at a centre swap and the two basses
+overlap briefly, never below −3 dB at a start swap, no dip at an end swap); a straight line in dB, as
+before, left a 13-20 dB hole for a beat.
 
 Swap timing as Spotify's (measured 2026-12-08): Center swaps at 0.49-0.51 (12 of 14 pairs); Start
 over the window's first beat (7 of 8 pairs at 0.00-0.05); End over its last beat, B's bass in at
 0.98-1.01 (3 of 3). Quick bass cut was heard on one pair only (A faded out from 0.65 to 0.9), so it
 stays this app's. The highs' cut stays at `CUT`: no recorded mix draws a mid or high curve below flat.
 
-**Question 3: the mid band.** "3-band fade" uses the two shelves plus the volume lane; no shape
-moves the mids. A drawing can (`mid`, plan `midDb`: §12), since Spotify's mixes draw it.
+**Question 3: the mid band.** Only "3-band fade" moves the mids among the shapes (Spotify's does, measured
+2026-12-11). A drawing can (`mid`, plan `midDb`: §12), since Spotify's mixes draw it.
 
 ### Effect (`lowpassHz`, `highpassHz` per deck)
 
@@ -220,7 +231,7 @@ moves the mids. A drawing can (`mid`, plan `midDb`: §12), since Spotify's mixes
 | lpBoth | LP [0.5, 20000] [1, 400] | LP [0, 400] [0.5, 20000] |
 | hpBoth | HP [0.5, 20] [1, 1000] | HP [0, 1000] [0.5, 20] |
 | lpInHpOut | HP [0, 20] [1, 1000] | LP [0, 400] [1, 20000] |
-| hpOut | HP [0, 20] [1, 1000] | none |
+| hpOut | HP [0.5, 20] [1, 1000] (Spotify's: flat to the centre, then up; its editor and recordings, 2026-12-11) | none |
 | lpIn | none | LP [0, 400] [1, 20000] |
 | hpInLpOut | LP [0, 20000] [1, 400] | HP [0, 1000] [1, 20] |
 | hpHalfOut | HP [0.5, 20] [1, 1000] | none |
@@ -324,10 +335,10 @@ over, about 5 s after an 8-bar Sync mix.)
   than one beat from `sec`, the grid changed under it. Then the position is `sec`, snapped to the new
   grid's nearest downbeat, and the result says `moved: true` so the editor can mark it.
 - **[all] Seconds only** (`{sec}` with no `bar`, as a mix file from another app gives it, mix-file.md
-  rule 2): the position plays at that song's nearest beat to `sec − nudgeMs/1000`, plus the nudge,
-  never `moved`. With no grid it plays at `sec`, and so does a `sec` of 0 or more whose nearest beat
-  is before the song's 0:00 (ruled 2026-12-08 [all]: Spotify's SexyBack → Gimme More starts B at
-  0.003 s; snapped and clamped it started at B's first downbeat, 2.0 s). The readout leaves out the bar. A drag saves a
+  rule 2): the position plays at `sec` as saved (the nudge is in it), never `moved`, as Spotify plays its
+  own (ruled 2026-12-11: snapped to our grid's nearest beat, B came in 0.1-0.2 s off Spotify's on 4 of 12
+  recorded pairs, the same in each take; before, 2026-12-08, only a `sec` whose nearest beat was before
+  0:00 was kept). The readout leaves out the bar. A drag saves a
   normal position (with its bar); a nudge keeps it seconds only.
 
 **Limits (a drag past one is held there, and the readout says why).** These are the planner's

@@ -1,10 +1,13 @@
 package app.morphe.extension.chmate;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -23,6 +26,7 @@ import java.util.WeakHashMap;
 public final class LegacyAutoReload {
     static final String KEY = "legacyAutoReload242";
     static final String SOUND = "legacyAutoReloadSound242";
+    static final String SOUND_URI = "legacyAutoReloadSoundUri242";
     static final String NO_FOLLOW = "legacyAutoReloadNoFollow242";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Object, Session> SESSIONS = new WeakHashMap<>();
@@ -44,9 +48,54 @@ public final class LegacyAutoReload {
         } catch (Exception ignored) { return null; }
     }
 
-    public static boolean enabled242() { return Haiagaru.legacyAutoReloadEnabled(); }
+    public static boolean enabled242() {
+        return Haiagaru.legacyAutoReloadEnabled()
+                || Haiagaru.autoReloadOption(SOUND) || Haiagaru.autoReloadOption(NO_FOLLOW);
+    }
 
     public static int intervalSeconds() { return Haiagaru.autoReloadIntervalSeconds(); }
+
+    public static String soundLabel(Context context) {
+        String saved = SettingsProfiles.prefs(context).getString(SOUND_URI, "");
+        Uri uri = saved == null || saved.isEmpty()
+                ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : Uri.parse(saved);
+        try {
+            Ringtone ringtone = RingtoneManager.getRingtone(context, uri);
+            return ringtone == null ? "端末の標準通知音" : ringtone.getTitle(context);
+        } catch (RuntimeException ignored) { return "端末の標準通知音"; }
+    }
+
+    public static void chooseSound(Activity activity) {
+        RingtoneManager manager = new RingtoneManager(activity);
+        manager.setType(RingtoneManager.TYPE_NOTIFICATION);
+        List<Uri> uris = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        uris.add(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        labels.add("端末の標準通知音");
+        try (Cursor cursor = manager.getCursor()) {
+            for (int index = 0; cursor != null && index < cursor.getCount(); index++) {
+                Uri uri = manager.getRingtoneUri(index);
+                if (uri == null) continue;
+                Ringtone ringtone = RingtoneManager.getRingtone(activity, uri);
+                uris.add(uri);
+                labels.add(ringtone == null ? "通知音 " + (index + 1) : ringtone.getTitle(activity));
+            }
+        } catch (RuntimeException error) {
+            Log.w("HaiagaruAutoReload", "Unable to list notification sounds", error);
+        }
+        String current = SettingsProfiles.prefs(activity).getString(SOUND_URI, "");
+        int selected = 0;
+        for (int index = 1; index < uris.size(); index++)
+            if (uris.get(index).toString().equals(current)) { selected = index; break; }
+        new AlertDialog.Builder(activity).setTitle("自動リロードの通知音")
+                .setSingleChoiceItems(labels.toArray(new String[0]), selected, (dialog, which) -> {
+                    SettingsProfiles.prefs(activity).edit().putString(SOUND_URI,
+                            which == 0 ? "" : uris.get(which).toString()).apply();
+                    dialog.dismiss();
+                }).setNeutralButton("音声ファイルを選ぶ", (dialog, which) ->
+                        SettingsImportActivity.chooseReloadSound(activity))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
 
     /** Called only on the stock CLIENT_MIN_RELOAD_SEC branch; nonpositive values
      * are rejected by ChMate before this call. Do not weaken the board's limit. */
@@ -151,8 +200,13 @@ public final class LegacyAutoReload {
             session.timing.loading();
             session.loadingSince = SystemClock.elapsedRealtime();
         } else if (kind.equals(session.successEvent)) {
-            session.completed(session.v241 || (!Boolean.TRUE.equals(readCacheFlag(event))
-                    && session.hasNewReplies()), true);
+            if (session.v241) session.completed(true, true);
+            else if (session.timing.isLoading()) {
+                // The response StateFlow and the visible differ can still lag
+                // the result event. Compare after the native load has settled.
+                session.pendingNetworkSuccess = !Boolean.TRUE.equals(readCacheFlag(event));
+                session.completed(false, true);
+            }
         } else if (kind.equals(session.emptyEvent) || kind.equals(session.errorEvent)) {
             session.completed(false, false);
         } else if (kind.equals(session.finishedEvent) || kind.equals(session.invalidEvent)) {
@@ -195,6 +249,7 @@ public final class LegacyAutoReload {
         final String startEvent, successEvent, emptyEvent, errorEvent, finishedEvent, invalidEvent;
         final boolean v241;
         boolean scrolling, starting, polling, awaitingLayout, playAfterLayout;
+        boolean pendingNetworkSuccess;
         long settleUntil, loadingSince;
         int beforeReloadCount, beforeReloadNumber;
         int beforeReloadVisibleNumber, beforeReloadVisibleOffset;
@@ -363,11 +418,22 @@ public final class LegacyAutoReload {
                 AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
                 if (audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
                 Ringtone ringtone = RingtoneManager.getRingtone(context,
-                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+                        notificationSound(context));
                 if (ringtone != null) ringtone.play();
             } catch (RuntimeException error) {
                 Log.w("HaiagaruAutoReload", "Notification sound unavailable", error);
             }
+        }
+
+        private Uri notificationSound(Context context) {
+            String saved = SettingsProfiles.prefs(context).getString(SOUND_URI, "");
+            if (saved != null && !saved.isEmpty()) {
+                try {
+                    Uri uri = Uri.parse(saved);
+                    if ("content".equals(uri.getScheme())) return uri;
+                } catch (RuntimeException ignored) { }
+            }
+            return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         }
 
         @Override public void run() {
@@ -390,6 +456,14 @@ public final class LegacyAutoReload {
                     completed(hasNew, hasNew);
                 }
                 if (!timing.isLoading() && !nativeBusy && now >= settleUntil) {
+                    if (pendingNetworkSuccess) {
+                        pendingNetworkSuccess = false;
+                        if (hasNewReplies()) {
+                            timing.completed(true);
+                            awaitingLayout = !v241;
+                            playAfterLayout = polling;
+                        }
+                    }
                     if (playAfterLayout) {
                         playAfterLayout = false;
                         playNotification(view);
@@ -398,7 +472,7 @@ public final class LegacyAutoReload {
                     if (awaitingLayout) {
                         // Native refresh can put the unread marker at the top.
                         // Resume from the viewport at the previous end instead.
-                        if (restoreBeforeReload(view) && !keepPosition) {
+                        if (restoreBeforeReload(view)) {
                             MAIN.postDelayed(this, 250);
                             return;
                         }
@@ -425,6 +499,7 @@ public final class LegacyAutoReload {
                             Object nativeModel = model.get();
                             if (nativeModel == null) { stop(target); return; }
                             captureBeforeReload();
+                            pendingNetworkSuccess = false;
                             loadingSince = now;
                             timing.loading();
                             polling = true;

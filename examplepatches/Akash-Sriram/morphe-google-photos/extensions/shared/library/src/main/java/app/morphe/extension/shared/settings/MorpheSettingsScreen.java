@@ -2,38 +2,41 @@ package app.morphe.extension.shared.settings;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.graphics.Outline;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
-import android.os.Build;
+import android.os.Environment;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowManager;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import app.morphe.extension.gphotos.usbscanner.UsbScannerActivity;
+import app.morphe.extension.gphotos.usbscanner.UsbScannerConfig;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticsDialog;
@@ -41,28 +44,31 @@ import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.FloatingTabBarHelper;
 import app.morphe.extension.shared.patches.LocalCreationDownloader;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.MaterialVectorDrawable;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.MaterialVectorDrawable;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 import app.morphe.extension.shared.patches.PhotosModelSeeder;
 import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
-import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
+import app.morphe.extension.shared.patches.privacy.PrivacyShieldHelper;
+import app.morphe.extension.shared.patches.privacy.SharePrivacyHook;
+import app.morphe.extension.shared.patches.toolkit.ExportForegroundService;
+import app.morphe.extension.shared.patches.toolkit.ExportQueueDialog;
+import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger;
+import app.morphe.extension.shared.patches.toolkit.MediaExportEngine;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
+import app.morphe.extension.shared.patches.toolkit.StorageScanner;
+import app.morphe.extension.shared.patches.toolkit.ToolkitBindings;
 
 /**
- * Dedicated, full-screen Material 3 Settings section for Morphe Google Photos.
- * Replaces the old floating pill dock with a native, organized settings screen:
- * - Feature Flags & Experiments (Flag Manager, Curated Presets, Reset Overrides, Backup/Restore)
- * - Native Toolkit & Media Management (Batch Creations, Local Deleter, Cache Cleaner, Locked Folder)
- * - On-Device AI Models (Gemini Nano, Magic Eraser, Segmentation Model Manager & Seeder)
- * - Diagnostics & Logging (Live logcat stream, Phenotype dump inspector, Debug bundle export)
- * - Creations Registry (Clear Saved Creations Registry with M3 confirmation)
- * - About Morphe (Version, Build info, GitHub repository link)
+ * Full-screen OLED/Light Material 3 Hub for Morphe Google Photos.
+ * Features unified Hub Switcher (Settings | Toolkit | Queue), live Storage & Export Status Hero,
+ * one-tap Quick Launch tiles, inline real-time Settings Search, and grouped live-updating cards.
  */
 public final class MorpheSettingsScreen {
 
-    private static final String MORPHE_VERSION = "v" + app.morphe.extension.shared.Utils.getPatchesReleaseVersion();
+    private static final String MORPHE_VERSION = "v" + Utils.getPatchesReleaseVersion();
     private static final String GITHUB_URL = "https://github.com/Akash-Sriram/morphe-google-photos";
+    private static final ExecutorService STATS_EXEC = Executors.newSingleThreadExecutor();
 
     private MorpheSettingsScreen() {}
 
@@ -84,32 +90,7 @@ public final class MorpheSettingsScreen {
 
         Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(theme.surface));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                window.setStatusBarColor(theme.surface);
-                window.setNavigationBarColor(theme.surface);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                View decor = window.getDecorView();
-                int flags = decor.getSystemUiVisibility();
-                if (!theme.isDark) {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                } else {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                }
-                decor.setSystemUiVisibility(flags);
-            }
-        }
+        MorpheUiPrimitives.applyWindowChrome(dialog.getWindow(), theme);
 
         View root = createRootView(activity, dialog::dismiss, true);
         dialog.setContentView(root);
@@ -123,83 +104,76 @@ public final class MorpheSettingsScreen {
     public static View createRootView(Activity activity, Runnable onBack, boolean isDialog) {
         float density = activity.getResources().getDisplayMetrics().density;
         Theme theme = Theme.get(activity);
+        int sidePad = (int) (16 * density);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(theme.surface);
-        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ─────────────────────────────────────────────────────────────────────
-        // Top App Bar
+        // Top Header + Sticky Unified Hub Switcher
         // ─────────────────────────────────────────────────────────────────────
+        LinearLayout headerChrome = new LinearLayout(activity);
+        headerChrome.setOrientation(LinearLayout.VERTICAL);
+        headerChrome.setBackgroundColor(theme.surface);
+
         LinearLayout topBar = new LinearLayout(activity);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        int tbPadH = (int) (12 * density);
-        int tbPadV = (int) (10 * density);
-        topBar.setPadding(tbPadH, tbPadV, tbPadH, tbPadV);
+        int topBasePad = (int) (8 * density);
+        topBar.setPadding(sidePad, topBasePad, sidePad, (int) (6 * density));
 
-        // Back Arrow Button
-        FrameLayout btnBack = new FrameLayout(activity);
-        int btnBackSize = (int) (44 * density);
-        LinearLayout.LayoutParams btnBackLp = new LinearLayout.LayoutParams(btnBackSize, btnBackSize);
-        btnBackLp.setMargins(0, 0, (int) (8 * density), 0);
-        btnBack.setLayoutParams(btnBackLp);
-        btnBack.setClickable(true);
-        btnBack.setFocusable(true);
-        btnBack.setBackground(createCircularRippleDrawable(theme.textSecondary, theme.surfaceContainer));
-
-        ImageView ivBack = new ImageView(activity);
         Drawable backDrawable = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
         if (backDrawable == null) {
             backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
         }
-        ivBack.setImageDrawable(backDrawable);
-        int icBackSize = (int) (24 * density);
-        FrameLayout.LayoutParams ivBackLp = new FrameLayout.LayoutParams(icBackSize, icBackSize);
-        ivBackLp.gravity = Gravity.CENTER;
-        ivBack.setLayoutParams(ivBackLp);
-        btnBack.addView(ivBack);
-        btnBack.setOnClickListener(v -> {
-            if (onBack != null) onBack.run();
-        });
+        View btnBack = MorpheUiPrimitives.createHeaderIconButton(
+                activity, backDrawable, density, theme, "Navigate back", () -> {
+                    if (onBack != null) onBack.run();
+                });
+        ((LinearLayout.LayoutParams) btnBack.getLayoutParams()).setMargins((int) (-8 * density), 0, (int) (4 * density), 0);
         topBar.addView(btnBack);
 
-        // Title
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams titleColLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleCol.setLayoutParams(titleColLp);
+        titleCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvTitle = new TextView(activity);
-        tvTitle.setText("Morphe Settings");
-        tvTitle.setTextSize(19f);
+        tvTitle.setText("Morphe");
+        tvTitle.setTextSize(20f);
         tvTitle.setTextColor(theme.textPrimary);
-        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         titleCol.addView(tvTitle);
 
-        topBar.addView(titleCol);
-
-        // Version Badge
         TextView tvVer = new TextView(activity);
-        tvVer.setText(MORPHE_VERSION);
-        tvVer.setTextSize(11f);
-        tvVer.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tvVer.setTextColor(theme.primary);
-        tvVer.setBackground(createRoundedDrawable(theme.isDark ? 0x224CDAC6 : 0x18006A60, 11 * density));
-        int verPadH = (int) (10 * density);
-        int verPadV = (int) (4.5f * density);
-        tvVer.setPadding(verPadH, verPadV, verPadH, verPadV);
-        topBar.addView(tvVer);
+        tvVer.setText(MORPHE_VERSION + " • Control Hub");
+        tvVer.setTextSize(12f);
+        tvVer.setTextColor(theme.textSecondary);
+        titleCol.addView(tvVer);
 
-        root.addView(topBar);
+        topBar.addView(titleCol);
+        headerChrome.addView(topBar);
 
-        // Subtle hairline Divider
+        final boolean toolkitIncluded = ToolkitBindings.isPatchIncluded();
+
+        final FrameLayout hubSlot = new FrameLayout(activity);
+        LinearLayout.LayoutParams hubSlotLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hubSlotLp.setMargins(sidePad, (int) (2 * density), sidePad, (int) (10 * density));
+        hubSlot.setLayoutParams(hubSlotLp);
+        if (!toolkitIncluded) {
+            hubSlot.setVisibility(View.GONE);
+        }
+        headerChrome.addView(hubSlot);
+
         View topDivider = new View(activity);
-        topDivider.setBackgroundColor(theme.isDark ? 0x14FFFFFF : 0x0A000000);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1, 0.75f * density));
-        topDivider.setLayoutParams(divLp);
-        root.addView(topDivider);
+        topDivider.setBackgroundColor(theme.outline);
+        topDivider.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1, density)));
+        headerChrome.addView(topDivider);
+        root.addView(headerChrome);
 
         // ─────────────────────────────────────────────────────────────────────
         // Scrollable Content
@@ -207,421 +181,774 @@ public final class MorpheSettingsScreen {
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
 
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padContentH = (int) (16 * density);
-        content.setPadding(padContentH, (int) (14 * density), padContentH, (int) (32 * density));
+        int bottomBasePad = (int) (28 * density);
+        content.setPadding(sidePad, (int) (14 * density), sidePad, bottomBasePad);
 
         // ─────────────────────────────────────────────────────────────────────
-        // 1. Overview Banner Card
+        // 1. Search Input Bar (Filters all settings live)
         // ─────────────────────────────────────────────────────────────────────
-        LinearLayout overviewCard = createCardContainer(activity, density, theme);
-        overviewCard.setOrientation(LinearLayout.VERTICAL);
-        int oPad = (int) (16 * density);
-        overviewCard.setPadding(oPad, oPad, oPad, oPad);
+        LinearLayout searchWrap = new LinearLayout(activity);
+        searchWrap.setOrientation(LinearLayout.HORIZONTAL);
+        searchWrap.setGravity(Gravity.CENTER_VERTICAL);
+        searchWrap.setMinimumHeight((int) (48 * density));
+        searchWrap.setPadding((int) (14 * density), (int) (4 * density), (int) (8 * density), (int) (4 * density));
+        searchWrap.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                theme.searchInputBg, theme.cardBorder, (int) Math.max(1, density), 14 * density));
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        swLp.setMargins(0, 0, 0, (int) (14 * density));
+        searchWrap.setLayoutParams(swLp);
 
-        LinearLayout ovHeader = new LinearLayout(activity);
-        ovHeader.setOrientation(LinearLayout.HORIZONTAL);
-        ovHeader.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView ivSearch = new ImageView(activity);
+        ivSearch.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_SEARCH, theme.textSecondary));
+        LinearLayout.LayoutParams isLp = new LinearLayout.LayoutParams((int) (18 * density), (int) (18 * density));
+        isLp.rightMargin = (int) (10 * density);
+        ivSearch.setLayoutParams(isLp);
+        searchWrap.addView(ivSearch);
 
-        FrameLayout ovIconBox = new FrameLayout(activity);
-        int ovIconSize = (int) (40 * density);
-        LinearLayout.LayoutParams ovIconLp = new LinearLayout.LayoutParams(ovIconSize, ovIconSize);
-        ovIconLp.setMargins(0, 0, (int) (14 * density), 0);
-        ovIconBox.setLayoutParams(ovIconLp);
-        ovIconBox.setBackground(createRoundedDrawable(theme.primaryContainer, 12 * density));
+        EditText etSearch = new EditText(activity);
+        etSearch.setHint("Search settings, backup, flags, logs...");
+        etSearch.setHintTextColor(theme.textTertiary);
+        etSearch.setTextColor(theme.textPrimary);
+        etSearch.setTextSize(14f);
+        etSearch.setSingleLine(true);
+        etSearch.setBackground(null);
+        etSearch.setPadding(0, (int) (6 * density), 0, (int) (6 * density));
+        etSearch.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        searchWrap.addView(etSearch);
 
-        ImageView ovIcon = new ImageView(activity);
-        Drawable ovDrawable = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_tune_vd_theme_24", theme.onPrimaryContainer);
-        if (ovDrawable == null) {
-            ovDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_TUNE, theme.onPrimaryContainer);
+        View btnClearSearch = MorpheUiPrimitives.createHeaderIconButton(
+                activity,
+                new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary),
+                density, theme, "Clear search", () -> etSearch.setText(""));
+        btnClearSearch.setVisibility(View.GONE);
+        searchWrap.addView(btnClearSearch);
+
+        content.addView(searchWrap);
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 2. Top Hub Container (Hidden when search query is non-empty)
+        // ─────────────────────────────────────────────────────────────────────
+        LinearLayout hubTopSection = new LinearLayout(activity);
+        hubTopSection.setOrientation(LinearLayout.VERTICAL);
+
+        // Live Status Hero Card
+        LinearLayout heroCard = new LinearLayout(activity);
+        heroCard.setOrientation(LinearLayout.VERTICAL);
+        int hPad = (int) (16 * density);
+        heroCard.setPadding(hPad, hPad, hPad, hPad);
+        heroCard.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                theme.headerCardBg, theme.cardBorder, (int) Math.max(1, density), 18 * density));
+        LinearLayout.LayoutParams hcLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hcLp.setMargins(0, 0, 0, (int) (12 * density));
+        heroCard.setLayoutParams(hcLp);
+
+        LinearLayout heroHeader = new LinearLayout(activity);
+        heroHeader.setOrientation(LinearLayout.HORIZONTAL);
+        heroHeader.setGravity(Gravity.CENTER_VERTICAL);
+
+        FrameLayout heroIconBox = new FrameLayout(activity);
+        int hibSize = (int) (42 * density);
+        LinearLayout.LayoutParams hibLp = new LinearLayout.LayoutParams(hibSize, hibSize);
+        hibLp.rightMargin = (int) (12 * density);
+        heroIconBox.setLayoutParams(hibLp);
+        heroIconBox.setBackground(MorpheUiPrimitives.roundedDrawable(theme.primaryContainer, 12 * density));
+
+        ImageView ivHero = new ImageView(activity);
+        ivHero.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_STORAGE, theme.onPrimaryContainer));
+        heroIconBox.addView(ivHero, new FrameLayout.LayoutParams((int) (22 * density), (int) (22 * density), Gravity.CENTER));
+        heroHeader.addView(heroIconBox);
+
+        LinearLayout heroTitleCol = new LinearLayout(activity);
+        heroTitleCol.setOrientation(LinearLayout.VERTICAL);
+        heroTitleCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvHeroTitle = new TextView(activity);
+        tvHeroTitle.setTextSize(16f);
+        tvHeroTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvHeroTitle.setTextColor(theme.textPrimary);
+        heroTitleCol.addView(tvHeroTitle);
+
+        TextView tvHeroSub = new TextView(activity);
+        tvHeroSub.setTextSize(13f);
+        tvHeroSub.setTextColor(theme.textSecondary);
+        tvHeroSub.setLineSpacing(0, 1.2f);
+        heroTitleCol.addView(tvHeroSub);
+        heroHeader.addView(heroTitleCol);
+
+        TextView btnHeroAction = new TextView(activity);
+        btnHeroAction.setTextSize(12f);
+        btnHeroAction.setTypeface(null, Typeface.BOLD);
+        btnHeroAction.setGravity(Gravity.CENTER);
+        btnHeroAction.setMinimumHeight((int) (36 * density));
+        btnHeroAction.setPadding((int) (12 * density), (int) (6 * density), (int) (12 * density), (int) (6 * density));
+        btnHeroAction.setClickable(true);
+        btnHeroAction.setFocusable(true);
+        heroHeader.addView(btnHeroAction);
+        heroCard.addView(heroHeader);
+
+        ProgressBar heroProgress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        heroProgress.setMax(1000);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            heroProgress.setProgressTintList(ColorStateList.valueOf(theme.primary));
+            heroProgress.setProgressBackgroundTintList(ColorStateList.valueOf(theme.card));
         }
-        ovIcon.setImageDrawable(ovDrawable);
-        int ovIcSize = (int) (22 * density);
-        FrameLayout.LayoutParams ovIcLp = new FrameLayout.LayoutParams(ovIcSize, ovIcSize);
-        ovIcLp.gravity = Gravity.CENTER;
-        ovIcon.setLayoutParams(ovIcLp);
-        ovIconBox.addView(ovIcon);
-        ovHeader.addView(ovIconBox);
+        LinearLayout.LayoutParams hpLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * density));
+        hpLp.setMargins(0, (int) (12 * density), 0, 0);
+        heroProgress.setLayoutParams(hpLp);
+        heroProgress.setVisibility(View.GONE);
+        heroCard.addView(heroProgress);
 
-        LinearLayout ovTextCol = new LinearLayout(activity);
-        ovTextCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams ovTextColLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ovTextCol.setLayoutParams(ovTextColLp);
+        // Live 2-Tile Storage Telemetry Strip inside Hero (no duplicated Backup/Flag settings here)
+        LinearLayout metricsGrid = new LinearLayout(activity);
+        metricsGrid.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams mgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mgLp.topMargin = (int) (12 * density);
+        metricsGrid.setLayoutParams(mgLp);
 
-        TextView ovTitle = new TextView(activity);
-        ovTitle.setText("Morphe Enhancements");
-        ovTitle.setTextSize(16f);
-        ovTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        ovTitle.setTextColor(theme.textPrimary);
-        ovTextCol.addView(ovTitle);
+        TextView tvMetricFree = createMetricTile(activity, density, theme);
+        TextView tvMetricExported = createMetricTile(activity, density, theme);
+        ((LinearLayout.LayoutParams) tvMetricFree.getLayoutParams()).rightMargin = (int) (8 * density);
+        metricsGrid.addView(tvMetricFree);
+        metricsGrid.addView(tvMetricExported);
 
-        SharedPreferences prefs = PhenotypeFlagManager.getPrefs(activity);
-        int activeOverrides = 0;
-        try {
-            Map<String, ?> all = prefs.getAll();
-            for (String k : all.keySet()) {
-                if (!k.startsWith("_")) activeOverrides++;
+        heroCard.addView(metricsGrid);
+        hubTopSection.addView(heroCard);
+        if (!toolkitIncluded) {
+            hubTopSection.setVisibility(View.GONE);
+        }
+        content.addView(hubTopSection);
+
+        Runnable openToolkit = () -> {
+            if (isDialog && onBack != null) onBack.run();
+            NativeToolkitDialog.show(activity);
+        };
+        Runnable openQueue = () -> {
+            if (isDialog && onBack != null) onBack.run();
+            ExportQueueDialog.show(activity);
+        };
+
+        // Track sections for Search & Live State Refresh
+        List<SectionHolder> sections = new ArrayList<>();
+        final Runnable[] refreshStateRef = new Runnable[1];
+
+        // Track dynamic row subtitle TextViews
+        final TextView[] tvBackupSubRef = new TextView[1];
+        final TextView[] tvDcimDecouplingSubRef = new TextView[1];
+        final TextView[] tvPhotosOnlySubRef = new TextView[1];
+        final TextView[] tvTimelineSubRef = new TextView[1];
+        final TextView[] tvFloatingBarSubRef = new TextView[1];
+        final TextView[] tvFlagsSubRef = new TextView[1];
+
+        // ─────────────────────────────────────────────────────────────────────
+        // Section A: Media, Backup & Timeline
+        // ─────────────────────────────────────────────────────────────────────
+        boolean hasBackupSpoof = DeviceSpoofHelper.isPatchIncluded();
+        boolean hasDcimControl = LocalCreationDownloader.isDcimControlIncluded();
+        boolean hasPhotosOnly = PhotosOnlyBackupFilter.isPatchIncluded();
+        boolean hasTimelineFilter = PhotosTimelineFilter.isPatchIncluded();
+        boolean hasUsbScanner = UsbScannerConfig.isPatchIncluded();
+        if (hasBackupSpoof || hasDcimControl || hasPhotosOnly || hasTimelineFilter || hasUsbScanner) {
+            SectionHolder secMedia = addSection(content, activity, density, theme, "Media & Backup");
+
+            if (hasBackupSpoof) {
+                SettingRowView rowBackup = createPreferenceRow(activity, density, theme,
+                        "quantum_gm_ic_backup_vd_theme_24", MaterialVectorDrawable.TYPE_CLOUD,
+                        "Backup Storage Profile",
+                        DeviceSpoofHelper.getProfileDisplayName(),
+                        theme.primary,
+                        () -> showBackupProfileDialog(activity, refreshStateRef[0], theme));
+                tvBackupSubRef[0] = rowBackup.subtitle;
+                addRowToSection(secMedia, rowBackup, "backup spoof pixel unlimited storage profile");
             }
-        } catch (Throwable ignored) {}
 
-        TextView ovDesc = new TextView(activity);
-        ovDesc.setText(activeOverrides > 0 
-                ? activeOverrides + " active feature overrides • All systems active" 
-                : "Stock mode • Recommended presets available");
-        ovDesc.setTextSize(12.5f);
-        ovDesc.setTextColor(theme.textSecondary);
-        ovTextCol.addView(ovDesc);
-        ovHeader.addView(ovTextCol);
+            if (hasDcimControl) {
+                boolean dcimDecoupled = LocalCreationDownloader.isDcimDecouplingEnabled();
+                SettingRowView rowDcimDecouple = createSwitchRow(activity, density, theme,
+                        "quantum_gm_ic_folder_vd_theme_24", MaterialVectorDrawable.TYPE_FOLDER,
+                        "Decouple DCIM folders",
+                        dcimDecoupled
+                                ? "ON — Subfolders under DCIM (e.g. bursts) back up separately"
+                                : "OFF — Subfolders under DCIM inherit Camera backup",
+                        dcimDecoupled,
+                        (buttonView, isChecked) -> {
+                            LocalCreationDownloader.setDcimDecouplingEnabled(activity, isChecked);
+                            if (refreshStateRef[0] != null) refreshStateRef[0].run();
+                            Toast.makeText(activity, isChecked
+                                            ? "DCIM folder decoupling: ON"
+                                            : "DCIM folder decoupling: OFF",
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                tvDcimDecouplingSubRef[0] = rowDcimDecouple.subtitle;
+                addRowToSection(secMedia, rowDcimDecouple, "dcim camera folder decoupling burst xperia inherit");
+            }
 
-        overviewCard.addView(ovHeader);
+            if (hasPhotosOnly) {
+                SettingRowView rowPhotosOnly = createSwitchRow(activity, density, theme,
+                        "quantum_gm_ic_image_vd_theme_24", MaterialVectorDrawable.TYPE_PHOTO,
+                        "Upload photos only",
+                        PhotosOnlyBackupFilter.isEnabled()
+                                ? "ON — Automatic backup skips videos"
+                                : "OFF — Photos and videos back up normally",
+                        PhotosOnlyBackupFilter.isEnabled(),
+                        (buttonView, isChecked) -> {
+                            PhotosOnlyBackupFilter.setEnabled(activity, isChecked);
+                            if (refreshStateRef[0] != null) refreshStateRef[0].run();
+                            Toast.makeText(activity, isChecked
+                                            ? "Upload photos only: ON"
+                                            : "Upload photos only: OFF",
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                tvPhotosOnlySubRef[0] = rowPhotosOnly.subtitle;
+                addRowToSection(secMedia, rowPhotosOnly, "upload photos only skip video backup filter");
+            }
 
-        // Stats summary chips row
-        HorizontalScrollView chipsScroll = new HorizontalScrollView(activity);
-        chipsScroll.setHorizontalScrollBarEnabled(false);
-        chipsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout.LayoutParams chipsScrollLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chipsScrollLp.setMargins(0, (int) (12 * density), 0, 0);
-        chipsScroll.setLayoutParams(chipsScrollLp);
-
-        LinearLayout chipsRow = new LinearLayout(activity);
-        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipsRow.setGravity(Gravity.CENTER_VERTICAL);
-        chipsRow.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        chipsRow.addView(createMiniChip(activity, density, theme, 
-                "Backup: " + DeviceSpoofHelper.getProfileChipName()));
-        chipsRow.addView(createMiniChip(activity, density, theme,
-                "Bar: " + FloatingTabBarHelper.getModeChipName(activity)));
-        chipsRow.addView(createMiniChip(activity, density, theme, "Flags: " + activeOverrides + " active"));
-        chipsRow.addView(createMiniChip(activity, density, theme, "Toolkit: Ready"));
-        chipsRow.addView(createMiniChip(activity, density, theme, "On-Device AI: OK"));
-
-        chipsScroll.addView(chipsRow);
-        overviewCard.addView(chipsScroll);
-        content.addView(overviewCard);
+            if (hasTimelineFilter) {
+                SettingRowView rowTimeline = createPreferenceRow(activity, density, theme,
+                        "quantum_gm_ic_folder_vd_theme_24", MaterialVectorDrawable.TYPE_FOLDER,
+                        "Customize timeline folders",
+                        PhotosTimelineFilter.getModeSummary(),
+                        theme.primary,
+                        () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme));
+                tvTimelineSubRef[0] = rowTimeline.subtitle;
+                addRowToSection(secMedia, rowTimeline, "timeline folders camera screenshots hide show exclude allowlist blocklist");
+            }
+            if (hasUsbScanner) {
+                addRowToSection(secMedia, createPreferenceRow(activity, density, theme,
+                                "quantum_gm_ic_folder_vd_theme_24", MaterialVectorDrawable.TYPE_FOLDER,
+                                "USB & External Storage Scanner",
+                                "Index USB OTG drives, SD cards & SAF folders (also lifts >200MB backup cap)",
+                                theme.primary,
+                                () -> activity.startActivity(new Intent(activity, UsbScannerActivity.class))),
+                        "usb otg external storage saf scanner 200mb limit pendrive sdcard");
+            }
+            sections.add(secMedia);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
-        // 1.5. Backup Storage Profile
+        // Section B: Interface & Experiments
         // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Backup & Storage"));
-        LinearLayout backupGroup = createCardContainer(activity, density, theme);
+        boolean hasFloatingBar = FloatingTabBarHelper.isPatchIncluded();
+        boolean hasFlagManager = PhenotypeFlagManager.isPatchIncluded();
+        SectionHolder secInterface = addSection(content, activity, density, theme, "Interface & Experiments");
 
-        backupGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_backup_vd_theme_24",
-                MaterialVectorDrawable.TYPE_SYNC,
-                "Backup Storage Profile",
-                DeviceSpoofHelper.getProfileDisplayName(),
-                () -> showBackupProfileDialog(activity, onBack, theme)));
-
-        backupGroup.addView(createItemDivider(activity, density, theme));
-
-        backupGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_image_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PHOTO,
-                "Upload photos only",
-                "Automatic backup uploads photos but skips videos",
-                PhotosOnlyBackupFilter.isEnabled(),
+        boolean m3Enabled = MorpheUiPrimitives.isPhotosM3ThemeEnabled(activity);
+        SettingRowView rowTheme = createSwitchRow(activity, density, theme,
+                "quantum_gm_ic_palette_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
+                "Dynamic Material You Theme",
+                m3Enabled
+                        ? "ON — Match Google Photos Material 3 colors"
+                        : "OFF — Use Morphe OLED Dark / Light palette",
+                m3Enabled,
                 (buttonView, isChecked) -> {
-                    PhotosOnlyBackupFilter.setEnabled(activity, isChecked);
-                    Toast.makeText(activity, isChecked
-                            ? "Upload photos only: ON — videos will not be backed up automatically"
-                            : "Upload photos only: OFF — videos will back up again",
-                            Toast.LENGTH_SHORT).show();
-                }));
+                    MorpheUiPrimitives.setPhotosM3ThemeEnabled(activity, isChecked);
+                    if (onBack != null) onBack.run();
+                    show(activity);
+                });
+        addRowToSection(secInterface, rowTheme, "theme material you dynamic colors oled dark palette");
 
-        content.addView(backupGroup);
+        if (hasFloatingBar) {
+            SettingRowView rowFloating = createPreferenceRow(activity, density, theme,
+                    "quantum_gm_ic_dock_to_bottom_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
+                    "Floating Menu Bar Style",
+                    FloatingTabBarHelper.getModeDisplayName(activity),
+                    theme.primary,
+                    () -> showFloatingBarModeDialog(activity, refreshStateRef[0], theme));
+            tvFloatingBarSubRef[0] = rowFloating.subtitle;
+            addRowToSection(secInterface, rowFloating, "floating menu bar navigation tabs compact stock minimal");
+        }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.7. Timeline & Photos View
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Timeline & Photos View"));
-        LinearLayout timelineGroup = createCardContainer(activity, density, theme);
+        if (hasFlagManager) {
+            SettingRowView rowFlags = createPreferenceRow(activity, density, theme,
+                    "quantum_gm_ic_tune_vd_theme_24", MaterialVectorDrawable.TYPE_TUNE,
+                    "In-App Flag Manager",
+                    "Search, filter, and override phenotype feature flags",
+                    theme.primary,
+                    () -> PhenotypeFlagManager.showFlagManagerDialog(activity));
+            tvFlagsSubRef[0] = rowFlags.subtitle;
+            addRowToSection(secInterface, rowFlags, "flags phenotype overrides search experiments");
 
-        timelineGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_folder_vd_theme_24",
-                MaterialVectorDrawable.TYPE_GRID,
-                "Customize timeline folders",
-                "Choose device folders (Camera, Screenshots, etc.) to show on your main Photos timeline",
-                () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme)));
+            addRowToSection(secInterface, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_auto_awesome_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
+                            "Curated Flag Presets",
+                            "One-tap Ultra Pixel, Modern UI, and Editor bundles",
+                            theme.primary,
+                            () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, refreshStateRef[0])),
+                    "presets ultra pixel modern ui curated");
 
-        content.addView(timelineGroup);
-        content.addView(createSectionHeader(activity, density, theme, "Interface & Navigation"));
-        LinearLayout navGroup = createCardContainer(activity, density, theme);
+            addRowToSection(secInterface, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
+                            "Reset All Flag Overrides",
+                            "Clear custom phenotype flags and restore stock defaults",
+                            MorpheUiPrimitives.dangerFg(theme),
+                            () -> showResetFlagsDialog(activity, refreshStateRef[0], theme)),
+                    "reset clear flags restore defaults");
+        }
+        sections.add(secInterface);
 
-        navGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_dock_to_bottom_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PRESETS,
-                "Floating Menu Bar Style",
-                FloatingTabBarHelper.getModeDisplayName(activity),
-                () -> showFloatingBarModeDialog(activity, onBack, theme)));
+        if (SharePrivacyHook.isPatchIncluded()) {
+            SectionHolder secPrivacy = addSection(content, activity, density, theme, "Privacy & Clean Share");
 
-        content.addView(navGroup);
+            boolean linkSanOn = SharePrivacyHook.isLinkSanitizerEnabled(activity);
+            final TextView[] tvLinkSubRef = new TextView[1];
+            SettingRowView rowLinkSan = createSwitchRow(activity, density, theme,
+                    "quantum_gm_ic_link_vd_theme_24", MaterialVectorDrawable.TYPE_SHIELD,
+                    "Strip tracking link params",
+                    linkSanOn
+                            ? "ON — Removes utm_*, fbclid, gclid, si, igsh from shared URLs"
+                            : "OFF — Shared links are left untouched",
+                    linkSanOn,
+                    (buttonView, isChecked) -> {
+                        SharePrivacyHook.setLinkSanitizerEnabled(activity, isChecked);
+                        if (tvLinkSubRef[0] != null) {
+                            tvLinkSubRef[0].setText(isChecked
+                                    ? "ON — Removes utm_*, fbclid, gclid, si, igsh from shared URLs"
+                                    : "OFF — Shared links are left untouched");
+                        }
+                    });
+            tvLinkSubRef[0] = rowLinkSan.subtitle;
+            addRowToSection(secPrivacy, rowLinkSan, "privacy link sanitizer utm fbclid gclid si igsh tracking share");
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 2. Feature Flags & Experiments
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Flags & Experiments"));
-        LinearLayout flagsGroup = createCardContainer(activity, density, theme);
+            boolean cleanExifOn = SharePrivacyHook.isCleanShareExifEnabled(activity);
+            final TextView[] tvExifSubRef = new TextView[1];
+            SettingRowView rowCleanExif = createSwitchRow(activity, density, theme,
+                    "quantum_gm_ic_visibility_off_vd_theme_24", MaterialVectorDrawable.TYPE_SHIELD,
+                    "Clean Share EXIF & GPS",
+                    cleanExifOn
+                            ? "ON — Strips GPS, camera EXIF, XMP, IPTC & Motion trailers on JPEG share"
+                            : "OFF — Original photo metadata is shared untouched",
+                    cleanExifOn,
+                    (buttonView, isChecked) -> {
+                        SharePrivacyHook.setCleanShareExifEnabled(activity, isChecked);
+                        if (tvExifSubRef[0] != null) {
+                            tvExifSubRef[0].setText(isChecked
+                                    ? "ON — Strips GPS, camera EXIF, XMP, IPTC & Motion trailers on JPEG share"
+                                    : "OFF — Original photo metadata is shared untouched");
+                        }
+                    });
+            tvExifSubRef[0] = rowCleanExif.subtitle;
+            addRowToSection(secPrivacy, rowCleanExif, "clean share exif gps xmp iptc motion photo metadata scrub privacy");
 
-        flagsGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_tune_vd_theme_24",
-                MaterialVectorDrawable.TYPE_TUNE,
-                "In-App Flag Manager",
-                "Search, filter, toggle experimental redesigns and feature flags",
-                () -> {
-                    if (isDialog && onBack != null) onBack.run();
-                    PhenotypeFlagManager.showFlagManagerDialog(activity);
-                }));
+            boolean shieldOn = PrivacyShieldHelper.isRecentsShieldEnabled(activity);
+            final TextView[] tvShieldSubRef = new TextView[1];
+            SettingRowView rowShield = createSwitchRow(activity, density, theme,
+                    "quantum_gm_ic_lock_vd_theme_24", MaterialVectorDrawable.TYPE_SHIELD,
+                    "Recents privacy shield (FLAG_SECURE)",
+                    shieldOn
+                            ? "ON — Blurs/hides Photos preview in Recents & screenshots"
+                            : "OFF — System Recents thumbnail is visible",
+                    shieldOn,
+                    (buttonView, isChecked) -> {
+                        PrivacyShieldHelper.setRecentsShieldEnabled(activity, isChecked);
+                        PrivacyShieldHelper.syncWindowShield(activity);
+                        if (tvShieldSubRef[0] != null) {
+                            tvShieldSubRef[0].setText(isChecked
+                                    ? "ON — Blurs/hides Photos preview in Recents & screenshots"
+                                    : "OFF — System Recents thumbnail is visible");
+                        }
+                    });
+            tvShieldSubRef[0] = rowShield.subtitle;
+            addRowToSection(secPrivacy, rowShield, "recents shield flag_secure screenshot privacy blur");
 
-        flagsGroup.addView(createItemDivider(activity, density, theme));
+            boolean appLockOn = PrivacyShieldHelper.isAppLockEnabled(activity);
+            final TextView[] tvAppLockSubRef = new TextView[1];
+            SettingRowView rowAppLock = createSwitchRow(activity, density, theme,
+                    "quantum_gm_ic_fingerprint_vd_theme_24", MaterialVectorDrawable.TYPE_SHIELD,
+                    "Biometric app lock",
+                    appLockOn
+                            ? "ON — Requires strong biometrics/PIN when opening Photos"
+                            : "OFF — Photos opens directly without extra lock",
+                    appLockOn,
+                    (buttonView, isChecked) -> {
+                        PrivacyShieldHelper.setAppLockEnabled(activity, isChecked);
+                        if (tvAppLockSubRef[0] != null) {
+                            tvAppLockSubRef[0].setText(isChecked
+                                    ? "ON — Requires strong biometrics/PIN when opening Photos"
+                                    : "OFF — Photos opens directly without extra lock");
+                        }
+                    });
+            tvAppLockSubRef[0] = rowAppLock.subtitle;
+            addRowToSection(secPrivacy, rowAppLock, "app lock biometric fingerprint pin security");
 
-        flagsGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_auto_awesome_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PRESETS,
-                "Curated Presets",
-                "Apply recommended configurations (Ultra Pixel, Modern UI)",
-                () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, null)));
-
-        flagsGroup.addView(createItemDivider(activity, density, theme));
-
-        flagsGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_restore_vd_theme_24",
-                MaterialVectorDrawable.TYPE_RESTART,
-                "Reset All Flag Overrides",
-                "Clear custom phenotype flags and restore stock app defaults",
-                (theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A),
-                () -> showResetFlagsDialog(activity, onBack, theme)));
-
-        content.addView(flagsGroup);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 3. Native Toolkit & Media Utilities
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Toolkit & Media Management"));
-        LinearLayout toolkitGroup = createCardContainer(activity, density, theme);
-
-        toolkitGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_space_dashboard_vd_theme_24",
-                MaterialVectorDrawable.TYPE_TOOLKIT,
-                "Launch Google Photos Toolkit",
-                "Batch creation downloader, deduplication, and media filtering",
-                () -> {
-                    if (isDialog && onBack != null) onBack.run();
-                    NativeToolkitDialog.show(activity);
-                }));
-
-        toolkitGroup.addView(createItemDivider(activity, density, theme));
-
-        toolkitGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_delete_vd_theme_24",
-                MaterialVectorDrawable.TYPE_DELETE,
-                "Storage & Cache Cleaner",
-                "Purge thumbnail memory cache and transient download artifacts",
-                () -> {
-                    NativeToolkitDialog.clearCache();
-                    Toast.makeText(activity, "Morphe: Thumbnail and temporary cache cleared", Toast.LENGTH_SHORT).show();
-                }));
-
-        content.addView(toolkitGroup);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 4. On-Device AI & ML Models
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "On-Device AI & Models"));
-        LinearLayout aiGroup = createCardContainer(activity, density, theme);
-
-        aiGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_cloud_download_vd_theme_24",
-                MaterialVectorDrawable.TYPE_DOWNLOAD,
-                "AI & ML Model Manager",
-                "Inspect, seed and verify Gemini Nano, Magic Eraser, and segmentation assets",
-                () -> {
-                    if (isDialog && onBack != null) onBack.run();
-                    PhotosModelSeeder.showModelManagerDialog(activity);
-                }));
-
-        content.addView(aiGroup);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 5. Diagnostics & Logging
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Diagnostics & Logs"));
-        LinearLayout diagGroup = createCardContainer(activity, density, theme);
-
-        diagGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_notes_vd_theme_24",
-                MaterialVectorDrawable.TYPE_LOGS,
-                "Diagnostics Viewer & Session Logs",
-                "Real-time logcat reader, phenotype dump, and system diagnostics",
-                () -> {
-                    if (isDialog && onBack != null) onBack.run();
-                    DiagnosticsDialog.show(activity);
-                }));
-
-        content.addView(diagGroup);
+            sections.add(secPrivacy);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
-        // 6. Creations Registry
+        // Section C: AI, Diagnostics & Cache
         // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Creations Registry"));
-        LinearLayout registryGroup = createCardContainer(activity, density, theme);
+        SectionHolder secAdvanced = addSection(content, activity, density, theme, "AI, Diagnostics & Cache");
 
-        registryGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_auto_awesome_mosaic_vd_theme_24",
-                MaterialVectorDrawable.TYPE_SYNC,
-                "Clear MFY Creations Save Status",
-                "Reset Made-For-You card tracking to restore and re-save cards in Create tab",
-                () -> showClearMfyDialog(activity, theme)));
+        if (PhotosModelSeeder.isPatchIncluded()) {
+            addRowToSection(secAdvanced, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_cloud_download_vd_theme_24", MaterialVectorDrawable.TYPE_DOWNLOAD,
+                            "AI & ML Model Manager",
+                            "Inspect and seed Gemini Nano, Magic Eraser, and segmentation assets",
+                            theme.primary,
+                            () -> PhotosModelSeeder.showModelManagerDialog(activity)),
+                    "ai ml model manager gemini nano magic eraser seed");
+        }
 
-        registryGroup.addView(createItemDivider(activity, density, theme));
+        addRowToSection(secAdvanced, createPreferenceRow(activity, density, theme,
+                        "quantum_gm_ic_notes_vd_theme_24", MaterialVectorDrawable.TYPE_LOGS,
+                        "Diagnostics & Session Logs",
+                        "Live logcat stream, phenotype inspector, and bug report export",
+                        theme.primary,
+                        () -> DiagnosticsDialog.show(activity)),
+                "diagnostics logs logcat dump system debug");
 
-        registryGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_history_vd_theme_24",
-                MaterialVectorDrawable.TYPE_RESTART,
-                "Clear Story Creations Save Status",
-                "Reset download tracking for Memories and Story highlight creations",
-                () -> showClearStoryDialog(activity, theme)));
+        if (toolkitIncluded) {
+            addRowToSection(secAdvanced, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_delete_vd_theme_24", MaterialVectorDrawable.TYPE_DELETE,
+                            "Storage & Cache Cleaner",
+                            "Purge toolkit thumbnail memory cache and temporary export artifacts",
+                            theme.primary, () -> {
+                                NativeToolkitDialog.clearCache();
+                                Toast.makeText(activity, "Morphe: Thumbnail and temporary cache cleared", Toast.LENGTH_SHORT).show();
+                            }),
+                    "cache cleaner thumbnail purge temporary");
+        }
 
-        content.addView(registryGroup);
+        if (LocalCreationDownloader.isPatchIncluded()) {
+            addRowToSection(secAdvanced, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_auto_awesome_mosaic_vd_theme_24", MaterialVectorDrawable.TYPE_SYNC,
+                            "Reset MFY Creations Save Status",
+                            "Restore Made-For-You cards in Create tab without deleting files",
+                            theme.primary,
+                            () -> showClearMfyDialog(activity)),
+                    "mfy made for you creations reset registry");
+
+            addRowToSection(secAdvanced, createPreferenceRow(activity, density, theme,
+                            "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
+                            "Reset Story Creations Save Status",
+                            "Restore download buttons on Memories and Story highlights",
+                            theme.primary,
+                            () -> showClearStoryDialog(activity)),
+                    "story memories creations reset registry");
+        }
+        sections.add(secAdvanced);
 
         // ─────────────────────────────────────────────────────────────────────
-        // 7. About Morphe
+        // Section E: About
         // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "About Morphe"));
-        LinearLayout aboutGroup = createCardContainer(activity, density, theme);
+        SectionHolder secAbout = addSection(content, activity, density, theme, "About");
 
-        aboutGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_info_vd_theme_24",
-                MaterialVectorDrawable.TYPE_TAG,
-                "Morphe for Google Photos",
-                MORPHE_VERSION + " • Open source enhancements suite",
-                null));
+        addRowToSection(secAbout, createPreferenceRow(activity, density, theme,
+                        "quantum_gm_ic_info_vd_theme_24", MaterialVectorDrawable.TYPE_TAG,
+                        "Morphe for Google Photos",
+                        MORPHE_VERSION + " • Open source enhancements suite",
+                        theme.primary, null),
+                "about version morphe build");
 
-        aboutGroup.addView(createItemDivider(activity, density, theme));
+        addRowToSection(secAbout, createPreferenceRow(activity, density, theme,
+                        "quantum_gm_ic_open_in_new_vd_theme_24", MaterialVectorDrawable.TYPE_SHARE,
+                        "GitHub Repository",
+                        "Source code, release notes, and issue tracker",
+                        theme.primary, () -> {
+                            try {
+                                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
+                            } catch (Throwable t) {
+                                Toast.makeText(activity, "Unable to open link: " + GITHUB_URL, Toast.LENGTH_SHORT).show();
+                            }
+                        }),
+                "github source repository updates issues");
+        sections.add(secAbout);
 
-        aboutGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_open_in_new_vd_theme_24",
-                MaterialVectorDrawable.TYPE_SHARE,
-                "GitHub Repository",
-                "View source code, report issues, and download updates",
-                () -> {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL));
-                        activity.startActivity(intent);
-                    } catch (Throwable t) {
-                        Toast.makeText(activity, "Unable to open link: " + GITHUB_URL, Toast.LENGTH_SHORT).show();
+        // Empty search state
+        TextView tvSearchEmpty = new TextView(activity);
+        tvSearchEmpty.setText("No settings matched your search.");
+        tvSearchEmpty.setTextSize(14f);
+        tvSearchEmpty.setTextColor(theme.textSecondary);
+        tvSearchEmpty.setGravity(Gravity.CENTER);
+        tvSearchEmpty.setPadding(0, (int) (32 * density), 0, (int) (32 * density));
+        tvSearchEmpty.setVisibility(View.GONE);
+        content.addView(tvSearchEmpty);
+
+        // Wire Search Filtering
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                String q = s == null ? "" : s.toString().trim().toLowerCase(Locale.US);
+                btnClearSearch.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                hubTopSection.setVisibility(toolkitIncluded && q.isEmpty() ? View.VISIBLE : View.GONE);
+
+                int visibleSections = 0;
+                for (SectionHolder sec : sections) {
+                    int visibleInSec = 0;
+                    SettingRowHolder lastVisible = null;
+                    for (SettingRowHolder row : sec.rows) {
+                        boolean match = q.isEmpty() || row.searchBlob.contains(q);
+                        row.rowView.setVisibility(match ? View.VISIBLE : View.GONE);
+                        if (row.dividerAbove != null) {
+                            row.dividerAbove.setVisibility(match && lastVisible != null ? View.VISIBLE : View.GONE);
+                        }
+                        if (match) {
+                            visibleInSec++;
+                            lastVisible = row;
+                        }
                     }
-                }));
+                    boolean showSec = visibleInSec > 0;
+                    sec.header.setVisibility(showSec ? View.VISIBLE : View.GONE);
+                    sec.card.setVisibility(showSec ? View.VISIBLE : View.GONE);
+                    if (showSec) visibleSections++;
+                }
+                tvSearchEmpty.setVisibility(!q.isEmpty() && visibleSections == 0 ? View.VISIBLE : View.GONE);
+            }
+        });
 
-        content.addView(aboutGroup);
+        // ─────────────────────────────────────────────────────────────────────
+        // Live Data Sync (Engine Snapshot + Local Export Dir + Free Space + Prefs)
+        // ─────────────────────────────────────────────────────────────────────
+        final long[] localExportStats = new long[]{-1L, 0L}; // [fileCount, totalBytes]
+        refreshStateRef[0] = () -> {
+            if (toolkitIncluded) {
+                ExportSessionLedger.SessionSnapshot snap = MediaExportEngine.getInstance(activity).getSnapshot();
+                int remaining = snap.pendingCount + snap.activeCount;
+                boolean isRunning = snap.state == ExportSessionLedger.SessionState.RUNNING && remaining > 0;
+                boolean isPaused = snap.state == ExportSessionLedger.SessionState.PAUSED && remaining > 0;
+
+                // Hub Switcher live badge
+                hubSlot.removeAllViews();
+                hubSlot.addView(MorpheUiPrimitives.buildHubSwitcher(
+                        activity, density, theme, MorpheUiPrimitives.HUB_SETTINGS,
+                        (isRunning || isPaused) ? remaining : 0, isPaused,
+                        null, openToolkit, openQueue));
+
+                // Real free device space + export folder MediaStore totals
+                long freeBytes = StorageScanner.getAvailableDeviceBytes();
+                tvMetricFree.setText("Device Free\n" + StorageScanner.formatBytes(freeBytes));
+                if (localExportStats[0] >= 0L) {
+                    tvMetricExported.setText("Export Folder\n" + localExportStats[0] + " files • "
+                            + StorageScanner.formatBytes(localExportStats[1]));
+                } else {
+                    tvMetricExported.setText("Export Folder\nScanning...");
+                }
+
+                // Hero card live state (shows CTA only when export is active/paused)
+                if (isRunning) {
+                    tvHeroTitle.setText("Export Active • " + snap.doneCount + " / " + snap.totalCount);
+                    String speedStr = snap.speedMBs >= 0.1 ? String.format(Locale.US, " • %.1f MB/s", snap.speedMBs) : "";
+                    String etaStr = MediaExportEngine.formatEta(snap.etaSeconds);
+                    tvHeroSub.setText(MediaExportEngine.formatBytes(snap.downloadedBytes) + " / "
+                            + MediaExportEngine.formatBytes(snap.totalEstimatedBytes)
+                            + speedStr + (etaStr.isEmpty() ? "" : " • " + etaStr));
+                    heroProgress.setVisibility(View.VISIBLE);
+                    heroProgress.setProgress((int) Math.min(1000L,
+                            (snap.downloadedBytes * 1000L) / Math.max(1L, snap.totalEstimatedBytes)));
+                    btnHeroAction.setVisibility(View.VISIBLE);
+                    btnHeroAction.setText("Pause");
+                    btnHeroAction.setTextColor(theme.onPrimaryContainer);
+                    btnHeroAction.setBackground(MorpheUiPrimitives.ripplePillDrawable(
+                            theme.primaryContainer, 0x225AE3CF, theme.cardBorderActive, (int) Math.max(1, density), 12 * density));
+                    btnHeroAction.setOnClickListener(v -> {
+                        ExportForegroundService.pauseExport(activity);
+                        refreshStateRef[0].run();
+                    });
+                } else if (isPaused) {
+                    tvHeroTitle.setText("Export Paused • " + snap.doneCount + " / " + snap.totalCount);
+                    tvHeroSub.setText(remaining + " item(s) waiting • "
+                            + MediaExportEngine.formatBytes(snap.downloadedBytes) + " saved so far");
+                    heroProgress.setVisibility(View.VISIBLE);
+                    heroProgress.setProgress((int) Math.min(1000L,
+                            (snap.downloadedBytes * 1000L) / Math.max(1L, snap.totalEstimatedBytes)));
+                    btnHeroAction.setVisibility(View.VISIBLE);
+                    btnHeroAction.setText("Resume");
+                    btnHeroAction.setTextColor(theme.onPrimary);
+                    btnHeroAction.setBackground(MorpheUiPrimitives.ripplePillDrawable(
+                            theme.primary, 0x22FFFFFF, theme.primary, 0, 12 * density));
+                    btnHeroAction.setOnClickListener(v -> {
+                        ExportForegroundService.resumeExport(activity);
+                        refreshStateRef[0].run();
+                    });
+                } else {
+                    tvHeroTitle.setText("Device Ready for Batch Export");
+                    long safeCap = Math.max(0L, freeBytes - app.morphe.extension.shared.patches.toolkit.ToolkitBatchPlanner.DEFAULT_RESERVE_BYTES);
+                    tvHeroSub.setText(StorageScanner.formatBytes(safeCap)
+                            + " safe batch headroom (keeps 5 GB free reserve)");
+                    heroProgress.setVisibility(View.GONE);
+                    btnHeroAction.setVisibility(View.GONE);
+                }
+            }
+
+            // Row dynamic summaries
+            if (tvBackupSubRef[0] != null) tvBackupSubRef[0].setText(DeviceSpoofHelper.getProfileDisplayName());
+            if (tvDcimDecouplingSubRef[0] != null) {
+                tvDcimDecouplingSubRef[0].setText(LocalCreationDownloader.isDcimDecouplingEnabled()
+                        ? "ON — Subfolders under DCIM (e.g. bursts) back up separately"
+                        : "OFF — Subfolders under DCIM inherit Camera backup");
+            }
+            if (tvPhotosOnlySubRef[0] != null) {
+                tvPhotosOnlySubRef[0].setText(PhotosOnlyBackupFilter.isEnabled()
+                        ? "ON — Automatic backup skips videos"
+                        : "OFF — Photos and videos back up normally");
+            }
+            if (tvTimelineSubRef[0] != null) {
+                tvTimelineSubRef[0].setText(PhotosTimelineFilter.getModeSummary());
+            }
+            if (tvFloatingBarSubRef[0] != null) {
+                tvFloatingBarSubRef[0].setText(FloatingTabBarHelper.getModeDisplayName(activity));
+            }
+            if (tvFlagsSubRef[0] != null) {
+                tvFlagsSubRef[0].setText("Search, filter, and override phenotype feature flags");
+            }
+        };
+
+        refreshStateRef[0].run();
+
+        if (toolkitIncluded) {
+            // Background scan of export folder stats via MediaStore (non-blocking)
+            STATS_EXEC.execute(() -> {
+                long[] stats = StorageScanner.getExportFolderSummary(activity);
+                localExportStats[0] = stats[0];
+                localExportStats[1] = stats[1];
+                root.post(() -> {
+                    if (refreshStateRef[0] != null) refreshStateRef[0].run();
+                });
+            });
+
+            // Live queue updates while settings screen is attached
+            final MediaExportEngine.EngineListener listener = new MediaExportEngine.EngineListener() {
+                @Override
+                public void onProgressUpdated(ExportSessionLedger.SessionSnapshot snapshot) {
+                    root.post(() -> {
+                        if (refreshStateRef[0] != null) refreshStateRef[0].run();
+                    });
+                }
+
+                @Override
+                public void onSessionFinished(ExportSessionLedger.SessionSnapshot snapshot) {
+                    root.post(() -> {
+                        if (refreshStateRef[0] != null) refreshStateRef[0].run();
+                    });
+                }
+            };
+            MediaExportEngine.getInstance(activity).addListener(listener);
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    MediaExportEngine.getInstance(activity).removeListener(listener);
+                }
+            });
+        }
 
         scroll.addView(content);
         root.addView(scroll);
 
-        // Handle edge-to-edge window insets
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            root.setOnApplyWindowInsetsListener((v, insets) -> {
-                int top = insets.getInsets(WindowInsets.Type.statusBars()).top;
-                int bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                topBar.setPadding(tbPadH, top + tbPadV, tbPadH, tbPadV);
-                content.setPadding(padContentH, (int) (14 * density), padContentH, bottom + (int) (24 * density));
-                return insets;
-            });
-        }
+        int fallbackStatusPx = MorpheUiPrimitives.resolveFallbackStatusBarHeight(activity, density);
+        MorpheUiPrimitives.applyEdgeToEdgeInsets(
+                root, topBar, content, sidePad, topBasePad, bottomBasePad, fallbackStatusPx);
 
         return root;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // UI Helpers
+    // Section & Card Builders
     // ─────────────────────────────────────────────────────────────────────────
 
-    private static LinearLayout createCardContainer(Activity activity, float density, Theme theme) {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        lp.setMargins(0, 0, 0, (int) (12 * density));
-        card.setLayoutParams(lp);
-
-        card.setBackground(createRoundedDrawable(theme.surfaceContainer, 18 * density));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            card.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 18 * density);
-                }
-            });
-            card.setClipToOutline(true);
-        }
-        return card;
-    }
-
-    private static TextView createSectionHeader(Activity activity, float density, Theme theme, String title) {
+    private static TextView createMetricTile(Activity activity, float density, Theme theme) {
         TextView tv = new TextView(activity);
-        tv.setText(title);
-        tv.setTextSize(13f);
+        tv.setTextSize(12f);
+        tv.setTextColor(theme.textPrimary);
+        tv.setLineSpacing(2 * density, 1.15f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tv.setTextColor(theme.primary);
-        int padH = (int) (16 * density);
-        int padTop = (int) (16 * density);
-        int padBottom = (int) (6 * density);
-        tv.setPadding(padH, padTop, padH, padBottom);
+        tv.setPadding((int) (10 * density), (int) (8 * density), (int) (10 * density), (int) (8 * density));
+        tv.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                theme.card, theme.cardBorder, (int) Math.max(1, density), 12 * density));
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return tv;
     }
 
-    private static View createItemDivider(Activity activity, float density, Theme theme) {
-        View div = new View(activity);
-        int divColor = theme.isDark ? 0x14FFFFFF : 0x0A000000;
-        div.setBackgroundColor(divColor);
+    private static SectionHolder addSection(LinearLayout content, Activity activity, float density,
+                                            Theme theme, String title) {
+        TextView header = new TextView(activity);
+        header.setText(title);
+        header.setTextSize(13f);
+        header.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        header.setTextColor(theme.primary);
+        header.setPadding((int) (6 * density), (int) (14 * density), (int) (6 * density), (int) (6 * density));
+        content.addView(header);
+
+        LinearLayout card = MorpheUiPrimitives.createOutlinedCard(activity, density, theme);
+        content.addView(card);
+        return new SectionHolder(header, card);
+    }
+
+    private static void addRowToSection(SectionHolder sec, SettingRowView rowView, String keywords) {
+        View div = null;
+        if (!sec.rows.isEmpty()) {
+            div = createItemDivider(sec.card.getContext(), sec.card.getResources().getDisplayMetrics().density,
+                    Theme.get(sec.card.getContext()));
+            sec.card.addView(div);
+        }
+        sec.card.addView(rowView.root);
+        String blob = (rowView.titleText + " " + rowView.subtitleText + " " + keywords).toLowerCase(Locale.US);
+        sec.rows.add(new SettingRowHolder(rowView.root, div, blob));
+    }
+
+    private static View createItemDivider(android.content.Context context, float density, Theme theme) {
+        View div = new View(context);
+        div.setBackgroundColor(MorpheUiPrimitives.hairlineColor(theme));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                (int) Math.max(1, 0.75f * density)
-        );
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) Math.max(1, 0.75f * density));
         lp.setMargins((int) (68 * density), 0, (int) (16 * density), 0);
         div.setLayoutParams(lp);
         return div;
     }
 
-    private static LinearLayout createPreferenceItem(Activity activity, float density, Theme theme,
-                                                     String stockIcon, int fallbackType,
-                                                     String title, String subtitle,
-                                                     Runnable onClick) {
-        return createPreferenceItem(activity, density, theme, stockIcon, fallbackType, title, subtitle, theme.primary, onClick);
+    private static SettingRowView createPreferenceRow(Activity activity, float density, Theme theme,
+                                                      String stockIcon, int fallbackType,
+                                                      String title, String subtitle,
+                                                      int iconTintColor, Runnable onClick) {
+        return createBaseRow(activity, density, theme, stockIcon, fallbackType, title, subtitle,
+                iconTintColor, false, false, null, onClick);
     }
 
-    private static LinearLayout createPreferenceItem(Activity activity, float density, Theme theme,
-                                                     String stockIcon, int fallbackType,
-                                                     String title, String subtitle,
-                                                     int iconTintColor,
-                                                     Runnable onClick) {
+    private static SettingRowView createSwitchRow(Activity activity, float density, Theme theme,
+                                                  String stockIcon, int fallbackType,
+                                                  String title, String subtitle,
+                                                  boolean checked,
+                                                  CompoundButton.OnCheckedChangeListener onCheckedChange) {
+        return createBaseRow(activity, density, theme, stockIcon, fallbackType, title, subtitle,
+                theme.primary, true, checked, onCheckedChange, null);
+    }
+
+    private static SettingRowView createBaseRow(Activity activity, float density, Theme theme,
+                                                String stockIcon, int fallbackType,
+                                                String title, String subtitle,
+                                                int iconTintColor, boolean isSwitch, boolean checked,
+                                                CompoundButton.OnCheckedChangeListener onCheckedChange,
+                                                Runnable onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         int padH = (int) (16 * density);
         int padV = (int) (12 * density);
         row.setPadding(padH, padV, padH, padV);
-        row.setMinimumHeight((int) (58 * density));
-        row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setMinimumHeight((int) (60 * density));
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (onClick != null) {
+        if (isSwitch || onClick != null) {
             row.setClickable(true);
             row.setFocusable(true);
-            row.setBackground(createItemRippleDrawable(Color.TRANSPARENT, theme.cardActive));
-            row.setOnClickListener(v -> onClick.run());
+            row.setBackground(MorpheUiPrimitives.rowRippleDrawable(theme));
         }
 
-        // Icon Container (Smooth 38dp rounded box with theme.card background)
         FrameLayout iconBox = new FrameLayout(activity);
-        int boxSize = (int) (38 * density);
+        int boxSize = (int) (40 * density);
         LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(boxSize, boxSize);
         boxLp.setMargins(0, 0, (int) (14 * density), 0);
         iconBox.setLayoutParams(boxLp);
-        iconBox.setBackground(createRoundedDrawable(theme.card, 11 * density));
+        iconBox.setBackground(MorpheUiPrimitives.roundedDrawable(theme.card, 12 * density));
 
         ImageView iv = new ImageView(activity);
         Drawable iconDrawable = PhenotypeFlagManager.getStockDrawable(activity, stockIcon, iconTintColor);
@@ -629,18 +956,12 @@ public final class MorpheSettingsScreen {
             iconDrawable = new MaterialVectorDrawable(fallbackType, iconTintColor);
         }
         iv.setImageDrawable(iconDrawable);
-        int icSize = (int) (20 * density);
-        FrameLayout.LayoutParams icLp = new FrameLayout.LayoutParams(icSize, icSize);
-        icLp.gravity = Gravity.CENTER;
-        iv.setLayoutParams(icLp);
-        iconBox.addView(iv);
+        iconBox.addView(iv, new FrameLayout.LayoutParams((int) (20 * density), (int) (20 * density), Gravity.CENTER));
         row.addView(iconBox);
 
-        // Text Column
         LinearLayout textCol = new LinearLayout(activity);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textCol.setLayoutParams(textLp);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvTitle = new TextView(activity);
         tvTitle.setText(title);
@@ -649,21 +970,32 @@ public final class MorpheSettingsScreen {
         tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textCol.addView(tvTitle);
 
-        if (subtitle != null && !subtitle.isEmpty()) {
-            TextView tvSub = new TextView(activity);
-            tvSub.setText(subtitle);
-            tvSub.setTextSize(12.5f);
-            tvSub.setTextColor(theme.textSecondary);
-            tvSub.setLineSpacing(0, 1.15f);
-            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            subLp.setMargins(0, (int) (2 * density), 0, 0);
-            tvSub.setLayoutParams(subLp);
-            textCol.addView(tvSub);
+        TextView tvSub = new TextView(activity);
+        tvSub.setText(subtitle != null ? subtitle : "");
+        tvSub.setTextSize(13f);
+        tvSub.setTextColor(theme.textSecondary);
+        tvSub.setLineSpacing(0, 1.2f);
+        if (subtitle == null || subtitle.isEmpty()) {
+            tvSub.setVisibility(View.GONE);
         }
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.setMargins(0, (int) (2 * density), 0, 0);
+        tvSub.setLayoutParams(subLp);
+        textCol.addView(tvSub);
         row.addView(textCol);
 
-        // Trailing Chevron
-        if (onClick != null) {
+        if (isSwitch) {
+            Switch toggle = new Switch(activity);
+            toggle.setChecked(checked);
+            toggle.setOnCheckedChangeListener(onCheckedChange);
+            LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            switchLp.setMargins((int) (8 * density), 0, 0, 0);
+            toggle.setLayoutParams(switchLp);
+            row.addView(toggle);
+            row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
+        } else if (onClick != null) {
             ImageView ivChevron = new ImageView(activity);
             Drawable chev = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_keyboard_arrow_right_vd_theme_24", theme.textSecondary);
             if (chev == null) {
@@ -675,148 +1007,17 @@ public final class MorpheSettingsScreen {
             chevLp.setMargins((int) (8 * density), 0, 0, 0);
             ivChevron.setLayoutParams(chevLp);
             row.addView(ivChevron);
+            row.setOnClickListener(v -> onClick.run());
         }
 
-        return row;
+        return new SettingRowView(row, tvSub, title, subtitle != null ? subtitle : "");
     }
 
-    private static LinearLayout createSwitchPreferenceItem(Activity activity, float density, Theme theme,
-                                                           String stockIcon, int fallbackType,
-                                                           String title, String subtitle,
-                                                           boolean checked,
-                                                           CompoundButton.OnCheckedChangeListener onCheckedChange) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int padH = (int) (16 * density);
-        int padV = (int) (12 * density);
-        row.setPadding(padH, padV, padH, padV);
-        row.setMinimumHeight((int) (58 * density));
-        row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setBackground(createItemRippleDrawable(Color.TRANSPARENT, theme.cardActive));
+    // ─────────────────────────────────────────────────────────────────────────
+    // Dialogs (Reset / Backup Profile / Floating Bar Style)
+    // ─────────────────────────────────────────────────────────────────────────
 
-        // Icon Container (same style as createPreferenceItem)
-        FrameLayout iconBox = new FrameLayout(activity);
-        int boxSize = (int) (38 * density);
-        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(boxSize, boxSize);
-        boxLp.setMargins(0, 0, (int) (14 * density), 0);
-        iconBox.setLayoutParams(boxLp);
-        iconBox.setBackground(createRoundedDrawable(theme.card, 11 * density));
-
-        ImageView iv = new ImageView(activity);
-        Drawable iconDrawable = PhenotypeFlagManager.getStockDrawable(activity, stockIcon, theme.primary);
-        if (iconDrawable == null) {
-            iconDrawable = new MaterialVectorDrawable(fallbackType, theme.primary);
-        }
-        iv.setImageDrawable(iconDrawable);
-        int icSize = (int) (20 * density);
-        FrameLayout.LayoutParams icLp = new FrameLayout.LayoutParams(icSize, icSize);
-        icLp.gravity = Gravity.CENTER;
-        iv.setLayoutParams(icLp);
-        iconBox.addView(iv);
-        row.addView(iconBox);
-
-        // Text Column
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textCol.setLayoutParams(textLp);
-
-        TextView tvTitle = new TextView(activity);
-        tvTitle.setText(title);
-        tvTitle.setTextSize(15.5f);
-        tvTitle.setTextColor(theme.textPrimary);
-        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        textCol.addView(tvTitle);
-
-        if (subtitle != null && !subtitle.isEmpty()) {
-            TextView tvSub = new TextView(activity);
-            tvSub.setText(subtitle);
-            tvSub.setTextSize(12.5f);
-            tvSub.setTextColor(theme.textSecondary);
-            tvSub.setLineSpacing(0, 1.15f);
-            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            subLp.setMargins(0, (int) (2 * density), 0, 0);
-            tvSub.setLayoutParams(subLp);
-            textCol.addView(tvSub);
-        }
-        row.addView(textCol);
-
-        // Trailing Switch
-        Switch toggle = new Switch(activity);
-        toggle.setChecked(checked);
-        toggle.setOnCheckedChangeListener(onCheckedChange);
-        LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        switchLp.setMargins((int) (8 * density), 0, 0, 0);
-        toggle.setLayoutParams(switchLp);
-        row.addView(toggle);
-
-        // Tapping the row (outside the switch itself) toggles the switch.
-        row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
-
-        return row;
-    }
-
-    private static TextView createMiniChip(Activity activity, float density, Theme theme, String text) {
-        TextView chip = new TextView(activity);
-        chip.setText(text);
-        chip.setTextSize(11.5f);
-        chip.setSingleLine(true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        chip.setTextColor(theme.primary);
-        chip.setBackground(createRoundedDrawable(theme.isDark ? 0x224CDAC6 : 0x18006A60, 11 * density));
-        int pH = (int) (10 * density);
-        int pV = (int) (4.5f * density);
-        chip.setPadding(pH, pV, pH, pV);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (24 * density));
-        lp.setMargins(0, 0, (int) (8 * density), 0);
-        chip.setLayoutParams(lp);
-        return chip;
-    }
-
-    private static Drawable createRoundedDrawable(int color, float radius) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(radius);
-        gd.setColor(color);
-        return gd;
-    }
-
-    private static Drawable createItemRippleDrawable(int normalColor, int rippleColor) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            ColorStateList csl = ColorStateList.valueOf(rippleColor);
-            GradientDrawable content = new GradientDrawable();
-            content.setColor(normalColor);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setColor(Color.WHITE);
-            return new RippleDrawable(csl, content, mask);
-        }
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(normalColor);
-        return gd;
-    }
-
-    private static Drawable createCircularRippleDrawable(int rippleColor, int normalColor) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            ColorStateList csl = ColorStateList.valueOf(rippleColor);
-            GradientDrawable content = new GradientDrawable();
-            content.setShape(GradientDrawable.OVAL);
-            content.setColor(Color.TRANSPARENT);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(Color.WHITE);
-            return new RippleDrawable(csl, content, mask);
-        }
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.OVAL);
-        gd.setColor(normalColor);
-        return gd;
-    }
-
-    private static void showResetFlagsDialog(Activity activity, Runnable onBack, Theme theme) {
+    private static void showResetFlagsDialog(Activity activity, Runnable onUpdated, Theme theme) {
         String msg = "All stored phenotype overrides will be cleared.\n\n" +
                 "• Reverts to clean stock Google Photos behavior.\n" +
                 "• You can reload recommended presets anytime.\n" +
@@ -828,18 +1029,16 @@ public final class MorpheSettingsScreen {
                 "Reset",
                 () -> PhenotypeFlagManager.resetAllFlags(activity, () -> {
                     Toast.makeText(activity, "Flag overrides reset! Force close Photos to apply.", Toast.LENGTH_LONG).show();
-                    if (onBack != null) {
-                        onBack.run();
-                    }
+                    if (onUpdated != null) onUpdated.run();
                 }),
                 true
         ).show();
     }
 
-    private static void showClearMfyDialog(Activity activity, Theme theme) {
+    private static void showClearMfyDialog(Activity activity) {
         String msg = "This resets the saved status of Made-For-You creation cards in the Create tab.\n\n" +
                 "• Your saved media in storage is NEVER deleted.\n" +
-                "• Saved creation cards will be restored to the carousel with 'Save' buttons active.";
+                "• Saved creation cards will restore 'Save' buttons in the carousel.";
         PhenotypeFlagManager.createM3MessageDialog(
                 activity,
                 "Reset MFY Save Status?",
@@ -853,10 +1052,10 @@ public final class MorpheSettingsScreen {
         ).show();
     }
 
-    private static void showClearStoryDialog(Activity activity, Theme theme) {
+    private static void showClearStoryDialog(Activity activity) {
         String msg = "This resets the saved status of Story and Memory highlight creations.\n\n" +
                 "• Your saved media in storage is NEVER deleted.\n" +
-                "• Story creations will show 'Save' buttons again and can be re-saved.";
+                "• Story creations will show 'Save' buttons again.";
         PhenotypeFlagManager.createM3MessageDialog(
                 activity,
                 "Reset Story Save Status?",
@@ -870,10 +1069,10 @@ public final class MorpheSettingsScreen {
         ).show();
     }
 
-    private static void showBackupProfileDialog(Activity activity, Runnable onBack, Theme theme) {
+    private static void showBackupProfileDialog(Activity activity, Runnable onUpdated, Theme theme) {
         float density = activity.getResources().getDisplayMetrics().density;
         String current = DeviceSpoofHelper.getSelectedProfile();
-        final String[] selected = new String[] { current };
+        final String[] selected = new String[]{current};
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -882,9 +1081,9 @@ public final class MorpheSettingsScreen {
 
         TextView tvDesc = new TextView(activity);
         tvDesc.setText("Select the backup profile to spoof for Google Photos unlimited cloud storage:");
-        tvDesc.setTextSize(13f);
+        tvDesc.setTextSize(13.5f);
         tvDesc.setTextColor(theme.textSecondary);
-        tvDesc.setLineSpacing(0, 1.2f);
+        tvDesc.setLineSpacing(0, 1.25f);
         layout.addView(tvDesc);
 
         LinearLayout optionsContainer = new LinearLayout(activity);
@@ -897,67 +1096,57 @@ public final class MorpheSettingsScreen {
         View cardAuto = createProfileOptionCard(
                 activity, density, theme,
                 "Auto-Sync Mode (Recommended)",
-                "Dynamic: Original Quality → Pixel XL, Storage Saver → Pixel 5",
-                DeviceSpoofHelper.PROFILE_AUTO.equals(selected[0])
-        );
+                "Dynamic: Original Quality -> Pixel XL, Storage Saver -> Pixel 5",
+                DeviceSpoofHelper.PROFILE_AUTO.equals(selected[0]));
+
+        View cardHybrid = createProfileOptionCard(
+                activity, density, theme,
+                "Hybrid — Pixel XL 4K + Pixel 10 AI",
+                "Unlimited 4K Original backup (Pixel XL) + Pixel 10 Pro XL AI editor identity",
+                DeviceSpoofHelper.PROFILE_HYBRID_4K_AI.equals(selected[0]));
 
         View cardXl = createProfileOptionCard(
                 activity, density, theme,
                 "Google Pixel XL",
                 "Forced unmetered Original Quality • Quality selector hidden in Photos",
-                DeviceSpoofHelper.PROFILE_PIXEL_XL.equals(selected[0])
-        );
+                DeviceSpoofHelper.PROFILE_PIXEL_XL.equals(selected[0]));
 
         View cardP5 = createProfileOptionCard(
                 activity, density, theme,
                 "Google Pixel 5",
-                "Forced unmetered Storage Saver • Original Quality & Express locked out",
-                DeviceSpoofHelper.PROFILE_PIXEL_5.equals(selected[0])
-        );
+                "Forced unmetered Storage Saver • Original Quality locked out",
+                DeviceSpoofHelper.PROFILE_PIXEL_5.equals(selected[0]));
 
         View cardOriginal = createProfileOptionCard(
                 activity, density, theme,
                 "Original Device (Disabled)",
-                "Spoofing disabled • Real device identity, Video Boost eligible, all backup qualities active",
-                DeviceSpoofHelper.PROFILE_ORIGINAL.equals(selected[0])
-        );
+                "Spoofing disabled • Real device identity, all backup qualities active",
+                DeviceSpoofHelper.PROFILE_ORIGINAL.equals(selected[0]));
 
         Runnable refreshSelection = () -> {
             updateOptionCardSelection(cardAuto, DeviceSpoofHelper.PROFILE_AUTO.equals(selected[0]), theme);
+            updateOptionCardSelection(cardHybrid, DeviceSpoofHelper.PROFILE_HYBRID_4K_AI.equals(selected[0]), theme);
             updateOptionCardSelection(cardXl, DeviceSpoofHelper.PROFILE_PIXEL_XL.equals(selected[0]), theme);
             updateOptionCardSelection(cardP5, DeviceSpoofHelper.PROFILE_PIXEL_5.equals(selected[0]), theme);
             updateOptionCardSelection(cardOriginal, DeviceSpoofHelper.PROFILE_ORIGINAL.equals(selected[0]), theme);
         };
 
-        cardAuto.setOnClickListener(v -> {
-            selected[0] = DeviceSpoofHelper.PROFILE_AUTO;
-            refreshSelection.run();
-        });
-
-        cardXl.setOnClickListener(v -> {
-            selected[0] = DeviceSpoofHelper.PROFILE_PIXEL_XL;
-            refreshSelection.run();
-        });
-
-        cardP5.setOnClickListener(v -> {
-            selected[0] = DeviceSpoofHelper.PROFILE_PIXEL_5;
-            refreshSelection.run();
-        });
-
-        cardOriginal.setOnClickListener(v -> {
-            selected[0] = DeviceSpoofHelper.PROFILE_ORIGINAL;
-            refreshSelection.run();
-        });
+        cardAuto.setOnClickListener(v -> { selected[0] = DeviceSpoofHelper.PROFILE_AUTO; refreshSelection.run(); });
+        cardHybrid.setOnClickListener(v -> { selected[0] = DeviceSpoofHelper.PROFILE_HYBRID_4K_AI; refreshSelection.run(); });
+        cardXl.setOnClickListener(v -> { selected[0] = DeviceSpoofHelper.PROFILE_PIXEL_XL; refreshSelection.run(); });
+        cardP5.setOnClickListener(v -> { selected[0] = DeviceSpoofHelper.PROFILE_PIXEL_5; refreshSelection.run(); });
+        cardOriginal.setOnClickListener(v -> { selected[0] = DeviceSpoofHelper.PROFILE_ORIGINAL; refreshSelection.run(); });
 
         optionsContainer.addView(cardAuto);
+        optionsContainer.addView(cardHybrid);
         optionsContainer.addView(cardXl);
         optionsContainer.addView(cardP5);
         optionsContainer.addView(cardOriginal);
         layout.addView(optionsContainer);
 
         TextView tvNotice = new TextView(activity);
-        tvNotice.setText("Notice: Changing profiles requires restarting Google Photos to apply new device parameters and entitlements.");
-        tvNotice.setTextSize(11.5f);
+        tvNotice.setText("Changing profiles restarts Google Photos to apply new device entitlements.");
+        tvNotice.setTextSize(12f);
         tvNotice.setTextColor(theme.primary);
         tvNotice.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         layout.addView(tvNotice);
@@ -970,6 +1159,7 @@ public final class MorpheSettingsScreen {
                 () -> {
                     if (!selected[0].equals(current)) {
                         DeviceSpoofHelper.setProfile(activity, selected[0]);
+                        if (onUpdated != null) onUpdated.run();
                         Toast.makeText(activity, "Profile updated! Restarting Photos...", Toast.LENGTH_SHORT).show();
                         DeviceSpoofHelper.restartApp(activity);
                     }
@@ -977,10 +1167,10 @@ public final class MorpheSettingsScreen {
         ).show();
     }
 
-    private static void showFloatingBarModeDialog(Activity activity, Runnable onBack, Theme theme) {
+    private static void showFloatingBarModeDialog(Activity activity, Runnable onUpdated, Theme theme) {
         float density = activity.getResources().getDisplayMetrics().density;
         String current = FloatingTabBarHelper.getCurrentMode(activity);
-        final String[] selected = new String[] { current };
+        final String[] selected = new String[]{current};
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -988,10 +1178,10 @@ public final class MorpheSettingsScreen {
         layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
 
         TextView tvDesc = new TextView(activity);
-        tvDesc.setText("Choose how navigation tabs are displayed in the bottom floating menu bar:");
-        tvDesc.setTextSize(13f);
+        tvDesc.setText("Choose how navigation tabs appear in the bottom floating menu bar:");
+        tvDesc.setTextSize(13.5f);
         tvDesc.setTextColor(theme.textSecondary);
-        tvDesc.setLineSpacing(0, 1.2f);
+        tvDesc.setLineSpacing(0, 1.25f);
         layout.addView(tvDesc);
 
         LinearLayout optionsContainer = new LinearLayout(activity);
@@ -1005,22 +1195,19 @@ public final class MorpheSettingsScreen {
                 activity, density, theme,
                 "Stock (Expanded)",
                 "Classic Google Photos layout with text labels on all navigation tabs",
-                FloatingTabBarHelper.MODE_STOCK.equalsIgnoreCase(selected[0])
-        );
+                FloatingTabBarHelper.MODE_STOCK.equalsIgnoreCase(selected[0]));
 
         View cardCompact = createProfileOptionCard(
                 activity, density, theme,
-                "Compact (Modern UI) [Recommended]",
-                "Active tab shows icon and label, unselected tabs collapse into compact icons",
-                FloatingTabBarHelper.MODE_COMPACT.equalsIgnoreCase(selected[0])
-        );
+                "Compact (Recommended)",
+                "Active tab shows icon and label; unselected tabs collapse to icons",
+                FloatingTabBarHelper.MODE_COMPACT.equalsIgnoreCase(selected[0]));
 
         View cardIconOnly = createProfileOptionCard(
                 activity, density, theme,
                 "Minimal (Icon Only)",
-                "Streamlined layout where all navigation tabs show icons only without labels",
-                FloatingTabBarHelper.MODE_ICON_ONLY.equalsIgnoreCase(selected[0])
-        );
+                "All navigation tabs display clean icons without text labels",
+                FloatingTabBarHelper.MODE_ICON_ONLY.equalsIgnoreCase(selected[0]));
 
         Runnable refreshSelection = () -> {
             updateOptionCardSelection(cardStock, FloatingTabBarHelper.MODE_STOCK.equalsIgnoreCase(selected[0]), theme);
@@ -1028,32 +1215,14 @@ public final class MorpheSettingsScreen {
             updateOptionCardSelection(cardIconOnly, FloatingTabBarHelper.MODE_ICON_ONLY.equalsIgnoreCase(selected[0]), theme);
         };
 
-        cardStock.setOnClickListener(v -> {
-            selected[0] = FloatingTabBarHelper.MODE_STOCK;
-            refreshSelection.run();
-        });
-
-        cardCompact.setOnClickListener(v -> {
-            selected[0] = FloatingTabBarHelper.MODE_COMPACT;
-            refreshSelection.run();
-        });
-
-        cardIconOnly.setOnClickListener(v -> {
-            selected[0] = FloatingTabBarHelper.MODE_ICON_ONLY;
-            refreshSelection.run();
-        });
+        cardStock.setOnClickListener(v -> { selected[0] = FloatingTabBarHelper.MODE_STOCK; refreshSelection.run(); });
+        cardCompact.setOnClickListener(v -> { selected[0] = FloatingTabBarHelper.MODE_COMPACT; refreshSelection.run(); });
+        cardIconOnly.setOnClickListener(v -> { selected[0] = FloatingTabBarHelper.MODE_ICON_ONLY; refreshSelection.run(); });
 
         optionsContainer.addView(cardStock);
         optionsContainer.addView(cardCompact);
         optionsContainer.addView(cardIconOnly);
         layout.addView(optionsContainer);
-
-        TextView tvNotice = new TextView(activity);
-        tvNotice.setText("Note: The compact bar is also automatically triggered by Google Photos whenever system font or display size increases.");
-        tvNotice.setTextSize(11.5f);
-        tvNotice.setTextColor(theme.primary);
-        tvNotice.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        layout.addView(tvNotice);
 
         PhenotypeFlagManager.createM3ActionDialog(
                 activity,
@@ -1062,8 +1231,8 @@ public final class MorpheSettingsScreen {
                 "Apply",
                 () -> {
                     FloatingTabBarHelper.setBarMode(activity, selected[0]);
-                    Toast.makeText(activity, "Menu bar style updated: " + FloatingTabBarHelper.getModeChipName(activity), Toast.LENGTH_SHORT).show();
-                    if (onBack != null) onBack.run();
+                    Toast.makeText(activity, "Menu bar style: " + FloatingTabBarHelper.getModeChipName(activity), Toast.LENGTH_SHORT).show();
+                    if (onUpdated != null) onUpdated.run();
                 }
         ).show();
     }
@@ -1074,6 +1243,7 @@ public final class MorpheSettingsScreen {
         card.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (14 * density);
         card.setPadding(pad, pad, pad, pad);
+        card.setMinimumHeight((int) (56 * density));
         card.setClickable(true);
         card.setFocusable(true);
 
@@ -1087,14 +1257,15 @@ public final class MorpheSettingsScreen {
         TextView tvTitle = new TextView(activity);
         tvTitle.setText(title);
         tvTitle.setTextSize(15f);
-        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tvTitle.setTextColor(theme.textPrimary);
         card.addView(tvTitle);
 
         TextView tvSub = new TextView(activity);
         tvSub.setText(subtitle);
-        tvSub.setTextSize(12f);
+        tvSub.setTextSize(12.5f);
         tvSub.setTextColor(theme.textSecondary);
+        tvSub.setLineSpacing(0, 1.2f);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subLp.setMargins(0, (int) (3 * density), 0, 0);
@@ -1106,15 +1277,47 @@ public final class MorpheSettingsScreen {
 
     private static void updateOptionCardSelection(View card, boolean isSelected, Theme theme) {
         float density = card.getResources().getDisplayMetrics().density;
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(14 * density);
-        if (isSelected) {
-            gd.setColor(theme.isDark ? 0x284CDAC6 : 0x1A006A60);
-            gd.setStroke((int) (2 * density), theme.primary);
-        } else {
-            gd.setColor(theme.surfaceContainer);
-            gd.setStroke((int) (1 * density), theme.isDark ? 0x22FFFFFF : 0x14000000);
+        int fill = isSelected ? theme.cardActive : theme.surfaceContainer;
+        int stroke = isSelected ? theme.cardBorderActive : theme.cardBorder;
+        int strokePx = isSelected ? (int) (2 * density) : (int) Math.max(1, density);
+        int ripple = theme.isDark ? 0x225AE3CF : 0x16006A60;
+        card.setBackground(MorpheUiPrimitives.ripplePillDrawable(fill, ripple, stroke, strokePx, 14 * density));
+    }
+
+    private static final class SectionHolder {
+        final TextView header;
+        final LinearLayout card;
+        final List<SettingRowHolder> rows = new ArrayList<>();
+
+        SectionHolder(TextView header, LinearLayout card) {
+            this.header = header;
+            this.card = card;
         }
-        card.setBackground(gd);
+    }
+
+    private static final class SettingRowView {
+        final LinearLayout root;
+        final TextView subtitle;
+        final String titleText;
+        final String subtitleText;
+
+        SettingRowView(LinearLayout root, TextView subtitle, String titleText, String subtitleText) {
+            this.root = root;
+            this.subtitle = subtitle;
+            this.titleText = titleText;
+            this.subtitleText = subtitleText;
+        }
+    }
+
+    private static final class SettingRowHolder {
+        final View rowView;
+        final View dividerAbove;
+        final String searchBlob;
+
+        SettingRowHolder(View rowView, View dividerAbove, String searchBlob) {
+            this.rowView = rowView;
+            this.dividerAbove = dividerAbove;
+            this.searchBlob = searchBlob;
+        }
     }
 }

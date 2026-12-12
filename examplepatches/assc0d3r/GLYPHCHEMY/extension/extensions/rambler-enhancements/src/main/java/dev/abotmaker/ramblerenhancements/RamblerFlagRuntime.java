@@ -76,6 +76,13 @@ public final class RamblerFlagRuntime {
             "jetson_max_session_duration_seconds";
     public static final String TIMEOUT_WARNING_FLAG = "jetson_timeout_warning_seconds";
 
+    // Writing Tools V2 ("AI Write")
+    public static final String WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG =
+            "writing_tools_v2_prompt_template_version";
+    public static final String WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG =
+            "writing_tools_v2_fallback_prompt_template_version";
+    public static final String WRITING_TOOLS_PROMPT_TEMPLATE_V10 = "v10";
+
     private static final Object FLAG_CACHE_LOCK = new Object();
     private static final WeakHashMap<Object, String> LIVE_TOGGLE_FLAGS =
             new WeakHashMap<Object, String>();
@@ -94,6 +101,7 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
+    private static volatile Boolean writingToolsPromptFixOverrideForTesting;
 
     private RamblerFlagRuntime() {
     }
@@ -200,6 +208,10 @@ public final class RamblerFlagRuntime {
         maxSessionSecondsOverrideForTesting = seconds;
     }
 
+    static void setWritingToolsPromptFixOverrideForTesting(Boolean enabled) {
+        writingToolsPromptFixOverrideForTesting = enabled;
+    }
+
     static void clearForTesting() {
         useDictionaryWordsOverrideForTesting = null;
         appendOnlyOverrideForTesting = null;
@@ -208,6 +220,7 @@ public final class RamblerFlagRuntime {
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
+        writingToolsPromptFixOverrideForTesting = null;
         activePackageName = null;
         applicationContext = null;
         cachedHandles = null;
@@ -341,6 +354,17 @@ public final class RamblerFlagRuntime {
             return RamblerEnhancementsSettings.normalizeMaxSessionSeconds(override.intValue());
         }
         return RamblerEnhancementsSettings.readMaxSessionSeconds(resolveContext());
+    }
+
+    public static boolean isWritingToolsPromptFixEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+            return false;
+        }
+        Boolean override = writingToolsPromptFixOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(resolveContext());
     }
 
     /**
@@ -481,6 +505,17 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 return isAppContextEnabled() ? enableBoolean(rawValue) : rawValue;
+
+            case WRITING_TOOLS_PROMPT_TEMPLATE_VERSION_FLAG:
+            case WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof String && isWritingToolsPromptFixEnabled()) {
+                    return WRITING_TOOLS_PROMPT_TEMPLATE_V10;
+                }
+                return rawValue;
 
             case AUTO_PARALLEL_RETRY_FLAG:
             case PCM_AUDIO_CACHING_FLAG:

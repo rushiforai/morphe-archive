@@ -8,9 +8,7 @@ import app.sjshb57.patches.weibo.referenceIndices
 import app.sjshb57.patches.weibo.requireReference
 import app.sjshb57.patches.weibo.weiboMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 
 @Suppress("unused")
 val hideSettingsPromotionsPatch = patch(
@@ -32,15 +30,17 @@ val hideSettingsPromotionsPatch = patch(
         }
         method.requireReference(index + 2, Opcode.INVOKE_INTERFACE, add)
         check(instructions[index + 3].opcode == Opcode.GOTO || instructions[index + 3].opcode == Opcode.GOTO_16)
-        val enumRegister = (instructions[index] as OneRegisterInstruction).registerA
-        val comparison = instructions[index + 1] as TwoRegisterInstruction
-        val itemType = if (comparison.registerA == enumRegister) comparison.registerB else {
-            check(comparison.registerB == enumRegister)
-            comparison.registerA
+        val enumRegister = instructions[index].registersUsed.single()
+        val comparison = instructions[index + 1].registersUsed
+        check(comparison.size == 2)
+        val itemType = if (comparison[0] == enumRegister) comparison[1] else {
+            check(comparison[1] == enumRegister)
+            comparison[0]
         }
-        val call = instructions[index + 2] as FiveRegisterInstruction
-        val list = call.registerC
-        val item = call.registerD
+        val call = instructions[index + 2].registersUsed
+        check(call.size == 2)
+        val list = call[0]
+        val item = call[1]
         check(enumRegister != list && enumRegister != item && itemType != list && itemType != item)
         method.replaceInstruction(index + 2, "sget-object v$enumRegister, $type->Recommend:$type")
         method.addInstructions(index + 3, """

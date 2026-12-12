@@ -9,7 +9,9 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -51,6 +53,36 @@ private object VoipRbtCallFinishFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = emptyList(),
     filters = listOf(string(VOIP_RBT_FINISH_KEY)),
+)
+
+private object WebRtcGlShaderInitFingerprint : Fingerprint(
+    definingClass = "Lorg/webrtc/GlShader;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/opengl/GLES20;", name = "glLinkProgram"),
+    ),
+)
+
+private object WebRtcGlShaderUseProgramFingerprint : Fingerprint(
+    definingClass = "Lorg/webrtc/GlShader;",
+    name = "useProgram",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/opengl/GLES20;", name = "glUseProgram"),
+    ),
+)
+
+private object WebRtcGlShaderReleaseFingerprint : Fingerprint(
+    definingClass = "Lorg/webrtc/GlShader;",
+    name = "release",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/opengl/GLES20;", name = "glDeleteProgram"),
+    ),
 )
 
 internal val enhanceVideoCallsPatch = patch {
@@ -113,6 +145,66 @@ internal val enhanceVideoCallsPatch = patch {
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, uiFilterMethod)
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, engineFilterMethod)
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, rbtMethod)
+
+        // Hook WebRTC GlShader (<init>, useProgram, release) for clean-room GPU Video Call Beauty Studio.
+        check(WebRtcGlShaderInitFingerprint.matchAll(1..1).size == 1)
+        check(WebRtcGlShaderUseProgramFingerprint.matchAll(1..1).size == 1)
+        check(WebRtcGlShaderReleaseFingerprint.matchAll(1..1).size == 1)
+
+        val shaderInit = WebRtcGlShaderInitFingerprint.method
+        val shaderInitImpl = checkNotNull(shaderInit.implementation)
+        check(shaderInitImpl.registerCount <= 16) {
+            "org.webrtc.GlShader.<init> registerCount out of 4-bit range: ${shaderInitImpl.registerCount}"
+        }
+        val initInsns = shaderInitImpl.instructions.toList()
+        val superIdx = initInsns.indexOfFirst { ins ->
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+            ins.opcode == Opcode.INVOKE_DIRECT && ref?.name == "<init>"
+        }
+        check(superIdx >= 0) { "Object.<init> not found in org.webrtc.GlShader.<init>" }
+        shaderInit.addInstructions(
+            superIdx + 1,
+            """
+                invoke-static {p0, p2}, $VIDEO_CALL_BEAUTY->rewriteFragmentShader(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p2
+            """.trimIndent(),
+        )
+        registerTouched(PatchId.ENHANCE_VIDEO_CALLS, shaderInit)
+
+        val useMethod = WebRtcGlShaderUseProgramFingerprint.method
+        val useImpl = checkNotNull(useMethod.implementation)
+        check(useImpl.registerCount <= 16) {
+            "org.webrtc.GlShader.useProgram registerCount out of 4-bit range: ${useImpl.registerCount}"
+        }
+        val useIdx = WebRtcGlShaderUseProgramFingerprint.instructionMatches.single().index
+        val useInsn = useImpl.instructions[useIdx]
+        val useProgramReg = (useInsn as? FiveRegisterInstruction)?.registerC
+            ?: (useInsn as? RegisterRangeInstruction)?.startRegister
+            ?: error("Unexpected glUseProgram instruction format")
+        check(useProgramReg in 0..15) { "glUseProgram register out of 4-bit range: $useProgramReg" }
+        // Insert bottom-up: capture `this` (p0) at entry BEFORE D8 reuses p0 for `iget program`,
+        // then upload uniforms right after glUseProgram so per-GlShader EGLContext isolation holds.
+        useMethod.addInstruction(
+            useIdx + 1,
+            "invoke-static {v$useProgramReg}, $VIDEO_CALL_BEAUTY->onUseProgram(I)V",
+        )
+        useMethod.addInstruction(
+            0,
+            "invoke-static {p0}, $VIDEO_CALL_BEAUTY->beginUseProgram(Ljava/lang/Object;)V",
+        )
+        registerTouched(PatchId.ENHANCE_VIDEO_CALLS, useMethod)
+
+        val relMethod = WebRtcGlShaderReleaseFingerprint.method
+        val relImpl = checkNotNull(relMethod.implementation)
+        check(relImpl.registerCount <= 16) {
+            "org.webrtc.GlShader.release registerCount out of 4-bit range: ${relImpl.registerCount}"
+        }
+        relMethod.addInstruction(
+            0,
+            "invoke-static {p0}, $VIDEO_CALL_BEAUTY->onReleaseShader(Ljava/lang/Object;)V",
+        )
+        registerTouched(PatchId.ENHANCE_VIDEO_CALLS, relMethod)
+
         attachZaxorSettings("attachEnhanceVideoCalls")
     }
 }

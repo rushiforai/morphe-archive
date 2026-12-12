@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    printf 'Usage: %s [--patch "Exact name"] [--without-suffix] [--install <serial>] [--open <Deezer URL>]\n' "$0" >&2
+    printf 'Usage: %s [--patch "Exact name"] [--abi <ABI>] [--without-suffix] [--install <serial>] [--open <Deezer URL>]\n' "$0" >&2
     exit 2
 }
 
@@ -15,10 +15,11 @@ desktop_jar=${MORPHE_DESKTOP_JAR:-"$workspace/.local/tools/morphe-desktop.jar"}
 archive=${DEEZER_ARCHIVE:?Set DEEZER_ARCHIVE to the original supported APKM archive}
 version=$(<"$project_dir/VERSION")
 bundle="$project_dir/build/deezer-local-$version.mpp"
-keystore="$test_dir/test-keystore.p12"
+keystore=${MORPHE_TEST_KEYSTORE:-"$test_dir/test-keystore.p12"}
 package=deezer.android.app.morphe
 
 selected_patch=
+abi=${DEEZER_TEST_ABI:-}
 serial=
 uri=
 without_suffix=false
@@ -32,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     [[ $# -ge 2 && -n $2 ]] || usage
     case $1 in
         --patch) selected_patch=$2 ;;
+        --abi) abi=$2 ;;
         --install) serial=$2 ;;
         --open) uri=$2 ;;
         *) usage ;;
@@ -48,7 +50,10 @@ for file in "$desktop_jar" "$archive" "$bundle" "$keystore"; do
 done
 
 selection=()
-if [[ -n $selected_patch ]]; then selection=(-e "$selected_patch" --exclusive); fi
+if [[ -n $selected_patch ]]; then
+    # Isolate the feature while retaining a separate test installation.
+    selection=(-e "$selected_patch" -e "Install alongside official Deezer" --exclusive)
+fi
 if $without_suffix; then
     [[ -z $selected_patch ]] || usage
     selection=(-d "Install alongside official Deezer")
@@ -63,9 +68,16 @@ if [[ -n $serial ]]; then
     fi
 fi
 
+if [[ -z $abi && -n $serial ]]; then
+    abi=$("$adb" -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')
+fi
+abi=${abi:-x86_64}
+case $abi in arm64-v8a|armeabi-v7a|x86|x86_64) ;; *) printf 'Unsupported test ABI: %s\n' "$abi" >&2; exit 2 ;; esac
+
+mkdir -p "$test_dir"
 output=$(mktemp -d "$test_dir/run.XXXXXXXX")
-"$java_bin" -jar "$desktop_jar" patch -p "$bundle" "${selection[@]}" \
-    --keystore "$keystore" --striplibs x86_64 \
+"$java_bin" -jar "$desktop_jar" patch -p "$bundle" ${selection[@]+"${selection[@]}"} \
+    --keystore "$keystore" --striplibs "$abi" \
     -t "$output/work" -r "$output/result.json" -o "$output/deezer.apk" "$archive" \
     2>&1 | tee "$output/patch.log"
 
@@ -84,6 +96,10 @@ if (not result.get("success") or not result.get("appliedPatches")
 expected = 8 if sys.argv[3] == "true" else 9
 if not sys.argv[2] and len(result["appliedPatches"]) != expected:
     raise SystemExit(f"Expected {expected} selected public patches; output will not be installed.")
+if sys.argv[2]:
+    selected = {sys.argv[2], "Install alongside official Deezer"}
+    if set(result["appliedPatches"]) != selected:
+        raise SystemExit("The requested isolated patch selection was not applied; output will not be installed.")
 PY
 
 "$sdk_root/build-tools/36.1.0/apksigner" verify "$output/deezer.apk"

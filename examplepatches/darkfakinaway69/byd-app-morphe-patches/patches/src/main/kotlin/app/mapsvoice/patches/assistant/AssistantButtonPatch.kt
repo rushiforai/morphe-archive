@@ -2,18 +2,27 @@ package app.mapsvoice.patches.assistant
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
@@ -30,6 +39,10 @@ import java.util.logging.Logger
 // - Maps draws that button in Gemini's look (its own Gemini logo and listening animation) when its Gemini check
 //   finds Gemini's car screen (26.10: gzi.e(), naming RobinActivity and Robin2025Activity). The check first asks
 //   AssistantButton.geminiButton(): true while the assistant app is installed, so Maps shows its real Gemini button.
+// - The button's place: Maps' round buttons are one column (assistant, settings, mute, compass...), shown in the order
+//   of its children. Maps' map buttons controller looks each place up when it builds them (26.10: iif's constructor);
+//   right after it finds the assistant's ("one_bar_mic_view"), AssistantButton.belowCompass() moves it to the end of
+//   the column (below the compass and the report incident button), and back there if Maps adds a button later. If a Maps version has no such column, the button stays where Maps puts it and patching goes on.
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/AssistantButton;"
 private const val ASSISTANT_APP = "com.overlay.byd.destroyer.assistant"
@@ -62,11 +75,58 @@ internal object AssistantOpenFingerprint : Fingerprint(
     ),
 )
 
+private fun Method.literals() = implementation?.instructions?.mapNotNullTo(HashSet()) {
+    (it as? NarrowLiteralInstruction)?.narrowLiteral
+}.orEmpty()
+
+/** Moves the assistant button to the end of Maps' button column, below the compass (see above). */
+private fun moveBelowCompass() {
+    val slot = runCatching { resourceId(ResourceType.ID, "one_bar_mic_view").toInt() }.getOrNull()
+    val compass = runCatching { resourceId(ResourceType.ID, "map_buttons_view_compass_container").toInt() }.getOrNull()
+    if (slot == null || compass == null) {
+        assistantLogger.warning("Assistant button: no button column in this Maps version, its place is unchanged")
+        return
+    }
+    // The map buttons controller: the constructor that looks up both places.
+    val found = mutableListOf<Pair<String, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            if (method.name != "<init>") return@forEach
+            val literals = method.literals()
+            if (slot in literals && compass in literals) found += classDef.type to method
+        }
+    }
+    val (type, constructor) = found.singleOrNull() ?: run {
+        assistantLogger.warning("Assistant button: ${found.size} map button controllers, its place is unchanged")
+        return
+    }
+    mutableClassDefBy(type).methods.first {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) ==
+            constructor.parameterTypes.map(CharSequence::toString)
+    }.apply {
+        // const vX, one_bar_mic_view; findViewById(vX); move-result-object vY
+        val code = instructions.toList()
+        val idAt = code.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == slot }
+        val isLookup = code.getOrNull(idAt + 1)?.getReference<MethodReference>()?.name == "findViewById"
+        val result = code.getOrNull(idAt + 2)
+        if (!isLookup || result?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            assistantLogger.warning("Assistant button: unexpected button lookup in $this, its place is unchanged")
+            return
+        }
+        val view = (result as OneRegisterInstruction).registerA
+        addInstruction(
+            idAt + 3,
+            "invoke-static/range { v$view .. v$view }, $EXTENSION_CLASS->belowCompass(Landroid/view/View;)V",
+        )
+        assistantLogger.info("Assistant button: moved to the end of the button column in $this")
+    }
+}
+
 @Suppress("unused")
 val assistantButtonPatch = patch(
     name = "Assistant button",
     description = "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, " +
-        "while the assistant app is installed.",
+        "while the assistant app is installed. It is the last of Maps' round buttons, below the compass.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
@@ -139,5 +199,7 @@ val assistantButtonPatch = patch(
             }
             assistantLogger.info("Assistant button: assistant button action patched in $this")
         }
+
+        moveBelowCompass()
     }
 }

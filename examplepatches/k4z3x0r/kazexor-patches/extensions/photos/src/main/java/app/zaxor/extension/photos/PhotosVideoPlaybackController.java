@@ -69,6 +69,7 @@ public final class PhotosVideoPlaybackController {
     private static volatile String resolvedSetParamsMethod = "";
     private static volatile String resolvedSetRepeatMethod = "";
     private static volatile String resolvedSetVolumeMethod = "";
+    private static volatile String resolvedSetPlayWhenReadyMethod = "setPlayWhenReady";
     private static volatile boolean holdBoostActive;
     private static volatile float preHoldSpeed = 1.0f;
     private static volatile boolean mutedThisSession;
@@ -83,10 +84,27 @@ public final class PhotosVideoPlaybackController {
 
     /** Called once from patch-time metadata registration when Media3/ExoPlayer symbols are discovered. */
     public static void configureExoBridge(String paramsClass, String setParams, String setRepeat, String setVolume) {
+        configureExoBridge(paramsClass, setParams, setRepeat, setVolume, "setPlayWhenReady");
+    }
+
+    public static void configureExoBridge(
+            String paramsClass,
+            String setParams,
+            String setRepeat,
+            String setVolume,
+            String setPlayWhenReady
+    ) {
         if (paramsClass != null) resolvedPlaybackParamsClass = paramsClass;
         if (setParams != null) resolvedSetParamsMethod = setParams;
         if (setRepeat != null) resolvedSetRepeatMethod = setRepeat;
         if (setVolume != null) resolvedSetVolumeMethod = setVolume;
+        if (setPlayWhenReady != null && !setPlayWhenReady.isEmpty()) {
+            resolvedSetPlayWhenReadyMethod = setPlayWhenReady;
+        }
+    }
+
+    public static String getResolvedSetPlayWhenReadyMethod() {
+        return resolvedSetPlayWhenReadyMethod;
     }
 
     public static boolean hasActivePlayer() {
@@ -528,7 +546,9 @@ public final class PhotosVideoPlaybackController {
         Object exo = activeExoPlayer.get();
         if (exo != null) {
             try {
-                AuroraReflectCache.invoke(exo, "setPlayWhenReady", new Class<?>[]{boolean.class}, false);
+                String method = resolvedSetPlayWhenReadyMethod;
+                if (method == null || method.isEmpty()) method = "setPlayWhenReady";
+                AuroraReflectCache.invoke(exo, method, new Class<?>[]{boolean.class}, false);
                 paused = true;
             } catch (Throwable ignored) {}
         }
@@ -565,6 +585,7 @@ public final class PhotosVideoPlaybackController {
         resolvedSetParamsMethod = "";
         resolvedSetRepeatMethod = "";
         resolvedSetVolumeMethod = "";
+        resolvedSetPlayWhenReadyMethod = "setPlayWhenReady";
         holdBoostActive = false;
         preHoldSpeed = 1.0f;
         mutedThisSession = false;

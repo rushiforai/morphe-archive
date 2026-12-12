@@ -218,4 +218,46 @@ object Strings {
     val novelDownloadFailed: String get() = pick("保存失败", "保存に失敗しました", "Could not save the file")
     val novelDownloadUnsupported: String get() =
         pick("需要 Android 10 以上才能写入下载目录", "Android 10 以降で利用できます", "Saving to Downloads needs Android 10 or newer")
+
+    val download: String get() = pick("下载", "ダウンロード", "Download")
+    val downloadPickerTitle: String get() = pick("选择要下载的图片", "ダウンロードする画像を選択", "Select images to download")
+    val downloadSelectAll: String get() = pick("全选", "すべて選択", "Select all")
+    val downloadDeselectAll: String get() = pick("取消全选", "選択を解除", "Deselect all")
+    val downloadPickerNeedsApp: String get() = pick("只能在 App 内使用下载功能", "アプリ内でのみ利用できます", "Downloads only work inside the app")
+
+    fun downloadSelectedCount(selected: Int, total: Int): String =
+        pick("已选 $selected / $total", "$selected / $total 件選択", "$selected / $total selected")
+
+    fun downloadWithCount(count: Int): String =
+        pick("下载（$count）", "ダウンロード（$count）", "Download ($count)")
+
+    val downloadStarting: String get() = pick("正在下载原图…", "原寸画像を取得中…", "Downloading the original…")
+
+    fun downloadStartingMany(count: Int): String =
+        pick("正在下载 $count 张…", "$count 件を取得中…", "Downloading $count images…")
+
+    fun downloadSaved(location: String): String = pick("已保存：$location", "保存しました：$location", "Saved: $location")
+
+    val downloadFetchFailed: String get() =
+        pick("下载失败：取不到图片", "ダウンロード失敗：画像を取得できません", "Download failed: could not fetch the image")
+
+    fun downloadFailed(reason: String?): String =
+        pick("下载失败：${reason ?: "未知错误"}", "ダウンロード失敗：${reason ?: "不明なエラー"}", "Download failed: ${reason ?: "unknown error"}")
+
+    fun downloadProgress(done: Int, total: Int): String =
+        pick("已下载 $done/$total", "$done/$total 件取得", "$done/$total downloaded")
+
+    fun downloadSavedMany(count: Int, location: String): String =
+        pick("已保存 $count 张到 $location", "$count 件を保存しました：$location", "Saved $count images to $location")
+
+    fun downloadSavedSome(saved: Int, failed: Int): String =
+        pick("已保存 $saved 张，$failed 张失败", "$saved 件保存、$failed 件失敗", "Saved $saved, $failed failed")
+
+    val downloadAllFailed: String get() = pick("全部下载失败", "すべて失敗しました", "Every image failed")
+
+    fun ugoiraSavedAt(location: String): String =
+        pick("动图已保存：$location", "アニメーションを保存しました：$location", "Animation saved: $location")
+
+    val ugoiraFetchFailed: String get() =
+        pick("下载失败：取不到动图帧包", "ダウンロード失敗：フレームを取得できません", "Download failed: could not fetch the frames")
 }

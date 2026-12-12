@@ -6,6 +6,18 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-11 · Section band fold: cards squeezed one by one, corners rounding apart from the cards
+- **Tried:** (17:00 to 17:26) every card under a band animated its own height, padding, margins and borders to nothing,
+  and the band's bottom corners rounded over the same 300 ms.
+- **Why it failed:** each card shrank on its own, so its words piled into each other and its rounded corners squashed,
+  and the band rounded while cards still hung under it (Dec 11 21:56, Max: "weird glitching ... not seamless").
+- **Evidence:** frame-by-frame headless recording of Feed > Top of the feed: card heights 86 to 0 per frame.
+- **What worked / rule:** fold a section as one card: nothing inside changes size; its rounded bottom edge slides up
+  (clip-path on each card, the last card's bottom margin pulls the rest up), and the last corner's arc is shared by the
+  band's elliptical corner and the first card's cut. An area box animates its own height with `overflow: clip` (a
+  negative margin on one item of its grid did not shrink it). Measure positions relative to the list, and turn scroll
+  anchoring off on `#scroller` while folding: it moved the band instead of the content below. Check `dec11-2156-...`.
+
 ## 2026-12-11 · Low dialogs under a tall phone keyboard (list-popups.js lowFit)
 - **Tried:** the colour picker's square "gives up height first" through CSS (`grid-template-rows: minmax(96px, 150px)` with
   `min-height: min-content`), and the rise over the preview worked out from `scrollHeight - clientHeight`.

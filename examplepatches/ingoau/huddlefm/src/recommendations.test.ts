@@ -6,9 +6,12 @@ import {
   likeHalfLifeMs,
   likeWindowMs,
   mergeTaste,
+  laneWeight,
   primaryArtist,
+  ReceptionIndex,
   RecommendationCatalog,
   type RecommendationTracks,
+  supportedLikes,
   trackKey,
   weightedSample,
 } from "./recommendations.ts";
@@ -1956,5 +1959,231 @@ test("a live stream someone added is not a song for the mix to pick", async () =
   expect(
     [...favourites, ...discover].map((track) => track.title),
   ).not.toContain("Radio");
+  store.close();
+});
+
+test("laneWeight rewards independent lanes agreeing, and Last.fm a little", () => {
+  expect(laneWeight(["similar"])).toBe(1);
+  // Adding and liking are the same listener's choices, not two lanes.
+  expect(laneWeight(["huddlefm", "liked"])).toBe(1);
+  expect(laneWeight(["similar", "related"])).toBe(1);
+  expect(laneWeight(["huddlefm", "similar"])).toBeCloseTo(1.6);
+  expect(laneWeight(["lastfm"])).toBeCloseTo(1.3);
+  expect(laneWeight(["huddlefm", "lastfm", "similar"])).toBeCloseTo(2.2 * 1.3);
+});
+
+test("a like stays in the mix only with another lane or most of the room", () => {
+  const like = (userId: string, title: string) => ({
+    userId,
+    weight: 3,
+    source: "liked",
+    title,
+    artist: "Band",
+  });
+  const contributions = [
+    like("a", "Alone"),
+    like("a", "Backed"),
+    {
+      userId: "similar",
+      weight: 1,
+      source: "similar",
+      title: "Backed",
+      artist: "Band",
+    },
+    // Adding it too is still only the listeners' own choice.
+    {
+      userId: "b",
+      weight: 2,
+      source: "huddlefm",
+      title: "Alone",
+      artist: "Band",
+    },
+    like("a", "Shared"),
+    like("b", "Shared"),
+  ];
+  const kept = (roomSize: number) =>
+    supportedLikes(contributions, roomSize)
+      .filter((track) => track.source === "liked")
+      .map((track) => `${track.userId}:${track.title}`);
+  expect(kept(1)).toEqual(["a:Alone", "a:Backed", "a:Shared", "b:Shared"]);
+  expect(kept(3)).toEqual(["a:Backed", "a:Shared", "b:Shared"]);
+  expect(kept(4)).toEqual(["a:Backed"]);
+  // Other lanes are never dropped.
+  expect(supportedLikes(contributions, 4)).toContainEqual(contributions[3]!);
+});
+
+test("ReceptionIndex pushes down songs rooms keep turning away", () => {
+  const row = (
+    sourceId: string,
+    title: string,
+    plays: number,
+    skips: number,
+    removals = 0,
+  ) => ({ sourceId, title, artist: "Band", plays, skips, removals });
+  const index = new ReceptionIndex([
+    row("rejected001", "Rejected", 8, 6),
+    row("fewouting01", "Few", 3, 3),
+    row("liked000001", "Liked", 10, 2),
+    // Two uploads of one song add up by name.
+    row("uploadone01", "Split", 3, 3),
+    row("uploadtwo01", "Split (Official Video)", 2, 2),
+    // Taken out of the queue before it played: each is an outing too.
+    row("removed0001", "Removed", 10, 0, 6),
+    row("removed0002", "Mostly Removed", 4, 1, 4),
+    // Older removals read as skips, so skips can outnumber plays.
+    row("oldremoved1", "Old", 1, 6),
+  ]);
+  const song = (title: string, sourceId?: string) => ({
+    title,
+    artist: "Band",
+    ...(sourceId ? { sourceId } : {}),
+  });
+  expect(index.multiplier(song("Rejected", "rejected001"))).toBeCloseTo(0.25);
+  expect(index.multiplier(song("Rejected"))).toBeCloseTo(0.25);
+  expect(index.multiplier(song("Few", "fewouting01"))).toBe(1);
+  expect(index.multiplier(song("Liked", "liked000001"))).toBe(1);
+  expect(index.multiplier(song("Split", "uploadone01"))).toBeCloseTo(0.1);
+  // Six removals over sixteen outings is not more often than not.
+  expect(index.multiplier(song("Removed", "removed0001"))).toBe(1);
+  // Five of eight outings turned away.
+  expect(index.multiplier(song("Mostly Removed", "removed0002"))).toBeCloseTo(
+    0.5625,
+  );
+  expect(index.multiplier(song("Old", "oldremoved1"))).toBeCloseTo(0.1);
+  expect(index.multiplier(song("Unknown", "unknown0001"))).toBe(1);
+  // One skip of a song played once does not sink what it says about taste.
+  const once = new ReceptionIndex([row("onceonly001", "Once", 1, 1)]);
+  expect(once.addedShare(song("Once", "onceonly001"))).toBeCloseTo(0.75);
+  // On a tie, the song's tally wins, with its other uploads' skips in it.
+  const tied = new ReceptionIndex([
+    row("tiedplayed1", "Tied", 10, 0),
+    row("tiedskippd1", "Tied (Lyrics)", 0, 6),
+  ]);
+  expect(tied.multiplier(song("Tied", "tiedplayed1"))).toBeCloseTo(0.64);
+  expect(index.addedShare(song("Few", "fewouting01"))).toBeCloseTo(0.55);
+  expect(index.addedShare(song("Liked", "liked000001"))).toBeCloseTo(0.875);
+  expect(index.addedShare(song("Unknown"))).toBe(1);
+  // A name that says nothing is not matched to other songs by it.
+  const unnamed = new ReceptionIndex([row("unnamed0001", "!!!", 9, 9)]);
+  expect(unnamed.multiplier(song("???"))).toBe(1);
+  expect(unnamed.multiplier(song("!!!", "unnamed0001"))).toBeCloseTo(0.1);
+});
+
+test("songReception counts plays, skips and removals by upload", () => {
+  const store = new Store(":memory:");
+  addPastTrack(store, "host", "Song", "Band", "songsongson");
+  addPastTrack(store, "guest", "Song", "Band", "songsongson");
+  addPastTrack(store, "guest", "Queued", "Band", "queuedqueue", "ready");
+  addPastTrack(store, "guest", "Failed", "Band", "failedfaile", "failed");
+  // Played three times over by looping; a row from before plays were counted
+  // played once.
+  store.setTrack("host-songsongson", { plays: 3 });
+  // Video mode's plays count, as its skips are in the room's.
+  store.addTrack({
+    id: "video-play",
+    sessionId: "session-host-songsongson",
+    requesterId: "host",
+    sourceInput: "https://example.com/songsongson",
+    canonicalUrl: "https://example.com/songsongson",
+    sourceId: "songsongson",
+    title: "Song",
+    artist: "Band",
+    status: "played",
+    isVideo: true,
+  });
+  const skip = (extra: { skippedAt?: number; removed?: boolean } = {}) =>
+    store.recordRoomSkip({
+      roomId: "channel",
+      userId: "guest",
+      sourceId: "songsongson",
+      title: "Song",
+      artist: "Band",
+      ...extra,
+    });
+  skip();
+  skip();
+  skip({ removed: true });
+  // Out of the window.
+  skip({ skippedAt: 1 });
+  store.recordRoomSkip({
+    roomId: "channel",
+    title: "No Source",
+    artist: "Band",
+  });
+  expect(store.songReception(1_000)).toEqual([
+    {
+      sourceId: "songsongson",
+      title: "Song",
+      artist: "Band",
+      plays: 5,
+      skips: 2,
+      removals: 1,
+    },
+  ]);
+  store.close();
+});
+
+test("huddle mix pushes down added songs rooms keep skipping", async () => {
+  const store = new Store(":memory:");
+  addPastTrack(store, "host", "Kept", "First Band", "keptkeptkep");
+  addPastTrack(store, "host", "Skipped", "Second Band", "skippedskip");
+  for (let index = 0; index < 6; index++) {
+    addPastTrack(
+      store,
+      `other${index}`,
+      "Skipped",
+      "Second Band",
+      "skippedskip",
+    );
+    store.recordRoomSkip({
+      roomId: "channel",
+      userId: `other${index}`,
+      sourceId: "skippedskip",
+      title: "Skipped",
+      artist: "Second Band",
+    });
+  }
+  const catalog = new RecommendationCatalog(
+    store,
+    { searchSong: async () => undefined, upNextTracks: async () => [] },
+    { random: () => 0 },
+  );
+  const candidates = await catalog.autoplayCandidates({ userIds: ["host"] });
+  const score = (title: string) =>
+    candidates.find((track) => track.metadata.title === title)!.score;
+  // Turned away 6 of 7 times: the room-wide record alone leaves 0.08 of its
+  // score, and the adder's own weight halving with it takes it under 0.06.
+  expect(score("Skipped")).toBeLessThan(score("Kept") * 0.06);
+  store.close();
+});
+
+test("huddle mix drops a lone like unless its likers are most of the room", async () => {
+  const store = new Store(":memory:");
+  addPastTrack(store, "host", "Added", "First Band", "addedadded0");
+  store.likeTrack({ userId: "host", title: "Liked", artist: "Second Band" });
+  const catalog = new RecommendationCatalog(
+    store,
+    {
+      searchSong: async (title: string, artist: string) => ({
+        sourceInput: `https://music.youtube.com/watch?v=${title.toLowerCase().padEnd(11, "x")}`,
+        canonicalUrl: `https://music.youtube.com/watch?v=${title.toLowerCase().padEnd(11, "x")}`,
+        sourceId: title.toLowerCase().padEnd(11, "x"),
+        title,
+        artist,
+      }),
+      upNextTracks: async () => [],
+    },
+    { random: () => 0 },
+  );
+  const titles = async (userIds: string[]) =>
+    (await catalog.autoplayCandidates({ userIds })).map(
+      (track) => track.metadata.title,
+    );
+  expect(await titles(["host"])).toContain("Liked");
+  // The guest's choice to keep out of the mix still makes them part of the
+  // room the like has to win over.
+  store.setHuddleMixOptIn("guest", false);
+  expect(await titles(["host", "guest"])).not.toContain("Liked");
+  expect(await titles(["host", "guest"])).toContain("Added");
   store.close();
 });

@@ -1,3 +1,27 @@
+## [1.18.0](https://github.com/RashKash103/sync-up/compare/v1.17.0...v1.18.0) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Read a thread in the sort its post suggests, and name it rightly ([9cad737](https://github.com/RashKash103/sync-up/commit/9cad737056c6d53b00d8ca0da5ba117941c5cf7b)), closes [#70](https://github.com/RashKash103/sync-up/issues/70)
+* Say when a recording's video stops or never starts, and keep the log's start ([40175db](https://github.com/RashKash103/sync-up/commit/40175db24d5ec025a484e4d4836bd3d81ec8c492))
+* Stop screens arriving see-through or the feed sliding across ([bd5b86b](https://github.com/RashKash103/sync-up/commit/bd5b86b07b942edef2751ea61f37c2c4bfd75a84))
+
+### ✨ New Features
+
+* Keep the last minute of a recording, and end it with Done ([f368ecb](https://github.com/RashKash103/sync-up/commit/f368ecb6cd82eed251d36ef1d4fdfc79591053b6))
+
+## [1.18.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.17.0...v1.18.0-dev.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* Read a thread in the sort its post suggests, and name it rightly ([9cad737](https://github.com/RashKash103/sync-up/commit/9cad737056c6d53b00d8ca0da5ba117941c5cf7b)), closes [#70](https://github.com/RashKash103/sync-up/issues/70)
+* Say when a recording's video stops or never starts, and keep the log's start ([40175db](https://github.com/RashKash103/sync-up/commit/40175db24d5ec025a484e4d4836bd3d81ec8c492))
+* Stop screens arriving see-through or the feed sliding across ([bd5b86b](https://github.com/RashKash103/sync-up/commit/bd5b86b07b942edef2751ea61f37c2c4bfd75a84))
+
+### ✨ New Features
+
+* Keep the last minute of a recording, and end it with Done ([f368ecb](https://github.com/RashKash103/sync-up/commit/f368ecb6cd82eed251d36ef1d4fdfc79591053b6))
+
 ## [1.17.0](https://github.com/RashKash103/sync-up/compare/v1.16.0...v1.17.0) (2026-12-09)
 
 ### 🐛 Bug Fixes

@@ -94,7 +94,29 @@ public final class HiddenDroppedThreads {
                 ||name.equals("o.Yy2$ComponentActivity")||name.equals("o.getAvailabilityStatus$RemoteActionCompatParcelizer");
     }
     static void removeEmptyTimeHeadings(List<?> rows){
-        for(int i=rows.size()-1;i>=0;i--)if(timeHeading(rows.get(i))&&(i+1==rows.size()||timeHeading(rows.get(i+1))))rows.remove(i);
+        if(rows==null||rows.isEmpty())return;
+        // A ChMate history heading and a user-created category can share the same
+        // native row class. Only prune relative-time headings. A section ends at
+        // the next heading of any kind: rows below a custom category must not make
+        // an empty "N分前" section look populated.
+        for(int i=rows.size()-1;i>=0;i--){
+            Object heading=rows.get(i);
+            if(!relativeTimeHeading(heading))continue;
+            boolean hasThread=false;
+            for(int j=i+1;j<rows.size();j++){
+                Object row=rows.get(j);
+                String key=HomeThreadOrder.key(row);
+                if(key==null||key.startsWith("board\n"))break;
+                hasThread=true;
+                break;
+            }
+            if(!hasThread)rows.remove(i);
+        }
+    }
+    private static boolean relativeTimeHeading(Object row){
+        if(!timeHeading(row))return false;
+        String text=HomeThreadOrder.label(row).trim();
+        return text.matches("(?:[0-9０-９]+|[一二三四五六七八九十]+|数)\\s*(?:秒|分|時間|日|週間|か月|ヶ月|年)前");
     }
     static boolean dropped(Object row)throws Exception{
         if(row==null)return false;

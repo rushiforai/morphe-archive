@@ -162,11 +162,24 @@ public final class SplitControls extends FrameLayout {
      * Synchronizes split-view source pill auto-hide policy with LrclibController.
      * Keeps the footer visible for missing/instrumental/loading lyrics and arms auto-hide once loaded.
      */
-    public static void syncSplitPill(View page, boolean alwaysVisible) {
+    public static void syncSplitPill(View page, boolean enabled, boolean alwaysVisible) {
         SplitControls controls = findControls(page);
-        if (controls == null) return;
         View footer = namedView(page, "voidhack_split_lyrics_footer");
-        if (footer == null || footer.getVisibility() == GONE) return;
+        if (footer == null) return;
+        if (!enabled) {
+            if (controls != null) {
+                controls.keepPillVisible = false;
+                controls.cancelAutoHide();
+            }
+            footer.animate().cancel();
+            footer.setVisibility(GONE);
+            return;
+        }
+        if (footer.getVisibility() == GONE) {
+            footer.setVisibility(VISIBLE);
+            footer.setAlpha(1f);
+        }
+        if (controls == null) return;
         boolean wasAlwaysVisible = controls.keepPillVisible;
         controls.keepPillVisible = alwaysVisible;
         if (alwaysVisible) {

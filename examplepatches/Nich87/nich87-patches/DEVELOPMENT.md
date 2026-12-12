@@ -73,9 +73,9 @@ target APK. Do not run `generatePatchesList` merely to validate loading:
 that task replaces the release-managed `patches-list.json`.
 
 The Apple Music patches target `com.apple.android.music` 7.0.0 (1614),
-7.0.1 (1622), 7.0.2 (1624), and 7.0.3 (1626). Their tested input is an APK
-merged from an arm64 split set. Merge APKM or XAPK splits before applying the
-patches. Each patch can be selected independently.
+7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), and 7.1.0-beta (1629). Their tested
+input is an APK merged from an arm64 split set. Merge APKM or XAPK splits before
+applying the patches. Each patch can be selected independently.
 Android 13+ provides live refraction. Older versions retain the native blur;
 that fallback has not been verified on a device.
 
@@ -87,7 +87,8 @@ selectable patches sharing an internal sheet/observation base (`AudioQualityBase
 - **`Audio quality signal path`** (`default = true`) replaces Apple Music's
   plain audio-quality alert on the Now Playing screen (when tapping the Lossless
   or Hi-Res Lossless badge, and makes the Dolby Atmos badge tappable as well)
-  with a read-only dark bottom sheet. It does not intercept `DefaultAudioSink`
+  with a read-only dark bottom sheet. An AAC badge opens the same sheet when
+  the current track plays AAC and has no native quality badge. It does not intercept `DefaultAudioSink`
   playback or bundle `libvoidhack_usb_audio.so`. **Current Output** identifies
   the active route, **Output Paths** lists OS/HAL routes, and the 3-stage
   signal path shows:
@@ -125,7 +126,7 @@ and headphones. Tap the left-hand choice to select Dolby Atmos or Binaural when
 both are available. If the current stream has not exposed its renditions, **Check
 for binaural mix** requests the spatial stream. Unavailable mixes fall back to the
 app's selected format. **Highest Quality** selects the best stereo source.
-For spatial tracks playing ordinary AAC, tap the AAC label to open the switch.
+While playing AAC, tap the AAC label to open the audio quality sheet.
 The Binaural label appears when the player reports the binaural mix.
 
 On Android 13 and later the optional `Binaural playback` patch prefers Apple's
@@ -169,20 +170,33 @@ in Apple Music after patching, OAuth requires a browser that supports Android
 Auth Tab. You can also set the ID when applying the patch to register its
 callback in the APK manifest. [Discord mobile account linking](https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-on-mobile)
 
-### LRCLIB lyrics
+### LRCLIB lyrics & Local LRC lyrics
 
-`LRCLIB lyrics` loads synced and unsynced lyrics from LRCLIB, per-song local
-LRC files, an auto-matched local LRC folder, or directly pasted plain-text/LRC
-lyrics (even for tracks without official or LRCLIB lyrics). It provides a
-source indicator pill (`Official` / `LRCLIB` / `Local`) and Lyrics Source sheet
-for per-song manual search/overrides, millisecond timing offsets, and LRC
-export, and bundles internal scroll-sync recovery after manual scrolling.
+External lyrics providers are split into two independently selectable patches
+sharing an internal bytecode hook base (`ExternalLyricsBasePatch`) and
+`LyricsBasePatch` / `LyricsScrollSyncPatch`:
+
+- **`Local LRC lyrics`** (`default = true`) loads LRC and Apple TTML files
+  offline. Long-press the lyrics button to load a file for the current song
+  or paste plain text, LRC, or raw Apple TTML. In **Local lyrics settings**,
+  choose a folder to automatically match its files to songs. The
+  source indicator shows **Official** or **Local lyrics**. Per-song
+  overrides, millisecond timing offsets, and LRC export are also available.
+- **`LRCLIB lyrics`** (`default = true`) loads synced and unsynced lyrics from
+  LRCLIB (`lrclib.net`) with automatic matching, manual search, per-song
+  overrides, millisecond timing offsets, LRC export, and a source indicator pill
+  (`Official` / `LRCLIB`).
+
+Either patch can be installed standalone or together. When both are installed,
+**Lyrics settings** provides separate independent toggles and dedicated
+sub-menus for **Local lyrics** and **LRCLIB**. Turning LRCLIB off stops its
+lookups and prefetches. Local lyrics work offline.
 
 ### On-device pronunciation guides
 
 `On-device pronunciation guides` is an opt-in patch (`default = false`) that
 works standalone on Apple Music official/custom lyrics or together with
-`LRCLIB lyrics` and `Lyrics editor`. Enable **Generate pronunciation guide**
+`LRCLIB lyrics`, `Local LRC lyrics`, and `Lyrics editor`. Enable **Generate pronunciation guide**
 in Settings, then select **Show Pronunciation** in Apple Music's playback
 lyrics controls. Apple Music's existing pronunciation guides take precedence.
 Missing readings are generated on-device using Kuromoji IPADIC for Japanese and
@@ -201,8 +215,9 @@ menu shows the source of the guide.
 
 `Lyrics editor` is a standalone Apple Music patch (`default = true`) that can
 be used alone on Apple Music official/custom lyrics or alongside `LRCLIB
-lyrics` and `On-device pronunciation guides`. Long-press any lyric line (or
-open the Lyrics Source sheet when `LRCLIB lyrics` is also enabled) to launch
+lyrics`, `Local LRC lyrics`, and `On-device pronunciation guides`. Long-press
+any lyric line (or open the Lyrics Source sheet when `LRCLIB lyrics` or
+`Local LRC lyrics` is also enabled) to launch
 the full-screen Apple Music-native Lyrics Editor. It supports batch editing, a
 docked live playback bar with tap-to-sync, unsynced-to-synced conversion,
 per-line and cascade/batch timing shifts, automatic detection and manual
@@ -219,11 +234,13 @@ and bundle internal scroll-sync recovery after manual scrolling.
 ### On-device vocal separation
 
 Enable `On-device vocal separation` for a merged arm64 Apple Music 7.0.0
-(1614), 7.0.1 (1622), 7.0.2 (1624), or 7.0.3 (1626) APK. Tap the microphone
-above the lyrics screen's playback controls.
+(1614), 7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), or 7.1.0-beta (1629) APK.
+Tap the microphone above the lyrics screen's playback controls.
 Select `Prepare model` to download the approximately 30 MB UVR-MDX-NET 3 model.
-After preparation, drag the vertical slider between accompaniment, the
-original mix and isolated vocals.
+After preparation, tap the microphone to turn Sing on. The button grows into
+a vertical slider. Drag up toward isolated vocals or down toward accompaniment.
+The midpoint is the original mix. Tap again to turn Sing off. The next tap
+restores the last nonzero level. Tablets use a larger button and slider.
 
 Ultimate Vocal Remover and its core developers Anjok07 and aufr33 provide the
 model under MIT terms. The downloaded file is verified against the SHA-256 of
@@ -288,6 +305,14 @@ disabling the `NavigationView` inset scrim so cutouts do not draw a shaded
 stripe), top navigation (`top_nav_blur`) and mini-player (`mini_player_blur`),
 while `floating_search_bar_blur` and `option_button_blur` bind across both
 phones and tablets.
+
+### Material You accent and launcher icon
+
+The two appearance patches can be selected independently in Morphe.
+
+- **Material You accent** accepts a six-digit HEX value such as `#12AB67` in the **Custom accent color** patch option. The color applies in light and dark mode, including on Android 11. Filled controls with white labels use a darker shade when needed for contrast. Leave the option empty to follow the system palette on Android 12+ or keep Apple Music’s original colors on Android 11.
+- **Custom launcher icon** uses a classic-style white music note on a pink-to-red gradient by default. To use your own artwork, choose a square PNG in the patch's **Custom icon** option before applying it. Keep important details near the center so different launcher masks can crop the edges.
+- On Android 13+, enable **Themed icons** in a compatible launcher's settings to use its palette. To change the shape of that icon, choose a square PNG with a transparent background in **Themed icon** when applying the patch. Leaving this option empty uses a music note.
 
 ### Tablet split-view Now Playing
 
@@ -466,6 +491,27 @@ Per-user listener-side muting is exposed in two native surfaces using the app's
   mode (`tv.periscope.android.hydra.janus.b.{d,g}`, `tv.periscope.android.hydra.media.d.b`)
   and a real-time active-speaker `AudioTrack` volume gate (400ms word-gap
   hangover and smooth volume ramp) in HLS listener and Replay modes.
+
+### Discord message translation
+
+`Message translation` is an optional patch for Discord `356.11 - Stable`
+(`versionCode = 356011`, arm64-v8a). Merge the extracted base and configuration
+splits into one APK before applying the patch.
+
+Tap the language icon beside a message and open **Settings** in the translation
+sheet. Choose a provider, source language, and default target
+language. The source defaults to automatic detection and the target defaults
+to the device language when available. **Change target language** applies to
+the current message. **Test connection** uses a built-in sample sentence.
+
+- **DeepL** requires an API key and the matching Free or Pro plan.
+- **Google Cloud Translation** requires an API key for Cloud Translation Basic (v2).
+- **LibreTranslate** requires an HTTPS instance URL. Enter an API key if the
+  instance requires one. Language availability depends on the instance.
+
+Message text is sent to the selected provider when a translation is requested.
+Spoiler text is omitted. API keys are encrypted with Android Keystore and stored
+in the app's private preferences.
 
 Build the bundle and run the tests with:
 

@@ -1,3 +1,34 @@
+## [4.24.0](https://github.com/vortexnode/GboardSamsung/compare/v4.23.0...v4.24.0) (2026-12-11)
+
+### ✨ New Features
+
+* **gboard:** add Disable GIFs & Stickers patch ([#67](https://github.com/vortexnode/GboardSamsung/issues/67)) ([f922795](https://github.com/vortexnode/GboardSamsung/commit/f9227958518652116ae13f09891f9bb0dd74b79e))
+* **secondtoolbar:** port Second Toolbar Row without toprowswipe ([8e01458](https://github.com/vortexnode/GboardSamsung/commit/8e0145885a03791b9d5f2ddb4ee8b24dee17a373))
+* **spacebarlogo:** port G Logo on Spacebar (Option 1 with chevrons) ([b01c272](https://github.com/vortexnode/GboardSamsung/commit/b01c27276dc6fd0981059d1ab63b12f71349db5e))
+* **upstream:** port Enable OCR / Scan Text (step 2) ([d4e32a3](https://github.com/vortexnode/GboardSamsung/commit/d4e32a3ca8dd095859b340a566be14d9f70bcf50))
+* **upstream:** step 1 fixes ([25f077f](https://github.com/vortexnode/GboardSamsung/commit/25f077fb8314a5554e6cef048c4bdaecf391c2d0))
+* **v4.24.0:** track all restart changes, highlight new items, update WhatsNew ([fc32505](https://github.com/vortexnode/GboardSamsung/commit/fc3250504d979c24b239e551633b8f70972c612e))
+
+### 🐛 Bug Fixes
+
+* **bindings:** add ocr bindings to gboard-version-bindings.json ([a55b127](https://github.com/vortexnode/GboardSamsung/commit/a55b12745e83620b89bdffa8a17dc1978728b0de))
+* **build:** import MessageDigest and Base64 in extension build.gradle.kts ([4dbb28e](https://github.com/vortexnode/GboardSamsung/commit/4dbb28ecf3126e748abbce1cb97876b39288b008))
+* **gboard:** fix DisableGifsStickers test and return to app after quick shortcut dialog ([8d126eb](https://github.com/vortexnode/GboardSamsung/commit/8d126ebee18131ac90c652182832491ca7ee2c93))
+* **gboard:** fix GboardFlagFamilyComposer entry for Disable GIFs & Stickers ([57f4e7c](https://github.com/vortexnode/GboardSamsung/commit/57f4e7c73839e3581b96df8cf1a699911a8f1bfc))
+* **i18n:** add 20 locales for Rambler Auto Stop ([dcb19e6](https://github.com/vortexnode/GboardSamsung/commit/dcb19e6d44152041084ee75e1d7bad822dfdfed9))
+* **i18n:** refine WhatsNew v4.24.0 wording across all 20 locales and update UPSTREAM_COMMIT ([df43e25](https://github.com/vortexnode/GboardSamsung/commit/df43e2529ce061b98ecfa435e8e2344de233e3ab))
+* **registry:** remove duplicate Suppress annotation ([be3cbeb](https://github.com/vortexnode/GboardSamsung/commit/be3cbeb9b7aaf823f4897171c2e3ba9a1c7644a0))
+* **secondtoolbar:** resolve compilation errors and add round chip backgrounds ([390771a](https://github.com/vortexnode/GboardSamsung/commit/390771ae9b9ee605dc2f93d44d8aec87ad99adff))
+* **secondtoolbar:** sample live header color instead of cloning ConstantState ([27fd4fc](https://github.com/vortexnode/GboardSamsung/commit/27fd4fcaeceb5677ce0ee29d4c06d2268d643065))
+* **step2:** split GboardSettingsTextCatalog per locale for lint ([7ad3b91](https://github.com/vortexnode/GboardSamsung/commit/7ad3b91a6bf1141876425ec466fbd21ed24fe3e8))
+* **step2:** update catalog order, contract tests, and patches-list for OCR ([f6b756b](https://github.com/vortexnode/GboardSamsung/commit/f6b756b028ab77f2c9ae645681585db1b57cebf2))
+* **tests:** add GboardOcrSettings to storage access baseline ([d16f510](https://github.com/vortexnode/GboardSamsung/commit/d16f51055f8a1216971d9217a8fde852009a81f9))
+* **tests:** align unit tests and restore Frosted Glass popup nav guard ([6aae3f5](https://github.com/vortexnode/GboardSamsung/commit/6aae3f50824af0c36b3bd81d0107f6bd0263bae7))
+* **tests:** update contract tests and catalog sha256 ([5e1ae61](https://github.com/vortexnode/GboardSamsung/commit/5e1ae613ebdc532570ab9834ee79efb14e1f2f8c))
+* **toolbarroundchips:** match menu grid chip diameter to Rambler mic (41dp) ([8bab491](https://github.com/vortexnode/GboardSamsung/commit/8bab4915a7a3542fb81b2a269cec512f3c8c0b2b))
+* **wiring:** register ai_writing_tools.entrance ([61a8142](https://github.com/vortexnode/GboardSamsung/commit/61a8142de4fc7dd6bc1494a33ec542ca2a86236f))
+* **writingtools:** use prod_sd_config and composer_stylization_base for GBOARD_SERVER ([043faf4](https://github.com/vortexnode/GboardSamsung/commit/043faf4a575011e50da047c2c03878a8fffbae6b))
+
 ## [4.23.0](https://github.com/vortexnode/GboardSamsung/compare/v4.22.0...v4.23.0) (2026-12-10)
 
 ### ✨ New Features

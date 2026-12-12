@@ -42,6 +42,7 @@ val googleAppManifestPatch = rawResourcePatch(
                     "app.revanced.android.gms.SPOOFED_PACKAGE_NAME" to "com.google.android.googlequicksearchbox",
                     "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE" to originalSha1,
                     "app.revanced.MICROG_PACKAGE_NAME" to "app.revanced.android.gms",
+                    "app.geminipatch.MPP_VERSION" to app.morphe.patches.google.common.MPP_VERSION,
                 )) {
                     appNode.addChild("meta-data").apply { setAndroid("name", name); setAndroid("value", value) }
                 }

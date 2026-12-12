@@ -294,9 +294,15 @@ val photosDeviceProfileSpoofPatch = patch(
         // 1c. Single-App Hybrid AI-only PixelGeneration post-hook (allowlisted AI/ML classes only;
         //     Backup/Storage/Quota/Offer classes are strictly untouched and keep PIXEL_2016 4K Unlimited).
         val genType = pixelGenType
+            ?: throw PatchException("Photos: PixelGeneration enum not found for Hybrid 4K+AI profile engine.")
         val provType = pixelProviderType
+            ?: throw PatchException("Photos: PixelGeneration provider interface not found for Hybrid 4K+AI.")
         val getGenName = pixelProviderGetGenMethod
-        if (genType != null && provType != null && getGenName != null) {
+            ?: throw PatchException("Photos: PixelGeneration provider getter method not found.")
+        if (aiBuildOverrideClasses.isEmpty()) {
+            throw PatchException("Photos: Pixel Pro AI Build override checker classes not found.")
+        }
+        run {
             val aiGenClasses = mutableListOf<String>()
             classDefForEach { cls ->
                 if (PhotosPatchKernel.isInternalKazeXorClass(cls.type)) return@classDefForEach

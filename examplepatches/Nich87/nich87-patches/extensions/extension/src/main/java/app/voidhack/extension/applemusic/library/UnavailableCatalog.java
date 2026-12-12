@@ -392,7 +392,7 @@ public final class UnavailableCatalog {
             try (MusicReflection.Handle data = new MusicReflection.Handle(invoke(DATA, "create", new byte[0], 0, true));
                  MusicReflection.Handle keys = new MusicReflection.Handle(create(VECTOR, (Object) headerKeys.toArray(new String[0])));
                  MusicReflection.Handle values = new MusicReflection.Handle(create(VECTOR, (Object) headerValues.toArray(new String[0])));
-                 MusicReflection.Handle response = new MusicReflection.Handle(call(create("com.apple.android.music.X0"),
+                 MusicReflection.Handle response = new MusicReflection.Handle(call(create(LibraryDaap.TRANSPORT),
                          "a", "GET", url, "", data.value, keys.value, values.value, DEFAULT_TIMEOUT_SECONDS, false))) {
                 int status = (Integer) call(response.value, "getHttpStatusCode");
                 if (status == 401 && !refreshedToken) {
@@ -492,8 +492,10 @@ public final class UnavailableCatalog {
 
     private String fetchDeveloperTokenFromBag() throws IOException {
         try {
-            Object bagProvider = create("com.apple.android.music.V0");
-            String tokenServiceUrl = (String) call(bagProvider, "a", "sf-api-token-service-url");
+            Object library = MusicLibrary.sharedLibrary();
+            if (library == null) return null;
+            Object bag = library.getClass().getField("z").get(library);
+            String tokenServiceUrl = (String) call(bag, "call", "sf-api-token-service-url");
             if (tokenServiceUrl == null || tokenServiceUrl.isEmpty()) return null;
             String sep = tokenServiceUrl.contains("?") ? "&" : "?";
             String fullUrl = tokenServiceUrl + sep + "clientId=musicAndroid&version=1";
@@ -501,7 +503,7 @@ public final class UnavailableCatalog {
             try (MusicReflection.Handle data = new MusicReflection.Handle(invoke(DATA, "create", new byte[0], 0, true));
                  MusicReflection.Handle keys = new MusicReflection.Handle(create(VECTOR, (Object) new String[]{"Cache-Control"}));
                  MusicReflection.Handle values = new MusicReflection.Handle(create(VECTOR, (Object) new String[]{"no-cache"}));
-                 MusicReflection.Handle response = new MusicReflection.Handle(call(create("com.apple.android.music.X0"),
+                 MusicReflection.Handle response = new MusicReflection.Handle(call(create(LibraryDaap.TRANSPORT),
                          "a", "GET", fullUrl, "", data.value, keys.value, values.value, DEFAULT_TIMEOUT_SECONDS, false))) {
                 int status = (Integer) call(response.value, "getHttpStatusCode");
                 if (status != 200) return null;

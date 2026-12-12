@@ -37,6 +37,8 @@ public enum SettingsSection {
     READ_RECEIPT_READERS_DATA("同期"),
     /** トークページ。長押しで開くプレビューです。 */
     CHAT_PREVIEW("プレビュー"),
+    /** トークページ。メッセージの扱いです。 */
+    CHAT_MESSAGES("メッセージ"),
     /** トークページ。リンクの開き方です。 */
     CHAT_LINKS("リンク");
 

@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val grayscaleBrowseModePatch = patch {
+@Suppress("unused")
+val grayscaleBrowseModePatch = patch(
+    name = "Late-Night Grayscale Browse Filter",
+    description = "Applies a Widevine-L1-safe grayscale filter to the browse UI for late-night viewing.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

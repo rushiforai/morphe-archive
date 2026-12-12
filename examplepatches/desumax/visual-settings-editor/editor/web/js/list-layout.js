@@ -50,7 +50,7 @@ const NO_NEST = new Set(["disable_ambient_mode", "hide_toolbar_create_button", "
 // ---- the order of a screen's rows (list-render.js renderList) --------------------------------------------
 // SCREEN_TOP: the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About
 // note and the API endpoint it is about (SponsorBlock's About this screen at the very top, as on DeArrow): tab id -> keys
-const SCREEN_TOP = Object.fromEntries(Object.entries({ dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }).map(([s, ks]) => [s, ks.map(layoutKey)]));
+const SCREEN_TOP = Object.fromEntries(Object.entries({ dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"], captions: ["captions_about_$section"] }).map(([s, ks]) => [s, ks.map(layoutKey)]));
 // LAYOUT: screens with a lot of related settings get small captions so it is clear what belongs together; each
 // caption lists its settings in order (a caption can take settings without a preview too: they leave "More
 // settings" for it). The settings in no caption go first, ordered by the preview: tab id -> [caption, keys]
@@ -67,18 +67,28 @@ const LAYOUT = Object.fromEntries(Object.entries({
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
     ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "disable_home_button_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons"]],
+    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons", "daily_video_limit_enabled"]],
     ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
-    ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button"]],
+    ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button", "ghost_play_flyout_button"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
-    ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate"]],
+    ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate", "disable_post_history"]],
     ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
-    ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
-    ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
-    ["Playlists", ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
-    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
-    ["AI channel filter", ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"]],
+    ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_visit_channel_button", "hide_visit_community_button", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
+    ["You tab", ["hide_handle", "hide_view_channel_button", "hide_account_menu", "hide_account_menu_downloads", "hide_account_menu_watch_later", "hide_account_menu_liked_videos", "hide_account_menu_badges", "hide_account_menu_privacy_tos_footer", "hide_history_shelf", "hide_get_premium_button"]],
+    ["Playlists", ["playlist_cleanup", "playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
+    // (Dec 11, Max: an About note comes first, right under its caption, before the settings it explains)
+    ["Duration filter", ["hide_videos_by_duration_about", "hide_videos_by_duration_home", "hide_videos_by_duration_subscriptions", "hide_videos_by_duration_search", "hide_videos_by_duration_minimum", "hide_videos_by_duration_maximum"]],
+    ["View count filter", ["hide_videos_by_views_about", "hide_videos_by_views_home", "hide_videos_by_views_subscriptions", "hide_videos_by_views_search", "hide_videos_by_views_minimum", "hide_videos_by_views_maximum"]],
+    ["Unwatched videos", ["unwatched_videos_about", "hide_watched_videos", "unwatched_videos_button"]],
+    ["Keyword filter", ["hide_keyword_content_about", "hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words"]],
+    ["AI channel filter", ["hide_aislist_about", "hide_aislist_attribution", "hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu"]],
   ],
+  // Dec 11 (Max, UX review): the picture-in-picture buttons say what they are, in their order on screen
+  behaviour: [["Picture-in-picture buttons", ["pip_action_left", "pip_action_center", "pip_action_right"]]],
+  // the Miniplayer tab opens with the miniplayer; the media notification's controls follow under their own caption
+  miniplayer: [["Notification and lock screen controls", ["hide_notification_media_prev_next", "disable_notification_media_seekbar", "seek_notification_media_rewind_length", "seek_notification_media_fast_forward_length"]]],
+  // DeArrow: the titles are a box (AREAS.dearrow, list-fit.js), the thumbnails one block in the same place order
+  dearrow: [["Thumbnails from DeArrow", ["dearrow_thumbnail_stills_about", "dearrow_thumbnail_home", "dearrow_thumbnail_subscription", "dearrow_thumbnail_search", "dearrow_thumbnail_player", "dearrow_thumbnail_library", "dearrow_thumbnail_stills_time"]]],
 }).map(([s, caps]) => [s, caps.map(([cap, ks]) => [cap, ks.map(layoutKey)])]));
 // RELATED: related settings sit together in a tab's list (the three Shorts speed settings were apart),
 // whatever their parts' places in the preview and whether they have a preview at all: each group lands,
@@ -99,8 +109,9 @@ const RELATED = [
   ["copy_video_title", "show_full_video_title"],
   // Video & audio
   ["playback_speed_default", "custom_speed_menu", "remember_playback_speed_last_selected", "disable_playback_speed_music", "playback_speed_channel_whitelist"],
-  ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "prioritize_video_quality", "advanced_video_quality_menu", "hide_premium_video_quality"],
-  ["shorts_quality_default_wifi", "shorts_quality_default_mobile", "remember_shorts_quality_last_selected"],
+  // (Shorts quality right under video quality, Dec 11)
+  ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "prioritize_video_quality", "advanced_video_quality_menu", "hide_premium_video_quality",
+    "shorts_quality_default_wifi", "shorts_quality_default_mobile", "remember_shorts_quality_last_selected"],
   ["video_delay", "video_delay_bluetooth_only"],
   // Watch page: Ambient mode first, its fullscreen switch next to it, then Enhanced (which replaces it) with its options
   ["disable_ambient_mode", "bypass_ambient_mode_restrictions", "disable_fullscreen_ambient_mode", "enhanced_ambient_mode"],
@@ -115,6 +126,9 @@ const RELATED = [
   ["series_tracker", "series_tracker_completion", "series_tracker_backup"],
   // (Feed: its captions in LAYOUT.feed keep its related settings together, in their order)
 ].map(g => g.map(layoutKey));
+// MISC_GROUP: Miscellaneous cards that go in one of its groups although Morphe lists them among the screen's own (Dec 11,
+// Max, UX review: the debug switches join the Debugging group): key -> the group's name
+const MISC_GROUP = layoutKeyed({ debug_litho: "Debugging", debug_save_push_notifications: "Debugging", debug_saved_push_notifications: "Debugging" });
 // NEXT_TO: settings that belong right after another one wherever their own parts sit: key -> the key it follows
 const NEXT_TO = layoutKeyed({ custom_speed_menu: "playback_speed_default", hide_disabled_comments_button: "hide_comments_button" }, layoutKey); // (the Comments button when the video's comments are off)
 // SAME_SLOT: a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create
@@ -123,7 +137,7 @@ const NEXT_TO = layoutKeyed({ custom_speed_menu: "playback_speed_default", hide_
 const SAME_SLOT = layoutKeyed({ hide_toolbar_notification_button: "hide_toolbar_create_button", hide_toolbar_create_button: "hide_toolbar_notification_button" }, layoutKey);
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { MISC_HOME, MANUAL_PARENT, NO_NEST, SCREEN_TOP, LAYOUT, RELATED, NEXT_TO, SAME_SLOT };
+export { MISC_HOME, MANUAL_PARENT, NO_NEST, SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT };
 expose({ layoutKey: () => layoutKey, layoutKeyed: () => layoutKeyed, MISC_HOME: () => MISC_HOME,
   MANUAL_PARENT: () => MANUAL_PARENT, NO_NEST: () => NO_NEST, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
-  RELATED: () => RELATED, NEXT_TO: () => NEXT_TO, SAME_SLOT: () => SAME_SLOT });
+  RELATED: () => RELATED, MISC_GROUP: () => MISC_GROUP, NEXT_TO: () => NEXT_TO, SAME_SLOT: () => SAME_SLOT });

@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.3.0...v1.3.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* Bump CVS, Lowe's, NYT Games, Peacock, Prime Video, Recreation.gov, Shudder, and Visible ([ce14968](https://github.com/semicoloncolonel/mobile-enhancement-patches/commit/ce14968548c642670e1ee8df1546474a28f9b1b1))
+
 # [1.3.0](https://github.com/semicoloncolonel/mobile-morphe-patches/compare/v1.2.3...v1.3.0) (2026-12-08)
 
 This release adds 19 apps, for 117 in total. It also brings new playback patches to most streaming apps and updates 47 apps to newer versions.

@@ -48,6 +48,17 @@ public final class AudioQualityModels {
     public static final int EXO_ENCODING_PCM_24BIT = 0x20000000;
     public static final int EXO_ENCODING_PCM_32BIT = 0x30000000;
 
+    public static final int USB_MIXER_ATTEMPT_NONE = 0;
+    public static final int USB_MIXER_ATTEMPT_ACTIVE = 1;
+    public static final int USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED = 2;
+    public static final int USB_MIXER_ATTEMPT_SETTER_REJECTED = 3;
+    public static final int USB_MIXER_ATTEMPT_TRACK_FAILED = 4;
+
+    public static final int USB_HAL_MISMATCH_NONE = 0;
+    public static final int USB_HAL_MISMATCH_NON_PCM = 1;
+    public static final int USB_HAL_MISMATCH_CHANNELS = 2;
+    public static final int USB_HAL_MISMATCH_FORMAT = 3;
+
     // Mirrors android.media.AudioDeviceInfo.TYPE_*
     public static final int DEV_BUILTIN_EARPIECE = 1;
     public static final int DEV_BUILTIN_SPEAKER = 2;
@@ -138,6 +149,33 @@ public final class AudioQualityModels {
         PERMISSION_REQUIRED,
         STANDBY,
         UNAVAILABLE
+    }
+
+    static final class MixerAttempt {
+        static final MixerAttempt NONE = new MixerAttempt(-1, -1, false, USB_MIXER_ATTEMPT_NONE, 0, 0);
+        final int deviceId;
+        final long configGeneration;
+        final boolean bitPerfect;
+        final int outcome;
+        final int sampleRateHz;
+        final int bitDepth;
+
+        MixerAttempt(int deviceId, long configGeneration, boolean bitPerfect, int outcome, int sampleRateHz, int bitDepth) {
+            this.deviceId = deviceId;
+            this.configGeneration = configGeneration;
+            this.bitPerfect = bitPerfect;
+            this.outcome = outcome;
+            this.sampleRateHz = sampleRateHz;
+            this.bitDepth = bitDepth;
+        }
+
+        MixerAttempt forConfiguration(int deviceId, long generation) {
+            return this.deviceId == deviceId && configGeneration == generation ? this : NONE;
+        }
+
+        MixerAttempt withOutcome(int outcome) {
+            return new MixerAttempt(deviceId, configGeneration, bitPerfect, outcome, sampleRateHz, bitDepth);
+        }
     }
 
     public static final class UsbMixerOption {
@@ -320,6 +358,8 @@ public final class AudioQualityModels {
         public final int trackSampleRateHz;
         public final int trackEncoding;
         public final int trackChannelCount;
+        public final int sinkConfigOutputEncoding;
+        public final int sinkConfigOutputChannelConfig;
         public final int nativeHalSampleRateHz;
         public final int systemMixerSampleRateHz;
         public final boolean preferredMixerBitPerfect;
@@ -335,6 +375,11 @@ public final class AudioQualityModels {
         public final List<UsbMixerOption> supportedUsbMixers;
         public final UsbDirectState usbDirect;
         public final boolean usbDacOutputEnabled;
+
+        public final boolean usbMixerAttemptBitPerfect;
+        public final int usbMixerAttemptOutcome;
+        public final int usbMixerAttemptSampleRateHz;
+        public final int usbMixerAttemptBitDepth;
 
         public PipelineInput(
                 String deviceName,
@@ -373,8 +418,8 @@ public final class AudioQualityModels {
                     eqEnabled,
                     isPlaying,
                     false,
-                    preferredMixerBitPerfect && preferredMixerSampleRateHz > 0,
-                    !preferredMixerBitPerfect && preferredMixerSampleRateHz > 0,
+                    false,
+                    false,
                     Collections.emptyList(),
                     UsbDirectState.NONE,
                     true
@@ -504,6 +549,107 @@ public final class AudioQualityModels {
                 List<UsbMixerOption> supportedUsbMixers,
                 UsbDirectState usbDirect,
                 boolean usbDacOutputEnabled) {
+            this(
+                    deviceName,
+                    hasLiveTrack,
+                    isInputPcm,
+                    sinkInputSampleRateHz,
+                    sinkInputEncoding,
+                    trackSampleRateHz,
+                    trackEncoding,
+                    trackChannelCount,
+                    nativeHalSampleRateHz,
+                    systemMixerSampleRateHz,
+                    preferredMixerBitPerfect,
+                    preferredMixerSampleRateHz,
+                    preferredMixerEncoding,
+                    directPlaybackSupported,
+                    soundCheckEnabled,
+                    eqEnabled,
+                    isPlaying,
+                    usbExclusiveSettingEnabled,
+                    usbBitPerfectTrackActive,
+                    usbPreferredMixerTrackActive,
+                    supportedUsbMixers,
+                    usbDirect,
+                    usbDacOutputEnabled,
+                    USB_MIXER_ATTEMPT_NONE,
+                    0,
+                    0);
+        }
+
+        public PipelineInput(
+                String deviceName,
+                boolean hasLiveTrack,
+                boolean isInputPcm,
+                int sinkInputSampleRateHz,
+                int sinkInputEncoding,
+                int trackSampleRateHz,
+                int trackEncoding,
+                int trackChannelCount,
+                int nativeHalSampleRateHz,
+                int systemMixerSampleRateHz,
+                boolean preferredMixerBitPerfect,
+                int preferredMixerSampleRateHz,
+                int preferredMixerEncoding,
+                boolean directPlaybackSupported,
+                boolean soundCheckEnabled,
+                boolean eqEnabled,
+                boolean isPlaying,
+                boolean usbExclusiveSettingEnabled,
+                boolean usbBitPerfectTrackActive,
+                boolean usbPreferredMixerTrackActive,
+                List<UsbMixerOption> supportedUsbMixers,
+                UsbDirectState usbDirect,
+                boolean usbDacOutputEnabled,
+                int usbMixerAttemptOutcome,
+                int usbMixerAttemptSampleRateHz,
+                int usbMixerAttemptBitDepth) {
+            this(deviceName, hasLiveTrack, isInputPcm, sinkInputSampleRateHz, sinkInputEncoding,
+                    trackSampleRateHz, trackEncoding, trackChannelCount, nativeHalSampleRateHz,
+                    systemMixerSampleRateHz, preferredMixerBitPerfect, preferredMixerSampleRateHz,
+                    preferredMixerEncoding, directPlaybackSupported, soundCheckEnabled, eqEnabled, isPlaying,
+                    usbExclusiveSettingEnabled, usbBitPerfectTrackActive, usbPreferredMixerTrackActive,
+                    supportedUsbMixers, usbDirect, usbDacOutputEnabled, usbMixerAttemptOutcome,
+                    usbMixerAttemptSampleRateHz, usbMixerAttemptBitDepth, false, 0, 0);
+        }
+
+        public PipelineInput(
+                String deviceName,
+                boolean hasLiveTrack,
+                boolean isInputPcm,
+                int sinkInputSampleRateHz,
+                int sinkInputEncoding,
+                int trackSampleRateHz,
+                int trackEncoding,
+                int trackChannelCount,
+                int nativeHalSampleRateHz,
+                int systemMixerSampleRateHz,
+                boolean preferredMixerBitPerfect,
+                int preferredMixerSampleRateHz,
+                int preferredMixerEncoding,
+                boolean directPlaybackSupported,
+                boolean soundCheckEnabled,
+                boolean eqEnabled,
+                boolean isPlaying,
+                boolean usbExclusiveSettingEnabled,
+                boolean usbBitPerfectTrackActive,
+                boolean usbPreferredMixerTrackActive,
+                List<UsbMixerOption> supportedUsbMixers,
+                UsbDirectState usbDirect,
+                boolean usbDacOutputEnabled,
+                int usbMixerAttemptOutcome,
+                int usbMixerAttemptSampleRateHz,
+                int usbMixerAttemptBitDepth,
+                boolean usbMixerAttemptBitPerfect,
+                int sinkConfigOutputEncoding,
+                int sinkConfigOutputChannelConfig) {
+            this.usbMixerAttemptBitPerfect = usbMixerAttemptBitPerfect;
+            this.sinkConfigOutputEncoding = sinkConfigOutputEncoding;
+            this.sinkConfigOutputChannelConfig = sinkConfigOutputChannelConfig;
+            this.usbMixerAttemptOutcome = usbMixerAttemptOutcome;
+            this.usbMixerAttemptSampleRateHz = usbMixerAttemptSampleRateHz;
+            this.usbMixerAttemptBitDepth = usbMixerAttemptBitDepth;
             this.deviceName = deviceName;
             this.hasLiveTrack = hasLiveTrack;
             this.isInputPcm = isInputPcm;
@@ -611,6 +757,20 @@ public final class AudioQualityModels {
         public final UsbDirectState usbDirect;
         public final List<OutputPathEntry> outputPaths;
 
+        public final int usbBitPerfectMismatchReason;
+        public final int usbPreferredMixerMismatchReason;
+        public final boolean usbBitPerfectSupportedForTrack;
+        public final boolean usbPreferredMixerSupportedForTrack;
+        public final boolean usbMixerAttemptBitPerfect;
+        public final int usbMixerAttemptOutcome;
+        public final int usbMixerAttemptSampleRateHz;
+        public final int usbMixerAttemptBitDepth;
+
+        int mixerAttemptForPath(OutputPathId path) {
+            OutputPathId attempted = usbMixerAttemptBitPerfect ? OutputPathId.USB_BIT_PERFECT : OutputPathId.USB_PREFERRED_MIXER;
+            return usbExclusiveSettingEnabled && path == attempted ? usbMixerAttemptOutcome : USB_MIXER_ATTEMPT_NONE;
+        }
+
         public ResolvedSignalPath(
                 AudioTier tier,
                 SignalIntegrity integrity,
@@ -648,6 +808,102 @@ public final class AudioQualityModels {
                 boolean usbExclusiveSettingEnabled,
                 UsbDirectState usbDirect,
                 List<OutputPathEntry> outputPaths) {
+            this(
+                    tier,
+                    integrity,
+                    sourceBitDepth,
+                    sourceSampleRateHz,
+                    sourceChannelCount,
+                    sourceBitrateBps,
+                    sourceCodecLabel,
+                    hiResAvailableInCatalog,
+                    trackTitle,
+                    trackSubtitle,
+                    deviceName,
+                    deviceBitDepth,
+                    deviceSampleRateHz,
+                    audioTrackSampleRateHz,
+                    activeTrackEncoding,
+                    deviceUsesFloatPcm,
+                    deviceBitstreamPassthrough,
+                    resampledInDevice,
+                    pipelineMode,
+                    soundCheckEnabled,
+                    eqEnabled,
+                    isPlaying,
+                    outputKind,
+                    rawDeviceType,
+                    outputProductName,
+                    outputBitDepth,
+                    outputSampleRateHz,
+                    outputMaxSampleRateHz,
+                    outputMaxBitDepth,
+                    outputSupportsAtmos,
+                    bluetoothCodecName,
+                    usbBitPerfectSupportedByHal,
+                    usbPreferredMixerSupportedByHal,
+                    usbExclusiveSettingEnabled,
+                    usbDirect,
+                    outputPaths,
+                    usbBitPerfectSupportedByHal ? USB_HAL_MISMATCH_NONE : USB_HAL_MISMATCH_FORMAT,
+                    usbPreferredMixerSupportedByHal ? USB_HAL_MISMATCH_NONE : USB_HAL_MISMATCH_FORMAT,
+                    false,
+                    USB_MIXER_ATTEMPT_NONE,
+                    0,
+                    0);
+        }
+
+        private ResolvedSignalPath(
+                AudioTier tier,
+                SignalIntegrity integrity,
+                int sourceBitDepth,
+                int sourceSampleRateHz,
+                int sourceChannelCount,
+                int sourceBitrateBps,
+                String sourceCodecLabel,
+                boolean hiResAvailableInCatalog,
+                String trackTitle,
+                String trackSubtitle,
+                String deviceName,
+                int deviceBitDepth,
+                int deviceSampleRateHz,
+                int audioTrackSampleRateHz,
+                int activeTrackEncoding,
+                boolean deviceUsesFloatPcm,
+                boolean deviceBitstreamPassthrough,
+                boolean resampledInDevice,
+                PipelineMode pipelineMode,
+                boolean soundCheckEnabled,
+                boolean eqEnabled,
+                boolean isPlaying,
+                OutputKind outputKind,
+                int rawDeviceType,
+                String outputProductName,
+                int outputBitDepth,
+                int outputSampleRateHz,
+                int outputMaxSampleRateHz,
+                int outputMaxBitDepth,
+                boolean outputSupportsAtmos,
+                String bluetoothCodecName,
+                boolean usbBitPerfectSupportedByHal,
+                boolean usbPreferredMixerSupportedByHal,
+                boolean usbExclusiveSettingEnabled,
+                UsbDirectState usbDirect,
+                List<OutputPathEntry> outputPaths,
+                int usbBitPerfectMismatchReason,
+                int usbPreferredMixerMismatchReason,
+                boolean usbMixerAttemptBitPerfect,
+                int usbMixerAttemptOutcome,
+                int usbMixerAttemptSampleRateHz,
+                int usbMixerAttemptBitDepth) {
+            this.usbBitPerfectMismatchReason = usbBitPerfectMismatchReason;
+            this.usbPreferredMixerMismatchReason = usbPreferredMixerMismatchReason;
+            this.usbBitPerfectSupportedForTrack = usbBitPerfectMismatchReason == USB_HAL_MISMATCH_NONE;
+            this.usbPreferredMixerSupportedForTrack = usbPreferredMixerMismatchReason == USB_HAL_MISMATCH_NONE;
+            this.usbMixerAttemptBitPerfect = usbMixerAttemptBitPerfect;
+            this.usbMixerAttemptOutcome = usbMixerAttemptOutcome;
+            this.usbMixerAttemptSampleRateHz = usbMixerAttemptSampleRateHz;
+            this.usbMixerAttemptBitDepth = usbMixerAttemptBitDepth;
             this.tier = tier;
             this.integrity = integrity;
             this.sourceBitDepth = sourceBitDepth;
@@ -914,33 +1170,40 @@ public final class AudioQualityModels {
             int targetChannelMask,
             int sourceBitDepth,
             boolean allowPreferredMixerFallback) {
-        if (supported == null || supported.isEmpty() || targetSampleRateHz <= 0) return null;
-
-        int desiredBits = sourceBitDepth > 0 ? sourceBitDepth : 24;
-        UsbMixerOption bestBitPerfect = pickBestMatchingOption(
-                supported, true, targetSampleRateHz, targetChannelMask, desiredBits);
-        if (bestBitPerfect != null) {
-            return bestBitPerfect;
-        }
-        if (!allowPreferredMixerFallback) {
-            return null;
-        }
-        return pickBestMatchingOption(
-                supported, false, targetSampleRateHz, targetChannelMask, desiredBits);
+        return selectBestUsbMixerOption(supported, targetSampleRateHz, targetChannelMask,
+                sourceBitDepth, 0, allowPreferredMixerFallback);
     }
 
-    private static UsbMixerOption pickBestMatchingOption(
+    public static UsbMixerOption selectBestUsbMixerOption(
+            List<UsbMixerOption> supported,
+            int targetSampleRateHz,
+            int targetChannelMask,
+            int sourceBitDepth,
+            int sourceEncoding,
+            boolean allowPreferredMixerFallback) {
+        UsbMixerOption bitPerfect = selectBestUsbMixerOptionForBehavior(supported, true,
+                targetSampleRateHz, targetChannelMask, sourceBitDepth, sourceEncoding);
+        if (bitPerfect != null || !allowPreferredMixerFallback) return bitPerfect;
+        return selectBestUsbMixerOptionForBehavior(supported, false,
+                targetSampleRateHz, targetChannelMask, sourceBitDepth, sourceEncoding);
+    }
+
+    public static UsbMixerOption selectBestUsbMixerOptionForBehavior(
             List<UsbMixerOption> supported,
             boolean requireBitPerfect,
             int targetSampleRateHz,
             int targetChannelMask,
-            int desiredBits) {
+            int sourceBitDepth,
+            int sourceEncoding) {
+        if (supported == null || targetSampleRateHz <= 0) return null;
+        int desiredBits = sourceBitDepth > 0 ? sourceBitDepth : 24;
         UsbMixerOption best = null;
         int bestScore = -1;
         for (UsbMixerOption opt : supported) {
             if (opt == null || opt.bitPerfect != requireBitPerfect) continue;
             if (opt.sampleRateHz != targetSampleRateHz) continue;
-            if (targetChannelMask != 0 && opt.channelMask != 0 && opt.channelMask != targetChannelMask) continue;
+            if (opt.channelMask == 0 || (targetChannelMask != 0 && opt.channelMask != targetChannelMask)) continue;
+            if (sourceEncoding != 0 && !canConvertPcmLosslessly(sourceEncoding, opt.encoding)) continue;
             int score = scorePcmEncodingForSource(opt.encoding, desiredBits);
             if (score > bestScore) {
                 bestScore = score;
@@ -983,8 +1246,6 @@ public final class AudioQualityModels {
         switch (androidEncoding) {
             case ENCODING_PCM_32BIT:
                 return 100;
-            case ENCODING_PCM_24BIT_PACKED:
-                return 80;
             case ENCODING_PCM_FLOAT:
                 return 70;
             default:
@@ -1010,18 +1271,75 @@ public final class AudioQualityModels {
         }
     }
 
+    public static int normalizePcmEncoding(int encoding) {
+        if (encoding == EXO_ENCODING_PCM_24BIT) return ENCODING_PCM_24BIT_PACKED;
+        if (encoding == EXO_ENCODING_PCM_32BIT) return ENCODING_PCM_32BIT;
+        return encoding;
+    }
+
     public static boolean canConvertPcmLosslessly(int srcEncoding, int dstEncoding) {
+        srcEncoding = normalizePcmEncoding(srcEncoding);
+        dstEncoding = normalizePcmEncoding(dstEncoding);
         if (srcEncoding == dstEncoding) return true;
         if (srcEncoding == ENCODING_PCM_FLOAT) {
             return dstEncoding == ENCODING_PCM_24BIT_PACKED || dstEncoding == ENCODING_PCM_32BIT;
         }
         if (srcEncoding == ENCODING_PCM_16BIT) {
-            return dstEncoding == ENCODING_PCM_24BIT_PACKED || dstEncoding == ENCODING_PCM_32BIT;
+            return dstEncoding == ENCODING_PCM_24BIT_PACKED || dstEncoding == ENCODING_PCM_32BIT
+                    || dstEncoding == ENCODING_PCM_FLOAT;
         }
-        if (srcEncoding == ENCODING_PCM_24BIT_PACKED || srcEncoding == EXO_ENCODING_PCM_24BIT) {
-            return dstEncoding == ENCODING_PCM_32BIT;
+        if (srcEncoding == ENCODING_PCM_24BIT_PACKED) {
+            return dstEncoding == ENCODING_PCM_32BIT || dstEncoding == ENCODING_PCM_FLOAT;
         }
         return false;
+    }
+
+    /** A session's scratch buffer retains only the unwritten bytes of a partially sent frame. */
+    static final class ConvertedPcmBuffer {
+        private static final int MAX_CHUNK_FRAMES = 4096;
+        private final int srcEncoding;
+        private final int dstEncoding;
+        private final int channels;
+        private final int srcFrameSize;
+        private final int dstFrameSize;
+        private ByteBuffer output;
+
+        ConvertedPcmBuffer(int srcEncoding, int dstEncoding, int channels) {
+            this.srcEncoding = srcEncoding;
+            this.dstEncoding = dstEncoding;
+            this.channels = channels;
+            srcFrameSize = bytesPerSample(srcEncoding) * channels;
+            dstFrameSize = bytesPerSample(dstEncoding) * channels;
+        }
+
+        // null means no complete input frame was offered. An empty buffer means conversion failed.
+        ByteBuffer prepare(ByteBuffer src, int sizeBytes) {
+            int frames = Math.min(Math.min(sizeBytes, src.remaining()) / srcFrameSize, MAX_CHUNK_FRAMES);
+            if (frames <= 0) return null;
+            if (output != null && output.hasRemaining()) return output;
+
+            int capacity = frames * dstFrameSize;
+            if (output == null || output.capacity() < capacity) {
+                output = ByteBuffer.allocateDirect(capacity).order(ByteOrder.LITTLE_ENDIAN);
+            }
+            output.clear();
+            output.limit(convertPcmSamples(src, src.position(), srcEncoding, output, dstEncoding, frames * channels));
+            return output;
+        }
+
+        // AudioTrack advances output.position() by the number of bytes it accepts.
+        int finishWrite(ByteBuffer src, int written) {
+            int end = output.position();
+            int partial = end % dstFrameSize;
+            output.limit(partial == 0 ? end : end + (dstFrameSize - partial));
+            if (written <= 0) return written;
+
+            // A retry may start mid-frame. Count every frame boundary crossed by this write.
+            int start = end - written;
+            int consumed = (end / dstFrameSize - start / dstFrameSize) * srcFrameSize;
+            src.position(src.position() + consumed);
+            return consumed;
+        }
     }
 
     /**
@@ -1041,7 +1359,29 @@ public final class AudioQualityModels {
             ByteBuffer dst,
             int dstEncoding,
             int sampleCount) {
+        srcEncoding = normalizePcmEncoding(srcEncoding);
+        dstEncoding = normalizePcmEncoding(dstEncoding);
         int dstPos = 0;
+        if (dstEncoding == ENCODING_PCM_FLOAT
+                && (srcEncoding == ENCODING_PCM_16BIT || srcEncoding == ENCODING_PCM_24BIT_PACKED)) {
+            int width = bytesPerSample(srcEncoding);
+            ByteBuffer out = dst.order() == ByteOrder.LITTLE_ENDIAN
+                    ? dst : dst.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0, p = srcOffset; i < sampleCount; i++, p += width) {
+                int low = src.get(p) & 0xFF;
+                float value;
+                if (width == 2) {
+                    int s16 = low | (src.get(p + 1) << 8);
+                    value = s16 / 32768.0f;
+                } else {
+                    int s24 = low | ((src.get(p + 1) & 0xFF) << 8) | (src.get(p + 2) << 16);
+                    value = s24 / 8388608.0f;
+                }
+                out.putFloat(dstPos, value);
+                dstPos += Float.BYTES;
+            }
+            return dstPos;
+        }
         if (srcEncoding == ENCODING_PCM_FLOAT && dstEncoding == ENCODING_PCM_24BIT_PACKED) {
             int p = srcOffset;
             for (int i = 0; i < sampleCount; i++, p += 4) {
@@ -1058,19 +1398,13 @@ public final class AudioQualityModels {
             return dstPos;
         }
         if (srcEncoding == ENCODING_PCM_FLOAT && dstEncoding == ENCODING_PCM_32BIT) {
-            int p = srcOffset;
-            for (int i = 0; i < sampleCount; i++, p += 4) {
-                int bits = (src.get(p) & 0xFF)
-                        | ((src.get(p + 1) & 0xFF) << 8)
-                        | ((src.get(p + 2) & 0xFF) << 16)
-                        | ((src.get(p + 3) & 0xFF) << 24);
-                float f = Float.intBitsToFloat(bits);
-                int s24 = floatToSigned24(f);
-                // Exact 24-bit sample left-aligned in 32-bit integer container (zero low 8 bits).
-                dst.put(dstPos++, (byte) 0);
-                dst.put(dstPos++, (byte) (s24 & 0xFF));
-                dst.put(dstPos++, (byte) ((s24 >>> 8) & 0xFF));
-                dst.put(dstPos++, (byte) ((s24 >>> 16) & 0xFF));
+            ByteBuffer in = src.order() == ByteOrder.LITTLE_ENDIAN
+                    ? src : src.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+            ByteBuffer out = dst.order() == ByteOrder.LITTLE_ENDIAN
+                    ? dst : dst.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < sampleCount; i++) {
+                out.putInt(dstPos, floatToSigned32(in.getFloat(srcOffset + i * Float.BYTES)));
+                dstPos += Integer.BYTES;
             }
             return dstPos;
         }
@@ -1093,8 +1427,7 @@ public final class AudioQualityModels {
             }
             return dstPos;
         }
-        if ((srcEncoding == ENCODING_PCM_24BIT_PACKED || srcEncoding == EXO_ENCODING_PCM_24BIT)
-                && dstEncoding == ENCODING_PCM_32BIT) {
+        if (srcEncoding == ENCODING_PCM_24BIT_PACKED && dstEncoding == ENCODING_PCM_32BIT) {
             int p = srcOffset;
             for (int i = 0; i < sampleCount; i++, p += 3) {
                 dst.put(dstPos++, (byte) 0);
@@ -1105,6 +1438,14 @@ public final class AudioQualityModels {
             return dstPos;
         }
         return 0;
+    }
+
+    private static int floatToSigned32(float f) {
+        if (Float.isNaN(f)) return 0;
+        double scaled = (double) f * 2147483648.0;
+        if (scaled >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
+        if (scaled <= Integer.MIN_VALUE) return Integer.MIN_VALUE;
+        return (int) Math.rint(scaled);
     }
 
     public static int floatToSigned24(float f) {
@@ -1127,9 +1468,8 @@ public final class AudioQualityModels {
         AudioTier tier = resolveTier(source.audioVariant, codecLabel, source.sampleRateHz);
         boolean isLosslessTier = tier == AudioTier.HI_RES_LOSSLESS || tier == AudioTier.LOSSLESS;
 
-        int srcRate = source.sampleRateHz > 0
-                ? source.sampleRateHz
-                : (pipeline.sinkInputSampleRateHz > 0 ? pipeline.sinkInputSampleRateHz : 48000);
+        int knownSourceRate = source.sampleRateHz > 0 ? source.sampleRateHz : pipeline.sinkInputSampleRateHz;
+        int srcRate = knownSourceRate > 0 ? knownSourceRate : 48000;
         int srcBits = source.bitDepth > 0 ? source.bitDepth : bitDepthFromEncoding(pipeline.sinkInputEncoding);
         if (srcBits <= 0 && isLosslessTier) {
             srcBits = tier == AudioTier.HI_RES_LOSSLESS ? 24 : 16;
@@ -1185,15 +1525,36 @@ public final class AudioQualityModels {
         }
 
         // Live AudioTrack / USB Direct rate & encoding
-        int trackRate = usbDirectRunning
-                ? usbDirect.sampleRateHz
-                : (pipeline.trackSampleRateHz > 0 ? pipeline.trackSampleRateHz : srcRate);
+        int usbTrackRate = usbDirectRunning ? usbDirect.sampleRateHz
+                : (pipeline.trackSampleRateHz > 0 ? pipeline.trackSampleRateHz : knownSourceRate);
+        int trackRate = usbTrackRate > 0 ? usbTrackRate : srcRate;
         int effectiveTrackEnc = usbDirectRunning
                 ? encodingForUsbSubslot(usbDirect.subslotBytes, usbDirect.bitDepth)
                 : pipeline.trackEncoding;
         boolean bitstreamPassthrough = !usbDirectRunning && pipeline.hasLiveTrack
                 && (!pipeline.isInputPcm || isBitstreamEncoding(pipeline.trackEncoding));
         boolean usesFloatPcm = !usbDirectRunning && !bitstreamPassthrough && isFloatEncoding(pipeline.trackEncoding);
+
+        int trackChannels = pipeline.trackChannelCount > 0 ? pipeline.trackChannelCount : srcChannels;
+        int trackMask = pipeline.sinkConfigOutputChannelConfig != 0
+                ? pipeline.sinkConfigOutputChannelConfig : channelMaskForCount(trackChannels);
+        int pcmEncoding = pipeline.sinkConfigOutputEncoding > 0
+                ? pipeline.sinkConfigOutputEncoding : pipeline.trackEncoding;
+        boolean inputPcm = pipeline.isInputPcm && !bitstreamPassthrough;
+        int bpMismatch = usbHalMismatch(pipeline.supportedUsbMixers, true, inputPcm,
+                usbTrackRate, trackMask, srcBits, pcmEncoding);
+        int prefMismatch = usbHalMismatch(pipeline.supportedUsbMixers, false, inputPcm,
+                usbTrackRate, trackMask, srcBits, pcmEncoding);
+
+        boolean failedAttempt = pipeline.usbMixerAttemptOutcome == USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED
+                || pipeline.usbMixerAttemptOutcome == USB_MIXER_ATTEMPT_SETTER_REJECTED
+                || pipeline.usbMixerAttemptOutcome == USB_MIXER_ATTEMPT_TRACK_FAILED;
+        boolean useMixerReadback = pipeline.hasLiveTrack && inputPcm && !failedAttempt
+                && !pipeline.usbBitPerfectTrackActive && !pipeline.usbPreferredMixerTrackActive
+                && pipeline.preferredMixerSampleRateHz > 0
+                && pipeline.trackSampleRateHz == pipeline.preferredMixerSampleRateHz
+                && pipeline.preferredMixerEncoding > 0 && pipeline.trackEncoding > 0
+                && normalizePcmEncoding(pipeline.trackEncoding) == normalizePcmEncoding(pipeline.preferredMixerEncoding);
 
         int fallbackMixerRate = pipeline.nativeHalSampleRateHz > 0
                 ? pipeline.nativeHalSampleRateHz
@@ -1211,22 +1572,14 @@ public final class AudioQualityModels {
             deviceRate = trackRate;
             deviceBits = 0;
             mode = PipelineMode.PASSTHROUGH;
-        } else if (outputKind == OutputKind.USB
-                && (pipeline.usbBitPerfectTrackActive
-                || (pipeline.preferredMixerBitPerfect && pipeline.preferredMixerSampleRateHz > 0))) {
-            deviceRate = pipeline.preferredMixerSampleRateHz > 0 ? pipeline.preferredMixerSampleRateHz : trackRate;
+        } else if (outputKind == OutputKind.USB && (pipeline.usbBitPerfectTrackActive
+                || pipeline.usbPreferredMixerTrackActive || useMixerReadback)) {
+            deviceRate = useMixerReadback ? pipeline.preferredMixerSampleRateHz : trackRate;
             int enc = pipeline.trackEncoding > 0 ? pipeline.trackEncoding : pipeline.preferredMixerEncoding;
             int prefBits = bitDepthFromEncoding(enc);
             deviceBits = prefBits > 0 ? prefBits : (srcBits > 0 ? srcBits : 24);
-            mode = PipelineMode.BIT_PERFECT;
-        } else if (outputKind == OutputKind.USB
-                && (pipeline.usbPreferredMixerTrackActive
-                || (!pipeline.preferredMixerBitPerfect && pipeline.preferredMixerSampleRateHz > 0))) {
-            deviceRate = pipeline.preferredMixerSampleRateHz > 0 ? pipeline.preferredMixerSampleRateHz : trackRate;
-            int enc = pipeline.trackEncoding > 0 ? pipeline.trackEncoding : pipeline.preferredMixerEncoding;
-            int prefBits = bitDepthFromEncoding(enc);
-            deviceBits = prefBits > 0 ? prefBits : (srcBits > 0 ? srcBits : 24);
-            mode = PipelineMode.USB_PREFERRED_MIXER;
+            mode = pipeline.usbBitPerfectTrackActive || (useMixerReadback && pipeline.preferredMixerBitPerfect)
+                    ? PipelineMode.BIT_PERFECT : PipelineMode.USB_PREFERRED_MIXER;
         } else if (pipeline.directPlaybackSupported && trackRate > 0
                 && (hardware.supportedSampleRates.length == 0 || supportsSampleRate(hardware.supportedSampleRates, trackRate))) {
             deviceRate = trackRate;
@@ -1309,7 +1662,8 @@ public final class AudioQualityModels {
                 bitstreamPassthrough,
                 hardware.bluetoothCodecName);
 
-        // Build full transparent inventory of output paths (which exist & which is active)
+        // Advertised PCM profiles remain available while the sink's sample rate is unknown.
+        boolean unknownPcmRate = inputPcm && usbTrackRate <= 0;
         List<OutputPathEntry> paths = buildOutputPathInventory(
                 outputKind,
                 mode,
@@ -1323,6 +1677,10 @@ public final class AudioQualityModels {
                 usbPrefSupported,
                 usbPrefMaxBits,
                 usbPrefMaxRate,
+                unknownPcmRate || bpMismatch == USB_HAL_MISMATCH_NONE,
+                unknownPcmRate || prefMismatch == USB_HAL_MISMATCH_NONE,
+                srcBits,
+                usbTrackRate,
                 deviceBits,
                 deviceRate,
                 effectiveTrackEnc,
@@ -1368,7 +1726,40 @@ public final class AudioQualityModels {
                 usbPrefSupported,
                 pipeline.usbExclusiveSettingEnabled,
                 usbDirect,
-                paths);
+                paths,
+                bpMismatch,
+                prefMismatch,
+                pipeline.usbMixerAttemptBitPerfect,
+                pipeline.usbMixerAttemptOutcome,
+                pipeline.usbMixerAttemptSampleRateHz,
+                pipeline.usbMixerAttemptBitDepth);
+    }
+
+    private static int usbHalMismatch(List<UsbMixerOption> options, boolean bitPerfect, boolean inputPcm,
+            int rate, int mask, int bits, int encoding) {
+        if (!inputPcm) return USB_HAL_MISMATCH_NON_PCM;
+        if (selectBestUsbMixerOptionForBehavior(options, bitPerfect, rate, mask, bits, encoding) != null) {
+            return USB_HAL_MISMATCH_NONE;
+        }
+        if (selectBestUsbMixerOptionForBehavior(options, bitPerfect, rate, 0, bits, encoding) != null) {
+            return USB_HAL_MISMATCH_CHANNELS;
+        }
+        return USB_HAL_MISMATCH_FORMAT;
+    }
+
+    // Android positional output masks used by ExoPlayer for PCM channel layouts.
+    private static int channelMaskForCount(int channels) {
+        switch (channels) {
+            case 1: return 0x4;    // mono
+            case 2: return 0xC;    // stereo
+            case 3: return 0x1C;   // stereo + center
+            case 4: return 0xCC;   // quad
+            case 5: return 0xDC;   // quad + center
+            case 6: return 0xFC;   // 5.1
+            case 7: return 0x4FC;  // 5.1 + back center
+            case 8: return 0x18FC; // 7.1 surround
+            default: return -1;
+        }
     }
 
     private static int encodingForUsbSubslot(int subslotBytes, int bitResolution) {
@@ -1391,6 +1782,10 @@ public final class AudioQualityModels {
             boolean usbPrefSupported,
             int usbPrefMaxBits,
             int usbPrefMaxRate,
+            boolean bpForTrack,
+            boolean prefForTrack,
+            int srcBits,
+            int trackRate,
             int deviceBits,
             int deviceRate,
             int trackEncoding,
@@ -1405,9 +1800,9 @@ public final class AudioQualityModels {
             PathAvailability directUsbAvail;
             if (activeMode == PipelineMode.USB_DIRECT_DRIVER) {
                 directUsbAvail = PathAvailability.ACTIVE;
-            } else if (!usbDirect.nativeLoaded) {
-                directUsbAvail = PathAvailability.UNAVAILABLE;
-            } else if (!usbDirect.deviceAttached) {
+            } else if (!usbDirect.nativeLoaded || !usbDirect.deviceAttached
+                    || "RECOVERY_NEEDED".equals(usbDirect.errorReason)
+                    || "UAC3_UNSUPPORTED".equals(usbDirect.errorReason)) {
                 directUsbAvail = PathAvailability.UNAVAILABLE;
             } else if (!usbDirect.permissionGranted) {
                 directUsbAvail = PathAvailability.PERMISSION_REQUIRED;
@@ -1429,14 +1824,15 @@ public final class AudioQualityModels {
             if (outputKind == OutputKind.USB) {
                 PathAvailability bpAvail = activeMode == PipelineMode.BIT_PERFECT
                         ? PathAvailability.ACTIVE
-                        : (usbBpSupported ? PathAvailability.AVAILABLE : PathAvailability.UNAVAILABLE);
+                        : (usbBpSupported && bpForTrack
+                                ? PathAvailability.AVAILABLE : PathAvailability.UNAVAILABLE);
                 list.add(new OutputPathEntry(
                         OutputPathId.USB_BIT_PERFECT,
                         bpAvail,
                         usbBpMaxBits,
                         usbBpMaxRate,
-                        deviceBits,
-                        deviceRate,
+                        bpAvail == PathAvailability.UNAVAILABLE ? srcBits : deviceBits,
+                        bpAvail == PathAvailability.UNAVAILABLE ? trackRate : deviceRate,
                         trackEncoding));
             } else {
                 list.add(new OutputPathEntry(
@@ -1464,14 +1860,14 @@ public final class AudioQualityModels {
                 && ((usbDacOutputEnabled && usbPrefSupported) || activeMode == PipelineMode.USB_PREFERRED_MIXER)) {
             PathAvailability prefAvail = activeMode == PipelineMode.USB_PREFERRED_MIXER
                     ? PathAvailability.ACTIVE
-                    : PathAvailability.AVAILABLE;
+                    : (prefForTrack ? PathAvailability.AVAILABLE : PathAvailability.UNAVAILABLE);
             list.add(new OutputPathEntry(
                     OutputPathId.USB_PREFERRED_MIXER,
                     prefAvail,
                     usbPrefMaxBits,
                     usbPrefMaxRate,
-                    deviceBits,
-                    deviceRate,
+                    prefAvail == PathAvailability.UNAVAILABLE ? srcBits : deviceBits,
+                    prefAvail == PathAvailability.UNAVAILABLE ? trackRate : deviceRate,
                     trackEncoding));
         }
 

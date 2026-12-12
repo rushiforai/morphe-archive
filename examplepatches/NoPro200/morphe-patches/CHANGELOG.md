@@ -1,3 +1,39 @@
+## [1.3.6](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.5...v1.3.6) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** decode RGBA PNGs without java.desktop ([9eff6b3](https://github.com/NoPro200/Morphe-Patches/commit/9eff6b33007c581e21acc2a0d8885b6b0fefae04))
+
+## [1.3.5](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.4...v1.3.5) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** blacken the navy background PNGs (connect button, feature cards) ([d7fbe85](https://github.com/NoPro200/Morphe-Patches/commit/d7fbe85fccf977221aac34e7556f6893214dcef7))
+
+## [1.3.5](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.4...v1.3.5) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** blacken the navy background PNGs (connect button, feature cards) ([d7fbe85](https://github.com/NoPro200/Morphe-Patches/commit/d7fbe85fccf977221aac34e7556f6893214dcef7))
+
+## [1.3.4](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.3...v1.3.4) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** widen AMOLED coverage to every remaining surface ([bc06806](https://github.com/NoPro200/Morphe-Patches/commit/bc06806bb8bd8cd2a1db2444410856da3bc81729))
+
+## [1.3.3](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.2...v1.3.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** theme the drawables too and add a notification-reminder patch ([8b7f768](https://github.com/NoPro200/Morphe-Patches/commit/8b7f7685c2b10b613e70a14a29dbc8a88afc4d54))
+
+## [1.3.2](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.1...v1.3.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **carly:** apply AMOLED to the XML screens and enable it by default ([c4b1ced](https://github.com/NoPro200/Morphe-Patches/commit/c4b1cedcc95ce59341f8f707b6c5a1355a468133))
+
 ## [1.3.1](https://github.com/NoPro200/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-11)
 
 ### 🐛 Bug Fixes

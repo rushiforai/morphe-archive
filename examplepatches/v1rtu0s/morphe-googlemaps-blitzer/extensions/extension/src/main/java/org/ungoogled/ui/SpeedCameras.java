@@ -393,7 +393,7 @@ public final class SpeedCameras {
     // ---- alerts ------------------------------------------------------------------------
 
     private static void alert(Location l) {
-        if (!ON && !FLOCK_ALERT) return;
+        if ((!ON && !FLOCK_ALERT) || Steer.isPublicTransportSuppressed()) return;
         // Speed and heading: the fix's own while it reports moving, else worked out from the last fix
         // 8 m or more away -- some receivers, and the emulator, report 0 for both. A bearing is used
         // only when it claims to be good to 20 degrees; the emulator's is 0 (north) give or take 30.
@@ -485,12 +485,58 @@ public final class SpeedCameras {
     }
 
     static String emoji(int kind) {
-        switch (kind) {
-            case RED_LIGHT: return "\uD83D\uDEA6";   // vertical traffic light
-            case STOP: return "\uD83D\uDED1";        // stop sign
-            case PLATE: return "\uD83D\uDCF9";       // video camera
-            default: return "\uD83D\uDCF7";          // camera
+        int style = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.ICON_STYLE : MobileSpeedCameras.ICON_STYLE_BOLD;
+        if (style == MobileSpeedCameras.ICON_STYLE_CLASSIC) {
+            switch (kind) {
+                case RED_LIGHT: return "\uD83D\uDEA6";   // vertical traffic light
+                case STOP: return "\uD83D\uDED1";        // stop sign
+                case PLATE: return "\uD83D\uDCF9";       // video camera
+                default: return "\uD83D\uDCF7";          // camera
+            }
         }
+        if (style == MobileSpeedCameras.ICON_STYLE_ALERT) {
+            switch (kind) {
+                case RED_LIGHT: return "\uD83D\uDED1";   // solid red octagon
+                case STOP: return "\uD83D\uDED1";        // solid red octagon
+                case PLATE: return "\uD83D\uDC41\uFE0F"; // watching eye
+                default: return "\uD83D\uDED1";          // solid red octagon
+            }
+        }
+        // High-contrast bold (default): vivid saturated symbols that pop on Google Maps' white pin circle
+        switch (kind) {
+            case RED_LIGHT: return "\uD83D\uDED1";       // bold solid crimson octagon
+            case STOP: return "\uD83D\uDED1";            // bold solid crimson octagon
+            case PLATE: return "\uD83D\uDFE3";           // vivid purple circle (distinct from speed traps)
+            default: return "\u26D4";                    // bold crimson European sign with crisp white bar
+        }
+    }
+
+    private static String pinTitle(Camera cam) {
+        if (!Shapes.mobileSpeedCamerasPatched()) return label(cam);
+        int size = MobileSpeedCameras.MARKER_SIZE;
+        String speedNum = (cam.limit != null && !cam.limit.isEmpty())
+                ? cam.limit.replace(" km/h", "").replace(" mph", "").trim()
+                : "";
+        if (size == MobileSpeedCameras.MARKER_SIZE_MINIMAL) {
+            return "";
+        }
+        if (size == MobileSpeedCameras.MARKER_SIZE_COMPACT) {
+            if (!speedNum.isEmpty()) return speedNum;
+            switch (cam.kind) {
+                case RED_LIGHT: return "Red light";
+                case STOP: return "Stop cam";
+                case PLATE: return "Flock";
+                default: return "Fixed cam";
+            }
+        }
+        if (size == MobileSpeedCameras.MARKER_SIZE_LARGE) {
+            return "\u26A0 " + label(cam);
+        }
+        // Standard: speed limit front-and-center
+        if (cam.kind == PLATE) return "Flock";
+        if (cam.kind == RED_LIGHT) return !speedNum.isEmpty() ? (speedNum + " · Red light") : "Red light";
+        if (cam.kind == STOP) return "Stop cam";
+        return (cam.limit != null && !cam.limit.isEmpty()) ? cam.limit : "Fixed cam";
     }
 
     // ---- the map -----------------------------------------------------------------------
@@ -498,6 +544,7 @@ public final class SpeedCameras {
     /** For SavedOnMap: the cameras around the last location, nearest first, as Maps' personal places. */
     static List<Object> mapItems() {
         List<Object> out = new ArrayList<>();
+        if (Steer.isPublicTransportSuppressed()) return out;
         Location l = last;
         if (l == null) return out;
         Map<Integer, Object> lists = new HashMap<>();
@@ -511,6 +558,7 @@ public final class SpeedCameras {
         final double lat = l.getLatitude(), lng = l.getLongitude();
         Collections.sort(cams, (a, b) -> Double.compare(sq(a, lat, lng), sq(b, lat, lng)));
         boolean filterByNavRoute = navigating && MobileSpeedCameras.isNavRouteFilterActive();
+        int style = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.ICON_STYLE : MobileSpeedCameras.ICON_STYLE_BOLD;
         int added = 0;
         for (Camera cam : cams) {
             if (added >= max) break;
@@ -519,11 +567,12 @@ public final class SpeedCameras {
             }
             Object list = lists.get(cam.kind);
             if (list == null && !lists.containsKey(cam.kind)) {
-                list = SavedOnMap.cachedListInfo("ungoogled:cameras:" + cam.kind, "CUSTOM", listName(cam.kind), emoji(cam.kind));
+                list = SavedOnMap.cachedListInfo("ungoogled:cameras:" + style + ":" + cam.kind, "CUSTOM", listName(cam.kind), emoji(cam.kind));
                 lists.put(cam.kind, list);
             }
-            String name = label(cam);
-            Object item = SavedOnMap.cachedItem(0, 0, cam.lat, cam.lng, name, name, 0, list, false);
+            String title = pinTitle(cam);
+            String full = label(cam);
+            Object item = SavedOnMap.cachedItem(0, 0, cam.lat, cam.lng, title, full, 0, list, false);
             if (item != null) {
                 out.add(item);
                 added++;

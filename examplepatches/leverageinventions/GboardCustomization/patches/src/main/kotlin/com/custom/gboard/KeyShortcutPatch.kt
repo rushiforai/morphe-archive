@@ -1,284 +1,108 @@
 package com.custom.gboard
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 private const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
 
-private const val POLICY_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressQuickActionsPolicy;"
-private const val QUICK_ACTION_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressQuickActionsPolicy\$QuickAction;"
-private const val SHORTCUT_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardEditingShortcutPolicy\$Shortcut;"
-private const val PLACEMENT_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressShortcutPlacement;"
-private const val REFLECTION_HANDLES_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressQuickActionsReflectionHandles;"
-private const val RUNTIME_CLASS =
-    "Ldev/jason/gboardpatches/extension/longpressquickactions/GboardLongPressQuickActionsRuntime;"
-private const val EDITOR_ACTIONS_CLASS =
-    "Ldev/jason/gboardpatches/extension/core/input/GboardEditorActions;"
-private const val CUSTOM_HELPER_CLASS =
-    "Lcom/custom/gboard/extension/KeyShortcutHelper;"
-private const val CUSTOM_SETTINGS_HELPER_CLASS =
+private const val SOFT_KEY_VIEW_DESC =
+    "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
+private const val SOFT_KEY_DEF_DESC =
+    "Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;"
+private const val ACTION_DEF_DESC =
+    "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;"
+private const val IMS_BASE_DESC =
+    "Landroid/inputmethodservice/InputMethodService;"
+
+private const val RUNTIME_CLASS_DESC =
+    "Lcom/custom/gboard/extension/KeyShortcutRuntime;"
+private const val CUSTOM_SETTINGS_HELPER_DESC =
     "Lcom/custom/gboard/extension/CustomSettingsHelper;"
 
-private const val CONTEXT_TYPE = "Landroid/content/Context;"
-private const val IMS_TYPE = "Landroid/inputmethodservice/InputMethodService;"
-private const val INPUT_CONNECTION_TYPE = "Landroid/view/inputmethod/InputConnection;"
-private const val BOOLEAN_SUPPLIER_TYPE = "Ljava/util/function/BooleanSupplier;"
-
-// Bit flag used to route custom actions inside GboardEditorActions.perform().
-private const val SPECIAL_ACTION_FLAG = 0x20000000
-
-// Special action IDs matching KeyShortcutHelper.java.
-private const val SPECIAL_INDENT = SPECIAL_ACTION_FLAG or 0x1
-private const val SPECIAL_DOC_START = SPECIAL_ACTION_FLAG or 0x2
-private const val SPECIAL_DOC_END = SPECIAL_ACTION_FLAG or 0x3
-private const val SPECIAL_LINE_START = SPECIAL_ACTION_FLAG or 0x4
-private const val SPECIAL_LINE_END = SPECIAL_ACTION_FLAG or 0x5
-private const val SPECIAL_SELECT_LINE = SPECIAL_ACTION_FLAG or 0x6
-private const val SPECIAL_CASE_UPPER = SPECIAL_ACTION_FLAG or 0x7
-private const val SPECIAL_CASE_LOWER = SPECIAL_ACTION_FLAG or 0x8
-private const val SPECIAL_CASE_CAPITALIZE = SPECIAL_ACTION_FLAG or 0x9
-private const val SPECIAL_UNINDENT = SPECIAL_ACTION_FLAG or 0xA
-private const val SPECIAL_SELECT_WORD = SPECIAL_ACTION_FLAG or 0xB
-private const val SPECIAL_TOGGLE_COMMENT = SPECIAL_ACTION_FLAG or 0xC
-private const val SPECIAL_CLEAR_ALL = SPECIAL_ACTION_FLAG or 0xD
-private const val SPECIAL_UNDO = SPECIAL_ACTION_FLAG or 0xE
-private const val SPECIAL_REDO = SPECIAL_ACTION_FLAG or 0xF
-private const val SPECIAL_CASUAL_MSG = SPECIAL_ACTION_FLAG or 0x10
-private const val SPECIAL_FIND_NEXT = SPECIAL_ACTION_FLAG or 0x11
-private const val SPECIAL_FIND_PREV = SPECIAL_ACTION_FLAG or 0x12
-private const val SPECIAL_REPLACE_ALL = SPECIAL_ACTION_FLAG or 0x13
-private const val SPECIAL_SELECT_ALL = SPECIAL_ACTION_FLAG or 0x14
-private const val SPECIAL_COPY = SPECIAL_ACTION_FLAG or 0x15
-private const val SPECIAL_CUT = SPECIAL_ACTION_FLAG or 0x16
-private const val SPECIAL_PASTE_PLAIN = SPECIAL_ACTION_FLAG or 0x17
-private const val SPECIAL_PASTE_FORMATTED = SPECIAL_ACTION_FLAG or 0x18
-private const val SPECIAL_FORWARD_DEL = SPECIAL_ACTION_FLAG or 0x19
-private const val SPECIAL_ESCAPE = SPECIAL_ACTION_FLAG or 0x1A
-private const val SPECIAL_DIGIT_SNIPPET_BASE = SPECIAL_ACTION_FLAG or 0x100
-
-// Native Gboard drawable resource IDs.
-private const val GBOARD_SELECT_ALL_ICON_RES_ID = 0x7f0804c1
-private const val GBOARD_COPY_ICON_RES_ID = 0x7f08042b
-private const val GBOARD_CUT_ICON_RES_ID = 0x7f08042c
-private const val GBOARD_PASTE_ICON_RES_ID = 0x7f08042e
-private const val GBOARD_UNDO_ICON_RES_ID = 0x7f0804fd
-private const val GBOARD_REDO_ICON_RES_ID = 0x7f0804bd
-
-private data class ExtraShortcut(
-    val letter: String,
-    val actionCode: Int,
-    val label: String,
-    val dispatchId: Int,
-    val iconResId: Int = 0,
-)
-
-private data class DigitSnippetShortcut(
-    val digit: Int,
-    val actionCode: Int,
-    val label: String,
-    val dispatchId: Int,
-)
-
-/**
- * Editable table of all 26 long-press editing shortcuts (A-Z).
- */
-private val EXTRA_SHORTCUTS = listOf(
-    ExtraShortcut(
-        letter = "a",
-        actionCode = -0x2766,
-        label = "Select All",
-        dispatchId = SPECIAL_SELECT_ALL,
-        iconResId = GBOARD_SELECT_ALL_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "c",
-        actionCode = -0x2767,
-        label = "Copy",
-        dispatchId = SPECIAL_COPY,
-        iconResId = GBOARD_COPY_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "x",
-        actionCode = -0x2769,
-        label = "Cut",
-        dispatchId = SPECIAL_CUT,
-        iconResId = GBOARD_CUT_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "v",
-        actionCode = -0x2768,
-        label = "Paste",
-        dispatchId = SPECIAL_PASTE_PLAIN,
-        iconResId = GBOARD_PASTE_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "f",
-        actionCode = -0x27b5,
-        label = "Paste",
-        dispatchId = SPECIAL_PASTE_FORMATTED,
-        iconResId = GBOARD_PASTE_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "z",
-        actionCode = -0x273d,
-        label = "Undo",
-        dispatchId = SPECIAL_UNDO,
-        iconResId = GBOARD_UNDO_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "y",
-        actionCode = -0x27a3,
-        label = "Redo",
-        dispatchId = SPECIAL_REDO,
-        iconResId = GBOARD_REDO_ICON_RES_ID,
-    ),
-    ExtraShortcut(
-        letter = "h",
-        actionCode = -0x27b0,
-        label = "⇤",
-        dispatchId = SPECIAL_LINE_START,
-    ),
-    ExtraShortcut(
-        letter = "j",
-        actionCode = -0x27b7,
-        label = "⇥",
-        dispatchId = SPECIAL_LINE_END,
-    ),
-    ExtraShortcut(
-        letter = "b",
-        actionCode = -0x27b1,
-        label = "⤒",
-        dispatchId = SPECIAL_DOC_START,
-    ),
-    ExtraShortcut(
-        letter = "e",
-        actionCode = -0x27b2,
-        label = "⤓",
-        dispatchId = SPECIAL_DOC_END,
-    ),
-    ExtraShortcut(
-        letter = "t",
-        actionCode = -0x27b3,
-        label = "→|",
-        dispatchId = SPECIAL_INDENT,
-    ),
-    ExtraShortcut(
-        letter = "r",
-        actionCode = -0x27bc,
-        label = "|←",
-        dispatchId = SPECIAL_UNINDENT,
-    ),
-    ExtraShortcut(
-        letter = "d",
-        actionCode = -0x27b4,
-        label = "⌦",
-        dispatchId = SPECIAL_FORWARD_DEL,
-    ),
-    ExtraShortcut(
-        letter = "g",
-        actionCode = -0x27bf,
-        label = "✕",
-        dispatchId = SPECIAL_CLEAR_ALL,
-    ),
-    ExtraShortcut(
-        letter = "q",
-        actionCode = -0x27b6,
-        label = "Esc",
-        dispatchId = SPECIAL_ESCAPE,
-    ),
-    ExtraShortcut(
-        letter = "u",
-        actionCode = -0x27b8,
-        label = "AAA",
-        dispatchId = SPECIAL_CASE_UPPER,
-    ),
-    ExtraShortcut(
-        letter = "l",
-        actionCode = -0x27b9,
-        label = "aaa",
-        dispatchId = SPECIAL_CASE_LOWER,
-    ),
-    ExtraShortcut(
-        letter = "s",
-        actionCode = -0x27ba,
-        label = "Aaa",
-        dispatchId = SPECIAL_CASE_CAPITALIZE,
-    ),
-    ExtraShortcut(
-        letter = "k",
-        actionCode = -0x27bb,
-        label = "[↔]",
-        dispatchId = SPECIAL_SELECT_LINE,
-    ),
-    ExtraShortcut(
-        letter = "w",
-        actionCode = -0x27bd,
-        label = "[w]",
-        dispatchId = SPECIAL_SELECT_WORD,
-    ),
-    ExtraShortcut(
-        letter = "i",
-        actionCode = -0x27be,
-        label = "//",
-        dispatchId = SPECIAL_TOGGLE_COMMENT,
-    ),
-    ExtraShortcut(
-        letter = "m",
-        actionCode = -0x27c0,
-        label = "msg",
-        dispatchId = SPECIAL_CASUAL_MSG,
-    ),
-    ExtraShortcut(
-        letter = "n",
-        actionCode = -0x27c1,
-        label = "Nxt",
-        dispatchId = SPECIAL_FIND_NEXT,
-    ),
-    ExtraShortcut(
-        letter = "p",
-        actionCode = -0x27c2,
-        label = "Prv",
-        dispatchId = SPECIAL_FIND_PREV,
-    ),
-    ExtraShortcut(
-        letter = "o",
-        actionCode = -0x27c3,
-        label = "Rep",
-        dispatchId = SPECIAL_REPLACE_ALL,
-    ),
-)
-
-/**
- * Dynamic 0-9 number key snippet shortcuts (shown only when configured in Customization Settings).
- */
-private val SUBSCRIPT_DIGITS = charArrayOf('₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉')
-
-private val DIGIT_SNIPPET_SHORTCUTS = (0..9).map { digit ->
-    DigitSnippetShortcut(
-        digit = digit,
-        actionCode = -0x27f0 - digit,
-        label = "★${SUBSCRIPT_DIGITS[digit]}",
-        dispatchId = SPECIAL_DIGIT_SNIPPET_BASE + digit,
-    )
+private data class ResolvedBindings(
+    val softKeyBindMethodName: String,
+    val softKeyMetadataFieldName: String,
+    val actionTypeDesc: String,
+    val exactActionLookupMethodName: String,
+    val actionEntriesFieldName: String,
+    val actionPopupLayoutFieldName: String,
+    val popupLabelsFieldName: String,
+    val popupIconsFieldName: String,
+    val actionEntryDesc: String,
+    val intentionDesc: String,
+    val entryKeycodeFieldName: String,
+    val entryPayloadFieldName: String,
+    val actionBuilderDesc: String,
+    val actionBuilderTypeFieldName: String,
+    val setActionEntriesMethodName: String,
+    val setPopupLabelsMethodName: String,
+    val actionBuilderIconsFieldName: String,
+    val actionBuilderPopupLayoutFieldName: String,
+    val copyActionMethodName: String,
+    val buildActionMethodName: String,
+    val eventDesc: String,
+    val eventActionTypeFieldName: String,
+    val eventEntriesFieldName: String,
+    val inputMethodServiceDesc: String,
+    val inputEventMethodName: String,
+    val pointerTrackerDesc: String,
+    val pointerOwnerMethodName: String,
+    val scheduleLongPressMethodName: String,
+    val longPressFutureFieldName: String,
+) {
+    fun toConfigString(): String = listOf(
+        "actionTypeClass" to actionTypeDesc.toJavaClassName(),
+        "actionEntryClass" to actionEntryDesc.toJavaClassName(),
+        "intentionClass" to intentionDesc.toJavaClassName(),
+        "actionBuilderClass" to actionBuilderDesc.toJavaClassName(),
+        "eventClass" to eventDesc.toJavaClassName(),
+        "pointerTrackerClass" to pointerTrackerDesc.toJavaClassName(),
+        "softKeyMetadataField" to softKeyMetadataFieldName,
+        "exactActionLookupMethod" to exactActionLookupMethodName,
+        "actionEntriesField" to actionEntriesFieldName,
+        "actionPopupLayoutField" to actionPopupLayoutFieldName,
+        "popupLabelsField" to popupLabelsFieldName,
+        "popupIconsField" to popupIconsFieldName,
+        "entryKeycodeField" to entryKeycodeFieldName,
+        "entryPayloadField" to entryPayloadFieldName,
+        "actionBuilderTypeField" to actionBuilderTypeFieldName,
+        "setActionEntriesMethod" to setActionEntriesMethodName,
+        "setPopupLabelsMethod" to setPopupLabelsMethodName,
+        "actionBuilderIconsField" to actionBuilderIconsFieldName,
+        "actionBuilderPopupLayoutField" to actionBuilderPopupLayoutFieldName,
+        "copyActionMethod" to copyActionMethodName,
+        "buildActionMethod" to buildActionMethodName,
+        "eventActionTypeField" to eventActionTypeFieldName,
+        "eventEntriesField" to eventEntriesFieldName,
+        "scheduleLongPressMethod" to scheduleLongPressMethodName,
+        "longPressFutureField" to longPressFutureFieldName,
+    ).joinToString("|") { (key, value) -> "$key=$value" }
 }
 
-private fun Int.toSmaliHex(): String =
-    if (this < 0) "-0x${(-this.toLong()).toString(16)}" else "0x${this.toString(16)}"
+private fun String.toJavaClassName(): String =
+    removePrefix("L").removeSuffix(";").replace('/', '.')
 
 private fun String.escapeSmali(): String = buildString(length) {
     for (ch in this@escapeSmali) {
@@ -292,10 +116,612 @@ private fun String.escapeSmali(): String = buildString(length) {
     }
 }
 
+private fun Method.isStatic(): Boolean = AccessFlags.STATIC.isSet(accessFlags)
+private fun Method.isPublic(): Boolean = AccessFlags.PUBLIC.isSet(accessFlags)
+private fun Method.isFinal(): Boolean = AccessFlags.FINAL.isSet(accessFlags)
+private fun Method.isConstructor(): Boolean = name == "<init>" || name == "<clinit>"
+private fun Method.isSyntheticOrBridge(): Boolean =
+    AccessFlags.SYNTHETIC.isSet(accessFlags) || AccessFlags.BRIDGE.isSet(accessFlags)
+
+private fun Method.paramTypeStrings(): List<String> = parameterTypes.map { it.toString() }
+private fun Method.instructionList(): List<Instruction> =
+    implementation?.instructions?.toList().orEmpty()
+
+private fun Method.containsStringLiteral(expected: String): Boolean =
+    instructionList().any { instruction ->
+        val ref = (instruction as? ReferenceInstruction)?.reference as? StringReference
+        ref?.string == expected
+    }
+
+private fun Method.invokedMethods(): List<MethodReference> =
+    instructionList().mapNotNull { instruction ->
+        (instruction as? ReferenceInstruction)?.reference as? MethodReference
+    }
+
+private fun Method.referencedFields(opcode: Opcode? = null): List<FieldReference> =
+    instructionList().mapNotNull { instruction ->
+        if (opcode != null && instruction.opcode != opcode) return@mapNotNull null
+        (instruction as? ReferenceInstruction)?.reference as? FieldReference
+    }
+
+private fun ClassDef.instanceFields() =
+    fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+
+private fun extendsClass(
+    classDef: ClassDef,
+    targetSuperDesc: String,
+    allClasses: Map<String, ClassDef>,
+): Boolean {
+    var current: String? = classDef.superclass
+    repeat(10) {
+        if (current == null) return false
+        if (current == targetSuperDesc) return true
+        current = allClasses[current]?.superclass
+    }
+    return false
+}
+
+private fun isFutureType(
+    typeDesc: String,
+    allClasses: Map<String, ClassDef>,
+    visited: MutableSet<String> = mutableSetOf(),
+): Boolean {
+    if (typeDesc == "Ljava/util/concurrent/Future;" ||
+        typeDesc == "Ljava/util/concurrent/ScheduledFuture;" ||
+        typeDesc.endsWith("Future;")
+    ) {
+        return true
+    }
+    if (!visited.add(typeDesc)) return false
+    val cls = allClasses[typeDesc] ?: return false
+    if (cls.interfaces.any { isFutureType(it.toString(), allClasses, visited) }) {
+        return true
+    }
+    val superDesc = cls.superclass ?: return false
+    return isFutureType(superDesc, allClasses, visited)
+}
+
+/**
+ * Returns true when [this] instance method `(Event) -> boolean` begins with a null-guard on
+ * parameter `p1` that returns `false` (`0`), matching Gboard's `InputMethodService` event
+ * dispatcher across releases (e.g. `phr.aw(ohe)Z` in 18.5.4 and `pki.ay(ojj)Z` in 18.8.3).
+ */
+private fun Method.hasNullParamReturnFalseEntry(): Boolean {
+    val impl = implementation ?: return false
+    val instructions = impl.instructions.toList()
+    if (instructions.size < 4) return false
+
+    val eventReg = impl.registerCount - 1
+    val trackedEventRegs = mutableSetOf(eventReg)
+    val zeroRegs = mutableSetOf<Int>()
+    var sawNullCheck = false
+
+    for (instruction in instructions.take(6)) {
+        when (instruction.opcode) {
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> {
+                val two = instruction as? TwoRegisterInstruction ?: continue
+                if (two.registerB in trackedEventRegs) {
+                    trackedEventRegs.add(two.registerA)
+                } else {
+                    trackedEventRegs.remove(two.registerA)
+                }
+            }
+            Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> {
+                val one = instruction as? OneRegisterInstruction ?: continue
+                val lit = instruction as? NarrowLiteralInstruction ?: continue
+                if (lit.narrowLiteral == 0) {
+                    zeroRegs.add(one.registerA)
+                } else {
+                    zeroRegs.remove(one.registerA)
+                }
+            }
+            Opcode.IF_NEZ, Opcode.IF_EQZ -> {
+                val one = instruction as? OneRegisterInstruction ?: continue
+                if (one.registerA in trackedEventRegs) {
+                    sawNullCheck = true
+                }
+            }
+            Opcode.RETURN -> {
+                val one = instruction as? OneRegisterInstruction ?: continue
+                if (sawNullCheck && one.registerA in zeroRegs) {
+                    return true
+                }
+            }
+            else -> Unit
+        }
+    }
+    return false
+}
+
+/**
+ * Traces which instance field on [Method.definingClass] receives parameter [paramSlotIndex]
+ * (0-based excluding `this`).
+ */
+private fun Method.traceParameterToInstanceField(paramSlotIndex: Int): String? {
+    val impl = implementation ?: return null
+    val types = paramTypeStrings()
+    val paramWords = 1 + types.sumOf { if (it == "J" || it == "D") 2 else 1 }
+    val p0 = impl.registerCount - paramWords
+    val priorWords = types.take(paramSlotIndex).sumOf { if (it == "J" || it == "D") 2 else 1 }
+    val targetReg = p0 + 1 + priorWords
+    val trackedRegs = mutableSetOf(targetReg)
+
+    for (instruction in impl.instructions) {
+        when (instruction.opcode) {
+            Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+            -> {
+                val two = instruction as? TwoRegisterInstruction ?: continue
+                if (two.registerB in trackedRegs) {
+                    trackedRegs.add(two.registerA)
+                } else {
+                    trackedRegs.remove(two.registerA)
+                }
+            }
+            Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN,
+            Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+            -> {
+                val two = instruction as? TwoRegisterInstruction ?: continue
+                val fieldRef = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                    ?: continue
+                if (fieldRef.definingClass == definingClass && two.registerA in trackedRegs) {
+                    return fieldRef.name
+                }
+            }
+            else -> Unit
+        }
+    }
+    return null
+}
+
+private fun resolveAllBindings(allClasses: Map<String, ClassDef>): ResolvedBindings {
+    val softKeyViewClass = allClasses[SOFT_KEY_VIEW_DESC]
+        ?: error("KeyShortcut: missing SoftKeyView class ($SOFT_KEY_VIEW_DESC)")
+    val softKeyDefClass = allClasses[SOFT_KEY_DEF_DESC]
+        ?: error("KeyShortcut: missing SoftKeyDef class ($SOFT_KEY_DEF_DESC)")
+    val actionDefClass = allClasses[ACTION_DEF_DESC]
+        ?: error("KeyShortcut: missing ActionDef class ($ACTION_DEF_DESC)")
+
+    // 1. SoftKeyView.setSoftKeyDef(SoftKeyDef, long) -> boolean and metadata field.
+    val softKeyBindCandidates = softKeyViewClass.methods.filter { method ->
+        !method.isStatic() &&
+            method.isPublic() &&
+            method.paramTypeStrings() == listOf(SOFT_KEY_DEF_DESC, "J") &&
+            method.returnType == "Z"
+    }
+    val softKeyBindMethod = softKeyBindCandidates.firstOrNull {
+        it.containsStringLiteral("SoftKeyView.setSoftKeyDef")
+    } ?: softKeyBindCandidates.singleOrNull()
+        ?: error("KeyShortcut: could not uniquely resolve SoftKeyView bind method")
+
+    val softKeyMetadataFields = softKeyViewClass.instanceFields().filter { it.type == SOFT_KEY_DEF_DESC }
+    val bindReadFields = softKeyBindMethod.referencedFields(Opcode.IGET_OBJECT)
+        .filter { it.definingClass == SOFT_KEY_VIEW_DESC && it.type == SOFT_KEY_DEF_DESC }
+        .map { it.name }
+        .toSet()
+    val softKeyMetadataField = softKeyMetadataFields.firstOrNull { it.name in bindReadFields }
+        ?: softKeyMetadataFields.singleOrNull()
+        ?: error("KeyShortcut: could not uniquely resolve SoftKeyView metadata field")
+
+    // 2. ActionType enum (PRESS, LONG_PRESS) and SoftKeyDef.exactActionLookup(ActionType).
+    val lookupCandidates = softKeyDefClass.methods.filter { method ->
+        !method.isStatic() &&
+            !method.isConstructor() &&
+            method.parameterTypes.size == 1 &&
+            method.returnType == ACTION_DEF_DESC
+    }
+    val actionTypeCandidates = lookupCandidates.map { it.parameterTypes[0].toString() }.distinct().filter { desc ->
+        val enumCls = allClasses[desc] ?: return@filter false
+        enumCls.superclass == "Ljava/lang/Enum;" &&
+            enumCls.methods.any { m ->
+                m.name == "<clinit>" &&
+                    m.containsStringLiteral("PRESS") &&
+                    m.containsStringLiteral("LONG_PRESS")
+            }
+    }
+    val actionTypeDesc = actionTypeCandidates.singleOrNull()
+        ?: error("KeyShortcut: could not uniquely resolve ActionType enum (found: $actionTypeCandidates)")
+
+    val exactActionLookupMethod = lookupCandidates
+        .filter { it.parameterTypes[0].toString() == actionTypeDesc }
+        .minByOrNull { it.instructionList().size }
+        ?: error("KeyShortcut: could not resolve SoftKeyDef exact action lookup method")
+
+    // 3. ActionEntry (KeyData) and Intention classes.
+    fun isActionEntryClass(cls: ClassDef): Method? {
+        if (cls.type.startsWith("Ljava/") || cls.type.startsWith("Landroid/")) return null
+        return cls.methods.firstOrNull { ctor ->
+            ctor.name == "<init>" &&
+                ctor.parameterTypes.size == 4 &&
+                ctor.parameterTypes[0].toString() == "I" &&
+                ctor.parameterTypes[1].toString().startsWith("L") &&
+                ctor.parameterTypes[2].toString() == "Ljava/lang/Object;" &&
+                ctor.parameterTypes[3].toString() == "I"
+        }
+    }
+
+    val entryFromActionDef = actionDefClass.methods
+        .asSequence()
+        .filter { !it.isStatic() && !it.isConstructor() && it.parameterTypes.isEmpty() }
+        .mapNotNull { m ->
+            val cls = allClasses[m.returnType] ?: return@mapNotNull null
+            val ctor = isActionEntryClass(cls) ?: return@mapNotNull null
+            cls to ctor
+        }
+        .firstOrNull()
+        ?: error("KeyShortcut: could not resolve ActionEntry class from ActionDef")
+
+    val (actionEntryClass, actionEntryCtor) = entryFromActionDef
+    val actionEntryDesc = actionEntryClass.type
+    val intentionDesc = actionEntryCtor.parameterTypes[1].toString()
+    val entryKeycodeFieldName = actionEntryCtor.traceParameterToInstanceField(0)
+        ?: actionEntryClass.instanceFields().firstOrNull { it.type == "I" }?.name
+        ?: error("KeyShortcut: could not resolve ActionEntry keycode field")
+    val entryPayloadFieldName = actionEntryCtor.traceParameterToInstanceField(2)
+        ?: actionEntryClass.instanceFields().singleOrNull { it.type == "Ljava/lang/Object;" }?.name
+        ?: error("KeyShortcut: could not resolve ActionEntry payload field")
+
+    // 4. ActionDef fields (actionEntries, popupLayout, popupLabels, popupIcons).
+    val actionDefPrimaryCtor = actionDefClass.methods.firstOrNull { ctor ->
+        ctor.name == "<init>" &&
+            ctor.parameterTypes.size == 14 &&
+            ctor.parameterTypes[0].toString() == actionTypeDesc &&
+            ctor.parameterTypes[2].toString() == "Z" &&
+            ctor.parameterTypes[3].toString() == "Z" &&
+            ctor.parameterTypes[4].toString() == "I" &&
+            ctor.parameterTypes[5].toString() == "Z" &&
+            ctor.parameterTypes[6].toString() == "Z" &&
+            ctor.parameterTypes[7].toString() == "Z" &&
+            ctor.parameterTypes[8].toString() == "I" &&
+            ctor.parameterTypes[9].toString() == "I" &&
+            ctor.parameterTypes[10].toString() == "Ljava/lang/String;" &&
+            ctor.parameterTypes[11].toString() == ctor.parameterTypes[1].toString() &&
+            ctor.parameterTypes[12].toString() == "[I" &&
+            ctor.parameterTypes[13].toString() == "Z"
+    }
+
+    val popupIconsFieldName = actionDefPrimaryCtor?.traceParameterToInstanceField(12)
+        ?: actionDefClass.instanceFields().singleOrNull { it.type == "[I" }?.name
+        ?: error("KeyShortcut: could not resolve ActionDef popupIcons field")
+
+    val actionEntriesFieldName = actionDefPrimaryCtor?.traceParameterToInstanceField(1)
+        ?: actionDefClass.methods
+            .firstOrNull { !it.isStatic() && it.parameterTypes.isEmpty() && it.returnType == actionEntryDesc }
+            ?.referencedFields(Opcode.IGET_OBJECT)
+            ?.firstOrNull { it.definingClass == ACTION_DEF_DESC }
+            ?.name
+        ?: error("KeyShortcut: could not resolve ActionDef actionEntries field")
+
+    val popupLabelsFieldName = actionDefPrimaryCtor?.traceParameterToInstanceField(11)
+        ?: error("KeyShortcut: could not resolve ActionDef popupLabels field")
+
+    val actionPopupLayoutFieldName = actionDefPrimaryCtor?.traceParameterToInstanceField(4)
+        ?: error("KeyShortcut: could not resolve ActionDef popupLayout field")
+
+    // 5. ActionBuilder class and members.
+    val actionEntryArrayDesc = "[$actionEntryDesc"
+    val actionBuilderClass = allClasses.values.firstOrNull { cls ->
+        cls.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() } &&
+            cls.methods.any { !it.isStatic() && !it.isConstructor() && it.parameterTypes.isEmpty() && it.returnType == ACTION_DEF_DESC } &&
+            cls.methods.any { !it.isStatic() && !it.isConstructor() && it.paramTypeStrings() == listOf(ACTION_DEF_DESC) } &&
+            cls.methods.any { !it.isStatic() && !it.isConstructor() && it.paramTypeStrings() == listOf(actionEntryArrayDesc) } &&
+            cls.methods.any { !it.isStatic() && !it.isConstructor() && it.paramTypeStrings() == listOf("[Ljava/lang/String;") } &&
+            cls.instanceFields().any { it.type == actionTypeDesc } &&
+            cls.instanceFields().any { it.type == "[I" }
+    } ?: error("KeyShortcut: could not resolve ActionBuilder class")
+
+    val actionBuilderTypeField = actionBuilderClass.instanceFields().singleOrNull { it.type == actionTypeDesc }
+        ?: error("KeyShortcut: could not uniquely resolve ActionBuilder actionType field")
+    val actionBuilderIconsField = actionBuilderClass.instanceFields().singleOrNull { it.type == "[I" }
+        ?: error("KeyShortcut: could not uniquely resolve ActionBuilder icons field")
+    val buildActionCandidates = actionBuilderClass.methods.filter {
+        !it.isStatic() && !it.isConstructor() && !it.isSyntheticOrBridge() &&
+            it.parameterTypes.isEmpty() && it.returnType == ACTION_DEF_DESC
+    }
+    val buildActionMethod = buildActionCandidates.singleOrNull()
+        ?: buildActionCandidates.maxByOrNull { it.instructionList().size }
+        ?: error("KeyShortcut: could not resolve ActionBuilder build method")
+
+    val copyActionCandidates = actionBuilderClass.methods.filter {
+        !it.isStatic() && !it.isConstructor() && !it.isSyntheticOrBridge() &&
+            it.paramTypeStrings() == listOf(ACTION_DEF_DESC)
+    }
+    val copyActionMethod = copyActionCandidates.singleOrNull()
+        ?: copyActionCandidates
+            .filter { candidate ->
+                candidate.referencedFields(Opcode.IGET).any {
+                    it.definingClass == ACTION_DEF_DESC && it.name == actionPopupLayoutFieldName
+                } && candidate.referencedFields(Opcode.IPUT_OBJECT).any {
+                    it.definingClass == actionBuilderClass.type && it.name == actionBuilderTypeField.name
+                }
+            }
+            .maxByOrNull { candidate ->
+                candidate.referencedFields().count { it.definingClass == ACTION_DEF_DESC }
+            }
+        ?: copyActionCandidates.maxByOrNull { candidate ->
+            candidate.referencedFields().count { it.definingClass == ACTION_DEF_DESC }
+        }
+        ?: error("KeyShortcut: could not resolve ActionBuilder copy method")
+
+    val setActionEntriesCandidates = actionBuilderClass.methods.filter {
+        !it.isStatic() && !it.isConstructor() && !it.isSyntheticOrBridge() &&
+            it.paramTypeStrings() == listOf(actionEntryArrayDesc)
+    }
+    val setActionEntriesMethod = setActionEntriesCandidates.singleOrNull()
+        ?: setActionEntriesCandidates
+            .filter { it.returnType == "V" }
+            .minByOrNull { it.instructionList().size }
+        ?: setActionEntriesCandidates.minByOrNull { it.instructionList().size }
+        ?: error("KeyShortcut: could not resolve ActionBuilder setActionEntries method")
+
+    val setPopupLabelsCandidates = actionBuilderClass.methods.filter {
+        !it.isStatic() && !it.isConstructor() && !it.isSyntheticOrBridge() &&
+            it.paramTypeStrings() == listOf("[Ljava/lang/String;")
+    }
+    val setPopupLabelsMethod = setPopupLabelsCandidates.singleOrNull()
+        ?: setPopupLabelsCandidates
+            .filter { it.returnType == "V" }
+            .minByOrNull { it.instructionList().size }
+        ?: setPopupLabelsCandidates.minByOrNull { it.instructionList().size }
+        ?: error("KeyShortcut: could not resolve ActionBuilder setPopupLabels method")
+
+    // Trace ActionDef.popupLayoutId -> ActionBuilder.popupLayout inside copyActionMethod.
+    val actionBuilderPopupLayoutFieldName = run {
+        val instructions = copyActionMethod.instructionList()
+        var found: String? = null
+        for (idx in instructions.indices) {
+            val insn = instructions[idx]
+            if (insn.opcode != Opcode.IGET) continue
+            val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+            if (fieldRef.definingClass != ACTION_DEF_DESC || fieldRef.name != actionPopupLayoutFieldName) {
+                continue
+            }
+            val readReg = (insn as? TwoRegisterInstruction)?.registerA ?: continue
+            for (lookAhead in (idx + 1) until minOf(idx + 16, instructions.size)) {
+                val next = instructions[lookAhead]
+                if (next.opcode != Opcode.IPUT) continue
+                val writeRef = (next as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                val writeTwo = next as? TwoRegisterInstruction ?: continue
+                if (writeRef.definingClass == actionBuilderClass.type &&
+                    writeRef.type == "I" &&
+                    writeTwo.registerA == readReg
+                ) {
+                    found = writeRef.name
+                    break
+                }
+            }
+            if (found != null) break
+        }
+        found
+    } ?: error("KeyShortcut: could not resolve ActionBuilder popupLayout field")
+
+    // 6. Event class and InputMethodService event dispatcher method.
+    val eventClass = allClasses.values.singleOrNull { cls ->
+        !AccessFlags.INTERFACE.isSet(cls.accessFlags) &&
+            cls.instanceFields().any { it.type == actionTypeDesc } &&
+            cls.instanceFields().any { it.type == actionEntryArrayDesc } &&
+            cls.instanceFields().any { it.type == SOFT_KEY_DEF_DESC }
+    } ?: error("KeyShortcut: could not uniquely resolve Event class")
+
+    val eventActionTypeField = eventClass.instanceFields().singleOrNull { it.type == actionTypeDesc }
+        ?: error("KeyShortcut: could not uniquely resolve Event actionType field")
+    val eventEntriesField = eventClass.instanceFields().singleOrNull { it.type == actionEntryArrayDesc }
+        ?: error("KeyShortcut: could not uniquely resolve Event entries field")
+
+    val imsMatches = allClasses.values.mapNotNull { cls ->
+        if (!extendsClass(cls, IMS_BASE_DESC, allClasses)) return@mapNotNull null
+        val candidates = cls.methods.filter { method ->
+            !method.isStatic() &&
+                !method.isSyntheticOrBridge() &&
+                method.isPublic() &&
+                method.isFinal() &&
+                method.paramTypeStrings() == listOf(eventClass.type) &&
+                method.returnType == "Z"
+        }
+        if (candidates.isEmpty()) return@mapNotNull null
+
+        val nullGuardCandidates = candidates.filter { it.hasNullParamReturnFalseEntry() }
+        val invokedByVoidEventHandler = cls.methods
+            .filter {
+                !it.isStatic() &&
+                    it.paramTypeStrings() == listOf(eventClass.type) &&
+                    it.returnType == "V"
+            }
+            .flatMap { it.invokedMethods() }
+            .filter { it.definingClass == cls.type && it.returnType == "Z" }
+            .map { it.name }
+            .toSet()
+
+        val best = nullGuardCandidates.singleOrNull()
+            ?: nullGuardCandidates.filter { it.name in invokedByVoidEventHandler }.singleOrNull()
+            ?: nullGuardCandidates.maxByOrNull { it.instructionList().size }
+            ?: candidates.filter { it.name in invokedByVoidEventHandler }.singleOrNull()
+            ?: candidates.maxByOrNull { it.instructionList().size }
+            ?: return@mapNotNull null
+        cls to best
+    }
+    val (imsClass, inputEventMethod) = imsMatches.singleOrNull()
+        ?: error("KeyShortcut: could not uniquely resolve InputMethodService event dispatcher (found: ${imsMatches.size})")
+
+    // 7. PointerTracker class, pointerOwner method, scheduleLongPress method, and future field.
+    val pointerOwnerSignature = listOf(SOFT_KEY_VIEW_DESC, "F", "F", "J", "I")
+    val pointerMatches = allClasses.values.mapNotNull { cls ->
+        val method = cls.methods.firstOrNull { m ->
+            !m.isStatic() &&
+                !m.isConstructor() &&
+                m.paramTypeStrings() == pointerOwnerSignature &&
+                m.returnType == "V"
+        } ?: return@mapNotNull null
+        cls to method
+    }
+    val (pointerTrackerClass, pointerOwnerMethod) = pointerMatches.singleOrNull()
+        ?: error("KeyShortcut: could not uniquely resolve PointerTracker owner method (found: ${pointerMatches.size})")
+
+    val directFromPointerOwner = pointerOwnerMethod.invokedMethods()
+        .filter { it.definingClass == pointerTrackerClass.type }
+        .map { it.name }
+        .toSet()
+
+    val methodsByName = pointerTrackerClass.methods.groupBy { it.name }
+    val reachableFromPointerOwner = mutableSetOf<String>()
+    val frontier = ArrayDeque<Method>().apply { add(pointerOwnerMethod) }
+    repeat(3) {
+        repeat(frontier.size) {
+            val current = frontier.removeFirst()
+            for (invoked in current.invokedMethods()) {
+                if (invoked.definingClass == pointerTrackerClass.type &&
+                    reachableFromPointerOwner.add(invoked.name)
+                ) {
+                    methodsByName[invoked.name]?.forEach { frontier.addLast(it) }
+                }
+            }
+        }
+    }
+
+    val scheduleCandidates = pointerTrackerClass.methods.filter { m ->
+        !m.isStatic() &&
+            !m.isConstructor() &&
+            !m.isSyntheticOrBridge() &&
+            m.parameterTypes.isEmpty() &&
+            m.returnType == "V" &&
+            m.referencedFields(Opcode.IPUT_OBJECT).any { ref ->
+                ref.definingClass == pointerTrackerClass.type && isFutureType(ref.type, allClasses)
+            } &&
+            m.invokedMethods().any { invoked ->
+                invoked.parameterTypes.any { it.toString() == "Ljava/util/concurrent/TimeUnit;" } ||
+                    isFutureType(invoked.returnType, allClasses)
+            }
+    }
+    val directCandidates = scheduleCandidates.filter { it.name in directFromPointerOwner }
+    val reachableCandidates = scheduleCandidates.filter { it.name in reachableFromPointerOwner }
+    val actionAwareCandidates = scheduleCandidates.filter { m ->
+        m.referencedFields().any { it.type == actionTypeDesc || it.definingClass == actionTypeDesc } ||
+            m.invokedMethods().any {
+                it.definingClass == SOFT_KEY_DEF_DESC && it.name == exactActionLookupMethod.name
+            }
+    }
+    val scheduleLongPressMethod = scheduleCandidates.singleOrNull()
+        ?: directCandidates.singleOrNull()
+        ?: reachableCandidates.singleOrNull()
+        ?: actionAwareCandidates.singleOrNull()
+        ?: directCandidates.minByOrNull { it.name }
+        ?: reachableCandidates.minByOrNull { it.name }
+        ?: scheduleCandidates.minByOrNull { it.name }
+        ?: error("KeyShortcut: could not resolve PointerTracker scheduleLongPress method")
+
+    val longPressFutureFieldName = scheduleLongPressMethod.referencedFields(Opcode.IPUT_OBJECT)
+        .firstOrNull { ref ->
+            ref.definingClass == pointerTrackerClass.type && isFutureType(ref.type, allClasses)
+        }?.name
+        ?: error("KeyShortcut: could not resolve PointerTracker longPressFuture field")
+
+    return ResolvedBindings(
+        softKeyBindMethodName = softKeyBindMethod.name,
+        softKeyMetadataFieldName = softKeyMetadataField.name,
+        actionTypeDesc = actionTypeDesc,
+        exactActionLookupMethodName = exactActionLookupMethod.name,
+        actionEntriesFieldName = actionEntriesFieldName,
+        actionPopupLayoutFieldName = actionPopupLayoutFieldName,
+        popupLabelsFieldName = popupLabelsFieldName,
+        popupIconsFieldName = popupIconsFieldName,
+        actionEntryDesc = actionEntryDesc,
+        intentionDesc = intentionDesc,
+        entryKeycodeFieldName = entryKeycodeFieldName,
+        entryPayloadFieldName = entryPayloadFieldName,
+        actionBuilderDesc = actionBuilderClass.type,
+        actionBuilderTypeFieldName = actionBuilderTypeField.name,
+        setActionEntriesMethodName = setActionEntriesMethod.name,
+        setPopupLabelsMethodName = setPopupLabelsMethod.name,
+        actionBuilderIconsFieldName = actionBuilderIconsField.name,
+        actionBuilderPopupLayoutFieldName = actionBuilderPopupLayoutFieldName,
+        copyActionMethodName = copyActionMethod.name,
+        buildActionMethodName = buildActionMethod.name,
+        eventDesc = eventClass.type,
+        eventActionTypeFieldName = eventActionTypeField.name,
+        eventEntriesFieldName = eventEntriesField.name,
+        inputMethodServiceDesc = imsClass.type,
+        inputEventMethodName = inputEventMethod.name,
+        pointerTrackerDesc = pointerTrackerClass.type,
+        pointerOwnerMethodName = pointerOwnerMethod.name,
+        scheduleLongPressMethodName = scheduleLongPressMethod.name,
+        longPressFutureFieldName = longPressFutureFieldName,
+    )
+}
+
+/**
+ * Expands [this] pointer-owner method `(SoftKeyView, float, float, long, int) -> void` by 7
+ * register words so `p0` (`PointerTracker`) and `p1` (`SoftKeyView`) remain untouched across the
+ * entire original method body, then invokes [KeyShortcutRuntime.maybeEnsureLongPressScheduled]
+ * before every `return-void`.
+ */
+private fun MutableMethod.hookPointerOwnerSafely(): MutableMethod {
+    val stock = implementation
+        ?: error("KeyShortcut: PointerTracker owner method has no implementation")
+    val paramWords = 7 // this(1) + SoftKeyView(1) + float(1) + float(1) + long(2) + int(1)
+    val stockRegs = stock.registerCount
+    check(stockRegs >= paramWords) {
+        "KeyShortcut: unexpected PointerTracker register count ($stockRegs)"
+    }
+
+    val expanded = ImmutableMethod(
+        definingClass,
+        name,
+        parameters,
+        returnType,
+        accessFlags,
+        annotations,
+        hiddenApiRestrictions,
+        ImmutableMethodImplementation(
+            stockRegs + paramWords,
+            stock.instructions,
+            stock.tryBlocks,
+            stock.debugItems,
+        ),
+    ).toMutable()
+
+    val oldP0 = stockRegs - 7
+    val oldP1 = stockRegs - 6
+    val oldP2 = stockRegs - 5
+    val oldP3 = stockRegs - 4
+    val oldP4 = stockRegs - 3
+    val oldP6 = stockRegs - 1
+
+    expanded.addInstructions(
+        0,
+        """
+        move-object/from16 v$oldP0, p0
+        move-object/from16 v$oldP1, p1
+        move/from16 v$oldP2, p2
+        move/from16 v$oldP3, p3
+        move-wide/from16 v$oldP4, p4
+        move/from16 v$oldP6, p6
+        """.trimIndent(),
+    )
+
+    val returnIndices = expanded.implementation!!.instructions.withIndex()
+        .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_VOID }
+        .map { (index, _) -> index }
+    check(returnIndices.isNotEmpty()) {
+        "KeyShortcut: PointerTracker owner method has no return-void instruction"
+    }
+
+    returnIndices.asReversed().forEach { returnIndex ->
+        expanded.replaceInstruction(returnIndex, "nop")
+        expanded.addInstructions(
+            returnIndex + 1,
+            """
+            invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS_DESC->maybeEnsureLongPressScheduled(Ljava/lang/Object;Landroid/view/View;)V
+            return-void
+            """.trimIndent(),
+        )
+    }
+    return expanded
+}
+
 @Suppress("unused")
 val keyShortcutPatch = patch(
     name = "KeyShortcut",
-    description = "Full A-Z long-press editing suite plus dynamic 0-9 number key snippets (★₀-★₉) configured via Tweaks.",
+    description = "Standalone A-Z long-press editing suite plus dynamic 0-9 number key snippets (★₀-★₉) configured via Tweaks.",
     default = true,
 ) {
     compatibleWith(
@@ -308,237 +734,84 @@ val keyShortcutPatch = patch(
     extendWith("extensions/gboard-custom-actions.mpe")
 
     finalize {
-        val quickActionClass = runCatching { mutableClassDefBy(QUICK_ACTION_CLASS) }.getOrNull()
-            ?: return@finalize
-        val policyClass = runCatching { mutableClassDefBy(POLICY_CLASS) }.getOrNull()
-            ?: return@finalize
-        val placementClass = runCatching { mutableClassDefBy(PLACEMENT_CLASS) }.getOrNull()
-            ?: return@finalize
-        val reflectionHandlesClass = runCatching { mutableClassDefBy(REFLECTION_HANDLES_CLASS) }.getOrNull()
-            ?: return@finalize
-        val editorActionsClass = runCatching { mutableClassDefBy(EDITOR_ACTIONS_CLASS) }.getOrNull()
-            ?: return@finalize
+        val allClasses = LinkedHashMap<String, ClassDef>(32768)
+        classDefForEach { cls -> allClasses[cls.type] = cls }
 
-        // 0. Ensure CustomSettingsHelper cache initializes before key metadata binding.
-        runCatching { mutableClassDefBy(RUNTIME_CLASS) }.getOrNull()?.let { runtimeClass ->
-            runtimeClass.methods.firstOrNull { method ->
-                method.name == "maybePatchMetadata" && method.parameterTypes.size == 2
-            }?.addInstructions(
-                0,
-                """
-                invoke-static { p1 }, $CUSTOM_SETTINGS_HELPER_CLASS->ensureInitializedFromView(Landroid/view/View;)V
-                """.trimIndent(),
-            )
-        }
+        val bindings = resolveAllBindings(allClasses)
 
-        // 1. Add a public constructor to QuickAction that accepts a custom label and dispatch ID.
-        val customQuickActionCtor = ImmutableMethod(
-            QUICK_ACTION_CLASS,
-            "<init>",
-            listOf(
-                ImmutableMethodParameter("I", null, "actionCode"),
-                ImmutableMethodParameter("I", null, "iconResId"),
-                ImmutableMethodParameter("Ljava/lang/String;", null, "label"),
-                ImmutableMethodParameter("I", null, "contextMenuActionId"),
-            ),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
-            null,
-            null,
-            MutableMethodImplementation(6),
-        ).toMutable().apply {
-            addInstructions(
-                0,
-                """
-                invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
-                iput p1, p0, $QUICK_ACTION_CLASS->actionCode:I
-                iput p2, p0, $QUICK_ACTION_CLASS->iconResId:I
-                iput-object p3, p0, $QUICK_ACTION_CLASS->debugName:Ljava/lang/String;
-                iput p4, p0, $QUICK_ACTION_CLASS->contextMenuActionId:I
-                const/4 v0, 0x0
-                iput-object v0, p0, $QUICK_ACTION_CLASS->shortcut:$SHORTCUT_CLASS
-                return-void
-                """.trimIndent(),
-            )
-        }
-        quickActionClass.methods.add(customQuickActionCtor)
+        // 1. Inject all structurally resolved bindings into KeyShortcutRuntime.getBindingConfig().
+        val runtimeClass = mutableClassDefBy(RUNTIME_CLASS_DESC)
+        val configMethod = runtimeClass.methods.firstOrNull { method ->
+            method.name == "getBindingConfig" &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Ljava/lang/String;"
+        } ?: error("KeyShortcut: missing KeyShortcutRuntime.getBindingConfig()")
 
-        // 2. Add resolveCustom(String) to GboardLongPressQuickActionsPolicy and hook resolve(int, String).
-        val resolveCustomSmali = buildString {
-            appendLine("if-eqz p0, :return_null")
-            EXTRA_SHORTCUTS.forEachIndexed { idx, shortcut ->
-                appendLine("const-string v0, \"${shortcut.letter.escapeSmali()}\"")
-                appendLine("invoke-virtual { p0, v0 }, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :next_$idx")
-                appendLine("new-instance v0, $QUICK_ACTION_CLASS")
-                appendLine("const v1, ${shortcut.actionCode.toSmaliHex()}")
-                appendLine("const v2, ${shortcut.iconResId.toSmaliHex()}")
-                appendLine("const-string v3, \"${shortcut.label.escapeSmali()}\"")
-                appendLine("const v4, ${shortcut.dispatchId.toSmaliHex()}")
-                appendLine("invoke-direct/range { v0 .. v4 }, $QUICK_ACTION_CLASS-><init>(IILjava/lang/String;I)V")
-                appendLine("return-object v0")
-                appendLine(":next_$idx")
-            }
-            DIGIT_SNIPPET_SHORTCUTS.forEach { snippet ->
-                appendLine("const-string v0, \"${snippet.digit}\"")
-                appendLine("invoke-virtual { p0, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :next_digit_${snippet.digit}")
-                appendLine("const v0, ${snippet.digit.toSmaliHex()}")
-                appendLine("invoke-static { v0 }, $CUSTOM_HELPER_CLASS->hasDigitSnippet(I)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :return_null")
-                appendLine("new-instance v0, $QUICK_ACTION_CLASS")
-                appendLine("const v1, ${snippet.actionCode.toSmaliHex()}")
-                appendLine("const v2, 0x0")
-                appendLine("const-string v3, \"${snippet.label.escapeSmali()}\"")
-                appendLine("const v4, ${snippet.dispatchId.toSmaliHex()}")
-                appendLine("invoke-direct/range { v0 .. v4 }, $QUICK_ACTION_CLASS-><init>(IILjava/lang/String;I)V")
-                appendLine("return-object v0")
-                appendLine(":next_digit_${snippet.digit}")
-            }
-            appendLine(":return_null")
-            appendLine("const/4 v0, 0x0")
-            appendLine("return-object v0")
-        }.trimEnd()
-
-        val resolveCustomMethod = ImmutableMethod(
-            POLICY_CLASS,
-            "resolveCustom",
-            listOf(ImmutableMethodParameter("Ljava/lang/String;", null, "pressText")),
-            QUICK_ACTION_CLASS,
-            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            MutableMethodImplementation(6),
-        ).toMutable().apply {
-            addInstructions(0, resolveCustomSmali)
-        }
-        policyClass.methods.add(resolveCustomMethod)
-
-        val resolveMethod = policyClass.methods.firstOrNull {
-            it.name == "resolve" && it.parameterTypes == listOf("I", "Ljava/lang/String;")
-        } ?: return@finalize
-
-        resolveMethod.addInstructions(
+        configMethod.addInstructions(
             0,
             """
-            invoke-static { p1 }, $POLICY_CLASS->resolveCustom(Ljava/lang/String;)$QUICK_ACTION_CLASS
-            move-result-object v0
-            if-eqz v0, :original_resolve
+            const-string v0, "${bindings.toConfigString().escapeSmali()}"
             return-object v0
-            :original_resolve
             """.trimIndent(),
         )
 
-        // 3. Add applyCustomLabel(...) to GboardLongPressShortcutPlacement and hook insertLongPressAction(...).
-        val applyCustomLabelMethod = ImmutableMethod(
-            PLACEMENT_CLASS,
-            "applyCustomLabel",
-            listOf(
-                ImmutableMethodParameter("[Ljava/lang/String;", null, "labels"),
-                ImmutableMethodParameter(QUICK_ACTION_CLASS, null, "action"),
-                ImmutableMethodParameter("Z", null, "first"),
-            ),
-            "[Ljava/lang/String;",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            MutableMethodImplementation(5),
-        ).toMutable().apply {
-            addInstructions(
-                0,
-                """
-                if-eqz p0, :done
-                if-eqz p1, :done
-                iget v0, p1, $QUICK_ACTION_CLASS->iconResId:I
-                if-nez v0, :done
-                iget-object v0, p1, $QUICK_ACTION_CLASS->debugName:Ljava/lang/String;
-                if-eqz v0, :done
-                array-length v1, p0
-                if-lez v1, :done
-                if-eqz p2, :last_slot
-                const/4 v1, 0x0
-                goto :store_label
-                :last_slot
-                add-int/lit8 v1, v1, -0x1
-                :store_label
-                aput-object v0, p0, v1
-                :done
-                return-object p0
-                """.trimIndent(),
-            )
-        }
-        placementClass.methods.add(applyCustomLabelMethod)
+        // 2. Hook SoftKeyView.setSoftKeyDef(SoftKeyDef, long) to prepend long-press shortcuts.
+        val softKeyViewClass = mutableClassDefBy(SOFT_KEY_VIEW_DESC)
+        val softKeyBindMethod = softKeyViewClass.methods.firstOrNull { method ->
+            method.name == bindings.softKeyBindMethodName &&
+                method.paramTypeStrings() == listOf(SOFT_KEY_DEF_DESC, "J") &&
+                method.returnType == "Z"
+        } ?: error("KeyShortcut: missing SoftKeyView bind method")
 
-        val insertMethod = reflectionHandlesClass.methods.firstOrNull {
-            it.name == "insertLongPressAction"
-        } ?: return@finalize
-
-        val insertInstructions = insertMethod.implementation?.instructions ?: return@finalize
-        val labelsCallIndex = insertInstructions.indexOfFirst { instruction ->
-            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == PLACEMENT_CLASS && ref.name == "labels"
-        }
-        if (labelsCallIndex >= 0 && labelsCallIndex + 1 < insertInstructions.size) {
-            val moveResultInstruction = insertInstructions[labelsCallIndex + 1] as? OneRegisterInstruction
-            if (moveResultInstruction != null) {
-                val resultReg = moveResultInstruction.registerA
-                insertMethod.addInstructions(
-                    labelsCallIndex + 2,
-                    """
-                    invoke-static { v$resultReg, p3, p4 }, $PLACEMENT_CLASS->applyCustomLabel([Ljava/lang/String;${QUICK_ACTION_CLASS}Z)[Ljava/lang/String;
-                    move-result-object v$resultReg
-                    """.trimIndent(),
-                )
-            }
-        }
-
-        // 4. Route SPECIAL_ACTION_FLAG inside both perform() overloads to KeyShortcutHelper.
-        val imsPerformMethod = editorActionsClass.methods.firstOrNull { method ->
-            method.name == "perform" &&
-                method.parameterTypes == listOf(IMS_TYPE, "I", "Z", BOOLEAN_SUPPLIER_TYPE)
-        }
-        imsPerformMethod?.addInstructions(
+        softKeyBindMethod.addInstructions(
             0,
             """
-            const/high16 v0, ${SPECIAL_ACTION_FLAG.toSmaliHex()}
-            and-int v0, p1, v0
-            if-eqz v0, :original_perform
-            if-nez p0, :get_ic
-            const/4 v0, 0x0
-            return v0
-            :get_ic
-            invoke-virtual { p0 }, Landroid/inputmethodservice/InputMethodService;->getCurrentInputConnection()Landroid/view/inputmethod/InputConnection;
-            move-result-object v0
-            invoke-static { p0, v0, p1, p2 }, $CUSTOM_HELPER_CLASS->perform(${CONTEXT_TYPE}${INPUT_CONNECTION_TYPE}IZ)Z
-            move-result v0
-            return v0
-            :original_perform
+            invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS_DESC->maybePatchMetadata(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+            check-cast p1, $SOFT_KEY_DEF_DESC
             """.trimIndent(),
         )
 
-        val icPerformMethod = editorActionsClass.methods.firstOrNull { method ->
-            method.name == "perform" &&
-                method.parameterTypes == listOf(INPUT_CONNECTION_TYPE, "I", "Z", BOOLEAN_SUPPLIER_TYPE)
-        }
-        icPerformMethod?.addInstructions(
+        // 3. Hook InputMethodService event dispatcher to execute recognized LONG_PRESS shortcuts.
+        val imsClass = mutableClassDefBy(bindings.inputMethodServiceDesc)
+        val inputEventMethod = imsClass.methods.firstOrNull { method ->
+            method.name == bindings.inputEventMethodName &&
+                method.paramTypeStrings() == listOf(bindings.eventDesc) &&
+                method.returnType == "Z"
+        } ?: error("KeyShortcut: missing InputMethodService event dispatcher")
+
+        inputEventMethod.addInstructions(0, "nop")
+        val continuation = inputEventMethod.implementation!!.instructions[0]
+        inputEventMethod.addInstructionsWithLabels(
             0,
             """
-            const/high16 v0, ${SPECIAL_ACTION_FLAG.toSmaliHex()}
-            and-int v0, p1, v0
-            if-eqz v0, :original_perform
-            const/4 v0, 0x0
-            invoke-static { v0, p0, p1, p2 }, $CUSTOM_HELPER_CLASS->perform(${CONTEXT_TYPE}${INPUT_CONNECTION_TYPE}IZ)Z
-            move-result v0
+            if-eqz v0, :key_shortcut_continue
             return v0
-            :original_perform
+            """.trimIndent(),
+            ExternalLabel("key_shortcut_continue", continuation),
+        )
+        inputEventMethod.addInstructions(
+            0,
+            """
+            invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS_DESC->maybeHandleInputEvent(${IMS_BASE_DESC}Ljava/lang/Object;)Z
+            move-result v0
             """.trimIndent(),
         )
+
+        // 4. Hook PointerTracker pointer-owner method so long-press timers fire on all shortcut keys.
+        val pointerTrackerClass = mutableClassDefBy(bindings.pointerTrackerDesc)
+        val pointerOwnerMethod = pointerTrackerClass.methods.firstOrNull { method ->
+            method.name == bindings.pointerOwnerMethodName &&
+                method.paramTypeStrings() == listOf(SOFT_KEY_VIEW_DESC, "F", "F", "J", "I") &&
+                method.returnType == "V"
+        } ?: error("KeyShortcut: missing PointerTracker owner method")
+
+        val hookedPointerOwner = pointerOwnerMethod.hookPointerOwnerSafely()
+        pointerTrackerClass.methods.remove(pointerOwnerMethod)
+        pointerTrackerClass.methods.add(hookedPointerOwner)
 
         // 5. Mark KeyShortcutPatch as installed so Tweaks displays Quick Snippets (0-9).
-        runCatching { mutableClassDefBy(CUSTOM_SETTINGS_HELPER_CLASS) }
+        runCatching { mutableClassDefBy(CUSTOM_SETTINGS_HELPER_DESC) }
             .getOrNull()
             ?.methods
             ?.firstOrNull { method ->
@@ -548,8 +821,8 @@ val keyShortcutPatch = patch(
             }?.addInstructions(
                 0,
                 """
-                    const/4 v0, 0x1
-                    return v0
+                const/4 v0, 0x1
+                return v0
                 """.trimIndent(),
             )
     }

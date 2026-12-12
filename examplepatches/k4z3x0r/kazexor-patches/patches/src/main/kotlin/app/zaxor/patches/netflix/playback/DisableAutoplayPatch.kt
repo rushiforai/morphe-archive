@@ -23,7 +23,12 @@ import app.zaxor.patches.netflix.shared.NetflixPolicyBinder.bindProfileJsonBoole
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val disableAutoplayPatch = patch {
+@Suppress("unused")
+val disableAutoplayPatch = patch(
+    name = "Disable Trailer & Episode Autoplay",
+    description = "Prevents automatic trailer and next-episode autoplay across browse and playback.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -5,7 +5,6 @@ import app.adebisi.patches.shared.requireGluMobileSigner
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
@@ -97,7 +96,7 @@ internal fun routeMissingObb(newState: MutableMethod) {
         head,
         "invoke-static {}, ${RESDL}ResDL;->getContext()Landroid/app/Activity;",
     )
-    newState.addInstructionsWithLabels(
+    newState.addInstructions(
         head + 1,
         """
             move-result-object v3

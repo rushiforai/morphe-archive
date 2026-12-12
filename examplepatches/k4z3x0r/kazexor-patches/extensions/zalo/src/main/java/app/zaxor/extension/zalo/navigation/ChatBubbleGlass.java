@@ -28,6 +28,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -55,12 +56,15 @@ public final class ChatBubbleGlass {
     private static final Map<Class<?>, Field[]> DRAWABLE_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> MODULE_CONTAINER_FIELDS = new ConcurrentHashMap<>();
     private static final ThreadLocal<FrostedBubblePainter> DIRECT_PAINTER = new ThreadLocal<>();
+    private static volatile boolean lastKnownEnabled;
 
     private ChatBubbleGlass() { }
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
+        boolean on = ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
             && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true);
+        lastKnownEnabled = on;
+        return on;
     }
 
     /** Pure translucent fill color helper for JVM unit tests and bubble rendering (visible on both wallpapers & AMOLED). */
@@ -165,6 +169,8 @@ public final class ChatBubbleGlass {
     static void apply(ViewGroup messageList, boolean darkMode) {
         if (messageList == null) return;
         try {
+            Context ctx = messageList.getContext();
+            lastKnownEnabled = true;
             float density = messageList.getResources().getDisplayMetrics().density;
             int minW = Math.round(44f * density);
             int minH = Math.round(28f * density);
@@ -174,9 +180,10 @@ public final class ChatBubbleGlass {
                 View row = messageList.getChildAt(i);
                 if (row == null || !row.isShown()) continue;
                 int rowW = row.getWidth() > 0 ? row.getWidth() : listW;
-                applyToRow(row, rowW, minW, minH, maxAvatarPx, density, darkMode);
-                row.invalidate();
+                applyToRow(ctx, row, rowW, minW, minH, maxAvatarPx, density, darkMode);
+                invalidateRowTree(row);
             }
+            messageList.invalidate();
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "bubble glass apply failed", failure);
         }
@@ -185,23 +192,36 @@ public final class ChatBubbleGlass {
     static void restore(ViewGroup messageList) {
         if (messageList == null) return;
         try {
+            lastKnownEnabled = false;
             for (int i = 0; i < messageList.getChildCount(); i++) {
                 View row = messageList.getChildAt(i);
                 if (row == null) continue;
-                if (Boolean.TRUE.equals(row.getTag(APPLIED_TAG))) {
-                    restoreObject(row, 0);
-                    row.setTag(APPLIED_TAG, null);
-                }
-                row.invalidate();
+                // Always inspect rows unconditionally so recycled/offscreen rows never stay stuck frosted (#78).
+                restoreObject(row, 0);
+                row.setTag(APPLIED_TAG, null);
+                invalidateRowTree(row);
             }
+            messageList.invalidate();
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "bubble glass restore failed", failure);
         }
     }
 
-    private static void applyToRow(View row, int rowW, int minW, int minH, int maxAvatarPx,
+    private static void invalidateRowTree(View view) {
+        if (view == null) return;
+        view.invalidate();
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (child != null) child.invalidate();
+            }
+        }
+    }
+
+    private static void applyToRow(Context ctx, View row, int rowW, int minW, int minH, int maxAvatarPx,
             float density, boolean darkMode) {
-        boolean changed = wrapObjectDrawables(row, rowW, minW, minH, maxAvatarPx, density, darkMode, 0);
+        boolean changed = wrapObjectDrawables(ctx, row, rowW, minW, minH, maxAvatarPx, density, darkMode, 0);
         if (row instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) row;
             for (int i = 0; i < vg.getChildCount(); i++) {
@@ -214,7 +234,7 @@ public final class ChatBubbleGlass {
                         && isEligibleBubbleSize(child.getWidth(), child.getHeight(), rowW, minW, minH)
                         && !isLikelyAvatarBounds(child.getWidth(), child.getHeight(), maxAvatarPx)) {
                     boolean outgoing = isOutgoingBounds(child.getLeft(), child.getRight(), rowW);
-                    child.setBackground(new GlassBubbleDrawable(bg, outgoing, darkMode, density));
+                    child.setBackground(new GlassBubbleDrawable(ctx, bg, outgoing, darkMode, density));
                     changed = true;
                 }
             }
@@ -249,7 +269,7 @@ public final class ChatBubbleGlass {
         return false;
     }
 
-    private static boolean wrapObjectDrawables(Object target, int rowW, int minW, int minH, int maxAvatarPx,
+    private static boolean wrapObjectDrawables(Context ctx, Object target, int rowW, int minW, int minH, int maxAvatarPx,
             float density, boolean darkMode, int depth) {
         if (target == null || depth > 2 || isExcludedName(target.getClass().getSimpleName())) return false;
         boolean changed = false;
@@ -269,7 +289,7 @@ public final class ChatBubbleGlass {
                     continue;
                 }
                 boolean outgoing = isOutgoingBounds(b.left, b.right, rowW);
-                GlassBubbleDrawable wrapped = new GlassBubbleDrawable(d, outgoing, darkMode, density);
+                GlassBubbleDrawable wrapped = new GlassBubbleDrawable(ctx, d, outgoing, darkMode, density);
                 wrapped.setBounds(b);
                 f.set(target, wrapped);
                 changed = true;
@@ -284,17 +304,17 @@ public final class ChatBubbleGlass {
                     if (val instanceof Collection) {
                         for (Object item : (Collection<?>) val) {
                             if (isModuleLike(item)) {
-                                changed |= wrapObjectDrawables(item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
+                                changed |= wrapObjectDrawables(ctx, item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                             }
                         }
                     } else if (val instanceof Object[]) {
                         for (Object item : (Object[]) val) {
                             if (isModuleLike(item)) {
-                                changed |= wrapObjectDrawables(item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
+                                changed |= wrapObjectDrawables(ctx, item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                             }
                         }
                     } else if (isModuleLike(val)) {
-                        changed |= wrapObjectDrawables(val, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
+                        changed |= wrapObjectDrawables(ctx, val, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                     }
                 } catch (Throwable ignored) { }
             }
@@ -387,8 +407,9 @@ public final class ChatBubbleGlass {
         });
     }
 
-    /** Frosted-glass bubble preserving original NinePatch/Drawable padding. */
-    private static final class GlassBubbleDrawable extends Drawable {
+    /** Frosted-glass bubble preserving original NinePatch/Drawable padding and live OFF pass-through. */
+    static final class GlassBubbleDrawable extends Drawable {
+        private final WeakReference<Context> contextRef;
         final Drawable original;
         private final boolean outgoing;
         private boolean darkMode;
@@ -403,7 +424,10 @@ public final class ChatBubbleGlass {
         private int lastW = -1;
         private int lastH = -1;
 
-        GlassBubbleDrawable(Drawable original, boolean outgoing, boolean darkMode, float density) {
+        GlassBubbleDrawable(Context context, Drawable original, boolean outgoing, boolean darkMode, float density) {
+            Context appCtx = context != null && context.getApplicationContext() != null
+                ? context.getApplicationContext() : context;
+            this.contextRef = new WeakReference<>(appCtx);
             this.original = original;
             this.outgoing = outgoing;
             this.darkMode = darkMode;
@@ -432,6 +456,13 @@ public final class ChatBubbleGlass {
 
         @Override
         public void draw(Canvas canvas) {
+            Context ctx = contextRef.get();
+            boolean active = ctx != null ? isEnabled(ctx) : lastKnownEnabled;
+            if (!active) {
+                original.setBounds(getBounds());
+                original.draw(canvas);
+                return;
+            }
             Rect b = getBounds();
             if (b.isEmpty()) return;
             float inset = strokePx * 0.5f;

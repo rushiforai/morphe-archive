@@ -1,3 +1,10 @@
+## [1.10.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-12)
+
+### ✨ New Features
+
+* **Foxit PDF Editor:** Add security warning bypass ([1b29060](https://github.com/HaiGH-Space/morphe-patches/commit/1b29060808b526bb5ef23017e77c868e03742404))
+* **Foxit PDF Editor:** Unlock Foxit PDF Editor+ (AI is not include) ([9ff9107](https://github.com/HaiGH-Space/morphe-patches/commit/9ff91079082d3730d78089976965616d62ba6549))
+
 ## [1.9.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-11)
 
 ### ✨ New Features

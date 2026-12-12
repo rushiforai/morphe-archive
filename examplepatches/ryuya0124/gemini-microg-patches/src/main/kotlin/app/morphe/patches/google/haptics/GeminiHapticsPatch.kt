@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -130,6 +131,31 @@ val geminiHapticsPatch = bytecodePatch(
                     invoke-static {p1, v0}, $RUNTIME->addListPreference(Ljava/lang/Object;Ljava/lang/String;)V
                 """.trimIndent())
             }
+
+            val grouped = hooks.getValue(HookId.GEMINI_HAPTICS_GROUPED_SETTINGS)
+            val section = mutableClassDefBy(classDefBy(requireNotNull(grouped.className)))
+                .methods.single { grouped.matches(it) }
+            val sectionInstructions = section.instructions.toList()
+            check(sectionInstructions.any {
+                (it as? ReferenceInstruction)?.reference?.toString() == grouped.anchorStrings.single()
+            }) { "Gemini grouped Preferences section changed" }
+            // This sequence is on the initial coroutine path. Resumes restore the group and jump past it.
+            val entry = sectionInstructions.windowed(3).withIndex().single { (_, instructions) ->
+                val (cast, loadOwner, readFlag) = instructions
+                cast.opcode == Opcode.CHECK_CAST &&
+                    (cast as ReferenceInstruction).reference.toString() == group.type &&
+                    loadOwner.opcode == Opcode.IGET_OBJECT &&
+                    readFlag.opcode == Opcode.IGET_BOOLEAN &&
+                    (loadOwner as TwoRegisterInstruction).registerA == (readFlag as TwoRegisterInstruction).registerB
+            }
+            val groupRegister = (entry.value[0] as OneRegisterInstruction).registerA
+            // The next instruction overwrites this register with the notification flag.
+            val scratch = (entry.value[2] as TwoRegisterInstruction).registerA
+            check(scratch != groupRegister && scratch != (entry.value[2] as TwoRegisterInstruction).registerB)
+            section.addInstructions(entry.index + 2, """
+                const-string v$scratch, "$names"
+                invoke-static {v$groupRegister, v$scratch}, $RUNTIME->addListPreference(Ljava/lang/Object;Ljava/lang/String;)V
+            """.trimIndent())
         }
 
         var wrapped = 0

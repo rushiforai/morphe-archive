@@ -9,7 +9,8 @@
   "validation": [
     "2026-11-30: Google-signed arm64 nodpi APK, minSdk 30; DexKit candidates checked against DEX",
     "2026-11-30: 13 default patches applied; DEX and manifest verification passed",
-    "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37"
+    "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37",
+    "2026-12-11: Enable assistant overlay applied; the same force-enable at runtime opened the Gemini overlay on an Android 13 head unit"
   ],
   "hooks": {
     "GEMINI_LOCATION_FALLBACK": {
@@ -30,6 +31,45 @@
       },
       "enabled": true,
       "description": "Recover only when the fresh location API is unavailable."
+    },
+    "GEMINI_ASSISTANT_ACTIVATION": {
+      "className": "Laqcx;",
+      "methodName": "invokeSuspend",
+      "methodDescriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+      "fieldName": "d",
+      "fieldType": "Z",
+      "anchorStrings": [
+        "#FCF MA:Tng is force enabled"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {
+        "checkerClass": "Laqcy;"
+      },
+      "enabled": true,
+      "description": "TngMaStatusChecker force-enabled read for the Android assistant overlay."
+    },
+    "GEMINI_MODEL_POLICY": {
+      "className": "Lasau;",
+      "methodName": "invokeSuspend",
+      "methodDescriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "[ThinkingLevel] Server did not send geminiModePolicy"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {
+        "policy": "Larzf;->s:Lhbvb;",
+        "catalog": "Larzf;->e:Lhpnt;",
+        "incomingCatalog": "Lhbey;->o:Lhpnt;",
+        "incomingAdvanced": "Lhbey;->i:Z"
+      },
+      "enabled": true,
+      "description": "Keep the account's existing model policy on incomplete refreshes with the same catalog and advanced status."
     },
     "GEMINI_NATIVE_UI": {
       "className": null,
@@ -556,6 +596,22 @@
       "values": {},
       "enabled": false,
       "description": "Historical unverified helper name. Fixed AccountId=1 broke token acquisition; never use for a new version."
+    },
+    "GEMINI_HAPTICS_GROUPED_SETTINGS": {
+      "className": "Lcjzx;",
+      "methodName": "invokeSuspend",
+      "methodDescriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "RobinSettingsPreferenceFragment: notifications tap listener"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Add both vibration switches to the Preferences section of the grouped Compose settings home."
     },
     "GEMINI_HAPTICS_SETTINGS_LIST": {
       "className": null,

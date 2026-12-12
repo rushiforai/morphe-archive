@@ -268,6 +268,56 @@ private fun Method.throwAfterTabWhen(tabs: Set<String>): Int? {
     return null
 }
 
+/**
+ * Passes every bottom inset the Material 3 Scaffold layout reads through [NAVIGATION_BAR]'s `scaffoldBottom`, which
+ * raises it to the height of the glass bar: the floating button and the snackbar of every screen then sit above the
+ * bar. The inner padding is computed elsewhere from the same insets and stays as it is, so the content still reaches
+ * behind the bar. The Scaffold's slots are an enum whose constant names survive R8; its layout is the method that
+ * reads them. The insets interface is the one the layout calls with one argument (bottom) and with two (start, end).
+ */
+private fun liftScaffoldBottom() {
+    val slots = classDefByStrings("MainContent").map { it.type }.toSet() intersect
+        classDefByStrings("BottomBar").map { it.type }.toSet()
+    if (slots.size != 1) throw PatchException("Scaffold slots not found: $slots")
+    val slot = slots.single()
+    fun Method.slotReads() = implementation?.instructions?.count {
+        it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass == slot
+    } ?: 0
+    val layouts = methodsWith(fieldAccess(type = slot, opcode = Opcode.SGET_OBJECT)) { method, classDef ->
+        classDef.type != slot && method.slotReads() >= 4
+    }.distinctBy { it.first.type + it.second.name }
+    if (layouts.size != 1) throw PatchException("Scaffold layout not found: ${layouts.map { it.first.type + it.second.name }}")
+    val layout = mutableClassDefBy(layouts.single().first.type).methods.first {
+        it.name == layouts.single().second.name && it.slotReads() >= 4
+    }
+    val calls = layout.implementation!!.instructions.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_INTERFACE) return@mapNotNull null
+        ((instruction as ReferenceInstruction).reference as MethodReference).takeIf { it.returnType == "I" }
+    }
+    val insets = calls.groupBy { it.definingClass }.filterValues { methods ->
+        methods.any { it.parameterTypes.size == 1 } && methods.any { it.parameterTypes.size == 2 }
+    }.keys
+    if (insets.size != 1) throw PatchException("Scaffold insets type not found: $insets")
+    val instructions = layout.implementation!!.instructions.toList()
+    val reads = instructions.indices.filter { index ->
+        val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        instructions[index].opcode == Opcode.INVOKE_INTERFACE && reference?.definingClass == insets.single() &&
+            reference.parameterTypes.size == 1 && reference.returnType == "I" &&
+            instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT
+    }
+    if (reads.isEmpty()) throw PatchException("Scaffold bottom inset reads not found")
+    reads.asReversed().forEach { index ->
+        val register = (instructions[index + 1] as OneRegisterInstruction).registerA
+        layout.addInstructions(
+            index + 2,
+            """
+                invoke-static/range { v$register .. v$register }, $NAVIGATION_BAR->scaffoldBottom(I)I
+                move-result v$register
+            """,
+        )
+    }
+}
+
 /** The method of the bar's class that calls NavigationBar(modifier, containerColor: J, contentColor: J, windowInsets, content, ...). */
 private fun barCall(): Pair<MutableMethod, RangeCall> {
     for (method in mutableClassDefBy(NavigationItemFingerprint.method.definingClass).methods) {
@@ -447,6 +497,25 @@ val liquidGlassNavigationBarPatch = patch(
                     it.size == 13 && it[0] == "Z" && it[5] == "Z" && it[6] == "Ljava/lang/String;" && it[9] == "J" && it[10] == "J"
                 }?.let { candidate to it }
             } ?: throw PatchException("Rail tab call not found")
+            // The tab sizes itself to a 56dp square; six tabs do not fit a phone's landscape rail at that size.
+            val tabItem = (railTab.first.getInstruction(railTab.second.index) as ReferenceInstruction).reference as MethodReference
+            val tabMethod = mutableClassDefBy(tabItem.definingClass).methods.first {
+                it.name == tabItem.name &&
+                    it.parameterTypes.map(CharSequence::toString) == tabItem.parameterTypes.map(CharSequence::toString)
+            }
+            val sizes = tabMethod.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+                instruction.opcode == Opcode.CONST_HIGH16 &&
+                    (instruction as NarrowLiteralInstruction).narrowLiteral == 56f.toRawBits()
+            }
+            if (sizes.size != 1) throw PatchException("Rail tab size not found: ${sizes.size}")
+            val size = (sizes.single().value as OneRegisterInstruction).registerA
+            tabMethod.addInstructions(
+                sizes.single().index + 1,
+                """
+                    invoke-static/range { v$size .. v$size }, $NAVIGATION_BAR->railTabSize(F)F
+                    move-result v$size
+                """,
+            )
             railTab.first.addInstructions(
                 railTab.second.index,
                 """
@@ -502,6 +571,7 @@ val liquidGlassNavigationBarPatch = patch(
             """,
         )
         removeTabRipple()
+        liftScaffoldBottom()
         register(GLASS_NAVBAR, BACKGROUND_BLUR)
     }
 }

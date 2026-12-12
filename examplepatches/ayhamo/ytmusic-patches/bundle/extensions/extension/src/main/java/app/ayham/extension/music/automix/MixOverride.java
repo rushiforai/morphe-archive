@@ -29,44 +29,19 @@ public final class MixOverride {
     public static final int LOOPING = 4;
     public static final String[] BEAT_MATCH = {"auto", "sync", "glide", "off"};
     public static final int[] BARS = {2, 4, 8, 16, 32};
-    /**
-     * Unlocked overrides kept (oldest saved first out); locked ones have a cap of their own. 500 each
-     * (editor.md §1; 300 until 2026-11-28, raised with the mix file's cap so a file of 500 mixes is kept whole).
-     */
-    public static final int MAX_UNLOCKED = 500, MAX_LOCKED = 500;
-
-    /** Why a lock of [key] is refused by the locked cap (editor.md §1, exact wording), or null. */
-    static String lockRefused(Map<String, MixOverride> saved, String key, MixOverride ov) {
-        MixOverride was = saved.get(key);
-        if (ov == null || !ov.lock || (was != null && was.lock)) return null;
-        int locked = 0;
-        for (MixOverride o : saved.values()) if (o.lock) locked++;
-        return locked >= MAX_LOCKED ? MAX_LOCKED + " pairs are locked already: unlock one first" : null;
-    }
-
-    /** Puts [ov] (null: removes the pair) as the newest, then lets the oldest unlocked go past MAX_UNLOCKED. */
+    /** Puts [ov] (null: removes the pair) as the newest. Every override is kept, locked or not (editor.md §1, no cap since 2026-12-11). */
     static void keep(LinkedHashMap<String, MixOverride> saved, String key, MixOverride ov) {
         saved.remove(key);
         if (ov != null) saved.put(key, ov);
-        int unlocked = 0;
-        for (MixOverride o : saved.values()) if (!o.lock) unlocked++;
-        for (java.util.Iterator<MixOverride> it = saved.values().iterator(); unlocked > MAX_UNLOCKED && it.hasNext(); ) {
-            if (!it.next().lock) {
-                it.remove();
-                unlocked--;
-            }
-        }
     }
 
     /**
-     * One pair's edit into [saved] as Automix.setOverride saves it (editor.md §1): normalized, a lock
-     * past MAX_LOCKED refused, stamped with [engine] and [now], kept (keep). Returns why it was
-     * refused, or null. Not stored: the caller writes [saved] once.
+     * One pair's edit into [saved] as Automix.setOverride saves it (editor.md §1): normalized, stamped
+     * with [engine] and [now], kept (keep). Returns why it was refused (nothing is refused since the
+     * caps went, 2026-12-11; callers still read it), or null. Not stored: the caller writes [saved] once.
      */
     static String saveInto(LinkedHashMap<String, MixOverride> saved, String key, MixOverride ov, int engine, long now) {
         ov = normalize(ov);
-        String refused = lockRefused(saved, key, ov);
-        if (refused != null) return refused;
         if (ov != null) {
             ov.engine = engine;
             ov.savedAt = now;
@@ -697,9 +672,11 @@ public final class MixOverride {
                 c.out.put("gain", at(D, new double[][]{{0, 1}, {1, 0}}));
                 c.in.put("gain", at(D, new double[][]{{0, 0}, {1, 1}}));
                 break;
+            // Spotify's (editor.md §3, measured 2026-12-11 on DJ club and bearsjourney recordings): B full from the
+            // window's start, A full to its last beat and out over it
             case "overlap":
-                c.out.put("gain", at(D, new double[][]{{0, 1}, {0.75, 1}, {1, 0}}));
-                c.in.put("gain", at(D, new double[][]{{0, 0}, {0.25, 1}}));
+                c.out.put("gain", at(D, new double[][]{{0, 1}, {1 - 2 * hb, 1}, {1, 0}}));
+                c.in.put("gain", at(D, new double[][]{{0, 0}, {e, 1}}));
                 break;
             case "cutInFadeOut":
                 c.out.put("gain", at(D, new double[][]{{0, 1}, {1, 0}}));
@@ -733,7 +710,10 @@ public final class MixOverride {
             default:
                 return null;
         }
-        // the bass goes to BASS_KILL_DB (the band out, as Spotify plays it); the highs to C. h2: one beat
+        // the bass goes to BASS_KILL_DB (the band out, as Spotify plays it); the highs to C. h2: one beat.
+        // A ramp moves the EQ knob in a straight line (y 0.5 <-> 0, 17 points through bassDbOfY), as Spotify's
+        // does: measured 2026-12-11 on 19 recorded swaps, its bass dips 4-10 dB at a centre swap (the two
+        // basses overlap briefly) where a straight line in dB left a 13-20 dB hole for a beat (editor.md §3)
         double K = BASS_KILL_DB, h2 = Math.min(0.5, 2 * hb);
         switch (String.valueOf(lanes[1])) {
             case "centerBassSwap":
@@ -741,24 +721,31 @@ public final class MixOverride {
                 break;
             case "endBassSwap":
                 // (Spotify's: over the window's last beat, B's bass in at its end; measured 2026-12-08)
-                c.out.put("bassDb", at(D, new double[][]{{1 - h2, 0}, {1, K}}));
-                c.in.put("bassDb", at(D, new double[][]{{0, K}, {1 - h2, K}, {1, 0}}));
+                c.out.put("bassDb", at(D, down(1 - h2, 1)));
+                c.in.put("bassDb", at(D, withKillFirst(up(1 - h2, 1))));
                 break;
+            // (Spotify's, measured 2026-12-11 on 3 of 3 recorded pairs and set on the knob: our shelves move the
+            // analysed band only about half the knob's dB, so A's highs go to -20 and its mids to -15; B's highs and
+            // mids in by the centre, as the swap)
             case "threeBandFade":
                 swap(c, D, 0.5, hb);
-                c.out.put("highDb", at(D, new double[][]{{0.5, 0}, {1, C}}));
+                c.out.put("highDb", at(D, new double[][]{{0, 0}, {0.3, -6}, {0.5, -12}, {0.7, -18}, {1, -20}}));
+                c.out.put("midDb", at(D, new double[][]{{0, 0}, {0.2, -2}, {0.5, -6}, {0.7, -10.5}, {1, -15}}));
                 c.in.put("highDb", at(D, new double[][]{{0, C}, {0.5, 0}}));
+                c.in.put("midDb", at(D, new double[][]{{0, C}, {0.5, 0}}));
                 break;
+            // (Spotify's, measured 2026-12-11 on For Real -> Heads Will Roll: A's bass untouched, B's out for the
+            // whole window and in over its last beat)
             case "quickBassCut":
-                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {2 * hb, K}}));
+                c.in.put("bassDb", at(D, withKillFirst(up(1 - h2, 1))));
                 break;
             case "startBassSwap":
                 // (Spotify's: over the window's first beat; measured 2026-12-08)
-                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {h2, K}}));
-                c.in.put("bassDb", at(D, new double[][]{{0, K}, {h2, 0}}));
+                c.out.put("bassDb", at(D, down(0, h2)));
+                c.in.put("bassDb", at(D, up(0, h2)));
                 break;
             case "longBassCut":
-                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {0.5, K}}));
+                c.out.put("bassDb", at(D, down(0, 0.5)));
                 break;
             case "bassFadeOut": {
                 // A's bass eases out over the first half (an S-curve on the EQ knob, y 0.5 to 0), then held
@@ -796,8 +783,9 @@ public final class MixOverride {
                 c.out.put("highpassHz", at(D, new double[][]{{0, 20}, {1, HP_CLOSED}}));
                 c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {1, 20000}}));
                 break;
+            // (Spotify's: flat to the window's centre, then up; its editor (2 screenshots) and recordings 2026-12-11)
             case "hpOut":
-                c.out.put("highpassHz", at(D, new double[][]{{0, 20}, {1, HP_CLOSED}}));
+                c.out.put("highpassHz", at(D, new double[][]{{0.5, 20}, {1, HP_CLOSED}}));
                 break;
             case "lpIn":
                 c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {1, 20000}}));
@@ -870,8 +858,33 @@ public final class MixOverride {
     }
 
     private static void swap(Curves c, double D, double centre, double hb) {
-        c.out.put("bassDb", at(D, new double[][]{{centre - hb, 0}, {centre + hb, BASS_KILL_DB}}));
-        c.in.put("bassDb", at(D, new double[][]{{0, BASS_KILL_DB}, {centre - hb, BASS_KILL_DB}, {centre + hb, 0}}));
+        c.out.put("bassDb", at(D, down(centre - hb, centre + hb)));
+        c.in.put("bassDb", at(D, withKillFirst(up(centre - hb, centre + hb))));
+    }
+
+    /** The EQ low knob moved in a straight line from y0 to y1 over x0..x1: 17 points through bassDbOfY. */
+    static double[][] knob(double x0, double x1, double y0, double y1) {
+        double[][] p = new double[17][];
+        for (int i = 0; i <= 16; i++) p[i] = new double[]{x0 + (x1 - x0) * i / 16, bassDbOfY(y0 + (y1 - y0) * i / 16)};
+        return p;
+    }
+
+    /** The bass from full to out (knob y 0.5 to 0) over x0..x1. */
+    static double[][] down(double x0, double x1) {
+        return knob(x0, x1, 0.5, 0);
+    }
+
+    /** The bass from out to full (knob y 0 to 0.5) over x0..x1. */
+    static double[][] up(double x0, double x1) {
+        return knob(x0, x1, 0, 0.5);
+    }
+
+    /** [0, KILL] before the points: the band out from the window's start. */
+    private static double[][] withKillFirst(double[][] pts) {
+        double[][] r = new double[pts.length + 1][];
+        r[0] = new double[]{0, BASS_KILL_DB};
+        System.arraycopy(pts, 0, r, 1, pts.length);
+        return r;
     }
 
     /** Points at fractions of the window, in seconds (rounded as the extension rounds them). */
@@ -1191,15 +1204,10 @@ public final class MixOverride {
         if (pos == null) return null;
         double nudge = pos.nudgeMs / 1000.0;
         if (!(beatSec > 0) || Double.isNaN(downbeatSec) || Double.isInfinite(downbeatSec)) return new Resolved(pos.sec, false, false, pos.bar);
-        // seconds only: the song's nearest beat, the nudge on top; never moved
-        if (pos.secOnly) {
-            long j = Math.round((pos.sec - nudge - downbeatSec) / beatSec);
-            double sec = r6(downbeatSec + j * beatSec + nudge);
-            // a song's opening, its nearest beat before 0:00: the second as saved, not the first downbeat
-            // the clamp would move it to (editor.md §6, ruled 2026-12-08 [all]: Spotify's SexyBack -> Gimme More, B at 0.003 s)
-            if (sec < 0 && pos.sec >= 0) return new Resolved(pos.sec, false, false, pos.bar);
-            return new Resolved(sec, false, true, (int) Math.floorDiv(j, 4L));
-        }
+        // seconds only (no bar, as another app's mix file gives it): played at the second as saved (the nudge
+        // is in it), never moved, as Spotify plays its own (editor.md §6, ruled 2026-12-11: snapped to our
+        // grid's nearest beat, B came in 0.1-0.2 s off Spotify's on 4 of 12 recorded pairs, the same in each take)
+        if (pos.secOnly) return new Resolved(pos.sec, false, false, pos.bar);
         double bar = 4 * beatSec;
         double t = downbeatSec + pos.bar * bar + pos.beat * beatSec + nudge;
         if (Double.isNaN(pos.sec) || Math.abs(t - pos.sec) <= beatSec) return new Resolved(r6(t), false, true, pos.bar);

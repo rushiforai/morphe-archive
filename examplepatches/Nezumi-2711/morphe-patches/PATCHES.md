@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **44 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0-dev.1** (`dev`) · **45 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Zalo (com.zing.zalo)
 
-**Supported versions:** `26.11.01`
+**Supported versions:** `26.12.01`
 
 | Patch | Details |
 |---|---|
@@ -42,8 +42,9 @@
 | **Lock chats** | Lock individual chats behind your fingerprint or screen lock. Locked chats open only after you authenticate, and stay open until you leave the app or turn the screen off (optionally a few minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting. |
 | **Message input lines** | Adds a setting to change how many lines the chat message input shows before scrolling. |
+| **Modern UI** | Modern reskin of Zalo's UI. Main screen: flat theme header (optional liquid glass), the Zalo wordmark and a search bar that folds away while the list scrolls. Chat screen: rounded message bubbles that join along a run, an accent fill with white text for sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, the sender name above the first one, restyled reply cards and bubbleless stickers, message times that appear under a text bubble when it is tapped, the status of the last sent message and plain date separators. Each part can be switched off in Nezumi Settings. |
 | **Mute @All notifications** | Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options. |
-| **Native signature fix** | Allow Zalo 26.11.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
+| **Native signature fix** | Allow Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Notification keyword filter** | Hides notifications whose content contains one of your keywords. Messages that mention you are still notified. Keywords are set in Nezumi Settings. |
 | **Open links in external browser** | Applies Zalo's "Mở bằng trình duyệt web" choice (Settings &gt; Privacy &gt; Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select "Mở bằng trình duyệt web" in that setting; with the default "Mở bằng Zalo" nothing changes. |
 | **Passcode relock grace** | Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a "When app closes or screen turns off" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed. |

@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.Compatibility
 internal val BITWARDEN_VERSIONS = listOf(
     "2026.10.1",
     "2026.11.1",
+    "2026.12.0",
 )
 
 internal val BITWARDEN_COMPATIBILITY = Compatibility(

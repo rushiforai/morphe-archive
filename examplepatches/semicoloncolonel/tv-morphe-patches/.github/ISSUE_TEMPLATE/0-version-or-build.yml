@@ -13,7 +13,7 @@ body:
         - **The version is not listed.** The patches do not support that version yet. Patch a listed version, or ask for the new one with the [New app or patch request](https://github.com/semicoloncolonel/tv-stream-patches/issues/new?template=3-new-app-or-patch.yml) form.
         - **The version is listed, but the version code is different.** The file is a build for another device. Install the app from Google Play or [Aurora Store](https://auroraoss.com/), then patch it in Morphe Manager with "Use installed app".
 
-        The newest file on APKMirror is not always the right one, and download tools that pick the newest file can choose a build for another device. The [FAQ](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md#morphe-manager-says-my-version-or-build-is-not-supported) explains this in more detail.
+        The newest file on APKMirror is not always the right one, and download tools that pick the newest file can choose a build for another device. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md#morphe-manager-says-my-version-or-build-is-not-supported) explains this in more detail.
 
         If you checked both and Morphe Manager still does not accept a listed version and version code, please report it here. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text and screenshots.
   - type: checkboxes
@@ -98,7 +98,7 @@ body:
     id: apk-source
     attributes:
       label: Where the APK came from
-      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md) explains how to get the right one.
+      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md) explains how to get the right one.
       options:
         - APKMirror
         - APKPure

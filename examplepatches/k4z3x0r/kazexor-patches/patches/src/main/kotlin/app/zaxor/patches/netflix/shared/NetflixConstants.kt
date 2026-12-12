@@ -34,6 +34,7 @@ object NetflixConstants {
     const val ROTATION_LOCK_CLASS = "${EXTENSION_PREFIX}NetflixRotationLock;"
 
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.netflix.NetflixSettingsActivity"
+    const val SUBTITLE_PICKER_ACTIVITY = "app.zaxor.extension.netflix.NetflixSubtitlePickerActivity"
     const val HIDDEN_CATEGORIES_ACTIVITY = "app.zaxor.extension.netflix.HiddenCategoriesActivity"
     const val SURPRISE_ME_ACTIVITY = "app.zaxor.extension.netflix.SurpriseMeActivity"
 

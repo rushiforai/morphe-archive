@@ -1,6 +1,6 @@
 package app.sjshb57.patches.qqmusic.player
 
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -38,8 +38,7 @@ val disablePlayerVipPopupPatch = patch(
     execute {
         val method = PlayerVipPopupDecisionFingerprint.method
         val match = PlayerVipPopupDecisionFingerprint.instructionMatches.last()
-        val register = (method.implementation!!.instructions[match.index] as OneRegisterInstruction).registerA
-        val opcode = if (register <= 15) "const/4" else "const/16"
-        method.replaceInstruction(match.index, "$opcode ${method.registerName(register)}, 0x0")
+        val register = method.implementation!!.instructions[match.index].registersUsed.single()
+        method.replaceInstruction(match.index, "const/4 ${method.registerName(register)}, 0x0")
     }
 }

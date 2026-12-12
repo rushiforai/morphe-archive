@@ -158,7 +158,7 @@ internal val recordProblemResourcesPatch = resourcePatch(
                     CHECK_BOX,
                     "android:key" to "sync_up_record_screen",
                     "android:title" to "Record the screen",
-                    "android:summary" to "Stops at 10 MB, which is about a minute. The " +
+                    "android:summary" to "Keeps the last minute or so, whatever it runs for. The " +
                             "whole screen is recorded, so close anything private first. " +
                             "Android asks first, and shows that it is recording.",
                     "android:defaultValue" to "false",

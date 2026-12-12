@@ -66,6 +66,7 @@ public final class LinimalDefaults {
             case CHAT_LIST_HEADER_CALENDAR:
             case CHAT_LIST_HEADER_OPEN_CHAT:
             case EXTERNAL_BROWSER:
+            case KEEP_UNSENT_MESSAGES:
                 return false;
             default:
                 throw new AssertionError("Unhandled feature: " + feature);

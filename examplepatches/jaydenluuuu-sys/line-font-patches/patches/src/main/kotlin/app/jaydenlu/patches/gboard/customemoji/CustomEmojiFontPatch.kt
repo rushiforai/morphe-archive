@@ -143,8 +143,10 @@ val customEmojiFontPatch = resourcePatch(
     val fontPath by stringOption(
         key = "fontPath",
         title = "Emoji font file",
-        description = "Full path of a color emoji .ttf, .otf or .ttc file on this device, " +
-            "for example /storage/emulated/0/Download/AppleColorEmoji-Android.ttf. " +
+        // Morphe Manager adds a file picker button to a string option whose description says "file path".
+        description = "File path of a color emoji .ttf, .otf or .ttc font on this device. " +
+            "Tap the file button next to the field to pick it from internal storage or Downloads, " +
+            "or type it, for example /storage/emulated/0/Download/Twemoji.Mozilla.ttf. " +
             "It must be in a format Android can draw (CBDT/CBLC or COLR), not Apple's sbix .ttc. " +
             "The patcher needs permission to read the file.",
         required = true,

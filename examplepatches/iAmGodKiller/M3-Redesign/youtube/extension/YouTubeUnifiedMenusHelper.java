@@ -15,11 +15,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Layout;
 import android.text.TextUtils;
+import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -29,9 +32,11 @@ import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -51,8 +56,10 @@ import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -475,12 +482,24 @@ public final class YouTubeUnifiedMenusHelper {
             if (injectedFlyoutRoots.contains(rootView)) {
                 return;
             }
-            if (isShortsPlayerOpen() || !isWatchPageMaximized()) {
+            boolean shortsOpen = isShortsPlayerOpen();
+            boolean watchMax = isWatchPageMaximized();
+            if (shortsOpen || !watchMax) {
+                if (attempt == 0) {
+                    Logger.printDebug(() -> "UnifiedMenus skip flyout shorts=" + shortsOpen + " watchMax=" + watchMax);
+                }
                 return;
             }
 
-            // Feed-card / related-video three-dot menus carry a non-empty flyout video ID in Morphe.
-            if (!getMorpheFlyoutVideoId().isEmpty()) {
+            // Feed-card / related-video three-dot menus carry a different video ID in Morphe's FlyoutUtils.
+            // Allow if empty or if it matches the currently playing video ID.
+            String flyoutVid = getMorpheFlyoutVideoId();
+            String currentVid = getCurrentVideoId();
+            if (!flyoutVid.isEmpty() && !flyoutVid.equals(currentVid)) {
+                if (attempt == 0) {
+                    Logger.printDebug(() -> "UnifiedMenus skip feed flyout flyoutVid=" + flyoutVid
+                            + " currentVid=" + currentVid);
+                }
                 return;
             }
 
@@ -488,24 +507,62 @@ public final class YouTubeUnifiedMenusHelper {
             if (appList == null) {
                 if (attempt < 2) {
                     rootView.postDelayed(() -> tryInjectIntoFlyout(dialog, popupWindow, rootView, attempt + 1), 65L);
+                } else {
+                    Logger.printDebug(() -> "UnifiedMenus skip no menu list root=" + rootView.getClass().getSimpleName());
                 }
                 return;
             }
 
             List<String> rowLabels = collectRowLabels(appList);
+            int menuType;
             if (rowLabels.isEmpty()) {
                 if (attempt < 3) {
                     rootView.postDelayed(() -> tryInjectIntoFlyout(dialog, popupWindow, rootView, attempt + 1), 65L);
+                    return;
                 }
-                return;
+                long touchAgeMs = SystemClock.uptimeMillis() - lastTouchBelowPlayerMs;
+                int childCount = appList instanceof ViewGroup vg ? vg.getChildCount() : 0;
+                int listH = appList.getHeight();
+                int screenH = rootView.getResources().getDisplayMetrics().heightPixels;
+                boolean hasEditText = containsEditText(rootView, 0);
+                boolean excludedHeader = hasExcludedSheetHeader(rootView, appList);
+                if (dialog != null
+                        && touchAgeMs >= 0L
+                        && touchAgeMs <= WATCH_ACTION_TAP_WINDOW_MS
+                        && childCount >= 1
+                        && childCount <= 8
+                        && listH > 0
+                        && listH <= (int) (screenH * 0.55f)
+                        && !hasEditText
+                        && !excludedHeader) {
+                    menuType = MENU_WATCH_OVERFLOW;
+                    Logger.printDebug(() -> "UnifiedMenus empty-label fallback matched watch overflow"
+                            + " children=" + childCount
+                            + " appListH=" + listH
+                            + " touchAgeMs=" + touchAgeMs);
+                } else {
+                    Logger.printDebug(() -> "UnifiedMenus skip empty labels"
+                            + " children=" + childCount
+                            + " appListH=" + listH
+                            + " touchAgeMs=" + touchAgeMs
+                            + " hasEditText=" + hasEditText
+                            + " excludedHeader=" + excludedHeader);
+                    return;
+                }
+            } else {
+                menuType = classifyMenu(rowLabels);
+                if (menuType == MENU_WATCH_OVERFLOW && hasExcludedSheetHeader(rootView, appList)) {
+                    Logger.printDebug(() -> "UnifiedMenus override watch overflow due to excluded header labels=" + rowLabels);
+                    menuType = MENU_NONE;
+                }
+                int finalMenuType = menuType;
+                Logger.printDebug(() -> "UnifiedMenus flyout classified type=" + finalMenuType
+                        + " labels=" + rowLabels
+                        + " appList=" + appList.getClass().getName()
+                        + " appListH=" + appList.getHeight()
+                        + " children=" + (appList instanceof ViewGroup vg ? vg.getChildCount() : -1));
             }
 
-            int menuType = classifyMenu(rowLabels);
-            Logger.printDebug(() -> "UnifiedMenus flyout classified type=" + menuType
-                    + " labels=" + rowLabels
-                    + " appList=" + appList.getClass().getName()
-                    + " appListH=" + appList.getHeight()
-                    + " children=" + (appList instanceof ViewGroup vg ? vg.getChildCount() : -1));
             if (menuType == MENU_NONE) {
                 observeLiveMoreStatesFromLabels(rootView.getContext(), rowLabels, null);
                 if (dialog != null) {
@@ -531,6 +588,8 @@ public final class YouTubeUnifiedMenusHelper {
         boolean hasMore = false;
         boolean hasWatchOverflowAction = false;
         boolean hasPickerValueRow = false;
+        boolean hasAllOption = false;
+        boolean hasNoneOption = false;
 
         for (String raw : rowLabels) {
             String s = raw.toLowerCase(Locale.ROOT).trim();
@@ -538,19 +597,54 @@ public final class YouTubeUnifiedMenusHelper {
                 continue;
             }
 
-            // Hard exclusions: never touch More submenu, share sheets, playlist pickers,
-            // comments menus, sleep timer durations, or feed-card overflow menus.
+            // Hard exclusions: never touch Subscribe/notification bell sheets, More submenu,
+            // share sheets, playlist pickers, comments menus, report reason dialogs, download
+            // sheets, remix sheets, membership sheets, sleep timer durations, or feed-card menus.
             if (s.contains("loop video")
                     || s.contains("ambient mode")
                     || s.contains("stable volume")
                     || s.contains("sleep timer")
+                    || s.contains("unsubscribe")
+                    || s.contains("personalized")
+                    || s.contains("personalised")
+                    || s.contains("notification")
+                    || s.contains("receive all")
+                    || s.equals("occasional")
+                    || s.contains("cancel membership")
+                    || s.contains("manage membership")
+                    || s.contains("see perks")
+                    || s.contains("use this sound")
+                    || s.contains("edit into a short")
+                    || s.contains("green screen")
+                    || s.equals("collab")
+                    || s.contains("remove from downloads")
+                    || s.contains("delete from downloads")
+                    || s.contains("pause download")
+                    || s.contains("view downloads")
+                    || s.contains("view channel")
+                    || s.contains("go to channel")
+                    || s.contains("summarize the video")
+                    || s.contains("ask anything")
                     || s.contains("not interested")
                     || s.contains("don't recommend")
                     || s.contains("copy link")
+                    || s.contains("quick share")
+                    || s.contains("nearby share")
                     || s.contains("new playlist")
                     || s.contains("save video to")
                     || s.contains("higher picture quality")
                     || s.contains("data saver")
+                    || s.contains("download quality")
+                    || s.contains("remember my settings")
+                    || s.contains("sexual content")
+                    || s.contains("violent or repulsive")
+                    || s.contains("hateful or abusive")
+                    || s.contains("spam or misleading")
+                    || s.contains("add a comment")
+                    || s.contains("top comments")
+                    || s.contains("newest first")
+                    || s.contains("video chapters")
+                    || s.contains("about this video")
                     || s.contains("end of video")
                     || s.contains("15 minutes")
                     || s.contains("30 minutes")
@@ -558,6 +652,12 @@ public final class YouTubeUnifiedMenusHelper {
                     || s.contains("edit comment")
                     || s.equals("pin")) {
                 return MENU_NONE;
+            }
+
+            if (s.equals("all") || s.startsWith("all ")) {
+                hasAllOption = true;
+            } else if (s.equals("none") || s.startsWith("none ")) {
+                hasNoneOption = true;
             }
 
             if (s.equals("1080p") || s.equals("720p") || s.equals("480p") || s.equals("360p")
@@ -579,13 +679,27 @@ public final class YouTubeUnifiedMenusHelper {
                     || s.equals("report")
                     || s.startsWith("report ")
                     || s.equals("clip")
+                    || s.equals("create clip")
                     || s.equals("thanks")
+                    || s.equals("super thanks")
                     || s.equals("download")
+                    || s.startsWith("download ")
                     || s.equals("remix")
+                    || s.equals("hype")
+                    || s.equals("ask")
+                    || s.startsWith("ask ")
                     || s.equals("transcript")
-                    || s.equals("help & feedback")) {
+                    || s.equals("show transcript")
+                    || s.equals("help & feedback")
+                    || s.equals("help and feedback")
+                    || s.equals("feedback")) {
                 hasWatchOverflowAction = true;
             }
+        }
+
+        // Subscribe notification-level picker (All / Personalized / None / Unsubscribe).
+        if (hasAllOption && hasNoneOption) {
+            return MENU_NONE;
         }
 
         // Player settings gear sheet (note: Quality row itself may carry a "1080p" secondary label).
@@ -602,17 +716,17 @@ public final class YouTubeUnifiedMenusHelper {
             return MENU_NONE;
         }
 
-        // Watch action-bar three-dot sheet (Save, Report, etc.).
-        if (hasWatchOverflowAction && rowLabels.size() <= 10) {
+        // Watch action-bar three-dot sheet (Save, Report, Clip, Download, Remix, Hype, Feedback, etc.).
+        if (hasWatchOverflowAction && rowLabels.size() <= 16) {
             return MENU_WATCH_OVERFLOW;
         }
 
         // Localized non-English fallback: user just tapped the watch action bar below the video,
-        // sheet has a small number of overflow rows (1..6) and wasn't excluded above.
+        // sheet has a small number of overflow rows and wasn't excluded above.
         long now = SystemClock.uptimeMillis();
         if ((now - lastTouchBelowPlayerMs) <= WATCH_ACTION_TAP_WINDOW_MS
                 && rowLabels.size() >= 1
-                && rowLabels.size() <= 6) {
+                && rowLabels.size() <= 10) {
             return MENU_WATCH_OVERFLOW;
         }
 
@@ -1089,12 +1203,16 @@ public final class YouTubeUnifiedMenusHelper {
 
         View divider = createNativeDivider(context, dividerBaseColor);
 
+        final int topPadPx = dp(context, UNIFIED_SHEET_TOP_PADDING_DP);
+        final int bottomPadPx = dp(context, UNIFIED_SHEET_BOTTOM_PADDING_DP);
+
         // Case 0: Classic ListView - use native header/footer views so ListView never collapses.
         if (appList instanceof ListView lv) {
             LinearLayout wrapper = new LinearLayout(context);
             wrapper.setOrientation(LinearLayout.VERTICAL);
             wrapper.setBackground(null);
             if (putAboveExisting) {
+                wrapper.setPadding(0, topPadPx, 0, 0);
                 wrapper.addView(injectedSection, matchWrap());
                 wrapper.addView(divider, dividerParams(context));
                 lv.addHeaderView(wrapper, null, false);
@@ -1111,6 +1229,14 @@ public final class YouTubeUnifiedMenusHelper {
         if (parentGroup instanceof LinearLayout existingContent
                 && existingContent.getOrientation() == LinearLayout.VERTICAL
                 && existingContent.getParent() instanceof ScrollView) {
+            if (existingContent.getPaddingTop() < topPadPx) {
+                existingContent.setPadding(
+                        existingContent.getPaddingLeft(),
+                        topPadPx,
+                        existingContent.getPaddingRight(),
+                        existingContent.getPaddingBottom()
+                );
+            }
             int listIdx = existingContent.indexOfChild(appList);
             if (putAboveExisting && listIdx >= 0) {
                 existingContent.addView(injectedSection, listIdx, matchWrap());
@@ -1148,12 +1274,12 @@ public final class YouTubeUnifiedMenusHelper {
         } catch (RuntimeException ignored) {
         }
 
-        // Trim touching vertical padding on appList so there is no dead gap between sections,
-        // and remove any solid ColorDrawable background on appList that clashes with the sheet surface.
+        // Trim touching vertical padding on appList so there is no dead gap between sections
+        // and top breathing room below the drag handle is consistent in both section orders.
         if (putAboveExisting) {
             appList.setPadding(appList.getPaddingLeft(), 0, appList.getPaddingRight(), appList.getPaddingBottom());
         } else {
-            appList.setPadding(appList.getPaddingLeft(), appList.getPaddingTop(), appList.getPaddingRight(), 0);
+            appList.setPadding(appList.getPaddingLeft(), 0, appList.getPaddingRight(), 0);
         }
         if (parentGroup.getBackground() != null
                 && appList.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
@@ -1178,7 +1304,7 @@ public final class YouTubeUnifiedMenusHelper {
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setBackground(null);
-        content.setPadding(0, 0, 0, dp(context, 8));
+        content.setPadding(0, topPadPx, 0, bottomPadPx);
 
         LinearLayout.LayoutParams appListParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1206,6 +1332,9 @@ public final class YouTubeUnifiedMenusHelper {
         scrollLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
         parentGroup.addView(scrollView, indexInParent, scrollLp);
     }
+
+    private static final int UNIFIED_SHEET_TOP_PADDING_DP = 10;
+    private static final int UNIFIED_SHEET_BOTTOM_PADDING_DP = 8;
 
     private static LinearLayout.LayoutParams matchWrap() {
         return new LinearLayout.LayoutParams(
@@ -2953,9 +3082,13 @@ public final class YouTubeUnifiedMenusHelper {
                         != Configuration.ORIENTATION_LANDSCAPE) {
                     int screenHeight = act.getResources().getDisplayMetrics().heightPixels;
                     float y = event.getRawY();
-                    // Watch action bar sits below the 16:9 portrait player (~25% to ~68% of screen height).
-                    if (y > screenHeight * 0.24f && y < screenHeight * 0.72f) {
-                        lastTouchBelowPlayerMs = SystemClock.uptimeMillis();
+                    // Watch action bar sits below the portrait player (widened to cover tall/4:3/scrolled layouts).
+                    if (y > screenHeight * 0.16f && y < screenHeight * 0.85f) {
+                        if (isNonOverflowWatchTap(act, event.getRawX(), y)) {
+                            lastTouchBelowPlayerMs = 0L;
+                        } else {
+                            lastTouchBelowPlayerMs = SystemClock.uptimeMillis();
+                        }
                     }
                 }
             }
@@ -3031,39 +3164,432 @@ public final class YouTubeUnifiedMenusHelper {
         return new ArrayList<>(labels);
     }
 
+    private static final Map<Class<?>, Field[]> LITHO_FIELDS_CACHE =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final int LITHO_SCAN_MAX_DEPTH = 4;
+    private static final int LITHO_SCAN_MAX_BUDGET = 64;
+    private static final int LITHO_ARRAY_SCAN_LIMIT = 16;
+    private static final int MAX_LABEL_LENGTH = 100;
+
     private static void collectTextRecursive(@Nullable View view, @NonNull Set<String> out, int depth) {
-        if (view == null || depth > 8 || view.getVisibility() == View.GONE) {
+        if (view == null || depth > 14 || view.getVisibility() == View.GONE) {
             return;
         }
         if (view instanceof TextView tv) {
-            CharSequence t = tv.getText();
-            if (!TextUtils.isEmpty(t)) {
-                out.add(t.toString().trim());
-            }
+            addCleanLabel(out, tv.getText());
         }
-        CharSequence cd = view.getContentDescription();
-        if (!TextUtils.isEmpty(cd)) {
-            out.add(cd.toString().trim());
+        addCleanLabel(out, view.getContentDescription());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            addCleanLabel(out, view.getTooltipText());
         }
         if (!(view instanceof TextView)) {
             try {
                 AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
                 if (info != null) {
-                    CharSequence t = info.getText();
-                    if (!TextUtils.isEmpty(t)) {
-                        out.add(t.toString().trim());
-                    }
-                    CharSequence icd = info.getContentDescription();
-                    if (!TextUtils.isEmpty(icd)) {
-                        out.add(icd.toString().trim());
+                    addCleanLabel(out, info.getText());
+                    addCleanLabel(out, info.getContentDescription());
+                }
+            } catch (RuntimeException ignored) {
+            }
+            try {
+                AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
+                if (provider != null) {
+                    AccessibilityNodeInfo hostNode =
+                            provider.createAccessibilityNodeInfo(AccessibilityNodeProvider.HOST_VIEW_ID);
+                    if (hostNode != null) {
+                        addCleanLabel(out, hostNode.getText());
+                        addCleanLabel(out, hostNode.getContentDescription());
+                        int virtualChildren = Math.min(hostNode.getChildCount(), 8);
+                        for (int i = 0; i < virtualChildren; i++) {
+                            AccessibilityNodeInfo childNode = provider.createAccessibilityNodeInfo(i);
+                            if (childNode != null) {
+                                addCleanLabel(out, childNode.getText());
+                                addCleanLabel(out, childNode.getContentDescription());
+                            }
+                        }
                     }
                 }
             } catch (RuntimeException ignored) {
+            }
+            // Litho ComponentHost renders row labels directly onto Canvas via TextDrawable
+            // without setting View.contentDescription on rows like Report, Clip, Download, etc.
+            String clsName = view.getClass().getName();
+            if (!clsName.startsWith("android.") && !clsName.startsWith("androidx.")) {
+                extractLithoViewText(view, out);
             }
         }
         if (view instanceof ViewGroup vg) {
             for (int i = 0, c = vg.getChildCount(); i < c; i++) {
                 collectTextRecursive(vg.getChildAt(i), out, depth + 1);
+            }
+        }
+    }
+
+    private static void extractLithoViewText(@NonNull View view, @NonNull Set<String> out) {
+        try {
+            // Check unobfuscated Litho ComponentHost helpers first when available.
+            Class<?> cls = view.getClass();
+            try {
+                Method cdMethod = cls.getMethod("getContentDescriptions");
+                Object res = cdMethod.invoke(view);
+                if (res instanceof Collection<?> col) {
+                    for (Object item : col) {
+                        if (item instanceof CharSequence cs) {
+                            addCleanLabel(out, cs);
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+            try {
+                Method tcMethod = cls.getMethod("getTextContent");
+                Object tc = tcMethod.invoke(view);
+                if (tc != null) {
+                    Method tiMethod = tc.getClass().getMethod("getTextItems");
+                    Object items = tiMethod.invoke(tc);
+                    if (items instanceof Collection<?> col) {
+                        for (Object item : col) {
+                            if (item instanceof CharSequence cs) {
+                                addCleanLabel(out, cs);
+                            }
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+
+            // Obfuscation-safe object graph scan: ComponentHost -> SparseArrayCompat -> MountItem -> TextDrawable -> text/Layout.
+            IdentityHashMap<Object, Boolean> visited = new IdentityHashMap<>();
+            int[] budget = new int[]{LITHO_SCAN_MAX_BUDGET};
+            scanLithoObjectForText(view, out, visited, budget, 0);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static void scanLithoObjectForText(
+            @Nullable Object obj,
+            @NonNull Set<String> out,
+            @NonNull IdentityHashMap<Object, Boolean> visited,
+            @NonNull int[] budget,
+            int depth
+    ) {
+        if (obj == null || depth > LITHO_SCAN_MAX_DEPTH || budget[0] <= 0) {
+            return;
+        }
+        if (obj instanceof CharSequence cs) {
+            addCleanLabel(out, cs);
+            return;
+        }
+        if (obj instanceof Layout layout) {
+            addCleanLabel(out, layout.getText());
+            return;
+        }
+        if (visited.put(obj, Boolean.TRUE) != null) {
+            return;
+        }
+        budget[0]--;
+
+        if (obj instanceof Object[] arr) {
+            int limit = Math.min(arr.length, LITHO_ARRAY_SCAN_LIMIT);
+            for (int i = 0; i < limit && budget[0] > 0; i++) {
+                Object elem = arr[i];
+                if (elem != null && !(elem instanceof View)) {
+                    scanLithoObjectForText(elem, out, visited, budget, depth);
+                }
+            }
+            return;
+        }
+        if (obj instanceof SparseArray<?> sa) {
+            int limit = Math.min(sa.size(), LITHO_ARRAY_SCAN_LIMIT);
+            for (int i = 0; i < limit && budget[0] > 0; i++) {
+                Object elem = sa.valueAt(i);
+                if (elem != null && !(elem instanceof View)) {
+                    scanLithoObjectForText(elem, out, visited, budget, depth);
+                }
+            }
+            return;
+        }
+        if (obj instanceof Collection<?> col) {
+            int count = 0;
+            for (Object elem : col) {
+                if (count++ >= LITHO_ARRAY_SCAN_LIMIT || budget[0] <= 0) {
+                    break;
+                }
+                if (elem != null && !(elem instanceof View)) {
+                    scanLithoObjectForText(elem, out, visited, budget, depth);
+                }
+            }
+            return;
+        }
+
+        Class<?> cls = obj.getClass();
+        if (depth > 0 && !shouldInspectLithoClass(cls)) {
+            return;
+        }
+        Field[] fields = getCachedLithoFields(cls);
+        for (Field f : fields) {
+            if (budget[0] <= 0) {
+                break;
+            }
+            try {
+                Object val = f.get(obj);
+                if (val == null || (depth > 0 && val instanceof View)) {
+                    continue;
+                }
+                if (val instanceof CharSequence cs) {
+                    addCleanLabel(out, cs);
+                } else if (val instanceof Layout layout) {
+                    addCleanLabel(out, layout.getText());
+                } else if (depth < LITHO_SCAN_MAX_DEPTH && !(val instanceof View)) {
+                    scanLithoObjectForText(val, out, visited, budget, depth + 1);
+                }
+            } catch (IllegalAccessException | RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static boolean shouldInspectLithoClass(@NonNull Class<?> cls) {
+        if (cls.isPrimitive() || cls.isEnum() || cls == String.class || cls == Class.class) {
+            return false;
+        }
+        String name = cls.getName();
+        if (Drawable.class.isAssignableFrom(cls)) {
+            return !name.startsWith("android.graphics.drawable.");
+        }
+        if (name.contains("SparseArray")) {
+            return true;
+        }
+        return !name.startsWith("android.")
+                && !name.startsWith("androidx.")
+                && !name.startsWith("java.")
+                && !name.startsWith("javax.")
+                && !name.startsWith("kotlin.")
+                && !name.startsWith("dalvik.");
+    }
+
+    @NonNull
+    private static Field[] getCachedLithoFields(@NonNull Class<?> cls) {
+        Field[] cached = LITHO_FIELDS_CACHE.get(cls);
+        if (cached != null) {
+            return cached;
+        }
+        List<Field> list = new ArrayList<>();
+        Class<?> cur = cls;
+        while (cur != null
+                && cur != Object.class
+                && cur != View.class
+                && cur != ViewGroup.class
+                && cur != Drawable.class) {
+            try {
+                for (Field f : cur.getDeclaredFields()) {
+                    if (Modifier.isStatic(f.getModifiers())) {
+                        continue;
+                    }
+                    Class<?> ft = f.getType();
+                    if (ft.isPrimitive() || ft.isEnum()) {
+                        continue;
+                    }
+                    String fn = ft.getName();
+                    if (fn.startsWith("android.graphics.") && !Drawable.class.isAssignableFrom(ft)) {
+                        continue;
+                    }
+                    if (fn.startsWith("android.content.")
+                            || fn.startsWith("android.os.")
+                            || fn.startsWith("android.view.")
+                            || fn.startsWith("java.lang.Thread")
+                            || fn.startsWith("java.lang.Runnable")) {
+                        continue;
+                    }
+                    f.setAccessible(true);
+                    list.add(f);
+                }
+            } catch (RuntimeException ignored) {
+            }
+            cur = cur.getSuperclass();
+        }
+        Field[] result = list.toArray(new Field[0]);
+        LITHO_FIELDS_CACHE.put(cls, result);
+        return result;
+    }
+
+    private static void addCleanLabel(@NonNull Set<String> out, @Nullable CharSequence raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return;
+        }
+        String s = raw.toString().trim();
+        if (s.isEmpty() || s.length() > MAX_LABEL_LENGTH) {
+            return;
+        }
+        if (s.startsWith("http://")
+                || s.startsWith("https://")
+                || s.startsWith("com.")
+                || s.startsWith("android.")
+                || s.startsWith("androidx.")
+                || s.startsWith("java.")
+                || s.startsWith("0x")
+                || s.contains("://")) {
+            return;
+        }
+        boolean hasAlnum = false;
+        for (int i = 0, len = s.length(); i < len; i++) {
+            if (Character.isLetterOrDigit(s.charAt(i))) {
+                hasAlnum = true;
+                break;
+            }
+        }
+        if (hasAlnum) {
+            out.add(s);
+        }
+    }
+
+    private static boolean containsEditText(@Nullable View view, int depth) {
+        if (view == null || depth > 12 || view.getVisibility() == View.GONE) {
+            return false;
+        }
+        if (view instanceof EditText) {
+            return true;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                if (containsEditText(vg.getChildAt(i), depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isNonOverflowWatchTap(@NonNull Activity act, float rawX, float rawY) {
+        try {
+            Window window = act.getWindow();
+            if (window == null) {
+                return false;
+            }
+            View hit = findDeepestHitView(window.getDecorView(), rawX, rawY, new int[2], 0);
+            View cur = hit;
+            for (int hops = 0; cur != null && hops < 5; hops++) {
+                if (isNonOverflowControlText(cur.getContentDescription())) {
+                    return true;
+                }
+                if (cur instanceof TextView tv && isNonOverflowControlText(tv.getText())) {
+                    return true;
+                }
+                ViewParent p = cur.getParent();
+                cur = p instanceof View v ? v : null;
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return false;
+    }
+
+    @Nullable
+    private static View findDeepestHitView(
+            @Nullable View view,
+            float rawX,
+            float rawY,
+            @NonNull int[] loc,
+            int depth
+    ) {
+        if (view == null || depth > 18 || view.getVisibility() != View.VISIBLE
+                || view.getWidth() <= 0 || view.getHeight() <= 0) {
+            return null;
+        }
+        view.getLocationOnScreen(loc);
+        int left = loc[0];
+        int top = loc[1];
+        if (rawX < left || rawX > left + view.getWidth()
+                || rawY < top || rawY > top + view.getHeight()) {
+            return null;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                View childHit = findDeepestHitView(vg.getChildAt(i), rawX, rawY, loc, depth + 1);
+                if (childHit != null) {
+                    return childHit;
+                }
+            }
+        }
+        return view;
+    }
+
+    private static boolean isNonOverflowControlText(@Nullable CharSequence raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return false;
+        }
+        String s = raw.toString().toLowerCase(Locale.ROOT).trim();
+        return s.contains("subscribe")
+                || s.contains("unsubscribe")
+                || s.contains("notification")
+                || s.contains("bell")
+                || s.equals("share")
+                || s.startsWith("share ")
+                || s.contains("comment")
+                || s.equals("like")
+                || s.startsWith("like ")
+                || s.contains("dislike")
+                || s.equals("remix")
+                || s.startsWith("remix ")
+                || s.equals("join")
+                || s.contains("membership")
+                || s.equals("hype")
+                || s.contains("super thanks")
+                || s.contains("channel");
+    }
+
+    private static boolean hasExcludedSheetHeader(@NonNull View rootView, @NonNull View appList) {
+        Set<String> headerLabels = new LinkedHashSet<>();
+        collectHeaderTextExcluding(rootView, appList, headerLabels, 0);
+        for (String raw : headerLabels) {
+            String s = raw.toLowerCase(Locale.ROOT).trim();
+            if (s.equals("comments")
+                    || s.startsWith("comments ")
+                    || s.equals("description")
+                    || s.equals("chapters")
+                    || s.equals("transcript")
+                    || s.equals("share")
+                    || s.equals("live chat")
+                    || s.contains("notification")
+                    || s.contains("unsubscribe")
+                    || s.contains("membership")
+                    || s.equals("remix")
+                    || s.equals("ask")
+                    || s.contains("save video to")
+                    || s.contains("new playlist")
+                    || s.contains("report video")
+                    || s.contains("download quality")
+                    || s.contains("create a clip")
+                    || s.contains("super thanks")
+                    || s.contains("quality for current video")
+                    || s.contains("playback speed")
+                    || s.contains("sleep timer")
+                    || s.contains("additional settings")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void collectHeaderTextExcluding(
+            @Nullable View view,
+            @NonNull View excluded,
+            @NonNull Set<String> out,
+            int depth
+    ) {
+        if (view == null || view == excluded || depth > 8 || view.getVisibility() == View.GONE) {
+            return;
+        }
+        if (view instanceof TextView tv) {
+            addCleanLabel(out, tv.getText());
+        } else {
+            String clsName = view.getClass().getName();
+            if (!clsName.startsWith("android.") && !clsName.startsWith("androidx.")) {
+                extractLithoViewText(view, out);
+            }
+        }
+        addCleanLabel(out, view.getContentDescription());
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                collectHeaderTextExcluding(vg.getChildAt(i), excluded, out, depth + 1);
             }
         }
     }

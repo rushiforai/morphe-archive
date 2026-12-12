@@ -1727,6 +1727,31 @@ def migrate_yandex_oauth_dialogs() -> None:
     run("git", "apply", "--index", ".github/scripts/migrations/yandex-oauth-custom-dialog-builder.patch")
 
 
+def migrate_yandex_slide_dialog() -> None:
+    """Use Morphe's shared animation duration on the reviewed two-argument API."""
+    dialog = (
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ui/SheetBottomDialog.java"
+    )
+    caller = (
+        "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/"
+        "voiceovertranslation/yandex/YandexVotBottomSheet.java"
+    )
+    if output_of("git", "rev-parse", f"HEAD:{dialog}") != "31abd057dd26a44ac9082fe311876faab28cb30e":
+        return
+    if output_of("git", "rev-parse", f"HEAD:{caller}") != "cadf25e58138409ed61f9884091f10931ce5dd8b":
+        return
+    # Do not overwrite any local edits to the reviewed caller.
+    run("git", "diff", "--quiet", "HEAD", "--", caller)
+    path = ROOT / caller
+    source = path.read_text(encoding="utf-8")
+    source = source.replace(
+        "import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.fadeInDuration;\n",
+        "",
+    ).replace("context, mainLayout, fadeInDuration);", "context, mainLayout);")
+    path.write_text(source, encoding="utf-8", newline="")
+    run("git", "add", "--", caller)
+
+
 def resolve_youtube_junit_conflict() -> None:
     """Accept only the verified dev.9 switch to the same JUnit catalog dependency."""
     path = "extensions/youtube/build.gradle.kts"
@@ -2519,6 +2544,7 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
     upstream_changelog = output_of("git", "show", f"{upstream_tag}:CHANGELOG.md")
     merge_ref(upstream_tag, project_preference="ours", label=f"Morphe {upstream_version}")
     migrate_yandex_oauth_dialogs()
+    migrate_yandex_slide_dialog()
 
     # The Dual VoT revision identifies our feature set, not the Morphe base.
     # Preserve it when only upstream Morphe changes, and keep stable/dev on the
@@ -2761,6 +2787,7 @@ def preview(channel: str, output_dir: Path, repository: str) -> None:
               "the proposed Dual VoT controller", controller_preference="theirs")
     merge_ref(tag, "ours", f"Morphe {version}")
     migrate_yandex_oauth_dialogs()
+    migrate_yandex_slide_dialog()
 
     revision = dualvot_revision(bundle_version_from_git("HEAD"))
     candidate_version = f"{version}-dualvot.{format_dualvot_revision(revision)}"

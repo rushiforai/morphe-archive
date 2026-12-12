@@ -30,7 +30,12 @@ import app.zaxor.patches.netflix.shared.wrapBooleanReturn
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
-internal val removeBitrateCapPatch = patch {
+@Suppress("unused")
+val removeBitrateCapPatch = patch(
+    name = "Uncapped Cellular Streaming Bitrate",
+    description = "Removes the restrictive 600 kbps cellular bitrate ceiling with an optional manual cap (0.5–15 Mbps).",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

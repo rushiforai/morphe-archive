@@ -67,9 +67,7 @@ public final class HideProbe {
     }
 
     private static void shorts() throws Exception {
-        Method shortsList = ProbeSupport.method("rumble.hide_shorts.shorts_list_view",
-                "LNb/f1;->o(Lt1/o;Lu0/Z;Ls5/b;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;"
-                        + "Lai/o;Lai/n;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;LZ0/r;III)V");
+        Method shortsList = ProbeSupport.method("rumble.hide_shorts.shorts_list_view");
         Class<?> kindType = Class.forName(DTO + "home.HomeSectionKind");
         Object companion = kindType.getField("Companion").get(null);
         Method parse = ProbeSupport.bySignature(companion.getClass(), kindType, String.class);
@@ -117,17 +115,12 @@ public final class HideProbe {
     }
 
     private static void upsells() throws Exception {
-        String composer = "LZ0/r;";
         Method[] views = {
-                ProbeSupport.method("rumble.hide_premium_upsells.premium_banner_view",
-                        "Lac/e2;->d(Lcom/rumble/battles/landing/c;Lt1/o;Lkotlin/jvm/functions/Function0;"
-                                + "Lkotlin/jvm/functions/Function0;" + composer + "II)V"),
-                ProbeSupport.method("rumble.hide_premium_upsells.premium_offer_banner",
-                        "Lzc/g;->c(Lt1/o;Lef/f;Lkotlin/jvm/functions/Function1;" + composer + "II)V"),
-                ProbeSupport.method("rumble.hide_premium_upsells.downloads_upsell_view",
-                        "LPb/n;->b(Lcom/rumble/battles/landing/c;LPb/l;" + composer + "I)V"),
+                ProbeSupport.method("rumble.hide_premium_upsells.premium_banner_view"),
+                ProbeSupport.method("rumble.hide_premium_upsells.premium_offer_banner"),
+                ProbeSupport.method("rumble.hide_premium_upsells.downloads_upsell_view"),
         };
-        Method promo = ProbeSupport.method("rumble.hide_premium_upsells.promo_check", "Lgf/s;->a(LQh/c;)Ljava/lang/Object;");
+        Method promo = ProbeSupport.method("rumble.hide_premium_upsells.promo_check");
         Object promoCheck = ProbeSupport.allocate(promo.getDeclaringClass());
         Object config = ProbeSupport.allocate(Class.forName(DTO + "livechat.LiveChatConfig"));
         ProbeSupport.set(config, "giftList", ProbeSupport.allocate(Class.forName(DTO + "livechat.PremiumGiftList")));

@@ -13,11 +13,15 @@ import java.util.List;
 
 import app.fakh.extension.shared.Features;
 
-/** Ensures deep links to a repository sub-screen keep the repository itself underneath on the back stack. */
+/**
+ * Shapes the back stack the deep-link router builds for a repository link: keeps the repository itself underneath a
+ * sub-screen, and opens a pull request instead of one of its reviews.
+ */
 @SuppressWarnings("unused")
 public final class RepositoryBackStack {
     private static final String TAG = "FakhRepoBackStack";
     private static final String REPO_ROUTE = "com.github.android.repository.navigation.DefaultRepositoryDetailRoute";
+    private static final String REVIEW_ROUTE = "com.github.android.navigation.PullRequestReviewRoute";
 
     private static Class<?> repoRouteClass;
     private static Constructor<?> repoRouteCtor;
@@ -54,6 +58,23 @@ public final class RepositoryBackStack {
             Log.w(TAG, "Failed to prepend repository route", t);
             return routes;
         }
+    }
+
+    /**
+     * Drops the review screen from a pull request review link. The router stacks the review on top of its pull
+     * request, so a review notification such as "approved these changes" opens only that review; without it the
+     * pull request opens.
+     *
+     * @param routes The route list built by the deep-link router.
+     * @return The original list, or a new list without the review route.
+     */
+    public static List<?> dropReview(List<?> routes) {
+        if (!Features.on("fakh_open_pull_request_from_review") || routes == null || routes.size() < 2) return routes;
+        ArrayList<Object> kept = new ArrayList<>(routes.size());
+        for (Object route : routes) {
+            if (route == null || !REVIEW_ROUTE.equals(route.getClass().getName())) kept.add(route);
+        }
+        return kept.size() == routes.size() || kept.isEmpty() ? routes : kept;
     }
 
     private static boolean resolve() {

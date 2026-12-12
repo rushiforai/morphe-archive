@@ -30,6 +30,7 @@ import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.util.Base64;
+import android.util.LruCache;
 
 import androidx.annotation.Nullable;
 
@@ -61,6 +62,8 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
+import app.morphe.extension.shared.requests.TrustedGoogleMedia;
 
 /**
  * Universal Google Photos account avatar bridge:
@@ -87,13 +90,19 @@ public final class GooglePhotosAccountAvatar {
             Pattern.CASE_INSENSITIVE
     );
 
-    private static final Map<String, Bitmap> MEMORY_AVATARS = new ConcurrentHashMap<>();
+    private static final int AVATAR_CACHE_BYTES = 8 * 1024 * 1024;
+    private static final LruCache<String, Bitmap> MEMORY_AVATARS = new LruCache<String, Bitmap>(AVATAR_CACHE_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap bmp) {
+            return bmp != null ? bmp.getAllocationByteCount() : 0;
+        }
+    };
     private static final Set<String> FETCHING_ACCOUNTS = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final AtomicBoolean WINDOW_SCAN_ERROR_LOGGED = new AtomicBoolean();
     private static final Set<View> OBSERVED_WINDOW_ROOTS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<View> WATCHED_TOOLBAR_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<ImageView, Integer> APPLIED_AVATAR_HASHES = Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<ImageView, Bitmap> APPLIED_AVATAR_BITMAPS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ImageView, Integer> APPLIED_AVATAR_IDENTITY = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<String, Integer> RES_ID_CACHE = new ConcurrentHashMap<>();
 
     private static volatile long lastWindowScanUptime;
@@ -169,7 +178,7 @@ public final class GooglePhotosAccountAvatar {
                             }
                         }
                         APPLIED_AVATAR_HASHES.clear();
-                        APPLIED_AVATAR_BITMAPS.clear();
+                        APPLIED_AVATAR_IDENTITY.clear();
                         Utils.runOnMainThread(() -> scanAllWindowRoots(activity, true));
                     }
                 };
@@ -389,7 +398,7 @@ public final class GooglePhotosAccountAvatar {
             activeSelectedEmail = liveEmail;
             persistAccountSelection(activity, liveEmail);
             APPLIED_AVATAR_HASHES.clear();
-            APPLIED_AVATAR_BITMAPS.clear();
+            APPLIED_AVATAR_IDENTITY.clear();
         }
 
         // 2. Check native prefs
@@ -399,7 +408,7 @@ public final class GooglePhotosAccountAvatar {
             activeSelectedEmail = nativeEmail;
             persistAccountSelection(activity, nativeEmail);
             APPLIED_AVATAR_HASHES.clear();
-            APPLIED_AVATAR_BITMAPS.clear();
+            APPLIED_AVATAR_IDENTITY.clear();
         }
 
         // If signed out or "Use without an account", do not touch toolbar view
@@ -681,7 +690,7 @@ public final class GooglePhotosAccountAvatar {
             if (!sameEmail(nativeEmail, activeSelectedEmail)) {
                 activeSelectedEmail = nativeEmail;
                 APPLIED_AVATAR_HASHES.clear();
-                APPLIED_AVATAR_BITMAPS.clear();
+                APPLIED_AVATAR_IDENTITY.clear();
             }
             return NO_ACCOUNT_SENTINEL.equals(nativeEmail) ? null : nativeEmail;
         }
@@ -832,11 +841,11 @@ public final class GooglePhotosAccountAvatar {
         for (ImageView target : targets) {
             if (isExcluded(activity, target)) continue;
             Integer lastHash = APPLIED_AVATAR_HASHES.get(target);
-            Bitmap lastAppliedBitmap = APPLIED_AVATAR_BITMAPS.get(target);
+            Integer lastIdentity = APPLIED_AVATAR_IDENTITY.get(target);
             Drawable curDrawable = target.getDrawable();
-            if (lastHash != null && lastHash == bmpHash && lastAppliedBitmap != null && curDrawable instanceof BitmapDrawable) {
+            if (lastHash != null && lastHash == bmpHash && lastIdentity != null && curDrawable instanceof BitmapDrawable) {
                 Bitmap curBmp = ((BitmapDrawable) curDrawable).getBitmap();
-                if (curBmp == lastAppliedBitmap) {
+                if (curBmp != null && System.identityHashCode(curBmp) == lastIdentity) {
                     continue;
                 }
             }
@@ -850,7 +859,7 @@ public final class GooglePhotosAccountAvatar {
             if (target.getForeground() != null) target.setForeground(null);
             target.setVisibility(View.VISIBLE);
             APPLIED_AVATAR_HASHES.put(target, bmpHash);
-            APPLIED_AVATAR_BITMAPS.put(target, scaled);
+            APPLIED_AVATAR_IDENTITY.put(target, System.identityHashCode(scaled));
             Logger.printDebug(() -> String.format(Locale.ROOT,
                     "Applied avatar on %s (viewId=%s, size=%dx%d, bmp=%dx%d, hash=%d)",
                     target.getClass().getSimpleName(), target.getId() != View.NO_ID ? target.getId() : "NO_ID",
@@ -930,7 +939,7 @@ public final class GooglePhotosAccountAvatar {
 
     private static void fetchProfileToken(Activity activity, View root, Account account) {
         String key = account.name.toLowerCase(Locale.ROOT);
-        boolean inMem = MEMORY_AVATARS.containsKey(key);
+        boolean inMem = MEMORY_AVATARS.get(key) != null;
         boolean added = FETCHING_ACCOUNTS.add(key);
         Logger.printInfo(() -> "[AvatarDiagnostic:fetchProfileToken] " + account.name + " inMem=" + inMem + " added=" + added);
         if (inMem || !added) return;
@@ -994,17 +1003,15 @@ public final class GooglePhotosAccountAvatar {
         } finally { conn.disconnect(); }
 
         String json = sb.toString();
-        Logger.printDebug(() -> "userinfo JSON: " + json);
+        Logger.printDebug(() -> "userinfo response: " + DiagnosticRedactor.sanitize(json));
         String pictureUrl = new JSONObject(json).optString("picture", null);
-        Logger.printDebug(() -> "pictureUrl: " + pictureUrl);
+        Logger.printDebug(() -> "pictureUrl length: " + (pictureUrl != null ? pictureUrl.length() : 0));
         if (pictureUrl == null || pictureUrl.isEmpty() || isDefaultAvatarUrl(pictureUrl)) {
-            Logger.printDebug(() -> "Skipping default or empty picture URL: " + pictureUrl);
+            Logger.printDebug(() -> "Skipping default or empty picture URL");
             return null;
         }
 
-        HttpURLConnection imgConn = (HttpURLConnection) new URL(pictureUrl).openConnection();
-        imgConn.setConnectTimeout(10000);
-        imgConn.setReadTimeout(10000);
+        HttpURLConnection imgConn = TrustedGoogleMedia.open(pictureUrl, null);
         try (InputStream in = imgConn.getInputStream()) {
             Bitmap raw = BitmapFactory.decodeStream(in);
             Logger.printDebug(() -> "Downloaded raw bitmap: " + (raw != null ? (raw.getWidth() + "x" + raw.getHeight()) : "null"));

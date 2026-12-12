@@ -54,7 +54,7 @@ internal val YOUTUBE_PREF_XML_PATHS = arrayOf(
 )
 
 /**
- * YouTube compatibility targeting YouTube v21.49.124 alongside upstream Morphe targets.
+ * YouTube compatibility targeting YouTube v21.49.127-SECONDARY and v21.49.124 alongside upstream Morphe targets.
  */
 internal val COMPATIBILITY_YOUTUBE_ANY = Compatibility(
     name = "YouTube",
@@ -63,9 +63,10 @@ internal val COMPATIBILITY_YOUTUBE_ANY = Compatibility(
     appIconColor = 0xFF0033,
     signatures = COMPATIBILITY_YOUTUBE.signatures,
     targets = buildList {
+        add(AppTarget(version = "21.49.127-SECONDARY", minSdk = 26))
         add(AppTarget(version = "21.49.124", minSdk = 26))
         COMPATIBILITY_YOUTUBE.targets.forEach { target ->
-            if (target.version != "21.49.124") {
+            if (target.version != "21.49.127-SECONDARY" && target.version != "21.49.124") {
                 add(target)
             }
         }

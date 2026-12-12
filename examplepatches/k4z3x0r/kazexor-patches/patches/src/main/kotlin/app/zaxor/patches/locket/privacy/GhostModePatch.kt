@@ -11,6 +11,8 @@
 
 package app.zaxor.patches.locket.privacy
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
@@ -18,7 +20,14 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketPolicyKernel.bindHermesPolicy
 import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.guardVoidEarly
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
+
+private val nativeViewedMomentFingerprint = Fingerprint(
+    parameters = listOf("[Ljava/lang/String;"),
+    returnType = "V",
+    strings = listOf("viewed_moment"),
+)
 
 internal val ghostModePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -34,5 +43,12 @@ internal val ghostModePatch = patch {
                 configKey = "android_mark_moment_as_viewed",
             ),
         )
+
+        // Native 2.2.3+ Ghost Mode guard suppressing viewed_moment reporting.
+        nativeViewedMomentFingerprint.methodOrNull?.let { viewedMethod ->
+            mutableClassDefBy(viewedMethod.definingClass).methods
+                .firstOrNull { it.name == viewedMethod.name && it.parameterTypes == viewedMethod.parameterTypes }
+                ?.guardVoidEarly(PatchFeatureId.GHOST_MODE)
+        }
     }
 }

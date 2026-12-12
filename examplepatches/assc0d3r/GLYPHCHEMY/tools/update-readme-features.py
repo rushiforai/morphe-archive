@@ -28,7 +28,8 @@ GROUPS = [
         "AMOLED dark keyboard", "Key Shape Selection", "Frosted Glass", "G Logo on Spacebar", "Custom Theme",
         "Change emoji size", "Glass Panel", "Glass Press Effect", "Immersive Keyboard", "Theme Follows Dark Mode",
         "Translucent Bottom Bar", "Gboard Default (Gradient) Listening Bar", "Candidate Emoji Vibrancy", "Typing Effects",
-        "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel",
+            "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel", "Material 3 Expressive Look",
+            "Edge-to-Edge Keyboard Padding",
     ]),
     ("⌨️ Typing, editing & suggestions", "Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.", [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
@@ -40,17 +41,20 @@ GROUPS = [
         "Samsung Spacebar Gestures", "Swipe Right to Undo",
         "Custom Key Sounds", "Custom Symbols", "Learn typed words", "Smooth Suggestion Animations",
     "Expressive Keyboard (Beta)", "Favemoji", "Swipe Selection",
-    ]),
+            "Selection Caps Cycling",
+        ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
         "Rambler stop after silence", "Rambler voice typing", "Rambler Custom Endpoint", "Advanced Voice Typing",
         "Use Bluetooth Microphone", "Auto unblock microphone", "Dictation filler cleaner", "Rambler Waveform Animation", "Rambler Contact Names",
-        "Rambler Bangla Phonetic & Multilingual Engine",
+            "Rambler Bangla Phonetic & Multilingual Engine", "Mic During Call",
     ]),
     ("✍️ Writing, language & text tools", "Writing assistance, scan-to-text, autofill, grammar, smart suggestions and translation behaviour.", [
         "AI Writing Tools", "Enable OCR / Scan Text", "Enable Inline Autofill Suggestions", "Grammar Checker",
         "Inline Suggestions", "Remove Translate Limit", "Field adaptation",
         "Rambler Bangla Lite Script Policy",
+        "Inline Suggestions Override Layer",
+        "Rambler AI Write & Saved Prompts",
     ]),
     ("📋 Clipboard, toolbar & productivity", "Clipboard controls, toolbar actions, quick insertion, local file transfer, scripts, backup and automation.", [
         "Enter Key Tasker Event", "Web Clipboard", "Toolbar Editing Buttons", "Backup & Restore",
@@ -59,19 +63,23 @@ GROUPS = [
         "Clipboard Drag-to-Reorder", "Clean clipboard links", "Simple Calculator", "Rambler Productivity Tools",
         "Rambler Toolbar & Revert Extras", "Toolbar Hotkeys", "Toolbar Hotkeys Resources", "Toolbar ID Admission",
         "Toolbar Text Action Buttons", "Toolbar Text Action Service Capture",
+        "Text Shortcut Quick-Add Return to App",
     ]),
     ("🌐 Layouts, languages & emoji", "Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.", [
         "Emojis, stickers & GIFs Tab Order", "Enable accessibility layout", "Enable split keyboard",
         "Zhuyin Bottom Row Key Sizes", "Zhuyin Quick Traditional/Simplified Toggle", "Zhuyin Slide Input",
         "Emoji Key On Right", "iOS QWERTY layout", "iOS flick layout", "Space bar row height",
     "Hide Long-Press Accents", "Vietnamese Tone Style", "Emoji Kitchen Browse",
-    ]),
+                "Emoji Frequent Enhancements", "Emoji Search Fallback", "Disable GIFs & Stickers",
+            ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
         "Developer options", "Patch Conflict & Synergy Advisor",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
         "Hidden Flags Override", "Suggested Settings", "Install a Copy",
+        "Restart Indicator Counter & Teal Highlight Dots",
+        "Custom Settings",
     ]),
 ]
 

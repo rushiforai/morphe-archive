@@ -56,6 +56,8 @@ final class UsbDirectNative {
 
     static native int nativeDrainUrbs(long handle);
 
+    static native boolean nativeDrain(long handle);
+
     static native void nativeDestroy(long handle);
 
     static native boolean nativeIsRunning(long handle);
@@ -67,6 +69,10 @@ final class UsbDirectNative {
     static native int nativeGetFramesPerUrb(long handle);
 
     static native int nativeGetMeasuredRateHz(long handle);
+
+    static native int nativeHasKernelDriver(int fd, int interfaceId);
+
+    static native boolean nativeReconnectKernelDrivers(int fd, int[] interfaceIds);
 
     static native boolean nativeReconnectKernelDriver(int fd, int acInterfaceId, int asInterfaceId);
 }

@@ -28,6 +28,7 @@ public final class MapsDisplayControl {
     public static final int ORIENT_LANDSCAPE = 2;
     public static final int ORIENT_REVERSE_LANDSCAPE = 3;
     public static final int ORIENT_FULL_SENSOR = 4;
+    public static final int ORIENT_SENSOR_LANDSCAPE = 5;
 
     private static final int IMMERSIVE_LEGACY_FLAGS =
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -45,7 +46,7 @@ public final class MapsDisplayControl {
     private MapsDisplayControl() {}
 
     public static int clampOrientationMode(int mode) {
-        if (mode < ORIENT_AUTO || mode > ORIENT_FULL_SENSOR) return ORIENT_AUTO;
+        if (mode < ORIENT_AUTO || mode > ORIENT_SENSOR_LANDSCAPE) return ORIENT_AUTO;
         return mode;
     }
 
@@ -59,6 +60,8 @@ public final class MapsDisplayControl {
                 return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
             case ORIENT_FULL_SENSOR:
                 return ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+            case ORIENT_SENSOR_LANDSCAPE:
+                return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
             default:
                 return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         }

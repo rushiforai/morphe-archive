@@ -49,7 +49,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 43 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 44 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -68,6 +68,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Disable low latency | Turns off low-latency playback to reduce buffering on weak connections. |
 | Don't save searches | Stops Kick from saving new searches on this device. Disables over-the-air JavaScript updates. |
 | Fill screen | Zooms video to fill the screen in landscape, cropping the edges. |
+| Fix Back on Home | Lets Android's Back button or gesture leave Kick from Home. Disables over-the-air JavaScript updates. |
 | Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Guest chat | Opens read-only guest chat while you stay signed in. Disables over-the-air JavaScript updates. |
 | Hide Clips | Hides Clips tabs and the popular clips row on channels. Disables over-the-air JavaScript updates. |

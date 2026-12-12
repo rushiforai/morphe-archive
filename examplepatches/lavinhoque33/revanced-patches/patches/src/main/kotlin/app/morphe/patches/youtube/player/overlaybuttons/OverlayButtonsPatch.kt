@@ -9,6 +9,7 @@
  *
  * Modified by lavinhoque33, 2026-10-21.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-11.
  */
 
 /*
@@ -116,6 +117,7 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.inputStreamFromBundledResourceOrThrow
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -140,6 +142,9 @@ private val overlayButtonsBytecodePatch = bytecodePatch(
     execute {
 
         // region patch for always repeat
+
+        // The launcher of the hold gesture offers always repeat only when these hooks are in the app.
+        setExtensionIsPatchIncluded(EXTENSION_ALWAYS_REPEAT_CLASS_DESCRIPTOR)
 
         if (!is_21_13_or_greater) videoEndMethod.apply {
             addInstructionsWithLabels(

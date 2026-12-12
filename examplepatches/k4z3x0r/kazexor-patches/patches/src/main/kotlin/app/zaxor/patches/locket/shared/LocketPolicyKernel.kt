@@ -112,7 +112,7 @@ internal object LocketPolicyKernel {
         vararg mutations: HermesMutation,
     ) {
         bindHermesPolicy(featureId, label, *mutations)
-        fingerprint.method.guardVoidEarly(featureId)
+        fingerprint.methodOrNull?.guardVoidEarly(featureId)
     }
 
     /**
@@ -126,10 +126,11 @@ internal object LocketPolicyKernel {
     ) {
         markFeatureAppliedInMainApplication(featureId)
         if (hookPreviewGrid) {
-            ensurePreviewGridDrawableHooked(mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS))
+            runCatching { mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS) }.getOrNull()
+                ?.let { ensurePreviewGridDrawableHooked(it) }
         }
         if (hookMainActivityTouch) {
-            ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
+            ensureMainActivityTouchHooked(resolveMainActivityClass())
         }
     }
 

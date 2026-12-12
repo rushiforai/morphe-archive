@@ -5,8 +5,8 @@ import app.sjshb57.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.sjshb57.patches.weibo.weiboMethod
 import app.sjshb57.patches.weibo.referenceIndices
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -26,7 +26,7 @@ val hideWeiboProfileVipCardPatch = patch(
         val instructions = method.implementation!!.instructions
         val load = (setting + 1 until minOf(setting + 9, instructions.size)).first { index ->
             val instruction = instructions[index]
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            val reference = instruction.getReference<MethodReference>()
             instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
                 reference?.definingClass == "Lcom/weico/international/activity/v4/SettingNative;" &&
                 reference.name == $$"loadBoolean$default" && reference.returnType == "Z"
@@ -34,7 +34,7 @@ val hideWeiboProfileVipCardPatch = patch(
         val result = instructions[load + 1]
         val branch = instructions[load + 2]
         check(result.opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_NEZ &&
-            (result as OneRegisterInstruction).registerA == (branch as OneRegisterInstruction).registerA)
+            result.registersUsed.single() == branch.registersUsed.single())
         method.removeInstruction(load + 2)
     }
 }

@@ -48,6 +48,7 @@ public final class GboardSecondToolbarSettings {
             return new Snapshot(
                     effectiveEnabled,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -70,6 +71,7 @@ public final class GboardSecondToolbarSettings {
                 return new Snapshot(
                         false,
                         toolbarToggleEnabled,
+                        readBooleanDirect(preferences, GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP, GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP),
                         GboardSecondToolbarConfig.DEFAULT_POSITION,
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -97,9 +99,14 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_TOKENS_JSON,
                     "");
+            boolean autoCloseAfterTap = readBooleanDirect(
+                    preferences,
+                    GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
             return new Snapshot(
                     true,
                     toolbarToggleEnabled,
+                    autoCloseAfterTap,
                     position,
                     alignment,
                     iconScalePercent,
@@ -110,6 +117,7 @@ public final class GboardSecondToolbarSettings {
             return new Snapshot(
                     GboardSecondToolbarConfig.DEFAULT_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -124,6 +132,7 @@ public final class GboardSecondToolbarSettings {
             return new Snapshot(
                     GboardSecondToolbarConfig.DEFAULT_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -173,9 +182,15 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_CATALOG_JSON,
                     "");
+            boolean autoCloseAfterTap = readBoolean(
+                    values,
+                    preferences,
+                    GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
             return new Snapshot(
                     enabled,
                     toolbarToggleEnabled,
+                    autoCloseAfterTap,
                     position,
                     alignment,
                     iconScalePercent,
@@ -186,6 +201,7 @@ public final class GboardSecondToolbarSettings {
             return new Snapshot(
                     GboardSecondToolbarConfig.DEFAULT_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -211,6 +227,12 @@ public final class GboardSecondToolbarSettings {
                 editor.putBoolean(
                         GboardSecondToolbarConfig.PREF_KEY_TOOLBAR_TOGGLE_ENABLED,
                         GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED);
+            }
+            if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP)) {
+                editor = editor == null ? preferences.edit() : editor;
+                editor.putBoolean(
+                        GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                        GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
             }
             if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_POSITION)) {
                 editor = editor == null ? preferences.edit() : editor;
@@ -305,6 +327,46 @@ public final class GboardSecondToolbarSettings {
                     .putBoolean(GboardSecondToolbarConfig.PREF_KEY_TOOLBAR_TOGGLE_ENABLED, enabled)
                     .commit();
             return committed;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean writeAutoCloseAfterTap(Context context, boolean autoClose) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            boolean committed = preferences
+                    .edit()
+                    .putBoolean(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP, autoClose)
+                    .commit();
+            return committed;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Keyboard-side toggle write. Runs on the IME main thread, so it uses apply().
+     */
+    public static boolean applyAutoCloseFromKeyboard(Context context, boolean autoClose) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            preferences.edit()
+                    .putBoolean(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP, autoClose)
+                    .apply();
+            return true;
         } catch (Throwable ignored) {
             return false;
         }
@@ -554,6 +616,7 @@ public final class GboardSecondToolbarSettings {
     public static final class Snapshot {
         public final boolean enabled;
         public final boolean toolbarToggleEnabled;
+        public final boolean autoCloseAfterTap;
         public final String position;
         public final boolean positionAbove;
         public final String alignment;
@@ -571,6 +634,7 @@ public final class GboardSecondToolbarSettings {
             this(
                     enabled,
                     toolbarToggleEnabled,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                     position,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
@@ -582,6 +646,7 @@ public final class GboardSecondToolbarSettings {
         public Snapshot(
                 boolean enabled,
                 boolean toolbarToggleEnabled,
+                boolean autoCloseAfterTap,
                 String position,
                 String alignment,
                 int iconScalePercent,
@@ -590,6 +655,7 @@ public final class GboardSecondToolbarSettings {
                 List<CatalogEntry> catalog) {
             this.enabled = enabled;
             this.toolbarToggleEnabled = toolbarToggleEnabled;
+            this.autoCloseAfterTap = autoCloseAfterTap;
             this.position = GboardSecondToolbarConfig.sanitizePosition(position);
             this.positionAbove = GboardSecondToolbarConfig.isPositionAbove(this.position);
             this.alignment = GboardSecondToolbarConfig.sanitizeAlignment(alignment);

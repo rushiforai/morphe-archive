@@ -40,17 +40,28 @@ of KazeXor Patches MUST:
 
 1. Preserve verbatim copies of the LICENSE (GNU GPL-3.0) and this NOTICE file;
 2. Preserve all existing file-level Copyright, SPDX-License-Identifier, and
-   https://github.com/k4z3x0r/kazexor-patches attribution headers intact;
-3. Prominently credit the upstream source as:
-     "KazeXor Patches (https://github.com/k4z3x0r/kazexor-patches)"
-   in the derivative project's README, NOTICE, distribution/release page,
-   and interactive About / Legal notices (Appropriate Legal Notices per
+   original researcher attribution headers intact:
+     Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+   Never strip, obscure, or replace original researcher credits when copying,
+   porting, refactoring, or re-packaging KazeXor Patches code or concepts;
+3. Follow the Morphe File-Level Attribution Standard for every modified file
+   derived from KazeXor Patches: retain the original KazeXor Copyright line and
+   add a prominent modification line immediately beneath it (GPL-3.0 Section 5(a)):
+     Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+     Modified by https://github.com/<your-username>/<your-repo>
+4. Prominently credit the upstream researcher and repository as:
+     "KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)"
+   in the derivative project's README, NOTICE, Morphe source listing, release
+   notes, and interactive About / Legal notices (Appropriate Legal Notices per
    GPL-3.0 Section 5(d));
-4. Clearly mark modified files with prominent modification notices and dates
-   (GPL-3.0 Section 5(a)), and publish the complete corresponding source code
-   under GNU GPL-3.0 (GPL-3.0 Sections 5(c) and 6).
+5. Publish the complete corresponding source code of any distributed .mpp,
+   .mpe, or patched APK derivative under GNU GPL-3.0-or-later (GPL-3.0
+   Sections 5(c) and 6). Closed-source forks or commercial re-packaging without
+   full GPL-3.0 source disclosure are strictly prohibited.
 
 Non-compliance automatically terminates license rights under GPL-3.0 Section 8.
+Downstream compliance across public Morphe bundles and GitHub forks is monitored
+continuously by `scripts/downstream_reuse_watch.py`.
 
 7c. KazeXor Name & Branding Restriction
 ---------------------------------------
@@ -67,14 +78,16 @@ https://github.com/k4z3x0r/kazexor-patches") are required under Section 7(b)
 and permitted solely to attribute origin accurately.
 
 ========================================================================
-Active 4-Application Bundle — Third-Party Code & Attributions
+Active 5-Application Bundle — Third-Party Code & Attributions
 ========================================================================
 
 See docs/UPSTREAM.md and THIRD_PARTY_NOTICES.md for the full URL-verified
-attribution matrix and modification summaries. Portions of the 4 currently
-distributed applications in KazeXor Patches (Zalo, Locket Widget, Netflix,
-and Google Photos) are derived from or adapted from open-source community
-projects under GPL-3.0-compatible licenses:
+attribution matrix and modification summaries. KazeXor Patches currently
+distributes 5 flagship applications (Google Maps, Zalo, Google Photos,
+Locket Widget, and Netflix — 280 Modular Studio & Feature Patches): Google Maps is
+100% original clean-room KazeXor research, while the remaining 4 suites
+combine original KazeXor architectures with transparently credited
+GPL-3.0-compatible community references:
 
 Framework & Shared Infrastructure:
 - MorpheApp/morphe-patcher (https://github.com/MorpheApp/morphe-patcher, GPL-3.0)
@@ -83,7 +96,7 @@ Framework & Shared Infrastructure:
   spoofing pattern, share link sanitization, LoudnessEnhancer sound boost,
   player overlay declutter, fill-screen zoom, refresh rate & haptics concepts)
 - MorpheApp/MicroG-RE (https://github.com/MorpheApp/MicroG-RE, Apache-2.0:
-  non-root GmsCore integration for Google Photos and Zalo Drive/Maps backup)
+  non-root GmsCore integration for Google Photos, Google Maps, and Zalo Drive/Maps backup)
 - ClearURLs/Rules (https://github.com/ClearURLs/Rules, LGPL-3.0:
   tracking-parameter reference taxonomy across clean-room URL sanitizers)
 - Unicode CLDR Data (https://www.unicode.org/license.txt, Unicode License v3,
@@ -92,7 +105,7 @@ Framework & Shared Infrastructure:
 - QWEA0/Liquid-Glass-Android (https://github.com/QWEA0/Liquid-Glass-Android, MIT,
   Copyright (c) 2025-2026 pandadog: historical reference; replaced in active code by
   KazeXor clean-room PrismBackdropSampler / PrismOpticsRenderer / FrostedGlassSurface)
-- Original KazeXor modules & shared-ui Aurora X0R v4.0:
+- Original KazeXor modules & shared-ui Aurora X0R v5.1:
   K4Z3X0R/kazexor-patches (https://github.com/k4z3x0r/kazexor-patches, GPL-3.0)
 
 Zalo (com.zing.zalo):
@@ -150,8 +163,10 @@ Historical Attributions — Removed Applications (v1.93.0, v1.95.0, v1.96.0)
 The following 45 applications existed in earlier repository commits and were
 permanently removed from the source tree and distributed .mpp bundle (29 in
 v1.93.0 9147003e, InShot in v1.95.0 1d30613d, and 15 overlapping community
-suites in v1.96.0). None of these applications remain in the active 4-app
-bundle; attributions are preserved below strictly for Git history transparency:
+suites in v1.96.0). None of the remaining 44 removed applications remain in the active 5-app
+bundle (Google Maps was subsequently re-architected from scratch as a 100%
+clean-room KazeXor implementation with zero copied upstream code); attributions
+are preserved below strictly for Git history transparency:
 
 - Removed in v1.96.0 (15 overlapping community suites):
   - Facebook & Facebook Lite: SysAdminDoc/HushFacebook, andrewliang25/morphe-patches,

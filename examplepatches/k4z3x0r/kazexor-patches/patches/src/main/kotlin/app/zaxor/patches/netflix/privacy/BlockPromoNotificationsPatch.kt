@@ -47,7 +47,12 @@ private val NOTIFY_TAGGED_TARGET = ImmutableMethodReference(
     "V",
 )
 
-internal val blockPromoNotificationsPatch = patch {
+@Suppress("unused")
+val blockPromoNotificationsPatch = patch(
+    name = "Block Promotional Push Alerts",
+    description = "Blocks promotional push notifications and notification permission nag dialogs.",
+    default = true,
+) {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

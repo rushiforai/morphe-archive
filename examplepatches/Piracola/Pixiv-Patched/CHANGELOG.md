@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.0...v1.9.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **downloader:** find the work by its image urls, not by obfuscated field names ([9b2539c](https://github.com/Piracola/Pixiv-Patched/commit/9b2539c833c58d6c565d53553cb771e44f12fb1c))
+
 ## [1.9.0](https://github.com/Piracola/Pixiv-Patched/compare/v1.8.0...v1.9.0) (2026-12-11)
 
 ### ✨ New Features

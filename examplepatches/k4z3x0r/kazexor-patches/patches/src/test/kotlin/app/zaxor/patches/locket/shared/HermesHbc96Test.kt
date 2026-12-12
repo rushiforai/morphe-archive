@@ -818,11 +818,11 @@ class HermesHbc96Test {
         assertValidSha1Footer(fullResult.bytes)
         // Multi-site mutations: GhostMomentManualView (+4), EnableCameraRollVideoUpload (+3),
         // UpgradeCameraQualityAndVideoConfig (+1), UnlockMomentSavingAndSharing (+2),
-        // GuardChatReadReceipts (+6, sharing ghostActionDispatcher with GhostMomentManualView),
+        // GuardChatReadReceipts (+7, sharing ghostActionDispatcher with GhostMomentManualView),
         // UnlockUnsendAndDelete (+6), UnlockUnlimitedCaptions (+3), UnmirrorFrontCameraSelfie (+3),
         // UnlockCatchUpPreview (+1), ExactTimestamps (+3), AntiUnsend (+6), CopyText (+1),
-        // VolumeZoomAndTimer (+5), StreakNudgeSilencer (+1) = +45 extra sites over productionMutations.size.
-        assertEquals(productionMutations.size + 45, fullResult.appliedSites.size)
+        // VolumeZoomAndTimer (+5), StreakNudgeSilencer (+1) = +46 extra sites over productionMutations.size.
+        assertEquals(productionMutations.size + 46, fullResult.appliedSites.size)
 
         // Verify all 20 Hermes-wired runtime option value keys + quick-reaction split strings resolve in the real bundle.
         val stockDoc = HbcDocument.parse(rawBundle)

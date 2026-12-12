@@ -466,7 +466,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) {
         const { p, ctx, errors } = await open(page);
-        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "toggles" })); });
+        await p.evaluate(() => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", design: "toggles" })); });
         await p.reload(); await sleep(1500);
         await p.evaluate(() => { setPicker(false); goToSetting("morphe_mute_video_button"); }); await sleep(900);
         // one switch on and one off, then each thumb's look
@@ -503,7 +503,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) {
         const { p, ctx, errors } = await open(page);
-        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: true })); });
+        await p.evaluate(() => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: true })); });
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(900);
         for (const [tap, other] of [["design", "ui"], ["ui", "design"]]) {
@@ -534,7 +534,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const [w, h] of [[412, 896], [360, 740]]) {
         const { p, ctx, errors } = await open(page, { touch: true, viewport: { width: w, height: h } });
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS + "-tut-groups", "1"); }, theme);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS + "-tut-groups", "1"); }, theme);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const lines = await p.evaluate(() => { const t = document.querySelector("#pickGrid [data-group-toggle] .tt"), rg = document.createRange(); rg.selectNodeContents(t.firstChild); return rg.getClientRects().length; });
@@ -559,7 +559,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const grouped of [true, false]) {
         const { p, ctx, errors } = await open(page, { touch: true });
-        await p.evaluate(([t, g]) => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: g })); }, [theme, grouped]);
+        await p.evaluate(([t, g]) => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, grouped: g })); }, [theme, grouped]);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(1000);
         const cdp = await ctx.newCDPSession(p);
@@ -597,7 +597,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const grouped of [true, false]) {
         const { p, ctx, errors } = await open(page);
-        await p.evaluate(g => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", grouped: g })); }, grouped);
+        await p.evaluate(g => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", grouped: g })); }, grouped);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(1000);
         // a double click selects a word wherever selecting is allowed (a long press does the same on a phone)
@@ -625,7 +625,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
         const { p, ctx, errors } = await open(page);
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const r = await p.evaluate(() => {
@@ -651,7 +651,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) {
         const { p, ctx, errors } = await open(page);
-        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean" })); });
+        await p.evaluate(() => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", design: "clean" })); });
         await p.reload(); await sleep(1500);
         await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
         const r = await p.evaluate(() => {
@@ -673,7 +673,7 @@ module.exports = [
     async run() {
       for (const theme of ["glass", "m3"]) {
         const { p, ctx, errors } = await open("app/index.html");
-        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "clean" })); }, theme);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, design: "clean" })); }, theme);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
         const r = await p.evaluate(() => {
@@ -712,7 +712,7 @@ module.exports = [
     async run() {
       for (const [design, want] of [["clean", "Compact banners"], ["toggles", "Hide compact banners"], ["classic", "Hide compact banners"]]) {
         const { p, ctx, errors } = await open("app/index.html");
-        await p.evaluate(d => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: d })); }, design);
+        await p.evaluate(d => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", design: d })); }, design);
         await p.reload(); await sleep(1500);
         const r = await p.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));

@@ -801,44 +801,44 @@ internal object GboardVersionBindings {
     )
 
     val `frostedNavApply` = GboardMethodTarget(
-        classType = "Lrlc;",
+        classType = "Lrvz;",
         name = "g",
-        parameterTypes = listOf("Landroid/view/Window;", "Lrlb;"),
+        parameterTypes = listOf("Landroid/view/Window;", "Lrvy;"),
         returnType = "V",
     )
 
     val `frostedNavBody` = GboardFieldTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "c",
         type = "Lj${'$'}/util/OptionalInt;",
     )
 
     val `frostedNavColor` = GboardFieldTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "a",
         type = "I",
     )
 
     val `frostedNavDivider` = GboardFieldTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "b",
         type = "I",
     )
 
     val `frostedNavHeader` = GboardFieldTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "d",
         type = "Lj${'$'}/util/OptionalInt;",
     )
 
     val `frostedNavLight` = GboardFieldTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "e",
         type = "Z",
     )
 
     val `frostedNavParamsConstructor` = GboardMethodTarget(
-        classType = "Lrlb;",
+        classType = "Lrvy;",
         name = "<init>",
         parameterTypes = listOf("I", "I", "Lj${'$'}/util/OptionalInt;", "Lj${'$'}/util/OptionalInt;", "Z"),
         returnType = "V",

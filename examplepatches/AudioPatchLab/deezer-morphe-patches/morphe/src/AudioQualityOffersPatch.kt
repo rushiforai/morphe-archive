@@ -7,19 +7,19 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
-private const val QUALITY_OFFER = "LIlIlIIlIllIllllI;"
+private const val QUALITY_OFFER = "LIlIllIIllIlIIIl;"
 
 internal val audioQualityOffersPatch = patch {
     compatibleWith(deezerCompatibility)
 
     execute {
-        val picker = mutableClassDefBy("LllIlllllIllIllI;").methods.single {
-            it.name == "IllIIIlllIIlIlll" && it.returnType == "LIIIlIlIIllIIlIl;"
+        val picker = mutableClassDefBy("LlIlIllllIIlllIl;").methods.single {
+            it.name == "IIlllllIIIII" && it.returnType == "LlIIlIllIlIll;"
         }
         val instructions = checkNotNull(picker.implementation).instructions
 
         // The picker builds permitted qualities first, then appends two campaign rows.
-        for (offer in listOf("IIIlIIIllIlII", "IllIlIlIlllIIlI")) {
+        for (offer in listOf("IIIlIlIlIlIllI", "IlIllIIIllllIIII")) {
             val load = instructions.indices.single { index ->
                 val instruction = instructions[index]
                 instruction.opcode == Opcode.SGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() ==

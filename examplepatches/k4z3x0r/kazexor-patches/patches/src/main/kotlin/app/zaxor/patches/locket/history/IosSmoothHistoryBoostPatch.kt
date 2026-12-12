@@ -105,7 +105,7 @@ internal val iosSmoothHistoryBoostPatch = patch {
 
         // 1. OkHttp Dispatcher: replace const/4 #5 (maxRequestsPerHost) & const/16 #64 (maxRequests).
         // Mutate higher index first so instruction offsets do not shift.
-        val dispatcherMethod = okHttpDispatcherInitFingerprint.method
+        val dispatcherMethod = okHttpDispatcherInitFingerprint.methodOrNull ?: return@execute
         val dispatcherInsns = dispatcherMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Missing implementation on Lokhttp3/Dispatcher;-><init>()V.")
         val idxMaxPerHost = dispatcherInsns.indexOfFirst {
@@ -123,23 +123,33 @@ internal val iosSmoothHistoryBoostPatch = patch {
         }
         val perHostReg = (dispatcherInsns[idxMaxPerHost] as OneRegisterInstruction).registerA
         val totalReg = (dispatcherInsns[idxMaxTotal] as OneRegisterInstruction).registerA
-        dispatcherMethod.addInstructions(
-            idxMaxPerHost + 1,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequestsPerHost()I
-                move-result v$perHostReg
-            """.trimIndent(),
-        )
-        dispatcherMethod.addInstructions(
-            idxMaxTotal + 1,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequests()I
-                move-result v$totalReg
-            """.trimIndent(),
-        )
+        val isByteMaxPerHost = dispatcherInsns.getOrNull(idxMaxPerHost + 1)?.opcode == Opcode.IPUT_BYTE
+        val isByteMaxTotal = dispatcherInsns.getOrNull(idxMaxTotal + 1)?.opcode == Opcode.IPUT_BYTE
+        if (isByteMaxPerHost) {
+            dispatcherMethod.addInstructions(idxMaxPerHost + 1, "const/16 v$perHostReg, 0x18")
+        } else {
+            dispatcherMethod.addInstructions(
+                idxMaxPerHost + 1,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequestsPerHost()I
+                    move-result v$perHostReg
+                """.trimIndent(),
+            )
+        }
+        if (isByteMaxTotal) {
+            dispatcherMethod.addInstructions(idxMaxTotal + 1, "const/16 v$totalReg, 0x7f")
+        } else {
+            dispatcherMethod.addInstructions(
+                idxMaxTotal + 1,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequests()I
+                    move-result v$totalReg
+                """.trimIndent(),
+            )
+        }
 
-        // 2. Glide InternalCacheDiskCacheFactory: override 250 MiB constant with 768 MiB boost.
-        val glideDiskMethod = glideInternalDiskCacheInitFingerprint.method
+        // 2. Glide InternalCacheDiskCacheFactory: override 250 MiB constant with 768 MiB boost (when present).
+        val glideDiskMethod = glideInternalDiskCacheInitFingerprint.methodOrNull ?: return@execute
         val glideInsns = glideDiskMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Missing implementation on LK6/f;-><init>(Context)V.")
         val idxDiskBytes = glideInsns.indexOfFirst {

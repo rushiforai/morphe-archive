@@ -36,6 +36,13 @@ public final class ScoresWatchButton {
 
     private static final Map<String, Phase> phases = Collections.synchronizedMap(new HashMap<>());
     private static final Map<String, String> leagues = Collections.synchronizedMap(new HashMap<>());
+    /** Event id to the game's date as the score card gives it, for the sport schedule lookup. */
+    private static final Map<String, String> gameDates = Collections.synchronizedMap(new HashMap<>());
+    /**
+     * Event id to the event found in the sport schedule, for events Sportsnet+ lists but will not
+     * look up. Tapping one starts the player straight from it, as the Watch tab does.
+     */
+    private static final Map<String, Object> scheduleItems = Collections.synchronizedMap(new HashMap<>());
     private static final Set<String> requested = Collections.synchronizedSet(new HashSet<>());
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private static final ExecutorService fetcher = Executors.newCachedThreadPool();
@@ -44,6 +51,7 @@ public final class ScoresWatchButton {
     private static Map<String, String> states;
 
     private static volatile Object contentRepository;
+    private static volatile Object playerDataFactory;
     private static volatile Object entitlementFactory;
     private static volatile Object userEntitlementState;
     private static volatile boolean tveToDtcPhaseTwo;
@@ -58,6 +66,11 @@ public final class ScoresWatchButton {
     public static void contentRepository(Object repository) {
         contentRepository = repository;
         requestWaiting();
+    }
+
+    /** Called when the app creates the factory that turns a Sportsnet+ item into player data. */
+    public static void playerDataFactory(Object factory) {
+        playerDataFactory = factory;
     }
 
     /**
@@ -104,6 +117,12 @@ public final class ScoresWatchButton {
             Phase previous = phases.put(eventId, phase);
             Object league = call(card, "getLeagueShortName");
             if (league != null) leagues.put(eventId, String.valueOf(league));
+            try {
+                Object date = call(card, "getGameDate");
+                if (date != null) gameDates.put(eventId, String.valueOf(date));
+            } catch (NoSuchMethodException ignored) {
+                // Cards without a date, such as tennis, search around today instead.
+            }
             // A game that went live or finished may have become watchable, or locked; check again.
             if (previous != null && previous != phase) requested.remove(eventId);
         } catch (Exception e) {
@@ -125,7 +144,46 @@ public final class ScoresWatchButton {
 
     /** Called when the banner is tapped; returns the event to open, or null to do nothing. */
     public static String clickedEventId(String eventId) {
-        return NOT_ON_SNPLUS.equals(eventId) || MISSING.equals(state(eventId)) ? null : eventId;
+        if (NOT_ON_SNPLUS.equals(eventId) || MISSING.equals(state(eventId))) return null;
+        Object item = scheduleItems.get(eventId);
+        if (item == null) return eventId;
+        // Sportsnet+ has no page for this event, so its page would only show an error. Play it
+        // the way the Watch tab does, if it is watchable; a locked one already shows why.
+        if (lockReason(state(eventId)) == null && !play(item)) return eventId;
+        return null;
+    }
+
+    /** Starts the Sportsnet+ player on an item, as a Watch tab tile does. False if it could not. */
+    private static boolean play(Object item) {
+        Object factory = playerDataFactory;
+        if (factory == null) {
+            Logger.info("Player not ready yet, opening the event page instead");
+            return false;
+        }
+        try {
+            Class<?> summaryClass = Class.forName("com.rogers.sportsnet.common.model.ItemSummary");
+            Class<?> bookmarkClass = Class.forName("com.rogers.sportsnet.feature.snplus.ui.page.data.BookmarkData");
+            Object playerData = factory.getClass()
+                    .getMethod("invoke", summaryClass, bookmarkClass, boolean.class, boolean.class)
+                    .invoke(factory, item, null, false, false);
+            Class<?> playerDataClass = Class.forName("com.rogers.sportsnet.feature.snplus.ui.common.data.PlayerData");
+            Object navArgs = Class.forName("com.rogers.sportsnet.feature.snplus.ui.player.navargs.DivaPlayerNavArgs")
+                    .getConstructor(playerDataClass)
+                    .newInstance(playerData);
+
+            android.content.Context context = (android.content.Context) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            android.content.Intent intent = new android.content.Intent(context,
+                    Class.forName("com.rogers.sportsnet.feature.snplus.ui.player.SNPlusDivaPlayerActivity"));
+            intent.putExtra("com.rogers.sportsnet.extra.DIVA_PLAYER_NAV_ARGS", (android.os.Parcelable) navArgs);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            Logger.info("Playing " + call(item, "getTitle") + " from the sport schedule");
+            return true;
+        } catch (Throwable e) {
+            Logger.error("Could not start the player", e);
+            return false;
+        }
     }
 
     // endregion
@@ -190,7 +248,10 @@ public final class ScoresWatchButton {
                         Class.forName("com.rogers.sportsnet.service.authentication.model.data.UserEntitlementState"),
                         boolean.class, String.class)
                         .invoke(entitlementFactory, item, userEntitlementState, tveToDtcPhaseTwo, leagues.get(eventId));
-                String name = state == null ? "Unknown" : state.getClass().getSimpleName();
+                // The app finds no state for an event you are entitled to whose times it does not
+                // know, which is how sport schedule broadcasts come.
+                String name = state != null ? state.getClass().getSimpleName()
+                        : scheduleItems.containsKey(eventId) ? "Entitled" : "Unknown";
                 Logger.info("Event " + eventId + " (" + phases.get(eventId) + "): " + name);
                 states().put(eventId, name);
             } catch (Throwable e) {
@@ -202,50 +263,147 @@ public final class ScoresWatchButton {
 
     /** The event as an item summary, fetched with the app's repository; null if it failed. */
     private static Object fetchItemSummary(String eventId) throws Exception {
-        Object repository = contentRepository;
-        Class<?> paramsClass = Class.forName("com.rogers.sportsnet.common.data.list.ItemParams");
-        Object params = paramsClass.getConstructor(String.class, Boolean.class, Boolean.class)
+        Object params = Class.forName("com.rogers.sportsnet.common.data.list.ItemParams")
+                .getConstructor(String.class, Boolean.class, Boolean.class)
                 .newInstance(eventId, Boolean.TRUE, null); // true: look the item up by its event id, as the Sportsnet+ page does
-        Class<?> continuationClass = Class.forName("kotlin.coroutines.Continuation");
-        Method getItem = repository.getClass().getMethod("getItem", paramsClass, continuationClass);
+        Object result = repositoryCall("getItem", params, "Event " + eventId);
+        if (result == null) return null;
 
-        // runBlocking(EmptyCoroutineContext) { repository.getItem(params) }, from Java.
+        if (String.valueOf(result).contains("404")) {
+            // Sportsnet+ will not look up some events it does list and play, such as some games
+            // on a regional Sportsnet channel. The sport schedule has them.
+            Object item = findInSchedule(eventId);
+            if (item != null) {
+                scheduleItems.put(eventId, item);
+                return item;
+            }
+            // Sportsnet+ does not have this event, such as a game shown only on TV.
+            states().put(eventId, MISSING);
+            Logger.info("Event " + eventId + " is not on Sportsnet+");
+            return null;
+        }
+        if (!result.getClass().getSimpleName().equals("Success")) {
+            Logger.info("Event " + eventId + " not loaded: " + result.getClass().getName() + " " + result);
+            return null;
+        }
+        scheduleItems.remove(eventId);
+        Object detail = field(result, "data");
+        if (detail == null) return null;
+        return Class.forName("com.rogers.sportsnet.common.ui.extensions.ItemDetailExtKt")
+                .getMethod("toItemSummary", detail.getClass())
+                .invoke(null, detail);
+    }
+
+    // region Sport schedule
+
+    private static final long SCHEDULE_MAX_AGE_MS = 5 * 60 * 1000;
+    /** UTC date to its sport schedule broadcasts and when they were fetched. */
+    private static final Map<String, Object[]> schedules = Collections.synchronizedMap(new HashMap<>());
+    private static final java.util.regex.Pattern ISO_DATE = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+
+    /** The broadcast with this event id in the Sportsnet+ sport schedule, or null. */
+    private static Object findInSchedule(String eventId) throws Exception {
+        for (String date : scheduleDates(eventId)) {
+            for (Object item : scheduleBroadcasts(date)) {
+                Object fields = call(item, "getCustomFields");
+                if (fields instanceof Map && eventId.equals(((Map<String, Object>) fields).get("DeeplinkExternalId"))) {
+                    Logger.info("Event " + eventId + " found in the " + date + " sport schedule: " + call(item, "getTitle"));
+                    return item;
+                }
+            }
+        }
+        Logger.info("Event " + eventId + " not in the sport schedule (game date " + gameDates.get(eventId) + ")");
+        return null;
+    }
+
+    /**
+     * The schedule days to look in. The schedule goes by UTC day, so an evening game is on the
+     * day after its local date.
+     */
+    private static Set<String> scheduleDates(String eventId) {
+        String gameDate = gameDates.get(eventId);
+        java.util.regex.Matcher match = gameDate == null ? null : ISO_DATE.matcher(gameDate);
+        java.time.LocalDate first;
+        int days;
+        if (match != null && match.find()) {
+            first = java.time.LocalDate.parse(match.group());
+            days = 2;
+        } else {
+            // No usable game date: yesterday to tomorrow.
+            first = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1);
+            days = 3;
+        }
+        Set<String> dates = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < days; i++) dates.add(first.plusDays(i).toString());
+        return dates;
+    }
+
+    /** Every broadcast in the sport schedule for a UTC day, fetched with the app's repository. */
+    private static java.util.List<Object> scheduleBroadcasts(String date) throws Exception {
+        Object[] cached = schedules.get(date);
+        if (cached != null && System.currentTimeMillis() - (long) cached[0] < SCHEDULE_MAX_AGE_MS) {
+            return (java.util.List<Object>) cached[1];
+        }
+        // The app's copy of the date library keeps of(year, month, day) but not parse(text).
+        java.time.LocalDate day = java.time.LocalDate.parse(date);
+        Class<?> localDate = Class.forName("org.threeten.bp.LocalDate");
+        Object appDay = localDate.getMethod("of", int.class, int.class, int.class)
+                .invoke(null, day.getYear(), day.getMonthValue(), day.getDayOfMonth());
+        Object params = Class.forName("com.rogers.sportsnet.common.data.list.SportsScheduleParams")
+                .getConstructor(localDate, String.class, String.class, Integer.class, Integer.class, Integer.class, Integer.class)
+                .newInstance(appDay, null, null, 1, 100, null, null);
+        Object result = repositoryCall("getSportSchedules", params, "Sport schedule " + date);
+        java.util.List<Object> broadcasts = new java.util.ArrayList<>();
+        if (result == null || !result.getClass().getSimpleName().equals("Success")) {
+            Logger.info("Sport schedule " + date + " not loaded: " + result);
+            return broadcasts;
+        }
+        // Each event in the schedule holds its broadcasts as related items.
+        Object list = field(result, "data");
+        for (Object event : iterable(call(list, "getItems"))) {
+            for (Object relationship : iterable(call(event, "getRelationships"))) {
+                for (Object item : iterable(call(relationship, "getItems"))) broadcasts.add(item);
+            }
+        }
+        schedules.put(date, new Object[]{System.currentTimeMillis(), broadcasts});
+        return broadcasts;
+    }
+
+    private static Iterable<Object> iterable(Object list) {
+        return list instanceof Iterable ? (Iterable<Object>) list : Collections.emptyList();
+    }
+
+    // endregion
+
+    /**
+     * Calls a suspending method of the app's content repository and waits for its result, which
+     * is null if it took too long.
+     */
+    private static Object repositoryCall(String name, Object params, String what) throws Exception {
+        Object repository = contentRepository;
+        Class<?> continuationClass = Class.forName("kotlin.coroutines.Continuation");
+        Method target = repository.getClass().getMethod(name, params.getClass(), continuationClass);
+
+        // runBlocking(EmptyCoroutineContext) { repository.name(params) }, from Java.
         Class<?> function2 = Class.forName("kotlin.jvm.functions.Function2");
         InvocationHandler handler = (proxy, method, args) -> {
-            if ("invoke".equals(method.getName())) return getItem.invoke(repository, params, args[1]);
+            if ("invoke".equals(method.getName())) return target.invoke(repository, params, args[1]);
             if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
             if ("equals".equals(method.getName())) return proxy == args[0];
-            return "ScoresWatchButton.fetch";
+            return "ScoresWatchButton." + name;
         };
         Object block = Proxy.newProxyInstance(function2.getClassLoader(), new Class<?>[]{function2}, handler);
         Class<?> contextClass = Class.forName("kotlin.coroutines.CoroutineContext");
         Object emptyContext = Class.forName("kotlin.coroutines.EmptyCoroutineContext").getField("INSTANCE").get(null);
         Method runBlocking = Class.forName("kotlinx.coroutines.BuildersKt").getMethod("runBlocking", contextClass, function2);
         java.util.concurrent.Future<Object> pending = fetcher.submit(() -> runBlocking.invoke(null, emptyContext, block));
-        Object result;
         try {
-            result = pending.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            return pending.get(20, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             pending.cancel(true);
-            Logger.info("Event " + eventId + " timed out");
+            Logger.info(what + " timed out");
             return null;
         }
-
-        if (result != null && String.valueOf(result).contains("404")) {
-            // Sportsnet+ does not have this event, such as a game shown only on TV.
-            states().put(eventId, MISSING);
-            Logger.info("Event " + eventId + " is not on Sportsnet+");
-            return null;
-        }
-        if (result == null || !result.getClass().getSimpleName().equals("Success")) {
-            Logger.info("Event " + eventId + " not loaded: " + (result == null ? "null" : result.getClass().getName() + " " + result));
-            return null;
-        }
-        Object detail = field(result, "data");
-        if (detail == null) return null;
-        return Class.forName("com.rogers.sportsnet.common.ui.extensions.ItemDetailExtKt")
-                .getMethod("toItemSummary", detail.getClass())
-                .invoke(null, detail);
     }
 
     // endregion

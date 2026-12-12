@@ -670,7 +670,8 @@ module.exports = [
           const boxes = [...document.querySelectorAll("#list .shared[data-area]")];
           boxes.forEach(b => {
             const spec = AREAS[tab].find(([n]) => n === b.dataset.area);
-            [...b.querySelectorAll(":scope > .kin > .row")].forEach(r => {
+            // (its plain switches; its other cards sit under them, full width, Dec 11: area boxes hold every card they list)
+            [...b.querySelectorAll(":scope > .kin.duo2 > .row")].forEach(r => {
               const k = r.dataset.row;
               // (or a plain switch of the Morphe sub-screen the box is named after, which joins it: Live chat's Shop, Emoji, Thanks)
               if (!spec || !(spec[1].includes(k.replace(/^morphe_/, "")) || String(PREF[k].subScreenTitle || "").toLowerCase() === b.dataset.area.toLowerCase())) bad.push(`${tab}: ${k} is in ${b.dataset.area} but not in its table`);

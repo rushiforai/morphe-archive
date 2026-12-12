@@ -25,7 +25,6 @@ internal object InlinePronunciation : Fingerprint(
     parameters = listOf(WORDS, STRING, ROW, "I"),
     returnType = MAP,
     filters = listOf(methodCall(definingClass = WORDS, name = "size")),
-    custom = { _, clazz -> clazz.type.startsWith("Lcom/apple/android/music/player/") },
 )
 
 internal val karaokePronunciationPatch = bytecodePatch {
@@ -48,7 +47,7 @@ internal val karaokePronunciationPatch = bytecodePatch {
             method.returnType == "Z" && method.parameterTypes.isEmpty() && method.implementation != null &&
                 method.instructions.any { instruction ->
                     val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                    ref?.name == "LYRICS" && ref.definingClass.startsWith("Lcom/apple/android/music/player/")
+                    ref?.name == "LYRICS" && ref.type == ref.definingClass
                 }
         }
 

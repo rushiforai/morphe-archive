@@ -3,7 +3,7 @@ package app.ckzorigins.patches.mono
 import app.adebisi.patches.shared.ByteEdit
 
 /**
- * Byte ranges taken from the hand-packaged Origins 2.0.1 Assembly-CSharp.dll.
+ * Byte ranges for stock Origins 2.0.1 Assembly-CSharp.dll.
  * Apply them to the stock DLL from the OBB; each range checks its old bytes first.
  *
  * Line comments are the stock method, not what the new bytes do.

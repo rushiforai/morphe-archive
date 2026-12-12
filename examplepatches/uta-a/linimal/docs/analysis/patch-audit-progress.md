@@ -80,7 +80,7 @@ Google ログインの要求と接続の競合は ADR 0004 に記載済みの制
 | FIS | `X-Android-Cert` 設定直前で1ヘッダーだけを変更できる。共通 HTTP・署名取得層へ広げない |
 | 既読なし閲覧 | ローカル未読更新前と実 RPC 入口の二重防御が必要 |
 | 手動既読 | 共通 executor ではなく明示的操作の caller で識別できる |
-| プレビュースクロール | 購読判定を変更せず、描画用 boolean の consumer だけを補正する |
+| プレビュースクロール | 描画用 boolean の consumer だけを補正する |
 | 設定の Agent i・Premium | 元判定後の単一 boxed return 直前なら合流点への注入を避けられる |
 | ホームのおすすめ枠 | cleanup・removeAllViews 後なので既存表示や tracker を残しにくい |
 | 外部ブラウザ | 現行 DEX の対象 preset の静的参照元は本文リンク経路に限定されていた。汎用 URI 処理への拡張は不要 |

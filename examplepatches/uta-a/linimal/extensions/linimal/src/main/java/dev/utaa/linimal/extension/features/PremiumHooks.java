@@ -9,7 +9,7 @@ public final class PremiumHooks {
 
     /**
      * 注入点。送信取消の Premium 案内ダイアログの表示だけを抑制するかどうかを返します。
-     * 課金資格の判定や購読 API には一切触れません。設定が読めない場合は元の動作を維持します。
+     * 設定が読めない場合は元の動作を維持します。
      */
     public static boolean shouldSuppressUnsendPromotion() {
         try {

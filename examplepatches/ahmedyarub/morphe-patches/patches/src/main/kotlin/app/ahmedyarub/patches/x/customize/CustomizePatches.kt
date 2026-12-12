@@ -139,15 +139,17 @@ val customizeNavigationBarPatch = bytecodePatch(
         // The tabs are filtered into a list, then a map sized for it is created, then the list is
         // iterated to fill the map. The list is filtered when that iteration starts: the map's
         // creation is the loop exit, a branch target, and code added there would be skipped.
+        // The iteration starts with iterator() up to 12.50 and with size() (an indexed loop) from
+        // 12.51.
         LandingTabsFingerprint.method.apply {
             val mapCreated = instructions.first { instruction ->
                 instruction.opcode == Opcode.INVOKE_DIRECT &&
                     instruction.getReference<MethodReference>()?.let { it.definingClass == "Ljava/util/LinkedHashMap;" && it.name == "<init>" } == true
             }.location.index
-            val iteration = instructions.first { instruction ->
+            val iteration = instructions.firstOrNull { instruction ->
                 instruction.location.index > mapCreated &&
-                    instruction.getReference<MethodReference>()?.name == "iterator"
-            }
+                    instruction.getReference<MethodReference>()?.name in setOf("iterator", "size")
+            } ?: throw PatchException("The landing tabs are not iterated after the map is created")
             val tabs = (iteration as FiveRegisterInstruction).registerC
 
             addInstructions(

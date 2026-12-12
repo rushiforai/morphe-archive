@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val skipAdsPatch = patch {
+@Suppress("unused")
+val skipAdsPatch = patch(
+    name = "Ad-Free Video & Ad Break Skipper",
+    description = "Skips pre-roll, mid-roll, and post-roll video ad breaks cleanly.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

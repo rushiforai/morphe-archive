@@ -403,9 +403,11 @@
   window.__apart = [];
   window.addEventListener("load", () => { if (typeof pillsApart !== "function") return; const real = pillsApart; pillsApart = dev => { const ps = [...dev.querySelectorAll(".toastin, .badge7")], was = ps.map(e => e.offsetTop); real(dev); ps.forEach((e, i) => { if (e.offsetTop !== was[i]) window.__apart.push([(e.textContent || "").trim().slice(0, 30), e.offsetTop - was[i]]); }); }; });
   window.__animcheck = {
-    info() {
+    // (all: every option of a long list, and a number's two ends, for the animation engine's record)
+    info(all) {
       const jobs = [];
-      const vals = k => { const p = PREF[k]; if (p.type === "boolean") return [false, true]; const es = entriesFor(k).map(e => e.value); return es.length ? es.slice(0, 8) : [defaults[k]]; };
+      const vals = k => { const p = PREF[k]; if (p.type === "boolean") return [false, true]; const es = entriesFor(k).map(e => e.value), r = p.range;
+        return es.length ? (all ? es : es.slice(0, 8)) : all && r ? [...new Set([defaults[k], r.min, r.max])] : [defaults[k]]; };
       for (const sec of Object.keys(MEMBERS)) for (const k of memberKeys(sec)) {
         if (!inVersion(k)) continue;
         if (!PREF[k] || PREF[k].type === "screen") continue;

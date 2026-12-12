@@ -41,6 +41,8 @@ jobs:
           mkdir -p "$dir"
           curl -fsSL "$base/libphoenix-android-arm64.so" -o "$dir/libphoenix-arm64.so"
           curl -fsSL "$base/libphoenix-android-armv7.so" -o "$dir/libphoenix-armv7.so"
+          curl -fsSL "$base/libshadowhook_nothing-arm64.so" -o "$dir/libshadowhook_nothing-arm64.so"
+          curl -fsSL "$base/libshadowhook_nothing-armv7.so" -o "$dir/libshadowhook_nothing-armv7.so"
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc

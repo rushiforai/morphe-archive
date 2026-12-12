@@ -336,7 +336,7 @@ public final class MapsCornerAndGForceTelemetryEngine {
                         .setNegativeButton(vi ? "Tôi ổn — Hủy SOS" : "I'm OK — Cancel", (d, w) -> cancelled[0] = true)
                         .setPositiveButton(vi ? "Mở SOS Ngay" : "Open SOS Now", (d, w) -> {
                             cancelled[0] = true;
-                            MapsSosCard.show(act, MapsLiveHud.getLastLocation());
+                            MapsSosCard.show(act, MapsLiveHud.resolveBestKnownLocation(act));
                         })
                         .create();
                 MapsWindowSecurity.secureDialog(act, dlg);
@@ -349,7 +349,7 @@ public final class MapsCornerAndGForceTelemetryEngine {
                         secondsLeft[0]--;
                         if (secondsLeft[0] <= 0) {
                             try { dlg.dismiss(); } catch (Throwable ignored) {}
-                            MapsSosCard.show(act, MapsLiveHud.getLastLocation());
+                            MapsSosCard.show(act, MapsLiveHud.resolveBestKnownLocation(act));
                         } else {
                             dlg.setMessage(String.format(Locale.US,
                                     vi ? "Cảm biến ghi nhận lực %.2fg. Tự động mở SOS sau %d giây..."

@@ -2,14 +2,14 @@
 
 <p align="center">Ad-blocking and anti-tracking patches for Android TV streaming apps.</p>
 
-<p align="center">This project was called TV Morphe Patches until December 2026. Links to the old name lead here.</p>
+<p align="center">This project was called TV Stream Patches until December 2026. Links to the old name lead here.</p>
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=semicoloncolonel/tv-stream-patches"><img alt="Add to Morphe Manager" src="https://img.shields.io/badge/%2B_Add_to-Morphe_Manager-4f46e5?style=for-the-badge"></a>
   <br>
   <sub>Open this link on the device with Morphe Manager installed.</sub>
   <br><br>
-  <a href="https://morphe.software/add-source?github=semicoloncolonel/mobile-morphe-patches"><img alt="Add the phone patches to Morphe Manager" src="https://img.shields.io/badge/%2B_Add_the-phone_patches-4f46e5?style=flat-square"></a>
+  <a href="https://morphe.software/add-source?github=semicoloncolonel/mobile-enhancement-patches"><img alt="Add the phone patches to Morphe Manager" src="https://img.shields.io/badge/%2B_Add_the-phone_patches-4f46e5?style=flat-square"></a>
 </p>
 
 <!-- signer:start -->
@@ -28,7 +28,7 @@ This repository holds the source of the Android TV patches, their releases, the 
 2. Add this source in Morphe Manager with the link above, or go to Sources, tap +, choose Remote, and paste `https://raw.githubusercontent.com/semicoloncolonel/tv-stream-patches/main/patches-bundle.json`.
 3. Select the file and apply the patches.
 
-The phone patches are a separate source, [mobile-morphe-patches](https://github.com/semicoloncolonel/mobile-morphe-patches). To patch phone and Android TV apps in one copy of Morphe Manager, add both sources.
+The phone patches are a separate source, [mobile-enhancement-patches](https://github.com/semicoloncolonel/mobile-enhancement-patches). To patch phone and Android TV apps in one copy of Morphe Manager, add both sources.
 
 ## Apps
 
@@ -64,4 +64,4 @@ This project stands on other people's work. Many patches are ports of [ajstrick8
 
 ## License
 
-[GPLv3](LICENSE), the same license as mobile-morphe-patches.
+[GPLv3](LICENSE), the same license as mobile-enhancement-patches.

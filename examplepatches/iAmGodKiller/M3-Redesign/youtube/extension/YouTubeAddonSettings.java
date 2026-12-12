@@ -49,7 +49,7 @@ public final class YouTubeAddonSettings {
     public static final BooleanSetting FULLSCREEN_BLACK_BAR_ENABLED =
             new BooleanSetting("morphe_yt_fullscreen_black_bar_enabled", false, false);
     public static final BooleanSetting FULLSCREEN_PORTRAIT_ONLY =
-            new BooleanSetting("morphe_yt_fullscreen_portrait_only", true, false,
+            new BooleanSetting("morphe_yt_fullscreen_portrait_only", false, false,
                     Setting.parent(FULLSCREEN_BLACK_BAR_ENABLED));
     public static final BooleanSetting FULLSCREEN_COLLAPSE_SCRIM =
             new BooleanSetting("morphe_yt_fullscreen_collapse_scrim", true, false,

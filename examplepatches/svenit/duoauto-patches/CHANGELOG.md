@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/svenit/duoauto-patches/compare/v1.6.1...v1.7.0) (2026-12-11)
+
+### ✨ New Features
+
+* floating Carhub mute button in navigation, with a position setting ([eb7621d](https://github.com/svenit/duoauto-patches/commit/eb7621d151f58f6327266f9566a0cedd827fc03e))
+
 ## [1.6.1](https://github.com/svenit/duoauto-patches/compare/v1.6.0...v1.6.1) (2026-12-11)
 
 ### 🐛 Bug Fixes

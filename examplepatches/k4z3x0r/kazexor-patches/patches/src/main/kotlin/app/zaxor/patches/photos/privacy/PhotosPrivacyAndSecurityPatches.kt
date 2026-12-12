@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/privacy/PhotosPrivacyAndSecurityPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean Share + Auto-EXIF/GPS Guard & App Lock + Recents Privacy Shield
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Modular Clean Share, EXIF/GPS Scrubber, Link Sanitizer, Biometric Lock, Recents Shield & Safe Delete
 
 package app.zaxor.patches.photos.privacy
 
@@ -23,17 +23,18 @@ import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosConstants.PACKAGE_NAME
 import app.zaxor.patches.photos.shared.PhotosFeatureId
 import app.zaxor.patches.photos.shared.PhotosPatchKernel
+import app.zaxor.patches.photos.shared.ensurePhotosShareSanitizerHooked
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 import app.zaxor.patches.photos.shared.photosEl
 import org.w3c.dom.Element
 
 // ---------------------------------------------------------------------------
-// 1. Clean Share & EXIF Privacy Guard (Auto-Scrub EXIF/GPS on Share + SAF Lab + Link Sanitizer)
+// 1. Clean Share & EXIF Privacy Guard (Auto-Scrub EXIF/GPS on Share + SAF Lab + Auto-Geo Uploader)
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosCleanSharePrivacyPatch = patch(
     name = "Clean share & EXIF privacy guard",
-    description = "[3 Features] • Lossless Auto-Scrub GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share (preserves Orientation & ICC via owned PhotosCleanShareProvider) • Tracking Param Link Stripper (utm_*, fbclid, gclid, si, igsh) • Manual SAF EXIF Privacy Lab",
+    description = "Losslessly auto-scrubs GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share (via owned PhotosCleanShareProvider), enables manual SAF EXIF Lab, and bridges real-time Auto-Geo upload stamping.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -44,7 +45,6 @@ val photosCleanSharePrivacyPatch = patch(
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.AUTO_SCRUB_EXIF_ON_SHARE)
         markPhotosFeatureApplied(PhotosFeatureId.EXIF_PRIVACY_SCRUBBER)
-        markPhotosFeatureApplied(PhotosFeatureId.SANITIZE_SHARED_LINKS)
 
         // Register owned non-exported read-only ContentProvider for clean-shared JPEGs (Clone-order safe)
         document("AndroidManifest.xml").use { manifest ->
@@ -73,16 +73,7 @@ val photosCleanSharePrivacyPatch = patch(
             }
         }
 
-        val sites = PhotosPatchKernel.bindStaticCallFirstArgObserver(
-            targetClass = "Landroid/content/Intent;",
-            targetMethodName = "createChooser",
-            firstParamType = "Landroid/content/Intent;",
-            observerClass = HOOKS_CLASS,
-            observerMethod = "sanitizeOutgoingIntent",
-        )
-        if (sites == 0) {
-            throw PatchException("Photos: Could not locate any Intent.createChooser share sites.")
-        }
+        ensurePhotosShareSanitizerHooked()
 
         val uploadGeoSites = PhotosPatchKernel.bindUploadGeoUriInterceptor(
             hookClass = HOOKS_CLASS,
@@ -95,12 +86,32 @@ val photosCleanSharePrivacyPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2. App Lock & Recents Privacy Shield (Wave G Hardened — Immune to Master Pause & Safe Mode)
+// 2. Sanitize Tracking Params From Shared Links
 // ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosAppLockPrivacyShieldPatch = patch(
-    name = "App lock & recents privacy shield",
-    description = "[2 Features] • Fail-Closed BiometricPrompt (BIOMETRIC_STRONG) + Salted PBKDF2-100k PIN Lock (exponential lockout, opaque veil, Predictive Back trap) • Independent per-window FLAG_SECURE Recents Thumbnail Blanking",
+val photosSanitizeSharedLinksPatch = patch(
+    name = "Sanitize tracking params from shared links",
+    description = "Automatically strips utm_*, fbclid, gclid, si, and igsh tracking parameters from outgoing Google Photos share URLs.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markPhotosFeatureApplied(PhotosFeatureId.SANITIZE_SHARED_LINKS)
+        ensurePhotosShareSanitizerHooked()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Biometric & PBKDF2 PIN App Lock (Immune to Master Pause & Safe Mode)
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosBiometricAppLockPatch = patch(
+    name = "Biometric & PBKDF2 PIN app lock",
+    description = "Protects Google Photos with fail-closed BiometricPrompt (BIOMETRIC_STRONG) and salted PBKDF2-100k PIN lock with exponential lockout and Predictive Back trap.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -110,7 +121,43 @@ val photosAppLockPrivacyShieldPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.BIOMETRIC_APP_LOCK)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Recents Thumbnail & Capture Privacy Shield
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosRecentsPrivacyShieldPatch = patch(
+    name = "Recents thumbnail & capture privacy shield",
+    description = "Independently blanks Google Photos previews in Android Recents and guards windows with owned FLAG_SECURE protection.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
         markPhotosFeatureApplied(PhotosFeatureId.PRIVACY_RECENTS_SHIELD)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Safe Delete & Cloud-Sync 2-Tap Warning Guard
+// ---------------------------------------------------------------------------
+@Suppress("unused")
+val photosSafeDeleteCloudGuardPatch = patch(
+    name = "Safe Delete & Cloud-Sync 2-tap warning guard",
+    description = "Requires tapping Trash/Delete twice within 4s while warning clearly that main Delete removes both Cloud and local device copies.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_PHOTOS)
+    category(CATEGORY_PRIVACY)
+    dependsOn(photosSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
         markPhotosFeatureApplied(PhotosFeatureId.SAFE_DELETE_CLOUD_GUARD)
     }
 }

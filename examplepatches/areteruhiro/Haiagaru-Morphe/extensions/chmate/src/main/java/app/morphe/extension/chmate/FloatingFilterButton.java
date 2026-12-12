@@ -88,7 +88,11 @@ final class FloatingFilterButton {
         public void onViewDetachedFromWindow(View view){close();}
         void close(){if(closed)return;closed=true;handler.removeCallbacks(hold);root.removeOnAttachStateChangeListener(this);
             if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-            host.removeView(button);bindings.remove(root);}
+            // The root can be detached while the window is iterating over its children.
+            button.setVisibility(View.GONE);
+            handler.post(() -> { if (button.getParent() == host) host.removeView(button); });
+            bindings.remove(root);
+        }
     }
     private FloatingFilterButton(){}
 }

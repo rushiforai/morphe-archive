@@ -71,6 +71,8 @@ public final class LiquidGlassTabBar {
     // logcat showed the stock tab row flipping between 56dp and 66dp (an animated Material transition that
     // runs when a tab is selected); the 56dp state is the correct one, so the row is pinned to it
     private static final float MENU_HEIGHT_DP = 56f;
+    // how far above the bar the grown lens (and the glass behind it) may reach
+    private static final float LENS_OVERFLOW_DP = 24f;
     private static final float REFRACTION_DP = 30f;
     private static final float BLUR_DP = 4f;
     private static final float DISPERSION = 1.2f;
@@ -266,6 +268,11 @@ public final class LiquidGlassTabBar {
         private View miniPageRoot;
         private long lastPageScanMs = 0L;
         private boolean bgReplacedLogged = false;
+
+        // ancestors whose clipChildren is switched off only while the lens is pressed / animating
+        private final ArrayList<ViewGroup> clipTouched = new ArrayList<>();
+        private final ArrayList<Boolean> clipPrev = new ArrayList<>();
+        private boolean overflowOn = false;
         private final int[] tmpLoc = new int[2];
         private final int[] tmpLoc2 = new int[2];
 
@@ -349,8 +356,39 @@ public final class LiquidGlassTabBar {
             if (bar.isAttachedToWindow()) onViewAttachedToWindow(bar);
         }
 
+        private int lensPad() {
+            return Math.round(dpf(LENS_OVERFLOW_DP));
+        }
+
+        // While the lens is grown it reaches above the bar view, and the parents clip their children to
+        // their own bounds. Clipping is switched off for a few parents, but only for as long as the lens
+        // animation runs, then the original flags are put back.
+        private void setLensOverflow(boolean on) {
+            if (on == overflowOn) return;
+            overflowOn = on;
+            if (on) {
+                clipTouched.clear();
+                clipPrev.clear();
+                ViewParent p = bar.getParent();
+                for (int i = 0; i < 4 && p instanceof ViewGroup; i++) {
+                    ViewGroup vg = (ViewGroup) p;
+                    clipTouched.add(vg);
+                    clipPrev.add(vg.getClipChildren());
+                    vg.setClipChildren(false);
+                    p = vg.getParent();
+                }
+            } else {
+                for (int i = 0; i < clipTouched.size(); i++) {
+                    clipTouched.get(i).setClipChildren(clipPrev.get(i));
+                }
+                clipTouched.clear();
+                clipPrev.clear();
+            }
+        }
+
         void teardown() {
             attached = false;
+            setLensOverflow(false);
             try {
                 bar.removeOnAttachStateChangeListener(this);
                 bar.removeOnLayoutChangeListener(this);
@@ -404,6 +442,7 @@ public final class LiquidGlassTabBar {
                 frameScheduled = false;
             }
             unhookWindowTouch();
+            setLensOverflow(false);
             barValid = false;
         }
 
@@ -538,6 +577,7 @@ public final class LiquidGlassTabBar {
             if (count <= 0) return;
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
+                    setLensOverflow(true);
                     trackingTouch = true;
                     isDragging = false;
                     downX = x;
@@ -691,7 +731,7 @@ public final class LiquidGlassTabBar {
             }
             // Search: tap it a second time right after the screen has switched, so the search field
             // opens immediately instead of needing a second tap from the user.
-                        if (!beforeSelected && tabView != plusTabView && isSearchTabView(tabView)) {
+            if (!beforeSelected && tabView != plusTabView && isSearchTabView(tabView)) {
                 final long startMs = SystemClock.uptimeMillis();
                 final long[] lastLayout = {startMs};
                 final View root = bar.getRootView();
@@ -1060,6 +1100,7 @@ public final class LiquidGlassTabBar {
             scaleYVel = spV;
             if (Math.abs(scaleY - scaleYTarget) > 0.002f || Math.abs(scaleYVel) > 0.005f) moving = true;
 
+            setLensOverflow(trackingTouch || pressTarget > 0f || pressProgress > 0.005f);
             bar.invalidate();
             if (moving || trackingTouch) {
                 scheduleFrame();
@@ -1480,7 +1521,9 @@ public final class LiquidGlassTabBar {
             // bar slid completely off screen (e.g. full-screen player): nothing to refract
             if (rootH > 0 && tmpLoc[1] >= rootH) return;
             if (backdropNode == null) backdropNode = new RenderNode("sc_liquid_backdrop");
-            captureBackdrop(backdropNode, tmpLoc[0], tmpLoc[1], bar.getWidth(), bar.getHeight(),
+            // the backdrop starts lensPad() above the bar, so the grown lens has real content to refract
+            int pad = lensPad();
+            captureBackdrop(backdropNode, tmpLoc[0], tmpLoc[1] - pad, bar.getWidth(), bar.getHeight() + pad,
                     root, rootW, rootH);
         }
 
@@ -1795,7 +1838,8 @@ public final class LiquidGlassTabBar {
 
                 if (Build.VERSION.SDK_INT >= 33 && barShader != null && canvas.isHardwareAccelerated()) {
                     if (backdropNode == null) backdropNode = new RenderNode("sc_liquid_backdrop");
-                    ensureRecorded(backdropNode, w, h);
+                    final int pad = lensPad();
+                    ensureRecorded(backdropNode, w, h + pad);
                     float refPx = dpf(REFRACTION_DP);
                     float[] k = barKey;
                     k[0] = w;
@@ -1809,10 +1853,11 @@ public final class LiquidGlassTabBar {
                     if (!barValid || !Arrays.equals(k, barKeyLast)
                             || barGlassNode == null || !barGlassNode.hasDisplayList()) {
                         if (barGlassNode == null) barGlassNode = new RenderNode("sc_bar_glass");
-                        barGlassNode.setPosition(0, 0, w, h);
+                        // node coordinates start pad above the bar (y' = y + pad)
+                        barGlassNode.setPosition(0, -pad, w, h);
 
                         barShader.setFloatUniform("size", outerRect.width(), outerRect.height());
-                        barShader.setFloatUniform("offset", -outerRect.left, -outerRect.top);
+                        barShader.setFloatUniform("offset", -outerRect.left, -(outerRect.top + pad));
                         barShader.setFloatUniform("cornerRadii",
                                 new float[]{capsuleRadius, capsuleRadius, capsuleRadius, capsuleRadius});
                         barShader.setFloatUniform("refractionHeight", refPx);
@@ -1823,7 +1868,7 @@ public final class LiquidGlassTabBar {
                                 RenderEffect.createRuntimeShaderEffect(barShader, "content"), getBaseEffect());
                         barGlassNode.setRenderEffect(chain);
 
-                        Canvas gc = barGlassNode.beginRecording(w, h);
+                        Canvas gc = barGlassNode.beginRecording(w, h + pad);
                         try {
                             gc.drawRenderNode(backdropNode);
                         } finally {
@@ -1893,8 +1938,10 @@ public final class LiquidGlassTabBar {
                 updateGeometry();
                 boolean dark = isDarkTheme();
 
-                // everything stays inside the capsule
-                canvas.clipPath(capsulePath);
+                // The lens may grow past the capsule and above the bar view. (Whether the part above the bar
+                // is visible depends on the parents' clipChildren, see setLensOverflow.)
+                final int pad = lensPad();
+                canvas.clipRect(0f, -pad, w, h);
 
                 computeInterpolatedPillBounds(springValue, tmpCX, tmpW);
                 float centerX = tmpCX[0];
@@ -1952,11 +1999,12 @@ public final class LiquidGlassTabBar {
                     if (pillCombinedNode == null) pillCombinedNode = new RenderNode("sc_pill_combined");
                     if (pillGlassNode == null) pillGlassNode = new RenderNode("sc_pill_glass");
 
-                    pillCombinedNode.setPosition(0, 0, w, h);
-                    pillGlassNode.setPosition(0, 0, w, h);
+                    pillCombinedNode.setPosition(0, -pad, w, h);
+                    pillGlassNode.setPosition(0, -pad, w, h);
 
-                    Canvas cc = pillCombinedNode.beginRecording(w, h);
+                    Canvas cc = pillCombinedNode.beginRecording(w, h + pad);
                     try {
+                        cc.translate(0f, pad);
                         cc.drawRenderNode(barGlassNode);
                         if (menu != null) {
                             float tabScale = 1f + 0.16f * pressProgress;
@@ -1976,7 +2024,7 @@ public final class LiquidGlassTabBar {
                         float pRefH = dpf(REFRACTION_DP * 0.45f) * pressProgress;
                         float pRefA = dpf(REFRACTION_DP * 0.62f) * pressProgress;
                         pillDispersionShader.setFloatUniform("size", pillRect.width(), pillRect.height());
-                        pillDispersionShader.setFloatUniform("offset", -pillRect.left, -pillRect.top);
+                        pillDispersionShader.setFloatUniform("offset", -pillRect.left, -(pillRect.top + pad));
                         pillDispersionShader.setFloatUniform("cornerRadii", new float[]{pillRadius, pillRadius, pillRadius, pillRadius});
                         pillDispersionShader.setFloatUniform("refractionHeight", Math.max(1f, pRefH));
                         pillDispersionShader.setFloatUniform("refractionAmount", -Math.max(1f, pRefA));
@@ -1987,8 +2035,9 @@ public final class LiquidGlassTabBar {
                         pillGlassNode.setRenderEffect(null);
                     }
 
-                    Canvas pg = pillGlassNode.beginRecording(w, h);
+                    Canvas pg = pillGlassNode.beginRecording(w, h + pad);
                     try {
+                        pg.translate(0f, pad);
                         pg.drawRenderNode(pillCombinedNode);
                     } finally {
                         pillGlassNode.endRecording();

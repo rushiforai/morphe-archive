@@ -50,33 +50,39 @@ object Constants {
     val SMALLER_NAVBAR = Feature("fakh_smaller_navbar", "Smaller navigation bar", "Navigation bar")
 
     val CONVENTIONAL_COMMITS = Feature(
-        "fakh_conventional_commits", "Conventional commits", "Titles and lists",
+        "fakh_conventional_commits", "Conventional commits", "Issues, pull requests and commits",
         description = "feat, fix, chore, etc. shown as pills.",
         group = "General",
     )
     val EXACT_TIME = Feature(
-        "fakh_exact_time", "Show exact time", "Titles and lists",
+        "fakh_exact_time", "Show exact time", "Issues, pull requests and commits",
         description = "Instead of ages such as 20d.",
         group = "General",
     )
     val DIM_BOTS_AND_AGENTS = Feature(
-        "fakh_dim_bots", "Dim bots and agents", "Titles and lists",
+        "fakh_dim_bots", "Dim bots and agents", "Issues, pull requests and commits",
         description = "Commits, issues, pull requests, and events.",
         group = "General",
     )
     val SHOW_LABELS_IN_HEADER = Feature(
-        "fakh_header_labels", "Show labels in the header", "Titles and lists", restart = false,
+        "fakh_header_labels", "Show labels in the header", "Issues, pull requests and commits", restart = false,
         description = "Under the title of an issue or pull request.",
         group = "Issues and pull requests",
     )
     val SORT_BY_RECENTLY_UPDATED = Feature(
-        "fakh_recently_updated", "Sort by Recently updated first", "Titles and lists",
+        "fakh_recently_updated", "Sort by Recently updated first", "Issues, pull requests and commits",
         description = "Instead of Newest.",
         group = "Issues and pull requests",
     )
     val SHOW_BASE_BRANCH = Feature(
-        "fakh_pr_base_branch", "Show base branch in pull requests", "Titles and lists", restart = false,
+        "fakh_pr_base_branch", "Show base branch in pull requests", "Issues, pull requests and commits", restart = false,
         description = "When it isn't the default branch.",
+        group = "Issues and pull requests",
+    )
+
+    val OPEN_ISSUE_FORMS = Feature(
+        "fakh_issue_forms", "Open issue forms in the app", "Issues, pull requests and commits", restart = false,
+        description = "Instead of the browser.",
         group = "Issues and pull requests",
     )
 
@@ -113,6 +119,11 @@ object Constants {
     val RETURN_TO_REPOSITORY = Feature(
         "fakh_return_to_repository", "Return to repository from links", "Repositories", restart = false,
         description = "Pressing Back from a linked release, issue, or tab opens the repository.",
+        group = "Navigation",
+    )
+    val OPEN_PULL_REQUEST_FROM_REVIEW = Feature(
+        "fakh_open_pull_request_from_review", "Open pull request from review links", "Repositories", restart = false,
+        description = "A review notification opens its pull request, not only the review.",
         group = "Navigation",
     )
 

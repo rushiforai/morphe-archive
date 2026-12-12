@@ -56,7 +56,12 @@ private val defaultCatalogLocaleOption = stringOption(
     required = true,
 ) { it in setOf("en-US", "en-GB", "ja", "ko", "zh-Hant", "fr", "es", "de") }
 
-internal val unlockCatalogLanguagesPatch = patch {
+@Suppress("unused")
+val unlockCatalogLanguagesPatch = patch(
+    name = "Unlock Regional Catalog Languages",
+    description = "Unlocks hidden regional audio and subtitle catalog tracks without requiring a VPN.",
+    default = true,
+) {
     compatibleWith(COMPATIBILITY_NETFLIX)
     category(CATEGORY_APPEARANCE)
     dependsOn(bypassTamperProtectionPatch, netflixSettingsMenuPatch)

@@ -15,7 +15,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavinhoque33, 2026-10-21, 2026-12-11.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -98,6 +98,26 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
 
 lateinit var addLithoFilter: (String) -> Unit
     private set
+
+/**
+ * Passes the bytes of every element that is decoded into a message through `descriptor`
+ * (`static byte[] method(byte[])`), before they are decoded. Only YouTube 20.22+ has this method.
+ *
+ * @return If the hook was added.
+ */
+fun hookElementDecode(descriptor: String): Boolean {
+    val method = elementDecodeMethod ?: return false
+    method.addInstructions(
+        0,
+        """
+            invoke-static { p1 }, $descriptor
+            move-result-object p1
+        """
+    )
+    return true
+}
+
+private var elementDecodeMethod: MutableMethod? = null
 
 private const val EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR = "$COMPONENTS_PATH/LithoFilterPatch;"
 private const val EXTENSION_ENCODABLE_ELEMENT = "$COMPONENTS_PATH/LithoFilterPatch\$EncodableElement;"
@@ -198,6 +218,10 @@ val lithoFilterPatch = bytecodePatch(
                 // Hook method that bridges between UPB buffer native code and FB Litho.
                 // Method is found in 19.25+, but is forcefully turned off for 20.21 and lower.
                 ProtobufBufferReferenceFingerprint.let {
+                    if (!isYouTubeMusic) {
+                        elementDecodeMethod = it.method
+                    }
+
                     // Hook the buffer after the call to jniDecode().
                     it.method.addInstruction(
                         it.instructionMatches.last().index + 1,

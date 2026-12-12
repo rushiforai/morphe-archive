@@ -32,6 +32,15 @@ val hideAdsPatch = bytecodePatch(
         markIncluded("isHideAdsIncluded")
 
         // Legacy (RecyclerView) home feed. The server driven feed is handled by the SDUI filter.
+        if (SponsoredDuplicatesFilterFingerprint.methodOrNull == null) {
+            var hasLegacyFeed = false
+            classDefForEach { definition ->
+                if (definition.type.contains("/MainFeedUpdatesConfigFactory")) hasLegacyFeed = true
+            }
+            // 4.1.1284 removes this factory and its duplicate-ad filter; SDUI remains required above.
+            check(!hasLegacyFeed) { "LinkedIn's legacy feed exists but its sponsored filter was not found" }
+            return@execute
+        }
         SponsoredDuplicatesFilterFingerprint.let {
             val index = it.instructionMatches.last().index
 

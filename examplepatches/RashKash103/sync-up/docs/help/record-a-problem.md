@@ -7,16 +7,19 @@ Open it from **Settings → Record a problem**, or from **Report a Sync problem 
 ## Making a recording
 
 1. Choose what goes with it:
-   - **Record the screen** adds a video. It stops at 10 MB, which is about a minute, so get the problem ready before you start.
+   - **Record the screen** adds a video. It keeps the last minute or so, however long the recording runs, so you can start it and wait for the problem to turn up. On Android 7 and older it stops at 10 MB instead, which is about a minute.
    - **Include my settings** adds a copy of your settings, cleaned as described below.
 2. Tap **Start recording**. If you asked for the screen, Android asks first. The whole screen is recorded, so close anything private before you start. While it records, Sync shows your account names as `[you]`, and your keys and servers hidden, wherever it draws them. What you type is shown as you type it, in the field and in your keyboard's suggestions, so avoid typing anything private.
 3. Leave Settings and make the problem happen.
-4. Stop the recording with the floating **Stop** button, which sits on every Sync screen while recording and can be dragged out of the way. The notification and **Stop recording** under **Record a problem** work too.
+4. Right after the problem happens, tap **Done** on the floating button, which sits on every Sync screen while recording and can be dragged out of the way. The recording goes on for ten more seconds, so it catches what came straight after, and then stops by itself. The report says where in the video you tapped.
+
+   Only the last minute or so of video is kept, so tap **Done** soon after the problem rather than at the end of a long session. Once the recording has run past that, the button says **Last minute kept** above the time, and once you tap **Done** it says **Finishing up…**.
+5. To stop without waiting, tap the button again, which now says **Stop now**. The notification has the same button, and **Stop recording** under **Record a problem** stops at once too.
 
 > [!TIP]
 > If the problem has only just happened, tap **Save what just happened** instead. It saves what Sync logged over the last few minutes, without recording again.
 
-A recording stops by itself after ten minutes. If Sync closes while recording, it offers the recording the next time it opens, including what made it close.
+A recording stops by itself after thirty minutes. If Sync closes while recording, it offers the recording the next time it opens, including what made it close.
 
 ## Glitches too quick to see
 

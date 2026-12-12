@@ -54,6 +54,7 @@ public final class PhotosBottomNavController {
     private static final long DEBOUNCE_MS = 250L;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Activity, NavObserver> OBSERVERS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Integer> OWNED_HIDDEN_TABS = new WeakHashMap<>();
 
     private PhotosBottomNavController() {
     }
@@ -94,9 +95,6 @@ public final class PhotosBottomNavController {
      * localized labels/contentDescriptions. Always returns {@code null} for the protected Photos tab.
      */
     public static String classifyTabKey(String resEntryName, String visibleText, int viewId, Map<Integer, String> idMap) {
-        if (idMap != null && viewId != View.NO_ID && idMap.containsKey(viewId)) {
-            return idMap.get(viewId);
-        }
         String res = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
         String txt = visibleText != null ? PhotosI18n.normalizeSearch(visibleText) : "";
 
@@ -105,11 +103,15 @@ public final class PhotosBottomNavController {
                 || "photos".equals(txt) || "anh".equals(txt)) {
             return null;
         }
+        // Check explicit Ask/AI text first because Photos 8.4+ reuses search_destination/search_fab for Ask
         if (res.contains("ask") || res.contains("ellmann") || res.contains("gemini")
                 || "ask".equals(txt) || "ask photos".equals(txt) || "hoi".equals(txt) || "hoi photos".equals(txt)) {
             return TAB_ASK;
         }
-        if (res.contains("create") || res.contains("aura")
+        if (idMap != null && viewId != View.NO_ID && idMap.containsKey(viewId)) {
+            return idMap.get(viewId);
+        }
+        if (res.contains("create") || res.contains("creation") || res.contains("aura")
                 || "create".equals(txt) || "tao".equals(txt)) {
             return TAB_CREATE;
         }
@@ -154,45 +156,82 @@ public final class PhotosBottomNavController {
         DisplayMetrics dm = activity.getResources().getDisplayMetrics();
         int screenH = dm.heightPixels;
         int maxBarHeight = Math.round(120f * dm.density);
-        ViewGroup bar = findBottomNavStrip((ViewGroup) decor, screenH, maxBarHeight, 0);
+        Resources res = activity.getResources();
+        ViewGroup bar = findBottomNavStrip((ViewGroup) decor, res, screenH, maxBarHeight, 0);
         if (bar == null) return;
 
         int childCount = bar.getChildCount();
-        if (childCount < 3 || childCount > 7) return;
+        if (childCount < 3 || childCount > 10) return;
 
         Set<String> hiddenTabs = hideEnabled ? PhotosSettings.getHiddenNavTabs() : new HashSet<String>();
         Map<Integer, String> idMap = parseResolvedIdMap();
-        Resources res = activity.getResources();
 
-        List<View> toHide = new ArrayList<>();
-        List<View> toShow = new ArrayList<>();
+        // Collect tabs from the main strip plus optional sibling FloatingTabBar search_fab (Photos 8.4+)
+        List<View> candidates = new ArrayList<>(childCount + 1);
         for (int i = 0; i < childCount; i++) {
             View tab = bar.getChildAt(i);
-            if (tab == null) continue;
+            if (tab != null) candidates.add(tab);
+        }
+        View searchFab = findSiblingSearchFab(bar, res);
+        if (searchFab != null && !candidates.contains(searchFab)) {
+            candidates.add(searchFab);
+        }
+
+        List<View> toHide = new ArrayList<>();
+        List<View> toRestore = new ArrayList<>();
+        int stockVisibleKept = 0;
+        for (View tab : candidates) {
+            boolean wasOwnedHidden;
+            synchronized (OWNED_HIDDEN_TABS) {
+                wasOwnedHidden = OWNED_HIDDEN_TABS.containsKey(tab);
+            }
+            // Never touch tabs that Google Photos itself hid (e.g. tab_spatial when unsupported)
+            if (tab.getVisibility() != View.VISIBLE && !wasOwnedHidden) {
+                continue;
+            }
             String entryName = safeResourceEntryName(res, tab.getId());
             String label = extractTabLabel(tab);
             String key = classifyTabKey(entryName, label, tab.getId(), idMap);
             if (key != null && hiddenTabs.contains(key)) {
                 toHide.add(tab);
             } else {
-                toShow.add(tab);
+                stockVisibleKept++;
+                if (wasOwnedHidden) {
+                    toRestore.add(tab);
+                }
             }
         }
 
         // Invariant: always keep at least 2 visible tabs so navigation stays usable
-        while (toShow.size() < 2 && !toHide.isEmpty()) {
-            toShow.add(toHide.remove(toHide.size() - 1));
+        while (stockVisibleKept < 2 && !toHide.isEmpty()) {
+            View saved = toHide.remove(toHide.size() - 1);
+            stockVisibleKept++;
+            synchronized (OWNED_HIDDEN_TABS) {
+                if (OWNED_HIDDEN_TABS.containsKey(saved)) {
+                    toRestore.add(saved);
+                }
+            }
         }
 
         int changed = 0;
-        for (View v : toShow) {
-            if (v.getVisibility() != View.VISIBLE) {
-                v.setVisibility(View.VISIBLE);
+        for (View v : toRestore) {
+            Integer origVis;
+            synchronized (OWNED_HIDDEN_TABS) {
+                origVis = OWNED_HIDDEN_TABS.remove(v);
+            }
+            int restoreVis = origVis != null ? origVis : View.VISIBLE;
+            if (v.getVisibility() != restoreVis) {
+                v.setVisibility(restoreVis);
                 changed++;
             }
         }
         for (View v : toHide) {
             if (v.getVisibility() != View.GONE) {
+                synchronized (OWNED_HIDDEN_TABS) {
+                    if (!OWNED_HIDDEN_TABS.containsKey(v)) {
+                        OWNED_HIDDEN_TABS.put(v, v.getVisibility());
+                    }
+                }
                 v.setVisibility(View.GONE);
                 changed++;
             }
@@ -202,20 +241,49 @@ public final class PhotosBottomNavController {
         }
     }
 
-    private static ViewGroup findBottomNavStrip(ViewGroup root, int screenH, int maxBarHeight, int depth) {
-        if (root == null || depth > 10) return null;
+    private static View findSiblingSearchFab(ViewGroup bar, Resources res) {
+        if (bar == null || res == null) return null;
+        android.view.ViewParent cur = bar.getParent();
+        for (int hop = 0; hop < 3 && cur instanceof ViewGroup; hop++) {
+            ViewGroup parent = (ViewGroup) cur;
+            String pCls = parent.getClass().getName();
+            String pId = safeResourceEntryName(res, parent.getId());
+            if (pCls.contains("FloatingTabBarLayout") || "tab_layout".equals(pId)) {
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    if (child == null || child == bar) continue;
+                    String cid = safeResourceEntryName(res, child.getId());
+                    if ("search_fab".equals(cid) || "search_destination".equals(cid)) {
+                        return child;
+                    }
+                }
+                break;
+            }
+            cur = parent.getParent();
+        }
+        return null;
+    }
+
+    private static ViewGroup findBottomNavStrip(ViewGroup root, Resources res, int screenH, int maxBarHeight, int depth) {
+        if (root == null || depth > 12) return null;
         String clsName = root.getClass().getName();
-        if ((clsName.contains("NavigationBarMenuView") || clsName.contains("BottomNavigationMenuView"))
-                && root.getChildCount() >= 3 && root.getChildCount() <= 7) {
-            return root;
+        String idName = safeResourceEntryName(res, root.getId());
+        int count = root.getChildCount();
+        if (count >= 3 && count <= 10) {
+            if ("floating_tab_bar_buttons_layout".equals(idName)
+                    || clsName.contains("TabBarButtonsLayout")
+                    || clsName.contains("NavigationBarMenuView")
+                    || clsName.contains("BottomNavigationMenuView")) {
+                return root;
+            }
         }
         if (root.getVisibility() == View.VISIBLE && root.getHeight() > 0 && root.getHeight() <= maxBarHeight
-                && root.getChildCount() >= 3 && root.getChildCount() <= 7) {
+                && count >= 3 && count <= 8) {
             int[] loc = new int[2];
             root.getLocationOnScreen(loc);
             if (loc[1] >= (int) (screenH * 0.78f)) {
                 int clickableChildren = 0;
-                for (int i = 0; i < root.getChildCount(); i++) {
+                for (int i = 0; i < count; i++) {
                     View c = root.getChildAt(i);
                     if (c != null && (c.isClickable() || c.getContentDescription() != null)) {
                         clickableChildren++;
@@ -226,11 +294,10 @@ public final class PhotosBottomNavController {
                 }
             }
         }
-        int n = root.getChildCount();
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < count; i++) {
             View child = root.getChildAt(i);
             if (child instanceof ViewGroup) {
-                ViewGroup hit = findBottomNavStrip((ViewGroup) child, screenH, maxBarHeight, depth + 1);
+                ViewGroup hit = findBottomNavStrip((ViewGroup) child, res, screenH, maxBarHeight, depth + 1);
                 if (hit != null) return hit;
             }
         }

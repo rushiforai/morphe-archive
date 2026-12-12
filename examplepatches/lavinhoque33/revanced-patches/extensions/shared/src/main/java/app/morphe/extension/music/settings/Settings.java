@@ -276,7 +276,7 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_navigation_bar_glass_blur", 20, false,
             new Setting.SliderConfig(0, 40, 1, "dp"), parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_RIM = new IntegerSetting(
-            "morphe_music_navigation_bar_glass_rim", 50, false,
+            "morphe_music_navigation_bar_glass_rim", 30, false,
             new Setting.SliderConfig(0, 100, 5, "%"), parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
     public static final BooleanSetting NAVIGATION_BAR_GLASS_LIGHT = new BooleanSetting(
             "morphe_music_navigation_bar_glass_light", FALSE, false, parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
@@ -290,6 +290,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting NAVIGATION_BAR_GLASS_WIDTH = new IntegerSetting(
             "morphe_music_navigation_bar_glass_width", 100, false,
             new Setting.SliderConfig(50, 100, 5, "%"), parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
+    public static final BooleanSetting NAVIGATION_BAR_GLASS_FULL_WIDTH = new BooleanSetting(
+            "morphe_music_navigation_bar_glass_full_width", TRUE, false, parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
+    public static final BooleanSetting NAVIGATION_BAR_GLASS_ROUND = new BooleanSetting(
+            "morphe_music_navigation_bar_glass_round", FALSE, false, parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_BUTTON_SPACING = new IntegerSetting(
             "morphe_music_navigation_bar_glass_button_spacing", 48, false,
             new Setting.SliderConfig(8, 96, 4, "dp"), parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
@@ -305,7 +309,7 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_miniplayer_glass_blur", 20, false,
             new Setting.SliderConfig(0, 40, 1, "dp"), parent(MINIPLAYER_GLASS));
     public static final IntegerSetting MINIPLAYER_GLASS_RIM = new IntegerSetting(
-            "morphe_music_miniplayer_glass_rim", 50, false,
+            "morphe_music_miniplayer_glass_rim", 30, false,
             new Setting.SliderConfig(0, 100, 5, "%"), parent(MINIPLAYER_GLASS));
     public static final BooleanSetting MINIPLAYER_GLASS_LIGHT = new BooleanSetting(
             "morphe_music_miniplayer_glass_light", FALSE, false, parent(MINIPLAYER_GLASS));

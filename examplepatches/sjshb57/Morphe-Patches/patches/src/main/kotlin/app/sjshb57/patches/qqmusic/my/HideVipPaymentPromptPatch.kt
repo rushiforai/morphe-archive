@@ -1,6 +1,6 @@
 package app.sjshb57.patches.qqmusic.my
 
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -46,7 +46,7 @@ val hideVipPaymentPromptPatch = patch(
     execute {
         val target = VipPaymentPromptFingerprint.matchAll().single()
         val match = target.instructionMatches.last()
-        val register = target.method.registerName((target.method.implementation!!.instructions[match.index] as TwoRegisterInstruction).registerA)
+        val register = target.method.registerName(target.method.implementation!!.instructions[match.index].registersUsed.first())
         target.method.addInstructions(
             match.index + 1,
             """

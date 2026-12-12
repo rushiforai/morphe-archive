@@ -16,9 +16,13 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val MENU_APPEND_REF =
     "$CONVERSATION_MENU_REGISTRY->appendAll(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;)V"
+private const val MENU_SLIDE_SELECT_REF =
+    "$CONVERSATION_MENU_REGISTRY->shouldEnableSlideToSelect(Z)Z"
 private const val MENU_CLICK_REF =
     "$CONVERSATION_MENU_REGISTRY->handleClick(Ljava/lang/Object;)Z"
 
@@ -42,6 +46,43 @@ internal fun installSharedConversationMenuHook(patchId: String) {
         check(listReg != 0 && menuCreate.implementation!!.registerCount <= 16) {
             "Unexpected register layout in ConversationContextMenuView.${menuCreate.name}: " +
                 "listReg=$listReg regs=${menuCreate.implementation!!.registerCount}"
+        }
+        // Disable PopoverView's long-press slide-to-select touch listener when the menu is expanded
+        // (Issue #102: holding to scroll an expanded chat menu otherwise triggers performClick() on release).
+        val popoverCfgInitIdx = createCode.indices.singleOrNull { idx ->
+            val insn = createCode[idx]
+            if (insn.opcode != Opcode.INVOKE_DIRECT_RANGE) return@singleOrNull false
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
+            val params = ref.parameterTypes.map(CharSequence::toString)
+            ref.name == "<init>" &&
+                params.size == 9 &&
+                params[0] == "I" &&
+                params[1] == "Z" &&
+                params[2] == "Landroid/view/View;" &&
+                params[3].startsWith("L") &&
+                params[4] == "Landroid/graphics/Rect;" &&
+                params[5] == "Z" &&
+                params[6] == "Z" &&
+                params[7] == "I" &&
+                params[8] == "Z"
+        }
+        if (popoverCfgInitIdx != null) {
+            check(popoverCfgInitIdx > buildListIdx + 1) {
+                "Unexpected PopoverConfig.<init> order in ConversationContextMenuView.${menuCreate.name}: " +
+                    "initIdx=$popoverCfgInitIdx buildListIdx=$buildListIdx"
+            }
+            val rangeInsn = createCode[popoverCfgInitIdx] as RegisterRangeInstruction
+            val slideSelectReg = rangeInsn.startRegister + rangeInsn.registerCount - 1
+            check(slideSelectReg in 0..15) {
+                "PopoverConfig slide-to-select register out of 4-bit range: v$slideSelectReg"
+            }
+            menuCreate.addInstructions(
+                popoverCfgInitIdx,
+                """
+                    invoke-static {v$slideSelectReg}, $MENU_SLIDE_SELECT_REF
+                    move-result v$slideSelectReg
+                """.trimIndent(),
+            )
         }
         menuCreate.addInstructions(
             buildListIdx + 2,

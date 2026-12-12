@@ -17,13 +17,17 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.ungoogled.patches.maps.saved.mapMarkersPatch
 import org.ungoogled.patches.maps.ui.activityContextHookPatch
@@ -775,64 +779,218 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             )
         }
 
-        // 6. Keep PersonalPlaceLabelGenerator active in Navigation mode so native GL map pins
-        //    persist directly on the 3D road and never disappear when Maps hides personal places.
-        runCatching {
-            var labelClass: MutableClass? = null
+        // 6. Keep PersonalPlaceLabelGenerator active during Directions route planning and Turn-by-Turn
+        //    Navigation (maps hides the generator via its owner + a controller (Z)V visibility toggle
+        //    whenever any route is drawn). Also upgrade uaRefresh() with SavedOnMap.placesFor() so
+        //    Maps' own saved places return cleanly once the route is dismissed.
+        run {
+            val savedOnMap = "Lorg/ungoogled/ui/SavedOnMap;"
+            val immutableList = "Lcom/google/common/collect/ImmutableList;"
+            fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.ref() =
+                (this as? ReferenceInstruction)?.reference
+            fun paramsOf(m: Method) = m.parameterTypes.map(CharSequence::toString)
+
+            var generatorType: String? = null
             classDefForEach { cd ->
-                if (labelClass == null && cd.methods.any { m ->
+                if (generatorType == null && cd.methods.any { m ->
                         m.implementation?.instructions?.any { insn ->
                             insn.opcode == Opcode.CONST_STRING &&
-                                ((insn as? ReferenceInstruction)?.reference as? StringReference)
+                                (insn.ref() as? StringReference)
                                     ?.string?.contains("PersonalPlaceLabelGenerator.onUpdateLabels") == true
                         } == true
                     }
                 ) {
-                    labelClass = mutableClassDefBy(cd.type)
+                    generatorType = cd.type
                 }
             }
-            val lc = labelClass
-            if (lc != null) {
-                hookConstructorsAfterInit(lc, "registerGenerator", "Lorg/ungoogled/ui/SavedOnMap;")
-                val uaRefresh = lc.methods.firstOrNull { it.name == "uaRefresh" && it.implementation != null }
-                val switchRef = uaRefresh?.implementation?.instructions
-                    ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                    ?.firstOrNull {
-                        it.definingClass == lc.type &&
-                            (it.returnType == "V" || it.returnType == "Z") &&
-                            it.parameterTypes.map { p -> p.toString() } == listOf("Z")
+            val genType = generatorType ?: throw PatchException("PersonalPlaceLabelGenerator not found")
+            val generator = mutableClassDefBy(genType)
+            if (!AccessFlags.PUBLIC.isSet(generator.accessFlags)) {
+                generator.accessFlags = generator.accessFlags or AccessFlags.PUBLIC.value
+            }
+
+            // Upgrade uaRefresh() (created by mapMarkersPatch) to restore Maps' places via SavedOnMap.placesFor().
+            val uaRefresh = generator.methods.firstOrNull { it.name == "uaRefresh" && it.implementation != null }
+            if (uaRefresh != null) {
+                val insns = uaRefresh.implementation!!.instructions.toList()
+                val alreadyHasPlacesFor = insns.any {
+                    ((it.ref() as? MethodReference)?.let { r ->
+                        r.definingClass == savedOnMap && r.name == "placesFor"
+                    }) == true
+                }
+                if (!alreadyHasPlacesFor) {
+                    val igetIdx = insns.indexOfFirst { insn ->
+                        insn.opcode == Opcode.IGET_OBJECT &&
+                            (insn.ref() as? FieldReference)?.let { f ->
+                                f.definingClass == genType && f.type == immutableList
+                            } == true
                     }
-                val switchMethod = if (switchRef != null) {
-                    lc.methods.firstOrNull {
-                        it.name == switchRef.name &&
-                            it.returnType == switchRef.returnType &&
-                            it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
-                            it.implementation != null
-                    }
-                } else {
-                    lc.methods.firstOrNull {
-                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                            it.returnType == "V" &&
-                            it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
-                            it.implementation != null
-                    } ?: lc.methods.firstOrNull {
-                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                            it.returnType == "Z" &&
-                            it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
-                            it.implementation != null
+                    if (igetIdx >= 0) {
+                        uaRefresh.addInstructions(
+                            igetIdx + 1,
+                            """
+                                invoke-static { p0, v0 }, $savedOnMap->placesFor(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                                move-result-object v0
+                                check-cast v0, $immutableList
+                            """,
+                        )
                     }
                 }
-                if (switchMethod != null) {
-                    val thisReg = switchMethod.parameterRegister(0)
-                    val argReg = switchMethod.parameterRegister(1)
-                    switchMethod.addInstructions(
-                        0,
-                        """
-                            invoke-static/range { v$thisReg .. v$argReg }, Lorg/ungoogled/ui/SavedOnMap;->overrideShown(Ljava/lang/Object;Z)Z
-                            move-result v$argReg
-                        """,
-                    )
+            }
+
+            // Find the real on/off switch: (Z)Z on PersonalPlaceLabelGenerator.
+            val switchMethod = generator.methods.singleOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.returnType == "Z" &&
+                    paramsOf(it) == listOf("Z") &&
+                    it.implementation != null
+            }
+
+            // Locate the generator's owner (its constructor parameter) BEFORE adding constructor hooks.
+            val ctorParams = generator.methods
+                .filter { it.name == "<init>" }
+                .singleOrNull()
+                ?.let { paramsOf(it) }
+                .orEmpty()
+            val ownerType = ctorParams.singleOrNull()?.takeIf { it.startsWith("L") }
+                ?: ctorParams.firstOrNull { p ->
+                    p.startsWith("L") &&
+                        classDefByOrNull(p)?.fields?.any {
+                            !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == genType
+                        } == true
                 }
+
+            hookConstructorsAfterInit(generator, "registerGenerator", savedOnMap)
+
+            var hookedToggle = false
+            if (switchMethod != null && ownerType != null) {
+                val owner = mutableClassDefBy(ownerType)
+                if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) {
+                    owner.accessFlags = owner.accessFlags or AccessFlags.PUBLIC.value
+                }
+                val ownerGenerator = owner.fields.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == genType
+                }
+                if (ownerGenerator != null) {
+                    val hidden = AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value
+                    if (!AccessFlags.PUBLIC.isSet(ownerGenerator.accessFlags)) {
+                        ownerGenerator.accessFlags = (ownerGenerator.accessFlags and hidden.inv()) or AccessFlags.PUBLIC.value
+                    }
+
+                    fun switchesTo(m: Method): Set<Int> {
+                        val code = m.implementation?.instructions?.toList() ?: return emptySet()
+                        return code.indices.mapNotNull { i ->
+                            val call = code[i].ref() as? MethodReference ?: return@mapNotNull null
+                            if (call.definingClass != genType || call.name != switchMethod.name) return@mapNotNull null
+                            val register = when (code[i].opcode) {
+                                Opcode.INVOKE_VIRTUAL -> (code[i] as Instruction35c).registerD
+                                Opcode.INVOKE_VIRTUAL_RANGE -> (code[i] as Instruction3rc).startRegister + 1
+                                else -> return@mapNotNull null
+                            }
+                            (i - 1 downTo 0).map { code[it] }.firstOrNull {
+                                (it as? OneRegisterInstruction)?.registerA == register && it.opcode.setsRegister()
+                            }?.let { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+                        }.toSet()
+                    }
+
+                    val enable = owner.methods.singleOrNull {
+                        it.returnType == "V" && it.parameterTypes.isEmpty() && switchesTo(it) == setOf(1)
+                    }
+                    val disable = owner.methods.singleOrNull {
+                        it.returnType == "V" && it.parameterTypes.isEmpty() && switchesTo(it) == setOf(0)
+                    }
+                    if (enable != null && disable != null) {
+                        class RouteToggle(
+                            val type: String,
+                            val method: String,
+                            val created: FieldReference,
+                            val holder: FieldReference,
+                        )
+                        val toggles = mutableListOf<RouteToggle>()
+                        classDefForEach { c ->
+                            for (m in c.methods) {
+                                if (AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "V" || paramsOf(m) != listOf("Z")) continue
+                                val code = m.implementation?.instructions?.toList() ?: continue
+                                val calls = code.mapNotNull {
+                                    (it.ref() as? MethodReference)?.takeIf { r -> r.definingClass == ownerType }?.name
+                                }.toSet()
+                                if (calls != setOf(enable.name, disable.name)) continue
+                                if (code.none { it.opcode == Opcode.CHECK_CAST && (it.ref() as? TypeReference)?.type == ownerType }) continue
+                                val created = code.mapNotNull { insn ->
+                                    (insn.ref() as? FieldReference)?.takeIf { insn.opcode == Opcode.IGET_BOOLEAN && it.definingClass == c.type }
+                                }.distinct().singleOrNull() ?: continue
+                                val holder = code.mapNotNull { insn ->
+                                    (insn.ref() as? FieldReference)?.takeIf { insn.opcode == Opcode.IGET_OBJECT && it.definingClass == c.type }
+                                }.distinct().singleOrNull() ?: continue
+                                toggles += RouteToggle(c.type, m.name, created, holder)
+                            }
+                        }
+
+                        val toggle = toggles.singleOrNull()
+                        if (toggle != null) {
+                            val toggleClass = mutableClassDefBy(toggle.type)
+                            if (toggleClass.methods.none { it.name == "uaGenerator" }) {
+                                toggleClass.methods.add(
+                                    ImmutableMethod(
+                                        toggle.type,
+                                        "uaGenerator",
+                                        emptyList(),
+                                        "Ljava/lang/Object;",
+                                        AccessFlags.PUBLIC.value,
+                                        null,
+                                        null,
+                                        MutableMethodImplementation(3),
+                                    ).toMutable().apply {
+                                        addInstructions(
+                                            0,
+                                            """
+                                                iget-boolean v0, p0, ${toggle.created.definingClass}->${toggle.created.name}:Z
+                                                if-eqz v0, :none
+                                                iget-object v0, p0, ${toggle.holder.definingClass}->${toggle.holder.name}:${toggle.holder.type}
+                                                instance-of v1, v0, $ownerType
+                                                if-eqz v1, :none
+                                                check-cast v0, $ownerType
+                                                iget-object v0, v0, $ownerType->${ownerGenerator.name}:$genType
+                                                return-object v0
+                                                :none
+                                                const/4 v0, 0x0
+                                                return-object v0
+                                            """,
+                                        )
+                                    },
+                                )
+                            }
+                            val toggleMethod = toggleClass.methods.single {
+                                it.name == toggle.method && paramsOf(it) == listOf("Z") && it.returnType == "V"
+                            }
+                            val impl = toggleMethod.implementation!!
+                            if (impl.registerCount - 2 >= 1 && impl.registerCount <= 16) {
+                                toggleMethod.addInstructions(
+                                    0,
+                                    """
+                                        invoke-virtual { p0 }, ${toggle.type}->uaGenerator()Ljava/lang/Object;
+                                        move-result-object v0
+                                        invoke-static { v0, p1 }, $savedOnMap->visible(Ljava/lang/Object;Z)Z
+                                        move-result p1
+                                    """,
+                                )
+                                hookedToggle = true
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!hookedToggle && switchMethod != null) {
+                val thisReg = switchMethod.parameterRegister(0)
+                val argReg = switchMethod.parameterRegister(1)
+                switchMethod.addInstructions(
+                    0,
+                    """
+                        invoke-static/range { v$thisReg .. v$argReg }, $savedOnMap->overrideShown(Ljava/lang/Object;Z)Z
+                        move-result v$argReg
+                    """,
+                )
             }
         }
     }

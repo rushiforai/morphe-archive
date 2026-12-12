@@ -28,6 +28,10 @@ public final class LocketAccentColorEngine {
     public static final String HEX_PURE_AMBER = "#FFB800";
     public static final String HEX_PEARL_WHITE = "#FFFFFF";
     public static final String HEX_OBSIDIAN = "#000000";
+    public static final String HEX_SAKURA_BLUSH = "#FF7EB6";
+    public static final String HEX_ELECTRIC_VIOLET = "#A855F7";
+    public static final String HEX_MINT_AURORA = "#34D399";
+    public static final String HEX_SUNSET_CORAL = "#FF6B4A";
 
     public static final int INK_DARK_ARGB = 0xFF121216;
     public static final int INK_LIGHT_ARGB = 0xFFFFFFFF;
@@ -41,7 +45,11 @@ public final class LocketAccentColorEngine {
         ROYAL_LAVENDER(HEX_ROYAL_LAVENDER, 0xFFEAAAFF, "Tím Lavender", "Lavender", 0xFFEAAAFF),
         PURE_AMBER(HEX_PURE_AMBER, 0xFFFFB800, "Vàng Hổ Phách", "Pure Amber", 0xFFFFB800),
         PEARL_WHITE(HEX_PEARL_WHITE, 0xFFFFFFFF, "Trắng Ngọc", "Pearl White", 0xFFFFFFFF),
-        OBSIDIAN(HEX_OBSIDIAN, 0xFF000000, "Đen Obsidian", "Obsidian", OBSIDIAN_GLOW_ARGB);
+        OBSIDIAN(HEX_OBSIDIAN, 0xFF000000, "Đen Obsidian", "Obsidian", OBSIDIAN_GLOW_ARGB),
+        SAKURA_BLUSH(HEX_SAKURA_BLUSH, 0xFFFF7EB6, "Hồng Sakura", "Sakura Blush", 0xFFFF7EB6),
+        ELECTRIC_VIOLET(HEX_ELECTRIC_VIOLET, 0xFFA855F7, "Tím Điện Quang", "Electric Violet", 0xFFA855F7),
+        MINT_AURORA(HEX_MINT_AURORA, 0xFF34D399, "Bạc Hà Aurora", "Mint Aurora", 0xFF34D399),
+        SUNSET_CORAL(HEX_SUNSET_CORAL, 0xFFFF6B4A, "San Hô Hoàng Hôn", "Sunset Coral", 0xFFFF6B4A);
 
         public final String hex;
         public final int argb;
@@ -67,6 +75,10 @@ public final class LocketAccentColorEngine {
             HEX_PURE_AMBER,
             HEX_PEARL_WHITE,
             HEX_OBSIDIAN,
+            HEX_SAKURA_BLUSH,
+            HEX_ELECTRIC_VIOLET,
+            HEX_MINT_AURORA,
+            HEX_SUNSET_CORAL,
     };
 
     private LocketAccentColorEngine() {
@@ -98,11 +110,14 @@ public final class LocketAccentColorEngine {
     }
 
     public static int getActiveAccentArgb() {
-        PaletteSwatch swatch = resolveSwatch(getActiveHex());
-        if (swatch == PaletteSwatch.LOCKET_GOLD) {
-            return LocketTheme.COLOR_GOLD;
+        String hex = getActiveHex();
+        PaletteSwatch known = findSwatchOrNull(hex);
+        if (known != null) {
+            return known == PaletteSwatch.LOCKET_GOLD ? LocketTheme.COLOR_GOLD : known.glowSafeArgb;
         }
-        return swatch.glowSafeArgb;
+        int parsed = parseHexArgb(hex, LocketTheme.COLOR_GOLD);
+        // Ensure ultra-dark custom accents remain legible on dark surfaces when used as glow/text.
+        return relativeLuminance(parsed) < 0.04 ? blendTowardsWhite(parsed, 0.55f) : parsed;
     }
 
     public static int getActiveTintArgb() {
@@ -114,8 +129,44 @@ public final class LocketAccentColorEngine {
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
+    /** Returns normalized {@code #RRGGBB} for any valid 6-digit hex, or {@code null} if invalid. */
+    public static String normalizeValidHexOrNull(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String s = raw.trim().toUpperCase(Locale.ROOT);
+        if (s.startsWith("#")) {
+            s = s.substring(1);
+        }
+        if (s.length() != 6) {
+            return null;
+        }
+        for (int i = 0; i < 6; i++) {
+            char ch = s.charAt(i);
+            boolean hex = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F');
+            if (!hex) {
+                return null;
+            }
+        }
+        return "#" + s;
+    }
+
+    private static PaletteSwatch findSwatchOrNull(String rawHex) {
+        String clean = normalizeValidHexOrNull(rawHex);
+        if (clean == null) {
+            return null;
+        }
+        for (PaletteSwatch s : PaletteSwatch.values()) {
+            if (s.hex.equals(clean)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
     public static String normalizeHex(String raw) {
-        return resolveSwatch(raw).hex;
+        String valid = normalizeValidHexOrNull(raw);
+        return valid != null ? valid : HEX_LOCKET_GOLD;
     }
 
     /** Pure-JVM sRGB WCAG 2.1 relative luminance in {@code [0.0, 1.0]}. */
@@ -184,8 +235,15 @@ public final class LocketAccentColorEngine {
     }
 
     public static String displayName(String hex, boolean isVi) {
-        PaletteSwatch swatch = resolveSwatch(hex);
-        return isVi ? swatch.nameVi : swatch.nameEn;
+        PaletteSwatch swatch = findSwatchOrNull(hex);
+        if (swatch != null) {
+            return isVi ? swatch.nameVi : swatch.nameEn;
+        }
+        String clean = normalizeValidHexOrNull(hex);
+        if (clean != null) {
+            return isVi ? ("Tùy chọn " + clean) : ("Custom " + clean);
+        }
+        return isVi ? PaletteSwatch.LOCKET_GOLD.nameVi : PaletteSwatch.LOCKET_GOLD.nameEn;
     }
 
     private static double linearizeChannel(double srgb) {

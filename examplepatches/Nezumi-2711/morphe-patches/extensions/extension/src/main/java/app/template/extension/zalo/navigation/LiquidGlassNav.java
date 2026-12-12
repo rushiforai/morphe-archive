@@ -232,7 +232,7 @@ public final class LiquidGlassNav {
     }
 
     /** Blur, lens, saturation, press effect and tint from {@code config}; same for the real bar and the preview. */
-    static void applyLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+    public static void applyLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         view.setPressEffect(config.press);
         // A clear lens: light blur so the content behind stays legible while it bends at the rim.
         view.setAdaptiveLens(false);
@@ -615,7 +615,7 @@ public final class LiquidGlassNav {
      * The opaque colour behind the pager on screen: the first opaque ColorDrawable background of the
      * frame or an ancestor, else the theme's windowBackground, else an opaque ?BottomNav-like default.
      */
-    static int baseColor(View frame, Context context) {
+    public static int baseColor(View frame, Context context) {
         for (View view = frame; view != null; view = view.getParent() instanceof View ? (View) view.getParent() : null) {
             if (view.getBackground() instanceof ColorDrawable) {
                 int color = ((ColorDrawable) view.getBackground()).getColor();
@@ -671,7 +671,7 @@ public final class LiquidGlassNav {
         return context.getResources().getIdentifier(name, "id", context.getPackageName());
     }
 
-    static int dp(View view, int value) {
+    public static int dp(View view, int value) {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
     }
 

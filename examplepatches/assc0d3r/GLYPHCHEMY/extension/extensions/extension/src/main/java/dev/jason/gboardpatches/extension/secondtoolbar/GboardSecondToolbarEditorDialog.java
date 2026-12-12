@@ -141,6 +141,14 @@ final class GboardSecondToolbarEditorDialog {
             } catch (Throwable ignored) {
             }
         }
+        if (GboardSecondToolbarConfig.PIN_TOKEN.equals(token)) {
+            float density = context.getResources().getDisplayMetrics().density;
+            Drawable loaded = GboardPatchesIcons.create(
+                    GboardPatchesIcons.PIN_FILLED, tintColor, density);
+            if (loaded != null) {
+                return loaded.mutate();
+            }
+        }
         if (entry != null && gboardResources != null) {
             if (!entry.iconResName.isEmpty()
                     && !"0_resource_name_obfuscated".equals(entry.iconResName)) {
@@ -226,6 +234,8 @@ final class GboardSecondToolbarEditorDialog {
             case CUSTOM_TOP_ROW_PANEL_TOKEN -> R.string.gboard_patches_top_row_ap_label;
             case GboardSecondToolbarConfig.TOOLBAR_TOGGLE_TOKEN ->
                     R.string.gboard_patches_second_toolbar_title;
+            case GboardSecondToolbarConfig.PIN_TOKEN ->
+                    R.string.gboard_patches_second_toolbar_pin_label;
             case "web_search" -> R.string.gboard_patches_floating_web_search_ap_label;
             case "manual_incognito" -> R.string.gboard_patches_manual_incognito_ap_label;
             case "text_edit_select_all" -> R.string.gboard_edit_ap_label_select_all;
@@ -305,6 +315,11 @@ final class GboardSecondToolbarEditorDialog {
                         catalogByToken.put(entry.token, entry);
                     }
                 }
+            }
+            if (!catalogByToken.isEmpty()) {
+                catalogByToken.put(
+                        GboardSecondToolbarConfig.PIN_TOKEN,
+                        new CatalogEntry(GboardSecondToolbarConfig.PIN_TOKEN, "", 0, ""));
             }
             if (initialSelectedTokens != null) {
                 for (String token : initialSelectedTokens) {

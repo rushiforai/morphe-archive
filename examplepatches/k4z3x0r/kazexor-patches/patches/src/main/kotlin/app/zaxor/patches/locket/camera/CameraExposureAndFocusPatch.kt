@@ -24,7 +24,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_CAMERA_PRO_CONTROLLER_CLASS
 import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
-import app.zaxor.patches.locket.shared.MAIN_ACTIVITY_CLASS
+import app.zaxor.patches.locket.shared.resolveMainActivityClass
 import app.zaxor.patches.locket.shared.PREVIEW_VIEW_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
@@ -108,32 +108,35 @@ internal val cameraExposureAndFocusPatch = patch {
         applyPatchDefaultInMainApplication(PatchOptionId.FOCUS_RING_HUD, (showFocusRingHud ?: true).toString())
         applyPatchDefaultInMainApplication(PatchOptionId.FRONT_CAMERA_FILTER_PRESET, resolvedFront)
 
-        // 1. Dynamically hook concrete Nitro HybridCameraControllerSpec <init> & focusTo.
-        val controllerClassType = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type
-        val controllerClass = mutableClassDefBy(controllerClassType)
+        // 1. Dynamically hook concrete Nitro HybridCameraControllerSpec <init> & focusTo (when present).
+        LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.methodOrNull?.let {
+            val controllerClassType = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type
+            val controllerClass = mutableClassDefBy(controllerClassType)
 
-        val ctor = controllerClass.methods.firstOrNull { it.name == "<init>" }
-            ?: throw PatchException("Could not locate <init> on $controllerClassType.")
-        val hookedCtor = app.zaxor.patches.shared.insertSafeReturnVoidHook(
-            ctor,
-            "invoke-static {p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V",
-            "LocketCamera/ControllerCtor",
-            0,
-        )
-        if (hookedCtor == 0) {
-            throw PatchException("Expected return-void in $controllerClassType.<init>.")
+            val ctor = controllerClass.methods.firstOrNull { it.name == "<init>" }
+                ?: throw PatchException("Could not locate <init> on $controllerClassType.")
+            val hookedCtor = app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                ctor,
+                "invoke-static {p0}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onControllerCreated(Ljava/lang/Object;)V",
+                "LocketCamera/ControllerCtor",
+                0,
+            )
+            if (hookedCtor == 0) {
+                throw PatchException("Expected return-void in $controllerClassType.<init>.")
+            }
+
+            val focusMethod = controllerClass.methods.firstOrNull { m ->
+                m.name == "focusTo" && m.parameterTypes.size == 2
+            } ?: throw PatchException("Could not locate focusTo(*, *) on $controllerClassType.")
+            focusMethod.addInstructions(
+                0,
+                "invoke-static {p0, p1}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onFocusTriggered(Ljava/lang/Object;Ljava/lang/Object;)V",
+            )
         }
 
-        val focusMethod = controllerClass.methods.firstOrNull { m ->
-            m.name == "focusTo" && m.parameterTypes.size == 2
-        } ?: throw PatchException("Could not locate focusTo(*, *) on $controllerClassType.")
-        focusMethod.addInstructions(
-            0,
-            "invoke-static {p0, p1}, $LOCKET_CAMERA_PRO_CONTROLLER_CLASS->onFocusTriggered(Ljava/lang/Object;Ljava/lang/Object;)V",
-        )
-
         // 2. Ensure LocketGridDrawable + MainActivity touch dispatch are attached (idempotent).
-        ensurePreviewGridDrawableHooked(mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS))
-        ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
+        runCatching { mutableClassDefBy(PREVIEW_VIEW_MANAGER_CLASS) }.getOrNull()
+            ?.let { ensurePreviewGridDrawableHooked(it) }
+        ensureMainActivityTouchHooked(resolveMainActivityClass())
     }
 }

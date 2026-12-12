@@ -12,6 +12,6 @@ object Constants {
         description = "The Recreation.gov app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x325D5A,
-        targets = listOf(AppTarget(version = "2.2.67.1"), AppTarget("2.2.69", versionCode = 1201), devTarget("2.2.70", versionCode = 1211))
+        targets = listOf(AppTarget(version = "2.2.67.1"), AppTarget("2.2.69", versionCode = 1201), AppTarget("2.2.70", versionCode = 1211), devTarget("2.2.71", versionCode = 1218))
     )
 }

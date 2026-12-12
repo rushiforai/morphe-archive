@@ -1,6 +1,7 @@
 package app.mapsvoice.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.mapsvoice.patches.settings.addToBydSettings
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getFreeRegisterProvider
@@ -37,19 +38,17 @@ import java.util.logging.Logger
 // after the engine starts, checks that the engine which answered is that app: any other engine counts as failed and is
 // never asked for a prompt. So on a head unit without Google's TTS app, the device voice stays silent.
 //
-// This patch lets the user pick the engine (the system default or any installed TTS app). It is used with
-// fangkampanat's Google Maps Automotive patches, in place of their "Navigation speech":
+// This patch lets the user pick the engine (the system default or any installed TTS app):
 // - Each const-string "com.google.android.tts" in Maps becomes VoiceEngine.mapsEnginePackage(): Maps' client binds the
 //   chosen engine and the start-up check accepts it.
 // - Maps' `new TextToSpeech(...)` becomes `new VoiceEngineTts(...)` with the same registers: a subclass that answers
 //   Maps' language check with a language the engine has, and counts its prompts.
 // - Maps' Settings gets a "Voice engine" row before "About & help" (choose the engine, Test voice, Status), built
-//   like Maps' own About row. fangkampanat's patches add their rows at the same place; each bundle finds "About &
-//   help" by its title and adds its rows without labels of its own, so either can patch first.
+//   like Maps' own About row, found by its title.
 // - The manifest gets, for Android 11+, the query that lets Maps see other TTS engines.
 // - Maps' voice choice (online, device or both, from its server settings) becomes "device voice only" while another
-//   engine is chosen, so the chosen engine speaks every prompt (VoiceChoice.kt, ported from fangkampanat's
-//   "Navigation speech"). That patch changes the same code, so it must be turned off when this one is used.
+//   engine is chosen, so the chosen engine speaks every prompt (VoiceChoice.kt, based on fangkampanat's
+//   "Navigation speech", GPLv3).
 
 private const val EXTENSION = "Lapp/mapsvoice/extension/"
 private const val VOICE_ENGINE_CLASS = "${EXTENSION}VoiceEngine;"
@@ -83,7 +82,8 @@ internal val COMPATIBILITY_MAPS_AUTOMOTIVE = Compatibility(
         "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
         "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678",
     ),
-    targets = listOf(AppTarget(version = null, minSdk = 29)),
+    // The version the patches are made and tested with: Morphe Manager shows it as the stable one.
+    targets = listOf(AppTarget(version = "26.11.300002.E", minSdk = 29)),
     formFactor = FormFactor.AUTOMOTIVE,
 )
 
@@ -108,8 +108,7 @@ private val voiceEngineOption = stringOption(
 val navigationVoiceEnginePatch = patch(
     name = "Navigation voice engine",
     description = "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS " +
-        "app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it. Replaces " +
-        "fangkampanat's \"Navigation speech\": turn that one off.",
+        "app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
@@ -143,7 +142,7 @@ val navigationVoiceEnginePatch = patch(
         )
 
         val (clients, names) = redirectMapsVoice()
-        addSettingsRow(SETTINGS_CLASS, "Voice engine")
+        addToBydSettings(SETTINGS_CLASS)
         val choice = hookVoiceChoice(VOICE_ENGINE_CLASS, listOf(EXTENSION, "Lapp/morphe/extension/"))
         logger.info("Voice choice hooked in $choice")
         logger.info("Navigation voice engine: option $engine; $clients TextToSpeech clients, $names Google TTS names")

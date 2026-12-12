@@ -143,6 +143,7 @@ internal enum class RamblerFeature {
     CURSOR_EDITING,
     APP_CONTEXT,
     PRODUCTIVITY_TOOLS,
+    WRITING_TOOLS,
     RAMBLER_EXTRAS,
     HIDDEN_FLAGS,
     AT_MENTION_SUGGESTIONS,
@@ -167,6 +168,7 @@ internal class RamblerPatchRunState {
     var accessPointTargets: AccessPointTargets? = null
     var spacebarTriggerTargets: SpacebarTriggerTargets? = null
     var nativeAtMentionTargets: NativeAtMentionTargets? = null
+    var writingToolsTargets: WritingToolsTargets? = null
     var agenticCtorHooked: Boolean = false
 }
 
@@ -211,6 +213,7 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 it == RamblerFeature.CURSOR_EDITING ||
                 it == RamblerFeature.APP_CONTEXT ||
                 it == RamblerFeature.PRODUCTIVITY_TOOLS ||
+                it == RamblerFeature.WRITING_TOOLS ||
                 it == RamblerFeature.RAMBLER_EXTRAS ||
                 it == RamblerFeature.HIDDEN_FLAGS ||
                 it == RamblerFeature.AT_MENTION_SUGGESTIONS
@@ -251,7 +254,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             RamblerFeature.PERSONAL_DICTIONARY in state.selectedFeatures ||
             RamblerFeature.CURSOR_EDITING in state.selectedFeatures ||
             RamblerFeature.APP_CONTEXT in state.selectedFeatures ||
-            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
+            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
+            RamblerFeature.WRITING_TOOLS in state.selectedFeatures
         if (needsPrefs) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -297,9 +301,15 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(agentic.extensionClass)
                 state.voiceLifecycleTargets = lifecycleTargets
                 installVoiceLifecycleStatsHooks(lifecycleTargets)
+                // The 18.8.3 release drops the dictation VoiceSoundManager class entirely, so the
+                // hook is skipped there instead of failing the whole shared patch.
                 val vsmTargets = RamblerDynamicResolver.resolveVoiceSoundManagerTargets(this)
                 state.voiceSoundManagerTargets = vsmTargets
-                installVoiceSoundManagerHook(vsmTargets)
+                if (vsmTargets != null) {
+                    installVoiceSoundManagerHook(vsmTargets)
+                } else {
+                    println("Rambler Enhancements: no VoiceSoundManager on this build, so the voice-sound hook was skipped.")
+                }
             }
         }
 
@@ -329,6 +339,10 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
 
         if (RamblerFeature.AT_MENTION_SUGGESTIONS in state.selectedFeatures) {
             state.nativeAtMentionTargets = installAtMentionLifecycleHooks(this)
+        }
+
+        if (RamblerFeature.WRITING_TOOLS in state.selectedFeatures) {
+            state.writingToolsTargets = installWritingToolsHooks(this)
         }
 
         rewriteDynamicConfigClinit(state)
@@ -1101,6 +1115,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_CURSOR_EDITING", RamblerFeature.CURSOR_EDITING in state.selectedFeatures)
     putBool("FEATURE_APP_CONTEXT", RamblerFeature.APP_CONTEXT in state.selectedFeatures)
     putBool("FEATURE_PRODUCTIVITY_TOOLS", RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures)
+    putBool("FEATURE_WRITING_TOOLS", RamblerFeature.WRITING_TOOLS in state.selectedFeatures)
     putBool("FEATURE_RAMBLER_EXTRAS", RamblerFeature.RAMBLER_EXTRAS in state.selectedFeatures)
     putBool("FEATURE_HIDDEN_FLAGS", RamblerFeature.HIDDEN_FLAGS in state.selectedFeatures)
     putBool("FEATURE_AT_MENTION_SUGGESTIONS", RamblerFeature.AT_MENTION_SUGGESTIONS in state.selectedFeatures)
@@ -1216,6 +1231,30 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("AT_MENTION_CONTROLLER_APPEND_METHOD", am?.controllerAppendMethod ?: "c")
     putStr("AT_MENTION_CANDIDATE_CLASS", am?.candidateClass ?: "owu")
     putStr("AT_MENTION_CANDIDATE_BUILDER_CLASS", am?.candidateBuilderClass ?: "owr")
+
+    // Writing Tools V2 ("AI Write") submit method & main-panel bindings
+    val writingTools = state.writingToolsTargets
+    val wtMain = writingTools?.mainPanelBindings ?: WritingToolsMainPanelBindings()
+    putStr("WRITING_TOOLS_SUBMIT_PROMPT_METHOD", writingTools?.submitPromptMethodName ?: "m")
+    putStr("WRITING_TOOLS_IMMUTABLE_LIST_COPY_METHOD", wtMain.immutableListCopyMethod)
+    putStr("WRITING_TOOLS_CHIP_ICON_METHOD", wtMain.chipIconMethod)
+    putStr("WRITING_TOOLS_ADAPTER_CALLBACK_FIELD", wtMain.adapterCallbackField)
+    putStr("WRITING_TOOLS_MAIN_DELIVER_METHOD", wtMain.mainDeliverMethod)
+    putStr("WRITING_TOOLS_MAIN_ERROR_METHOD", wtMain.mainErrorMethod)
+    putStr("WRITING_TOOLS_MAIN_STATE_METHOD", wtMain.mainStateMethod)
+    putStr("WRITING_TOOLS_MAIN_MODE_FIELD", wtMain.mainModeField)
+    putStr("WRITING_TOOLS_MAIN_TRIGGER_FIELD", wtMain.mainTriggerField)
+    putStr("WRITING_TOOLS_MAIN_REQUEST_CTRL_FIELD", wtMain.mainRequestCtrlField)
+    putStr("WRITING_TOOLS_MAIN_REQUEST_CANCEL_METHOD", wtMain.mainRequestCancelMethod)
+    putStr("WRITING_TOOLS_MAIN_HANDLER_METHOD", wtMain.mainHandlerMethod)
+    putStr("WRITING_TOOLS_MAIN_ADAPTER_FIELD", wtMain.mainAdapterField)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_FIELD", wtMain.mainDelegateField)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_BEFORE_METHOD", wtMain.mainDelegateBeforeMethod)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_AFTER_METHOD", wtMain.mainDelegateAfterMethod)
+    putStr("WRITING_TOOLS_PROMPT_CLONE_METHOD", wtMain.promptCloneMethod)
+    putStr("WRITING_TOOLS_PROMPT_SETTER_METHOD", wtMain.promptSetterMethod)
+    putStr("WRITING_TOOLS_PROMPT_BUILD_METHOD", wtMain.promptBuildMethod)
+    putStr("WRITING_TOOLS_PROMPT_FETCH_METHOD", wtMain.promptFetchMethod)
 
     sb.appendLine("return-void")
     clinit.addInstructions(0, sb.toString().trimIndent())
@@ -1467,6 +1506,10 @@ internal val ramblerAppContextResourcePatch = ramblerFeatureSelectionResourcePat
 internal val ramblerProductivityToolsResourcePatch = ramblerFeatureSelectionResourcePatch(
     RamblerFeature.PRODUCTIVITY_TOOLS,
     "Expose Hands-free voice actions, Snippets, Find/Replace, History, Auto retry, and Backup inside Gboard's Rambler voice typing screen.",
+)
+internal val ramblerWritingToolsResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.WRITING_TOOLS,
+    "Expose AI Write (Writing Tools V2) prompt fix and saved custom instructions manager.",
 )
 
 private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(

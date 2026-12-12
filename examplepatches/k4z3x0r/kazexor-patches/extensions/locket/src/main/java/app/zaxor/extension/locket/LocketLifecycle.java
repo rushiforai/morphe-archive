@@ -46,6 +46,22 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         }
     }
 
+    /** Returns the resolved host MainActivity class name (Native 2.2.3+ or legacy RN). */
+    static String getHostMainActivityClassName() {
+        String name = hostMainActivityClassName;
+        return (name == null || name.isEmpty()) ? "com.locket.app.MainActivity" : name;
+    }
+
+    /** True when running inside Locket Native 2.2.3+ (com.locket.app.MainActivity / Native RC bridge). */
+    static boolean isNative223Host() {
+        return "com.locket.app.MainActivity".equals(hostMainActivityClassName)
+                || LocketNative223ConfigBridge.hasObservedCalls();
+    }
+
+    static void setHostMainActivityClassNameForTest(String className) {
+        hostMainActivityClassName = className;
+    }
+
     /** Idempotently attaches {@link LocketLifecycle} to the host {@link Application}. */
     public static void ensureRegistered(Context context) {
         if (context == null || REGISTERED.get()) {
@@ -99,7 +115,9 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         LocketLutEngine.init(activity);
         LocketDraftsManager.init(activity);
         LocketFavoritesStore.init(activity);
+        LocketCustomFontManager.init(activity);
         LocketWaveVEngines.init(activity);
+        LocketComposeThemeEngine.applyToActivityWindow(activity);
         if (LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_PLAYBACK_CONTROL)) {
             LocketNetworkMonitor.init(activity);
         }

@@ -21,7 +21,8 @@ object Constants {
             AppTarget(version = "2026.5.0"),
             AppTarget(version = "2026.5.1"),
             AppTarget(version = "2026.5.2"),
-            AppTarget(version = "2026.5.3")
+            AppTarget(version = "2026.5.3"),
+            AppTarget(version = "2026.6.0")
         )
     )
 }

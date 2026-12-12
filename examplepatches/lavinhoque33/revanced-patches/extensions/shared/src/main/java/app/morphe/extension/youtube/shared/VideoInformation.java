@@ -25,6 +25,7 @@
  * Modified by lavinhoque33, 2026-11-20
  * Modified by lavinhoque33, 2026-12-05
  * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavinhoque33, 2026-12-11
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -213,6 +214,7 @@ public final class VideoInformation {
     private static String playbackAudioPitchFormattedString = "1.0x (0.0st)";
 
     private static final List<Runnable> playbackSpeedChangeListeners = new CopyOnWriteArrayList<>();
+    private static final List<Runnable> videoChangeListeners = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Float>> playbackAudioPitchChangeListeners = new CopyOnWriteArrayList<>();
     private static WeakReference<ExoPlayerImpl> exoPlayerImplRef = new WeakReference<>(null);
 
@@ -229,6 +231,24 @@ public final class VideoInformation {
 
     public static void removeOnPlaybackSpeedChangeListener(Runnable listener) {
         if (listener != null) playbackSpeedChangeListeners.remove(listener);
+    }
+
+    /**
+     * Add a listener that is run when a different video than the last one is loaded.
+     * It can run on any thread.
+     */
+    public static void addOnVideoChangeListener(Runnable listener) {
+        if (listener != null) videoChangeListeners.add(listener);
+    }
+
+    private static void notifyVideoChanged() {
+        for (Runnable listener : videoChangeListeners) {
+            try {
+                listener.run();
+            } catch (Exception ex) {
+                Logger.printException(() -> "Video change listener failure", ex);
+            }
+        }
     }
 
     public static void addOnPlaybackAudioPitchChangeListener(Consumer<Float> listener) {
@@ -478,6 +498,8 @@ public final class VideoInformation {
         if (!videoChanged)
             return;
 
+        notifyVideoChanged();
+
         SkipLiveShortsPatch.onVideoLoaded(newlyLoadedLiveStreamValue);
 
         mainVideoLikeCount = null;
@@ -529,6 +551,7 @@ public final class VideoInformation {
 
         videoId = newlyLoadedVideoId;
         notifyDisplayMetadataChanged();
+        notifyVideoChanged();
     }
 
     /**

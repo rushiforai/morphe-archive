@@ -16,8 +16,6 @@ import app.template.patches.telegram.Telegram1346IsPeerNoForwardsNormalFingerpri
 import app.template.patches.telegram.Telegram1343IsChatNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1343IsUserFullNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1343IsPeerNoForwardsNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1331IsChatNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1331IsChatNoForwardsWebFingerprint
@@ -98,11 +96,7 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
     name = "Bypass content restrictions",
     description = "Allows saving and forwarding content from restricted channels, chats, and users.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

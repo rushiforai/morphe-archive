@@ -5,7 +5,7 @@
 ## 这是什么
 
 Morphe（ReVanced 一脉）补丁项目，给 Pixiv Android (`jp.pxv.android`) 打补丁，外加一个 Kotlin 扩展 dex（`extensions/pixiv`）。
-目标版本：**Pixiv 6.203.0**。反编译参考放在 `_reference/`（`_decode203/` 是 6.203.0，`_decode/` 是旧的 6.202.1）。
+目标版本：**Pixiv 6.207.0**。反编译参考放在 `_reference/`（`_decode207/` 是 6.207.0，`_decode203/` 是 6.203.0，`_decode/` 是旧的 6.202.1）。最新 APK 是 `apk\pixiv_latest.apk`（6.207.0）。
 
 ## 目录
 
@@ -28,8 +28,8 @@ cd I:\JBCode\Android\Pixiv
 cd I:\JBCode\Android\Pixiv\_reference
 # mpp 的文件名跟着 gradle.properties 的 version 走，发版后会变！先看 build/libs 里最新的是哪个再填
 $mpp = (Get-ChildItem ..\patches\build\libs\patches-*.mpp | Where-Object Name -notmatch "sources|javadoc" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).Name
-java -jar _work_morphe_desktop.jar patch -p "..\patches\build\libs\$mpp" --continue-on-error -o "patchtest\v203.apk" apk\pixiv_6.203.0_apkpure.com.apk
-adb install -r patchtest\v203.apk
+java -jar _work_morphe_desktop.jar patch -p "..\patches\build\libs\$mpp" --continue-on-error -o "patchtest\v207.apk" apk\pixiv_latest.apk
+adb install -r patchtest\v207.apk
 adb shell am start -n jp.pxv.android/.activity.RoutingActivity
 ```
 
@@ -59,6 +59,7 @@ python .github/scripts/generate_patches_readme.py Piracola/Pixiv-Patched main   
 - 「最新作品」按时间倒序，新作品收藏数天然低：`风景` 首页 30 条里只有 1 条 ≥500，第二页最高 60。
 - 作品详情页：`IllustDetailSingleActivity` / `IllustDetailPagerActivity`（读 `getLongExtra("ILLUST_ID", -1)`），小说 `NovelTextActivity`（`getLongExtra("NOVEL_ID", 0)`，可选 `NOVEL`）。**不要**走 `IntentFilterActivity`——它会转 `RoutingActivity` 启动页，出现满屏 splash。
 - 非 exported 的 Activity 用 `am start` 起不来，只能在 App 内测。
+- 作品模型（`dto` 里那堆类）的字段名**每个版本都会被 R8 重新分配成单字母**，按名字反射必坏（6.207.0 就是这么让下载按钮消失的：`isIllust()` 找 `u`/`t` 找不到，静默把作品当成非插画）。`extensions/` 里**不许按混淆名读字段**，要么从值反推（图片 URL 里自带作品 id 和页码），要么用 `getId` / `getTitle` 这类稳定方法并带兜底。
 
 ### 关于"能不能让服务端帮我们筛收藏数"——**已经彻底试死，别再试了**
 
@@ -85,6 +86,10 @@ AI 作品显示设置（`AiFilterSettingsView`）、热门搜索排序（`Search
 三个热度搜索补丁的关系：`Pixiv Search Ranking`（默认开，依赖 `Pixiv Popular Search Unlock`）、`Pixiv Popular Search Unlock`（默认关）、`Pixiv Popular Search Trial`。会员标志被钉成 true 后，Trial 的流程不再触发。
 
 补丁描述的唯一真源是各 `*Patch.kt` 的 `description`，`patches-list.json` 和 README 英文表都是生成物——改文案要改 Kotlin 再重新生成，别直接手改表格。
+
+README 里有两处**不是**生成物、会被忘记同步的：第 6 行徽章的「目标版本」和第 8 行的「支持版本」。生成脚本只替换 `<!-- PATCHES_START -->` 到 `<!-- PATCHES_END -->` 之间的内容，换支持版本时这两行要手改。
+
+发版是 semantic-release 自动做的：往 `main` 推 `fix:` / `feat:` / `perf:` / `bump:` 就发版并自动改 `gradle.properties`、`patches-list.json`、`README.md`、`CHANGELOG.md`；`docs:` / `chore:` 不发版，只跑编译检查。
 
 OkHttp 钩子：两个补丁都挂在 `OkHttpClient.<init>(OkHttpClient$Builder;)V`，必须保证幂等（`interceptors()` 里判断是否已装）。注意：**每个新建的 OkHttpClient 都会被装上拦截器**，内部再发请求要么用 `ThreadLocal` 标记透传，要么小心递归。
 

@@ -31,7 +31,7 @@ SECTIONS.push(
   { id: "discord", icon: "game", title: "Discord", scopes: [["DISCORD_RPC", null]] },
   // Morphe's Video screen and its Player screen, kept apart so each tab fits on its group card
   { id: "playback", icon: "speed", title: "Video & audio", scopes: [["VIDEO", null], ["VIDEO", "morphe_vot_screen"]] },
-  { id: "behaviour", icon: "loop", title: "Behaviour", scopes: [["PLAYER", null], ["PLAYER", "morphe_loop_count_screen"], ["PLAYER", "morphe_external_downloader_screen"]] },
+  { id: "behaviour", icon: "loop", title: "Behaviour", scopes: [["PLAYER", null], ["PLAYER", "morphe_loop_count_screen"], ["PLAYER", "morphe_external_downloader_screen"], ["DOWNLOADS", null]] }, // (Morphe 2.6.0-dev.10 moved Downloads to a root screen of its own)
   { id: "dearrow", icon: "eye", title: "DeArrow", scopes: [["DEARROW", null]] },
 );
 SECTIONS.find(s => s.id === "watch").scopes.push(["RETURN_YOUTUBE_DISLIKE", null]);

@@ -1,0 +1,182 @@
+{
+  "schema": "kazexor-feature-landscape-v1",
+  "program": "KAZEXOR TITAN (Section 03 Independent Feature Parity Engine)",
+  "generated_utc": "2026-12-11T23:50:29Z",
+  "repository": "https://github.com/k4z3x0r/kazexor-patches",
+  "external_repositories_surveyed": 332,
+  "active_external_providers": 16,
+  "retained_applications_count": 5,
+  "total_live_patches": 280,
+  "total_external_candidates_evaluated": 244,
+  "global_candidate_dispositions": {
+    "ALREADY_IMPLEMENTED": 220,
+    "DUPLICATE": 3,
+    "EXCLUDED": 18,
+    "INCOMPATIBLE": 1,
+    "VERIFIED": 2
+  },
+  "applications": {
+    "com.google.android.apps.maps": {
+      "app_name": "Google Maps",
+      "target_versions": [
+        "26.49.00.1032234246"
+      ],
+      "origin_class": "VERIFIED_INDEPENDENT_ORIGINAL",
+      "independent_innovations": [
+        "Smart GMS Location Service Router (routes FusedLocationProvider to stock GMS when available to eliminate Android 14-17 MicroG-RE BAL blocks, with foreground permission fallback on de-Googled ROMs - #84)",
+        "Live Material 3 AMOLED Dynamic Surface Engine (zero-hardcoded-ID Resources/Context getColor remapping of geo_sys/gm3/m3 tokens + Material You dynamic tonal containers + OpenGL SurfaceView isolation - #85)",
+        "Better Offline Maps Guard (recursive bounded cache refresh + SQLite OfflineManifest +10-year expirationTime extension - #85)",
+        "3-layer Play Protect UncertifiedDeviceActivity & GmsDeviceCompliance guard (#84)",
+        "5 Apex Original Labs: OLED Windshield HUD Mirror, G-Force/Lean/0-100 Sprint/Impact Auto-SOS, Offline TSP 2-Opt Multi-Stop Optimizer, Offline Geo-Fence Wake Alarm, GNSS L5 Skyplot & Tunnel Dead-Reckoning",
+        "VietMap Live / WYN non-root AppWidgetHost bridge, Local Saved Places Vault with Vietnamese diacritic search, Offline OSM/ALPR +/-45 deg Radar, Aurora X0R v5.1 Hub (222 languages)"
+      ],
+      "community_pain_points_addressed": [
+        "#84: Play Protect uncertified wall + MicroG-RE location BAL block causing infinite 'Finding best route...'",
+        "#85: Request for Better Offline Maps expiry protection and AMOLED Material 3 dark surfaces",
+        "Side-by-side coexistence alongside preinstalled system Google Maps on Android 15-18"
+      ],
+      "rejected_or_excluded_opportunities": [
+        {
+          "feature": "Root/Xposed mock-location spoofing",
+          "reason": "Violates strict 100% non-root constitution (AGENTS.md Rule 33)."
+        },
+        {
+          "feature": "Copying legacy overlapping Maps bundles",
+          "reason": "Removed in v1.96.0 and rebuilt 100% clean-room from scratch per Morphe administrator guidance."
+        }
+      ],
+      "live_patch_count": 48,
+      "external_providers_count": 0,
+      "external_candidates_evaluated": 0,
+      "candidate_status_counts": {}
+    },
+    "com.google.android.apps.photos": {
+      "app_name": "Google Photos",
+      "target_versions": [
+        "8.4.0.1038368332",
+        "8.3.0.1035852144"
+      ],
+      "origin_class": "VERIFIED_INDEPENDENT_ORIGINAL",
+      "independent_innovations": [
+        "PhotosMicroGMddBridge fixing 0 MB AI model download stalls on non-root MicroG-RE",
+        "Zero-hardcoded-R8 structural 8.4.0 hooks: Media3/ExoPlayer bridge, BackupQueue/QueueItem filter, FloatingTabBarLayout bottom nav, AuraTab fallback_section_tools",
+        "Wait-free Auto 4K XL hardware-codec isolation in PhotosDeviceProfileEngine",
+        "26 Quick Studios: ITU-T T.81 lossless EXIF/GPS scrubber, GPS Home-Leak Auditor, SHA-256 + dHash/Laplacian cleaner, Motion Photo MP4/Ultra HDR extractor, AES-256 .kxv Vault, PDF Scanner"
+      ],
+      "community_pain_points_addressed": [
+        "#66: MicroG-RE Phenotype/MDD 0 MB AI download + cold-start bootstrap + honest server-side Heterodyne boundary reporting",
+        "Google Photos 8.4.0.1038368332 full structural upgrade with hard PatchException guards (zero silent hook drift)"
+      ],
+      "rejected_or_excluded_opportunities": [
+        {
+          "feature": "Hardcoded R8 class/method pins",
+          "reason": "Banned by Technical Safety Invariants; all 8.4.0 hooks use structural bytecode/resource resolution."
+        },
+        {
+          "feature": "Fabricated hardcoded Google MDD model download URLs",
+          "reason": "Rejected for security, licensing, and honest provenance boundaries."
+        }
+      ],
+      "live_patch_count": 36,
+      "external_providers_count": 13,
+      "external_candidates_evaluated": 22,
+      "candidate_status_counts": {
+        "ALREADY_IMPLEMENTED": 20,
+        "DUPLICATE": 1,
+        "EXCLUDED": 1
+      }
+    },
+    "com.locket.Locket": {
+      "app_name": "Locket Widget",
+      "target_versions": [
+        "2.2.3"
+      ],
+      "origin_class": "VERIFIED_INDEPENDENT_ORIGINAL_WITH_HISTORICAL_ECOSYSTEM_RESEARCH",
+      "independent_innovations": [
+        "Pure Native Kotlin 2.2.3 (671) O(1) LocketNative223ConfigBridge + D8 clobber-guarded RC hook",
+        "22 Creative Camera/Video Studios: 15 GPU film filters, custom .cube 3D LUT grading, CineStill 800T halation, BeReal Dual-Cam PiP, 35mm Half-Frame, 4-Shot Photobooth, H.264 Boomerang, 9:16 Story Cards, 35 App Icons",
+        "Empirical HEVC -> AVC upload transcoder, 1-tap Gallery still upload, 138 live bilingual/222-locale Aurora X0R controls",
+        "Full Vietnamese localization parity across all 138 features & 163 options (CI regression fixed in TITAN)"
+      ],
+      "community_pain_points_addressed": [
+        "#83: Settings accessibility on Galaxy A36 / Android 17 (floating X0R pill + Pure Native 2.2.3)",
+        "#88: Chat ghost mode unread badge handling",
+        "CI regression in LocketWave12EnginesTest & LocketWave13EnginesTest (fixed in TITAN)"
+      ],
+      "rejected_or_excluded_opportunities": [
+        {
+          "feature": "Additional DRM/billing bypass expansion beyond existing owner-authorized suite",
+          "reason": "TITAN Section 13 restricts new development to legitimate UX, camera, accessibility, reliability, and diagnostic engineering."
+        }
+      ],
+      "live_patch_count": 65,
+      "external_providers_count": 2,
+      "external_candidates_evaluated": 105,
+      "candidate_status_counts": {
+        "ALREADY_IMPLEMENTED": 91,
+        "EXCLUDED": 12,
+        "VERIFIED": 2
+      }
+    },
+    "com.netflix.mediaclient": {
+      "app_name": "Netflix",
+      "target_versions": [
+        "9.95.0 build 3 74836"
+      ],
+      "origin_class": "VERIFIED_INDEPENDENT_ORIGINAL_WITH_HISTORICAL_ECOSYSTEM_RESEARCH",
+      "independent_innovations": [
+        "Clean-room AArch64 W^X 16 KB BTI/PAC libkxguard.so (zero RWX pages, Widevine L1 & Dolby Vision preserved, zero third-party prebuilt binaries)",
+        "External .srt/.vtt & Dual Subtitles, native [CC/SDH] cleaner, Xiaomi HyperOS anti-dim, OLED HDR Soft Gray",
+        "Anti-Spoiler episode blur/mask, Auto-Title IMDb/Fansub chip, 5-Band Cinema EQ Studio, Compose SeekBar Tap-Guard, 382 hidden genre catalog, A-B Loop + Anki CSV export"
+      ],
+      "community_pain_points_addressed": [
+        "Widevine L1 / Dolby Vision preservation on Android 15-17 without legacy prebuilt libnfkill.so",
+        "Subtitle legibility on HDR/OLED/HyperOS displays and language-learning workflow ergonomics"
+      ],
+      "rejected_or_excluded_opportunities": [
+        {
+          "feature": "DRM/Widevine decryption or stream-ripping",
+          "reason": "Strictly prohibited under TITAN Section 13 and KazeXor security invariants."
+        }
+      ],
+      "live_patch_count": 71,
+      "external_providers_count": 1,
+      "external_candidates_evaluated": 12,
+      "candidate_status_counts": {
+        "ALREADY_IMPLEMENTED": 12
+      }
+    },
+    "com.zing.zalo": {
+      "app_name": "Zalo",
+      "target_versions": [
+        "26.12.01"
+      ],
+      "origin_class": "VERIFIED_INDEPENDENT_ORIGINAL_WITH_HISTORICAL_ECOSYSTEM_RESEARCH",
+      "independent_innovations": [
+        "8 Exclusive Offline Vietnamese Studios: 45+ Bank NAPAS VietQR CRC-16 invoice generator, Group Bill Splitter, Inline Chat Calculator (=150k*3+30k -> VietQR), Pure-Java Call Recorder (JavaAudioCaptureSession, 0 JNI hooks), PrismGlass Cauchy AGSL, Punycode Anti-Phishing & CCCD Watermark, AES-256 .kxv Vault with Decoy PIN, Zero-Perm Meeting Extractor",
+        "Pro Call Player/Notes, Smart Call Shield, Full Encrypted Backup, MicroG-RE Drive/Maps integration, Anti-Recall Vault (owner-authorized), Aurora X0R v5.1 Hub"
+      ],
+      "community_pain_points_addressed": [
+        "#77: Android Bubble chat compatibility",
+        "#78: AMOLED blur visual artifact fix",
+        "#82: Custom Unicode Emoji rendering",
+        "#6/#22/#30: Pure-Java call recording stability and D8 RETURN_VOID VerifyError elimination"
+      ],
+      "rejected_or_excluded_opportunities": [
+        {
+          "feature": "Experimental S3 MediaVaultPatch",
+          "reason": "Permanently removed in favor of 100% local offline AES-256-GCM .kxv Vault with zero external cloud dependency."
+        }
+      ],
+      "live_patch_count": 60,
+      "external_providers_count": 6,
+      "external_candidates_evaluated": 105,
+      "candidate_status_counts": {
+        "ALREADY_IMPLEMENTED": 97,
+        "DUPLICATE": 2,
+        "EXCLUDED": 5,
+        "INCOMPATIBLE": 1
+      }
+    }
+  }
+}

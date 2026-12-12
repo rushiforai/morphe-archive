@@ -43,7 +43,6 @@ private object LyricsGuideMenu : Fingerprint(
         methodCall(definingClass = SONG, name = "hasTranslation", returnType = "Z"),
         methodCall(definingClass = "Landroid/widget/PopupWindow;", name = "showAsDropDown"),
     ),
-    custom = { _, clazz -> clazz.type.startsWith("Lcom/apple/android/music/player/fragment/") },
 )
 
 internal val lyricsGuideSourceMenuPatch = bytecodePatch {

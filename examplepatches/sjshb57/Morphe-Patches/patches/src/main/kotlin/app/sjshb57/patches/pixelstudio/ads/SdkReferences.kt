@@ -1,15 +1,16 @@
 package app.sjshb57.patches.pixelstudio.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.getMutableMethod
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -48,33 +49,30 @@ internal fun rewriteForwarders(removedTypes: Set<String>) {
     classDefForEach { classDef ->
         if (classDef.type in removedTypes) return@classDefForEach
         classDef.methods.toList().forEach { method ->
-            val edits = method.implementation?.instructions?.mapIndexedNotNull { index, instruction ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@mapIndexedNotNull null
+            val edits = method.instructionsOrNull?.mapIndexedNotNull { index, instruction ->
+                val reference = instruction.getReference<MethodReference>() ?: return@mapIndexedNotNull null
                 val key = reference.toString()
                 val forwarder = forwarders[key] ?: return@mapIndexedNotNull null
-                val replacement = when (instruction.opcode) {
-                    Opcode.INVOKE_STATIC -> {
-                        val registers = instruction as FiveRegisterInstruction
-                        val args = listOf(registers.registerC, registers.registerD, registers.registerE,
-                            registers.registerF, registers.registerG).take(registers.registerCount)
-                            .joinToString(", ") { "v$it" }
-                        "${forwarder.opcode} {$args}, ${forwarder.target}"
-                    }
-                    Opcode.INVOKE_STATIC_RANGE -> {
-                        val registers = instruction as RegisterRangeInstruction
-                        check(registers.registerCount > 0)
-                        val end = registers.startRegister + registers.registerCount - 1
-                        "${forwarder.opcode}/range {v${registers.startRegister} .. v$end}, ${forwarder.target}"
-                    }
-                    else -> error("Unexpected forwarding instruction: $reference")
+                check(instruction.opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) {
+                    "Unexpected forwarding instruction: $reference"
+                }
+                val registers = instruction.registersUsed
+                check(registers.isNotEmpty()) { "Unexpected forwarding registers for $reference" }
+                val arguments = if (instruction.opcode == Opcode.INVOKE_STATIC_RANGE) {
+                    check(registers.zipWithNext().all { (first, second) -> second == first + 1 })
+                    "/range {v${registers.first()} .. v${registers.last()}}"
+                } else {
+                    check(registers.size <= 5)
+                    " {${registers.joinToString(", ") { "v$it" }}}"
                 }
                 counts[key] = (counts[key] ?: 0) + 1
-                index to replacement
+                index to "${forwarder.opcode}$arguments, ${forwarder.target}"
             }.orEmpty()
             if (edits.isNotEmpty()) {
-                val mutable = mutableClassDefBy(classDef.type).methods.single { it == method }
-                edits.forEach { (index, replacement) -> mutable.replaceInstruction(index, replacement) }
+                val mutable = method.getMutableMethod()
+                edits.sortedByDescending { it.first }.forEach { (index, replacement) ->
+                    mutable.replaceInstruction(index, replacement)
+                }
             }
         }
     }

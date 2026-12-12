@@ -18,10 +18,10 @@ import app.template.extension.zalo.buglog.Patch;
  * Photos are saved through {@link PostPhotoSave}, videos through {@link ZaloVideoSave}. A mixed post gets both rows,
  * photo row first; both are appended after the native rows.
  *
- * Reflection is pinned to 26.11.01 (the patch check()s the class names it relies on):
- * a99.d(String) -> ze9; ze9.n (mf9); mf9.y (phu, single video: c = mp4 "uri", d = "hls");
- * mf9.M (ArrayList of xu, album: xu.a == 1 is a video, xu.b is av: yu.c = "origin" mp4, av.f = "hls");
- * row model nc2 via static mc2.a(nc2.Companion, id, icon, title, desc, Z, Drawable, String, ly8, mask).
+ * Reflection is pinned to 26.12.01 (the patch check()s the class names it relies on):
+ * ph9.d(String) -> pn9; pn9.n (co9); co9.y (v4v, single video: c = mp4 "uri", d = "hls");
+ * co9.M (ArrayList of uv, album: uv.a == 1 is a video, uv.b is xv: vv.c = "origin" mp4, xv.f = "hls");
+ * row model vf2 via static uf2.a(vf2.Companion, id, icon, title, desc, Z, Drawable, String, x69, mask).
  */
 public final class PostVideoSave {
     private PostVideoSave() { }
@@ -29,8 +29,8 @@ public final class PostVideoSave {
     private static final String TAG = "PostVideoSave";
     static final int ITEM_ID = 9001; // 0x2329, video row, unused by the sheet (native ids go up to 0x2c)
     static final int PHOTO_ITEM_ID = 9002; // 0x232a, photo row
-    private static final String ROW = "nc2";
-    private static final String ROW_FACTORY = "mc2";
+    private static final String ROW = "vf2";
+    private static final String ROW_FACTORY = "uf2";
 
     /** What a row saves, captured at build time so the click needs no model lookup. */
     private static final class Entry {
@@ -45,10 +45,10 @@ public final class PostVideoSave {
         }
     }
 
-    /** Row object (identity; nc2 does not override equals) -> its entry. Rows are only created by mc2.a. */
+    /** Row object (identity; vf2 does not override equals) -> its entry. Rows are only created by uf2.a. */
     private static final Map<Object, Entry> ROWS = Collections.synchronizedMap(new WeakHashMap<Object, Entry>());
 
-    /** j5() type 1 (Newsfeed/Timeline): the post is looked up in its feed group by id, like sld.R does. */
+    /** k5() type 1 (Newsfeed/Timeline): the post is looked up in its feed group by id, like z98.E does. */
     @SuppressWarnings({ "rawtypes" })
     public static void addForFeed(List list, Object group, String feedId, int icon) {
         try {
@@ -78,7 +78,7 @@ public final class PostVideoSave {
         }
     }
 
-    /** j5() types 3/4/5 (post detail, profile, mutual feed): the post (ze9) is passed directly. */
+    /** k5() types 3/4/5 (post detail, profile, mutual feed): the post (pn9) is passed directly. */
     @SuppressWarnings({ "rawtypes" })
     public static void addForPost(List list, Object post, int icon, int menuType) {
         try {
@@ -123,9 +123,9 @@ public final class PostVideoSave {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void addPhotoRow(List list, Object post, int icon, String where, ClassLoader loader)
         throws ReflectiveOperationException {
-        Object media = post.getClass().getField("n").get(post); // ze9.n (mf9)
+        Object media = post.getClass().getField("n").get(post); // pn9.n (co9)
         if (media == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, post has no media (ze9.n null)");
+            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, post has no media (pn9.n null)");
             return;
         }
         PostPhotoSave.Photos photos = PostPhotoSave.find(post, media, where);
@@ -154,29 +154,29 @@ public final class PostVideoSave {
     /** Collects every video of the post with a usable mp4 or HLS link (album items first, else the single video). */
     private static List<String[]> findVideos(Object post, String where) throws ReflectiveOperationException {
         List<String[]> videos = new ArrayList<>();
-        Object media = post.getClass().getField("n").get(post); // ze9.n (mf9)
+        Object media = post.getClass().getField("n").get(post); // pn9.n (co9)
         if (media == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no media (ze9.n null)");
+            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no media (pn9.n null)");
             return videos;
         }
         Set<String> seen = new LinkedHashSet<>();
         int albumVideos = 0;
-        Object album = media.getClass().getField("M").get(media); // mf9.M (ArrayList<xu>)
+        Object album = media.getClass().getField("M").get(media); // co9.M (ArrayList<uv>)
         if (album instanceof List) {
             for (Object entry : (List<?>) album) {
                 if (entry == null) continue;
-                if (entry.getClass().getField("a").getInt(entry) != 1) continue; // xu.a == 1: video
+                if (entry.getClass().getField("a").getInt(entry) != 1) continue; // uv.a == 1: video
                 albumVideos++;
-                Object item = entry.getClass().getField("b").get(entry); // xu.b (av extends yu)
+                Object item = entry.getClass().getField("b").get(entry); // uv.b (xv extends vv)
                 if (item == null) continue;
-                String mp4 = url(item.getClass().getField("c").get(item)); // yu.c "origin"
-                String hls = url(fieldOrNull(item, "f"));                   // av.f "hls"
+                String mp4 = url(item.getClass().getField("c").get(item)); // vv.c "origin"
+                String hls = url(fieldOrNull(item, "f"));                   // xv.f "hls"
                 addVideo(videos, seen, mp4, hls);
             }
         }
         boolean single = false;
         if (videos.isEmpty()) {
-            Object video = media.getClass().getField("y").get(media); // mf9.y (phu)
+            Object video = media.getClass().getField("y").get(media); // co9.y (v4v)
             if (video != null) {
                 single = true;
                 addVideo(videos, seen, url(video.getClass().getField("c").get(video)), url(video.getClass().getField("d").get(video)));
@@ -216,7 +216,7 @@ public final class PostVideoSave {
         return url;
     }
 
-    /** nc2 row through the same factory the sheet uses: mc2.a(nc2.Companion, id, icon, title, null, false, null, null, null, 0x1f0). */
+    /** vf2 row through the same factory the sheet uses: uf2.a(vf2.Companion, id, icon, title, null, false, null, null, null, 0x1f0). */
     private static Object newRow(ClassLoader loader, int id, int icon, String title) {
         try {
             Class<?> rowClass = Class.forName(ROW, false, loader);
@@ -231,7 +231,7 @@ public final class PostVideoSave {
                     return method.invoke(null, companion, id, icon, title, null, false, null, null, null, 0x1f0);
                 }
             }
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, factory mc2.a not found");
+            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, factory uf2.a not found");
         } catch (Throwable failure) {
             NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, row creation failed", failure);
         }
@@ -239,7 +239,7 @@ public final class PostVideoSave {
     }
 
     /**
-     * V6() hook: returns true when the clicked row is ours (the caller then closes the sheet and skips the native
+     * W6() hook: returns true when the clicked row is ours (the caller then closes the sheet and skips the native
      * handler, so no menu result is delivered).
      */
     public static boolean onClick(Object sheet, Object item) {
@@ -248,7 +248,7 @@ public final class PostVideoSave {
             Entry entry = ROWS.get(item);
             if (entry == null) {
                 if (!ROW.equals(item.getClass().getName())) return false;
-                int id = item.getClass().getField("a").getInt(item); // rc2.a = row id
+                int id = item.getClass().getField("a").getInt(item); // zf2.a = row id
                 if (id != ITEM_ID && id != PHOTO_ITEM_ID) return false;
                 // Our id on a row instance we did not build: refuse rather than guess (a stale list could belong to
                 // another post). Consumed so the host never sees the unknown id.

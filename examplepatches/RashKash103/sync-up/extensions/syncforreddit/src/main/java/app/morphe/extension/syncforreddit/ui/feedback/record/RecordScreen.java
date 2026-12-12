@@ -94,10 +94,11 @@ public class RecordScreen extends pa.d {
             boolean going = Recording.isRecording();
             start.G0(going ? "Stop recording" : "Start recording");
             start.D0(going
-                    ? "Recording since you started it. Tap to stop, or use Stop in the "
-                            + "notification."
-                    : "Records what Sync does while you make the problem happen. Stop it here "
-                            + "or from the notification.");
+                    ? "Recording since you started it. Tap to stop now, or tap Done on the "
+                            + "floating button or in the notification."
+                    : "Records what Sync does until the problem happens. Tap Done on the "
+                            + "floating button right after it does: only the last minute or so "
+                            + "of video is kept.");
             start.A0(tapped -> {
                 Activity activity = activityOf(tapped.k());
                 if (activity == null) {

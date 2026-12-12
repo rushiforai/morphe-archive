@@ -20,7 +20,6 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
-import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -35,6 +34,7 @@ import java.security.NoSuchAlgorithmException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,13 +63,19 @@ public final class ZaloRecalledVaultStore {
 
     private static final String TAG = "ZaloRecalledVault";
     private static final String EXPORT_FOLDER = "Zaxor";
+    public static final String MEDIA_DIR_NAME = "zaxor_recalled_media";
     public static final int MAX_ENTRIES = 500;
     private static final int MAX_TEXT_LENGTH = 2000;
     private static final int MAX_FILE_BYTES = 2 * 1024 * 1024;
+    public static final long MAX_SINGLE_MEDIA_BYTES = 8L * 1024L * 1024L;
+    public static final long MAX_TOTAL_MEDIA_BYTES = 80L * 1024L * 1024L;
 
     public static final String CAT_ALL = "all";
     public static final String CAT_TEXT = "text";
     public static final String CAT_MEDIA = "media";
+    public static final String CAT_PHOTO_VIDEO = "photo_video";
+    public static final String CAT_VOICE = "voice";
+    public static final String CAT_STICKER_FILE = "sticker_file";
 
     private static final Object LOCK = new Object();
     private static final AtomicLong MUTATION_GENERATION = new AtomicLong(0L);
@@ -109,10 +115,18 @@ public final class ZaloRecalledVaultStore {
         public final int msgType;
         public final String text;
         public final String mediaPath;
+        public final String archivedMediaPath;
         public final int eventType;
 
         public Entry(String id, long timestampMs, long recalledAtMs, String convId, String senderId,
                 String senderName, String convName, int msgType, String text, String mediaPath, int eventType) {
+            this(id, timestampMs, recalledAtMs, convId, senderId, senderName, convName,
+                msgType, text, mediaPath, "", eventType);
+        }
+
+        public Entry(String id, long timestampMs, long recalledAtMs, String convId, String senderId,
+                String senderName, String convName, int msgType, String text, String mediaPath,
+                String archivedMediaPath, int eventType) {
             this.id = safeTrim(id);
             this.timestampMs = timestampMs;
             this.recalledAtMs = recalledAtMs > 0L ? recalledAtMs : timestampMs;
@@ -123,11 +137,16 @@ public final class ZaloRecalledVaultStore {
             this.msgType = msgType;
             this.text = truncate(safeTrim(text), MAX_TEXT_LENGTH);
             this.mediaPath = truncate(safeTrim(mediaPath), 512);
+            this.archivedMediaPath = truncate(safeTrim(archivedMediaPath), 512);
             this.eventType = eventType;
         }
 
         public boolean isMedia() {
-            return msgType > 1 || !mediaPath.isEmpty();
+            return msgType > 1 || !mediaPath.isEmpty() || !archivedMediaPath.isEmpty();
+        }
+
+        public String mediaKind() {
+            return mediaKindOf(msgType, !archivedMediaPath.isEmpty() ? archivedMediaPath : mediaPath);
         }
 
         public String displayTitle(boolean vietnamese) {
@@ -191,6 +210,46 @@ public final class ZaloRecalledVaultStore {
         }
     }
 
+    /** Classifies a recalled message into {@code text}, {@code photo_video}, {@code voice}, or {@code sticker_file}. */
+    public static String mediaKindOf(int msgType, String path) {
+        String lower = path == null ? "" : path.trim().toLowerCase(Locale.ROOT);
+        if (msgType == 10 || msgType == 23
+                || lower.endsWith(".m4a") || lower.endsWith(".aac") || lower.endsWith(".ogg")
+                || lower.endsWith(".opus") || lower.endsWith(".mp3") || lower.endsWith(".wav")
+                || lower.endsWith(".amr")) {
+            return CAT_VOICE;
+        }
+        if (msgType == 2 || msgType == 6 || msgType == 19 || msgType == 25 || msgType == 26
+                || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")
+                || lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".mp4")
+                || lower.endsWith(".mkv") || lower.endsWith(".mov")) {
+            return CAT_PHOTO_VIDEO;
+        }
+        if (msgType == 3 || msgType == 4 || msgType == 15 || msgType == 18
+                || msgType == 29 || msgType == 31 || msgType > 1 || !lower.isEmpty()) {
+            return CAT_STICKER_FILE;
+        }
+        return CAT_TEXT;
+    }
+
+    /** True when the recalled entry represents a previewable image, GIF, or static/webp sticker. */
+    public static boolean isImageLike(Entry entry) {
+        if (entry == null) return false;
+        String p = (!entry.archivedMediaPath.isEmpty() ? entry.archivedMediaPath : entry.mediaPath)
+            .toLowerCase(Locale.ROOT);
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".png")
+                || p.endsWith(".webp") || p.endsWith(".gif")) {
+            return true;
+        }
+        return entry.msgType == 2 || entry.msgType == 3 || entry.msgType == 4
+            || entry.msgType == 25 || entry.msgType == 26;
+    }
+
+    /** True when the recalled entry represents a playable voice message or audio clip. */
+    public static boolean isVoiceLike(Entry entry) {
+        return entry != null && CAT_VOICE.equals(entry.mediaKind());
+    }
+
     /**
      * Captures the original message content via Zalo's local message store right before the incoming
      * recall is suppressed and queues an asynchronous atomic disk save. Never throws.
@@ -221,15 +280,28 @@ public final class ZaloRecalledVaultStore {
             long now = System.currentTimeMillis();
             if (msgTs <= 0L) msgTs = now;
             String mediaPath = original != null ? safeTrim(MessageMenuRegistry.extractLocalMediaPath(original)) : "";
+            boolean archiveMedia = ZaloRecalledMessageKeeper.isMediaArchiveEnabled(context);
 
-            Entry entry = new Entry(
-                idKey, msgTs, now, convId, senderId, senderName, "", msgType, text, mediaPath, eventType
-            );
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             String acct = account;
             long gen = MUTATION_GENERATION.get();
+            final String fConvId = convId;
+            final String fSenderId = senderId;
+            final String fSenderName = senderName;
+            final String fText = text;
+            final int fMsgType = msgType;
+            final long fMsgTs = msgTs;
+            final String fMediaPath = mediaPath;
             WRITER.execute(() -> {
                 try {
+                    String archivedPath = "";
+                    if (archiveMedia && !fMediaPath.isEmpty()) {
+                        archivedPath = archiveLocalMedia(app, idKey, fMediaPath, fMsgType);
+                    }
+                    Entry entry = new Entry(
+                        idKey, fMsgTs, now, fConvId, fSenderId, fSenderName, "",
+                        fMsgType, fText, fMediaPath, archivedPath, eventType
+                    );
                     synchronized (LOCK) {
                         if (MUTATION_GENERATION.get() != gen) return;
                         File file = storeFile(app, acct);
@@ -242,8 +314,8 @@ public final class ZaloRecalledVaultStore {
                         cachedEntries = new ArrayList<>(updated);
                     }
                     ZaxorLog.i(Patch.RECALLED_MESSAGE_VAULT, TAG,
-                        "saved recalled entry type=" + msgType + " hasText=" + !text.isEmpty()
-                            + " origFound=" + (original != null));
+                        "saved recalled entry type=" + fMsgType + " hasText=" + !fText.isEmpty()
+                            + " archivedMedia=" + !archivedPath.isEmpty() + " origFound=" + (original != null));
                 } catch (Throwable failure) {
                     ZaxorLog.swallowedOnce(Patch.RECALLED_MESSAGE_VAULT, TAG, "async save failed", failure);
                 }
@@ -284,7 +356,7 @@ public final class ZaloRecalledVaultStore {
         return out;
     }
 
-    /** Vietnamese diacritic-insensitive search + category filter ({@code all}, {@code text}, {@code media}). */
+    /** Vietnamese diacritic-insensitive search + category filter ({@code all}, {@code text}, {@code media}, {@code photo_video}, {@code voice}, {@code sticker_file}). */
     public static List<Entry> filterEntries(List<Entry> entries, String category, String query) {
         if (entries == null || entries.isEmpty()) return Collections.emptyList();
         boolean allCats = category == null || category.isEmpty() || CAT_ALL.equals(category);
@@ -293,8 +365,13 @@ public final class ZaloRecalledVaultStore {
         for (Entry e : entries) {
             if (e == null) continue;
             if (!allCats) {
-                if (CAT_MEDIA.equals(category) && !e.isMedia()) continue;
-                if (CAT_TEXT.equals(category) && e.isMedia()) continue;
+                if (CAT_MEDIA.equals(category)) {
+                    if (!e.isMedia()) continue;
+                } else if (CAT_TEXT.equals(category)) {
+                    if (e.isMedia()) continue;
+                } else if (!category.equals(e.mediaKind())) {
+                    continue;
+                }
             }
             if (!q.isEmpty()) {
                 String haystack = e.senderName + " " + e.convName + " " + e.text + " " + e.senderId;
@@ -321,6 +398,9 @@ public final class ZaloRecalledVaultStore {
                 obj.put("type", e.msgType);
                 obj.put("text", e.text);
                 obj.put("mediaPath", e.mediaPath);
+                if (!e.archivedMediaPath.isEmpty()) {
+                    obj.put("archivedMedia", e.archivedMediaPath);
+                }
                 obj.put("event", e.eventType);
                 array.add(obj);
             }
@@ -354,6 +434,7 @@ public final class ZaloRecalledVaultStore {
                     intVal(obj.get("type"), 0),
                     strVal(obj.get("text")),
                     strVal(obj.get("mediaPath")),
+                    strVal(obj.get("archivedMedia")),
                     intVal(obj.get("event"), 0)
                 ));
             }
@@ -412,20 +493,37 @@ public final class ZaloRecalledVaultStore {
         }
     }
 
+    public static void invalidateCache() {
+        synchronized (LOCK) {
+            MUTATION_GENERATION.incrementAndGet();
+            cachedAccount = null;
+            cachedEntries = null;
+        }
+    }
+
     public static void deleteEntry(Context context, String id) {
         if (context == null || id == null || id.isEmpty()) return;
         String account = ZaloEnv.currentAccount(Patch.RECALLED_MESSAGE_VAULT);
         if (account == null || account.isEmpty()) account = "default";
+        List<String> mediaToPurge = new ArrayList<>();
         synchronized (LOCK) {
             MUTATION_GENERATION.incrementAndGet();
             File file = storeFile(context, account);
             List<Entry> current = account.equals(cachedAccount) && cachedEntries != null
                 ? cachedEntries
                 : loadLocked(file);
+            for (Entry item : current) {
+                if (item != null && id.equals(item.id) && !item.archivedMediaPath.isEmpty()) {
+                    mediaToPurge.add(item.archivedMediaPath);
+                }
+            }
             List<Entry> updated = removeEntryById(current, id);
             saveLocked(file, updated);
             cachedAccount = account;
             cachedEntries = new ArrayList<>(updated);
+        }
+        for (String path : mediaToPurge) {
+            deleteConfinedMedia(context, new File(path));
         }
     }
 
@@ -443,7 +541,240 @@ public final class ZaloRecalledVaultStore {
             cachedAccount = account;
             cachedEntries = new ArrayList<>();
         }
+        purgeArchivedMediaDir(context);
         ZaxorLog.i(Patch.RECALLED_MESSAGE_VAULT, TAG, "recalled vault cleared");
+    }
+
+    // ==================== Confined Local Media Archiver ====================
+
+    public static File mediaDir(Context context) {
+        if (context == null || context.getFilesDir() == null) return null;
+        return new File(context.getFilesDir(), MEDIA_DIR_NAME);
+    }
+
+    /** Returns the readable archived media file (confined to {@code zaxor_recalled_media}) or readable original path. */
+    public static File resolveLocalMediaFile(Context context, Entry entry) {
+        if (entry == null) return null;
+        if (!entry.archivedMediaPath.isEmpty()) {
+            File archived = new File(entry.archivedMediaPath);
+            if (isConfinedArchivedMedia(context, archived) && archived.isFile() && archived.canRead() && archived.length() > 0L) {
+                return archived;
+            }
+        }
+        if (!entry.mediaPath.isEmpty()) {
+            File orig = new File(entry.mediaPath);
+            if (orig.isFile() && orig.canRead() && orig.length() > 0L) {
+                return orig;
+            }
+        }
+        return null;
+    }
+
+    /** Verifies {@code candidate} is a direct non-symlink child of {@code filesDir/zaxor_recalled_media}. */
+    public static boolean isConfinedArchivedMedia(Context context, File candidate) {
+        return isConfinedArchivedMediaInDir(mediaDir(context), candidate);
+    }
+
+    static boolean isConfinedArchivedMediaInDir(File dir, File candidate) {
+        if (dir == null || candidate == null || !dir.isDirectory()) return false;
+        try {
+            File canonDir = dir.getCanonicalFile();
+            File canonFile = candidate.getCanonicalFile();
+            File canonParent = canonFile.getParentFile();
+            if (canonParent == null || !canonParent.equals(canonDir)) return false;
+            File expectedLogical = new File(canonDir, candidate.getName());
+            return expectedLogical.getCanonicalFile().equals(expectedLogical)
+                && canonFile.getName().equals(candidate.getName());
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private static String archiveLocalMedia(Context app, String entryId, String sourcePath, int msgType) {
+        if (app == null || sourcePath == null || sourcePath.isEmpty()) return "";
+        File dir = mediaDir(app);
+        if (dir == null) return "";
+        File archived = archiveMediaFileIntoDir(dir, entryId, new File(sourcePath), msgType,
+            MAX_SINGLE_MEDIA_BYTES, MAX_TOTAL_MEDIA_BYTES);
+        return archived != null ? archived.getAbsolutePath() : "";
+    }
+
+    /**
+     * Copies a readable local media file (<= {@code maxSingleBytes}) into {@code mediaDir} with atomic
+     * temp-rename and enforces an oldest-first LRU total byte cap ({@code maxTotalBytes}). Pure JVM testable.
+     */
+    static File archiveMediaFileIntoDir(
+            File mediaDir,
+            String entryId,
+            File sourceFile,
+            int msgType,
+            long maxSingleBytes,
+            long maxTotalBytes
+    ) {
+        if (mediaDir == null || sourceFile == null || !sourceFile.isFile() || !sourceFile.canRead()) return null;
+        long len = sourceFile.length();
+        if (len <= 0L || len > maxSingleBytes) return null;
+        if (!mediaDir.isDirectory() && !mediaDir.mkdirs()) return null;
+        try {
+            if (!sourceFile.getAbsoluteFile().getCanonicalPath().equals(sourceFile.getAbsoluteFile().getPath())
+                    && sourceFile.getParentFile() != null
+                    && !sourceFile.getCanonicalFile().getName().equals(sourceFile.getName())) {
+                return null;
+            }
+            String ext = safeMediaExtension(sourceFile.getName(), msgType);
+            String targetName = "rec_" + sha256Short(entryId + "|" + sourceFile.getName()) + "." + ext;
+            File target = new File(mediaDir, targetName);
+            File tmp = new File(mediaDir, targetName + ".tmp");
+            long copied = 0L;
+            try (FileInputStream in = new FileInputStream(sourceFile);
+                 FileOutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[16 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    copied += n;
+                    if (copied > maxSingleBytes) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                        return null;
+                    }
+                    out.write(buf, 0, n);
+                }
+                out.flush();
+            }
+            if (!tmp.renameTo(target)) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                if (!tmp.renameTo(target)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    return null;
+                }
+            }
+            evictMediaCacheToCap(mediaDir, maxTotalBytes, target);
+            return target;
+        } catch (IOException | RuntimeException failure) {
+            ZaxorLog.swallowedOnce(Patch.RECALLED_MESSAGE_VAULT, TAG, "archive media failed", failure);
+            return null;
+        }
+    }
+
+    /** Enforces the total byte ceiling inside {@code mediaDir} by deleting oldest files first (preserving {@code keep}). */
+    static int evictMediaCacheToCap(File mediaDir, long maxTotalBytes, File keep) {
+        if (mediaDir == null || !mediaDir.isDirectory()) return 0;
+        File[] files = mediaDir.listFiles();
+        if (files == null || files.length == 0) return 0;
+        long total = 0L;
+        List<File> candidates = new ArrayList<>();
+        for (File f : files) {
+            if (!f.isFile()) continue;
+            total += f.length();
+            if (keep == null || !f.equals(keep)) {
+                candidates.add(f);
+            }
+        }
+        if (total <= maxTotalBytes) return 0;
+        candidates.sort(Comparator.comparingLong(File::lastModified));
+        int evicted = 0;
+        for (File f : candidates) {
+            if (total <= maxTotalBytes) break;
+            long sz = f.length();
+            if (f.delete()) {
+                total -= sz;
+                evicted++;
+            }
+        }
+        return evicted;
+    }
+
+    static String safeMediaExtension(String fileName, int msgType) {
+        if (fileName != null) {
+            int dot = fileName.lastIndexOf('.');
+            if (dot > 0 && dot + 1 < fileName.length()) {
+                String ext = fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
+                if (ext.matches("jpg|jpeg|png|webp|gif|m4a|aac|ogg|opus|mp3|wav|amr|mp4|pdf|txt|zip")) {
+                    return ext;
+                }
+            }
+        }
+        if (msgType == 2) return "jpg";
+        if (msgType == 3 || msgType == 4) return "webp";
+        if (msgType == 25 || msgType == 26) return "gif";
+        if (msgType == 10 || msgType == 23) return "m4a";
+        if (msgType == 6 || msgType == 19) return "mp4";
+        return "bin";
+    }
+
+    private static String mimeForExtension(String ext) {
+        String e = ext == null ? "" : ext.toLowerCase(Locale.ROOT);
+        if ("jpg".equals(e) || "jpeg".equals(e)) return "image/jpeg";
+        if ("png".equals(e)) return "image/png";
+        if ("webp".equals(e)) return "image/webp";
+        if ("gif".equals(e)) return "image/gif";
+        if ("m4a".equals(e) || "aac".equals(e)) return "audio/mp4";
+        if ("ogg".equals(e) || "opus".equals(e)) return "audio/ogg";
+        if ("mp3".equals(e)) return "audio/mpeg";
+        if ("wav".equals(e)) return "audio/x-wav";
+        if ("mp4".equals(e)) return "video/mp4";
+        if ("pdf".equals(e)) return "application/pdf";
+        return "application/octet-stream";
+    }
+
+    private static void deleteConfinedMedia(Context context, File file) {
+        if (isConfinedArchivedMedia(context, file)) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    private static void purgeArchivedMediaDir(Context context) {
+        File dir = mediaDir(context);
+        if (dir == null || !dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (isConfinedArchivedMediaInDir(dir, f)) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+        }
+    }
+
+    /** Copies a recalled entry's surviving media file into {@code Download/Zaxor/zaxor-recalled-media-*}. */
+    public static void saveMediaToDownloads(Context context, Entry entry, ExportCallback callback) {
+        if (context == null || entry == null) {
+            if (callback != null) callback.done(null, 0);
+            return;
+        }
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        Handler main = new Handler(Looper.getMainLooper());
+        Thread worker = new Thread(() -> {
+            String savedPath = null;
+            try {
+                File src = resolveLocalMediaFile(app, entry);
+                if (src != null && src.isFile() && src.length() > 0L && src.length() <= MAX_SINGLE_MEDIA_BYTES) {
+                    byte[] bytes;
+                    try (FileInputStream in = new FileInputStream(src)) {
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream((int) src.length());
+                        byte[] buf = new byte[16 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) baos.write(buf, 0, n);
+                        bytes = baos.toByteArray();
+                    }
+                    String ext = safeMediaExtension(src.getName(), entry.msgType);
+                    String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+                    String fileName = "zaxor-recalled-media-" + stamp + "." + ext;
+                    savedPath = writeDownloadFile(app, fileName, mimeForExtension(ext), bytes);
+                }
+            } catch (IOException | RuntimeException failure) {
+                ZaxorLog.w(Patch.RECALLED_MESSAGE_VAULT, TAG, "save recalled media failed", failure);
+            }
+            String out = savedPath;
+            main.post(() -> {
+                if (callback != null) callback.done(out, out != null ? 1 : 0);
+            });
+        }, "ZaxorRecalledMediaExport");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     /** Exports the local recalled vault to {@code Download/Zaxor/zaxor-recalled-<stamp>.(json|txt)}. */
@@ -630,7 +961,7 @@ public final class ZaloRecalledVaultStore {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(StandardCharsets.UTF_8));
-            String encoded = Base64.encodeToString(digest, Base64.NO_WRAP | Base64.URL_SAFE | Base64.NO_PADDING);
+            String encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
             return encoded.length() > 24 ? encoded.substring(0, 24) : encoded;
         } catch (NoSuchAlgorithmException failure) {
             throw new IllegalStateException(failure);

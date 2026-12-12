@@ -6,6 +6,7 @@ package app.morphe.patches.googlephotos.misc.gms
 
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
 import app.morphe.patches.googlephotos.misc.gms.Constants.MORPHE_PHOTOS_PACKAGE_NAME
 import app.morphe.patches.googlephotos.misc.gms.Constants.PHOTOS_PACKAGE_NAME
@@ -17,7 +18,10 @@ import app.morphe.patches.shared.misc.settings.preference.BasePreferenceScreen
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.util.asSequence
 import app.morphe.util.getNode
+import app.morphe.util.setExtensionIsPatchIncluded
 import org.w3c.dom.Element
+
+private var resolvedPackageNameGetter: () -> String? = { MORPHE_PHOTOS_PACKAGE_NAME }
 
 @Suppress("unused")
 val gmsCoreSupportPatch = gmsCoreSupportPatch(
@@ -28,6 +32,25 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     extensionPatch = sharedExtensionPatch,
     gmsCoreSupportResourcePatchFactory = ::gmsCoreSupportResourcePatch,
     executeBlock = {
+        val resolvedPackageName = resolvedPackageNameGetter()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: MORPHE_PHOTOS_PACKAGE_NAME
+
+        require(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$").matches(resolvedPackageName)) {
+            "Invalid package name: \"$resolvedPackageName\". " +
+                "It must contain at least two dot-separated segments, each starting with a letter."
+        }
+
+        if (resolvedPackageName == PHOTOS_PACKAGE_NAME) {
+            PackageNameConfig.useOfficialPackageName = true
+            PackageNameConfig.customPackageName = ""
+        } else {
+            PackageNameConfig.useOfficialPackageName = false
+            PackageNameConfig.customPackageName =
+                if (resolvedPackageName == MORPHE_PHOTOS_PACKAGE_NAME) "" else resolvedPackageName
+        }
+
         // Modular internal subsystems
         applyGmsCoreAvatar()
         applyGmsCoreMaps()
@@ -35,6 +58,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
         applyGmsCoreMars()
         applyGmsCoreDynamicLinks()
         applyGmsCoreSystemCompat()
+        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/GmsCoreSupportPatch;")
     },
     finalizeBlock = {
         applyGmsCoreMarsFinalize()
@@ -53,6 +77,22 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     )
 
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
+
+    val packageNameOption = stringOption(
+        key = "package-name",
+        default = MORPHE_PHOTOS_PACKAGE_NAME,
+        values = mapOf(
+            "Morphe default" to MORPHE_PHOTOS_PACKAGE_NAME,
+            "Official package" to PHOTOS_PACKAGE_NAME,
+            "Clone variant" to "$MORPHE_PHOTOS_PACKAGE_NAME.clone",
+        ),
+        title = "Package name",
+        description = "Select a preset or tap the field to type a custom package name. " +
+            "Presets: Morphe default ($MORPHE_PHOTOS_PACKAGE_NAME), " +
+            "Official ($PHOTOS_PACKAGE_NAME), Clone ($MORPHE_PHOTOS_PACKAGE_NAME.clone).",
+        required = false,
+    )
+    resolvedPackageNameGetter = { packageNameOption.value }
 }
 
 /**
@@ -82,7 +122,7 @@ private fun gmsCoreSupportResourcePatch() =
                 val manifest = document.getNode("manifest") as Element
                 val vc = manifest.getAttribute("android:versionCode")
                 if (!vc.isNullOrEmpty()) {
-                    PackageNameConfig.originalVersionCode = vc.toInt()
+                    vc.toIntOrNull()?.let { PackageNameConfig.originalVersionCode = it }
                 }
             }
         },

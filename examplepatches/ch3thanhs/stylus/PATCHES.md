@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.1** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -8,7 +8,7 @@
 
 <img src="https://publicmetadata.co.uk/com.x8bit.bitwarden" width="48" height="48" alt="">
 
-**Supported versions:** `2026.11.1`
+**Supported versions:** `2026.12.0`
 
 | Patch | Details |
 |---|---|
@@ -22,7 +22,7 @@
 
 <img src="https://publicmetadata.co.uk/com.openai.chatgpt" width="48" height="48" alt="">
 
-**Supported versions:** `1.2026.335`
+**Supported versions:** `1.2026.342`
 
 | Patch | Details |
 |---|---|
@@ -35,7 +35,7 @@
 
 <img src="https://publicmetadata.co.uk/com.github.android" width="48" height="48" alt="">
 
-**Supported versions:** `1.286.0`
+**Supported versions:** `1.287.0`
 
 | Patch | Details |
 |---|---|

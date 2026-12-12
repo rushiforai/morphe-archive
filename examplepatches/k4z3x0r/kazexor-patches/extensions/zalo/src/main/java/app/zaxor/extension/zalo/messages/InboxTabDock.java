@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -73,12 +74,13 @@ import app.zaxor.extension.zalo.ui.ZaloUi;
  */
 public final class InboxTabDock extends LiquidGlassView {
     static final String DOCK_TAG = "zaxor_inbox_tab_dock";
-    static final int DOCK_HEIGHT_DP = 36;
-    static final int DOCK_CORNER_DP = 18;
+    static final int DOCK_HEIGHT_DP = 38;
+    static final int DOCK_CORNER_DP = 19;
     static final int DOCK_SIDE_MARGIN_DP = 8;
-    static final int TAB_WIDTH_DP = 108;
-    static final int TAB_MAX_WIDTH_DP = 116;
-    static final int TAB_HEIGHT_DP = 28;
+    static final int TAB_WIDTH_DP = 104;
+    static final int TAB_MIN_WIDTH_DP = 64;
+    static final int TAB_MAX_WIDTH_DP = 128;
+    static final int TAB_HEIGHT_DP = 30;
     static final int UNREAD_BADGE_COLOR = 0xFFFF454F;
     static final int ALL_UNSELECTED_BASE = 0xFF8793A3;
     static final int BUILTIN_UNSELECTED_BASE = 0xFF53647A;
@@ -106,6 +108,7 @@ public final class InboxTabDock extends LiquidGlassView {
     private final LinearLayout scrollRow;
     private final TabStripRow stripRow;
     private final TabPillView allTab;
+    private final View addDivider;
     private final Button addButton;
     private final Callbacks callbacks;
 
@@ -187,19 +190,27 @@ public final class InboxTabDock extends LiquidGlassView {
             return true;
         });
         LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(
-            dp(context, TAB_WIDTH_DP), dp(context, TAB_HEIGHT_DP));
-        int tabMarginH = dp(context, 2);
-        allLp.setMargins(tabMarginH, 0, tabMarginH, 0);
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, TAB_HEIGHT_DP));
+        allTab.setMinWidth(dp(context, 84));
+        int tabMarginH = dp(context, 4);
+        allLp.setMargins(tabMarginH, dp(context, 4), dp(context, 2), dp(context, 4));
         stripRow.addView(allTab, allLp);
 
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         stripRow.addView(scroller, scrollLp);
 
+        addDivider = new View(context);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+            Math.max(1, dp(context, 1)), dp(context, 18));
+        divLp.gravity = Gravity.CENTER_VERTICAL;
+        divLp.setMarginStart(dp(context, 2));
+        stripRow.addView(addDivider, divLp);
+
         addButton = new Button(context, null, android.R.attr.borderlessButtonStyle);
         addButton.setText("+");
-        addButton.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        addButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, addButton.getTextSize() * 2f);
+        addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        addButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         addButton.setIncludeFontPadding(false);
         addButton.setMinWidth(0);
         addButton.setMinimumWidth(0);
@@ -210,7 +221,7 @@ public final class InboxTabDock extends LiquidGlassView {
             if (this.callbacks != null) this.callbacks.onQuickAddTab();
         });
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
-            dp(context, 44), ViewGroup.LayoutParams.MATCH_PARENT);
+            dp(context, 38), ViewGroup.LayoutParams.MATCH_PARENT);
         stripRow.addView(addButton, addLp);
         stripRow.alignAddButton(addButton);
 
@@ -328,22 +339,29 @@ public final class InboxTabDock extends LiquidGlassView {
         this.liquidEnabled = glassOn;
         this.softBlurEnabled = softBlur;
 
+        boolean fullBleed = glassOn && LiquidGlassNav.isFullBleedEnabled(ctx);
         if (glassOn) {
             setCornerRadius(dpf(ctx, DOCK_CORNER_DP));
             setDynamicBackground(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setBackdropBaseColor(dark ? 0xFF172030 : 0xFFEEF5FF);
+                setBackdropBaseColor(dark ? (fullBleed ? 0xFF101319 : 0xFF172030) : 0xFFEEF5FF);
                 LiquidGlassNav.styleSurface(this, ctx, dark, softBlur);
                 setBackground(null);
             } else {
                 LiquidGlassNav.GlassConfig cfg = LiquidGlassNav.GlassConfig.fromPrefs(ctx);
                 setBackground(ChatScreenGlass.createSurfaceDrawable(ctx, dark, softBlur, cfg, DOCK_CORNER_DP, false));
             }
+            if (!softBlur) {
+                setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, false));
+            } else {
+                setForeground(null);
+            }
         } else {
             setBackdropSource(null);
             setDynamicBackground(false);
             sampling = false;
             setCornerRadius(dpf(ctx, DOCK_CORNER_DP));
+            setForeground(null);
             GradientDrawable flat = new GradientDrawable();
             flat.setColor(ZaloUi.surface(ctx, dark));
             flat.setCornerRadius(dpf(ctx, DOCK_CORNER_DP));
@@ -358,7 +376,8 @@ public final class InboxTabDock extends LiquidGlassView {
         allTab.setShowFunnel(!nativeFilterFloated);
         int totalUnread = showCounts && counts != null ? counts.unreadFor(InboxFilter.Mode.UNREAD) : 0;
         allTab.setUnread(totalUnread, vietnamese);
-        styleTabPill(allTab, allActive, ALL_UNSELECTED_BASE, dark, glassOn);
+        allTab.setAccentDotColor(0);
+        styleTabPill(allTab, allActive, ALL_UNSELECTED_BASE, dark, glassOn, false);
 
         View nextSelected = allActive ? allTab : null;
         String nextKey = allActive ? "ALL" : null;
@@ -366,7 +385,7 @@ public final class InboxTabDock extends LiquidGlassView {
 
         // 2. Rebuild middle scrollable strip: Custom user tabs first, then built-in tabs
         scrollRow.removeAllViews();
-        int tabWidth = dp(ctx, TAB_WIDTH_DP);
+        int tabMinWidth = dp(ctx, TAB_MIN_WIDTH_DP);
         int tabMaxWidth = dp(ctx, TAB_MAX_WIDTH_DP);
         int tabHeight = dp(ctx, TAB_HEIGHT_DP);
         int marginH = dp(ctx, 2);
@@ -378,16 +397,17 @@ public final class InboxTabDock extends LiquidGlassView {
                 boolean active = tag.id.equals(activeTagId);
                 TabPillView pill = new TabPillView(ctx);
                 pill.setAllCaps(false);
-                pill.setMinWidth(0);
+                pill.setMinWidth(tabMinWidth);
                 pill.setMaxLines(1);
                 pill.setHorizontallyScrolling(false);
                 pill.setMaxWidth(tabMaxWidth);
-                pill.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                pill.setEllipsize(TextUtils.TruncateAt.END);
                 pill.setText(tag.name);
                 pill.setContentDescription(tag.name);
                 int unread = showCounts && counts != null ? counts.unreadForTag(tag.id) : 0;
                 pill.setUnread(unread, vietnamese);
-                styleTabPill(pill, active, tag.color, dark, glassOn);
+                pill.setAccentDotColor(tag.color);
+                styleTabPill(pill, active, tag.color, dark, glassOn, true);
                 pill.setOnClickListener(v -> {
                     hapticTick(v);
                     if (callbacks != null) callbacks.onSelectCustomTag(tag, v, active);
@@ -397,7 +417,8 @@ public final class InboxTabDock extends LiquidGlassView {
                     if (callbacks != null) callbacks.onLongPressTab(tag.id);
                     return true;
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tabWidth, tabHeight);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, tabHeight);
                 lp.setMargins(marginH, marginV, marginH, marginV);
                 scrollRow.addView(pill, lp);
                 if (active) {
@@ -417,7 +438,7 @@ public final class InboxTabDock extends LiquidGlassView {
             boolean active = activeTagId == null && activeMode == mode;
             TabPillView pill = new TabPillView(ctx);
             pill.setAllCaps(false);
-            pill.setMinWidth(0);
+            pill.setMinWidth(tabMinWidth);
             pill.setMaxLines(1);
             pill.setHorizontallyScrolling(false);
             pill.setMaxWidth(tabMaxWidth);
@@ -426,7 +447,8 @@ public final class InboxTabDock extends LiquidGlassView {
             pill.setContentDescription(mode.label(vietnamese));
             int unread = showCounts && counts != null ? counts.unreadFor(mode) : 0;
             pill.setUnread(unread, vietnamese);
-            styleTabPill(pill, active, BUILTIN_UNSELECTED_BASE, dark, glassOn);
+            pill.setAccentDotColor(0);
+            styleTabPill(pill, active, BUILTIN_UNSELECTED_BASE, dark, glassOn, false);
             pill.setOnClickListener(v -> {
                 hapticTick(v);
                 if (callbacks != null) callbacks.onSelectMode(mode);
@@ -436,7 +458,8 @@ public final class InboxTabDock extends LiquidGlassView {
                 if (callbacks != null) callbacks.onLongPressTab(null);
                 return true;
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tabWidth, tabHeight);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, tabHeight);
             lp.setMargins(marginH, marginV, marginH, marginV);
             scrollRow.addView(pill, lp);
             if (active) {
@@ -446,11 +469,13 @@ public final class InboxTabDock extends LiquidGlassView {
             }
         }
 
-        // 3. Update pinned right '+' quick-add button
+        // 3. Update pinned right '+' quick-add button and subtle hairline separator
         boolean canAdd = tagsEnabled && (customTags == null || customTags.size() < ChatTags.MAX_TAGS);
+        addDivider.setVisibility(canAdd ? View.VISIBLE : View.GONE);
+        addDivider.setBackgroundColor(dark ? 0x24FFFFFF : 0x1F12243D);
         addButton.setVisibility(canAdd ? View.VISIBLE : View.GONE);
         addButton.setContentDescription(vietnamese ? "Th\u00eam tab t\u00f9y ch\u1ec9nh" : "Add custom tab");
-        addButton.setTextColor(ZaloUi.accentColor(dark));
+        addButton.setTextColor((fullBleed && dark) ? 0xFFF4F7FC : ZaloUi.accentColor(dark));
 
         boolean keyChanged = nextKey != null && selectedKey != null && !nextKey.equals(selectedKey);
         selectTabView(nextSelected, nextKey, nextAccent);
@@ -488,25 +513,37 @@ public final class InboxTabDock extends LiquidGlassView {
         }
     }
 
-    private void styleTabPill(TabPillView pill, boolean active, int baseColor, boolean dark, boolean glassOn) {
+    private void styleTabPill(TabPillView pill, boolean active, int baseColor, boolean dark, boolean glassOn, boolean customTag) {
         pill.setSelected(active);
         pill.setSelectedTextSize(active);
         if (active) {
             pill.setBackgroundColor(Color.TRANSPARENT);
-            pill.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            int activeTextColor = glassOn
-                ? (dark ? 0xFF7EC4FF : Color.WHITE)
-                : ZaloUi.accentColor(dark);
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            int activeTextColor = glassOn ? Color.WHITE : ZaloUi.accentColor(dark);
             pill.setTextColor(activeTextColor);
             pill.setFunnelColor(activeTextColor);
         } else {
             if (glassOn) {
-                pill.setBackground(createFrostedGlass(getContext(), baseColor, dark));
+                // Clean iOS 26 segmented crystal style: zero noisy inner double-borders.
+                // Custom tags carry a delicate borderless pastel whisper + crisp colored dot;
+                // built-in tabs stay completely transparent with soft tap ripple.
+                int rippleColor = dark ? 0x24FFFFFF : 0x140068FF;
+                GradientDrawable mask = new GradientDrawable();
+                mask.setCornerRadius(dpf(getContext(), DOCK_CORNER_DP));
+                mask.setColor(Color.WHITE);
+                if (customTag && baseColor != 0) {
+                    GradientDrawable softFill = new GradientDrawable();
+                    softFill.setCornerRadius(dpf(getContext(), DOCK_CORNER_DP));
+                    softFill.setColor(((dark ? 0x1E : 0x14) << 24) | (baseColor & 0x00FFFFFF));
+                    pill.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), softFill, mask));
+                } else {
+                    pill.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), null, mask));
+                }
             } else {
                 pill.setBackgroundColor(Color.TRANSPARENT);
             }
-            pill.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            int inactiveTextColor = dark ? 0xFFE3E9F2 : 0xFF1F2D3D;
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            int inactiveTextColor = dark ? 0xFFD8E1EE : 0xFF334155;
             pill.setTextColor(inactiveTextColor);
             pill.setFunnelColor(inactiveTextColor);
         }
@@ -581,16 +618,25 @@ public final class InboxTabDock extends LiquidGlassView {
                     radius, radius, lensPaint);
             }
 
-            // Glowing electric-blue translucent capsule fill
+            // Rich, crisp gradient active glass capsule (vibrant Zalo blue or custom tag tint)
+            int baseAccent = selectedAccentColor != 0 ? selectedAccentColor : ZaloUi.accentColor(darkMode);
+            int topGrad = darkMode
+                ? (0xEE000000 | brighten(baseAccent, 0.08f))
+                : (0xFF000000 | brighten(baseAccent, 0.04f));
+            int botGrad = darkMode
+                ? (0xE0000000 | darken(baseAccent, 0.10f))
+                : (0xFF000000 | darken(baseAccent, 0.14f));
             lensPaint.setStyle(Paint.Style.FILL);
-            lensPaint.setShader(null);
-            lensPaint.setColor(colors[0]);
+            lensPaint.setShader(new LinearGradient(
+                currentRect.left, currentRect.top, currentRect.left, currentRect.bottom,
+                topGrad, botGrad, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(currentRect, radius, radius, lensPaint);
 
-            // Crisp 1dp specular blue rim stroke
+            // Delicate top-specular inner hairline rim
+            lensPaint.setShader(null);
             lensPaint.setStyle(Paint.Style.STROKE);
-            lensPaint.setStrokeWidth(Math.max(1f, dpf(getContext(), 1f)));
-            lensPaint.setColor(colors[1]);
+            lensPaint.setStrokeWidth(Math.max(1f, dpf(getContext(), 0.9f)));
+            lensPaint.setColor(darkMode ? 0x5AFFFFFF : 0x52FFFFFF);
             canvas.drawRoundRect(currentRect, radius, radius, lensPaint);
         } else {
             // Non-glass mode: clean accent bottom bar under the active tab
@@ -648,6 +694,26 @@ public final class InboxTabDock extends LiquidGlassView {
         } catch (Throwable ignored) { }
     }
 
+    private static int brighten(int argb, float amount) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        r = Math.min(255, Math.round(r + (255 - r) * amount));
+        g = Math.min(255, Math.round(g + (255 - g) * amount));
+        b = Math.min(255, Math.round(b + (255 - b) * amount));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static int darken(int argb, float amount) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        r = Math.max(0, Math.round(r * (1f - amount)));
+        g = Math.max(0, Math.round(g * (1f - amount)));
+        b = Math.max(0, Math.round(b * (1f - amount)));
+        return (r << 16) | (g << 8) | b;
+    }
+
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
@@ -670,6 +736,7 @@ public final class InboxTabDock extends LiquidGlassView {
         private boolean showFunnel;
         private boolean reserveLeftSpace;
         private int funnelColor = 0xFFE3E9F2;
+        private int accentDotColor;
 
         private RadialGradient cachedGlow;
         private float glowCx;
@@ -721,6 +788,13 @@ public final class InboxTabDock extends LiquidGlassView {
             if (showFunnel) invalidate();
         }
 
+        void setAccentDotColor(int color) {
+            if (accentDotColor == color) return;
+            accentDotColor = color;
+            centerLabel();
+            invalidate();
+        }
+
         void setSelectedTextSize(boolean selected) {
             float target = selected ? selectedTextSize : baseTextSize;
             if (getTextSize() != target) {
@@ -746,27 +820,44 @@ public final class InboxTabDock extends LiquidGlassView {
         void centerLabel() {
             Context ctx = getContext();
             boolean hasBadge = !badge.isEmpty();
-            int padH;
+            boolean hasDot = !isSelected() && !showFunnel && accentDotColor != 0;
+            int padLeft;
+            int padRight;
             if (hasBadge) {
-                padH = dp(ctx, 28) + 3;
+                padLeft = (showFunnel || reserveLeftSpace) ? dp(ctx, 26) : dp(ctx, 14);
+                padRight = dp(ctx, 27);
             } else if (showFunnel || reserveLeftSpace) {
-                padH = dp(ctx, 22);
+                padLeft = dp(ctx, 24);
+                padRight = dp(ctx, 14);
+            } else if (hasDot) {
+                padLeft = dp(ctx, 20);
+                padRight = dp(ctx, 12);
             } else {
-                padH = dp(ctx, LABEL_PADDING_DP);
+                padLeft = dp(ctx, 12);
+                padRight = dp(ctx, 12);
             }
-            setPadding(padH, 0, padH, 0);
+            setPadding(padLeft, 0, padRight, 0);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            if (!showFunnel && badge.isEmpty()) return;
+            boolean drawDot = !isSelected() && !showFunnel && accentDotColor != 0;
+            if (!showFunnel && !drawDot && badge.isEmpty()) return;
 
             int save = canvas.save();
             canvas.translate(getScrollX(), getScrollY());
 
             if (showFunnel) {
                 drawFunnelIcon(canvas);
+            } else if (drawDot) {
+                float r = dpf(getContext(), 2.8f);
+                float cx = dpf(getContext(), 10.5f);
+                float cy = getHeight() * 0.5f;
+                badgePaint.setShader(null);
+                badgePaint.setStyle(Paint.Style.FILL);
+                badgePaint.setColor(0xFF000000 | (accentDotColor & 0x00FFFFFF));
+                canvas.drawCircle(cx, cy, r, badgePaint);
             }
             if (!badge.isEmpty()) {
                 drawUnreadBadge(canvas);

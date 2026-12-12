@@ -130,6 +130,7 @@ public final class Vi {
         p("Voice alerts on", "Đã bật lại tiếng đọc cảnh báo");
         p("Read speed limits and signs ahead aloud", "Đọc to giới hạn tốc độ và biển báo phía trước");
         p("Read alerts aloud", "Đọc cảnh báo");
+        p("Mute button position", "Vị trí nút tắt tiếng");
         p("Played like navigation directions, silent when they are muted", "Phát như lời chỉ đường, im lặng khi chỉ đường bị tắt tiếng");
         p("Signs to read", "Các biển được đọc");
         p("All", "Tất cả");
@@ -199,19 +200,10 @@ public final class Vi {
         p("Lets Maps read speed, speed limit and alerts from Waze Mod",
                 "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ Waze Mod");
         p("Waze Mod with the Data API is not installed", "Chưa cài Waze Mod có Data API");
-        p("Request xADAS permission", "Yêu cầu quyền xADAS");
-        p("Maps is already allowed in xADAS", "Maps đã được cấp quyền trong xADAS");
-        p("Allow Maps in xADAS: open its notification or Settings", "Hãy cho phép Maps trong xADAS: mở thông báo hoặc Cài đặt của xADAS");
-        p("Turn on sharing with other apps in xADAS Pro Settings first", "Hãy bật chia sẻ với ứng dụng khác trong Cài đặt xADAS Pro trước");
-        p("Maps is turned off in xADAS Settings", "Maps đang bị tắt trong Cài đặt xADAS");
-        p("Distance to the vehicle ahead. In xADAS Pro turn on sharing with other apps, then allow Maps",
-                "Khoảng cách tới xe phía trước. Trong xADAS Pro bật chia sẻ với ứng dụng khác, rồi cho phép Maps");
-        p("xADAS is not installed", "Chưa cài xADAS");
         p("Waze Mod", "Waze Mod");
         p("Allowed", "Đã cấp quyền");
         p("Checking access…", "Đang kiểm tra quyền…");
         p("Not allowed yet", "Chưa cấp quyền");
-        p("Not allowed, or sharing is off in xADAS Pro", "Chưa cấp quyền, hoặc xADAS Pro đang tắt chia sẻ");
         p("Not installed", "Chưa cài");
         p("Installed, but without the Data API (needs V14 or newer)", "Đã cài, nhưng chưa có Data API (cần V14 trở lên)");
         p("Could not check", "Không kiểm tra được");

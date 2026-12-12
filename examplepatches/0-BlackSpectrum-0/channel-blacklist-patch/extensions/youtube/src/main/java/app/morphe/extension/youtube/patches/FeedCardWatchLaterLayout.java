@@ -10,7 +10,7 @@ import androidx.annotation.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
@@ -37,10 +37,10 @@ final class FeedCardWatchLaterLayout {
     static final boolean SHOW_COUNTS = true;
 
     /**
-     * Set to true to put a thumb symbol before each count, to tell the like count from the dislike count.
-     * With false (the default) the row shows only the two numbers, the like count first.
+     * The two counts are one text, like "L:1.2K/D:200". Set to false to drop the "L:" and "D:" and show
+     * only the numbers, like "1.2K/200".
      */
-    static final boolean COUNT_SYMBOLS = false;
+    static final boolean COUNT_LABELS = true;
 
     /** Commands of the menus of the videos of the cards, whose menu button was removed. */
     private static final int MAX_MENUS = 500;
@@ -53,16 +53,42 @@ final class FeedCardWatchLaterLayout {
             });
 
     /**
-     * Longest wait for the counts of one card. The cards are converted one after another, so the wait
-     * is only used for the first cards of a list, and the counts of the other cards are fetched in the
-     * background and shown the next time the list is loaded.
+     * Longest wait of one card for its counts. The cards of a list are converted one after another, so the
+     * waits of all cards together are limited too: {@link #WAIT_BUDGET_MILLIS} in every
+     * {@link #WAIT_WINDOW_MILLIS}. The cards after the budget get their counts from the cache, or without
+     * counts, and their fetches go on in the background, so they have the counts the next time the list loads.
+     * Raise the budget to get the counts of more cards at once, at the price of a slower start of the list.
      */
-    private static final long MAX_WAIT_MILLIS = 400;
-    private static final int MAX_WAITING_CARDS = 8;
-    private static final long WAIT_WINDOW_MILLIS = 15_000;
+    private static final long MAX_WAIT_MILLIS = 1500;
+    private static final long WAIT_BUDGET_MILLIS = 4000;
+    private static final long WAIT_WINDOW_MILLIS = 10_000;
 
-    private static final AtomicInteger waitsInWindow = new AtomicInteger();
+    private static final AtomicLong waitedInWindow = new AtomicLong();
     private static volatile long windowStart;
+
+    /**
+     * Counts of the videos that were fetched, kept longer than the 7 minutes of the cache of Return YouTube
+     * Dislike, so a video that shows up again (a refresh of the Home feed, another tab) has its counts at once
+     * and costs no request. The counts of a video change slowly, so they are good for an hour.
+     */
+    private static final int MAX_CACHED_COUNTS = 2000;
+    private static final long CACHED_COUNTS_MILLIS = 60 * 60 * 1000;
+    private static final Map<String, CachedCounts> countsCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, CachedCounts> eldest) {
+                    return size() > MAX_CACHED_COUNTS;
+                }
+            });
+
+    private static final class CachedCounts {
+        final Counts counts;
+        final long time = System.currentTimeMillis();
+
+        CachedCounts(Counts counts) {
+            this.counts = counts;
+        }
+    }
 
     static final class Counts {
         @Nullable
@@ -126,19 +152,25 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * @return The text of the like count of a card, or null if there is no count.
+     * @return The one text of the like and the dislike count of a card, such as "L:1.2K/D:200", or null if
+     * there is no count. The counts are not separate texts, so nothing is left between them.
      */
     @Nullable
-    static String likeLabel(@Nullable String count) {
-        return count == null ? null : (COUNT_SYMBOLS ? "\uD83D\uDC4D " : "") + count;
-    }
-
-    /**
-     * @return The text of the dislike count of a card, or null if there is no count.
-     */
-    @Nullable
-    static String dislikeLabel(@Nullable String count) {
-        return count == null ? null : (COUNT_SYMBOLS ? "\uD83D\uDC4E " : "") + count;
+    static String countsLabel(Counts counts) {
+        if (counts.like == null && counts.dislike == null) {
+            return null;
+        }
+        StringBuilder label = new StringBuilder();
+        if (counts.like != null) {
+            label.append(COUNT_LABELS ? "L:" : "").append(counts.like);
+        }
+        if (counts.dislike != null) {
+            if (label.length() > 0) {
+                label.append('/');
+            }
+            label.append(COUNT_LABELS ? "D:" : "").append(counts.dislike);
+        }
+        return label.toString();
     }
 
     private static boolean hasDrawable(String name) {
@@ -146,37 +178,71 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * Like and dislike counts, from Return YouTube Dislike with the cache of the player.
-     * A video that is not fetched yet is fetched in the background, without the counts of this card.
+     * Like and dislike counts, from the cache of this class, or from Return YouTube Dislike with the cache of
+     * the player. A video that is not fetched yet is fetched, and the card waits for it as long as the budget
+     * of the waits allows.
      */
     static Counts getCounts(String videoId) {
         try {
-            if (!SHOW_COUNTS || !Settings.RYD_ENABLED.get() || ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
+            if (!SHOW_COUNTS || !Settings.RYD_ENABLED.get()) {
+                return new Counts(null, null);
+            }
+            CachedCounts cached = countsCache.get(videoId);
+            if (cached != null) {
+                if (System.currentTimeMillis() - cached.time < CACHED_COUNTS_MILLIS) {
+                    return cached.counts;
+                }
+                countsCache.remove(videoId);
+            }
+            if (ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
                 return new Counts(null, null);
             }
             ReturnYouTubeDislike fetch = ReturnYouTubeDislike.getFetchForVideoId(videoId);
-            long wait = 0;
-            if (!fetch.fetchCompleted() && !Utils.isCurrentlyOnMainThread() && takeWait()) {
-                wait = MAX_WAIT_MILLIS;
+            if (!fetch.fetchCompleted()) {
+                final long wait = Utils.isCurrentlyOnMainThread() ? 0 : takeWait();
+                if (wait > 0) {
+                    final long start = System.currentTimeMillis();
+                    RYDVoteData data = fetch.getFetchData(wait);
+                    waitedInWindow.addAndGet(System.currentTimeMillis() - start);
+                    if (data != null) {
+                        return remember(videoId, data);
+                    }
+                }
+                if (!fetch.fetchCompleted()) {
+                    // The fetch goes on, and its counts are kept when it completes.
+                    Utils.runOnBackgroundThread(() -> {
+                        RYDVoteData data = fetch.getFetchData(15_000);
+                        if (data != null) {
+                            remember(videoId, data);
+                        }
+                    });
+                    return new Counts(null, null);
+                }
             }
-            RYDVoteData data = fetch.fetchCompleted() || wait > 0 ? fetch.getFetchData(wait) : null;
-            if (data == null) {
-                return new Counts(null, null);
-            }
-            return new Counts(ReturnYouTubeDislike.formatLikeCount(data.getLikeCount()),
-                    ReturnYouTubeDislike.formatLikeCount(data.getDislikeCount()));
+            RYDVoteData data = fetch.getFetchData(0);
+            return data == null ? new Counts(null, null) : remember(videoId, data);
         } catch (Exception ex) {
             Logger.printException(() -> "getCounts failure", ex);
             return new Counts(null, null);
         }
     }
 
-    private static boolean takeWait() {
+    private static Counts remember(String videoId, RYDVoteData data) {
+        Counts counts = new Counts(ReturnYouTubeDislike.formatLikeCount(data.getLikeCount()),
+                ReturnYouTubeDislike.formatLikeCount(data.getDislikeCount()));
+        countsCache.put(videoId, new CachedCounts(counts));
+        return counts;
+    }
+
+    /**
+     * @return How long this card may wait for its counts, 0 if the budget of the waits of the window is spent.
+     */
+    private static long takeWait() {
         final long now = System.currentTimeMillis();
         if (now - windowStart > WAIT_WINDOW_MILLIS) {
             windowStart = now;
-            waitsInWindow.set(0);
+            waitedInWindow.set(0);
         }
-        return waitsInWindow.incrementAndGet() <= MAX_WAITING_CARDS;
+        return Math.max(0, Math.min(MAX_WAIT_MILLIS, WAIT_BUDGET_MILLIS - waitedInWindow.get()));
     }
 }

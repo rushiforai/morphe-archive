@@ -58,6 +58,7 @@ internal fun MutableMethod.applySwipeSelectionTouchGuard() {
             ${RuntimeCallEmitter.invoke(
                 RuntimeCallId.SWIPE_SELECTION_RUNTIME_ON_DISPATCH_TOUCH_EVENT,
                 "p0, p1",
+                this@applySwipeSelectionTouchGuard,
             )}
 
             move-result v0

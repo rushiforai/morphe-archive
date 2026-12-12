@@ -8,7 +8,7 @@
  * - COOLak (https://github.com/COOLak)
  * - kondratjev (https://github.com/kondratjev)
  *
- * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavinhoque33, 2026-12-11
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
@@ -130,15 +130,17 @@ public class GoogleVoiceOverTranslationPatch {
         }
     }
 
+    /** The custom provider settings are used by the voice over translation and by the captions. */
     public static class CustomServiceAvailability implements Setting.Availability {
         @Override
         public boolean isAvailable() {
-            return Settings.GOOGLE_VOT_TRANSLATION_SERVICE.get().equals(TRANSLATION_SERVICE_CUSTOM);
+            return Settings.GOOGLE_VOT_TRANSLATION_SERVICE.get().equals(TRANSLATION_SERVICE_CUSTOM)
+                    || Settings.CAPTION_CUSTOM_PROVIDER.get();
         }
 
         @Override
         public List<Setting<?>> getParentSettings() {
-            return List.of(Settings.GOOGLE_VOT_TRANSLATION_SERVICE);
+            return List.of(Settings.GOOGLE_VOT_TRANSLATION_SERVICE, Settings.CAPTION_CUSTOM_PROVIDER);
         }
     }
 
@@ -221,7 +223,7 @@ public class GoogleVoiceOverTranslationPatch {
         sessionEnabled = true;
         Settings.GOOGLE_VOT_SESSION_ENABLED.save(true);
         TranslationPlaybackController.select(TranslationPlaybackState.GOOGLE, currentVideoId);
-        if (segments.isEmpty() && !isLoading) loadTranscript(currentVideoId);
+        if (segments.isEmpty() && !isLoading) loadTranscript(currentVideoId, false);
         checkStartupReady();
         notifyStateChanged();
     }
@@ -419,7 +421,7 @@ public class GoogleVoiceOverTranslationPatch {
             if (missingVoices) ensureTts(); // System TTS can speak until Edge voices arrive.
         }
         TtsPrefetcher.updateVideo(videoId, segments);
-        loadTranscript(videoId);
+        loadTranscript(videoId, false);
 
         // Open the Edge socket in parallel so the first synthesis doesn't pay handshake cost.
         if (!Settings.GOOGLE_VOT_USE_NATIVE_TTS.get()
@@ -585,7 +587,7 @@ public class GoogleVoiceOverTranslationPatch {
             } else {
                 TranslationPlaybackController.select(TranslationPlaybackState.GOOGLE, currentVideoId);
                 if (!currentVideoId.isEmpty() && segments.isEmpty() && !isLoading) {
-                    loadTranscript(currentVideoId);
+                    loadTranscript(currentVideoId, true);
                 }
                 TtsPrefetcher.updateVideo(currentVideoId, segments);
                 checkStartupReady();
@@ -659,7 +661,7 @@ public class GoogleVoiceOverTranslationPatch {
         // stale segments after we cleared them.
         TranscriptTranslator.requestAbort();
         if (sessionEnabled && !isLoading) {
-            loadTranscript(currentVideoId);
+            loadTranscript(currentVideoId, false);
         }
         notifyStateChanged();
     }
@@ -677,7 +679,12 @@ public class GoogleVoiceOverTranslationPatch {
         if (onStateChangeCallback != null) onStateChangeCallback.run();
     }
 
-    private static void loadTranscript(String videoId) {
+    /**
+     * @param announceOutcome true when the user asked for the translation just now. Then a video that
+     *                        gives the translation provider nothing to do is explained with a toast,
+     *                        instead of looking like the provider was never called.
+     */
+    private static void loadTranscript(String videoId, boolean announceOutcome) {
         Logger.printDebug(() -> "loadTranscript: " + videoId);
         Utils.verifyOnMainThread();
         if (isLoading) return;
@@ -725,6 +732,7 @@ public class GoogleVoiceOverTranslationPatch {
                         // batch-0 snapshot (fetched) if onUpdate never ran (single batch or
                         // no translation needed).
                         if (segments.isEmpty()) segments = fetched;
+                        if (announceOutcome) announceTranscriptOutcome(fetched, loadLang);
                         TtsPrefetcher.updateVideo(videoId, segments);
                         Logger.printDebug(() -> "Loaded: " + fetched.size() + " segments for :" + videoId);
                         checkStartupReady();
@@ -744,13 +752,22 @@ public class GoogleVoiceOverTranslationPatch {
                             && (loadGeneration != transcriptGeneration || !currentVideoId.equals(videoId)
                             || !loadLang.equals(resolveTargetLang())
                             || !loadService.equals(Settings.GOOGLE_VOT_TRANSLATION_SERVICE.get()))) {
-                        loadTranscript(currentVideoId);
+                        loadTranscript(currentVideoId, false);
                     }
                     checkStartupReady();
                 });
             }
         });
     }
+    /** Explains why no translation request is made for a video the user asked to translate. */
+    private static void announceTranscriptOutcome(List<TranscriptSegment> fetched, String targetLang) {
+        if (fetched.isEmpty()) {
+            Utils.showToastLong(str("morphe_vot_no_captions"));
+        } else if (!TranscriptFetcher.isSpokenLanguageDifferent(targetLang, TranscriptFetcher.lastSourceLang)) {
+            Utils.showToastLong(str("morphe_vot_same_language"));
+        }
+    }
+
     /** Lazily creates the System TTS instance and wires its completion listener. Idempotent. */
     public static void ensureTts() {
         Utils.verifyOnMainThread();
@@ -1157,12 +1174,37 @@ public class GoogleVoiceOverTranslationPatch {
         if (httpErrorDialogShownThisVideo) return;
         httpErrorDialogShownThisVideo = true;
 
-        String detail = OpenAiChatProtocol.parseErrorMessage(errorBody);
-        if (detail.length() > CUSTOM_ERROR_DETAIL_MAX_CHARS) {
-            detail = detail.substring(0, CUSTOM_ERROR_DETAIL_MAX_CHARS) + "…";
-        }
+        String detail = OpenAiChatProtocol.truncate(
+                OpenAiChatProtocol.parseErrorMessage(errorBody), CUSTOM_ERROR_DETAIL_MAX_CHARS);
         String message = str("morphe_vot_custom_error", httpCode);
         Utils.showToastLong(detail.isEmpty() ? message : message + ": " + detail);
+    }
+
+    /** A custom provider request that got no HTTP answer, or an answer that holds no translation. */
+    static void notifyCustomProviderFailure(String reason) {
+        notifyProviderFailure("Custom", reason);
+    }
+
+    static void notifyOpenRouterFailure(String reason) {
+        notifyProviderFailure("OpenRouter", reason);
+    }
+
+    private static void notifyProviderFailure(String provider, String reason) {
+        if (httpErrorDialogShownThisVideo) return;
+        httpErrorDialogShownThisVideo = true;
+        Utils.showToastLong(str("morphe_vot_provider_failure", provider, reason));
+    }
+
+    /**
+     * The custom provider is selected but its base URL or model is missing. No request is sent in
+     * that case, so say why.
+     *
+     * @param problemKey string key from {@link OpenAiChatClient#customConfigProblem()}
+     */
+    static void notifyCustomProviderNotConfigured(String problemKey) {
+        if (httpErrorDialogShownThisVideo) return;
+        httpErrorDialogShownThisVideo = true;
+        Utils.showToastLong(str(problemKey));
     }
 
     private static void showOpenRouterCreditsDialog(Activity activity) {

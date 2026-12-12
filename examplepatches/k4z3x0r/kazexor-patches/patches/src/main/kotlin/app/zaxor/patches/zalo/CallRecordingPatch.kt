@@ -278,11 +278,14 @@ private fun checkOverwrittenBeforeRead(method: MutableMethod, index: Int, regist
 internal val callRecordingPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CALL_RECORDING)
+        installSharedConversationMenuHook(PatchId.CALL_RECORDING)
+        enableConversationMenuContributor("isCallRecordingPatchApplied")
+        registerChatInfoRowFeature(PatchId.CALL_RECORDING, RECORDING_LIBRARY)
         check(InCallMinimizeButtonFingerprint.matchAll(1..1).size == 1)
         check(CallStateFingerprint.matchAll(1..1).size == 1)
         check(MakeCallFingerprint.matchAll(1..1).size == 1)
@@ -318,6 +321,48 @@ internal val callRecordingPatch = patch {
         bakeStringStub(CALL_RECORDER, "bakedPeerHolderGetter", peerChain.holderGetter.name)
         bakeStringStub(CALL_RECORDER, "bakedPeerFieldName", peerChain.peerField.name)
         bakeStringStub(CALL_RECORDER, "bakedCallCallbackClass", descToBinary(callState.definingClass))
+
+        // Structurally resolve & bake VoIP manager (f9t) + native ACTION_NOTI_END_CALL handler for SmartCallShield (zero R8 pins).
+        var voipManagerClass: String? = null
+        var voipManagerGetter: String? = null
+        var voipProfileField: String? = null
+        var endCallMethodName: String? = null
+        classDefForEach { cls ->
+            if (voipManagerClass != null) return@classDefForEach
+            val staticGetter = cls.methods.firstOrNull { g ->
+                AccessFlags.STATIC.isSet(g.accessFlags) &&
+                    g.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                    g.returnType == cls.type
+            } ?: return@classDefForEach
+            val profField = cls.fields.firstOrNull { f ->
+                f.type == "Lcom/zing/zalo/control/ContactProfile;"
+            } ?: return@classDefForEach
+            val endMethod = cls.methods.firstOrNull { m ->
+                m.returnType == "V" &&
+                    m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Landroid/content/Intent;") &&
+                    m.implementation?.instructions?.any { ins ->
+                        ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                            "m.voip.api.action.ACTION_NOTI_END_CALL"
+                    } == true
+            }
+            if (endMethod != null) {
+                voipManagerClass = cls.type
+                voipManagerGetter = staticGetter.name
+                voipProfileField = profField.name
+                endCallMethodName = endMethod.name
+            }
+        }
+        val resolvedVoipMgr = voipManagerClass
+        val resolvedVoipGetter = voipManagerGetter
+        val resolvedVoipProf = voipProfileField
+        val resolvedEndMethod = endCallMethodName
+        check(resolvedVoipMgr != null && resolvedVoipGetter != null && resolvedVoipProf != null && resolvedEndMethod != null) {
+            "CallRecordingPatch: could not structurally resolve VoIP manager ACTION_NOTI_END_CALL handler"
+        }
+        bakeStringStub(SMART_CALL_SHIELD, "bakedVoipManagerClass", descToBinary(resolvedVoipMgr))
+        bakeStringStub(SMART_CALL_SHIELD, "bakedVoipManagerGetter", resolvedVoipGetter)
+        bakeStringStub(SMART_CALL_SHIELD, "bakedVoipProfileField", resolvedVoipProf)
+        bakeStringStub(SMART_CALL_SHIELD, "bakedEndCallMethod", resolvedEndMethod)
 
         val callModelGetter = callbackCls.methods.single { it.name == "c" && it.parameterTypes.isEmpty() }
         val callModel = classDefBy(callModelGetter.returnType)
@@ -521,6 +566,54 @@ private fun applyGroupCallRecording() {
     val resolvedGroupPeerHolder = checkNotNull(groupPeerHolderType) { "GroupCallPeerJNI in-call holder not found" }
     bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupCallbackHolder", resolvedGroupHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
     bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupPeerHolder", resolvedGroupPeerHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
+
+    // Structurally resolve GroupInfo singleton holder + groupName / groupId fields (zero R8 pins).
+    var groupInfoType: String? = null
+    var groupInfoNameField: String? = null
+    var groupInfoIdField: String? = null
+    classDefForEach { cls ->
+        if (groupInfoType != null) return@classDefForEach
+        for (m in cls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            var foundId: String? = null
+            var foundName: String? = null
+            for (i in insns.indices) {
+                val str = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                val next = insns.getOrNull(i + 1)
+                val fRef = (next as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                if (fRef.definingClass != cls.type) continue
+                if (str == "groupId" && (next.opcode == Opcode.IGET || next.opcode == Opcode.IGET_OBJECT || next.opcode == Opcode.IGET_WIDE)) {
+                    foundId = fRef.name
+                } else if (str == "groupName" && next.opcode == Opcode.IGET_OBJECT && fRef.type == "Ljava/lang/String;") {
+                    foundName = fRef.name
+                }
+            }
+            if (foundId != null && foundName != null) {
+                groupInfoType = cls.type
+                groupInfoIdField = foundId
+                groupInfoNameField = foundName
+                break
+            }
+        }
+    }
+    if (groupInfoType != null) {
+        var groupInfoHolderType: String? = null
+        classDefForEach { cls ->
+            if (groupInfoHolderType != null) return@classDefForEach
+            if (cls.fields.any { f -> f.name == "a" && f.type == groupInfoType && AccessFlags.STATIC.isSet(f.accessFlags) }) {
+                groupInfoHolderType = cls.type
+            }
+        }
+        val resolvedGroupInfoHolder = groupInfoHolderType
+        val resolvedGroupNameField = groupInfoNameField
+        val resolvedGroupIdField = groupInfoIdField
+        if (resolvedGroupInfoHolder != null && resolvedGroupNameField != null && resolvedGroupIdField != null) {
+            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoHolder",
+                resolvedGroupInfoHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
+            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoNameField", resolvedGroupNameField)
+            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoIdField", resolvedGroupIdField)
+        }
+    }
 
     check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
     check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))

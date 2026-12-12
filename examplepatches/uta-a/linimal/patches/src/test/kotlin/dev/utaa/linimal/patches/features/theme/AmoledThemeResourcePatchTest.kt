@@ -4,6 +4,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AmoledThemeResourcePatchTest {
@@ -105,6 +106,18 @@ class AmoledThemeResourcePatchTest {
         assertEquals(AMOLED_THEME_DRAWABLES, runtimeList(source, "List<String> DRAWABLE_NAMES = "))
     }
 
+    /**
+     * Java の AssetsProvider コールバックを使うとネイティブ側に LoaderAssetsProvider が作られ、
+     * JVM 未アタッチのネイティブスレッド（カメラの Elsa 等）からの AAssetManager_open で SIGABRT します。
+     */
+    @Test
+    fun `runtime は AssetsProvider コールバックを使わず loadFromApk で読み込む`() {
+        val source = extensionSource(RUNTIME_HOOKS_PATH).readText()
+        assertTrue("ResourcesProvider.loadFromApk(" in source)
+        assertFalse("implements AssetsProvider" in source)
+        assertFalse("ResourcesProvider.loadFromTable(" in source)
+    }
+
     private fun runtimeList(source: String, declaration: String): List<String> {
         assertTrue(declaration in source, declaration)
         val block = source.substringAfter(declaration).substringBefore(");")
@@ -124,5 +137,7 @@ class AmoledThemeResourcePatchTest {
     private companion object {
         const val RUNTIME_COLORS_PATH = "extensions/linimal/src/main/java/dev/utaa/linimal/extension/" +
             "features/theme/AmoledThemeColors.java"
+        const val RUNTIME_HOOKS_PATH = "extensions/linimal/src/main/java/dev/utaa/linimal/extension/" +
+            "features/theme/AmoledThemeHooks.java"
     }
 }

@@ -74,7 +74,7 @@ public class PatchTest {
                 fromEnumConsts.add(patch.name());
             }
         }
-        assertEquals("Expected 20 curated flagship Zalo suites (consolidated from 141, 0 feature loss)", 20, namedPatches.size());
+        assertEquals("Expected 60 modular Zalo Studio & Feature patches (55 default ON, 5 opt-in OFF)", 60, namedPatches.size());
         assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
         // S3 Chat File Keeper (MediaVaultPatch.kt) was permanently retired in favor of local offline AES-256-GCM (.kxv) Vault.
         Set<String> expectedRegistered = new TreeSet<>(fromEnumConsts);
@@ -133,6 +133,7 @@ public class PatchTest {
         assertEquals(Patch.DISABLE_AUTO_SHARE_PROFILE_UPDATES, Patch.ownerOf(extrasClass, "filterAutoShareProfileFlag"));
         assertEquals(Patch.DISABLE_TIMELINE_PRECACHE_AND_RELOAD, Patch.ownerOf(extrasClass, "filterTimelinePrecacheFlag"));
         assertEquals(Patch.ENHANCE_VIDEO_CALLS, Patch.ownerOf(extrasClass, "enableVideoCallFeature"));
+        assertEquals(Patch.ENHANCE_VIDEO_CALLS, Patch.ownerOf("app.zaxor.extension.zalo.call.VideoCallBeautyFilter", "rewriteFragmentShader"));
         assertEquals(Patch.UNLOCK_MY_CLOUD_HIDE_AND_PINNING, Patch.ownerOf(extrasClass, "unlockMyCloudHideAndPinFlag"));
         assertEquals(Patch.ENABLE_E2EE_EVERYWHERE, Patch.ownerOf(extrasClass, "overrideE2eeGate"));
         assertEquals(Patch.SHARE_HIDDEN_STICKER_PACKS, Patch.ownerOf(extrasClass, "filterHiddenStickerPackFlag"));

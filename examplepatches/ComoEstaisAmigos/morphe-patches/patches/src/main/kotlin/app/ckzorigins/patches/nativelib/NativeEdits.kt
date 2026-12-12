@@ -18,8 +18,8 @@ internal object NativeEdits {
     const val GWALLET_SHA256 = "3e29cec10b75491bb42c55918ce11420b13cfc16c7ab5c6c15ded1466ce815b5"
 
     /**
-     * Thumb `adds r0, #0x48; bx lr` over the PUSH prologue. The hand-packaged APK
-     * used this on GetIMEI_JNI. The same four bytes skip the other JNI that hits
+     * Thumb `adds r0, #0x48; bx lr` over the PUSH prologue. GetIMEI_JNI returns
+     * with those four bytes. The same return skips the other JNI that hits
      * a permission unused-permissions removes: GET_ACCOUNTS on AccountManager,
      * READ_PHONE_STATE on TelephonyManager.getDeviceId. Gingerbread throws
      * SecurityException; Dalvik then aborts (deadd00d) if the next JNI GetFieldID

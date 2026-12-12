@@ -35,7 +35,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.4.1](https://github.com/mrx7014/MRXHalawa-Patches/releases/tag/v2.4.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;222 patches total
+> **[v2.4.1](https://github.com/mrx7014/MRXHalawa-Patches/releases/tag/v2.4.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`sync/upstream-main-20261211141855`&nbsp;&nbsp;•&nbsp;&nbsp;222 patches total
 <details>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;133 patches</summary>
 <br>

@@ -13,7 +13,7 @@ These steps solve many problems, and the Bug report form asks you to confirm eac
 5. **Try only the default patches.** Patch again with only the patches Morphe Manager selects by default. If the problem goes away, add the other patches back one at a time to find the one that causes it, and name it in your report.
 6. **Try the unpatched app.** If the problem also happens in the official app, the patches do not cause it, and the app's developer can fix it.
 
-If the problem continues, [report it](https://github.com/semicoloncolonel/mobile-morphe-patches/issues/new?template=1-bug-report.yml) with a screenshot, a video, or a crash log, and the details the form asks for. I maintain these patches as a volunteer, so clear and complete reports are what make a fix possible. Please give as much detail as you can, even if you cannot answer every question, and remove or cover any private information, such as your email address, account name, phone number, or location first.
+If the problem continues, [report it](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new?template=1-bug-report.yml) with a screenshot, a video, or a crash log, and the details the form asks for. I maintain these patches as a volunteer, so clear and complete reports are what make a fix possible. Please give as much detail as you can, even if you cannot answer every question, and remove or cover any private information, such as your email address, account name, phone number, or location first.
 
 ## Morphe Manager says my version or build is not supported
 
@@ -21,7 +21,7 @@ If the problem continues, [report it](https://github.com/semicoloncolonel/mobile
 2. If the version matches but the version code does not, the file is a build for another kind of device, such as an Android TV, a Fire TV, or a Fire tablet. The next question explains this.
 3. Get the app from Google Play or Aurora Store, then patch the installed copy. [Where to get the APK](#where-should-i-get-the-apk) explains how.
 
-If the version and version code both match and Morphe Manager still does not accept the file, please [report it](https://github.com/semicoloncolonel/mobile-morphe-patches/issues/new/choose) and say where the APK came from.
+If the version and version code both match and Morphe Manager still does not accept the file, please [report it](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new/choose) and say where the APK came from.
 
 ## Why does my version code have an extra digit?
 

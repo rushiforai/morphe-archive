@@ -6,7 +6,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
@@ -16,12 +15,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction20t
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -265,23 +262,23 @@ private fun preserveClassicSlotOnCoverEditorSave(method: MutableMethod) {
 
     val saveCallIdx = (setCoverIdx + 1 until afterZeroIdx).singleOrNull { i ->
         val insn = insns[i]
-        if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) return@singleOrNull false
-        val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@singleOrNull false
-        ref.definingClass == PLAYLIST_EDIT_COVER_FRAGMENT &&
-            ref.returnType == "V" &&
-            ref.parameterTypes.size == 4 &&
-            ref.parameterTypes[0] == PLAYLIST_EDIT_COVER_FRAGMENT &&
-            ref.parameterTypes[1] == "Ljava/lang/String;" &&
-            ref.parameterTypes[2] == "Ljava/lang/String;"
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
+        if (ref.definingClass != PLAYLIST_EDIT_COVER_FRAGMENT || ref.returnType != "V") return@singleOrNull false
+        val arguments = when (insn.opcode) {
+            Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> {
+                if (ref.parameterTypes.firstOrNull() != PLAYLIST_EDIT_COVER_FRAGMENT) return@singleOrNull false
+                ref.parameterTypes.drop(1)
+            }
+            Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> ref.parameterTypes
+            else -> return@singleOrNull false
+        }
+        arguments.size == 3 && arguments[0] == "Ljava/lang/String;" &&
+            arguments[1] == "Ljava/lang/String;" && arguments[2].startsWith("L")
     } ?: error("Expected single PlaylistEditCoverFragment save helper call in ${method.definingClass}->${method.name}")
 
     check(saveCallIdx + 1 == afterZeroIdx) {
         "Expected cover-index-0 save helper to fall through to afterZeroIdx in ${method.definingClass}->${method.name}"
     }
-    check(insns[saveCallIdx].location.labels.isEmpty()) {
-        "Unexpected jump label on save helper call in ${method.definingClass}->${method.name}"
-    }
-
     val listNullCheckIdx = (guardIdx + 1 until setCoverIdx).singleOrNull { i ->
         if (insns[i].opcode != Opcode.IF_EQZ) return@singleOrNull false
         val targetIdx = (insns[i] as BuilderOffsetInstruction).target.location.index
@@ -294,25 +291,9 @@ private fun preserveClassicSlotOnCoverEditorSave(method: MutableMethod) {
             ((insns[i] as ReferenceInstruction).reference as? FieldReference)?.type == "Lkotlin/Unit;" &&
             insns[i + 1].opcode == Opcode.RETURN_OBJECT
     } ?: error("Expected Lkotlin/Unit; return after save block in ${method.definingClass}->${method.name}")
-    val unitSget = insns[unitSgetIdx]
-    val unitFieldRef = (unitSget as ReferenceInstruction).reference as FieldReference
-    val unitReg = method.formatRegister((unitSget as OneRegisterInstruction).registerA)
-
-    val saveCallSmali = method.formatInvokeStatic(insns[saveCallIdx])
-
-    // 1. Return Unit immediately after direct index-0 save so saveClicked is not toggled on page 0.
-    // Insert at saveCallIdx (unlabeled) and drop the duplicate original so labels on afterZeroIdx stay intact.
-    method.addInstructions(
-        saveCallIdx,
-        """
-            $saveCallSmali
-            sget-object $unitReg, ${unitFieldRef.definingClass}->${unitFieldRef.name}:${unitFieldRef.type}
-            return-object $unitReg
-        """,
-    )
-    method.removeInstruction(saveCallIdx + 3)
-
-    // 2. Always branch straight to direct save when cover index is 0 instead of forcing setCoverSelected(1).
+    // Slot zero saves the current cover (including a custom photo). Other slots keep saveClicked.
+    val unitReturn = impl.newLabelForIndex(unitSgetIdx)
+    impl.addInstruction(afterZeroIdx, BuilderInstruction20t(Opcode.GOTO_16, unitReturn))
     impl.replaceInstruction(listNullCheckIdx, BuilderInstruction20t(Opcode.GOTO_16, directSaveLabel))
 }
 
@@ -372,27 +353,4 @@ private fun MutableMethod.formatRegister(register: Int): String {
         if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
     val localCount = checkNotNull(implementation).registerCount - paramRegisters
     return if (register < localCount) "v$register" else "p${register - localCount}"
-}
-
-private fun MutableMethod.formatInvokeStatic(insn: Instruction): String {
-    val ref = (insn as ReferenceInstruction).reference as MethodReference
-    val sig = "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}"
-    return when (insn.opcode) {
-        Opcode.INVOKE_STATIC -> {
-            val five = insn as FiveRegisterInstruction
-            val rawRegs = listOf(five.registerC, five.registerD, five.registerE, five.registerF, five.registerG)
-                .take(five.registerCount)
-            val regs = rawRegs.joinToString(", ") { formatRegister(it) }
-            "invoke-static {$regs}, $sig"
-        }
-
-        Opcode.INVOKE_STATIC_RANGE -> {
-            val range = insn as RegisterRangeInstruction
-            val start = formatRegister(range.startRegister)
-            val end = formatRegister(range.startRegister + range.registerCount - 1)
-            "invoke-static/range {$start .. $end}, $sig"
-        }
-
-        else -> error("Unsupported invoke-static opcode: ${insn.opcode}")
-    }
 }

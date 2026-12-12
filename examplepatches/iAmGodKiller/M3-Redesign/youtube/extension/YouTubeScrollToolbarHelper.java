@@ -2,6 +2,7 @@ package app.morphe.extension.youtube.patches.fullscreen;
 
 import android.app.Activity;
 import android.content.res.Resources;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -11,6 +12,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -38,11 +40,15 @@ final class YouTubeScrollToolbarHelper {
     private static final int SCROLL_FLAG_ENTER_ALWAYS = 0x4;
     private static final int SCROLL_FLAG_SNAP = 0x10;
     private static final int VALID_SCROLL_FLAGS_MASK = 0x3F;
-    private static final long APPBAR_UPDATE_DEBOUNCE_MS = 80L;
+    private static final long APPBAR_UPDATE_DEBOUNCE_MS = 120L;
+    private static final long REQUEST_LAYOUT_COOLDOWN_MS = 250L;
+    private static final long PINNED_ZERO_CHECK_INTERVAL_MS = 450L;
+    private static final int MAX_REQUEST_LAYOUTS_PER_TAB = 6;
 
     private static final HashMap<Class<?>, ScrollFlagsAccessor> SCROLL_FLAGS_CACHE = new HashMap<>();
     private static final ScrollFlagsAccessor NO_ACCESSOR = new ScrollFlagsAccessor(null, null, null);
     private static final HashMap<Class<?>, Method> SET_EXPANDED_CACHE = new HashMap<>();
+    private static final HashMap<Class<?>, Method> TOTAL_SCROLL_RANGE_CACHE = new HashMap<>();
     private static final Method NO_METHOD;
 
     static {
@@ -66,6 +72,14 @@ final class YouTubeScrollToolbarHelper {
     static final class AppBarHook {
         final View.OnLayoutChangeListener layoutListener;
         final Runnable syncTask;
+        boolean pendingLayoutRefresh = false;
+        boolean lastShouldScrollAway = true;
+        int lastChildCount = -1;
+        int lastRangeFixHeight = -1;
+        int lastRangeFixChildCount = -1;
+        long lastRequestLayoutMs = 0L;
+        long lastPinnedCheckMs = 0L;
+        int requestLayoutCount = 0;
 
         AppBarHook(View.OnLayoutChangeListener layoutListener, Runnable syncTask) {
             this.layoutListener = layoutListener;
@@ -101,6 +115,11 @@ final class YouTubeScrollToolbarHelper {
             ArrayList<ViewGroup> bars = new ArrayList<>(state.hookedAppBars.keySet());
             for (int i = 0; i < bars.size(); i++) {
                 ViewGroup bar = bars.get(i);
+                AppBarHook hook = state.hookedAppBars.get(bar);
+                if (hook != null) {
+                    hook.requestLayoutCount = 0;
+                    hook.lastRequestLayoutMs = 0L;
+                }
                 if (bar != null && bar.isAttachedToWindow() && bar.isShown() && bar.getTop() < 0) {
                     expandAppBar(bar);
                 }
@@ -197,9 +216,36 @@ final class YouTubeScrollToolbarHelper {
                 }
             }
             state.cachedPaneContainerRef = new WeakReference<>(null);
+            state.lastScrollPaneTopChildRef = new WeakReference<>(null);
+            state.lastScrollPaneChildCount = -1;
+            state.lastScrollPaneVisMask = 0;
+            state.pendingPaneTabSwitch = false;
         } catch (Exception ex) {
             Logger.printDebug(() -> "detachPaneListener failed: " + ex.getMessage());
         }
+    }
+
+    @Nullable
+    private static View findTopVisibleChild(ViewGroup vg) {
+        for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+            View c = vg.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static int computeChildVisibilityMask(ViewGroup vg) {
+        int mask = 0;
+        int limit = Math.min(vg.getChildCount(), 31);
+        for (int i = 0; i < limit; i++) {
+            View c = vg.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                mask |= (1 << i);
+            }
+        }
+        return mask;
     }
 
     static void ensurePaneContainerHooked(
@@ -224,9 +270,12 @@ final class YouTubeScrollToolbarHelper {
         WeakReference<Activity> actRef = new WeakReference<>(activity);
         state.panePrimarySync = () -> {
             Activity act = actRef.get();
+            boolean tabSwitch = state.pendingPaneTabSwitch;
+            state.pendingPaneTabSwitch = false;
             if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                 if (YouTubeFullscreenFilter.transparentStatusBarEnabled
-                        && YouTubeAddonSettings.TSB_ENABLED.get()) {
+                        && YouTubeAddonSettings.TSB_ENABLED.get()
+                        && !YouTubeFullscreenFilter.isFullscreenBlackBarActive(act)) {
                     Window w = act.getWindow();
                     View decor = w != null ? w.getDecorView() : null;
                     if (decor != null) {
@@ -235,7 +284,11 @@ final class YouTubeScrollToolbarHelper {
                     }
                 }
                 if (isActive()) {
-                    attachAndSyncAllAppBars(act, state);
+                    if (tabSwitch) {
+                        onTabSwitched(act, state);
+                    } else {
+                        attachAndSyncAllAppBars(act, state);
+                    }
                 }
             }
         };
@@ -243,7 +296,8 @@ final class YouTubeScrollToolbarHelper {
             Activity act = actRef.get();
             if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                 if (YouTubeFullscreenFilter.transparentStatusBarEnabled
-                        && YouTubeAddonSettings.TSB_ENABLED.get()) {
+                        && YouTubeAddonSettings.TSB_ENABLED.get()
+                        && !YouTubeFullscreenFilter.isFullscreenBlackBarActive(act)) {
                     Window w = act.getWindow();
                     View decor = w != null ? w.getDecorView() : null;
                     if (decor != null) {
@@ -256,15 +310,44 @@ final class YouTubeScrollToolbarHelper {
             }
         };
         state.paneLayoutChangeListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+            // ONLY detect real tab/fragment switches (child count, top visible child, or visibility
+            // mask changes on tablet NavigationRail). NEVER trigger on pane bounds/size changes here:
+            // window/orientation resizes are handled by decorResizeListener, whereas AppBarLayout
+            // scrolling shifts/resizes pane_fragment_container on every scroll frame!
+            if (!(v instanceof ViewGroup)) {
+                return;
+            }
+            ViewGroup vg = (ViewGroup) v;
+            int cnt = vg.getChildCount();
+            View topVisible = findTopVisibleChild(vg);
+            int visMask = computeChildVisibilityMask(vg);
+            if (cnt == state.lastScrollPaneChildCount
+                    && topVisible == state.lastScrollPaneTopChildRef.get()
+                    && visMask == state.lastScrollPaneVisMask) {
+                return;
+            }
+            state.lastScrollPaneChildCount = cnt;
+            state.lastScrollPaneTopChildRef = new WeakReference<>(topVisible);
+            state.lastScrollPaneVisMask = visMask;
+            state.pendingPaneTabSwitch = true;
+            final int loggedCnt = cnt;
+            final int loggedMask = visMask;
+            Logger.printDebug(() -> "ScrollToolbar pane tab change cnt=" + loggedCnt + " mask=" + loggedMask);
             if (state.panePrimarySync != null) {
                 v.removeCallbacks(state.panePrimarySync);
                 v.postDelayed(state.panePrimarySync, 80L);
             }
             if (state.paneSecondarySync != null) {
                 v.removeCallbacks(state.paneSecondarySync);
-                v.postDelayed(state.paneSecondarySync, 280L);
+                v.postDelayed(state.paneSecondarySync, 320L);
             }
         };
+        if (pane instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) pane;
+            state.lastScrollPaneChildCount = vg.getChildCount();
+            state.lastScrollPaneTopChildRef = new WeakReference<>(findTopVisibleChild(vg));
+            state.lastScrollPaneVisMask = computeChildVisibilityMask(vg);
+        }
         pane.addOnLayoutChangeListener(state.paneLayoutChangeListener);
         state.cachedPaneContainerRef = new WeakReference<>(pane);
     }
@@ -327,28 +410,47 @@ final class YouTubeScrollToolbarHelper {
                         return;
                     }
                     if (bar != null && bar.isAttachedToWindow() && bar.isShown()) {
-                        updateAppBarScrollFlags(bar, state, false);
+                        updateAppBarScrollFlags(bar, state, bar.getTop() >= 0);
                     }
                 };
                 View.OnLayoutChangeListener listener = (v, l, t, r, b, ol, ot, or, ob) -> {
-                    // Only trigger sync when dimensions or child layout changes, NOT on vertical
-                    // scroll offset translations (which only change top/bottom identically).
-                    int newW = r - l;
-                    int newH = b - t;
-                    int oldW = or - ol;
-                    int oldH = ob - ot;
-                    if (newW == oldW && newH == oldH && ol == l && t != ot) {
+                    // Strictly zero work while scrolling or translating vertically (t < 0 or t != ot).
+                    if (t < 0 || t != ot || !(v instanceof ViewGroup)) {
+                        return;
+                    }
+                    ViewGroup vg = (ViewGroup) v;
+                    AppBarHook h = state.hookedAppBars.get(vg);
+                    if (h == null) {
+                        return;
+                    }
+                    boolean childCountChanged = vg.getChildCount() != h.lastChildCount;
+                    boolean needsOneShotAtRest = h.pendingLayoutRefresh && (b - t) > 0;
+                    boolean rePinnedToZero = false;
+                    if (!childCountChanged && !needsOneShotAtRest && (b - t) > 0
+                            && h.requestLayoutCount < MAX_REQUEST_LAYOUTS_PER_TAB) {
+                        long now = SystemClock.uptimeMillis();
+                        if ((now - h.lastPinnedCheckMs) >= PINNED_ZERO_CHECK_INTERVAL_MS) {
+                            h.lastPinnedCheckMs = now;
+                            rePinnedToZero = isPrimaryChildPinnedToZero(vg, h);
+                        }
+                    }
+                    if (!childCountChanged && !needsOneShotAtRest && !rePinnedToZero) {
                         return;
                     }
                     v.removeCallbacks(syncTask);
                     v.postDelayed(syncTask, APPBAR_UPDATE_DEBOUNCE_MS);
                 };
+                AppBarHook newHook = new AppBarHook(listener, syncTask);
+                newHook.lastChildCount = appBar.getChildCount();
+                if (!appBar.isShown()) {
+                    newHook.pendingLayoutRefresh = true;
+                }
                 appBar.addOnLayoutChangeListener(listener);
-                state.hookedAppBars.put(appBar, new AppBarHook(listener, syncTask));
+                state.hookedAppBars.put(appBar, newHook);
             }
 
             if (appBar.isShown()) {
-                updateAppBarScrollFlags(appBar, state, appBar.getTop() == 0);
+                updateAppBarScrollFlags(appBar, state, appBar.getTop() >= 0);
             }
         }
         return true;
@@ -409,8 +511,11 @@ final class YouTubeScrollToolbarHelper {
             return;
         }
 
+        AppBarHook hook = state.hookedAppBars.get(appBar);
         boolean pauseInSearch = YouTubeAddonSettings.SCROLL_PAUSE_IN_SEARCH.get()
-                && containsSearchEditText(appBar, 0);
+                && (appBar.getTop() >= 0
+                        ? containsSearchEditText(appBar, 0)
+                        : (hook != null && !hook.lastShouldScrollAway));
         boolean subpageAllowed = YouTubeAddonSettings.SCROLL_SUBPAGES.get()
                 || YouTubeLibraryIconHelper.isHomeTabSelected();
         boolean shouldScrollAway = isActive() && subpageAllowed && !pauseInSearch;
@@ -418,7 +523,12 @@ final class YouTubeScrollToolbarHelper {
         int desiredFlags = resolveDesiredScrollFlags();
 
         boolean modified = false;
+        boolean hasScrollableChild = false;
         int count = appBar.getChildCount();
+        if (hook != null) {
+            hook.lastChildCount = count;
+            hook.lastShouldScrollAway = shouldScrollAway;
+        }
         for (int i = 0; i < count; i++) {
             View child = appBar.getChildAt(i);
             if (child == null) {
@@ -449,6 +559,12 @@ final class YouTubeScrollToolbarHelper {
                     targetFlags = desiredFlags;
                 }
 
+                if ((targetFlags & SCROLL_FLAG_SCROLL) != 0
+                        && child.getVisibility() != View.GONE
+                        && child.getHeight() > 0) {
+                    hasScrollableChild = true;
+                }
+
                 if (current != targetFlags) {
                     // Mutate scrollFlags directly in-place without forcing child.setLayoutParams()
                     // mid-scroll, preventing CoordinatorLayout offset glitches/stuck headers.
@@ -464,9 +580,141 @@ final class YouTubeScrollToolbarHelper {
         // so the toolbar is NEVER left stuck off-screen!
         if (!shouldScrollAway && appBar.getTop() < 0) {
             expandAppBar(appBar);
-        } else if (modified && allowRequestLayout && appBar.getTop() == 0) {
-            appBar.requestLayout();
+            return;
         }
+
+        // Material AppBarLayout caches totalScrollRange (0 on tablets when YouTube initializes
+        // scrollFlags = 0) and only invalidates it inside onMeasure/onLayout. Request a single
+        // rate-limited layout pass while strictly at rest (top >= 0, translationY == 0) so the
+        // toolbar scrolls immediately without ever causing a layout/scroll loop.
+        boolean atRestAndLaidOut = allowRequestLayout
+                && appBar.getTop() >= 0
+                && Math.abs(appBar.getTranslationY()) <= 0.5f
+                && appBar.isLaidOut()
+                && appBar.getHeight() > 0;
+        long nowMs = SystemClock.uptimeMillis();
+        boolean canRequestLayout = atRestAndLaidOut
+                && (hook == null
+                        || (hook.requestLayoutCount < MAX_REQUEST_LAYOUTS_PER_TAB
+                                && (nowMs - hook.lastRequestLayoutMs) >= REQUEST_LAYOUT_COOLDOWN_MS));
+        if (modified) {
+            final int loggedCount = count;
+            final int loggedDesired = desiredFlags;
+            final int loggedTop = appBar.getTop();
+            final int loggedH = appBar.getHeight();
+            Logger.printDebug(() -> "ScrollToolbar updated flags=" + loggedDesired
+                    + " children=" + loggedCount + " top=" + loggedTop + " h=" + loggedH
+                    + " reqLayout=" + canRequestLayout);
+            if (canRequestLayout) {
+                if (hook != null) {
+                    hook.pendingLayoutRefresh = false;
+                    hook.lastRequestLayoutMs = nowMs;
+                    hook.requestLayoutCount++;
+                }
+                appBar.requestLayout();
+            } else if (hook != null) {
+                hook.pendingLayoutRefresh = true;
+                if (atRestAndLaidOut && hook.requestLayoutCount < MAX_REQUEST_LAYOUTS_PER_TAB) {
+                    appBar.removeCallbacks(hook.syncTask);
+                    appBar.postDelayed(hook.syncTask, REQUEST_LAYOUT_COOLDOWN_MS + 20L);
+                }
+            }
+        } else if (shouldScrollAway && canRequestLayout) {
+            if (hook != null && hook.pendingLayoutRefresh) {
+                hook.pendingLayoutRefresh = false;
+                hook.lastRequestLayoutMs = nowMs;
+                hook.requestLayoutCount++;
+                final int loggedH = appBar.getHeight();
+                Logger.printDebug(() -> "ScrollToolbar one-shot pending refresh h=" + loggedH);
+                appBar.requestLayout();
+            } else if (hasScrollableChild && isTotalScrollRangeZero(appBar)) {
+                int barH = appBar.getHeight();
+                if (hook == null || hook.lastRangeFixHeight != barH || hook.lastRangeFixChildCount != count) {
+                    if (hook != null) {
+                        hook.lastRangeFixHeight = barH;
+                        hook.lastRangeFixChildCount = count;
+                        hook.lastRequestLayoutMs = nowMs;
+                        hook.requestLayoutCount++;
+                    }
+                    final int loggedH = barH;
+                    final int loggedCount = count;
+                    Logger.printDebug(() -> "Refreshing stale AppBarLayout totalScrollRange=0 h="
+                            + loggedH + " children=" + loggedCount);
+                    appBar.requestLayout();
+                }
+            }
+        }
+    }
+
+    private static boolean isPrimaryChildPinnedToZero(ViewGroup appBar, AppBarHook hook) {
+        if (!isActive() || appBar == null || (hook != null && !hook.lastShouldScrollAway)) {
+            return false;
+        }
+        if (appBar.getChildCount() <= 0) {
+            return false;
+        }
+        View child0 = appBar.getChildAt(0);
+        if (child0 == null) {
+            return false;
+        }
+        ViewGroup.LayoutParams lp = child0.getLayoutParams();
+        if (lp == null) {
+            return false;
+        }
+        ScrollFlagsAccessor accessor = getScrollFlagsAccessor(appBar, lp);
+        if (accessor == null || !accessor.isValid()) {
+            return false;
+        }
+        try {
+            return (accessor.get(lp) & SCROLL_FLAG_SCROLL) == 0;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "isPrimaryChildPinnedToZero failed: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean isTotalScrollRangeZero(ViewGroup appBar) {
+        if (appBar == null) {
+            return false;
+        }
+        try {
+            Method m = getTotalScrollRangeMethod(appBar.getClass());
+            if (m != null) {
+                Object val = m.invoke(appBar);
+                if (val instanceof Integer) {
+                    return ((Integer) val) == 0;
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "isTotalScrollRangeZero check failed: " + ex.getMessage());
+        }
+        return false;
+    }
+
+    @Nullable
+    private static Method getTotalScrollRangeMethod(Class<?> cls) {
+        synchronized (TOTAL_SCROLL_RANGE_CACHE) {
+            Method cached = TOTAL_SCROLL_RANGE_CACHE.get(cls);
+            if (cached != null) {
+                return cached == NO_METHOD ? null : cached;
+            }
+        }
+        Method resolved = null;
+        try {
+            Method m = cls.getMethod("getTotalScrollRange");
+            if (m.getReturnType() == int.class) {
+                m.setAccessible(true);
+                resolved = m;
+            }
+        } catch (NoSuchMethodException ex) {
+            resolved = null;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "getTotalScrollRangeMethod failed: " + ex.getMessage());
+        }
+        synchronized (TOTAL_SCROLL_RANGE_CACHE) {
+            TOTAL_SCROLL_RANGE_CACHE.put(cls, resolved != null ? resolved : NO_METHOD);
+        }
+        return resolved;
     }
 
     private static void expandAppBar(ViewGroup appBar) {
@@ -570,7 +818,7 @@ final class YouTubeScrollToolbarHelper {
     }
 
     private static void collectAppBarLayoutsRecursive(View node, int depth, ArrayList<ViewGroup> out) {
-        if (node == null || depth > 12) {
+        if (node == null || depth > 18) {
             return;
         }
         if (node instanceof ViewGroup) {
@@ -713,7 +961,20 @@ final class YouTubeScrollToolbarHelper {
             }
         } else if (intFields.size() >= 2) {
             // R8 Material AppBarLayout$LayoutParams with multiple int fields: pick the field
-            // holding valid scrollFlags bitmask values (0..0x3F, non-zero across AppBar children).
+            // holding valid scrollFlags bitmask values (0..0x3F), using a fresh LayoutParams
+            // instance as a tie-breaker on tablets where all children start with scrollFlags = 0.
+            Object probeLp = null;
+            try {
+                Constructor<?> ctor = lpClass.getDeclaredConstructor(int.class, int.class);
+                ctor.setAccessible(true);
+                probeLp = ctor.newInstance(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "scrollFlags probe ctor unavailable: " + ex.getMessage());
+            }
+
             Field bestField = null;
             int bestScore = -1;
             for (int fi = 0; fi < intFields.size(); fi++) {
@@ -741,7 +1002,14 @@ final class YouTubeScrollToolbarHelper {
                     if (!allValidMask) {
                         continue;
                     }
-                    int score = nonZeroHits * 10 + (fi == 0 ? 5 : 0);
+                    int probeBonus = 0;
+                    if (probeLp != null) {
+                        int defaultVal = candidate.getInt(probeLp);
+                        if (defaultVal == SCROLL_FLAG_SCROLL) {
+                            probeBonus = 20;
+                        }
+                    }
+                    int score = nonZeroHits * 10 + probeBonus + (fi == 0 ? 5 : 0);
                     if (score > bestScore) {
                         bestScore = score;
                         bestField = candidate;

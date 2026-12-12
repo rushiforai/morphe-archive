@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val hideRatingPromptPatch = patch {
+@Suppress("unused")
+val hideRatingPromptPatch = patch(
+    name = "Hide Play Store Rating Prompts",
+    description = "Suppresses in-app Play Store review and rating prompt dialogs.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

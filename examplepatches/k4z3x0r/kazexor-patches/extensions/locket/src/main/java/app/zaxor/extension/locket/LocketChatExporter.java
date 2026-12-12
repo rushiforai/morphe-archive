@@ -766,7 +766,7 @@ public final class LocketChatExporter {
         }
         File dbFile = new File(new File(context.getFilesDir(), SQLITE_SUBDIR), GROUPS_DB_NAME);
         if (!dbFile.isFile() || dbFile.length() <= 0L) {
-            return Collections.emptyList();
+            return loadNative223GroupThreadsFromRoomDb(context, selectedFilter);
         }
 
         String myUid;
@@ -899,6 +899,124 @@ public final class LocketChatExporter {
                 }
             }
         }
+    }
+
+    private static List<ExportThread> loadNative223GroupThreadsFromRoomDb(
+            Context context,
+            Set<String> selectedFilter
+    ) {
+        String[] dbNames = context.databaseList();
+        if (dbNames == null || dbNames.length == 0) {
+            return Collections.emptyList();
+        }
+        List<ExportThread> result = new ArrayList<>();
+        for (String name : dbNames) {
+            if (name == null || name.endsWith("-wal") || name.endsWith("-shm") || name.endsWith("-journal")) {
+                continue;
+            }
+            File candidate = context.getDatabasePath(name);
+            if (candidate == null || !candidate.isFile() || candidate.length() <= 0L) {
+                continue;
+            }
+            SQLiteDatabase db = null;
+            try {
+                db = SQLiteDatabase.openDatabase(
+                        candidate.getAbsolutePath(),
+                        null,
+                        SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS
+                );
+                Set<String> tables = readSqliteTableNames(db);
+                if (!tables.contains("group_messages") || !tables.contains("groups")) {
+                    continue;
+                }
+                Map<String, String> titles = new LinkedHashMap<>();
+                try (Cursor gc = db.rawQuery("SELECT id, payload FROM groups", null)) {
+                    while (gc != null && gc.moveToNext()) {
+                        String gid = gc.getString(0);
+                        String payload = gc.getString(1);
+                        String title = extractJsonString(payload, "name", "title", "groupName");
+                        if (gid != null) {
+                            titles.put(gid, (title != null && !title.isEmpty()) ? title : ("Group " + gid));
+                        }
+                    }
+                }
+                Map<String, List<ExportMessage>> grouped = new LinkedHashMap<>();
+                try (Cursor mc = db.rawQuery("SELECT groupId, id, payload FROM group_messages", null)) {
+                    while (mc != null && mc.moveToNext()) {
+                        String gid = mc.getString(0);
+                        String mid = mc.getString(1);
+                        String payload = mc.getString(2);
+                        if (gid == null || (selectedFilter != null && !selectedFilter.isEmpty() && !selectedFilter.contains(gid))) {
+                            continue;
+                        }
+                        String sender = extractJsonString(payload, "senderUid", "sender_uid", "senderId", "userId");
+                        String body = extractJsonString(payload, "text", "body", "caption", "message");
+                        String mediaUrl = extractJsonString(payload, "mediaUrl", "media_url", "imageUrl", "image_url", "videoUrl");
+                        long ts = extractJsonLong(payload, "createdAt", "created_at", "sentAt", "sent_at");
+                        if (ts > 0L && ts < 1_000_000_000_000L) {
+                            ts *= 1000L;
+                        }
+                        boolean unsent = payload != null && (payload.contains("\"unsent\":true") || payload.contains("\"deleted\":true"));
+                        grouped.computeIfAbsent(gid, k -> new ArrayList<>())
+                                .add(new ExportMessage(mid, sender, sender, body, ts, unsent, mediaUrl, ""));
+                    }
+                }
+                for (Map.Entry<String, List<ExportMessage>> entry : grouped.entrySet()) {
+                    String gid = entry.getKey();
+                    result.add(new ExportThread(PREFIX_GROUP + gid, true, titles.getOrDefault(gid, "Group " + gid), entry.getValue()));
+                }
+                if (!result.isEmpty()) {
+                    break;
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (db != null) {
+                    try {
+                        db.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String extractJsonString(String json, String... keys) {
+        if (json == null || json.isEmpty()) {
+            return "";
+        }
+        try {
+            JSONObject obj = new JSONObject(json);
+            for (String k : keys) {
+                if (obj.has(k) && !obj.isNull(k)) {
+                    String v = obj.optString(k, "");
+                    if (!v.isEmpty()) {
+                        return v;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    private static long extractJsonLong(String json, String... keys) {
+        if (json == null || json.isEmpty()) {
+            return 0L;
+        }
+        try {
+            JSONObject obj = new JSONObject(json);
+            for (String k : keys) {
+                if (obj.has(k) && !obj.isNull(k)) {
+                    long v = obj.optLong(k, 0L);
+                    if (v > 0L) {
+                        return v;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0L;
     }
 
     private static Set<String> readSqliteTableNames(SQLiteDatabase db) {

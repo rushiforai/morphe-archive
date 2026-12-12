@@ -31,7 +31,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-internal val muteFeedTrailersPatch = patch {
+@Suppress("unused")
+val muteFeedTrailersPatch = patch(
+    name = "Mute Browse & Home Trailers",
+    description = "Keeps autoplaying browse and Home preview trailers muted by default.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

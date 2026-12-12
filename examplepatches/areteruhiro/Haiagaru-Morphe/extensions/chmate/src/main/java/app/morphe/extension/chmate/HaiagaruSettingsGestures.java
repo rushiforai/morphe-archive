@@ -56,7 +56,7 @@ final class HaiagaruSettingsGestures {
                     if (method.getName().equals("equals")) return proxy == args[0];
                     return "HaiagaruSettingsGestureListener";
                 }
-                if (!closed && !cancelling && args != null && args.length == 3 && args[0] instanceof Integer)
+                if (!closed && !cancelling && !handled && args != null && args.length == 3 && args[0] instanceof Integer)
                     handled = complete((Integer) args[0]);
                 return null;
             });
@@ -100,8 +100,11 @@ final class HaiagaruSettingsGestures {
                 tracking = true;
             }
             if (!tracking) return false;
-            touch.invoke(recognizer, event);
-            if (handled) intercepted = true;
+            boolean accepted = Boolean.TRUE.equals(touch.invoke(recognizer, event));
+            // ChMate can post its gesture callback after dispatch returns. Once it has
+            // accepted the final event, cancel the underlying recognizer before its UP.
+            if (handled || accepted && event.getActionMasked() == MotionEvent.ACTION_UP)
+                intercepted = true;
             boolean consumed = intercepted;
             if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL)
                 tracking = false;

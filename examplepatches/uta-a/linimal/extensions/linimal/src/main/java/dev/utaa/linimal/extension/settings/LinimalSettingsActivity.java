@@ -260,11 +260,52 @@ public final class LinimalSettingsActivity extends Activity {
         addCategoryRow(parent, SettingsPage.READ_RECEIPT_READERS,
                 LinimalText.t("既読者"), LinimalText.t("グループで誰が読んだかを表示します。"));
         addCategoryRow(parent, SettingsPage.TALK,
-                LinimalText.t("トーク"), LinimalText.t("プレビューとリンクの開き方を設定します。"));
+                LinimalText.t("トーク"), LinimalText.t("プレビュー、メッセージ、リンクの設定をします。"));
         addCategoryRow(parent, SettingsPage.THEME,
                 LinimalText.t("外観"), LinimalText.t("配色とフォントを設定します。"));
         addCategoryRow(parent, SettingsPage.NOTIFICATIONS,
                 LinimalText.t("通知とログイン"), LinimalText.t("通知と Google ログインを設定します。"));
+        addTutorialRow(parent);
+    }
+
+    private void addTutorialRow(LinearLayout parent) {
+        View divider = new View(this);
+        divider.setBackgroundColor(palette.divider);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dividerParams.topMargin = dp(8);
+        dividerParams.bottomMargin = dp(8);
+        parent.addView(divider, dividerParams);
+
+        String titleText = LinimalText.t("使い方ガイド");
+        String summaryText = LinimalText.t("Linimal の基本とよく使われる機能を確認します。");
+        LinearLayout row = createInteractiveRow(parent);
+        row.setContentDescription(LinimalText.joinSentences(titleText, summaryText));
+        row.setOnClickListener(view -> openTutorial());
+
+        LinearLayout labels = createLabels(titleText, summaryText);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        labelParams.gravity = Gravity.CENTER_VERTICAL;
+        row.addView(labels, labelParams);
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageDrawable(new ChevronDrawable(palette.secondaryText, density()));
+        chevron.setScaleType(ImageView.ScaleType.CENTER);
+        chevron.setContentDescription(LinimalText.t("詳細を開く"));
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(dp(32), dp(48));
+        chevronParams.gravity = Gravity.CENTER_VERTICAL;
+        chevronParams.leftMargin = dp(8);
+        row.addView(chevron, chevronParams);
+    }
+
+    private void openTutorial() {
+        try {
+            startActivity(LinimalTutorialActivity.createManualLaunchIntent(this));
+        } catch (Throwable ignored) {
+            // ガイドを開けなくても設定画面の操作は続けられます。
+        }
     }
 
     private void addFeaturePage(LinearLayout parent, SettingsPage page) {
@@ -672,7 +713,7 @@ public final class LinimalSettingsActivity extends Activity {
         });
     }
 
-    private String unavailableSummary(PatchStatus patchStatus, LinimalConfigHealth health) {
+    static String unavailableSummary(PatchStatus patchStatus, LinimalConfigHealth health) {
         if (health != LinimalConfigHealth.OK) {
             return LinimalText.t("設定を利用できないため、この機能は現在利用できません。");
         }

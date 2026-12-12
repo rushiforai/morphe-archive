@@ -188,6 +188,7 @@ public final class WaveVZaloSuite {
             if (installed) return;
             installed = true;
         }
+        AutoCacheJanitor.runStartupSweepIfDue(app);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) { }
             @Override public void onActivityStarted(Activity activity) { }

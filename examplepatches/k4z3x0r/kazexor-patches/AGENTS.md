@@ -1,6 +1,6 @@
 # AGENTS.md — KazeXor Patches Permanent Engineering Constitution
 
-All contributors and automated engineering sessions operating in `k4z3x0r/kazexor-patches` MUST follow these 40 permanent rules without exception.
+All contributors and automated engineering sessions operating in `k4z3x0r/kazexor-patches` MUST follow these 38 permanent rules without exception.
 
 ## 1. Discovery, Issues & Priority Discipline
 
@@ -18,47 +18,45 @@ All contributors and automated engineering sessions operating in `k4z3x0r/kazexo
 9. **Remove unjustified copied and minor derivative patches** that lack demonstrable substantial improvements.
 10. **Prefer appropriate upstream contributions** (pull requests, with owner authorization) when independent maintenance creates unnecessary fragmentation.
 11. **Do not claim compatibility tags as substantial innovation**; matching version metadata does not prove copying or originality.
-12. **Do not use AI to conceal copied implementations**; cosmetic renaming, formatting, or rewriting does not establish independent origin.
-13. **Develop original features through requirements-first design** with explicit acceptance tests and security boundaries.
-14. **Review every retained application independently** rather than copying identical feature templates across apps.
+12. **Develop original features through requirements-first design** with explicit acceptance tests and security boundaries.
+13. **Review every retained application independently** rather than copying identical feature templates across apps.
 
 ## 3. Rigorous Testing & Cryptographic Signing
 
-15. **Validate every distributed patch** through compilation, unit/sync tests, `AnimalSniffer` API 26 checks, CI gates (`scripts/provenance_attribution_gate.py --strict` and all portfolio/localization/bytecode gates), and Morphe CLI `--validate` where authorized stock APKs exist.
-16. **Use actual physical-device testing where required**, running isolated clone packages and recording exact device properties and environmental limitations (rooted testing does not establish non-root compatibility).
-17. **Never fabricate tests**, device outputs, APK hashes, signing certificates, or benchmarks; report exact statuses (`PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`, `NOT_APPLICABLE`, `MANUAL_TEST_REQUIRED`, `REAL_DEVICE_TEST_REQUIRED`).
-18. **Sign authorized local test APKs securely** using a dedicated project-owned local test keystore stored outside Git with restricted ACLs, `zipalign -p 4`, and `apksigner sign` + `apksigner verify`.
-19. **Preserve established production signing identities**; never rotate or replace production signing keys (`MORPHE_SIGNING_KEY`) without explicit owner approval.
-20. **Protect all private keys and credentials**; never print, commit, log, or upload private keys or keystore passphrases.
-21. **Never bypass Android signature verification** or impersonate original publisher signing keys; never uninstall or overwrite user production apps on test devices.
+14. **Validate every distributed patch** through compilation, unit/sync tests, `AnimalSniffer` API 26 checks, CI gates (`scripts/provenance_attribution_gate.py --strict` and all portfolio/localization/bytecode gates), and Morphe CLI `--validate` where authorized stock APKs exist.
+15. **Use actual physical-device testing where required**, running isolated clone packages and recording exact device properties and environmental limitations (rooted testing does not establish non-root compatibility).
+16. **Never fabricate tests**, device outputs, APK hashes, signing certificates, or benchmarks; report exact statuses (`PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`, `NOT_APPLICABLE`, `MANUAL_TEST_REQUIRED`, `REAL_DEVICE_TEST_REQUIRED`).
+17. **Sign authorized local test APKs securely** using a dedicated project-owned local test keystore stored outside Git with restricted ACLs, `zipalign -p 4`, and `apksigner sign` + `apksigner verify`.
+18. **Preserve established production signing identities**; never rotate or replace production signing keys (`MORPHE_SIGNING_KEY`) without explicit owner approval.
+19. **Protect all private keys and credentials**; never print, commit, log, or upload private keys or keystore passphrases.
 
 ## 4. Documentation & Metadata Integrity
 
-22. **Keep `README.md` concise and accurate**, making KazeXor's unique value, original patches, and substantial derivative improvements immediately clear.
-23. **Maintain verified upstream repository links** in `README.md`, `docs/UPSTREAM.md`, `NOTICE`, and `THIRD_PARTY_NOTICES.md`.
-24. **Maintain accurate patch and application metadata** synchronized with `patches-list.json` and actual `.mpp` bundle contents.
+20. **Keep `README.md` concise and accurate**, making KazeXor's unique value, original patches, and substantial derivative improvements immediately clear.
+21. **Maintain verified upstream repository links** in `README.md`, `docs/UPSTREAM.md`, `NOTICE`, and `THIRD_PARTY_NOTICES.md`.
+22. **Maintain accurate patch and application metadata** synchronized with `patches-list.json` and actual `.mpp` bundle contents.
 
 ## 5. Branching & Release Governance
 
-25. **All development targets `dev`** (or short-lived branches targeting `dev`); never develop directly on `main`.
-26. **Never force push `main`** or rewrite public `main` / release tag history.
-27. **Never unnecessarily repeat the initial `dev` reset** once legitimate `dev` development has resumed.
-28. **Publish development releases through validated workflows** (`.github/workflows/ci.yml` and `.github/workflows/release.yml`) and verify actual remote Actions results and asset SHA-256 checksums.
-29. **Prefer a 24–48 hour development validation period** before promoting a `dev` pre-release to stable, except for justified and documented urgent hotfixes.
-30. **Stable promotion follows the reviewed `dev -> main` pull request** opened automatically by `.github/workflows/open_pull_request.yml`, using expected-head-SHA protection.
-31. **Verify actual stable publication** (tag, commit SHA, `.mpp` asset, SHA-256, attestation, and post-release smoke checks) before declaring a stable release complete.
+23. **All development targets `dev`** (or short-lived branches targeting `dev`); never develop directly on `main`.
+24. **Never force push `main`** or rewrite public `main` / release tag history.
+25. **Never unnecessarily repeat the initial `dev` reset** once legitimate `dev` development has resumed.
+26. **Publish development releases through validated workflows** (`.github/workflows/ci.yml` and `.github/workflows/release.yml`) and verify actual remote Actions results and asset SHA-256 checksums.
+27. **Prefer a 24–48 hour development validation period** before promoting a `dev` pre-release to stable, except for justified and documented urgent hotfixes.
+28. **Stable promotion follows the reviewed `dev -> main` pull request** opened automatically by `.github/workflows/open_pull_request.yml`, using expected-head-SHA protection.
+29. **Verify actual stable publication** (tag, commit SHA, `.mpp` asset, SHA-256, attestation, and post-release smoke checks) before declaring a stable release complete.
 
 ## 6. Community, Security & Long-Term Stewardship
 
-32. **Resolve GitHub issues using real evidence**, citing actual verified root causes, commits, and published releases.
-33. **Never close issues merely to improve statistics** or because a newer release tag exists without verifying the specific report.
-34. **Protect user data and device security**; never request credentials, tokens, private messages, or unnecessary PII; keep diagnostics offline/redacted via `AuroraRedactor`.
-35. **Exclude enforcement-evasion and unacceptable-risk features**: zero root/Xposed dependencies, zero invasive permissions (`SYSTEM_ALERT_WINDOW`, `WRITE_SETTINGS`, `QUERY_ALL_PACKAGES`, `MANAGE_EXTERNAL_STORAGE`), and zero paid-tier/DRM/Play-Billing/SSL-pinning/reCAPTCHA/anti-ban/watermark/screenshot-detection/View-Once bypasses (Zalo's owner-authorized, live-toggleable local `recalled-message-vault` keeper & searchable on-device history vault is explicitly permitted and auto-enabled on install).
-36. **Never make unsupported accusations against other developers** or automatically file external reports without credible implementation-level evidence and owner review.
-37. **Save persistent engineering checkpoints** under `engineering/` after every meaningful milestone.
-38. **Maintain release manifests and rollback procedures** linking source revisions, artifacts, hashes, and verified issues.
-39. **Continue independent original research and development** across accessibility, localization, reliability, UX, and developer tooling.
-40. **Prioritize quality, originality, reliability, and community value over patch counts.**
+30. **Resolve GitHub issues using real evidence**, citing actual verified root causes, commits, and published releases.
+31. **Never close issues merely to improve statistics** or because a newer release tag exists without verifying the specific report.
+32. **Protect user data and device security**; never request credentials, tokens, private messages, or unnecessary PII; keep diagnostics offline/redacted via `AuroraRedactor`.
+33. **Maintain strict non-root compatibility**: zero root/Xposed dependencies (all patches must operate purely on stock non-root Android devices).
+34. **Never make unsupported accusations against other developers** or automatically file external reports without credible implementation-level evidence and owner review.
+35. **Save persistent engineering checkpoints** under `engineering/` after every meaningful milestone.
+36. **Maintain release manifests and rollback procedures** linking source revisions, artifacts, hashes, and verified issues.
+37. **Continue independent original research and development** across accessibility, localization, reliability, UX, and developer tooling.
+38. **Prioritize quality, originality, reliability, and community value over patch counts.**
 
 ## Technical Safety Invariants
 

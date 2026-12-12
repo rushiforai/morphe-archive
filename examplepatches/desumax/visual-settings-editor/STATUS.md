@@ -2,6 +2,77 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Execute Codex's animation engine plan" (branch `claude/project-thread-b8x2ef`, both repos)
+- **Goal:** Codex's eight packages, each item checked against the code first; what did not fit is refused (DECISIONS.md Dec 12).
+- **Done (Dec 12), private engine:** every option recorded at both phone sizes, a list of what is missing, locks and whole
+  writes; decisions go to `records/plan-candidate.json` first and reach the editor only with `--promote <keys>`;
+  `updates.js` lists what a new Morphe build asks for; live films unlock a setting the way the recorder does; `selftest.js`.
+- **Done, editor:** fonts that arrive late measure the phones again; a pill is matched once per change; a message no
+  longer makes room for a closing part; Slowest / Fastest speed keep the held finger on the phone; Select text's Copy menu
+  fades out (checks in `checks/12.js`).
+- **By eye:** the 15 framing conflicts: 14 only fade lists that go on, one hides the tap that opens the You page (Change
+  foreground color). The engine does not fix that one: the whole phone would be much smaller; the maintainer decides. The 10 pill conflicts: 2 real (Select text, Copy message button), right with the engine's pills; the rest are deliberate or the app's own snackbars. The 39 listed
+  flashes (32 previews) were looked at: all are marks put there on purpose. One blemish: in Feed counts position the mark's
+  growth cuts off the first digit at the phone's edge for a moment.
+- **Verified:** animation check at both phone sizes: 0 failures. Regression suite: 3 failures outside this work:
+  `group-screens-toggle-taps-both-ways-on-one-line` (glass, 412 px) and `scroll-less-sensitive` (comes and goes) also fail
+  on 92d7edf, before this work; `card-opens-with-its-growth-right-after-back` hung in the full run and was not run again.
+- **Approved (Dec 12, https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt):** all four. Select text and Copy message button use
+  the engine's framing and pills (`ENGINE_ON` in kit.js, per story); `ENGINE.framing` and `ENGINE.pills` stay off for the rest.
+- **Phone (Dec 12, Chrome on the Realme, tour off):** 6 previews played and looked at: right. 90 frames a second, longest frame
+  22 ms, no script error. Looks are checked on the PC first; the phone is for real frame times and the app itself.
+- **Waiting for the maintainer:** Change foreground color: end on the Home page instead of the hidden tap to You?
+- **Flaky:** `round-7-5-pills-read-well-and-hold-still` (Playback in feeds' Wi-Fi badge) comes and goes, before this work too.
+- **Context:** compacted five times, all on Dec 12. Continue in a fresh thread.
+
+## Thread "Fix issues from Codex bug hunt report" (branch `claude/project-thread-b8x2ef`)
+- **Goal:** check the 55 findings of the Dec 12 bug-hunt report against the code, fix the right ones, refuse the rest.
+- **Done (Dec 12):** 54 of 55 fixed (editor and Android bridge here; #13-17, 25-27, 47-53 in the private preview repo).
+  Refused: the two side suggestions (DECISIONS.md Dec 12); #30 was built later. The App view has its own storage key (`LS_STATE`).
+- **Verified:** 29 checks in `checks/10.js`, each failing on 15cb7d2 and passing now. Whole suite run once: its 5 failures
+  were checks that seeded the App view through the web page's key (now `LS_STATE`); they pass. Preview v267.
+- **Not verified:** the Java changes (#5, #6, #12, and `setBulk`) are not compiled and not tried on a phone.
+- **Measured (Dec 12, this PC, headless, processor slowed 4x, medians, old / new):** search, slowest key while typing
+  "volume" 182 / 109 ms, retyping 178 / 42 ms; a dismissed comparison 120 / 0 ms of work per second, one behind the
+  menu 46 / 9 (both unslowed). **#29 gave no real gain:** Player to Feed blocks about 390 ms before and after; the
+  skipped refit was 3 ms of it. The time is in `renderList` (about 315 ms; its three `fitLines` passes about 110).
+  The two refused side ideas, best case (Dec 12, same setup): never measuring a pair again saves 0.8 of 44 ms per step of
+  **Quick actions top margin**, 2.6 of 49 with Glass, inside the spread between runs (41 to 51); `PAIR_MEMO` already
+  reuses sizes. `MorpheApp.backdrop` is called 0 times on tab switches and over 30 slider steps, once on a switch tap;
+  its cost on the phone was not timed. Both stay refused.
+  Preview repo: #14 and #15 proven against the old page; the recorders ran on one story each, but their failure
+  paths (#13, #16, #17, #47, #48) were not simulated.
+- **Speed fixes (Dec 12, asked for by the maintainer):** a long tab's first page is drawn first (`drawTab`), the preview is
+  drawn once per tap, and a tap writes only app colours that changed and fits only the cards it drew. Old / new, medians
+  of 21 interleaved runs, slowed 4x: Player to Feed 637 / 370 ms, Feed card layout tap 302 / 240 (second tap 244 / 201).
+  Full speed, 12 runs: 242 / 180, 66 / 45, 62 / 46. No clear gain on a Player switch tap or Feed to Player.
+- **Speed fixes verified:** `checks/11.js`; all 720 settings changed once in old and new: same picture, card places,
+  selection and colours (App view, default design, 395x860). Whole suite: 446 pass; `group-screens-toggle-...` had the tip's
+  key wrong since b4f1705 (corrected in 04.js, passes), `round-7-5-pills-...` comes and goes on the old version too. Preview v268.
+- **Context:** compacted many times, the first on Dec 12. Continue in a fresh thread.
+
+## Thread "Review settings list UI/UX" (branch `claude/project-thread-hrndj7`, merged into `claude/project-thread-b8x2ef`)
+- **Goal:** a designer's review of every tab's settings list; the maintainer approved, rejected or tweaked 16 suggestions.
+- **Done (Dec 11):** section bands (raised, foldable, arrow on the right); review page design moved to the engine; all
+  approved and tweaked items built (see DECISIONS.md Dec 11: no More settings split, notes above, boxes hold their
+  cards, one lock notice per group, Needs line under the title, Take me, even toggles, Middle button, SponsorBlock order,
+  swatches, Secondary language drop-down, Swipe zone preview button, Feed > Home captions, DeArrow titles box).
+- **Verified:** `checks/09.js` (2 checks) fail on the old code and pass; older checks touching the same parts re-run.
+
+## Thread "Bug fixing (Dec 11 evening)" (branch `claude/project-thread-b8x2ef`)
+- **Started** Dec 11 20:31 UTC from HANDOFF.md.
+- **dev.10 settings, done:** Show unblurred thumbnails (story, search results: the blurred thumbnail is replaced only On,
+  DeArrowPatch `isBlurred`), Glass thumbnail badges (live UI icon in the Home feed: duration, Watch later and queue buttons
+  as glass, `.gb7`, from GlassThumbnailBadgesPatch constants), Scrub thumbnails to preview (story: hold, drag, time pill,
+  red track, Release to cancel, opens at the time; FeedThumbnailScrubPatch). Check `dec11-dev10-…` (08.js) passes, and
+  `dec10-every-new-morphe-setting-has-a-preview…` passes again. Preview v265.
+- **Glass scrolling check:** `scrolling-any-page-never-changes-the-glass` passes on 7ebe700: it was the same bug the UI/UX
+  thread fixed in 2d50f74 (bounce blanking the player page; its check in 09.js names this check).
+- **Section fold (Dec 11 21:56), done:** a section folds as one card (list-glide.js `foldPlan` / `foldFrames`), the
+  rounded bottom edge retracting into the band. Check `dec11-2156-…` fails on old code, passes; band checks pass
+  (`dec11-1726-…` window widened: the band now rounds in the fold's last corner height). Preview v266.
+- **Blockers:** none.
+
 ## Thread "Bug fixing (Dec 11)" (branch `claude/project-thread-b8x2ef`)
 - **Started** Dec 11 from HANDOFF.md. Standing rule: every fix round ends with an updated preview published for testing.
 - **Round 1 (Dec 11), done:** 10 approved New settings moved to `newSince.reviewed` (Show light in, Battery saving,
@@ -13,6 +84,32 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Round 2 (Dec 11 11:57), done:** low dialogs keep their buttons above a phone keyboard over half the screen (colour
   picker, low text dialogs), measured on the phone first. Check `dec11-1157-…` fails on old code, passes; 56 dialog /
   colour / typing checks pass. v0.1.35 did not include the public New tab (released Dec 10 08:42 UTC; New tab 14:09 UTC).
+- **Lifecycle:** first context compaction during round 2 (Dec 11, about 12:15 Zurich).
+- **CI fixes for test 0.1.36 (Dec 11 12:45), done:** Shorts speed snackbar off the speed pill, interface ambient colours
+  fade, a turning pair no longer swells past the preview (scale glide timed against the phones' resize), Discord button
+  label compared with another label; stale checks updated. Released as test 0.1.36 (main 515e5eb).
+- **Round 3 (Dec 11 12:58), done:** one flash outline per small card (Comments carousel filter), Toolbar Cast in a 40 px
+  button, top bar Settings button and its action in the Toolbar box (`{ nest: true }`), navigation bar fits every shown
+  button (plain and glass, `--nfit` zoom; a ghost button counts), swap arrow, Reset manual caption choices as an action
+  pill, About Captions as an info note at the top (the catalogue key is Morphe's `$section` template; the app keeps it
+  when any section exists). Check `dec11-1258-…` fails on the old code and passes; related checks and animcheck pass.
+  Preview v255.
+- **Miniplayer type (Dec 11 14:07), done:** measured on the phone (the WebView opened no debug port even with the debug
+  switch; screenshots instead). The outline was drawn, the miniplayer was not: Overlay opacity faded the whole miniplayer,
+  and the phone's value was 0. In Morphe it only sets the alpha of Modern 1's overlay image. Check `dec11-1258-miniplayer-…`.
+- **Round 4 (Dec 11 15:08 + 15:37), done:** navigation bar buttons shrink and grow over 0.3 s (CSS `zoom` transitions
+  jump in Chromium: the number behind it, `@property --nfit`, is what glides; a bar drawn anew starts at the last size).
+  Top bar buttons fit beside the logo (`.fitrow`). Swap arrow on card press, heads straight at their icons. Check
+  `dec11-1508-…`. Previews v256 to v263 (v258 and v260 to v263 published for the UI/UX thread's merges).
+- **Round 5 (Dec 11 17:24 + 17:33), done:** lock/unlock on long lists (Feed flyout menu filter): bullet lists packed only
+  when their room or words change, toggle widths read once and written only when changed, the card held in place by a
+  ResizeObserver rather than a layout read every frame (throttled 4x: long tasks after a tap went from 3 or 4 of 150 to
+  350 ms to one). Settings with nothing to draw (interactions.js `NO_PREVIEW`) show no "preview unsupported". Catalogue
+  updated to Morphe 2.6.0-dev.10 (3 new settings in New, Downloads is a root screen). Check `dec11-1724-…`,
+  `dec11-1733-…`. Preview v264 (61dca6d). Test 0.1.37 asked of the release thread.
+- **Known:** `dec10-every-new-morphe-setting-has-a-preview` fails until the 3 dev.10 settings get stories;
+  `scrolling-any-page-never-changes-the-glass` fails locally on 0a52dc3 too (player page, at scroll 0), not yet looked at.
+- **Lifecycle:** near the context limit after round 5 (Dec 11, about 18:15 Zurich): continue in a fresh thread.
 - **Blockers:** none.
 
 ## Thread "Bug fixing (Dec 10)" (branch `claude/project-thread-b8x2ef`)

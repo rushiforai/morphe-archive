@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-12T02:50:00Z",
+  "environments": [
+    {
+      "environment": "Physical Android Device (Primary)",
+      "serial": "49d8c506",
+      "manufacturer": "Xiaomi",
+      "model": "22081212G (diting)",
+      "androidVersion": "15",
+      "apiLevel": 35,
+      "abi": "arm64-v8a",
+      "resolution": "1220x2712",
+      "densityDpi": 480,
+      "supportedDisplayModes": [
+        "mode 1: 60.00Hz",
+        "mode 2: 120.00Hz (default)",
+        "mode 3: 90.00Hz"
+      ],
+      "memoryTotalKb": 11425772,
+      "memoryAvailableAtStartKb": 5390144,
+      "storageDataFree": "397G / 462G (14% used)",
+      "thermalZone0RangeMilliC": "31595..41822 (31.6°C..41.8°C)",
+      "rootStatus": "Rooted (KernelSU uid=0 — used strictly for read-only diagnostics/pref inspection; all patches and deep-links verified non-root)",
+      "microgVersion": "MicroG-RE 7.5.0",
+      "limitations": [
+        "Rooted Android 15 (Xiaomi HyperOS) does NOT prove non-root behavior on Samsung One UI 9 / Android 17 (API 37) reported in Issue #83.",
+        "Non-ARM64 ABIs (armeabi-v7a, x86_64) and Android API 26-34 were validated statically via AnimalSniffer API 26 + JVM/Robolectric tests, not on physical devices."
+      ]
+    },
+    {
+      "environment": "Static / JVM / Robolectric CI",
+      "hostOs": "Windows 11 x64",
+      "jdk": "JVM 17 / Kotlin target JVM 11",
+      "androidSdkBuildTools": "36.0.0",
+      "morpheCli": "morphe-desktop-2.7.0-dev.5-all.jar",
+      "checks": [
+        "AnimalSniffer API 26 (:patches:checkAndroidApi)",
+        "dexdump -c across all 7 built APKs (all 5 apps)",
+        "zipalign -p 4 + apksigner sign/verify (v3)",
+        "Gradle unit/Robolectric tests (all 5 extensions + patches)",
+        "10 Python/JS CI quality, provenance, bytecode, localization & performance gates",
+        "40 Python script unit tests"
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-12T03:15:00Z",
+  "headCodeCommit": "114a0db7"
+}

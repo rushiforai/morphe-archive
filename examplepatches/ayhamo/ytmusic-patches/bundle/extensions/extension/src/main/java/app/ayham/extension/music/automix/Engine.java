@@ -178,7 +178,30 @@ final class Engine {
     /** When the master fade was asked for (uptimeMillis). */
     private long fadeSetAt;
     private double handoverAt = Double.NaN;
-    private long lead = 260;
+    /**
+     * How far ahead of the deck a seek of the held player aims, learned from each seek's landing and kept
+     * for the next mixes (like the addon's learnedLead). A fixed 260 ms landed 250-290 ms ahead on the
+     * emulator again and again (2026-12-11: 263 and 252 ms on Si No Es Contigo -> MALA), four nudges and
+     * ~9 s to undo, and the addon's player had no quiet second to lock before the hand-over. Kept in
+     * the settings file too, so the first mix after the app starts leads by it.
+     */
+    private static volatile long learnedLead = Long.MIN_VALUE;
+    static final String KEY_SEEK_LEAD = "ayham_automix_seek_lead";
+    private long lead = learnedLead();
+
+    private static long learnedLead() {
+        if (learnedLead == Long.MIN_VALUE) {
+            android.content.Context c = Automix.context();
+            learnedLead = c == null ? 260 : Automix.prefs(c).getLong(KEY_SEEK_LEAD, 260);
+        }
+        return learnedLead;
+    }
+
+    private static void learnLead(long l) {
+        learnedLead = l;
+        android.content.Context c = Automix.context();
+        if (c != null) Automix.prefs(c).edit().putLong(KEY_SEEK_LEAD, l).apply();
+    }
     private int seeks, nudges;
     private boolean steady;
     private long lastErr = Long.MIN_VALUE;
@@ -1664,16 +1687,17 @@ final class Engine {
         lastErr = err;
         boolean firstAfterSeek = !measuredSinceSeek;
         measuredSinceSeek = true;
-        aligned = Math.abs(err) <= 15;
-        if (Math.abs(err) <= 8) {
+        // right after a seek the error is the seek's latency (later on it is a jump of YT's own): the
+        // next seek, this mix's or a later one's, leads by it
+        if (firstAfterSeek) learnLead(lead = nextLead(lead, err));
+        aligned = Math.abs(err) <= ALIGNED_MS;
+        if (Math.abs(err) <= okMs(addonIn)) {
             alignLog.append(" err ").append(err).append(" ms (ok);");
             settleUntil = now + 400;
             return;
         }
         if (Math.abs(err) > 600 && seeks < 3) {
             alignLog.append(" err ").append(err).append(" ms;");
-            // right after a seek the error is the seek's latency; later on it is a jump of YT's own
-            if (firstAfterSeek) lead -= err;
             seek(want, base, now);
             return;
         }
@@ -1689,6 +1713,25 @@ final class Engine {
         nudgeEnds.put(inPlayer, nudgeUntil);
         nudges++;
         alignLog.append(String.format(Locale.US, " err %d ms -> x%.3f for %d ms;", err, sp, dur));
+    }
+
+    /** A seek's lead after it landed [err] ms off (ahead is positive), kept within a second. */
+    static long nextLead(long lead, long err) {
+        return Math.max(-1000, Math.min(1000, lead - err));
+    }
+
+    /** Within this, the held player is in time for a hand-over. */
+    static final long ALIGNED_MS = 15;
+
+    /**
+     * Within this, no more nudges. YT's player crossfades with the deck's copy of its own stream, so it is
+     * held to 8 ms. The addon's player is another copy, crossfaded at equal power, so it is held only to
+     * ALIGNED_MS: each nudge it follows restarts its 800 ms settle (HeldSettle), and a nudge at 11 ms kept
+     * it from locking until the hand-over was forced (emulator, 2026-12-11, Si No Es Contigo -> MALA: the
+     * seek landed 252 ms off, nudges at 252, 81, 34 and 11 ms, about 0.5 s apart).
+     */
+    static long okMs(boolean addonIn) {
+        return addonIn ? ALIGNED_MS : 8;
     }
 
     /** The longest nudge: a large error runs at the 8% cap this long instead of 1 s. */

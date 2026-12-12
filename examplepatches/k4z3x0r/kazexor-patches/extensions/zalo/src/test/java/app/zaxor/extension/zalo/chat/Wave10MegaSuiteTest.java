@@ -38,7 +38,7 @@ public class Wave10MegaSuiteTest {
         java.lang.reflect.Method countM = CustomIcon.class.getDeclaredMethod("count");
         countM.setAccessible(true);
         int count = (Integer) countM.invoke(null);
-        assertEquals(10, count);
+        assertEquals(14, count);
 
         java.lang.reflect.Field customF = CustomIcon.class.getDeclaredField("CUSTOM");
         customF.setAccessible(true);

@@ -50,5 +50,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           # Android TV reports are sent to the TV patch source.
-          TRIAGE_TV_REPO: semicoloncolonel/tv-morphe-patches
+          TRIAGE_TV_REPO: semicoloncolonel/tv-stream-patches
         run: python3 .github/scripts/issue_triage.py

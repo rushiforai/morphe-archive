@@ -7,7 +7,7 @@ import app.sjshb57.patches.weibo.forceGone
 import app.sjshb57.patches.weibo.referenceIndex
 import app.sjshb57.patches.weibo.referenceIndices
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 
 @Suppress("unused")
 val hideProfileItemIndicatorsPatch = patch(
@@ -30,8 +30,10 @@ val hideProfileItemIndicatorsPatch = patch(
         val visibility = method.referenceIndices(Opcode.INVOKE_VIRTUAL, "Landroid/view/View;->setVisibility(I)V")
         val textCall = visibility.first { it > rightText }
         val badgeCall = visibility.last { it > badge }
-        check((method.implementation!!.instructions[textCall] as FiveRegisterInstruction).registerC == 1)
-        check((method.implementation!!.instructions[badgeCall] as FiveRegisterInstruction).registerC == 1)
+        val textRegisters = method.implementation!!.instructions[textCall].registersUsed
+        val badgeRegisters = method.implementation!!.instructions[badgeCall].registersUsed
+        check(textRegisters.size == 2 && textRegisters[0] == 1)
+        check(badgeRegisters.size == 2 && badgeRegisters[0] == 1)
         method.forceGone(badgeCall)
         method.forceGone(textCall)
     }

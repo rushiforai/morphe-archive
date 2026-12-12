@@ -43,6 +43,7 @@ enum class FeatureId(val value: String) {
     CHAT_LINE_GIFT("linimal.chat-line-gift"),
     CHAT_LINE_PAY("linimal.chat-line-pay"),
     EXTERNAL_BROWSER("linimal.external-browser"),
+    KEEP_UNSENT_MESSAGES("linimal.keep-unsent-messages"),
     READ_RECEIPTS_MAIN_CHAT("linimal.read-receipts-main-chat"),
     READ_WITHOUT_RECEIPT("linimal.read-without-receipt"),
     NOTIFICATION_READ_WITHOUT_RECEIPT("linimal.chat.notification-read-without-receipt"),
@@ -295,6 +296,22 @@ enum class PatchId(val value: String, val featureId: FeatureId) {
     GOOGLE_AUTH_ACCOUNT_PICKER_ROUTING("linimal.patch.google-auth-account-picker-routing", FeatureId.GOOGLE_DRIVE_BACKUP),
     GOOGLE_AUTH_SIGN_IN_ROUTING("linimal.patch.google-auth-sign-in-routing", FeatureId.GOOGLE_DRIVE_BACKUP),
     GOOGLE_AUTH_FAILURE_DIAGNOSTICS("linimal.patch.google-auth-failure-diagnostics", FeatureId.GOOGLE_DRIVE_BACKUP),
+    KEEP_UNSENT_MESSAGES_MAIN_OPERATION(
+        "linimal.patch.keep-unsent-messages-main-operation",
+        FeatureId.KEEP_UNSENT_MESSAGES,
+    ),
+    KEEP_UNSENT_MESSAGES_MAIN_SYNC(
+        "linimal.patch.keep-unsent-messages-main-sync",
+        FeatureId.KEEP_UNSENT_MESSAGES,
+    ),
+    KEEP_UNSENT_MESSAGES_SQUARE(
+        "linimal.patch.keep-unsent-messages-square",
+        FeatureId.KEEP_UNSENT_MESSAGES,
+    ),
+    KEEP_UNSENT_MESSAGES_ROW_BADGE(
+        "linimal.patch.keep-unsent-messages-row-badge",
+        FeatureId.KEEP_UNSENT_MESSAGES,
+    ),
     NO_OP_PROBE("linimal.patch.no-op-probe", FeatureId.PROBE),
     LINIMAL("linimal.patch.linimal", FeatureId.LINIMAL),
 }

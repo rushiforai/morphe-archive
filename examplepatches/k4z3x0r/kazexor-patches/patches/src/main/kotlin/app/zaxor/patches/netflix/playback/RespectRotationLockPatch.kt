@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureOrientationIntercepted
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val respectRotationLockPatch = patch {
+@Suppress("unused")
+val respectRotationLockPatch = patch(
+    name = "Respect System Rotation Lock",
+    description = "Forces the player to respect Android's system auto-rotation lock setting.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

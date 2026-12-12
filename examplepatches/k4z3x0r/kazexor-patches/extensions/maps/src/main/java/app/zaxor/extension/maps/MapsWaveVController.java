@@ -151,6 +151,13 @@ public final class MapsWaveVController {
         return 0f;
     }
 
+    static boolean isThermalCapActive(Context ctx) {
+        if (ctx == null || !ZaxorMapsPrefs.NAV_THERMAL_GOVERNOR || ZaxorMapsPrefs.MASTER_PAUSED) {
+            return false;
+        }
+        return resolvePacedRefreshHz(true, false, readThermalStatus(ctx), 120f) > 0f;
+    }
+
     private static void applyNavThermalGovernor(Activity activity) {
         Window w = activity.getWindow();
         if (w == null) return;

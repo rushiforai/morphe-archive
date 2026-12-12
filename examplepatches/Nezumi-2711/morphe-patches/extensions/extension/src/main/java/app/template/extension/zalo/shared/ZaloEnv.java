@@ -73,11 +73,11 @@ public final class ZaloEnv {
 
     public static boolean isVietnamese(Patch caller, Context context) {
         try {
-            Object language = Class.forName("z0r").getField("b").get(null);
+            Object language = Class.forName("x8s").getField("b").get(null);
             if ("vi".equals(language)) return true;
             if ("en".equals(language)) return false;
         } catch (ReflectiveOperationException | SecurityException failure) {
-            NezumiLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (z0r.b), using system locale", failure);
+            NezumiLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (x8s.b), using system locale", failure);
         }
         return "vi".equals(context.getResources().getConfiguration().locale.getLanguage());
     }

@@ -11,7 +11,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** editor.md §1: the saved pair edits keep 500 unlocked and 500 locked (300 each until 2026-11-28). */
+/** editor.md §1: every saved pair edit is kept, locked or not (no cap since 2026-12-11; 500 each until then). */
 public class SavedEditsCapTest {
     private static MixOverride edit(boolean lock) {
         MixOverride o = new MixOverride();
@@ -26,48 +26,26 @@ public class SavedEditsCapTest {
     }
 
     @Test
-    public void fiveHundredLockedAreKeptAndTheFiveHundredAndFirstIsRefused() {
+    public void everyLockedAndUnlockedEditIsKept() {
         LinkedHashMap<String, MixOverride> saved = new LinkedHashMap<>();
-        for (int i = 0; i < 500; i++) assertNull(save(saved, "a" + i + ">b" + i, edit(true)));
-        assertEquals(500, saved.size());
-        assertEquals("500 pairs are locked already: unlock one first", save(saved, "a500>b500", edit(true)));
-        assertFalse(saved.containsKey("a500>b500"));
-        assertEquals(500, saved.size());
-        // a pair already locked saves again; an unlocked edit still comes in; unlocking one makes room
-        assertNull(save(saved, "a7>b7", edit(true)));
-        assertNull(save(saved, "a500>b500", edit(false)));
-        assertNull(save(saved, "a0>b0", edit(false)));
-        assertNull(save(saved, "a501>b501", edit(true)));
-        assertEquals(502, saved.size());
-        // stamped as saved
-        assertEquals(3, saved.get("a501>b501").engine);
-        assertEquals(1234, saved.get("a501>b501").savedAt);
-    }
-
-    @Test
-    public void fiveHundredUnlockedAreKeptOldestFirstOut() {
-        LinkedHashMap<String, MixOverride> saved = new LinkedHashMap<>();
-        assertNull(save(saved, "locked>one", edit(true)));
-        for (int i = 0; i < 500; i++) assertNull(save(saved, "a" + i + ">b" + i, edit(false)));
-        assertEquals(501, saved.size());
+        for (int i = 0; i < 700; i++) assertNull(save(saved, "l" + i + ">m" + i, edit(true)));
+        for (int i = 0; i < 700; i++) assertNull(save(saved, "a" + i + ">b" + i, edit(false)));
+        assertEquals(1400, saved.size());
         assertTrue(saved.containsKey("a0>b0"));
-        // the 501st unlocked: the oldest unlocked goes, the lock stays
-        assertNull(save(saved, "a500>b500", edit(false)));
-        assertEquals(501, saved.size());
-        assertFalse(saved.containsKey("a0>b0"));
-        assertTrue(saved.containsKey("a1>b1"));
-        assertTrue(saved.containsKey("locked>one"));
-        assertTrue(saved.containsKey("a500>b500"));
+        assertTrue(saved.containsKey("l699>m699"));
+        // stamped as saved
+        assertEquals(3, saved.get("l699>m699").engine);
+        assertEquals(1234, saved.get("l699>m699").savedAt);
         // nothing but Auto removes the pair
         assertNull(save(saved, "a1>b1", new MixOverride()));
         assertFalse(saved.containsKey("a1>b1"));
     }
 
-    /** A mix file's import saves as one batch (Automix.setOverrides): each mix as setOverride takes it. */
+    /** A mix file's import saves as one batch (Automix.setOverrides): every mix is kept. */
     @Test
-    public void aBatchAppliesTheCapsPerMix() {
+    public void aBatchKeepsEveryMix() {
         LinkedHashMap<String, MixOverride> saved = new LinkedHashMap<>();
-        for (int i = 0; i < 499; i++) assertNull(save(saved, "l" + i + ">m" + i, edit(true)));
+        for (int i = 0; i < 600; i++) assertNull(save(saved, "l" + i + ">m" + i, edit(true)));
         List<String> keys = new ArrayList<>();
         List<MixOverride> ovs = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
@@ -76,15 +54,7 @@ public class SavedEditsCapTest {
         }
         keys.add("u>v");
         ovs.add(edit(false));
-        List<String> why = MixOverride.saveAllInto(saved, keys, ovs, 2, 99);
-        // the 500th lock comes in, the next two are refused, the unlocked one is kept
-        assertNull(why.get(0));
-        assertEquals("500 pairs are locked already: unlock one first", why.get(1));
-        assertEquals("500 pairs are locked already: unlock one first", why.get(2));
-        assertNull(why.get(3));
-        assertTrue(saved.containsKey("x0>y0"));
-        assertFalse(saved.containsKey("x1>y1"));
-        assertTrue(saved.containsKey("u>v"));
-        assertEquals(501, saved.size());
+        for (String w : MixOverride.saveAllInto(saved, keys, ovs, 2, 99)) assertNull(w);
+        assertEquals(604, saved.size());
     }
 }

@@ -76,6 +76,16 @@ final class SettingsBridge {
         after.run();
     }
 
+    /**
+     * Saves one value of many the page changes together (a reset, an undo, an import): like Morphe's own import, without
+     * asking and also while the setting is switched off, so a setting is put back whatever order its parent comes in.
+     */
+    void saveBulk(String key, String newValue, Runnable after) {
+        Setting<?> s = setting(key);
+        if (s != null && !newValue.equals(String.valueOf(s.get()))) saveConfirmed(s, newValue);
+        after.run();
+    }
+
     private void saveConfirmed(Setting<?> s, String newValue) {
         try {
             PendingChanges.beforeSave(s, String.valueOf(s.get()));

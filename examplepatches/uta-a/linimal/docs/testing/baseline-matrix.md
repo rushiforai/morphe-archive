@@ -641,3 +641,16 @@ Linimal の設定画面、再起動の確認、既読なし閲覧の案内とメ
 | 注入後の smali | `ds2/c1.q` の `A(IZ)Z` の直後で、元の判定が true のときだけ hook を読み、抑制時は skip 経路へ倒すことを確認 |
 | XIG07 への上書き | 同一署名でデータを保持。設定 OFF・ON それぞれの cold start でホームを表示し、FATAL EXCEPTION と VerifyError は 0 件 |
 | 実機の表示 | 未確認。確認時点ではライブ配信がなく、設定 OFF でもカードが出なかったため、ON で消えることは確かめられていない |
+
+## 送信取消メッセージの保持（LINE 26.19.2）
+
+相手が送信を取り消したメッセージ（通常トークの通常・サイレント送信取消とオープンチャット）を端末に残し、時刻の下に「送信取消済」と表示する機能（`linimal.keep-unsent-messages`、初期値 OFF、再起動不要）を追加した。解析は `docs/analysis/keep-unsent-messages.md`。
+
+| 確認 | 結果 |
+| --- | --- |
+| Java 17 の全テスト、`buildAndroid` | Pass。4 経路の形状判定・分岐先拒否・レジスタ衝突拒否、ファイル永続ストア（上限超過時の古い順削除・I/O 例外耐性）、fail-open、設定・契約・5 言語訳の網羅 |
+| Morphe Desktop 1.14.0 適用（LINE 26.19.2 arm64-v8a APKM） | Pass。63 パッチ適用、ビルド・署名完了 |
+| embedded patch-status | 全 92 件 OK（expected == actual）。`keep-unsent-messages-main-operation` / `main-sync` / `square` / `row-badge` の 4 件すべて 1/1 OK |
+| 全 15 DEX の `dexdump -f`、新規 DEX の `d8 --min-api 32` | Pass。新規 DEX 内の Kotlin class 0 件 |
+| 注入後の smali | `kk8/a1.b`・`ke8/j.a`・`u76/q5.invokeSuspend`（分岐先を回避）・`vs1/g.e0`（既読者 bridge と共存）および `KeepUnsentMessagesBridge` の全生成メソッドを逆アセンブルして確認 |
+| 実機検証 | 未確認（端末未接続のため、実トークでの送信取消保持・時刻下の「送信取消済」表示・既読者表示との共存・設定 OFF 復帰は実機確認待ち） |

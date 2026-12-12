@@ -1,0 +1,43 @@
+# Every rule runs (detekt --all-rules); only the exclusions below are off. ktfmt owns formatting, so the
+# ktlint formatting rules are not loaded.
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+complexity:
+  CyclomaticComplexMethod:
+    # An exhaustive when mapping each case to one expression is a table, not branching logic.
+    ignoreSimpleWhenEntries: true
+  TooManyFunctions:
+    # Private helpers name the steps of one class's job; what a class offers others is what is counted.
+    ignorePrivate: true
+    ignoreOverridden: true
+  LongMethod:
+    active: false
+
+comments:
+  # They force KDoc on public declarations: comment slop that restates the names.
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+  OutdatedDocumentation:
+    active: false
+
+style:
+  # ktfmt owns formatting and line length.
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    # Guard clauses are the early exits the house style asks for.
+    excludeGuardClauses: true
+  MagicNumber:
+    # A number given a name by its val, enum entry or named argument is not magic.
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreEnums: true

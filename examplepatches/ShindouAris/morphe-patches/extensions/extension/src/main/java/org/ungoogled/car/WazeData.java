@@ -75,6 +75,15 @@ final class WazeData {
     static final WazeData NONE = new WazeData(-1, 0, false, false, null, Collections.emptyList());
 
     static WazeData from(Bundle snapshot) {
+        return from(snapshot, true);
+    }
+
+    static WazeData fromWidget(Bundle snapshot) {
+        // The widget has already selected specific signs, including signs that repeat a limit.
+        return from(snapshot, false);
+    }
+
+    private static WazeData from(Bundle snapshot, boolean filterRepeats) {
         int speed = snapshot.containsKey("speed") ? Math.max(0, snapshot.getInt("speed")) : -1;
         int limit = snapshot.getInt("speed_limit", 0);
         Alert nearest = null;
@@ -92,7 +101,7 @@ final class WazeData {
                 Alert entry = new Alert(type, distance, alert.getInt("value", 0), alert.getInt("jam_severity", 0), icon);
                 if (nearest == null || distance < nearest.distance) nearest = entry;
                 if (distance > LIST_HORIZON_METERS) continue;
-                if (type == 8 && (entry.value < 10 || entry.value > 160 || entry.value == limit)) continue;
+                if (type == 8 && (entry.value < 10 || entry.value > 160 || filterRepeats && entry.value == limit)) continue;
                 candidates.add(entry);
             }
         }
@@ -101,7 +110,7 @@ final class WazeData {
         Set<Integer> types = new HashSet<>();
         Set<String> icons = new HashSet<>();
         for (Alert entry : candidates) {
-            if (entry.icon != null ? icons.add(entry.icon) : types.add(entry.type)) upcoming.add(entry);
+            if (!filterRepeats || (entry.icon != null ? icons.add(entry.icon) : types.add(entry.type))) upcoming.add(entry);
             if (upcoming.size() == RAIL_ALERT_LIMIT) break;
         }
         return new WazeData(speed, limit, snapshot.getBoolean("overspeed", false),

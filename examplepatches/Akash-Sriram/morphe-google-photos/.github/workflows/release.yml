@@ -68,13 +68,19 @@ jobs:
       - name: Fix regression checks
         run: sh tests/fixes/run.sh
 
+      - name: Toolkit & export failure-injection checks
+        run: sh tests/toolkit/run.sh
+
+      - name: Static AST & patch invariant bug finder
+        run: sh tests/bugfinder/run.sh
+
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
-      - name: Build
+      - name: Build & Verify
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test :patches:buildAndroid :extensions:shared:library:lintDebug generatePatchesList -Pgpr.user=${{ github.actor }} -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -106,15 +112,3 @@ jobs:
           for file in patches-bundle.json patches-bundle.png patches-list.json; do
             curl -i "https://purge.jsdelivr.net/gh/${{ github.repository }}@${{ github.ref_name }}/$file"
           done
-
-      - name: Trigger GooglePhotos-Patched Build Workflow
-        if: steps.release.outputs.new_release_published == 'true'
-        env:
-          DISPATCH_TOKEN: ${{ secrets.GPR_KEY }}
-        run: |
-          echo "Triggering build_and_patch workflow in Akash-Sriram/GooglePhotos-Patched..."
-          curl -s -X POST \
-            -H "Authorization: token $DISPATCH_TOKEN" \
-            -H "Accept: application/vnd.github.v3+json" \
-            https://api.github.com/repos/Akash-Sriram/GooglePhotos-Patched/actions/workflows/build_and_patch.yml/dispatches \
-            -d '{"ref":"main"}'

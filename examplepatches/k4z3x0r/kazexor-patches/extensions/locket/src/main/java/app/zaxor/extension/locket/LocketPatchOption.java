@@ -93,7 +93,7 @@ public enum LocketPatchOption {
             "15",
             "s",
             "Max recording length",
-            "Maximum camera video recording duration (3–60 s)",
+            "Maximum camera video recording duration (3–10 s on Native 2.2.3+; 3–60 s on legacy RN)",
             new Preset[]{
                     new Preset("10 s (Stock Gold)", "10"),
                     new Preset("15 s (Default)", "15"),
@@ -1123,7 +1123,7 @@ public enum LocketPatchOption {
             "amoled_black",
             "",
             "Backdrop color theme",
-            "Fixed dark surface applied to feed & history backdrops, chrome ramps, and color fills live",
+            "Live dark surface palette applied across Compose 2.2.3+ screens, sheets, chrome ramps & window bars",
             new Preset[]{
                     new Preset("AMOLED Pure Black (#000000)", "amoled_black"),
                     new Preset("Midnight Navy (#070D19)", "midnight_navy"),
@@ -1132,6 +1132,31 @@ public enum LocketPatchOption {
                     new Preset("Emerald Night (#07140E)", "emerald_night"),
                     new Preset("Warm Espresso (#160F0A)", "warm_espresso"),
                     new Preset("Royal Indigo (#0E0A1D)", "royal_indigo"),
+                    new Preset("Cyber Violet (#120822)", "cyber_violet"),
+                    new Preset("Cherry Velvet (#1A080D)", "cherry_velvet"),
+                    new Preset("Deep Teal (#061518)", "deep_teal"),
+                    new Preset("Custom Hex (#RRGGBB)", "custom_hex"),
+            },
+            true
+    ),
+    BACKDROP_SURFACE_STYLE(
+            "backdrop_surface_style",
+            LocketPatchFeature.AMOLED_BACKDROP_THEME,
+            "lp_opt_backdrop_surface_style",
+            null,
+            Type.PRESET_CHOICE,
+            0,
+            0,
+            "auto",
+            "",
+            "Card & chat bubble surface style",
+            "Controls how elevated cards, sheets, navigation pills & chat bubbles blend over your dark backdrop",
+            new Preset[]{
+                    new Preset("Auto Tonal (Default)", "auto"),
+                    new Preset("Flat Pure OLED", "flat_oled"),
+                    new Preset("Accent Tinted Glow", "accent_tinted"),
+                    new Preset("Frosted Dark Glass", "frosted_glass"),
+                    new Preset("High Contrast", "high_contrast"),
             },
             true
     ),
@@ -1660,7 +1685,7 @@ public enum LocketPatchOption {
             "system",
             "",
             "Active app typeface",
-            "Global font family replacing Locket's default ProximaSoft across React Native & Settings (restart for full UI)",
+            "Global font family replacing Locket's default ProximaSoft live across Jetpack Compose 2.2.3+, Widgets & Settings",
             new Preset[]{
                     new Preset("Locket Default (Off)", "system"),
                     new Preset("Elegant Serif", "serif"),
@@ -1668,9 +1693,12 @@ public enum LocketPatchOption {
                     new Preset("Condensed Sans", "sans_condensed"),
                     new Preset("Casual Rounded", "casual"),
                     new Preset("Thin Editorial", "sans_thin"),
+                    new Preset("Handwritten Cursive", "cursive"),
+                    new Preset("Modern Light", "sans_light"),
+                    new Preset("Bold Display", "sans_black"),
                     new Preset("Custom Imported .TTF/.OTF", "custom_file"),
             },
-            false
+            true
     ),
     CUSTOM_FONT_WEIGHT_BOLD(
             "custom_font_weight_bold",
@@ -1685,7 +1713,29 @@ public enum LocketPatchOption {
             "Crisp bold weight",
             "Applies bolder stroke weight to the active custom app font for sharper outdoor legibility",
             new Preset[0],
-            false
+            true
+    ),
+    CUSTOM_FONT_SCALE_PCT(
+            "custom_font_scale_pct",
+            LocketPatchFeature.CUSTOM_APP_FONT,
+            "lp_opt_custom_font_scale_pct",
+            null,
+            Type.INT_CHOICE,
+            85,
+            125,
+            "100",
+            "%",
+            "UI text size scale",
+            "Scales Jetpack Compose text size smoothly across Locket (85% compact to 125% large readable)",
+            new Preset[]{
+                    new Preset("85% (Compact)", "85"),
+                    new Preset("92% (Slightly Smaller)", "92"),
+                    new Preset("100% (Default)", "100"),
+                    new Preset("108% (Comfort)", "108"),
+                    new Preset("115% (Large)", "115"),
+                    new Preset("125% (Extra Large)", "125"),
+            },
+            true
     ),
     GOLD_ACCENT_COLOR(
             "gold_accent_color",
@@ -1698,7 +1748,7 @@ public enum LocketPatchOption {
             "#FFD871",
             "",
             "Gold & accent color",
-            "Accent palette applied to Locket Gold theme (patch-time) and live VIP Widget Glow / Studio accents",
+            "Live accent palette (12 curated swatches or custom #RRGGBB hex) applied across Compose Gold buttons, rings, badges & VIP Widget",
             new Preset[]{
                     new Preset("Locket Gold (#FFD871)", "#FFD871"),
                     new Preset("Hot Pink (#FF2D65)", "#FF2D65"),
@@ -1708,6 +1758,10 @@ public enum LocketPatchOption {
                     new Preset("Pure Amber (#FFB800)", "#FFB800"),
                     new Preset("Pearl White (#FFFFFF)", "#FFFFFF"),
                     new Preset("Obsidian Black (#000000)", "#000000"),
+                    new Preset("Sakura Blush (#FF7EB6)", "#FF7EB6"),
+                    new Preset("Electric Violet (#A855F7)", "#A855F7"),
+                    new Preset("Mint Aurora (#34D399)", "#34D399"),
+                    new Preset("Sunset Coral (#FF6B4A)", "#FF6B4A"),
             },
             true
     ),
@@ -3089,6 +3143,27 @@ public enum LocketPatchOption {
                 || type == Type.INT_PERCENT_TO_DOUBLE
                 || type == Type.INT_SECONDS_TO_MS
                 || type == Type.INT_MIB_TO_BYTES;
+    }
+
+    private static final Preset[] NATIVE_223_MAX_RECORDING_PRESETS = new Preset[]{
+            new Preset("3 s", "3"),
+            new Preset("5 s", "5"),
+            new Preset("8 s", "8"),
+            new Preset("10 s (Max on 2.2.3+)", "10"),
+    };
+
+    public int effectiveMaxValue(boolean native223Host) {
+        if (this == HQ_MAX_RECORDING_SEC && native223Host) {
+            return (int) (LocketNative223ConfigBridge.MAX_NATIVE_223_VIDEO_DURATION_MS / 1000L);
+        }
+        return maxValue;
+    }
+
+    public Preset[] effectivePresets(boolean native223Host) {
+        if (this == HQ_MAX_RECORDING_SEC && native223Host) {
+            return NATIVE_223_MAX_RECORDING_PRESETS;
+        }
+        return presets;
     }
 
     public int clampInt(int value) {

@@ -16,6 +16,7 @@ final class SiteCards {
     static final String MAX_PER_RESPONSE_KEY="siteCardsMaxPerResponse";
     static final String CACHE_HOURS_KEY="siteCardsCacheHours";
     static final String EXPLICIT_ONLY="siteCardsExplicitUrlsOnly", COMPACT="siteCardsCompact", LONG_PRESS="siteCardsLongPressMenu";
+    static final String RESERVE_SPACE="siteCardsReserveSpace";
     static boolean option(String key,boolean fallback){android.content.Context c=Haiagaru.applicationContextForExtension();return c==null?fallback:SettingsProfiles.prefs(c).getBoolean(key,fallback);}
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final ThreadPoolExecutor WORKER=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,
@@ -37,10 +38,12 @@ final class SiteCards {
         final ArrayList<WeakReference<TextView>> waiting=new ArrayList<>();
     }
     private static final class Marker {
-        final int revision,width,sourceHash; final boolean images;
+        final int revision,width,sourceHash; final boolean images,reserveSpace;
         Marker(TextView view,CharSequence source){revision=SiteCards.revision;width=width(view);images=Haiagaru.siteCardImages();
+            reserveSpace=option(RESERVE_SPACE,false);
             sourceHash=XPostPreview.originalText(source).hashCode();}
         boolean current(TextView view){return revision==SiteCards.revision&&width==width(view)&&images==Haiagaru.siteCardImages()
+                &&reserveSpace==option(RESERVE_SPACE,false)
                 &&sourceHash==XPostPreview.originalText(strip(view.getText())).hashCode();}
     }
     static boolean writing(Object object){return object==WRITING.get();}
@@ -198,14 +201,18 @@ final class SiteCards {
 
     private static CharSequence decorate(CharSequence source,TextView view,List<String> urls) {
         SpannableStringBuilder result=null;
+        boolean reserveSpace=option(RESERVE_SPACE,false);
         for(String url:urls) {
             Entry entry=CACHE.get(url);
-            if(entry==null||entry.data==null||System.currentTimeMillis()>entry.data.savedAt+Haiagaru.siteCardCacheDurationMillis()+600_000)continue;
+            SiteCardMetadata.Data data=entry==null?null:entry.data;
+            if(data!=null&&System.currentTimeMillis()>data.savedAt+Haiagaru.siteCardCacheDurationMillis()+600_000)data=null;
+            if(data==null&&!reserveSpace)continue;
             if(result==null)result=new SpannableStringBuilder(source);
-            SiteCardMetadata.Data data=entry.data;
+            String host=android.net.Uri.parse(url).getHost();
             result.append("\n\n");int start=result.length();
-            result.append(data.title).append(" — ").append(data.description).append(" · ").append(android.net.Uri.parse(url).getHost());
-            result.setSpan(new SiteCardSpan(data,Haiagaru.siteCardImages()?IMAGES.get(url):null,view),start,result.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if(data==null)result.append(host);
+            else result.append(data.title).append(" — ").append(data.description).append(" · ").append(host);
+            result.setSpan(new SiteCardSpan(data,data!=null&&Haiagaru.siteCardImages()?IMAGES.get(url):null,view),start,result.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             result.setSpan(new SiteLink(url),start,result.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if(result==null)return source;

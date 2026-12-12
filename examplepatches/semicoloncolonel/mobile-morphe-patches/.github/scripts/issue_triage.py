@@ -26,7 +26,7 @@ A bug report or an enhancement request also gets a priority label from its Kind 
 problem or Kind of change field: "priority: high" for problems that stop a patch or the
 app from working and for privacy or security, "priority: low" for cosmetic ones, and
 "priority: medium" for the rest. A priority is set only when the issue has none, so one
-changed by hand stays. Forms without the field, such as tv-morphe-patches', get none.
+changed by hand stays. Forms without the field, such as tv-stream-patches', get none.
 
 Run from the repository root with GITHUB_EVENT_PATH set. DRY_RUN=true prints
 what it would do instead of doing it.
@@ -63,12 +63,12 @@ PRIORITIES = {
     "A new option or a change to how a patch behaves": "priority: medium",
     "Layout, spacing, or another cosmetic change": "priority: low",
 }
-# tv-morphe-patches runs this script from a checkout of this repository, with
+# tv-stream-patches runs this script from a checkout of this repository, with
 # its own forms, which have no "Phone or Android TV build" field.
 FORMS_DIR = os.environ.get("TRIAGE_FORMS_DIR", ".github/ISSUE_TEMPLATE")
 DEFAULT_BUILD = os.environ.get("TRIAGE_DEFAULT_BUILD", "")
 # The repository that takes Android TV reports ("owner/name"). The triage
-# workflow sets it; tv-morphe-patches leaves it empty.
+# workflow sets it; tv-stream-patches leaves it empty.
 TV_REPO = os.environ.get("TRIAGE_TV_REPO", "")
 # A heading that only one form has, which tells the forms apart.
 FORM_MARKERS = {"Morphe Manager's message": "0-version-or-build.yml", "What happened": "1-bug-report.yml", "What could be better": "2-enhancement.yml",

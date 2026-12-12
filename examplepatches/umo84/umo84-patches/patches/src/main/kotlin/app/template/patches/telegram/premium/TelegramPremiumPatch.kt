@@ -9,8 +9,6 @@ import app.template.patches.telegram.Telegram1344UserConfigPremiumNormalFingerpr
 import app.template.patches.telegram.Telegram1346UserConfigPremiumNormalFingerprint
 import app.template.patches.telegram.Telegram1343PremiumUserNormalFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigPremiumNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessagesControllerIsPremiumUserFingerprint
 import app.template.patches.telegram.MessagesControllerIsTranslationsAutoEnabledFingerprint
 import app.template.patches.telegram.MessagesControllerIsTranslationsManualEnabledFingerprint
@@ -47,11 +45,7 @@ val telegramPremiumPatch = bytecodePatch(
     name = "Unlock Premium",
     description = "Unlocks the local Premium entitlement gates and supported legacy Premium conveniences.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
 
     dependsOn(telegramSpoofDependency())
 

@@ -13,12 +13,12 @@ internal val downloadedMusicOfferPatch = patch {
     compatibleWith(deezerCompatibility)
 
     execute {
-        val page = mutableClassDefBy("LlIIllllIIIlI;").methods.single {
+        val page = mutableClassDefBy("LIlIIIIIlIlIIIlIl;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }
         val instructions = checkNotNull(page.implementation).instructions
         val subtitle = instructions.indices.single {
-            (instructions[it] as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f140ab1
+            (instructions[it] as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f140aa8
         }
         val bannerGate = (subtitle - 15 until subtitle).single { index ->
             val branch = instructions[index] as? BuilderInstruction21t

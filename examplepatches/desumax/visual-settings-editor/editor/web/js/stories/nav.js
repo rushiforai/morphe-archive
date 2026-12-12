@@ -21,25 +21,47 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
   const base = navBar;
   let measure = null;
   const textW = t => { measure = measure || document.createElement("canvas").getContext("2d"); measure.font = "10px Roboto, sans-serif"; return measure.measureText(t).width; };
+  const num = (k, d) => { const key = "morphe_navigation_bar_glass_" + k, v = V(key); return PREF[key] ? slid(key) : v === "" || v == null || !isFinite(Number(v)) ? d : Number(v); };
+  // the buttons drawn (a hidden one is drawn collapsed, "off"; one pressed into view is drawn as a ghost and takes its
+  // place too, unless it is leaving) and their labels
+  // (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
+  const folding = e => { const a = e._sizeA, k = a && a.effect && a.effect.getKeyframes(); return !!(k && k.length && k[k.length - 1].width === "0px"); };
+  const tabsOf = bar => [...bar.children].filter(e => e.classList.contains("ntab") && !folding(e) && (!e.classList.contains("off") || e.classList.contains("ghost") && !e.classList.contains("leaving")));
+  const labelOf = e => { const l = e.querySelector('[data-k="morphe_hide_navigation_button_labels"]'); return l && !l.classList.contains("off") ? l.textContent.trim() : ""; };
+  // Every button shown stays on the bar: when they don't all fit, each button's icon and label are drawn smaller together
+  // (Dec 11, Max: with Search, Watch later, Settings and You shown, the glass bar cut the last ones off, a hidden one
+  // pressed into view pushed Home past the bar's edge, and the plain bar cut its labels to "Subscr…"; "the navigation bar
+  // should animate by simply scaling down its icons/text dynamically to fit everything shown on screen"). Laid out when
+  // the bar is drawn and again when a button is pressed into view or leaves (the observer below).
+  // A bar drawn anew (a button shown or hidden redraws the screen) starts at the size the buttons had and glides to the
+  // new one, as the button itself unfolds (it was drawn at the new size at once)
+  const lastFit = {};
+  const setFit = (bar, v) => {
+    const st = $("stage"), key = (st && st.dataset.sec || "") + (bar.classList.contains("glassnav") ? "g" : "p");
+    const put = (o) => { for (const p in o) bar.style.setProperty(p, o[p]); };
+    const was = lastFit[key]; lastFit[key] = v;
+    if (bar.isConnected || !was || JSON.stringify(was) === JSON.stringify(v)) { put(v); delete bar.dataset.nfit; return; }
+    put(was); bar.dataset.nfit = JSON.stringify(v);
+    requestAnimationFrame(() => document.querySelectorAll("#stage .navbar[data-nfit]").forEach(b => { const o = JSON.parse(b.dataset.nfit); delete b.dataset.nfit; for (const p in o) b.style.setProperty(p, o[p]); }));
+  };
+  const fitBar = bar => {
+    const tabs = tabsOf(bar), labels = tabs.map(labelOf), n = Math.max(1, tabs.length);
+    const content = Math.ceil(Math.max(24, ...labels.map(t => t ? textW(t) : 0))), W = ($("stage") && $("stage").clientWidth) || 360;
+    if (!bar.classList.contains("glassnav")) { setFit(bar, { "--nfit": Math.min(1, (W - 8) / n / (content + 6)).toFixed(3) }); return; }
+    // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its content
+    // plus Button spacing (at least 48 dp, content + 8 dp to fit)
+    const maxW = Math.max(0, (W - 24) * num("width", 100) / 100), minBtn = Math.max(48, content + 8);
+    const bw = Math.floor(Math.min(Math.max(48, content + num("button_spacing", 48)), maxW / n));
+    setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / minBtn).toFixed(3), width: n * bw + "px" });
+  };
   setNavBar(function (plain) {
     const html = base(plain);
-    if (!glassNavOn()) return html;
-    const num = (k, d) => { const key = "morphe_navigation_bar_glass_" + k, v = V(key); return PREF[key] ? slid(key) : v === "" || v == null || !isFinite(Number(v)) ? d : Number(v); };
     const tpl = document.createElement("template"); tpl.innerHTML = html.trim();
     const bar = tpl.content.firstElementChild; if (!bar) return html;
-    // the buttons drawn (a hidden one is drawn collapsed: "off") and the content of the widest: icon and label
-    // (GlassNavigationBarLayout.measureButtons)
-    const tabs = [...bar.children].filter(e => e.classList.contains("ntab") && !e.classList.contains("off"));
-    const labelOf = e => { const l = e.querySelector('[data-k="morphe_hide_navigation_button_labels"]'); return l && !l.classList.contains("off") ? l.textContent.trim() : ""; };
-    const labels = tabs.map(labelOf), anyLabel = labels.some(Boolean);
-    const content = Math.ceil(Math.max(24, ...labels.map(t => t ? textW(t) : 0))), contentH = anyLabel ? 38 : 24;
-    // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its
-    // content plus Button spacing (at least 48 dp, content + 8 dp to fit); buttons that don't fit are hidden from the end
-    const W = ($("stage") && $("stage").clientWidth) || 360, maxW = Math.max(0, (W - 24) * num("width", 100) / 100);
-    const minBtn = Math.max(48, content + 8), shown = Math.max(1, Math.min(tabs.length || 1, Math.floor(maxW / minBtn)));
-    const bw = Math.floor(Math.min(Math.max(48, content + num("button_spacing", 48)), maxW / shown));
-    tabs.slice(shown).forEach(e => e.classList.add("gcut"));
-    if (tabs[0]) tabs[0].classList.add("gsel"); // the selected button (Home) has the indicator
+    if (!glassNavOn()) { fitBar(bar); return bar.outerHTML; }
+    // (GlassNavigationBarLayout.measureButtons: the content of the widest button, icon and label)
+    const anyLabel = tabsOf(bar).map(labelOf).some(Boolean), contentH = anyLabel ? 38 : 24;
+    const tabs = tabsOf(bar); if (tabs[0]) tabs[0].classList.add("gsel"); // the selected button (Home) has the indicator
     // getCapsuleHeight: Glass navigation bar size % of the bar's 52 dp, never less than the content + 4 dp each side
     const minH = contentH + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * num("height", 100) / 100));
     const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h;
@@ -51,9 +73,26 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     // Glass navigation bar edge (getRimScale: the light edge drawn, or none) and bottom margin (BOTTOM_MARGIN: room added
     // under the capsule, so it floats higher; 0 to 48 dp)
     const rim = V("morphe_navigation_bar_glass_edge") === false ? 0 : 1, lift = Math.max(0, num("bottom_margin", 0));
-    bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${glassPaint(alpha, rim)}`);
+    bar.setAttribute("style", `--gr:${r}px;height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${glassPaint(alpha, rim)}`);
+    fitBar(bar);
     return bar.outerHTML;
   });
+  // a button pressed into view (ghost) or leaving again: the bar is laid out again, its buttons gliding to their new size
+  let navMo = null;
+  // A row of round buttons that all stay on screen (the top bar: with every Toolbar button shown, Settings went past the
+  // screen's edge): when they don't fit beside the logo, the buttons are drawn smaller together, as the navigation bar's
+  // are (Dec 11: "check if other similar overflow issues exist"). Laid out live, so a button pressed into view or folding
+  // away makes the others glide to their new size with it.
+  const fitRows = st => st.querySelectorAll(".fitrow").forEach(row => {
+    const kids = [...row.children], btns = kids.filter(e => e.querySelector(":scope > .pbtn") && !folding(e) && (!e.classList.contains("off") || e.classList.contains("ghost") && !e.classList.contains("leaving")));
+    if (!btns.length) return;
+    const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const fixed = kids.filter(e => !btns.includes(e) && !e.querySelector(":scope > .pbtn") && e.getClientRects().length).reduce((a, e) => a + (getComputedStyle(e).flexGrow > 0 ? 0 : e.getBoundingClientRect().width), 0);
+    const room = inner - fixed - gap * (btns.length + 1), v = Math.max(.5, Math.min(1, room / (btns.length * 40))).toFixed(3);
+    if (row.style.getPropertyValue("--nfit") !== v) row.style.setProperty("--nfit", v);
+  });
+  const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
 def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {

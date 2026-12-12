@@ -21,13 +21,14 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 
 /**
- * A floating Stop button, drawn inside the app's own screens for as long as a recording runs.
+ * A floating Done button, drawn inside the app's own screens for as long as a recording runs.
  *
  * <p><b>It needs no permission</b> because it is not a window of its own: it is a view added to
  * each of the app's screens as that screen comes to the front, and taken off them all when the
@@ -73,7 +74,7 @@ public final class StopButton {
                 button.setVisibility(View.VISIBLE);
             });
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "record: could not show the Stop button: " + ex);
+            Logger.printInfo(() -> "record: could not show the Done button: " + ex);
         }
     }
 
@@ -91,6 +92,19 @@ public final class StopButton {
         shown.clear();
     }
 
+    /**
+     * Draws the button again on every screen it is on, once the video has stopped and the log
+     * has not, so that it stops looking like a video is still being recorded. Where the reader
+     * left it is kept, since that is remembered apart from the button.
+     */
+    static void screenStopped() {
+        List<Activity> on = new ArrayList<>(shown.keySet());
+        hideEverywhere();
+        for (Activity activity : on) {
+            showOn(activity);
+        }
+    }
+
     /** Forgets a screen that has gone. */
     static void gone(Activity activity) {
         shown.remove(activity);
@@ -101,13 +115,27 @@ public final class StopButton {
         Context context = activity;
         int height = dp(context, 44);
 
+        boolean logOnly = Recording.screenCut() != null;
+        boolean finishing = Recording.finishing();
+        // A line above the clock and the button, in smaller words, for what the reader should
+        // know about the recording now: that only the last minute is being kept, and once Done
+        // has been tapped, that it is about to stop.
+        String above = finishing ? "Finishing up\u2026"
+                : !logOnly && Recording.rolling() ? "Last minute kept" : null;
+
         LinearLayout pill = new LinearLayout(context);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setOrientation(LinearLayout.VERTICAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setMinimumHeight(height);
-        pill.setPadding(dp(context, 14), 0, dp(context, 18), 0);
+        pill.setPadding(dp(context, 14), above == null ? 0 : dp(context, 6), dp(context, 18),
+                above == null ? 0 : dp(context, 6));
         pill.setElevation(dp(context, 6));
-        pill.setContentDescription("Stop recording");
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setContentDescription(Recording.finishing() ? "Stop recording now"
+                : "Done recording");
 
         int background = colour(true);
         int words = colour(false);
@@ -116,15 +144,38 @@ public final class StopButton {
         shape.setColor(background);
         pill.setBackground(shape);
 
+        if (above != null) {
+            TextView note = new TextView(context);
+            note.setText(above);
+            note.setTextColor(words);
+            note.setAlpha(0.75f);
+            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            // In line with the dot beneath it, so the two read as one button.
+            pill.addView(note);
+        }
+        pill.addView(row);
+
         View dot = new View(context);
         GradientDrawable red = new GradientDrawable();
         red.setShape(GradientDrawable.OVAL);
-        red.setColor(0xFFE53935);
+        // Red while the video runs, as a recording light is; grey once only the log is.
+        red.setColor(logOnly ? 0xFF9E9E9E : 0xFFE53935);
         dot.setBackground(red);
         LinearLayout.LayoutParams dotSize = new LinearLayout.LayoutParams(dp(context, 10),
                 dp(context, 10));
         dotSize.setMarginEnd(dp(context, 8));
-        pill.addView(dot, dotSize);
+        row.addView(dot, dotSize);
+
+        if (logOnly) {
+            TextView only = new TextView(context);
+            only.setText("Log only");
+            only.setTextColor(words);
+            only.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            LinearLayout.LayoutParams after = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            after.setMarginEnd(dp(context, 8));
+            row.addView(only, after);
+        }
 
         Chronometer clock = new Chronometer(context);
         clock.setTextColor(words);
@@ -132,17 +183,21 @@ public final class StopButton {
         clock.setBase(SystemClock.elapsedRealtime()
                 - (System.currentTimeMillis() - Recording.startedAt()));
         clock.start();
-        pill.addView(clock);
+        row.addView(clock);
 
-        TextView stop = new TextView(context);
-        stop.setText("Stop");
-        stop.setTextColor(words);
-        stop.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        stop.setTypeface(stop.getTypeface(), android.graphics.Typeface.BOLD);
+        // One button: Done marks the moment and records a few seconds more, and once it
+        // has been tapped the same button stops at once for anyone who will not wait. The
+        // video only keeps the last minute or so, so a Stop beside it would do the same thing
+        // without saying when the problem happened.
+        TextView action = new TextView(context);
+        action.setText(finishing ? "Stop now" : "Done");
+        action.setTextColor(words);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        action.setTypeface(action.getTypeface(), android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gap.setMarginStart(dp(context, 12));
-        pill.addView(stop, gap);
+        row.addView(action, gap);
 
         int slop = ViewConfiguration.get(context).getScaledTouchSlop();
         float[] start = new float[4];
@@ -181,8 +236,14 @@ public final class StopButton {
             }
         });
         pill.setOnClickListener(view -> {
-            Logger.printInfo(() -> "record: stopped from the floating button");
-            Recording.stop(view.getContext().getApplicationContext());
+            Context app = view.getContext().getApplicationContext();
+            if (finishing) {
+                Logger.printInfo(() -> "record: stopped now from the floating button");
+                Recording.stop(app);
+            } else {
+                Logger.printInfo(() -> "record: saving, from the floating button");
+                Recording.happened(app);
+            }
         });
         return pill;
     }

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.0** (`main`) · **83 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.1** (`main`) · **85 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -19,7 +19,7 @@
 | **Disable CrashGuard** | Disables CrashGuard native library loading, native calls and startup, and removes its native library. |
 | **Disable Update Check** | Disables the in-app update check and download prompt. |
 | **Hide Premium Icon** | Hides the Premium icon without changing subscription status or click actions. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Unlock Premium** | Changes local subscription plan flags and subscription state. |
 
 ---
@@ -38,7 +38,7 @@
 | **Hide Bottom Navigation Items** | Hides the selected cloud and membership tabs from the bottom navigation bar.<br><sub>Options: Hide cloud tab, Hide premium tab</sub> |
 | **Hide Membership Promotions** | Hides membership upgrade controls on the account page. |
 | **Remove Split Resources** | Removes splits0.xml and split and distribution stamp metadata. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Remove pairip protection** | Removes Pairip classes and unused constant holder, and restores the original Application. |
 
 ---
@@ -57,7 +57,7 @@
 | **Disable Yandex Metrica** | Uses the dummy Metrica implementation instead of the Android SDK. |
 | **Enable Pro** | Unlocks Pro features. |
 | **Remove Split Resources** | Removes splits0.xml and split and distribution stamp metadata. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Remove Unused SDKs** | Removes advertising, Firebase and selected analytics SDKs after repairing shared DEX dependencies. May affect related integrations. |
 
 ---
@@ -78,7 +78,7 @@
 | **Hide Profile Ad Entry** | Hides the advertising entry in the profile toolbar. |
 | **Hide Reading Ads** | Hides chapter advertising areas and the reward-ad promotion entry without changing membership status. |
 | **Hide Screenshot Feedback** | Hides the feedback overlay shown after taking a screenshot. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Remove Unused SDKs** | Removes the disabled advertising, analytics, advertising ID and Weibo SDK classes and selected files. May affect related integrations. |
 
 ---
@@ -105,7 +105,7 @@
 | **Hide Recent Songs Promotion** | Hides the membership promotion based on recently played VIP songs. |
 | **Hide Subscription Promotions** | Hides membership subscription and renewal prompts on the My page. |
 | **Hide Vocal Accompaniment Badge** | Hides the vocal accompaniment badge in the player. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 
 ---
 
@@ -118,6 +118,8 @@
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
 | **Clone App** | Changes the installation package, matching DEX strings, and required manifest identifiers. |
 | **Default Home Tab** | Opens the Recommendations tab by default when available. |
+| **Disable Feed Ads** | Prevents feed ad insertion and filters existing ad posts. |
+| **Disable Splash Ads** | Disables splash ads on cold and warm starts. |
 | **Fix Image Viewer Back** | Finishes the transparent image viewer activity when its dialog is canceled by the system. |
 | **Fix Signature Compatibility** | Uses the original APK certificate for local signature queries after re-signing. |
 | **Hide Comment Recommendations** | Prevents recommendation cards from being inserted between comments. |
@@ -136,7 +138,7 @@
 | **Hide Search Hot Icons** | Hides icons next to hot search entries. |
 | **Hide Settings Promotions** | Hides Recommend to friends and Rate us from the settings page. |
 | **Hide VIP Settings** | Filters the VIP-exclusive settings entry from the profile list. |
-| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Replaces Weibo Lite branding in string resources with Weibo. |
 
 ---

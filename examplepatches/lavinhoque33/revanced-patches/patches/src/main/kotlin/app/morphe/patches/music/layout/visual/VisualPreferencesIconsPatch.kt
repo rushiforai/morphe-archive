@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-08.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-04.
@@ -456,6 +457,8 @@ private val rvxPreferenceKey = mapOf(
     "morphe_music_navigation_bar_glass_light" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_navigation_bar_glass_album_tint" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_navigation_bar_glass_hide_indicator" to "revanced_enable_custom_navigation_bar_color",
+    "morphe_music_navigation_bar_glass_full_width" to "revanced_enable_custom_navigation_bar_color",
+    "morphe_music_navigation_bar_glass_round" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_miniplayer_glass" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_miniplayer_glass_merge_navigation_bar" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_miniplayer_glass_corner_radius" to "revanced_enable_custom_navigation_bar_color",

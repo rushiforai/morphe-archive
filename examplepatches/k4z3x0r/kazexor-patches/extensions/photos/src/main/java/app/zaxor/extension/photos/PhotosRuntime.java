@@ -65,7 +65,8 @@ public final class PhotosRuntime {
         if (exoBridge != null && !exoBridge.isEmpty()) {
             String[] parts = exoBridge.split("\\|", -1);
             if (parts.length >= 4) {
-                PhotosVideoPlaybackController.configureExoBridge(parts[0], parts[1], parts[2], parts[3]);
+                String pwrMethod = parts.length >= 5 && !parts[4].isEmpty() ? parts[4] : "setPlayWhenReady";
+                PhotosVideoPlaybackController.configureExoBridge(parts[0], parts[1], parts[2], parts[3], pwrMethod);
             }
         }
         registerActivityLifecycleCallbacks(app);

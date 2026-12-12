@@ -141,7 +141,8 @@ internal fun BytecodePatchContext.patchThreadArchiveOrder(version: String) {
             if-nez v0, :haiagaru_attached_list
             return-void
         """.trimIndent(),ExternalLabel("haiagaru_attached_list",original))
-        // HOME cannot construct a thread row without its bookmark ID.
+        // Match the non-null columns asserted by the selectHomeThreads mapper.
+        // bookmark_order is optional; keep such rows and leave the database untouched.
         val homeQuery = mutableClassDefBy("Ljp/syoboi/a2chMate/ui/home/HomeViewModel\$3;")
             .methods.single { it.name == "invokeSuspend" }
         val homeSql = "SELECT _id, title, name, created, res_count, server_res_count, " +
@@ -153,8 +154,11 @@ internal fun BytecodePatchContext.patchThreadArchiveOrder(version: String) {
         }
         val sqlRegister = (sql.value as OneRegisterInstruction).registerA
         check(sql.value.opcode == Opcode.CONST_STRING || sql.value.opcode == Opcode.CONST_STRING_JUMBO)
+        val requiredHomeColumns = listOf("_id", "title", "name", "created", "res_count",
+            "server_res_count", "read_count", "access", "flag", "state", "posted")
+        val condition = requiredHomeColumns.joinToString(" AND ") { "$it IS NOT NULL" }
         homeQuery.replaceInstruction(sql.index,
-            "const-string/jumbo v$sqlRegister, \"${homeSql.replace("\n", "\\n")} WHERE _id IS NOT NULL\"")
+            "const-string/jumbo v$sqlRegister, \"${homeSql.replace("\n", "\\n")} WHERE $condition\"")
 
         // A decoded image can finish after the viewer clears its view binding.
         val imageCallback=mutableClassDefBy("Lo/VN10\$IconCompatParcelizer;")

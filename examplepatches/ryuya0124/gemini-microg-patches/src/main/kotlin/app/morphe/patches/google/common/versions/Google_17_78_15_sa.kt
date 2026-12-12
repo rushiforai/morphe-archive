@@ -13,7 +13,8 @@ val google177815Sa = google177814.copy(
     validation = listOf(
         "2026-11-30: Google-signed arm64 nodpi APK, minSdk 30; DexKit candidates checked against DEX",
         "2026-11-30: 13 default patches applied; DEX and manifest verification passed",
-        "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37"
+        "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37",
+        "2026-12-11: Enable assistant overlay applied; the same force-enable at runtime opened the Gemini overlay on an Android 13 head unit"
     ),
     hooks = previous + mapOf(
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
@@ -25,6 +26,11 @@ val google177815Sa = google177814.copy(
                 "statusCode" to "f"
             ),
             description = "Recover only when the fresh location API is unavailable."
+        ),
+        HookId.GEMINI_ASSISTANT_ACTIVATION to assistantOverlayTarget("Laqcx;", "Laqcy;"),
+        HookId.GEMINI_MODEL_POLICY to modelPolicyTarget(
+            "Lasau;", "Larzf;->s:Lhbvb;", "Larzf;->e:Lhpnt;",
+            "Lhbey;->o:Lhpnt;", "Lhbey;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
             expectedMatches = 28,
@@ -196,6 +202,8 @@ val google177815Sa = google177814.copy(
             values = mapOf("vibrateReference" to
                 "Lbv\$\$ExternalSyntheticApiModelOutline0;->m(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V")
         ),
+        HookId.GEMINI_HAPTICS_GROUPED_SETTINGS to groupedHapticsSettings.copy(className = "Lcjzx;"),
+
         HookId.GEMINI_HAPTICS_SETTINGS_LIST to previous.getValue(HookId.GEMINI_HAPTICS_SETTINGS_LIST).copy(
             methodSignatures = listOf(
                 "Lcjyq;->j(Landroidx/preference/PreferenceGroup;Lierm;)Ljava/lang/Object;",

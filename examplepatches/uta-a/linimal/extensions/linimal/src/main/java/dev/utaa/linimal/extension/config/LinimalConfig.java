@@ -1,6 +1,7 @@
 package dev.utaa.linimal.extension.config;
 
 import dev.utaa.linimal.extension.features.readwithoutreceipt.ReadWithoutReceiptHooks;
+import dev.utaa.linimal.extension.features.unsend.KeepUnsentMessagesHooks;
 import dev.utaa.linimal.extension.status.PatchStatusReadResult;
 import dev.utaa.linimal.extension.status.PatchStatusRepository;
 
@@ -104,6 +105,9 @@ public final class LinimalConfig {
             // OFF や適用不可になった入口のセッションは、再度 ON にしても復活させません。
             ReadWithoutReceiptHooks.clearDisabledSuppression(
                     isReadWithoutReceiptEnabled(), isNotificationReadWithoutReceiptEnabled());
+            if (!isKeepUnsentMessagesEnabled()) {
+                KeepUnsentMessagesHooks.onFeatureDisabled();
+            }
         } catch (RuntimeException exception) {
             failOpen();
         }
@@ -349,12 +353,65 @@ public final class LinimalConfig {
         return isEnabled(LinimalFeature.EXTERNAL_BROWSER);
     }
 
+    public boolean isKeepUnsentMessagesEnabled() {
+        return isEnabled(LinimalFeature.KEEP_UNSENT_MESSAGES);
+    }
+
     public boolean isPushNotificationRestoreEnabled() {
         return isEnabled(LinimalFeature.PUSH_NOTIFICATIONS);
     }
 
     public boolean isGoogleDriveBackupViaMicrogEnabled() {
         return isEnabled(LinimalFeature.GOOGLE_DRIVE_BACKUP);
+    }
+
+    /** 最後にチュートリアルを完了またはスキップした Linimal のバージョン。未表示なら null です。 */
+    public String getTutorialSeenVersion() {
+        return health == LinimalConfigHealth.OK ? snapshot.tutorialSeenVersion() : null;
+    }
+
+    /**
+     * 指定した Linimal バージョン向けの初回・更新後チュートリアルを表示すべきかどうかを返します。
+     *
+     * <p>設定を読み書きできない fail-open 状態では、完了状態を保存できず繰り返し表示されてしまうため
+     * {@code false} を返します。</p>
+     */
+    public boolean shouldShowTutorial(String currentVersion) {
+        if (health != LinimalConfigHealth.OK || currentVersion == null) {
+            return false;
+        }
+        String normalized = currentVersion.trim();
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        return !normalized.equals(snapshot.tutorialSeenVersion());
+    }
+
+    /** 指定した Linimal バージョン向けのチュートリアルを表示済みとして記録します。 */
+    public synchronized void markTutorialSeen(String version) {
+        if (version == null || version.trim().isEmpty()) {
+            return;
+        }
+        if (store == null) {
+            failOpen();
+            return;
+        }
+        try {
+            store.writeTutorialSeenVersion(version.trim());
+            reload();
+        } catch (RuntimeException exception) {
+            failOpen();
+        }
+    }
+
+    /** いずれかの再起動が必要な設定で、保存値とプロセス起動時の値が異なっているかどうかを返します。 */
+    public boolean isAnyRestartPending() {
+        for (LinimalFeature feature : LinimalFeature.values()) {
+            if (isRestartPending(feature)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -450,5 +507,6 @@ public final class LinimalConfig {
         snapshot = ConfigSnapshot.originalBehavior();
         health = LinimalConfigHealth.ERROR;
         ReadWithoutReceiptHooks.clearSuppression();
+        KeepUnsentMessagesHooks.onFeatureDisabled();
     }
 }

@@ -1,6 +1,5 @@
 name: Bug report
 description: A patch fails to apply, a patched app crashes, or a feature does not work
-title: "bug: "
 labels: [bug]
 body:
   - type: markdown

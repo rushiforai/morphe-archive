@@ -182,7 +182,7 @@ class ZaloExtensionSyncTest {
                 }
             }
         }
-        assertTrue(totalNamed == 20, "Expected 20 curated flagship Zalo patches (15 default ON, 5 opt-in OFF), found $totalNamed")
+        assertTrue(totalNamed == 60, "Expected 60 modular Zalo Studio & Feature patches (55 default ON, 5 opt-in OFF), found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,
             "Zalo default=false patches drifted! Expected $allowedOptInVars, found $foundOff",
@@ -204,6 +204,36 @@ class ZaloExtensionSyncTest {
         )
         val suitesSrc = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt").readText()
         assertTrue(suitesSrc.contains("recalledMessageVaultPatch"), "recalledMessageVaultPatch must be bundled in ZaloFlagshipSuites.kt")
+    }
+
+    @Test
+    fun `MapsMicroG 16KB preflight, Full-Bleed Liquid Glass opt-in, and GPU Video Call Beauty hooks stay synced`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val mapsPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/GoogleMapsMicroGPatch.kt").readText()
+        val mapsExt = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/backup/MapsMicroG.java").readText()
+        assertTrue(mapsPatch.contains("attachGoogleMapsMicroG"), "GoogleMapsMicroGPatch must attach its live settings toggle")
+        assertTrue(
+            mapsExt.contains("isElfAlignmentCompatibleWithPageSize") && mapsExt.contains("verifyNativeMapsBackendReady"),
+            "MapsMicroG must preflight 16KB ELF alignment and LibraryLoader before redirecting to MicroG Dynamite",
+        )
+
+        val glassPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/LiquidGlassNavigationBarPatch.kt").readText()
+        val glassExt = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/LiquidGlassNav.java").readText()
+        assertTrue(glassPatch.contains("->pagerTop(Landroid/view/View;II)I"), "LiquidGlassNavigationBarPatch must hook MainTabFrameLayout.onLayout")
+        assertTrue(
+            glassExt.contains("ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false"),
+            "Full-Bleed Floating Liquid Glass must remain opt-in (default = false)",
+        )
+
+        val videoPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/EnhanceVideoCallsPatch.kt").readText()
+        assertTrue(
+            videoPatch.contains("Lorg/webrtc/GlShader;") &&
+                videoPatch.contains("->rewriteFragmentShader(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;") &&
+                videoPatch.contains("->beginUseProgram(Ljava/lang/Object;)V") &&
+                videoPatch.contains("->onUseProgram(I)V") &&
+                videoPatch.contains("->onReleaseShader(Ljava/lang/Object;)V"),
+            "EnhanceVideoCallsPatch must wire per-GlShader EGLContext-safe beauty hooks (#104/#105)",
+        )
     }
 
     private fun locateRepoRoot(): File? {

@@ -65,6 +65,7 @@ public final class MapsFloatingMediaStrip {
     }
 
     private static volatile NowPlaying latestTrack;
+    private static volatile boolean dismissedByUser = false;
     private static BroadcastReceiver receiver;
 
     private MapsFloatingMediaStrip() {}
@@ -86,6 +87,7 @@ public final class MapsFloatingMediaStrip {
                 if (intent == null || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.FLOATING_MEDIA_STRIP) return;
                 NowPlaying parsed = parseMediaIntent(intent, SystemClock.elapsedRealtime());
                 if (parsed != null && !parsed.title.isEmpty()) {
+                    dismissedByUser = false;
                     latestTrack = parsed;
                     ZaxorMapsPrefs.recordHit("media_strip.track_update");
                     MapsLiveHud.refreshIfAttached();
@@ -121,10 +123,21 @@ public final class MapsFloatingMediaStrip {
         return new NowPlaying(track, artist, playing, nowElapsedMs);
     }
 
+    public static void dismissCurrentTrack() {
+        dismissedByUser = true;
+        ZaxorMapsPrefs.recordHit("media_strip.dismissed");
+        MapsLiveHud.refreshIfAttached();
+    }
+
+    public static boolean isDismissed() {
+        return dismissedByUser;
+    }
+
     public static String hudSegment() {
         if (!ZaxorMapsPrefs.floatingMediaStripPatched()
                 || ZaxorMapsPrefs.isMasterPaused()
-                || !ZaxorMapsPrefs.FLOATING_MEDIA_STRIP) {
+                || !ZaxorMapsPrefs.FLOATING_MEDIA_STRIP
+                || dismissedByUser) {
             return "";
         }
         NowPlaying t = latestTrack;

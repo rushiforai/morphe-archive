@@ -1,10 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **21 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.0** (`main`) · **24 patches** across **12 apps** · back to [README](README.md)
 
 ---
 
 ## ChineseSkill (com.chineseskill)
+
+<img src="https://publicmetadata.co.uk/com.chineseskill" width="48" height="48" alt="">
 
 **Supported versions:** `6.6.84`
 
@@ -18,6 +20,8 @@
 
 ## Duolingo (com.duolingo)
 
+<img src="https://publicmetadata.co.uk/com.duolingo" width="48" height="48" alt="">
+
 **Supported versions:** `6.107.4`
 
 | Patch | Details |
@@ -29,6 +33,8 @@
 
 ## Elevate - Brain Training (com.wonder)
 
+<img src="https://publicmetadata.co.uk/com.wonder" width="48" height="48" alt="">
+
 **Supported versions:** `5.268.0`
 
 | Patch | Details |
@@ -37,7 +43,23 @@
 
 ---
 
+## Foxit PDF Editor (com.foxit.mobile.pdf.lite)
+
+<img src="https://publicmetadata.co.uk/com.foxit.mobile.pdf.lite" width="48" height="48" alt="">
+
+**Supported versions:** `2026.6.0.1026.0325`
+
+| Patch | Details |
+|---|---|
+| **Bypass Security Warning** | Bypasses Foxit root and certificate security warnings and Intune MAM signature verification. |
+| **Fix AppComponentFactory** | Fixes ClassNotFoundException when launching app by replacing invalid appComponentFactory attribute with CoreComponentFactory in AndroidManifest.xml. |
+| **Unlock Foxit PDF Editor+** | Unlocks Foxit PDF Editor+ Pro features (AI is not include). |
+
+---
+
 ## Locus Map (menion.android.locus)
+
+<img src="https://publicmetadata.co.uk/menion.android.locus" width="48" height="48" alt="">
 
 **Supported versions:** `4.37.1`
 
@@ -48,6 +70,8 @@
 ---
 
 ## MAPS.ME (com.mapswithme.maps.pro)
+
+<img src="https://publicmetadata.co.uk/com.mapswithme.maps.pro" width="48" height="48" alt="">
 
 **Supported versions:** `v18.0.72060-googleRelease`
 
@@ -60,6 +84,8 @@
 
 ## Niagara Launcher (bitpit.launcher)
 
+<img src="https://publicmetadata.co.uk/bitpit.launcher" width="48" height="48" alt="">
+
 **Supported versions:** `1.16.41`
 
 | Patch | Details |
@@ -69,6 +95,8 @@
 ---
 
 ## Nova Launcher (com.teslacoilsw.launcher)
+
+<img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
 
 **Supported versions:** `90100 (9.0.1)` `90200 (9.0.2)` `90301 (9.0.3)` `90400 (9.0.4)`
 
@@ -80,6 +108,8 @@
 ---
 
 ## Pitch Trainer (com.eartraining.pitchtrainer)
+
+<img src="https://publicmetadata.co.uk/com.eartraining.pitchtrainer" width="48" height="48" alt="">
 
 **Supported versions:** `6.7.2`
 
@@ -93,6 +123,8 @@
 
 ## Simply Piano (com.joytunes.simplypiano)
 
+<img src="https://publicmetadata.co.uk/com.joytunes.simplypiano" width="48" height="48" alt="">
+
 **Supported versions:** `7.33.11`
 
 | Patch | Details |
@@ -104,6 +136,8 @@
 
 ## Tap Translate Screen - EZ Screen Translator (com.tap_to_translate.snap_translate)
 
+<img src="https://publicmetadata.co.uk/com.tap_to_translate.snap_translate" width="48" height="48" alt="">
+
 **Supported versions:** `1.127`
 
 | Patch | Details |
@@ -114,6 +148,8 @@
 ---
 
 ## WPS Office (cn.wps.moffice_eng)
+
+<img src="https://publicmetadata.co.uk/cn.wps.moffice_eng" width="48" height="48" alt="">
 
 **Supported versions:** `26.11.2`
 

@@ -23,7 +23,12 @@ import app.zaxor.patches.netflix.shared.NetflixPolicyBinder.bindBooleanParameter
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val enablePictureInPicturePatch = patch {
+@Suppress("unused")
+val enablePictureInPicturePatch = patch(
+    name = "Always-On Picture-in-Picture (PiP)",
+    description = "Forces Picture-in-Picture mode to remain available across all titles and plans.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

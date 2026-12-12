@@ -16,6 +16,7 @@ import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
     private final Set<String> ambiguous = new HashSet<>();
     private final List<SettingLinkEntry> entries = new ArrayList<>();
     private final Map<String, SettingLinkRequest> selected = new LinkedHashMap<>();
+    private final Map<String, Boolean> desiredValues = new HashMap<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private SettingLinkRequest request;
@@ -42,10 +44,9 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
     private TextView status;
     private EditText search;
     private Button copySelected;
-    private CheckBox batchMode, selectedOnly;
+    private CheckBox selectedOnly;
     private String outcome;
     private boolean changed;
-    private boolean restoreBatchMode;
     private String restoreQuery = "";
 
     @Override public void onCreate(Bundle state) {
@@ -53,7 +54,6 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
         if (state != null) {
             outcome = state.getString("outcome");
             changed = state.getBoolean("changed");
-            restoreBatchMode = state.getBoolean("batchMode");
             restoreQuery = state.getString("query", "");
             ArrayList<String> saved = state.getStringArrayList("selected");
             if (saved != null) for (String url : saved) {
@@ -109,6 +109,10 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
             if (!entry.toggle()) continue;
             String key = key(entry.category, entry.batchId());
             if (matches.putIfAbsent(key, entry) != null) ambiguous.add(key);
+            desiredValues.put(key, ((CompoundButton) entry.control).isChecked());
+        }
+        for (SettingLinkRequest choice : selected.values()) {
+            if (choice.value != null) desiredValues.put(key(choice.category, choice.name), choice.value);
         }
         if (outcome != null) status.setText(outcome);
         else if (batch != null) confirm(batch.changes);
@@ -208,11 +212,7 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
     }
 
     private void catalog() {
-        status.setText("通常の設定リンクは項目をタップして作成します。一括で切り替える場合は、複数のトグルを選んでください。");
-        batchMode = new CheckBox(this);
-        batchMode.setText("複数のトグルを選ぶ");
-        batchMode.setChecked(restoreBatchMode);
-        root.addView(batchMode);
+        status.setText("項目の「リンクに含める」を選び、トグルで共有するON／OFFを指定します。項目を長押しすると設定文字列をコピーできます。");
         search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("設定名で検索");
@@ -224,7 +224,6 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
         list = scrollList();
         copySelected = button("", this::copyBatch);
         root.addView(copySelected);
-        batchMode.setOnCheckedChangeListener((v, checked) -> render());
         selectedOnly.setOnCheckedChangeListener((v, checked) -> render());
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -244,18 +243,16 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
     }
 
     private void render() {
-        boolean multiple = batchMode.isChecked(), review = multiple && selectedOnly.isChecked();
-        selectedOnly.setVisibility(multiple ? View.VISIBLE : View.GONE);
-        copySelected.setVisibility(multiple ? View.VISIBLE : View.GONE);
-        copySelected.setEnabled(selected.size() >= 2);
-        copySelected.setText("一括リンクをコピー（" + selected.size() + "件）");
+        boolean review = selectedOnly.isChecked();
+        copySelected.setEnabled(!selected.isEmpty());
+        copySelected.setText("選択した設定リンクをコピー（" + selected.size() + "件）");
         list.removeAllViews();
         String query = search.getText().toString();
         int shown = 0;
+        String previousCategory = null;
         for (SettingLinkEntry entry : entries) {
             String key = key(entry.category, entry.batchId());
             SettingLinkRequest choice = selected.get(key);
-            if (multiple && (!entry.toggle() || ambiguous.contains(key))) continue;
             if (review ? choice == null : !SettingsSections.matches(title(entry) + " " + entry.category, query)) continue;
             if (shown++ >= 60) {
                 TextView more = new TextView(this);
@@ -263,32 +260,106 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
                 list.addView(more);
                 break;
             }
-            String label = title(entry);
-            if (choice != null && multiple) label += "　→　" + stateLabel(choice.value);
-            list.addView(button(label, () -> {
-                if (multiple) selectToggle(entry);
-                else copyActions(entry);
-            }));
+            if (!entry.category.equals(previousCategory)) {
+                TextView heading = new TextView(this);
+                heading.setText(SettingLinkRequest.categoryTitle(entry.category));
+                heading.setTextSize(16);
+                heading.setTypeface(heading.getTypeface(), android.graphics.Typeface.BOLD);
+                int vertical = Math.round(8 * getResources().getDisplayMetrics().density);
+                heading.setPadding(0, vertical, 0, vertical);
+                list.addView(heading);
+                previousCategory = entry.category;
+            }
+            if (entry.toggle() && !ambiguous.contains(key)) addToggleRow(entry, key);
+            else {
+                Button row = button(entry.label, () -> copyActions(entry));
+                row.setOnLongClickListener(view -> { copySettingString(entry, null); return true; });
+                list.addView(row);
+            }
         }
     }
 
-    private void selectToggle(SettingLinkEntry entry) {
-        String key = key(entry.category, entry.batchId());
-        new HaiagaruDialog.Builder(this).setTitle(entry.label)
-                .setItems(new String[]{"オンにする", "オフにする", "選択から外す"}, (dialog, index) -> {
-                    if (index == 2) selected.remove(key);
-                    else if (selected.size() < SettingLinkBatch.MAX_ITEMS || selected.containsKey(key))
-                        selected.put(key, new SettingLinkRequest(entry.batchId(), entry.category, index == 0));
-                    else {
-                        Toast.makeText(this, "設定は最大" + SettingLinkBatch.MAX_ITEMS + "件です。", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    render();
-                }).setNegativeButton("キャンセル", null).show();
+    private void addToggleRow(SettingLinkEntry entry, String key) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = Math.round(8 * getResources().getDisplayMetrics().density);
+        row.setPadding(horizontal, 0, horizontal, horizontal);
+
+        TextView label = new TextView(this);
+        label.setText(entry.label);
+        label.setTextSize(16);
+        label.setPadding(0, horizontal, 0, horizontal / 2);
+        label.setOnClickListener(view -> copyActions(entry));
+        label.setOnLongClickListener(view -> {
+            copySettingString(entry, desiredValues.getOrDefault(key, ((CompoundButton) entry.control).isChecked()));
+            return true;
+        });
+        row.addView(label);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        CheckBox include = new CheckBox(this);
+        include.setText("リンクに含める");
+        include.setChecked(selected.containsKey(key));
+        Switch target = new Switch(this);
+        target.setTextOn("オン");
+        target.setTextOff("オフ");
+        target.setShowText(true);
+        target.setChecked(desiredValues.getOrDefault(key, ((CompoundButton) entry.control).isChecked()));
+        controls.addView(include, new LinearLayout.LayoutParams(0, -2, 1));
+        controls.addView(target, new LinearLayout.LayoutParams(-2, -2));
+        row.addView(controls);
+
+        include.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && selected.size() >= SettingLinkBatch.MAX_ITEMS && !selected.containsKey(key)) {
+                button.setChecked(false);
+                Toast.makeText(this, "設定は最大" + SettingLinkBatch.MAX_ITEMS + "件です。", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (checked) selected.put(key, selectedChange(entry, target.isChecked()));
+            else selected.remove(key);
+            render();
+        });
+        target.setOnCheckedChangeListener((button, checked) -> {
+            desiredValues.put(key, checked);
+            if (selected.containsKey(key)) selected.put(key, selectedChange(entry, checked));
+            render();
+        });
+        row.setOnLongClickListener(view -> {
+            copySettingString(entry, target.isChecked());
+            return true;
+        });
+        list.addView(row);
+        View divider = new View(this);
+        divider.setBackgroundColor(0x33000000);
+        list.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, Math.round(getResources().getDisplayMetrics().density))));
+    }
+
+    private SettingLinkRequest selectedChange(SettingLinkEntry entry, boolean value) {
+        return new SettingLinkRequest(entry.batchId(), entry.category, value);
+    }
+
+    private void copySettingString(SettingLinkEntry entry, Boolean value) {
+        try {
+            String command = new SettingLinkRequest(entry.label, entry.category, value).command();
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("Haiagaru設定", command));
+            Toast.makeText(this, "設定文字列をコピーしました", Toast.LENGTH_SHORT).show();
+        } catch (RuntimeException failure) {
+            Toast.makeText(this, "設定文字列をコピーできませんでした", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void copyBatch() {
         try {
+            if (selected.size() == 1) {
+                SettingLinkRequest choice = selected.values().iterator().next();
+                SettingLinkEntry entry = matches.get(key(choice.category, choice.name));
+                if (entry == null) throw new IllegalArgumentException("設定を特定できませんでした。");
+                SettingLinkRequest readable = new SettingLinkRequest(entry.label, entry.category, choice.value);
+                chooseFormat(readable.url(), readable.command());
+                return;
+            }
             String url = new SettingLinkBatch(new ArrayList<>(selected.values())).url();
             chooseFormat(url, url);
         } catch (IllegalArgumentException invalid) {
@@ -334,9 +405,7 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
     }
 
     private void openSetting(SettingLinkEntry entry) {
-        startActivity(new Intent(this, HaiagaruSettingsActivity.class)
-                .putExtra("haiagaru.settings.highlight", entry.label)
-                .putExtra("haiagaru.settings.category", entry.category));
+        startActivity(NativeSettingsPage.categoryIntent(this, entry.category, entry.label));
         finish();
     }
 
@@ -350,7 +419,6 @@ public final class SettingLinkActivity extends HaiagaruComposeActivity {
         super.onSaveInstanceState(out);
         out.putString("outcome", outcome);
         out.putBoolean("changed", changed);
-        out.putBoolean("batchMode", batchMode != null && batchMode.isChecked());
         if (search != null) out.putString("query", search.getText().toString());
         ArrayList<String> links = new ArrayList<>();
         for (SettingLinkRequest selection : selected.values()) links.add(selection.url());

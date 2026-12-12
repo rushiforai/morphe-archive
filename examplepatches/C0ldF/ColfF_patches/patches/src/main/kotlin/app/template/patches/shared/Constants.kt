@@ -6,16 +6,6 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
-    val MEDPRESCRICAO_COMPATIBILITY = Compatibility(
-        name = "Afya Whitebook",
-        packageName = "com.medprescricao",
-        apkFileType = ApkFileType.APKS,
-        appIconColor = 0xFFC853.toInt(),
-        targets = listOf(
-            AppTarget(version = "26.11.0")
-        )
-    )
-
     val STICKERLY_COMPATIBILITY = Compatibility(
         name = "Sticker.ly",
         packageName = "com.snowcorp.stickerly.android",

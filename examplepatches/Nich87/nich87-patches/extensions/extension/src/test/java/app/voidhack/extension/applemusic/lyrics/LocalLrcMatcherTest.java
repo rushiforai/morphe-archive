@@ -15,13 +15,16 @@ public final class LocalLrcMatcherTest {
     public void filtersSupportedFolderFilesAndIgnoresAppleDouble() {
         assertTrue(LocalLrcMatcher.isSupportedFolderFile("YOASOBI - 夜に駆ける.lrc"));
         assertTrue(LocalLrcMatcher.isSupportedFolderFile("Song.LRC"));
+        assertTrue(LocalLrcMatcher.isSupportedFolderFile(" Song.TtMl "));
         assertFalse(LocalLrcMatcher.isSupportedFolderFile("._YOASOBI - 夜に駆ける.lrc"));
+        assertFalse(LocalLrcMatcher.isSupportedFolderFile("._Song.ttml"));
+        assertFalse(LocalLrcMatcher.isSupportedFolderFile("Song.ttml.bak"));
         assertFalse(LocalLrcMatcher.isSupportedFolderFile("cover.jpg"));
         assertFalse(LocalLrcMatcher.isSupportedFolderFile("notes.txt"));
     }
 
     @Test
-    public void matchesArtistDashTitleAndPrefersExactArtistOverBareTitle() {
+    public void prefersArtistAndTitleTtmlOverBareTitleLrc() {
         LrclibModels.TrackQuery query = new LrclibModels.TrackQuery(
                 "1492578223", 1492578223L, 1L,
                 "夜に駆ける", "YOASOBI", "THE BOOK", 261, false, false);
@@ -31,13 +34,33 @@ public final class LocalLrcMatcherTest {
         LocalLrcMatcher.FolderEntry bareTitle = new LocalLrcMatcher.FolderEntry(
                 "doc2", "夜に駆ける.lrc", "", "", 1L, 100L);
         LocalLrcMatcher.FolderEntry artistAndTitle = new LocalLrcMatcher.FolderEntry(
-                "doc3", "YOASOBI - 夜に駆ける.lrc", "", "", 1L, 100L);
+                "doc3", "YOASOBI - 夜に駆ける.TTML", "", "", 1L, 100L);
 
         List<LocalLrcMatcher.ScoredEntry> list = LocalLrcMatcher.shortlistByFilename(
                 query, Arrays.asList(wrongArtist, bareTitle, artistAndTitle), 5);
         assertEquals(2, list.size());
         assertEquals("doc3", list.get(0).entry.docId);
         assertEquals("doc2", list.get(1).entry.docId);
+    }
+
+    @Test
+    public void shortlistsLrcEvenWhenHigherScoringTtmlFillsItsLimit() {
+        LrclibModels.TrackQuery query = new LrclibModels.TrackQuery(
+                "100", 100L, 1L,
+                "Lemon", "米津玄師", "STRAY SHEEP", 256, false, false);
+        LocalLrcMatcher.FolderEntry titleTtml = new LocalLrcMatcher.FolderEntry(
+                "title", "米津玄師 - Lemon.ttml", "", "", 1L, 100L);
+        LocalLrcMatcher.FolderEntry idTtml = new LocalLrcMatcher.FolderEntry(
+                "id", "100.ttml", "", "", 1L, 100L);
+        LocalLrcMatcher.FolderEntry titleLrc = new LocalLrcMatcher.FolderEntry(
+                "lrc", "Lemon.lrc", "", "", 1L, 100L);
+
+        List<LocalLrcMatcher.ScoredEntry> shortlist = LocalLrcMatcher.shortlistByFilename(
+                query, Arrays.asList(titleTtml, titleLrc, idTtml), 1);
+
+        assertEquals(2, shortlist.size());
+        assertEquals("id", shortlist.get(0).entry.docId);
+        assertEquals("lrc", shortlist.get(1).entry.docId);
     }
 
     @Test

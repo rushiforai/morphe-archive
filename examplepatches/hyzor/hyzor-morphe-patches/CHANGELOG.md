@@ -1,3 +1,25 @@
+## [1.22.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.1...v1.22.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** complete local Game Review for games with no endgame phase ([667812f](https://github.com/hyzor/hyzor-morphe-patches/commit/667812f471f46f2448193619fd8ee79da00c882d)), closes [#144](https://github.com/hyzor/hyzor-morphe-patches/issues/144)
+
+### 🚀 Updated App Support
+
+* **solidexplorer:** support 3.7.0b ([e1e845e](https://github.com/hyzor/hyzor-morphe-patches/commit/e1e845e34920bc9cd1674afad9dc59ec7eda5b75)), closes [BholeyKaBhakt/android-patches-xtra#83](https://github.com/BholeyKaBhakt/android-patches-xtra/issues/83)
+
+## [1.22.2-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.2-dev.1...v1.22.2-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** complete local Game Review for games with no endgame phase ([667812f](https://github.com/hyzor/hyzor-morphe-patches/commit/667812f471f46f2448193619fd8ee79da00c882d)), closes [#144](https://github.com/hyzor/hyzor-morphe-patches/issues/144)
+
+## [1.22.2-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.1...v1.22.2-dev.1) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **solidexplorer:** support 3.7.0b ([e1e845e](https://github.com/hyzor/hyzor-morphe-patches/commit/e1e845e34920bc9cd1674afad9dc59ec7eda5b75)), closes [BholeyKaBhakt/android-patches-xtra#83](https://github.com/BholeyKaBhakt/android-patches-xtra/issues/83)
+
 ## [1.22.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.0...v1.22.1) (2026-12-09)
 
 ### 🐛 Bug Fixes

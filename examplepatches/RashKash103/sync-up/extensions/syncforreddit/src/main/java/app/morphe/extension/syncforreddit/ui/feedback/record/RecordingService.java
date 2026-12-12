@@ -48,6 +48,8 @@ public class RecordingService extends Service {
 
     static final String STOP = "sync_up.record.STOP";
 
+    static final String HAPPENED = "sync_up.record.HAPPENED";
+
     static final String CODE = "code";
 
     static final String DATA = "data";
@@ -56,10 +58,13 @@ public class RecordingService extends Service {
 
     private static final int NOTIFICATION = 0x5C08;
 
-    /** The size a screen recording stops at, which is what GitHub accepts for a video. */
+    /**
+     * What a video may come to, which is what GitHub accepts. From Android 8 it is what is kept
+     * of the newest pieces; before that the recording stops there.
+     */
     static final long MOST_VIDEO_BYTES = 10L * 1024 * 1024;
 
-    /** About a minute at the size below, which is what the reader is told. */
+    /** About a minute at the size above, which is what the reader is told is kept. */
     private static final int BITS_PER_SECOND = 1_200_000;
 
     /** The longer side of the video, which is plenty to read a screen at. */
@@ -109,6 +114,11 @@ public class RecordingService extends Service {
                 Recording.stop(this);
                 return START_NOT_STICKY;
             }
+            if (HAPPENED.equals(action)) {
+                Logger.printInfo(() -> "record: saving, from the notification");
+                Recording.happened(this);
+                return START_NOT_STICKY;
+            }
             if (SCREEN.equals(action)) {
                 foreground(true, null);
                 begin(intent.getIntExtra(CODE, 0), intent.getParcelableExtra(DATA));
@@ -117,6 +127,9 @@ public class RecordingService extends Service {
             foreground(false, null);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "record: the service could not do " + action + ": " + ex);
+            if (SCREEN.equals(action)) {
+                failed("Android would not let it start (" + ex.getClass().getSimpleName() + ")");
+            }
         }
         return START_NOT_STICKY;
     }
@@ -174,7 +187,7 @@ public class RecordingService extends Service {
         if (service == null || !service.unseen || !allowed(service)) {
             return;
         }
-        Logger.printInfo(() -> "record: notifications are allowed now, so the Stop button is "
+        Logger.printInfo(() -> "record: notifications are allowed now, so the Done button is "
                 + "shown");
         service.say(service.saying);
     }
@@ -217,6 +230,11 @@ public class RecordingService extends Service {
         PendingIntent stop = PendingIntent.getService(context, 1, stopping,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
+        Intent happening = new Intent(context, RecordingService.class).setAction(HAPPENED);
+        PendingIntent happened = PendingIntent.getService(context, 3, happening,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        boolean finishing = Recording.finishing();
+
         Intent opening = context.getPackageManager()
                 .getLaunchIntentForPackage(context.getPackageName());
         PendingIntent open = opening == null ? null : PendingIntent.getActivity(context, 2,
@@ -224,15 +242,26 @@ public class RecordingService extends Service {
 
         int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, "sync_up_recording");
         built.setSmallIcon(icon != 0 ? icon : android.R.drawable.presence_video_online)
-                .setContentTitle("Recording what happens")
-                .setContentText(said != null ? said
-                        : "Make the problem happen, then tap Stop.")
+                .setContentTitle(Recording.screenCut() != null
+                        ? "Recording the log only" : "Recording what happens")
+                .setContentText(finishing
+                        ? "Recording " + Recording.AFTER_HAPPENED_MS / 1000
+                                + " seconds more, then it saves by itself."
+                        : said != null ? said
+                        : Recording.rolling()
+                        ? "Only the last minute or so of video is kept. Tap Done right after the "
+                                + "problem happens."
+                        : "Tap Done right after the problem happens. Only the last minute or so "
+                                + "of video is kept.")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setWhen(Recording.startedAt())
-                .addAction(new Notification.Action.Builder(0, "Stop", stop).build());
+                // The same one button as the floating one: Done, then Stop now.
+                .addAction(finishing
+                        ? new Notification.Action.Builder(0, "Stop now", stop).build()
+                        : new Notification.Action.Builder(0, "Done", happened).build());
         if (open != null) {
             built.setContentIntent(open);
         }
@@ -246,16 +275,19 @@ public class RecordingService extends Service {
     private void begin(int code, @Nullable Intent data) {
         if (data == null) {
             Logger.printInfo(() -> "record: nothing came back to record the screen with");
+            failed("Android gave nothing to record it with");
             return;
         }
         MediaProjectionManager projections = (MediaProjectionManager)
                 getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (projections == null) {
+            failed("Android gave nothing to record it with");
             return;
         }
         projection = projections.getMediaProjection(code, data);
         if (projection == null) {
             Logger.printInfo(() -> "record: Android gave nothing to record the screen with");
+            failed("Android gave nothing to record it with");
             return;
         }
         // Registered before anything is drawn, which Android 14 requires, and called when the
@@ -263,15 +295,25 @@ public class RecordingService extends Service {
         projection.registerCallback(new MediaProjection.Callback() {
             @Override
             public void onStop() {
-                Logger.printInfo(() -> "record: the screen recording was stopped by Android");
-                endScreen();
+                // Also called when we stop it ourselves, by which time there is nothing left
+                // to end, so only a stop that ended something is the reader's to hear about.
+                if (endScreen()) {
+                    Logger.printInfo(() -> "record: the screen recording was stopped by Android");
+                    cutShort("when Android ended the screen recording");
+                }
             }
         }, new Handler(Looper.getMainLooper()));
 
-        File into = Recording.screenFile();
-        if (into == null) {
+        File folder = Recording.screenFolder();
+        if (folder == null) {
+            failed("there was nowhere to keep the video");
             return;
         }
+        // From Android 8 the video is written a piece at a time and only the newest are kept,
+        // so it can run for as long as the problem takes. Before that it is one file, which
+        // stops at the size a report can carry.
+        boolean inPieces = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+        int[] next = {0};
         int[] size = size();
         int dpi = getResources().getDisplayMetrics().densityDpi;
         try {
@@ -283,13 +325,19 @@ public class RecordingService extends Service {
             recording.setVideoSize(size[0], size[1]);
             recording.setVideoFrameRate(FRAMES_PER_SECOND);
             recording.setVideoEncodingBitRate(BITS_PER_SECOND);
-            recording.setMaxFileSize(MOST_VIDEO_BYTES);
-            recording.setOutputFile(into.getPath());
+            recording.setMaxFileSize(inPieces ? ScreenPieces.PIECE_BYTES : MOST_VIDEO_BYTES);
+            recording.setOutputFile(ScreenPieces.piece(folder, 0).getPath());
             recording.setOnInfoListener((which, what, extra) -> {
-                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
-                    Logger.printInfo(() -> "record: the screen recording reached 10 MB");
+                if (inPieces && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && what == MediaRecorder.MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED) {
+                    Logger.printDebug(() -> "record: the video went on to piece " + next[0]);
+                    ScreenPieces.keepNewest(folder);
+                    handOnNext(which, folder, next);
+                } else if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
+                    Logger.printInfo(() -> "record: the screen recording reached its size");
                     endScreen();
-                    say("The screen recording reached 10 MB and stopped. The log goes on.");
+                    cutShort(inPieces ? "when it could not go on to its next part"
+                            : "when it reached 10 MB");
                 }
             });
             recording.prepare();
@@ -298,12 +346,34 @@ public class RecordingService extends Service {
                     null, null);
             recording.start();
             recorder = recording;
+            if (inPieces) {
+                handOnNext(recording, folder, next);
+            }
             Recording.screenStarted();
             Logger.printInfo(() -> "record: the screen is being recorded at " + size[0] + "x"
                     + size[1]);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "record: could not record the screen: " + ex);
             endScreen();
+            failed("the phone would not record it (" + ex.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /**
+     * Gives the recorder the piece it goes on to once the one it is writing fills. Handed over
+     * as each piece begins rather than when Android warns the limit is near, because that
+     * warning never came on an emulator: the recorder reached its size with no file to go on
+     * to and stopped, five seconds in.
+     */
+    private static void handOnNext(MediaRecorder recording, File folder, int[] next) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+        File piece = ScreenPieces.piece(folder, ++next[0]);
+        try {
+            recording.setNextOutputFile(piece);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "record: could not hand on the next piece: " + ex);
         }
     }
 
@@ -322,9 +392,37 @@ public class RecordingService extends Service {
         return new int[]{width, height};
     }
 
-    private synchronized void endScreen() {
+    /** Tells everything showing the recording that the screen never began to be recorded. */
+    private void failed(String why) {
+        Recording.screenFailed(why);
+    }
+
+    /** Tells everything showing the recording that the video has stopped and the log has not. */
+    private void cutShort(String why) {
+        Recording.screenCutShort(why);
+    }
+
+    /** Puts the notification up again as things stand, keeping what it was saying. */
+    static void update() {
+        RecordingService service = running;
+        if (service != null) {
+            service.say(service.saying);
+        }
+    }
+
+    /** Says in the notification that only the log is being recorded now, and why. */
+    static void logOnly(String said) {
+        RecordingService service = running;
+        if (service != null) {
+            service.say(said + " The log goes on until you tap Done.");
+        }
+    }
+
+    /** @return Whether a video was being recorded, and so has been ended here. */
+    private synchronized boolean endScreen() {
         MediaRecorder recording = recorder;
         recorder = null;
+        boolean ended = recording != null;
         if (recording != null) {
             try {
                 recording.stop();
@@ -349,6 +447,7 @@ public class RecordingService extends Service {
                 // Already stopped, which is how it arrives from Android's own stop.
             }
         }
+        return ended;
     }
 
     // endregion

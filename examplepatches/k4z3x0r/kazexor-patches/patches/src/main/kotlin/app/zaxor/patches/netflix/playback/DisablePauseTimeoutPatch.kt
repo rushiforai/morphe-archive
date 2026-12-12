@@ -22,7 +22,12 @@ import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.zaxor.patches.netflix.shared.stringConstants
 import app.morphe.patcher.patch.patch
 
-internal val disablePauseTimeoutPatch = patch {
+@Suppress("unused")
+val disablePauseTimeoutPatch = patch(
+    name = "Disable Player Pause Timeout",
+    description = "Prevents the player from exiting back to browse after being paused for a long time.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

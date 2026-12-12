@@ -28,7 +28,12 @@ import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.zaxor.patches.netflix.shared.paramTypeStrings
 import app.zaxor.patches.netflix.shared.stringConstants
 
-internal val defaultVideoZoomPatch = patch {
+@Suppress("unused")
+val defaultVideoZoomPatch = patch(
+    name = "Default Fill-Screen Video Zoom",
+    description = "Sets granular default video zoom (100%–135% and Fill-Screen crop-to-fill).",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -7,7 +7,8 @@ class DexInspect {
         var container = DexFileFactory.loadDexContainer(new File(args[0]), Opcodes.getDefault());
         var classes = Set.of(java.util.Arrays.copyOfRange(args, 1, args.length));
         for (var entry : container.getDexEntryNames()) for (var type : container.getEntry(entry).getDexFile().getClasses()) {
-            if (!classes.contains(type.getType().substring(1, type.getType().length() - 1))) continue;
+            if (!classes.contains(type.getType()) &&
+                !classes.contains(type.getType().substring(1, type.getType().length() - 1))) continue;
             System.out.println(type.getType());
             for (var method : type.getMethods()) {
                 System.out.println("  " + method);

@@ -8,6 +8,24 @@ import java.util.List;
 
 import org.junit.Test;
 
+import app.voidhack.extension.applemusic.quality.AudioQualityModels.OutputPathId;
+import app.voidhack.extension.applemusic.quality.AudioQualityModels.PathAvailability;
+
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.ENCODING_PCM_16BIT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.ENCODING_PCM_24BIT_PACKED;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.ENCODING_PCM_32BIT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.ENCODING_PCM_FLOAT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.EXO_ENCODING_PCM_24BIT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.EXO_ENCODING_PCM_32BIT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_HAL_MISMATCH_CHANNELS;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_HAL_MISMATCH_FORMAT;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_HAL_MISMATCH_NONE;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_HAL_MISMATCH_NON_PCM;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_MIXER_ATTEMPT_NONE;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_MIXER_ATTEMPT_SETTER_REJECTED;
+import static app.voidhack.extension.applemusic.quality.AudioQualityModels.USB_MIXER_ATTEMPT_TRACK_FAILED;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -427,6 +445,349 @@ public class AudioQualityModelsTest {
     }
 
     @Test
+    public void equivalentExoAndAndroidPcmContainersCanPassThrough() {
+        assertEquals(ENCODING_PCM_24BIT_PACKED, AudioQualityModels.normalizePcmEncoding(EXO_ENCODING_PCM_24BIT));
+        assertEquals(ENCODING_PCM_32BIT, AudioQualityModels.normalizePcmEncoding(EXO_ENCODING_PCM_32BIT));
+        assertEquals(ENCODING_PCM_FLOAT, AudioQualityModels.normalizePcmEncoding(ENCODING_PCM_FLOAT));
+        assertTrue(AudioQualityModels.canConvertPcmLosslessly(EXO_ENCODING_PCM_24BIT, ENCODING_PCM_24BIT_PACKED));
+        assertTrue(AudioQualityModels.canConvertPcmLosslessly(EXO_ENCODING_PCM_32BIT, ENCODING_PCM_32BIT));
+        assertTrue(AudioQualityModels.canConvertPcmLosslessly(ENCODING_PCM_32BIT, EXO_ENCODING_PCM_32BIT));
+    }
+
+    @Test
+    public void integerToFloatPreservesSignedPcmSamples() {
+        for (int encoding : new int[]{ENCODING_PCM_16BIT, EXO_ENCODING_PCM_24BIT}) {
+            int width = AudioQualityModels.bytesPerSample(encoding);
+            int scale = width == 2 ? 32768 : 8388608;
+            int[] samples = {-scale, -scale + 1, -12345, -1, 0, 1, 12345, scale - 2, scale - 1};
+            ByteBuffer src = ByteBuffer.allocate(1 + samples.length * width);
+            src.position(1);
+            for (int sample : samples) {
+                for (int b = 0; b < width; b++) src.put((byte) (sample >> (b * 8)));
+            }
+            src.position(1);
+            ByteBuffer output = ByteBuffer.allocate(samples.length * Float.BYTES);
+            assertTrue(AudioQualityModels.canConvertPcmLosslessly(encoding, ENCODING_PCM_FLOAT));
+            assertEquals(output.capacity(), AudioQualityModels.convertPcmSamples(
+                    src, src.position(), encoding, output, ENCODING_PCM_FLOAT, samples.length));
+            assertEquals(1, src.position());
+            output.order(ByteOrder.LITTLE_ENDIAN);
+            for (int sample : samples) {
+                assertEquals(sample, (double) output.getFloat() * scale, 0.0);
+            }
+        }
+        assertFalse(AudioQualityModels.canConvertPcmLosslessly(EXO_ENCODING_PCM_32BIT, ENCODING_PCM_FLOAT));
+    }
+
+    @Test
+    public void mixerSelectionSkipsHigherRankedIncompatibleContainers() {
+        List<AudioQualityModels.UsbMixerOption> supported = Arrays.asList(
+                new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_16BIT, 44100, 12),
+                new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_24BIT_PACKED, 44100, 12),
+                new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_32BIT, 44100, 12));
+        // Even a 16-bit recording can arrive at the sink in a 24- or 32-bit container.
+        assertEquals(supported.get(1), AudioQualityModels.selectBestUsbMixerOption(
+                supported, 44100, 12, 16, EXO_ENCODING_PCM_24BIT, true));
+        assertEquals(supported.get(2), AudioQualityModels.selectBestUsbMixerOption(
+                supported, 44100, 12, 16, EXO_ENCODING_PCM_32BIT, true));
+        assertNull(AudioQualityModels.selectBestUsbMixerOption(
+                supported, 44100, 12, 16, EXO_ENCODING_PCM_32BIT, false));
+    }
+
+    private static AudioQualityModels.ResolvedSignalPath resolveUsbHal(
+            int trackRate, int readbackRate, boolean bitPerfectReadback, int attempt) {
+        return resolveUsbHal(trackRate, readbackRate, bitPerfectReadback, attempt, ENCODING_PCM_24BIT_PACKED, 2);
+    }
+
+    private static AudioQualityModels.ResolvedSignalPath resolveUsbHal(
+            int trackRate, int readbackRate, boolean bitPerfectReadback, int attempt, int encoding, int channels) {
+        AudioQualityModels.SourceInput source = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_LOSSLESS, 24, trackRate, 2, 0, "alac", 0, "", "");
+        List<AudioQualityModels.UsbMixerOption> supported = Arrays.asList(
+                new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_24BIT_PACKED, 48000, 12),
+                new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_24BIT_PACKED, 48000, 12));
+        AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                "Phone", true, true, trackRate, EXO_ENCODING_PCM_24BIT,
+                trackRate, encoding, channels, 48000, 48000,
+                bitPerfectReadback, readbackRate, ENCODING_PCM_24BIT_PACKED, false, false, false, true,
+                true, false, false, supported, AudioQualityModels.UsbDirectState.NONE, true,
+                attempt, attempt == USB_MIXER_ATTEMPT_NONE ? 0 : trackRate, attempt == USB_MIXER_ATTEMPT_NONE ? 0 : 24);
+        return resolveUsb(source, pipe);
+    }
+
+    private static AudioQualityModels.ResolvedSignalPath resolveUsb(AudioQualityModels.SourceInput source,
+            AudioQualityModels.PipelineInput pipe) {
+        AudioQualityModels.HardwareOutputInput hardware = new AudioQualityModels.HardwareOutputInput(
+                AudioQualityModels.DEV_USB_DEVICE, "USB DAC", new int[]{48000},
+                new int[]{ENCODING_PCM_24BIT_PACKED}, "", 0, 0, false, "");
+        return AudioQualityModels.resolve(source, pipe, hardware);
+    }
+
+    private static PathAvailability availability(AudioQualityModels.ResolvedSignalPath path, OutputPathId id) {
+        return path.outputPaths.stream().filter(entry -> entry.id == id).findFirst().get().availability;
+    }
+
+    @Test
+    public void floatToPcm32PreservesQuietSamplesAndSaturatesAtFullScale() {
+        float quiet = Math.scalb(1.0f, -25);
+        float[] samples = {quiet, -quiet, Float.NaN, -1f, 1f, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY};
+        int[] expected = {64, -64, 0, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE};
+        ByteBuffer in = ByteBuffer.allocate(samples.length * 4).order(ByteOrder.LITTLE_ENDIAN);
+        for (float sample : samples) in.putFloat(sample);
+        ByteBuffer out = ByteBuffer.allocate(samples.length * 4);
+        assertEquals(out.capacity(), AudioQualityModels.convertPcmSamples(
+                in, 0, ENCODING_PCM_FLOAT, out, ENCODING_PCM_32BIT, samples.length));
+        out.order(ByteOrder.LITTLE_ENDIAN);
+        for (int value : expected) assertEquals(value, out.getInt());
+    }
+
+    @Test
+    public void fullPrecisionFloatSkipsPacked24ButAlacFloatCanUseIt() {
+        AudioQualityModels.UsbMixerOption packed = new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_24BIT_PACKED, 48000, 12);
+        AudioQualityModels.UsbMixerOption floating = new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_FLOAT, 48000, 12);
+        AudioQualityModels.UsbMixerOption wide = new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_32BIT, 48000, 12);
+        List<AudioQualityModels.UsbMixerOption> options = Arrays.asList(packed, floating);
+        assertEquals(packed, AudioQualityModels.selectBestUsbMixerOption(options, 48000, 12, 24, ENCODING_PCM_FLOAT, true));
+        assertEquals(floating, AudioQualityModels.selectBestUsbMixerOption(options, 48000, 12, 32, ENCODING_PCM_FLOAT, true));
+        assertEquals(wide, AudioQualityModels.selectBestUsbMixerOption(Arrays.asList(packed, floating, wide),
+                48000, 12, 32, ENCODING_PCM_FLOAT, true));
+    }
+
+    @Test
+    public void usbSelectionSkipsIndexMaskOnlyProfile() {
+        AudioQualityModels.UsbMixerOption indexOnly = new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_24BIT_PACKED, 48000, 0);
+        AudioQualityModels.UsbMixerOption stereo = new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_32BIT, 48000, 12);
+        assertEquals(stereo, AudioQualityModels.selectBestUsbMixerOption(
+                Arrays.asList(indexOnly, stereo), 48000, 12, 24, ENCODING_PCM_FLOAT, false));
+        assertNull(AudioQualityModels.selectBestUsbMixerOption(
+                Collections.singletonList(indexOnly), 48000, 0, 24, ENCODING_PCM_FLOAT, false));
+    }
+
+    @Test
+    public void releasedTrackOrDifferentEncodingCannotActivateEitherMixerFromReadback() {
+        AudioQualityModels.SourceInput source = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_LOSSLESS, 16, 48000, 2, 0, "alac", 0, "", "");
+        for (boolean bitPerfect : new boolean[]{true, false}) {
+            for (boolean live : new boolean[]{true, false}) {
+                int encoding = live ? ENCODING_PCM_16BIT : ENCODING_PCM_24BIT_PACKED;
+                AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                        "Phone", live, true, 48000, encoding, 48000, encoding, 2, 48000, 48000,
+                        bitPerfect, 48000, ENCODING_PCM_24BIT_PACKED, false, false, false, live);
+                assertEquals(AudioQualityModels.PipelineMode.MIXER, resolveUsb(source, pipe).pipelineMode);
+            }
+            assertEquals(bitPerfect ? AudioQualityModels.PipelineMode.BIT_PERFECT : AudioQualityModels.PipelineMode.USB_PREFERRED_MIXER,
+                    resolveUsbHal(48000, 48000, bitPerfect, USB_MIXER_ATTEMPT_NONE, EXO_ENCODING_PCM_24BIT, 2).pipelineMode);
+        }
+    }
+
+    @Test
+    public void directRecoveryNeedsReconnectEvenWhenDisabledOrPermissionMissing() {
+        assertUsbDirectUnavailable(2, "RECOVERY_NEEDED");
+    }
+
+    @Test
+    public void finalPcmFrameRemainsInSourceUntilAllSixOutputBytesAreAccepted() {
+        AudioQualityModels.ConvertedPcmBuffer pcm =
+                new AudioQualityModels.ConvertedPcmBuffer(ENCODING_PCM_16BIT, ENCODING_PCM_24BIT_PACKED, 2);
+        ByteBuffer src = ByteBuffer.wrap(new byte[]{99, 1, 2, 3, 4, 99});
+        src.position(1);
+        src.limit(5);
+        ByteBuffer received = ByteBuffer.allocate(6);
+
+        assertPcmWrite(pcm, src, 20, 0, 0, received);
+        assertPcmWrite(pcm, src, 20, 3, 0, received);
+        assertNull(pcm.prepare(src, 3)); // Too small to acknowledge the held source frame.
+        src.limit(4);
+        assertNull(pcm.prepare(src, 20));
+        src.limit(5);
+        assertPcmWrite(pcm, src, 4, 0, 0, received);
+        assertPcmWrite(pcm, src, 4, -6, -6, received);
+        assertPcmWrite(pcm, src, 4, 2, 0, received);
+        assertEquals(1, src.position());
+        assertPcmWrite(pcm, src, 4, 1, 4, received);
+        assertFalse(src.hasRemaining());
+        assertArrayEquals(new byte[]{0, 1, 2, 0, 3, 4}, received.array());
+    }
+
+    @Test
+    public void partialSecondPcmFrameDrainsBeforeRemainingFramesAreConverted() {
+        AudioQualityModels.ConvertedPcmBuffer pcm =
+                new AudioQualityModels.ConvertedPcmBuffer(ENCODING_PCM_16BIT, ENCODING_PCM_24BIT_PACKED, 2);
+        ByteBuffer src = ByteBuffer.allocate(40);
+        ByteBuffer expected = ByteBuffer.allocate(60);
+        for (int sample = 1; sample <= 20; sample++) {
+            src.put((byte) sample).put((byte) -sample);
+            expected.put((byte) 0).put((byte) sample).put((byte) -sample);
+        }
+        src.flip();
+        ByteBuffer received = ByteBuffer.allocate(60);
+
+        assertPcmWrite(pcm, src, 40, 9, 4, received);
+        assertPcmWrite(pcm, src, 4, 3, 4, received);
+        assertPcmWrite(pcm, src, 4, 6, 4, received);
+        assertPcmWrite(pcm, src, 40, 42, 28, received);
+        assertFalse(src.hasRemaining());
+        assertArrayEquals(expected.array(), received.array());
+    }
+
+    private static void assertPcmWrite(AudioQualityModels.ConvertedPcmBuffer pcm, ByteBuffer src,
+                                       int size, int accepted, int expectedResult, ByteBuffer received) {
+        int start = src.position();
+        ByteBuffer output = pcm.prepare(src, size);
+        assertNotNull(output);
+        assertTrue(output.remaining() <= Math.min(src.remaining(), size) / 4 * 6);
+        for (int i = 0; i < accepted; i++) received.put(output.get());
+        int result = pcm.finishWrite(src, accepted);
+        assertEquals(expectedResult, result);
+        assertEquals(Math.max(0, result), src.position() - start);
+    }
+
+    @Test
+    public void uac3DirectPathIsUnavailableWithEitherSettingAndPermissionState() {
+        assertUsbDirectUnavailable(3, "UAC3_UNSUPPORTED");
+    }
+
+    private static void assertUsbDirectUnavailable(int uacVersion, String errorReason) {
+        AudioQualityModels.SourceInput source = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_LOSSLESS, 16, 48000, 2, 0, "alac", 0, "", "");
+        for (boolean setting : new boolean[]{false, true}) {
+            for (boolean permission : new boolean[]{false, true}) {
+                AudioQualityModels.UsbDirectState direct = new AudioQualityModels.UsbDirectState(
+                        true, true, permission, setting, false, "DAC", uacVersion, 0, 0, 0, 0, 24, 96000, errorReason, 0);
+                AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                        "Phone", true, true, 48000, ENCODING_PCM_16BIT, 48000, ENCODING_PCM_16BIT, 2,
+                        48000, 48000, false, 0, 0, false, false, false, true,
+                        false, false, false, Collections.emptyList(), direct);
+                assertEquals(PathAvailability.UNAVAILABLE, availability(resolveUsb(source, pipe), OutputPathId.USB_DIRECT_DRIVER));
+            }
+        }
+    }
+
+    @Test
+    public void compatibilityUsesSinkEncodingAndExactSurroundMaskBeforeWidening() {
+        int side51 = 0x183c;
+        AudioQualityModels.SourceInput source = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_LOSSLESS, 16, 48000, 6, 0, "alac", 0, "", "");
+        List<AudioQualityModels.UsbMixerOption> supported = Arrays.asList(
+                new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_32BIT, 48000, side51),
+                new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_24BIT_PACKED, 48000, side51));
+        AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                "Phone", true, true, 48000, ENCODING_PCM_16BIT, 48000, ENCODING_PCM_32BIT, 6,
+                48000, 48000, false, 48000, ENCODING_PCM_24BIT_PACKED, false, false, false, true,
+                true, true, false, supported, AudioQualityModels.UsbDirectState.NONE, true,
+                USB_MIXER_ATTEMPT_NONE, 0, 0, false, ENCODING_PCM_16BIT, side51);
+        AudioQualityModels.ResolvedSignalPath path = resolveUsb(source, pipe);
+        assertEquals(PathAvailability.ACTIVE, availability(path, OutputPathId.USB_BIT_PERFECT));
+        assertEquals(PathAvailability.AVAILABLE, availability(path, OutputPathId.USB_PREFERRED_MIXER));
+        assertEquals(USB_HAL_MISMATCH_NONE, path.usbPreferredMixerMismatchReason);
+    }
+
+    @Test
+    public void mixerFailuresBelongToOneDeviceGenerationAndBehavior() {
+        AudioQualityModels.SourceInput source = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_LOSSLESS, 24, 44100, 2, 0, "alac", 0, "", "");
+        for (boolean bitPerfect : new boolean[]{false, true}) {
+            for (int failure : new int[]{USB_MIXER_ATTEMPT_SETTER_REJECTED, USB_MIXER_ATTEMPT_TRACK_FAILED}) {
+                AudioQualityModels.MixerAttempt attempt = new AudioQualityModels.MixerAttempt(
+                        2, 7, bitPerfect, USB_MIXER_ATTEMPT_NONE, 44100, 24).withOutcome(failure);
+                assertEquals(USB_MIXER_ATTEMPT_NONE, attempt.forConfiguration(3, 7).outcome);
+                assertEquals(USB_MIXER_ATTEMPT_NONE, attempt.forConfiguration(2, 8).outcome);
+                assertEquals(failure, attempt.forConfiguration(2, 7).outcome);
+                AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                        "Phone", true, true, 44100, EXO_ENCODING_PCM_24BIT, 44100, ENCODING_PCM_24BIT_PACKED, 2,
+                        48000, 48000, false, 0, 0, false, false, false, true,
+                        true, false, false, Collections.emptyList(), AudioQualityModels.UsbDirectState.NONE, true,
+                        attempt.outcome, attempt.sampleRateHz, attempt.bitDepth, attempt.bitPerfect, 0, 0);
+                AudioQualityModels.ResolvedSignalPath path = resolveUsb(source, pipe);
+                assertEquals(bitPerfect ? failure : USB_MIXER_ATTEMPT_NONE, path.mixerAttemptForPath(OutputPathId.USB_BIT_PERFECT));
+                assertEquals(bitPerfect ? USB_MIXER_ATTEMPT_NONE : failure, path.mixerAttemptForPath(OutputPathId.USB_PREFERRED_MIXER));
+            }
+        }
+    }
+
+    @Test
+    public void usbHalRowsExplainUnavailableTrackAndKeepDeviceCapabilities() {
+        AudioQualityModels.ResolvedSignalPath result = resolveUsbHal(
+                44100, 0, false, USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED);
+        assertTrue(result.usbPreferredMixerSupportedByHal);
+        assertTrue(result.usbBitPerfectSupportedByHal);
+        assertFalse(result.usbPreferredMixerSupportedForTrack);
+        assertFalse(result.usbBitPerfectSupportedForTrack);
+        for (AudioQualityModels.OutputPathId id : Arrays.asList(
+                AudioQualityModels.OutputPathId.USB_PREFERRED_MIXER, AudioQualityModels.OutputPathId.USB_BIT_PERFECT)) {
+            AudioQualityModels.OutputPathEntry entry = result.outputPaths.stream()
+                    .filter(path -> path.id == id).findFirst().get();
+            assertEquals(AudioQualityModels.PathAvailability.UNAVAILABLE, entry.availability);
+            assertEquals(24, entry.activeBits);
+            assertEquals(44100, entry.activeRateHz);
+            assertEquals(24, entry.maxBits);
+            assertEquals(48000, entry.maxRateHz);
+        }
+        assertEquals(44100, result.usbMixerAttemptSampleRateHz);
+        assertEquals(24, result.usbMixerAttemptBitDepth);
+        assertEquals(USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED, result.usbMixerAttemptOutcome);
+    }
+
+    @Test
+    public void matchingRateStillRequiresCompatiblePcmAndChannelMask() {
+        AudioQualityModels.ResolvedSignalPath wide = resolveUsbHal(
+                48000, 0, false, USB_MIXER_ATTEMPT_NONE, EXO_ENCODING_PCM_32BIT, 2);
+        assertFalse(wide.usbPreferredMixerSupportedForTrack);
+        assertFalse(wide.usbBitPerfectSupportedForTrack);
+        assertEquals(USB_HAL_MISMATCH_FORMAT, wide.usbBitPerfectMismatchReason);
+        assertEquals(USB_HAL_MISMATCH_FORMAT, wide.usbPreferredMixerMismatchReason);
+
+        AudioQualityModels.ResolvedSignalPath surround = resolveUsbHal(
+                48000, 0, false, USB_MIXER_ATTEMPT_NONE, EXO_ENCODING_PCM_24BIT, 6);
+        assertFalse(surround.usbPreferredMixerSupportedForTrack);
+        assertFalse(surround.usbBitPerfectSupportedForTrack);
+        assertEquals(USB_HAL_MISMATCH_CHANNELS, surround.usbBitPerfectMismatchReason);
+        assertEquals(USB_HAL_MISMATCH_CHANNELS, surround.usbPreferredMixerMismatchReason);
+
+        AudioQualityModels.ResolvedSignalPath atmos = resolveUsbHal(
+                48000, 48000, true, USB_MIXER_ATTEMPT_NONE, AudioQualityModels.ENCODING_E_AC3_JOC, 6);
+        assertEquals(USB_HAL_MISMATCH_NON_PCM, atmos.usbBitPerfectMismatchReason);
+        assertEquals(USB_HAL_MISMATCH_NON_PCM, atmos.usbPreferredMixerMismatchReason);
+        assertEquals(AudioQualityModels.PipelineMode.PASSTHROUGH, atmos.pipelineMode);
+    }
+
+    @Test
+    public void nonPcmSinkRemainsUnavailableWithoutLiveBitstreamOrKnownRate() {
+        AudioQualityModels.SourceInput atmos = new AudioQualityModels.SourceInput(
+                AudioQualityModels.VARIANT_DOLBY_ATMOS, 0, 0, 6, 0, "eac3-joc", 0, "", "");
+        List<AudioQualityModels.UsbMixerOption> options = Arrays.asList(
+                new AudioQualityModels.UsbMixerOption(true, ENCODING_PCM_24BIT_PACKED, 48000, 12),
+                new AudioQualityModels.UsbMixerOption(false, ENCODING_PCM_24BIT_PACKED, 48000, 12));
+        AudioQualityModels.PipelineInput pipe = new AudioQualityModels.PipelineInput(
+                "Phone", false, false, 0, 0, 0, 0, 6, 48000, 48000,
+                true, 48000, ENCODING_PCM_24BIT_PACKED, false, false, false, false,
+                true, false, false, options);
+        AudioQualityModels.ResolvedSignalPath path = resolveUsb(atmos, pipe);
+        assertEquals(USB_HAL_MISMATCH_NON_PCM, path.usbBitPerfectMismatchReason);
+        assertEquals(USB_HAL_MISMATCH_NON_PCM, path.usbPreferredMixerMismatchReason);
+        assertEquals(PathAvailability.UNAVAILABLE, availability(path, OutputPathId.USB_BIT_PERFECT));
+        assertEquals(PathAvailability.UNAVAILABLE, availability(path, OutputPathId.USB_PREFERRED_MIXER));
+    }
+
+    @Test
+    public void liveTrackRequiresMatchingMixerReadbackAndNoFailedAttempt() {
+        for (boolean bitPerfect : new boolean[]{false, true}) {
+            assertEquals(AudioQualityModels.PipelineMode.MIXER,
+                    resolveUsbHal(44100, 48000, bitPerfect, USB_MIXER_ATTEMPT_NONE).pipelineMode);
+            for (int outcome : new int[]{USB_MIXER_ATTEMPT_FORMAT_UNSUPPORTED,
+                    USB_MIXER_ATTEMPT_SETTER_REJECTED, USB_MIXER_ATTEMPT_TRACK_FAILED}) {
+                assertEquals(AudioQualityModels.PipelineMode.MIXER,
+                        resolveUsbHal(48000, 48000, bitPerfect, outcome).pipelineMode);
+            }
+            AudioQualityModels.ResolvedSignalPath matching = resolveUsbHal(48000, 48000, bitPerfect, USB_MIXER_ATTEMPT_NONE);
+            assertEquals(bitPerfect ? AudioQualityModels.PipelineMode.BIT_PERFECT : AudioQualityModels.PipelineMode.USB_PREFERRED_MIXER,
+                    matching.pipelineMode);
+            assertTrue(matching.usbBitPerfectSupportedForTrack);
+            assertTrue(matching.usbPreferredMixerSupportedForTrack);
+        }
+    }
+
+    @Test
     public void usbDirectDriverOverridesUnexposedHalAndReportsBitPerfect() {
         AudioQualityModels.SourceInput src = new AudioQualityModels.SourceInput(
                 AudioQualityModels.VARIANT_HI_RES_LOSSLESS, 24, 96000, 2, 3326000, "alac",
@@ -717,6 +1078,23 @@ public class AudioQualityModelsTest {
         byte[] out = new byte[values.length];
         for (int i = 0; i < values.length; i++) out[i] = (byte) (values[i] & 0xFF);
         return out;
+    }
+
+    @Test
+    public void floatAtNonzeroOffsetProducesSignedLittleEndianPacked24() {
+        int offset = 5;
+        ByteBuffer src = ByteBuffer.allocateDirect(offset + 4 * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        src.position(offset);
+        src.putFloat(-1.0f).putFloat(-0x123456 / 8388608.0f).putFloat(0x123456 / 8388608.0f).putFloat(1.0f);
+        src.flip();
+
+        ByteBuffer dst = ByteBuffer.allocate(12).order(ByteOrder.BIG_ENDIAN);
+        assertEquals(12, AudioQualityModels.convertPcmSamples(
+                src, offset, ENCODING_PCM_FLOAT, dst, ENCODING_PCM_24BIT_PACKED, 4));
+        assertArrayEquals(bytes(0x00, 0x00, 0x80, 0xaa, 0xcb, 0xed,
+                                0x56, 0x34, 0x12, 0xff, 0xff, 0x7f), dst.array());
+        assertEquals(ByteOrder.BIG_ENDIAN, dst.order());
+        assertEquals(0, src.position());
     }
 
     @Test

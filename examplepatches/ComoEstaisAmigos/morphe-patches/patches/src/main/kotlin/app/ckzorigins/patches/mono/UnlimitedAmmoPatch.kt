@@ -34,6 +34,7 @@ internal val reloadHudPatch = patch {
 val unlimitedAmmoPatch = patch(
     name = "Unlimited ammo",
     description = "Ammo never decreases, and reloading still works.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY)
     dependsOn(gluBackupPatch, disableAmmoRefillPopupPatch, reloadHudPatch)

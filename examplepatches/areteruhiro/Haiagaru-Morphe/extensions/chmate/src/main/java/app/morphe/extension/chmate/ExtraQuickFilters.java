@@ -320,9 +320,22 @@ public final class ExtraQuickFilters {
             if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)updatePopupPadding(group.getChildAt(i),filterBounds);}
         }
         void restorePopupPadding(View view,int[] padding){if(view.getPaddingBottom()==padding[1])view.setPadding(view.getPaddingLeft(),view.getPaddingTop(),view.getPaddingRight(),padding[0]);}
-        void detachPanel(){
+        void detachPanel(){ detachPanel(false); }
+        void detachPanel(boolean windowDetaching){
             for(Map.Entry<View,int[]> item:new ArrayList<>(popupPaddings.entrySet()))restorePopupPadding(item.getKey(),item.getValue());
-            popupPaddings.clear();if(panel!=null){host.removeView(panel);panel=null;}
+            popupPaddings.clear();
+            if (panel != null) {
+                View oldPanel = panel;
+                panel = null;
+                if (windowDetaching) {
+                    oldPanel.setVisibility(View.GONE);
+                    MAIN.post(() -> {
+                        if (oldPanel.getParent() == host) host.removeView(oldPanel);
+                    });
+                } else {
+                    host.removeView(oldPanel);
+                }
+            }
             if(list!=null){
                 if(appliedMargin>=0&&list.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
                     ViewGroup.MarginLayoutParams spacing=(ViewGroup.MarginLayoutParams)list.getLayoutParams();
@@ -347,7 +360,7 @@ public final class ExtraQuickFilters {
             return !changed; // Never expose a frame whose native viewport is still full height.
         }
         public void onViewAttachedToWindow(View view){root.getViewTreeObserver().removeOnGlobalLayoutListener(this);root.getViewTreeObserver().addOnGlobalLayoutListener(this);root.getViewTreeObserver().removeOnPreDrawListener(this);root.getViewTreeObserver().addOnPreDrawListener(this);prime();schedule();}
-        public void onViewDetachedFromWindow(View view){handler.removeCallbacks(render);handler.removeCallbacks(settledRender);queued=false;if(root.getViewTreeObserver().isAlive()){root.getViewTreeObserver().removeOnGlobalLayoutListener(this);root.getViewTreeObserver().removeOnPreDrawListener(this);}detachPanel();}
+        public void onViewDetachedFromWindow(View view){handler.removeCallbacks(render);handler.removeCallbacks(settledRender);queued=false;if(root.getViewTreeObserver().isAlive()){root.getViewTreeObserver().removeOnGlobalLayoutListener(this);root.getViewTreeObserver().removeOnPreDrawListener(this);}detachPanel(true);}
         void close(){if(closed)return;closed=true;handler.removeCallbacksAndMessages(null);root.removeOnAttachStateChangeListener(this);if(root.getViewTreeObserver().isAlive()){root.getViewTreeObserver().removeOnGlobalLayoutListener(this);root.getViewTreeObserver().removeOnPreDrawListener(this);}detachPanel();PINNED.remove(root);}
     }
     private static final class Threshold {

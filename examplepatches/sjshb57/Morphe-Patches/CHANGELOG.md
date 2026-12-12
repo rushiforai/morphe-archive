@@ -1,3 +1,87 @@
+## [1.8.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.0...v1.8.1) (2026-12-12)
+
+### 🔧 Improvements
+
+* 优化'Battery Guru'和'Neat Reader'的类匹配逻辑 ([4e6677f](https://github.com/sjshb57/Morphe-Patches/commit/4e6677ffa3cf2e5e00fcec84d7d4116040ae8cc5))
+* **小米音乐:** 简化补丁寄存器处理 ([5a6fd9b](https://github.com/sjshb57/Morphe-Patches/commit/5a6fd9b27cd5954038cb68429e2141d6c3a6898b))
+* **微博国际版:** 优化补丁方法构建及寄存器处理 ([a521987](https://github.com/sjshb57/Morphe-Patches/commit/a52198721ce09a219c4acb0bcda7af2037a007b2))
+* 统一 Patcher 2.9.0 指令与寄存器 API ([98e1575](https://github.com/sjshb57/Morphe-Patches/commit/98e157581dbfe9dad6bfed3918b56bcccdee6f8a))
+* 统一补丁指令格式并利用新版寄存器适配 ([506ed93](https://github.com/sjshb57/Morphe-Patches/commit/506ed9375e602a05a968e1a164e24d594aa78f57))
+
+### 🐛 Bug Fixes
+
+* 保留指令替换的控制流和调用格式 ([07a0267](https://github.com/sjshb57/Morphe-Patches/commit/07a0267889ab75eb86294e273c4fa4b8ff135b1e))
+* 修复 Patcher API 迁移后的编译与范围调用 ([3264d18](https://github.com/sjshb57/Morphe-Patches/commit/3264d1846623fe87d87f75daf42e5f68a2e2eed4))
+
+## [1.8.1-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1-dev.5...v1.8.1-dev.6) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* 保留指令替换的控制流和调用格式 ([07a0267](https://github.com/sjshb57/Morphe-Patches/commit/07a0267889ab75eb86294e273c4fa4b8ff135b1e))
+
+## [1.8.1-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1-dev.4...v1.8.1-dev.5) (2026-12-12)
+
+### 🔧 Improvements
+
+* 统一 Patcher 2.9.0 指令与寄存器 API ([98e1575](https://github.com/sjshb57/Morphe-Patches/commit/98e157581dbfe9dad6bfed3918b56bcccdee6f8a))
+
+### 🐛 Bug Fixes
+
+* 修复 Patcher API 迁移后的编译与范围调用 ([3264d18](https://github.com/sjshb57/Morphe-Patches/commit/3264d1846623fe87d87f75daf42e5f68a2e2eed4))
+
+## [1.8.1-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1-dev.3...v1.8.1-dev.4) (2026-12-11)
+
+### 🔧 Improvements
+
+* 统一补丁指令格式并利用新版寄存器适配 ([506ed93](https://github.com/sjshb57/Morphe-Patches/commit/506ed9375e602a05a968e1a164e24d594aa78f57))
+
+## [1.8.1-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1-dev.2...v1.8.1-dev.3) (2026-12-11)
+
+### 🔧 Improvements
+
+* 优化'Battery Guru'和'Neat Reader'的类匹配逻辑 ([4e6677f](https://github.com/sjshb57/Morphe-Patches/commit/4e6677ffa3cf2e5e00fcec84d7d4116040ae8cc5))
+
+## [1.8.1-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1-dev.1...v1.8.1-dev.2) (2026-12-11)
+
+### 🔧 Improvements
+
+* **小米音乐:** 简化补丁寄存器处理 ([5a6fd9b](https://github.com/sjshb57/Morphe-Patches/commit/5a6fd9b27cd5954038cb68429e2141d6c3a6898b))
+
+## [1.8.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.0...v1.8.1-dev.1) (2026-12-11)
+
+### 🔧 Improvements
+
+* **微博国际版:** 优化补丁方法构建及寄存器处理 ([a521987](https://github.com/sjshb57/Morphe-Patches/commit/a52198721ce09a219c4acb0bcda7af2037a007b2))
+
+## [1.8.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0...v1.8.0) (2026-12-11)
+
+### ✨ New Features
+
+* **weibo:** disable splash and feed ads ([7d68785](https://github.com/sjshb57/Morphe-Patches/commit/7d687851cd76c9c7cf23f71404ff823c69ed6551))
+* 支持自定义保留语言 ([7055e4b](https://github.com/sjshb57/Morphe-Patches/commit/7055e4b5062c084db298d6a2096b8f55f9b7ea23))
+
+### 🔧 Improvements
+
+* 更新'patcher'依赖版本'2.9.0-dev.11' ([b27707f](https://github.com/sjshb57/Morphe-Patches/commit/b27707f9b40d7991cc6272881371e30c1efe71de))
+
+## [1.8.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-11)
+
+### ✨ New Features
+
+* **weibo:** disable splash and feed ads ([7d68785](https://github.com/sjshb57/Morphe-Patches/commit/7d687851cd76c9c7cf23f71404ff823c69ed6551))
+
+## [1.8.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-11)
+
+### 🔧 Improvements
+
+* 更新'patcher'依赖版本'2.9.0-dev.11' ([b27707f](https://github.com/sjshb57/Morphe-Patches/commit/b27707f9b40d7991cc6272881371e30c1efe71de))
+
+## [1.8.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* 支持自定义保留语言 ([7055e4b](https://github.com/sjshb57/Morphe-Patches/commit/7055e4b5062c084db298d6a2096b8f55f9b7ea23))
+
 ## [1.7.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0...v1.7.0) (2026-12-10)
 
 ### ✨ New Features

@@ -43,6 +43,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.MaterialYouAccent;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URL;
@@ -829,7 +831,7 @@ final class UnavailableRepairPage {
         boolean loading = previewPlayer.isLoading(option.catalogId);
         String caption = loading ? label("preview_loading")
                 : (active ? "■ " + label("preview_stop") : "▶ " + label("preview_play"));
-        TextView pill = text(caption, 13, true, active ? Color.WHITE : accent);
+        TextView pill = text(caption, 13, true, active ? MaterialYouAccent.foregroundOnAccent(activity, accent) : accent);
         pill.setGravity(Gravity.CENTER);
         pill.setPadding(dp(12), 0, dp(12), 0);
         pill.setBackground(ripple(round(active ? accent : ((accent & 0x00ffffff) | 0x22000000), 18)));
@@ -1105,7 +1107,7 @@ final class UnavailableRepairPage {
     }
 
     private TextView action(String label, boolean filled) {
-        TextView text = text(label, 17, true, filled ? Color.WHITE : accent);
+        TextView text = text(label, 17, true, filled ? MaterialYouAccent.foregroundOnAccent(activity, accent) : accent);
         text.setGravity(Gravity.CENTER);
         text.setPadding(dp(8), 0, dp(8), 0);
         text.setBackground(ripple(filled ? round(accent, 10) : null));

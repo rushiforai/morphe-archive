@@ -1,0 +1,27 @@
+### Morphe
+morphe-signing.key
+
+### Gradle & Build
+.gradle/
+**/build/
+!src/**/build/
+local.properties
+
+### Packages & Test APKs
+*.apk
+*.apkm
+*.apks
+*.xapk
+*.mpp
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip
+*.tar.gz
+
+### IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+hs_err_pid*

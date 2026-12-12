@@ -29,6 +29,7 @@ on:
       - '.github/workflows/open_pull_request.yml'
       - '.github/workflows/codeql.yml'
       - '.github/workflows/upstream-version-watch.yml'
+      - '.github/workflows/downstream-reuse-watch.yml'
       - '.github/workflows/android-device-matrix.yml'
       - '.github/workflows/canary-rollback.yml'
       - '.releaserc'
@@ -88,6 +89,7 @@ jobs:
           python3 scripts/test_diagnostic_processor.py
           python3 scripts/test_apk_device_smoke.py
           python3 scripts/test_workflow_dispatch_security.py
+          python3 scripts/test_downstream_reuse_watch.py
       - name: Check compatibility watcher syntax
         run: node --check scripts/upstream_version_watch.mjs
       - name: Audit release tooling and publish machine-readable status

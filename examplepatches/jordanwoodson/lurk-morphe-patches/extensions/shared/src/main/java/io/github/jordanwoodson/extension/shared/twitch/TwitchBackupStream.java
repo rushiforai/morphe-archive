@@ -578,7 +578,10 @@ public final class TwitchBackupStream {
             }
         }
         if (offset == NO_TIME || main.renumbered(offset).hasAdAfter(servedLast)) return null;
-        return new Source(renditions, offset, main.withoutAdCues(), false, masterUrl);
+        // The overlapping window can still contain the entire end of the ad break. Its media
+        // must not replace the backup's live segments if IVS reloads an older sequence number.
+        Playlist live = lastAd < 0 ? main : main.trimmedBelow(segments.get(lastAd + 1).seq);
+        return new Source(renditions, offset, live.withoutAdCues(), false, masterUrl);
     }
 
     /** What the player gets of [playlist] from [source]; records it. Null when that is the playlist as is. */
@@ -601,7 +604,10 @@ public final class TwitchBackupStream {
             return null;
         }
         Playlist out = playlist.renumbered(source.offset).trimmedBelow(Math.max(0, known.servedFirst));
-        if (!source.backup && source != known.stream.own) out = out.withoutAdCues();
+        // Only suppress stale cues. If a later break has to play, Mute live ads needs its cue.
+        if (!source.backup && source != known.stream.own && !out.hasAdAfter(known.servedLast)) {
+            out = out.withoutAdCues();
+        }
         for (int i = known.discontinuities.size() - 1; i >= 0; i--) {
             long seq = known.discontinuities.get(i);
             if (seq < out.firstSeq) known.discontinuities.remove(i);
@@ -815,6 +821,15 @@ public final class TwitchBackupStream {
 
         boolean hasAdAfter(long seq) {
             for (Segment segment : segments) if (segment.ad && segment.seq > seq) return true;
+            // A mid-roll can be announced at the live edge before its first media URI. By the
+            // next poll IVS may already have prefetched it. Ignore stale windows and quartiles.
+            if (lastSeq() >= seq) {
+                for (String tag : trailer) {
+                    if (tag.startsWith("#EXT-X-DATERANGE:") && "twitch-stitched-ad".equals(attribute(tag, "CLASS"))) {
+                        return true;
+                    }
+                }
+            }
             return false;
         }
 

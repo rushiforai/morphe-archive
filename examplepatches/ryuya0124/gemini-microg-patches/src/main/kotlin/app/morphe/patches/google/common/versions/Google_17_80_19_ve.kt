@@ -22,6 +22,11 @@ val google178019Ve = google178018Ve.copy(
                 "exception" to "Ldtwf;"
             )
         ),
+        HookId.GEMINI_ASSISTANT_ACTIVATION to assistantOverlayTarget("Lajbv;", "Lajbw;"),
+        HookId.GEMINI_MODEL_POLICY to modelPolicyTarget(
+            "Lakcq;", "Lakbb;->s:Lguys;", "Lakbb;->e:Lhidf;",
+            "Lguie;->o:Lhidf;", "Lguie;->i:Z"
+        ),
         HookId.GEMINI_NATIVE_UI to previous.getValue(HookId.GEMINI_NATIVE_UI).copy(
             values = mapOf(
                 "45753285" to "Lxrl;->mx()Z",
@@ -158,6 +163,8 @@ val google178019Ve = google178018Ve.copy(
                 "Lavzn;->b(Lavzd;Lhwqc;)Ljava/lang/Object;"
             )
         ),
+        HookId.GEMINI_HAPTICS_GROUPED_SETTINGS to groupedHapticsSettings.copy(className = "Lcihs;"),
+
         HookId.GEMINI_HAPTICS_SETTINGS_LIST to previous.getValue(HookId.GEMINI_HAPTICS_SETTINGS_LIST).copy(
             methodSignatures = listOf(
                 "Lcigl;->k(Landroidx/preference/PreferenceGroup;Lhwqc;)Ljava/lang/Object;",

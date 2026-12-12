@@ -1,0 +1,19 @@
+[versions]
+morphe-patcher = "2.0.1"
+smali = "4220ae75f7"
+agp = "9.2.1"
+annotation = "1.11.0"
+gson = "2.15.0"
+guava = "33.8.0-jre"
+animalsniffer = "2.0.1"
+gummy-bears = "0.16.0"
+
+[libraries]
+annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
+
+[plugins]
+android-library = { id = "com.android.library" }
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }

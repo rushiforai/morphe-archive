@@ -8,7 +8,7 @@
 
 ## 現在の開発基準と参照マップ
 
-2026-12-08 時点の基準は v2.4.2。更新前の main/dev と v2.4.2 タグは c2312cbd で一致し、gradle.properties は 2.4.2。公開 Release 資産と最新 CI の成功は別途確認する（同コミットの push run は取得結果なし）。版番号・実際の差分・CI は毎回 HEAD で確認する。正式版は承認された RC からの昇格。
+2026-12-12 時点の基準は v2.4.5（CHANGELOG: 2026-12-11）。更新前の main/dev と v2.4.5 タグは 4dd06ca2 で一致し、gradle.properties は 2.4.5。公開 Release 資産と CI の成功は別途確認する（同コミットの push run は取得結果なし）。版番号・差分・CI は毎回 HEAD で確認する。
 
 | 対象 | 最初に確認する正本・入口 |
 | --- | --- |
@@ -17,24 +17,26 @@
 | 累積実装の基底 | `porting/revisions/v2.3.0-release/README.md` → 同ディレクトリの `gradle/stage.sh`、`tools/stage.py`、固定入力・累積 ZIP |
 | v2.4.0 の追加実装・再現 | `porting/revisions/v2.4.0-release/README.md`、`.github/scripts/prepare-v2.4.0-mpp.sh`、`v2.4.0-rc.1` → `v2.3.3-dev.53/build_candidate.sh` → 必要な先行 overlay・テスト |
 | v2.4.1-dev の過去の作業・検証 | `porting/revisions/v2.4.1-dev.10/README.md` → `v2.4.1-dev.1` の候補ビルドと回帰テスト |
-| v2.4.2 の変更・検証 | `v2.4.2` タグの設定・workflow・対象版の release contract と stage/overlay、対象版 CHANGELOG。旧 revision の結果を最新版の検証結果として扱わない |
-| v2.4.3-dev の検証候補 | `porting/revisions/v2.4.3-dev.2/README.md` → 戻る操作・再生状態・設定の候補。dev.1 の #191 は利用者から改善報告を受領。Cast 検出の実機確認は継続 |
+| v2.4.3～v2.4.4 の変更・検証 | 対象タグ・CHANGELOG・stage/overlay。スワイプシーク、Predictive Back、Cast 検出・再生クラッシュ、横画面分割幅・履歴保持とスクロール復元の回帰を確認 |
+| v2.4.5 の現行配布経路 | `.github/scripts/prepare-v2.4.5-mpp.sh` → `porting/revisions/v2.4.5-release/inputs/patches-2.4.5.mpp`、`.github/scripts/verify-v2.4.5-prepared-release.py`、`.github/workflows/release.yml`、`verify-main.yml`、`verify-release-mpp.yml`。固定 MPP の検証とソースからの再構築を区別する |
 | 再生、コメント、一覧、UI、通信 | 対象版の stage/overlay とパッチの呼び出し経路を追い、最後に適用される実装を特定。例：v2.3.3-dev.24 は一覧復元、dev.38/40 は Back、dev.45 は品質監査、dev.52 は描画、dev.53 は最終調整の入口 |
 | 検証 | `porting/tests/`、対象 revision のテスト、`.github/scripts/verify_android_mpp.py`、`verify_runtime_inventory.py`、対象版の release contract、`.github/workflows/` |
 | 公開仕様・変更履歴 | README の関連節、対象版の `.github/release-notes/`、CHANGELOG の対象版、関連 Issue |
 | セキュリティ・リリース | `.github/ACTIONS_SECURITY.md`、`.github/DEPENDENCY_SECURITY.md`、`.github/RELEASE_TOOLCHAIN_COMPATIBILITY.md`、`.releaserc`、対象 workflow |
 
+- v2.4.5 の公開仕様：ニコ生の低遅延・自動追いつきは初期 ON、横画面分割調整ハンドルの表示設定、ニコ生小窓の角丸、再開位置がない場合の低遅延設定、設定重複解消、分割画面復帰時のアンビエント描画を維持する。詳細は対象版 CHANGELOG と実装を参照する。
+
 ## ビルド入力と履歴の区別
 
 - 現行 Gradle は累積ペイロード経路を使用する。ベース→順序付き overlay→DEX/リソース→MPP→対象 APK へのパッチ適用→実機確認を区別する。元 APK やテスト用 stub、JVM メタデータ JAR は配布 MPP と同一ではない。
-- v2.4.0 正式版は承認済み RC のハッシュを固定して昇格する方式。RC は dev.53 を基準にする。dev の現行 CI は公開済み MPP の照合と最新ソース/ツールの検証を分ける。artifact 消失時は正式版昇格を勝手に迂回しない。再構成が必要なら固定入力と検証済み手順で確認する。
+- v2.4.0 は承認済み RC の固定ハッシュによる昇格。v2.4.5 は prepare スクリプトが固定入力 MPP の SHA-256、版番号、構造、release contract を検証する。固定 MPP の検証だけで現行ソースからの再構築成功を断定しない。artifact 消失時は承認・検証を迂回せず、対象版の固定入力と手順を確認する。
 - `porting/revisions/` は履歴専用ではない。旧版名でも累積入力、復元用の固定資材、recovery Gradle、回帰テスト、再現性の基礎を含む。版名・重複・古さだけで削除・移動・検索対象から永久除外しない。現在のビルドで使用しないと確認しても、過去版再現用に維持する。
 - `porting/original-to-mod.patch`、古い Java/Smali スナップショット、`porting/quality-audit/README.md` 等は起点または当時の資料。参照先が現在の出力に結び付くかは対象版の設定で確認する。ファイル名が同じでも最終 overlay を確認する。
 
 ## 状態管理と引き継ぎ
 
 - 状態は既存の対象 revision README、関連 Issue、ツール互換性資料、CI と Git 履歴で管理する。この入口には最新基準・参照マップ・重要な未解決条件だけを残し、変更のたびに該当行を置換する。履歴一覧やログ全文を追記しない（目安はこの入口全体で 120 行以内、必要な規則は削らない）。
-- 最新基準の未解決条件：v2.4.2 の公開 Release 資産と最新 CI の確認。semantic-release 26 の検証・採用状況は互換性資料を参照し、未承認候補を有効化しない。公開残件は Issue 一覧を正本とする（2026-12-08 の取得結果は「意図しない左右スワイプシーク」「ニコ実の遅延」の2件。open を未実装と断定せず、対象版の実装・検証と照合する）。その他の不具合は関連 open Issue と対象 revision の最新検証状態で判断する。
+- 最新基準の確認事項：v2.4.5 の公開 Release 資産と CI、Morphe Manager 2.11.0 / Patcher 2.9.0 で報告された警告の内容・影響・再現性（警告だけで失敗と断定しない）。Cast は検出・接続・再生を別々に検証する。semantic-release 26 は互換性資料に従い、未承認候補を有効化しない。公開残件は最新 Issue 一覧と対象版の実装・検証を照合する。
 - 作業終了時は変更した仕様・実装の正本、対象版/コミット、実行した検証と結果、未実施の検証、残件と次の作業を既存資料へ反映する。公開資料に記載できない内部情報は公開リポジトリ外で管理する。CI・静的検証・実機結果を混同しない。
 - 新規チャットではこの入口と現在の HEAD を確認し、引き継ぐ作業に関連した資料だけ追加で読む。根拠が不足する場合は必要な範囲の旧記録を参照する。
 

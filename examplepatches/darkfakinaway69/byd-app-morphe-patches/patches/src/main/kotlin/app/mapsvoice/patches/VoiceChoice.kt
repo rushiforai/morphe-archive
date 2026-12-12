@@ -7,9 +7,9 @@ package app.mapsvoice.patches
 // and its server settings choose local only, online only, or both. Where the factory branches on that choice,
 // VoiceEngine.mapsChoice returns "local only" while another engine is chosen, so the chosen engine speaks every prompt.
 //
-// This changes the same code as fangkampanat's "Navigation speech" patch, so the two can't be used together: that
-// patch must be turned off. Required: the factory matches one known form (Maps 26.36-26.43 layouts); otherwise the
-// patch fails rather than change the wrong code.
+// The choice is recognized by what it does (the setting's default, its "local only" and "online only" branches, and
+// that "local only" creates the device voice alone), not by an exact instruction layout, so it works with Maps 26.11
+// as well as the 26.36-26.43 layouts. Anything else fails the patch rather than change the wrong code.
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -42,10 +42,6 @@ private fun Instruction.regs(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-// Opcode.name is dexlib's lowercase smali mnemonic, not Java Enum.name().
-private fun List<Instruction>.shape(expected: String) =
-    map { it.opcode.toString() } == expected.trim().split(Regex("\\s+"))
-
 private fun List<Instruction>.target(index: Int): Int {
     val offset = take(index).sumOf { it.codeUnits } + (this[index] as OffsetInstruction).codeOffset
     var position = 0
@@ -71,50 +67,6 @@ private fun require(value: Boolean, method: Method, reason: String) {
             "Unrecognized navigation TTS layout in $method: $reason. Maps may have changed; this patch needs an update.",
         )
     }
-}
-
-private interface TtsForm {
-    val name: String
-    val shape: String
-}
-
-/** Provider selection [gate, create): mode switch, then the e/c/i flags. Indices are relative to the gate. */
-private class SelectionForm(
-    override val name: String,
-    override val shape: String,
-    val modeDefault: Int,
-    val toDynamicOnly: Int,
-    val toCannedOnly: Int,
-    val toFlagI: List<Int>,
-    val flagI: Int,
-    val skipDynamic: List<Int>,
-) : TtsForm
-
-/** Provider creation/merge [create, pairAt + 1]; [result] (relative to create) writes the pair's first argument. */
-private class CreationForm(override val name: String, override val shape: String, val result: Int) : TtsForm
-
-private const val SELECTION_HEAD = """
-    INVOKE_INTERFACE MOVE_RESULT_OBJECT IGET INVOKE_STATIC MOVE_RESULT CONST_4 IF_NEZ MOVE
-    ADD_INT_LIT8 IF_EQZ IF_EQ INVOKE_INTERFACE MOVE_RESULT_OBJECT IGET_OBJECT IF_EQZ
-    IGET_BOOLEAN IF_EQZ IGET_BOOLEAN"""
-private val selectionForms = listOf(
-    SelectionForm("e-flag if-nez", "$SELECTION_HEAD IF_NEZ IGET_BOOLEAN IF_NEZ", modeDefault = 6, toDynamicOnly = 9,
-        toCannedOnly = 10, toFlagI = listOf(14, 16), flagI = 19, skipDynamic = listOf(18, 20)),
-    SelectionForm("e-flag if-eqz + goto", "$SELECTION_HEAD IF_EQZ GOTO IGET_BOOLEAN IF_NEZ", modeDefault = 6,
-        toDynamicOnly = 9, toCannedOnly = 10, toFlagI = listOf(14, 16, 18), flagI = 20, skipDynamic = listOf(19, 21)),
-)
-private const val CREATION_TAIL = """
-    IGET_OBJECT INVOKE_VIRTUAL MOVE_RESULT_OBJECT GOTO IGET_OBJECT INVOKE_VIRTUAL MOVE_RESULT_OBJECT GOTO
-    INVOKE_VIRTUAL MOVE_RESULT_OBJECT MOVE_OBJECT MOVE_OBJECT MOVE_OBJECT NEW_INSTANCE INVOKE_DIRECT IPUT_OBJECT"""
-private val creationForms = listOf(
-    CreationForm("direct result", "INVOKE_VIRTUAL MOVE_RESULT_OBJECT $CREATION_TAIL", result = 1),
-    CreationForm("moved result", "INVOKE_VIRTUAL MOVE_RESULT_OBJECT MOVE_OBJECT $CREATION_TAIL", result = 2),
-)
-
-private fun <T : TtsForm> List<Instruction>.form(method: Method, block: String, forms: List<T>, from: Int, until: Int): T {
-    val matched = forms.filter { subList(from, until).shape(it.shape) }
-    require(matched.size == 1, method, "$block: ${if (matched.isEmpty()) "no" else "ambiguous"} known form")
-    return matched.single()
 }
 
 /**
@@ -155,51 +107,40 @@ internal fun hookVoiceChoice(voiceEngineClass: String, extensionPrefixes: List<S
         } == true
     }
     require(creations.size == 2, factory, "two provider creations")
-    val create = creations.first()
+    val local = creations.first()
 
-    val selection = h.form(factory, "provider selection", selectionForms, gate, create)
-    val creation = h.form(factory, "provider creation", creationForms, create, pairAt + 2)
-    val dynamicFactory = h[create].call()!!
-    val resultAt = create + creation.result
-    val fieldAt = resultAt + 1
-    val cannedAt = fieldAt + 1
-    val cannedOnly = cannedAt + 4
-    val dynamicOnly = cannedOnly + 3
-    val merge = pairAt - 1
-    val dynamicRegs = h[create].regs()
-    val cannedRegs = h[cannedAt].regs()
-    require(classDefBy(dynamicFactory.returnType).interfaces.contains(providerType) &&
-        dynamicFactory.same(h[dynamicOnly].call()) && dynamicRegs.size == 3 && cannedRegs.size == 5 &&
-        h[dynamicOnly].regs() == listOf(dynamicRegs[0], cannedRegs[1], dynamicRegs[2]) &&
-        h[cannedOnly].call()?.same(h[cannedAt].call()) == true &&
-        h[merge].getReference<TypeReference>()?.type == h[pairAt].call()!!.definingClass,
-        factory, "provider operands")
-    require(h.target(gate + selection.toDynamicOnly) == dynamicOnly &&
-        h.target(gate + selection.toCannedOnly) == cannedOnly - 1 &&
-        h.target(gate + selection.modeDefault) == gate + selection.modeDefault + 2 &&
-        selection.toFlagI.all { h.target(gate + it) == gate + selection.flagI } &&
-        selection.skipDynamic.all { h.target(gate + it) == fieldAt },
-        factory, "provider branches")
-
-    // The setting: move-result raw, const/4 one = 1, if-nez raw, move raw = one, add-int/lit8 raw -1,
-    // if-eqz raw (local only), if-eq raw one (online only).
-    val choiceAt = gate + selection.toDynamicOnly
-    val choice = h[choiceAt].regs().single()
-    val one = h[gate + 5].regs().single()
-    require(h[gate + 4].regs() == listOf(choice) && (h[gate + 5] as NarrowLiteralInstruction).narrowLiteral == 1 &&
-        one != choice && h[choiceAt - 1].opcode == Opcode.ADD_INT_LIT8 &&
-        h[choiceAt - 1].regs() == listOf(choice, choice) &&
-        (h[choiceAt - 1] as NarrowLiteralInstruction).narrowLiteral == -1 &&
-        h[gate + selection.toCannedOnly].regs() == listOf(choice, one),
-        factory, "voice choice register")
-    require(!h.branchesTo(choiceAt), factory, "no branch lands on the voice choice")
+    // The setting (R8 writes it a little differently from one Maps version to the next, so it is checked by what it
+    // does, not instruction by instruction): move-result raw, const/4 one = 1, if-nez raw, move raw = one,
+    // add-int/lit8 raw raw -1, then (with nothing writing raw in between) if-eqz raw -> local only and
+    // if-eq raw one -> online only.
+    val dec = (gate until local).firstOrNull { i ->
+        h[i].opcode == Opcode.ADD_INT_LIT8 && (h[i] as NarrowLiteralInstruction).narrowLiteral == -1 &&
+            h[i].regs().let { it.size == 2 && it[0] == it[1] }
+    }
+    require(dec != null && dec >= gate + 4, factory, "voice choice decrement")
+    val choice = h[dec!!].regs()[0]
+    require(h[dec - 1].opcode == Opcode.MOVE && h[dec - 2].opcode == Opcode.IF_NEZ &&
+        h[dec - 3].opcode == Opcode.CONST_4 && (h[dec - 3] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+        h[dec - 2].regs() == listOf(choice) && h[dec - 1].regs() == listOf(choice, h[dec - 3].regs().single()) &&
+        h.target(dec - 2) == dec, factory, "voice choice default")
+    val one = h[dec - 3].regs().single()
+    fun writes(i: Instruction, r: Int) = i.opcode.setsRegister() && (i as? OneRegisterInstruction)?.registerA == r
+    val choiceAt = (dec + 1 until local).firstOrNull { h[it] is OffsetInstruction }
+    require(choiceAt != null && h[choiceAt].opcode == Opcode.IF_EQZ && h[choiceAt].regs() == listOf(choice) &&
+        (dec + 1 until choiceAt).none { writes(h[it], choice) || writes(h[it], one) } &&
+        h[choiceAt + 1].opcode == Opcode.IF_EQ && h[choiceAt + 1].regs() == listOf(choice, one),
+        factory, "voice choice branches")
+    // "Local only" goes straight to creating the device voice alone.
+    val localOnly = h.target(choiceAt!!)
+    require(h[localOnly].call()?.same(h[local].call()) == true && localOnly > local, factory, "local-only branch")
+    require((dec + 1..choiceAt).none { h.branchesTo(it) }, factory, "no branch lands on the voice choice")
 
     val call = if (choice < 16) "invoke-static { v$choice }" else "invoke-static/range { v$choice .. v$choice }"
     val move = if (choice < 256) "move-result v$choice" else throw PatchException("Voice choice register v$choice too high")
     mutableClassDefBy(ownerType).methods.first {
         it.name == factory.name && it.parameterTypes.isEmpty() && it.returnType == "V"
     }.addInstructions(choiceAt, "$call, $voiceEngineClass->mapsChoice(I)I\n$move")
-    return "$factory (${selection.name}; ${creation.name}) at $choiceAt"
+    return "$factory at $choiceAt"
 }
 
 private fun mutableClassDefBy(type: String) = app.morphe.patcher.patch.mutableClassDefBy(type)

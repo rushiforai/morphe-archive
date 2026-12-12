@@ -50,7 +50,10 @@ public final class GboardSecondToolbarLifecycleRuntime {
                             snapshot.alignment,
                             snapshot.iconScalePercent,
                             snapshot.rowHeightPercent,
+                            snapshot.autoCloseAfterTap,
+                            snapshot.toolbarToggleEnabled,
                             false,
+                            0,
                             List.of());
                 }
                 Object controller = GboardAccessPointContributionsRuntime.activeController();
@@ -62,24 +65,38 @@ public final class GboardSecondToolbarLifecycleRuntime {
                             snapshot.alignment,
                             snapshot.iconScalePercent,
                             snapshot.rowHeightPercent,
+                            snapshot.autoCloseAfterTap,
+                            snapshot.toolbarToggleEnabled,
                             false,
                             snapshot.selectedTokens.size(),
                             List.of());
                 }
                 List<ToolbarButton> buttons = new ArrayList<>(snapshot.selectedTokens.size());
+                boolean foundToolbarButton = false;
                 for (String token : snapshot.selectedTokens) {
+                    if (GboardSecondToolbarConfig.PIN_TOKEN.equals(token)) {
+                        ToolbarButton pinButton =
+                                GboardSecondToolbarRuntime.createPinButton(context);
+                        if (pinButton != null) {
+                            buttons.add(pinButton);
+                        }
+                        continue;
+                    }
                     DiscoveredAccessPoint ap = binding.findAccessPoint(controller, context, token);
                     if (ap != null) {
+                        foundToolbarButton = true;
                         buttons.add(new ToolbarButton(ap.token, ap.label, ap.drawable, ap.disabled));
                     }
                 }
-                boolean catalogReady = !buttons.isEmpty() || binding.hasCatalogEntries(controller);
+                boolean catalogReady = foundToolbarButton || binding.hasCatalogEntries(controller);
                 return new ToolbarState(
                         true,
                         snapshot.positionAbove,
                         snapshot.alignment,
                         snapshot.iconScalePercent,
                         snapshot.rowHeightPercent,
+                        snapshot.autoCloseAfterTap,
+                        snapshot.toolbarToggleEnabled,
                         catalogReady,
                         snapshot.selectedTokens.size(),
                         buttons);
@@ -117,6 +134,18 @@ public final class GboardSecondToolbarLifecycleRuntime {
         }
 
         @Override
+        public void setAutoCloseAfterTap(Context context, boolean autoClose) {
+            try {
+                if (context == null) {
+                    return;
+                }
+                GboardSecondToolbarSettings.applyAutoCloseFromKeyboard(context, autoClose);
+            } catch (Throwable failure) {
+                logWarningSafely("Failed to persist Second Toolbar auto-close", failure);
+            }
+        }
+
+        @Override
         public void maybeSyncCatalog(Context context) {
             try {
                 if (context == null || !GboardPatchesFeatureAvailability.hasFeature(
@@ -139,7 +168,8 @@ public final class GboardSecondToolbarLifecycleRuntime {
                 discovered.sort(Comparator.comparing(item -> item.label, String.CASE_INSENSITIVE_ORDER));
                 List<CatalogEntry> entries = new ArrayList<>(discovered.size());
                 for (DiscoveredAccessPoint item : discovered) {
-                    if (GboardSecondToolbarConfig.TOOLBAR_TOGGLE_TOKEN.equals(item.token)) {
+                    if (GboardSecondToolbarConfig.TOOLBAR_TOGGLE_TOKEN.equals(item.token)
+                        || GboardSecondToolbarConfig.PIN_TOKEN.equals(item.token)) {
                         continue;
                     }
                     entries.add(new CatalogEntry(

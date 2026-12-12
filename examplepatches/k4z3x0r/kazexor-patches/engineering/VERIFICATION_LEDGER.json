@@ -1,15 +1,14 @@
 {
   "schema": "kazexor-verification-ledger-v1",
-  "generated_utc": "2026-12-10T20:36:48Z",
-  "morphe_cli_jar": "morphe-desktop-2.7.0-dev.5-all.jar",
-  "morphe_cli_sha256": "129824236BA64AA1EE64109085396DA0AB6D7C15FAC45063FE8200139EE01DB6",
+  "generated_utc": "2026-12-12T00:08:00Z",
+  "morphe_cli_jar": "morphe-desktop-2.7.0-dev.5-all.jar / morphe-desktop-2.7.0-all.jar",
   "local_built_mpp": {
-    "path": "patches/build/libs/patches-1.99.0.mpp",
-    "size_bytes": 11410933,
-    "sha256": "FA1F0E39AEEAD86464AF422B57778E988EEA6C0FA907B6271E27A454C0648380",
-    "entries": 1523,
+    "path": "patches/build/libs/patches-1.114.0-dev.1.mpp",
+    "size_bytes": 14078824,
+    "sha256": "9529d5ac521f83becfb57c9deb5cba0046eb0bb0de0e1496519f4b2af1e2a6df",
     "mpe_modules": [
       "extensions/locket.mpe",
+      "extensions/maps.mpe",
       "extensions/netflix.mpe",
       "extensions/photos.mpe",
       "extensions/zalo.mpe"
@@ -18,65 +17,211 @@
   },
   "checks": [
     {
-      "id": "L1-L2-GRADLE-FULL",
-      "level": "LEVEL_1_STATIC_AND_LEVEL_2_UNIT",
-      "command": ".\\gradlew.bat test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon --console=plain",
+      "id": "TITAN-GRADLE-FULL",
+      "level": "BUILD_UNIT_API26",
+      "command": ".\\gradlew.bat test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon",
       "result": "PASS",
-      "observed": "BUILD SUCCESSFUL in 38s (210 actionable tasks; 0 AnimalSniffer API 26 violations; ExtensionBridgeVerificationTest, PatchNameOriginalityTest, ChatAvatarCometTest, PhotosExtensionSyncTest, PatchTest PASS)",
-      "timestamp_utc": "2026-12-10T20:36:48Z"
+      "observed": "BUILD SUCCESSFUL in 43s (264 actionable tasks; all 5 extensions + shared-ui + 141/141 :patches:test + AnimalSniffer API 26 PASS; 0 Kotlin warnings in :patches:compileKotlin)",
+      "timestamp_utc": "2026-12-11T23:52:28Z"
     },
     {
-      "id": "L1-CI-FAST-GATES-20",
-      "level": "LEVEL_1_STATIC_SECURITY_PROVENANCE_L10N",
-      "command": "All 20 CI fast-gates from .github/workflows/ci.yml",
+      "id": "TITAN-STATIC-GATES",
+      "level": "STATIC_SECURITY_PROVENANCE_L10N_BYTECODE",
+      "command": "All Python/Node CI gates (portfolio_quality, provenance_attribution, feature_gap, localization_quality, translation_review, support_center, verify_return_hooks_audit, bytecode_safety --strict, aurora_performance, npm_security_gate, 40 Python unit tests)",
       "result": "PASS",
-      "observed": "failed=0; portfolio_quality_gate prod_files=805 so_16kb=1/1 blockers=0 warnings=0; provenance_attribution_gate sources=801 modified_by=0 patches=378 errors=0 warnings=0; localization 248 locales / 17 RTL / 50,592 strings; verify_return_hooks_audit 0 unguarded HIGH-risk; feature_gap_gate 4 apps / 378 live patches / 0 blockers; 36/36 Python unit tests OK; npm_security_gate critical=0 high=2 (dev-only semantic-release warning)",
-      "timestamp_utc": "2026-12-10T20:36:48Z"
+      "observed": "0 blockers, 0 warnings; bytecode_safety HIGH=0 MEDIUM=0 LOW=0 GUARDED=12; npm_audit critical=0 high=2 (release-tooling transitive warning); 40/40 Python tests OK",
+      "timestamp_utc": "2026-12-11T23:52:28Z"
     },
     {
-      "id": "L3-MORPHE-VALIDATE-ALL4",
-      "level": "LEVEL_3_PATCH_APPLICATION",
-      "command": "morphe-desktop-2.7.0-dev.5-all.jar patch --validate --continue-on-error across all 4 stock .apks",
+      "id": "TITAN-MORPHE-ALL5-DEXDUMP-SIGN",
+      "level": "REAL_APK_PATCH_DEXDUMP_SIGN",
+      "command": "morphe-desktop-2.7.0-all.jar patch + dexdump -c + zipalign -p 4 + apksigner sign/verify across all 5 exact-version stock APKs",
       "result": "PASS",
       "observed": {
-        "photos": {
-          "applied": 34,
-          "failed": 0,
-          "success": true
+        "maps_2649": {
+          "exit_code": 0,
+          "elapsed_s": 14.8,
+          "input_sha256": "7d8e0465c09ebdfb590dfaf3c74f232fe311b22db1b5adfcaa210907b4db3c24",
+          "output_sha256": "9cec5a86c9897d60158e5e2a01c4f13046ceb6647b75a68694ca632229490442",
+          "badging": "package: name='com.google.android.apps.maps.x0r.qa84' versionCode='1068916962' versionName='26.49.00.1032234246' platformBuildVersionName='D",
+          "applied": 45,
+          "skipped_opt_in": 3,
+          "failed_count": 0,
+          "failed_sample": [],
+          "dex_count": 13,
+          "dex_errors": 0,
+          "apksigner_verify": true
         },
-        "locket": {
-          "applied": 132,
-          "failed": 0,
-          "success": true
+        "locket_223": {
+          "exit_code": 0,
+          "elapsed_s": 6.5,
+          "input_sha256": "1875999f5205d4e36dee1d41ff5768aa8e32b833337f2f606f3c1bb8ba86b025",
+          "output_sha256": "4cba32fc83067f6025d2747493a02690023f46b70e91905617cd76b86c156721",
+          "badging": "package: name='com.locket.Locket' versionCode='2147483647' versionName='2.2.3' platformBuildVersionName='16' platformBuildVersionCode='36' c",
+          "applied": 65,
+          "skipped_opt_in": 0,
+          "failed_count": 0,
+          "failed_sample": [],
+          "dex_count": 5,
+          "dex_errors": 0,
+          "apksigner_verify": true
         },
-        "netflix": {
-          "applied": 71,
-          "failed": 0,
-          "success": true
+        "photos_840": {
+          "exit_code": 0,
+          "elapsed_s": 19.4,
+          "input_sha256": "7ae6a0cf7006e3cb819551e151aca7d5315839938452df2abfbb130880640a2f",
+          "output_sha256": "b80c3f91bb171f08505ace4a6edc3e655a043edeefff8cb1a27f7aac155ea7b4",
+          "badging": "package: name='com.google.android.apps.photos.x0r' versionCode='2147483647' versionName='8.4.0.1038368332' platformBuildVersionName='DEV' pl",
+          "applied": 36,
+          "skipped_opt_in": 0,
+          "failed_count": 0,
+          "failed_sample": [],
+          "dex_count": 12,
+          "dex_errors": 0,
+          "apksigner_verify": true
         },
-        "zalo": {
-          "applied": 141,
-          "failed": 0,
-          "success": true
+        "netflix_995": {
+          "exit_code": 0,
+          "elapsed_s": 17.7,
+          "input_sha256": "7b0c6ddbaaaedc446eb449ae006557bb6ae8d169bd110db60c8aca1942ae78a2",
+          "output_sha256": "5a8f719a96e001c2494c474288254cc2b65345a773041a3e8f210a4b85258953",
+          "badging": "package: name='com.netflix.mediaclient' versionCode='10074836' versionName='9.95.0 build 3 74836' platformBuildVersionName='17' platformBuil",
+          "applied": 70,
+          "skipped_opt_in": 1,
+          "failed_count": 0,
+          "failed_sample": [],
+          "dex_count": 8,
+          "dex_errors": 0,
+          "apksigner_verify": true
+        },
+        "zalo_261201": {
+          "exit_code": 0,
+          "elapsed_s": 26.6,
+          "input_sha256": "636f5c8c4e4bfbcc7e76e2e9211e829ad999af349a1cdcd01f351af3f4ad4c1e",
+          "output_sha256": "cae7eccaf326da6d9ea3b25c793aa18c5aa3bfe0e9016ed96e2a74ce01f152f0",
+          "badging": "package: name='com.zing.zalo' versionCode='261201901' versionName='26.12.01' platformBuildVersionName='17' platformBuildVersionCode='37' com",
+          "applied": 55,
+          "skipped_opt_in": 5,
+          "failed_count": 0,
+          "failed_sample": [],
+          "dex_count": 8,
+          "dex_errors": 0,
+          "apksigner_verify": true
         }
       },
-      "timestamp_utc": "2026-12-10T20:36:48Z"
+      "timestamp_utc": "2026-12-11T23:52:28Z"
     },
     {
-      "id": "L4-L5-L10-PHYSICAL-PHOTOS-CLONE",
-      "level": "LEVEL_4_5_6_9_10_SIGN_INSTALL_FUNCTIONAL_DEVICE",
-      "command": "run_physical_device_qa.py -> com.google.android.apps.photos.x0r on 49d8c506 (Android 15)",
+      "id": "TITAN-DEVICE-MAPS-QA84",
+      "level": "PHYSICAL_DEVICE_ANDROID15_ISOLATED_CLONE",
+      "command": "Isolated com.google.android.apps.maps.x0r.qa84 (45p + MicroG-RE) on Xiaomi 22081212G (49d8c506, Android 15 / SDK 35)",
       "result": "PASS",
-      "observed": "applied=23/23, apksigner verify PASS, art_verify_gate PASS (compile='Success', hard_errors=0, 2150ms), PID=10175, auto-bootstrap triggered at +2501ms -> MicroG-RE PhenotypeService synced 218,169 B phenotype.xml, fatals=0",
-      "timestamp_utc": "2026-12-10T20:36:48Z"
+      "observed": {
+        "install": "Performing Incremental Install\nPerforming Streamed Install\nSuccess",
+        "art_verify": "Success",
+        "launch_status": [
+          "Status: ok",
+          "LaunchState: COLD",
+          "TotalTime: 1066"
+        ],
+        "pid": "18034",
+        "route_ui_sample": [
+          "Lớp bản đồ",
+          "Chỉnh tâm bản đồ vào vị trí của bạn",
+          "Lái xe",
+          "Lái xe",
+          "Tùy chọn",
+          "Tùy chọn",
+          "Chia sẻ",
+          "Chia sẻ",
+          "Đóng",
+          "Đóng",
+          "Chế độ lái xe: 22 giờ 44 phút",
+          "23 giờ",
+          "Chế độ xe mô tô hai bánh: không khả dụng",
+          "—",
+          "Chế độ phương tiện công cộng: 1 ngày 8 giờ"
+        ],
+        "hub_rendered": true,
+        "hub_ui_sample": [
+          "Lớp bản đồ",
+          "Chỉnh tâm bản đồ vào vị trí của bạn",
+          "Lái xe",
+          "Lái xe",
+          "Tùy chọn",
+          "Tùy chọn",
+          "Chia sẻ",
+          "Chia sẻ",
+          "Đóng",
+          "Đóng",
+          "Chế độ lái xe: 22 giờ 44 phút",
+          "23 giờ",
+          "Chế độ xe mô tô hai bánh: không khả dụng",
+          "—",
+          "Chế độ phương tiện công cộng: 1 ngày 8 giờ"
+        ],
+        "bal_blocks_microg": 0,
+        "ask_permission_microg": 0,
+        "microg_loc_binds": 0,
+        "hidden_api_installsource": 0,
+        "fatals_or_verifyerr": 0
+      },
+      "limitations": "Rooted KernelSU device (non-destructive isolated QA clone; stock com.google.android.apps.maps verified restored to 4 original Google-signed splits); does not independently prove unrooted OEM Android 17 behavior.",
+      "timestamp_utc": "2026-12-11T23:52:28Z"
     },
     {
-      "id": "L4-L5-L10-PHYSICAL-ZALO-CLONE",
-      "level": "LEVEL_4_5_8_9_10_SIGN_INSTALL_INTEGRATION_DEVICE",
-      "command": "run_physical_device_qa.py -> com.zing.zalo.clone on 49d8c506 (Android 15)",
+      "id": "TITAN-CONVERGED-HARDWARE-QA",
+      "level": "PHYSICAL_DEVICE_ANDROID15_3_ISOLATED_CLONES",
+      "command": "Gradle full test/API26/buildAndroid + 20 CI Python/Node gates + Morphe CLI + zipalign + apksigner verify + Android 15 (49d8c506) live install/ART-verify/launch across Maps X0R, Photos 8.4.0 Clone & Zalo 26.12.01 Clone",
       "result": "PASS",
-      "observed": "applied=131/131, apksigner verify PASS, art_verify_gate PASS (compile='Success', hard_errors=0, 2171ms), PID=12173, window focus com.zing.zalo.clone/com.zing.zalo.zaxor.icon.Original, fatals=0, temp clone uninstalled cleanly",
-      "timestamp_utc": "2026-12-10T20:36:48Z"
+      "observed": {
+        "gradle_full_54s": "PASS (264 tasks; all 5 extensions + shared-ui + :patches:test + checkAndroidApi + buildAndroid + generatePatchesList)",
+        "ci_20_gates": "PASS (12/12 batches; portfolio_quality blockers=0 warnings=0; bytecode_safety HIGH=0 MEDIUM=0 LOW=0 GUARDED=12; feature_gap blockers=0 apps=5 live_patches=280; localization 248 locales x 204 keys = 50,592 strings; provenance modified_by=0)",
+        "maps_x0r_converged": {
+          "applied": 45,
+          "signed_size_bytes": 91307675,
+          "signed_sha256": "E2EDA38038D9748F5B9C67996F08C0CFEB38164E8EB2B439CC569B0C958CB134",
+          "cert_sha256": "8bb99386fa22c88b796f90b9e0d035c2af015ea62df4e1e596ba208fb01e17d0",
+          "aapt2_restart_detection_enabled": false,
+          "install": "PASS",
+          "art_verify": "PASS",
+          "cold_total_time_ms": 762,
+          "cold_wait_time_ms": 774,
+          "cold_startup_delta_vs_1066ms": "-304 ms (-28.5%)",
+          "x0r_pill_visible": true,
+          "fatal_verify_anr": 0,
+          "bal_microg": 0,
+          "hidden_api_spam": 0
+        },
+        "photos_840_clone": {
+          "applied": 34,
+          "signed_size_bytes": 192923377,
+          "signed_sha256": "A0EB8CA1B8A0B510A4D6953304EE9F73E9354248630D7768CA4309A6A091121E",
+          "install": "PASS",
+          "art_verify": "PASS",
+          "focus": "com.google.android.apps.photos.x0r/com.google.android.apps.photos.home.HomeActivity",
+          "fatal_verify_anr": 0
+        },
+        "zalo_261201_clone": {
+          "applied": 56,
+          "signed_size_bytes": 129329817,
+          "signed_sha256": "57B4B78E0D7FE8DE4B3DE4FF9BEEFEC889B6B22C53607EF17922B79C8A8C79EB",
+          "install": "PASS",
+          "art_verify": "PASS",
+          "focus": "com.zing.zalo.clone/com.zing.zalo.zaxor.icon.Original",
+          "fatal_verify_anr": 0
+        },
+        "netflix_995_artifact": {
+          "applied": 69,
+          "signed_size_bytes": 67667859,
+          "signed_sha256": "0B00FCB4D2D12AB7DC307940A03A34170FEA282A82E834B33CC1CE04F3D27BA1",
+          "dex_files": 8,
+          "libkxguard_so": "lib/arm64-v8a/libkxguard.so (13752 B)",
+          "device_install": "NOT_RUN_TO_PROTECT_STOCK_APP"
+        }
+      },
+      "limitations": "Physical QA ran on rooted KernelSU Xiaomi 22081212G (Android 15 / API 35, arm64-v8a) via isolated clones only; stock user apps untouched; rooted device does not independently establish unrooted OEM Android 16/17 compatibility.",
+      "timestamp_utc": "2026-12-12T00:08:00Z"
     }
   ]
 }

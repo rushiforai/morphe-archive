@@ -99,8 +99,8 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .row .side > .lt7, .row .side > .sw { margin-right: -6px; }
 .row:has(.side > .lt7, .side > .sw) { gap: 10px; }
 .row .lk { width: 14px; height: 14px; fill: var(--m-warning); vertical-align: -1px; margin-left: 6px; }
-.row .side .need3 { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-warning); line-height: 1.3; max-width: 112px; text-align: center; align-self: flex-end; }
-.row .side :is(.need3, .goto) { translate: var(--lkx, 0px) 0; } /* centred under the locked control (fitLocks in list-fit.js) */
+.row > .txt > .need3 { margin-top: 3px; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; color: var(--m-warning); line-height: 1.3; } /* under the title and description (Dec 11, Max) */
+.row .side .goto { translate: var(--lkx, 0px) 0; } /* centred under the locked control (fitLocks in list-fit.js) */
 #list .gone { display: none; }
 .row .over { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); letter-spacing: .02em; margin-bottom: 1px; }
 .goto { height: 26px; padding: 0 calc(8px - (var(--tx, 1) - 1) * 20px) 0 calc(10px - (var(--tx, 1) - 1) * 20px); font-size: calc(11.5px * var(--tx, 1)); white-space: nowrap; }
@@ -133,6 +133,7 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 :is(.kids, .shared) > .kin.duo2.one { grid-template-columns: minmax(0, 1fr); } /* titles too long for two columns (fitLines) */ /* an area with one plain card: it spans the box */
 :is(.kids, .shared) > .kin.duo2 > .row:not(.pressing)::after { display: none; }
 :is(.kids, .shared) > .kin.duo2 > .row .sum, :is(.kids, .shared) > .kin.duo2 > .row:not(.dis) :is(.need3, .goto) { display: none; }
+.shared > .kin.duo2 > .unit { grid-column: 1 / -1; } .shared > .kin.duo2 > .unit > .row { padding: 8px 10px 8px 8px; min-height: 50px; gap: 6px; } .shared > .kin.duo2 > .unit > .row.row { border-top: 0; } .shared > .kin.duo2 > .unit > .row > .side > :is(.lt7, .sw) { margin-right: 0; } /* a switch with sub-settings in an area box lines up with the toggles round it (the top bar's Settings button, Dec 11) */
 /* a locked card in two columns takes the whole width, with its "Needs ..." line and its button to the setting that
    unlocks it (Hide 'Lock screen' menu sat in half a box with neither) */
 :is(.kids, .shared) > .kin.duo2 > .row.dis { grid-column: 1 / -1; }
@@ -162,7 +163,7 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .lt7[data-tone="neg"] > i { background: #5c2b2b; }
 html:not(.touchwait) .lt7:active > i { width: calc(50% + 4px); } /* the thumb stretches a little under the finger */
 html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(100% - 12px)); }
-.lt7 > span { display: grid; place-items: center; min-width: 34px; padding: 0 calc(7px - (var(--tx, 1) - 1) * 13px); white-space: nowrap; border-radius: 999px; color: var(--m-on-var, #aaa); transition: color .3s var(--ease); }
+.lt7 > span { display: grid; place-items: center; min-width: max(34px, var(--lt-half, 0px)); padding: 0 calc(7px - (var(--tx, 1) - 1) * 13px); white-space: nowrap; border-radius: 999px; color: var(--m-on-var, #aaa); transition: color .3s var(--ease); }
 .lt7[data-at="l"] > span:first-of-type, .lt7[data-at="r"] > span:last-of-type { color: var(--on-green-ink); }
 .lt7[data-tone="neg"][data-at="l"] > span:first-of-type, .lt7[data-tone="neg"][data-at="r"] > span:last-of-type { color: #ffd9d6; }
 .lt7.still > i, .lt7.still > span, .sw.still, .sw.still::after { transition: none; }
@@ -271,8 +272,13 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 /* the glass navigation bar (stories/nav.js, after YouTubeGlassNavigationBar): a capsule as wide as its buttons,
    10 dp above the bottom; buttons that don't fit are left out; the selected one has a rounded indicator */
 .navbar.glassnav { display: flex; align-items: center; margin: 0 auto 10px; padding: 0; justify-content: center; box-sizing: border-box; border-top-width: 1.5px; }
-.navbar.glassnav .ntab { flex: 0 0 var(--gbw, 72px); min-width: 0; position: relative; align-self: stretch; display: grid; align-content: center; }
-.navbar.glassnav .ntab.gcut { display: none !important; }
+.navbar.glassnav { transition: width .3s var(--ease), --nfit .3s var(--ease); } .navbar.glassnav .ntab { transition: flex-basis .3s var(--ease); flex: 0 0 var(--gbw, 72px); min-width: 0; position: relative; align-self: stretch; display: grid; align-content: center; }
+/* buttons that don't all fit are drawn smaller together, none cut (Dec 11). The size glides: a plain zoom transition
+   jumped in one frame (Max: "it currently almost pops in and out"), so the number behind it is what moves */
+@property --nfit { syntax: "<number>"; inherits: true; initial-value: 1; }
+.navbar { transition: --nfit .3s var(--ease); }
+.navbar .ntab > div { zoom: var(--nfit, 1); }
+.fitrow { transition: --nfit .3s var(--ease); } .fitrow > .c > .pbtn { zoom: var(--nfit, 1); }
 /* (on the button's content, positioned against the button: the part's own ::before and ::after are its ring and glow) */
 .navbar.glassnav .ntab.gsel > div { position: static !important; }
 .navbar.glassnav .ntab.gsel > div::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 50%; width: min(calc(100% - 8px), 96px); translate: -50% 0; border-radius: max(0px, calc(var(--gr, 16px) - 4px)); background: rgba(255,255,255,.15); pointer-events: none; }
@@ -314,3 +320,84 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .stage [style*="overflow-x:auto"] > * { flex-shrink: 0; }
 .stage *::-webkit-scrollbar, .canvas *::-webkit-scrollbar, .phone::-webkit-scrollbar, .phone *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
+
+/* Section headings (Max, Dec 11: "sections that then list settings underneath should ... be highlighted but not be a pill.
+   It should be more obvious where a section starts ... currently it's a small text and then the settings under it are
+   offset a bit to the right. Adapted to all UI designs."). One look for every heading that names a group of cards: an
+   area box's name (Toolbar, On the player, YouTube's entries), a shared-word family's name (Filter bar), a caption (Filter bar, Swipe zones) and a group title
+   (Debugging): a full-width tinted band with the name in the card title's size, lines above and below. The cards under it
+   start at the list's own left edge: the indent and tree line stay for real sub-settings under their parent (.kids). */
+.phone { --sec-bg: rgba(255,255,255,.065); --sec-ink: #f1f1f1; --sec-line: rgba(255,255,255,.09); }
+.phone.theme-m3 { --sec-bg: color-mix(in srgb, var(--m-primary) 13%, transparent); --sec-ink: var(--m-primary); --sec-line: color-mix(in srgb, var(--m-primary) 22%, transparent); }
+.phone.theme-glass { --sec-bg: rgba(255,255,255,.08); --sec-ink: inherit; --sec-line: rgba(255,255,255,.12); }
+.phone.lite { --sec-bg: rgba(0,0,0,.045); --sec-ink: #0f0f0f; --sec-line: rgba(0,0,0,.08); }
+.phone.lite.theme-m3 { --sec-bg: color-mix(in srgb, var(--m-primary) 10%, transparent); --sec-ink: var(--m-primary); --sec-line: color-mix(in srgb, var(--m-primary) 18%, transparent); }
+.phone.lite.theme-glass { --sec-bg: rgba(0,0,0,.05); --sec-ink: inherit; --sec-line: rgba(0,0,0,.09); }
+.phone.phone.phone :is(.shared > .shead, .subhead, .gtitle) {
+  display: flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 10px 16px; background: var(--sec-bg); color: var(--sec-ink);
+  border-top: 1px solid var(--sec-line); border-bottom: 1px solid var(--sec-line);
+  font-size: calc(15px * var(--tx, 1)); font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.25; }
+.phone.phone.phone :is(.shared > .shead, .subhead, .gtitle) .gn { font-weight: 500; opacity: .7; }
+.phone .shared:has(> .shead) { border-top: 0; } /* the band draws the line */
+.phone.phone .shared > .shead + .row { padding-top: 12px; }
+.phone .shared[data-area] > .kin.duo2 { padding-left: 8px; margin-top: 0; } /* row padding 8 + 8 = the list's 16 px edge */
+.phone .shared[data-area] > .kin.duo2::before { display: none; }
+.phone :is(.subhead, .gtitle) + :is(.row, .unit, .shared) { border-top: 0; }
+.phone :is(.subhead, .gtitle) + .unit > .row:first-child { border-top: 0; }
+
+/* A group of locked sub-settings says what unlocks it once, at its top (list-render.js groupNotice; Dec 11, Max, UX review) */
+.kidnote { display: flex; align-items: center; gap: 10px; margin: 8px 12px 6px; padding: 9px 10px 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--m-warning, #f7c948) 9%, transparent); border: 1px solid color-mix(in srgb, var(--m-warning, #f7c948) 32%, transparent); color: var(--m-warning, #f7c948); font-size: calc(13.5px * var(--tx, 1)); font-weight: 500; line-height: 1.3; }
+.kidnote .kidnote-ico { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.kidnote .kidnote-t { flex: 1; min-width: 0; }
+.kidnote .kidnote-go { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; background: var(--m-primary-container, #0b3b66); color: var(--m-on-primary-container, #8fd0ff); font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+/* Theme backgrounds as colour swatches (list-controls.js swatchGrid; Dec 11, Max, UX review) */
+.ctl.swgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; margin-top: 10px; }
+.row .ctl.swgrid > .opt.swc, .row .ctl.swgrid > .opt.swc[aria-pressed] { background: none !important; box-shadow: none !important; }
+.row .ctl.swgrid > .opt.swc { all: unset; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 6px; min-width: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.swc > .swd { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 0 rgba(255,255,255,.12); display: grid; place-items: center; transition: box-shadow .25s var(--ease, ease), transform .18s var(--ease, ease); }
+.swc:active > .swd { transform: scale(.92); }
+.swc[aria-pressed="true"] > .swd { box-shadow: 0 0 0 2px var(--m-bg, #000), 0 0 0 4px var(--m-success, #4cc764); }
+.swc > .swd .swk { width: 20px; height: 20px; fill: var(--m-success, #4cc764); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.swc > .swd .swm { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(135deg, #8ab4f8, #c58af9); font: 700 9px/16px Roboto, sans-serif; font-style: normal; color: #000; text-align: center; }
+/* Custom: a soft, blended colour wheel under a glassy highlight */
+.swc.swcustom > .swd { background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.55), rgba(255,255,255,0) 58%), conic-gradient(from 200deg, #ff8a9a, #ffc26e, #c9f07a, #6fe3c8, #79b8ff, #b494ff, #ff8ad8, #ff8a9a); filter: saturate(.92); }
+.swc.swcustom > .swd::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(160deg, rgba(255,255,255,.45), rgba(255,255,255,0) 45%); }
+.swc > .swl { max-width: 100%; font-size: calc(12px * var(--tx, 1)); line-height: 1.15; color: var(--m-on-var, #ccc); text-align: center; overflow-wrap: anywhere; }
+.swc[aria-pressed="true"] > .swl { color: var(--m-on-surface, #fff); font-weight: 600; }
+.row.dis .swc { opacity: var(--disabled, .38); }
+.phone.lite .swc > .swd { box-shadow: 0 0 0 1px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.4); }
+.phone.lite .swc[aria-pressed="true"] > .swd { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--m-success, #1e7a2c); }
+/* Section bands fold. Their arrow is the editor's sub-settings pill (list-glide.js applyFolds), with that pill's look in
+   every design and, in Glass, its glass under the finger (liquid.js). A press lays the design's own press layer over the
+   band and sinks it in a little; no drawn 3D gradient (Dec 11 16:50, Max: the pills "should follow our UI design better,
+   including our glass design reactivity and language ... making them look rough and out of place"; 15:39: "they should
+   pop out but sink in"). */
+.secfold { display: none !important; }
+.phone.phone.phone .band { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; position: relative; isolation: isolate;
+  --band-press: rgba(255,255,255,.08); transition: border-radius .3s cubic-bezier(.4,0,.2,1), margin-bottom .3s cubic-bezier(.4,0,.2,1); } /* (with the fold: list-glide.js toggleBand) */
+.phone.phone.phone.lite .band { --band-press: rgba(0,0,0,.06); }
+.phone.phone.phone.theme-m3 .band { --band-press: color-mix(in srgb, var(--sec-ink, #fff) 12%, transparent); }
+.phone.phone.phone.theme-glass .band { --band-press: var(--g-press); }
+.phone.phone.phone .band::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--band-press); opacity: 0; pointer-events: none; z-index: -1;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.28); transition: opacity .2s var(--ease, ease); }
+.phone.phone.phone.lite .band::before { box-shadow: inset 0 2px 4px rgba(0,0,0,.10); }
+html:not(.touchwait) .phone.phone.phone .band:active::before { opacity: 1; transition-duration: .06s; }
+.phone.phone.phone .band > .bandbtn { margin-left: auto; min-width: 0; width: 34px; height: 22px; padding: 0; flex: none; }
+.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform .3s cubic-bezier(.4,0,.2,1); }
+.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { transform: none; } /* (as the sub-settings pill: up while open, down while folded) */
+html:not(.touchwait) .phone.phone.phone.theme-glass .band:active > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
+html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbtn { filter: brightness(1.15); }
+/* A caption or a group title in the card designs is the rounded top of the card it heads, the same as an area box's
+   name (Dec 11 16:50, Max: "Fullscreen > On the player (correct) vs Swipe zones"; "in some areas they appear to have
+   different shading and design all together"): the card's colour and rim under the section tint, the card under it
+   joined (list-glide.js bandJoin); folded, a whole rounded card. */
+.phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band { margin: 12px 0 0; border: 0; border-radius: 22px 22px 0 0;
+  background-color: var(--m-c); background-image: linear-gradient(var(--sec-bg), var(--sec-bg)); box-shadow: inset 0 0 0 1px var(--m-card-edge); }
+.phone.phone.phone.theme-m3 .gtitle.band { margin: 12px 5px 0; }
+.phone.phone.phone.theme-glass :is(.subhead, .gtitle).band { background-color: var(--g-card); box-shadow: var(--g-card-edge); }
+.phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
+.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .zgrid, .shared), .gtitle.band:not(.bandshut) + .group > :first-child), /* (by the markup too: a card drawn after the band never shows round for a frame) */
+.phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
+/* an area box's name is its card's top already */
+.phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.phone.phone.phone.theme-m3 .shared > .band.bandshut:first-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; border-bottom-color: transparent; }

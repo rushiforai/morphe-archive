@@ -9,7 +9,6 @@ jobs:
     name: Release
     permissions:
       contents: write
-      packages: write
       id-token: write
       attestations: write
       issues: write
@@ -61,6 +60,36 @@ jobs:
       # This covers non-main/dev branches, chore commits, docs commits, etc.
       - name: Verify project compiles
         if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  backmerge:
+    name: Back merge main to dev
+    needs: release
+    # Sync main even when a push produces no release or the release job fails.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main, including any release commits
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Back merge main to dev
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git push origin HEAD:dev; then
+            exit 0
+          fi
+
+          git fetch origin dev
+          git switch --detach FETCH_HEAD
+          if ! git merge main -m 'chore: Merge branch `main` to `dev` [skip ci]'; then
+            echo "::error::Merge conflicts. Merge main into dev manually."
+            exit 1
+          fi
+          git push origin HEAD:dev

@@ -30,9 +30,6 @@ private const val SERVICE = "org.ungoogled.car.MapsCarAppService"
 private const val WAZE_MOD_BIND = "com.wazemod.api.action.BIND"
 private const val WAZE_MOD_REQUEST_ACCESS = "com.wazemod.api.action.REQUEST_ACCESS"
 private const val WAZE_MOD_ACCESS_ACTIVITY = "org.ungoogled.car.WazeModAccessActivity"
-/** xADAS' data link: the distance to the vehicle ahead, which the overlay shows. */
-private const val XADAS_PACKAGE = "com.kaibatech.drivedeck.xadas"
-private const val XADAS_BIND = "com.kaibatech.drivedeck.xadas.action.BIND_LINK"
 /** The overlay's icons in the patches file (from WazeHUD), listed in index.txt. */
 private const val WAZE_ICONS = "/maps/waze"
 
@@ -148,15 +145,6 @@ private val carAppManifestPatch = resourcePatch(
                 wazePackage.setAttribute("android:name", name)
                 queries.appendChild(wazePackage)
             }
-            // xADAS (Pro) shares the distance to the vehicle ahead the same way (https://github.com/drivedeck/link).
-            val xadasPackage = manifest.createElement("package")
-            xadasPackage.setAttribute("android:name", XADAS_PACKAGE)
-            queries.appendChild(xadasPackage)
-            val xadasIntent = manifest.createElement("intent")
-            val xadasAction = manifest.createElement("action")
-            xadasAction.setAttribute("android:name", XADAS_BIND)
-            xadasIntent.appendChild(xadasAction)
-            queries.appendChild(xadasIntent)
             root.insertBefore(queries, application)
 
             val access = manifest.createElement("activity")
@@ -306,7 +294,7 @@ val carAppServicePatch = bytecodePatch(
     description = "Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows " +
         "Maps' own car UI on it. Sends directions to supported vehicle displays. " +
         "Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, " +
-        "plus xADAS distance and an optional flashing border when speeding on Android Auto. Off by default.",
+        "plus an optional flashing border when speeding on Android Auto. Off by default.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

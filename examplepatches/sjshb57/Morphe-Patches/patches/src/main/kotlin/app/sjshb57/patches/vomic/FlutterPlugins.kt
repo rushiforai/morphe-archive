@@ -7,8 +7,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.reference.Reference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -41,7 +42,7 @@ internal fun removeFlutterPlugins(vararg names: String) {
     val removedTypes = mutableSetOf<String>()
     val targets = names.toSet()
     check(targets.size == names.size)
-    val references = instructions.map { (it as? ReferenceInstruction)?.reference }
+    val references = instructions.map { it.getReference<Reference>() }
 
     for (name in targets) {
         val message = references.indices.single { index ->
@@ -104,7 +105,7 @@ internal fun removeFlutterPlugins(vararg names: String) {
     }
     check(updated.tryBlocks.none { it.codeUnitCount <= 0 })
     check(updated.instructions.none { instruction ->
-        when (val ref = (instruction as? ReferenceInstruction)?.reference) {
+        when (val ref = instruction.getReference<Reference>()) {
             is TypeReference -> ref.type in removedTypes
             is MethodReference -> ref.definingClass in removedTypes
             is FieldReference -> ref.definingClass in removedTypes || ref.type in removedTypes

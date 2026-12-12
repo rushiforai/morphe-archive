@@ -70,7 +70,9 @@ val mapsAuroraHubSuitePatch = patch(
                 val el = activities.item(i) as? Element ?: continue
                 val name = el.getAttribute("android:name")
                 if (name == SETTINGS_ACTIVITY_NAME) settingsExists = true
-                if (name.endsWith("MapsActivity")) {
+                if (name == "com.google.android.maps.MapsActivity") {
+                    mainMapsEl = el
+                } else if (mainMapsEl == null && (name == "MapsActivity" || name.endsWith(".MapsActivity"))) {
                     mainMapsEl = el
                 }
             }

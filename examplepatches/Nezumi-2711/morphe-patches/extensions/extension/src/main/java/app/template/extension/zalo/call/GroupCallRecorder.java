@@ -46,7 +46,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * or block.
  *
  * <p>Every path here checks the group flag first and never touches the 1-1 helpers of
- * {@link CallRecorder} (dx2 peer handle, ums call model): during a group call those still hold the last
+ * {@link CallRecorder} (l13 peer handle, u8t call model): during a group call those still hold the last
  * 1-1 call.
  */
 public final class GroupCallRecorder {
@@ -55,18 +55,18 @@ public final class GroupCallRecorder {
     private static final String TAG = "GroupCallRecorder";
     private static final long MIN_DURATION_MS = 2000;
 
-    // Obfuscated Zalo 26.11.01 names, kept in one place (checked by CallRecordingPatch at patch time).
-    private static final String GROUP_FLAG_CLASS = "ens";   // static boolean B: the current call is a group call
+    // Obfuscated Zalo 26.12.01 names, kept in one place (checked by CallRecordingPatch at patch time).
+    private static final String GROUP_FLAG_CLASS = "f9t";   // static boolean B: the current call is a group call
     private static final String GROUP_FLAG = "B";
-    private static final String GROUP_CALLBACK_HOLDER = "bfv"; // static final cfv a
+    private static final String GROUP_CALLBACK_HOLDER = "p2w"; // static final q2w a
     private static final String GROUP_CALLBACK_FIELD = "a";
-    private static final String GROUP_MODEL = "a";           // cfv.a() -> cvb (synchronized)
+    private static final String GROUP_MODEL = "a";           // q2w.a() -> g5c (synchronized)
     private static final String GROUP_MODEL_STATE = "H";     // int, 5 = connected
     private static final String GROUP_MODEL_NAME = "j";      // String group name
     private static final String GROUP_MODEL_OUTGOING = "J";  // boolean
-    private static final String GROUP_PEER_HOLDER = "dvb";   // static a() -> dvb, b() -> in call
-    private static final String GROUP_INFO_HOLDER = "dos";   // static final fos a
-    private static final String GROUP_INFO_NAME = "h";       // fos.h String group name
+    private static final String GROUP_PEER_HOLDER = "h5c";   // static a() -> h5c, b() -> in call
+    private static final String GROUP_INFO_HOLDER = "fat";   // static final hat a
+    private static final String GROUP_INFO_NAME = "h";       // hat.h String group name
     private static final int STATE_CONNECTED = 5;
 
     /** Default when no initPlayout was seen yet; what Zalo used in every observed group call. */
@@ -176,9 +176,9 @@ public final class GroupCallRecorder {
         current.offer(Chunk.MIC, buffer, bytes, recordRate, recordChannels);
     }
 
-    // ---- group call lifecycle (cfv hooks) ----
+    // ---- group call lifecycle (q2w hooks) ----
 
-    /** cfv.onCallConfirmed / onCallJoinMeetingSuccess: the group call is (about to be) connected. */
+    /** q2w.onCallConfirmed / onCallJoinMeetingSuccess: the group call is (about to be) connected. */
     public static void onGroupConnected() {
         try {
             trackCallScreen();
@@ -193,7 +193,7 @@ public final class GroupCallRecorder {
         }
     }
 
-    /** cfv.onCallEnd: stop and save. */
+    /** q2w.onCallEnd: stop and save. */
     public static void onGroupCallEnd() {
         try {
             stop();
@@ -445,7 +445,7 @@ public final class GroupCallRecorder {
 
     // ---- Zalo bridge (reflection) ----
 
-    /** ens.B: Zalo's "current call is a group call" flag. */
+    /** f9t.B: Zalo's "current call is a group call" flag. */
     static boolean isGroupFlag() {
         try {
             Field field = groupFlagField;
@@ -465,7 +465,7 @@ public final class GroupCallRecorder {
         return isGroupFlag() && groupPeerInCall();
     }
 
-    /** dvb.a().b(): GroupCallPeerJNI.group_call_peer_is_in_call on the current group handle (read only). */
+    /** h5c.a().b(): GroupCallPeerJNI.group_call_peer_is_in_call on the current group handle (read only). */
     private static boolean groupPeerInCall() {
         try {
             Class<?> holder = Class.forName(GROUP_PEER_HOLDER);
@@ -477,7 +477,7 @@ public final class GroupCallRecorder {
         }
     }
 
-    /** cfv.a(): the group call model (cvb), or null. */
+    /** q2w.a(): the group call model (g5c), or null. */
     private static Object groupModel() {
         try {
             Object callback = Class.forName(GROUP_CALLBACK_HOLDER).getField(GROUP_CALLBACK_FIELD).get(null);
@@ -488,7 +488,7 @@ public final class GroupCallRecorder {
         }
     }
 
-    /** cvb.H == 5 (connected), else the native group peer's in-call state. */
+    /** g5c.H == 5 (connected), else the native group peer's in-call state. */
     private static boolean connected() {
         Object model = groupModel();
         if (model != null) {
@@ -511,7 +511,7 @@ public final class GroupCallRecorder {
         }
     }
 
-    /** The group's name: cvb.j, else dos.a.h; empty when neither is known. */
+    /** The group's name: g5c.j, else fat.a.h; empty when neither is known. */
     private static String groupName() {
         try {
             Object model = groupModel();

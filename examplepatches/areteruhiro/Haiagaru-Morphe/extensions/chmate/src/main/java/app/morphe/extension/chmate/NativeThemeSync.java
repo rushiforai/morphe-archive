@@ -25,6 +25,7 @@ import org.json.JSONObject;
 /** Supplies a theme to ChMate's existing loader and lets its native palette cache reload it. */
 public final class NativeThemeSync {
     static final String FOLLOW = "themeFollowDevice", BLACK = "themeAmoledBlack";
+    private static final String BLACK_DIALOG_EXCLUSION = "themeAmoledPostingDialogExclusionV1";
     private static final String DAY = "themeDeviceDay", NIGHT = "themeDeviceNight";
     private static final String[] BUILTIN = {"day", "night", "ingrs", "gray", "sky", "day3", "night2"};
     private static final String[] NAMES = {"昼", "夜", "Ingress", "グレー", "スカイ", "昼 3", "夜 2"};
@@ -68,12 +69,8 @@ public final class NativeThemeSync {
             @Override public void onConfigurationChanged(Configuration configuration) { refreshSoon(); }
             @Override public void onLowMemory() {}
         });
-        if (state.black && state.blackPath == null) {
-            FILES.execute(() -> {
-                try { writeBlack(app); state = new State(app, prefs); refreshSoon(); }
-                catch (Exception e) { android.util.Log.w("Haiagaru", "Cannot prepare AMOLED palette", e); }
-            });
-        }
+        if (state.black && (state.blackPath == null || !prefs.getBoolean(BLACK_DIALOG_EXCLUSION, false)))
+            prepareBlackPalette(app, prefs);
     }
 
     private static final class Options {
@@ -83,23 +80,54 @@ public final class NativeThemeSync {
             if (previous == null) return;
             State next = new State(previous.app, settings);
             state = next;
-            if (next.black && next.blackPath == null) {
-                FILES.execute(() -> {
-                    try { writeBlack(next.app); state = new State(next.app, settings); refreshSoon(); }
-                    catch (Exception e) { android.util.Log.w("Haiagaru", "Cannot prepare AMOLED palette", e); }
-                });
-            }
+            if (next.black && (next.blackPath == null || !settings.getBoolean(BLACK_DIALOG_EXCLUSION, false)))
+                prepareBlackPalette(next.app, settings);
             refreshSoon();
         };
     }
 
+    private static void prepareBlackPalette(android.content.Context app, SharedPreferences settings) {
+        FILES.execute(() -> {
+            try {
+                writeBlack(app);
+                settings.edit().putBoolean(BLACK_DIALOG_EXCLUSION, true).apply();
+                state = new State(app, settings);
+                refreshSoon();
+            } catch (Exception e) {
+                android.util.Log.w("Haiagaru", "Cannot prepare AMOLED palette", e);
+            }
+        });
+    }
+
     public static String selected(String fallback) {
         State current = state;
-        return current == null ? fallback : current.selected(fallback);
+        if (current == null) return fallback;
+        // ChMate uses the same preference palette for the posting window.
+        // Keep that screen on its native palette even while the surrounding UI
+        // uses the AMOLED palette.
+        if (current.blackPath != null && postingThemeLookup()) return fallback;
+        return current.selected(fallback);
+    }
+
+    private static boolean postingThemeLookup() {
+        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+            String name = frame.getClassName();
+            if (name.equals("jp.syoboi.a2chMate.activity.ResEditActivity")
+                    || name.startsWith("jp.syoboi.a2chMate.activity.ResEditActivity$")) return true;
+        }
+        return false;
+    }
+
+    private static boolean postingActivity(Activity activity) {
+        return activity != null && activity.getClass().getName().startsWith("jp.syoboi.a2chMate.activity.ResEditActivity");
     }
 
     static void created(Activity activity) {
         if (state == null) return;
+        if (postingActivity(activity)) {
+            applied.remove(activity);
+            return;
+        }
         applied.put(activity, selected(""));
         blackBars(activity);
     }
@@ -111,6 +139,7 @@ public final class NativeThemeSync {
     static void resumed(Activity activity) {
         if (state == null) return;
         foreground = new WeakReference<>(activity);
+        if (postingActivity(activity)) return;
         refreshSoon();
     }
 
@@ -122,6 +151,7 @@ public final class NativeThemeSync {
     private static final Runnable REFRESH = () -> {
         Activity activity = foreground.get();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (postingActivity(activity)) return;
         String previous = applied.get(activity);
         String current = selected("");
         if (previous != null && !previous.equals(current)) {
@@ -134,7 +164,7 @@ public final class NativeThemeSync {
 
     private static void blackBars(Activity activity) {
         State current = state;
-        if (current == null || current.blackPath == null) return;
+        if (current == null || current.blackPath == null || postingActivity(activity)) return;
         Window window = activity.getWindow();
         window.setBackgroundDrawableResource(android.R.color.black);
         window.setStatusBarColor(Color.BLACK);
@@ -181,7 +211,7 @@ public final class NativeThemeSync {
             FILES.execute(() -> {
                 try {
                     writeBlack(activity.getApplicationContext());
-                    settings.edit().putBoolean(BLACK, true).apply();
+                    settings.edit().putBoolean(BLACK, true).putBoolean(BLACK_DIALOG_EXCLUSION, true).apply();
                 } catch (Exception e) {
                     activity.runOnUiThread(() -> {
                         black.setChecked(false);
@@ -193,7 +223,7 @@ public final class NativeThemeSync {
             });
         });
         android.widget.TextView help = new android.widget.TextView(activity);
-        help.setText("端末の外観に応じて、選んだ昼用／夜用テーマに切り替えます。AMOLEDブラックを有効にすると、ツールバー・一覧・スレ本文・ダイアログなどの背景を黒にします。両方とも初期オフです。");
+        help.setText("端末の外観に応じて、選んだ昼用／夜用テーマに切り替えます。AMOLEDブラックを有効にすると、ツールバー・一覧・スレ本文の背景を黒にします。投稿画面やダイアログは標準テーマの配色を保ちます。両方とも初期オフです。");
         options.addView(help);
     }
 
@@ -246,7 +276,7 @@ public final class NativeThemeSync {
 
     private static void writeBlack(android.content.Context app) throws Exception {
         JSONObject json = new JSONObject();
-        for (String key : new String[]{"windowBackgroundColor","actionBarBackgroundColor","dialogBackgroundColor",
+        for (String key : new String[]{"windowBackgroundColor","actionBarBackgroundColor",
                 "listBackgroundColor","listPopupBackgroundColor","resHeaderBackgroundColor","editBackgroundColor",
                 "editBackgroundShadowColor","resBodyBackgroundColor","resReplyBackgroundColor"})
             json.put(key, Color.BLACK);

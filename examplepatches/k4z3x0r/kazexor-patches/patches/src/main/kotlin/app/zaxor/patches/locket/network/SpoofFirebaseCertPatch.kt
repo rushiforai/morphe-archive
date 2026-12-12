@@ -14,37 +14,28 @@ package app.zaxor.patches.locket.network
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_SETTINGS
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
-import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
 private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
-
-private val certProducerSpecs = listOf(
-    "LKd/c;" to "g",                                                      // Firebase Installations
-    "Lcom/google/firebase/remoteconfig/internal/e;" to "l",               // Remote Config
-    "Lcom/google/firebase/remoteconfig/internal/ConfigFetchHttpClient;" to "i",
-    "LKc/p;" to "d",                                                      // Firebase App Check
-    "Lcom/google/android/gms/internal/firebase-auth-api/zzaen;" to "zza", // Firebase Auth
-)
-
-internal val locketCertProducerFingerprints = certProducerSpecs.map { (owner, methodName) ->
-    Fingerprint(
-        definingClass = owner,
-        name = methodName,
-        parameters = emptyList(),
-        returnType = "Ljava/lang/String;",
-        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    )
-}
+private const val HEADER_ANDROID_CERT = "X-Android-Cert"
 
 /**
- * Replaces the 5 Google/Firebase SDK methods that compute the `X-Android-Cert` header from the
- * APK signing certificate with Locket's original release SHA-1 so Firebase Installations, Remote
- * Config, App Check, and Firebase Auth continue working after Morphe re-signs the APK.
+ * Replaces every `URLConnection.setRequestProperty("X-Android-Cert", ...)` /
+ * `addRequestProperty("X-Android-Cert", ...)` value in the APK with Locket's original release SHA-1
+ * using zero hardcoded obfuscated class names, so Firebase Installations, Remote Config, App Check,
+ * and Firebase Auth keep working after Morphe re-signs the APK (including Native 2.2.3+).
  */
 internal val spoofFirebaseCertPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -65,14 +56,82 @@ internal val spoofFirebaseCertPatch = patch {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters (got '$sha1').")
         }
 
-        locketCertProducerFingerprints.forEach { fingerprint ->
-            fingerprint.method.addInstructions(
-                0,
-                """
-                    const-string v0, "$sha1"
-                    return-object v0
-                """.trimIndent(),
-            )
+        val targetSites = mutableListOf<Triple<String, String, Int>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices) {
+                    val str = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    if (str != HEADER_ANDROID_CERT) continue
+                    for (j in (i + 1) until minOf(i + 8, insns.size)) {
+                        val ref = (insns[j] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                        if (ref.definingClass == "Ljava/net/URLConnection;" &&
+                            (ref.name == "setRequestProperty" || ref.name == "addRequestProperty") &&
+                            ref.parameterTypes.size == 2
+                        ) {
+                            targetSites += Triple(classDef.type, method.name, j)
+                            break
+                        }
+                    }
+                }
+            }
+        }
+
+        if (targetSites.isEmpty()) {
+            throw PatchException("Could not locate any X-Android-Cert URLConnection header sites.")
+        }
+
+        var patchedCount = 0
+        for ((ownerType, methodName, _) in targetSites.distinctBy { it.first to it.second }) {
+            val mutableClass = mutableClassDefBy(ownerType)
+            val mutableMethod = mutableClass.methods.firstOrNull { m ->
+                m.name == methodName &&
+                    m.implementation?.instructions?.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == HEADER_ANDROID_CERT
+                    } == true
+            } ?: continue
+            val insns = mutableMethod.implementation?.instructions?.toList() ?: continue
+            // Patch in reverse order so earlier indices stay valid.
+            val indicesToPatch = mutableListOf<Pair<Int, Int>>()
+            for (i in insns.indices) {
+                val str = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
+                if (str != HEADER_ANDROID_CERT) continue
+                for (j in (i + 1) until minOf(i + 8, insns.size)) {
+                    val ins = insns[j]
+                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == "Ljava/net/URLConnection;" &&
+                        (ref.name == "setRequestProperty" || ref.name == "addRequestProperty") &&
+                        ref.parameterTypes.size == 2
+                    ) {
+                        val valueReg = when (ins.opcode) {
+                            Opcode.INVOKE_VIRTUAL -> (ins as FiveRegisterInstruction).registerE
+                            Opcode.INVOKE_VIRTUAL_RANGE -> (ins as RegisterRangeInstruction).startRegister + 2
+                            else -> -1
+                        }
+                        if (valueReg in 0..255) {
+                            indicesToPatch += j to valueReg
+                        }
+                        break
+                    }
+                }
+            }
+            for ((invokeIdx, rawReg) in indicesToPatch.asReversed()) {
+                val locals = (mutableMethod.implementation!!.registerCount -
+                    ((if (com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(mutableMethod.accessFlags)) 0 else 1) +
+                        mutableMethod.parameterTypes.sumOf { p ->
+                            val s = p.toString()
+                            if (s == "J" || s == "D") 2 else 1
+                        })).coerceAtLeast(0)
+                val regName = if (rawReg < locals) "v$rawReg" else "p${rawReg - locals}"
+                mutableMethod.addInstructions(
+                    invokeIdx,
+                    "const-string $regName, \"$sha1\"",
+                )
+                patchedCount++
+            }
+        }
+        if (patchedCount == 0) {
+            throw PatchException("Matched X-Android-Cert sites but could not inject spoofed SHA-1.")
         }
     }
 }

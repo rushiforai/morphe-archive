@@ -27,7 +27,7 @@ private val visibleState = bytecodePatch {
 
 @Suppress("unused")
 val backgroundReadPatch = bytecodePatch(name = "Keep background conversations unread", description = "Do not mark incoming messages read when their conversation is left in the background.", default = true) {
-    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"))))
+    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"), AppTarget(version = "1.10.2"), AppTarget(version = "1.10.3"))))
     dependsOn(visibleState)
     execute {
         val method = Fingerprint(definingClass = "Lorg/fossify/messages/activities/ThreadActivity;", name = "c0", returnType = "Ljava/util/List;", parameters = emptyList()).method
@@ -43,7 +43,7 @@ val backgroundReadPatch = bytecodePatch(name = "Keep background conversations un
 
 @Suppress("unused")
 val visibleNotificationsPatch = bytecodePatch(name = "Avoid notifications for visible conversations", description = "Check visible conversation on the main thread before posting an incoming-message notification.", default = true) {
-    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"))))
+    compatibleWith(Compatibility(name = "Fossify Messages", packageName = "org.fossify.messages", targets = listOf(AppTarget(version = "1.10.1"), AppTarget(version = "1.10.2"), AppTarget(version = "1.10.3"))))
     dependsOn(visibleState)
     execute {
         val run = Fingerprint(definingClass = "Lj80;", name = "run", returnType = "V", parameters = emptyList()).method

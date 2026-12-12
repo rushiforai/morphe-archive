@@ -1,0 +1,8 @@
+[versions]
+morphe-patcher = "2.6.0"
+#noinspection GradleDependency
+smali = "5a5249e22f"
+gson = "2.15.0"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

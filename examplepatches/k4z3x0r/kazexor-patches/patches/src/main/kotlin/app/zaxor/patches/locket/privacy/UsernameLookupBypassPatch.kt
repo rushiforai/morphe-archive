@@ -26,7 +26,7 @@ import app.zaxor.patches.locket.shared.LOCKET_USERNAME_LOOKUP_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.indexAfterSuperCall
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.mainApplicationOnCreateFingerprint
+import app.zaxor.patches.locket.shared.resolveMainApplicationOnCreateMethod
 import app.zaxor.patches.locket.shared.LocketPolicyKernel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -178,7 +178,7 @@ internal val usernameLookupBypassPatch = patch {
     execute {
         LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.USERNAME_LOOKUP_BYPASS)
 
-        val dispatcher = callableHttpDispatcherFingerprint.method
+        val dispatcher = callableHttpDispatcherFingerprint.methodOrNull ?: return@execute
         val locals = dispatcher.localRegisterCount()
         if (locals < 1) {
             throw PatchException(
@@ -192,7 +192,7 @@ internal val usernameLookupBypassPatch = patch {
         )
         val resultJavaName = CallableContextInspector.resolveCallableResultJavaClassName()
 
-        val appOnCreate = mainApplicationOnCreateFingerprint.method
+        val appOnCreate = resolveMainApplicationOnCreateMethod()
         appOnCreate.addInstructions(
             appOnCreate.indexAfterSuperCall("onCreate"),
             """

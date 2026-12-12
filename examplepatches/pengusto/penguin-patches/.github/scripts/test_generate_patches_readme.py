@@ -18,6 +18,17 @@ def app_count(data):
                 for pkg in patch.get('compatiblePackages', []) or []})
 
 
+def illustrated_patches(data):
+    gallery = (ROOT / "docs/PATCH_EXAMPLES.md").read_text()
+    slugs = set(re.findall(r'<a id="([^"]+)"></a>', gallery))
+    return [p for p in data['patches'] if
+            re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", p['name'].lower())).strip("-") in slugs]
+
+
+def illustrated_app_count(data):
+    return app_count({'patches': illustrated_patches(data)})
+
+
 class ReleaseReadmeTests(unittest.TestCase):
     def render(self, data=None, expanded=False, readme=None):
         with tempfile.TemporaryDirectory() as tmp:
@@ -108,7 +119,7 @@ class ReleaseReadmeTests(unittest.TestCase):
         result = self.render(data)
         previews = result.split("<!-- PATCHES_PREVIEWS_START -->")[1].split("<!-- PATCHES_PREVIEWS_END -->")[0]
         headings = re.findall(r'^### <img [^\n]+ alt="([^"]+ app icon)"[^\n]+$', previews, re.MULTILINE)
-        self.assertEqual(len(headings), app_count(data))
+        self.assertEqual(len(headings), illustrated_app_count(data))
         self.assertIn("Kvaesitso app icon", headings)
         self.assertIn("Fossify Music Player app icon", headings)
 
@@ -138,7 +149,9 @@ class ReleaseReadmeTests(unittest.TestCase):
         for patch in data["patches"]:
             slug = re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", patch["name"].lower())).strip("-")
             with self.subTest(patch=patch["name"]):
-                self.assertIn(slug, sections, "released patches need a comparison")
+                if slug not in sections:
+                    self.assertNotIn(f"[Before / after](#preview-{slug})", rendered)
+                    continue
                 images = re.findall(r'<img src="([^"]+)"[^>]+alt="([^"]+)"', sections[slug])
                 self.assertGreaterEqual(len(images), 2, "each patch needs a comparison")
                 self.assertEqual(len(images) % 2, 0, "each comparison needs both sides")
@@ -150,7 +163,7 @@ class ReleaseReadmeTests(unittest.TestCase):
                         self.assertTrue((ROOT / "docs" / source).resolve().is_file(), source)
                 self.assertIn(f"[Before / after](#preview-{slug})", rendered)
 
-    def test_every_released_patch_has_a_reachable_image_pair(self):
+    def test_available_examples_have_reachable_image_pairs(self):
         data = json.loads((ROOT / "patches-list.json").read_text())
         self.check_gallery(data, self.render())
 
@@ -215,7 +228,7 @@ class ReleaseReadmeTests(unittest.TestCase):
         self.assertIn('src="tests/mihon/evidence/2026-10-30/after.png"', result)
         self.assertIn("Marc Went / Dunky13", result)
 
-    def test_readme_embeds_every_released_pair_with_root_relative_paths(self):
+    def test_readme_embeds_available_pairs_with_root_relative_paths(self):
         data = json.loads((ROOT / "patches-list.json").read_text())
         result = self.render(data)
         previews = result.split("<!-- PATCHES_PREVIEWS_START -->")[1].split("<!-- PATCHES_PREVIEWS_END -->")[0]
@@ -224,9 +237,10 @@ class ReleaseReadmeTests(unittest.TestCase):
         names = {p["name"] for p in data["patches"]}
         from finamp_catalogue import catalogue
         extra = len(catalogue()[1]) if "Finamp complete: all seven fixes" in names or "Finamp Complete" in names else 1
-        self.assertEqual(previews.count("<summary>"), len(data["patches"]) + extra)
-        self.assertEqual(len(re.findall(r"^### ", previews, re.MULTILINE)), app_count(data))
-        self.assertGreaterEqual(len(re.findall(r'<img [^>]*alt="(?:Before|After):', previews)), 2 * len(data["patches"]))
+        illustrated = illustrated_patches(data)
+        self.assertEqual(previews.count("<summary>"), len(illustrated) + extra)
+        self.assertEqual(len(re.findall(r"^### ", previews, re.MULTILINE)), illustrated_app_count(data))
+        self.assertGreaterEqual(len(re.findall(r'<img [^>]*alt="(?:Before|After):', previews)), 2 * len(illustrated))
         self.assertNotIn("## About these comparisons", previews)
         sections = dict(re.findall(r'<a id="preview-([^"]+)"></a>(.*?)(?=\n<a id=|\Z)', previews, re.DOTALL))
         compact_slug = ("finamp-complete-all-seven-fixes"
@@ -235,7 +249,7 @@ class ReleaseReadmeTests(unittest.TestCase):
         compact = sections[compact_slug]
         self.assertIn("captures do not depict the compact bundle", compact)
         self.assertEqual(len(re.findall(r'<img [^>]*alt="(?:Before|After):', compact)), 2)
-        for patch in data["patches"]:
+        for patch in illustrated:
             slug = re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", patch["name"].lower())).strip("-")
             with self.subTest(patch=patch["name"]):
                 images = re.findall(r'<img src="([^"]+)"[^>]+alt="([^"]+)"', sections[slug])
@@ -274,16 +288,17 @@ class ReleaseReadmeTests(unittest.TestCase):
         previews = result.split("<!-- PATCHES_PREVIEWS_START -->")[1].split("<!-- PATCHES_PREVIEWS_END -->")[0]
         self.assertEqual(len(re.findall(r'<img [^>]*alt="(?:Before|After):', previews)), 4)
 
-    def test_missing_released_preview_fails_without_rewriting_readme(self):
+    def test_patch_without_visual_example_is_listed_without_a_dead_preview_link(self):
         with tempfile.TemporaryDirectory() as tmp:
             metadata, target = Path(tmp) / "patches.json", Path(tmp) / "README.md"
             metadata.write_text(json.dumps({"version": "2.0.0", "patches": [{"name": "Missing evidence"}]}))
             original = (ROOT / "README.md").read_bytes()
             target.write_bytes(original)
             result = subprocess.run([sys.executable, str(SCRIPT), "pengusto/penguin-patches", "main", str(metadata), str(target)], capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Missing before/after evidence for Missing evidence", result.stderr)
-            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rendered = target.read_text()
+            self.assertIn("Missing evidence", rendered)
+            self.assertNotIn("#preview-missing-evidence", rendered)
 
     def test_unknown_and_universal_patches_do_not_gain_dead_links(self):
         data = {"version": "2.0.0", "patches": [

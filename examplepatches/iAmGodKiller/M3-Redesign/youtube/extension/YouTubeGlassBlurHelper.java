@@ -13,12 +13,14 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.Window;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 
@@ -39,8 +41,8 @@ final class YouTubeGlassBlurHelper {
     private static volatile int glassBlurRevision = 0;
     private static volatile float detectedDefaultBlurPx = -1f;
 
-    private static WeakReference<Object> lastFrostedDrawableRef = new WeakReference<>(null);
-    private static int lastFrostedDrawableRevision = -1;
+    private static final WeakHashMap<Object, Integer> APPLIED_FROSTED_REVISIONS = new WeakHashMap<>();
+    private static WeakReference<Object> lastNavFrostedDrawableRef = new WeakReference<>(null);
     private static WeakReference<Drawable> lastGlassCapsuleRef = new WeakReference<>(null);
     private static WeakReference<Drawable> savedGlassAppBgRef = new WeakReference<>(null);
 
@@ -102,9 +104,12 @@ final class YouTubeGlassBlurHelper {
                 if (glass != null) {
                     syncGlassCapsuleAppearance(glass, null);
                 }
-                Object frosted = lastFrostedDrawableRef.get();
+                Object frosted = lastNavFrostedDrawableRef.get();
                 if (frosted != null) {
                     applyRenderNodeBlurNow(frosted);
+                    synchronized (APPLIED_FROSTED_REVISIONS) {
+                        APPLIED_FROSTED_REVISIONS.put(frosted, glassBlurRevision);
+                    }
                     if (frosted instanceof Drawable) {
                         ((Drawable) frosted).invalidateSelf();
                     }
@@ -158,19 +163,11 @@ final class YouTubeGlassBlurHelper {
             detectedDefaultBlurPx = origX;
         }
         Shader.TileMode safeMode = tileMode != null ? tileMode : Shader.TileMode.CLAMP;
-        if (!isActive()) {
-            return RenderEffect.createBlurEffect(origX, origY, safeMode);
-        }
-        int blurDp = YouTubeAddonSettings.GLASS_BLUR_DP.get();
-        if (blurDp < 0) {
-            return RenderEffect.createBlurEffect(origX, origY, safeMode);
-        }
-        if (blurDp == 0) {
-            // Non-null minimal blur so RenderEffect.createChainEffect never receives null.
-            return RenderEffect.createBlurEffect(0.01f, 0.01f, safeMode);
-        }
-        float px = Math.max(0.5f, blurDp * YouTubeFullscreenFilter.appDensity);
-        return RenderEffect.createBlurEffect(px, px, safeMode);
+        // Always preserve YouTube's native blur effect at creation time so non-navigation-bar
+        // frosted surfaces (such as YouTube's translucent top toolbar) keep their native blur
+        // and tint chain untouched. Custom nav-bar blur is applied once per revision in
+        // onFrostedGlassDraw after verifying the drawable belongs to the navigation bar.
+        return RenderEffect.createBlurEffect(origX, origY, safeMode);
     }
 
     static void onFrostedGlassDraw(Object drawable) {
@@ -178,54 +175,117 @@ final class YouTubeGlassBlurHelper {
             return;
         }
         int rev = glassBlurRevision;
-        if (drawable == lastFrostedDrawableRef.get() && lastFrostedDrawableRevision == rev) {
+        Integer appliedRev;
+        synchronized (APPLIED_FROSTED_REVISIONS) {
+            appliedRev = APPLIED_FROSTED_REVISIONS.get(drawable);
+        }
+        if (appliedRev != null && appliedRev == rev) {
             return;
         }
-        lastFrostedDrawableRef = new WeakReference<>(drawable);
-        lastFrostedDrawableRevision = rev;
+
+        if (!(drawable instanceof Drawable)) {
+            synchronized (APPLIED_FROSTED_REVISIONS) {
+                APPLIED_FROSTED_REVISIONS.put(drawable, rev);
+            }
+            return;
+        }
+        Drawable appBgDrawable = (Drawable) drawable;
+        Drawable.Callback cb = appBgDrawable.getCallback();
+        if (cb == null) {
+            // Not yet attached to its owner Drawable/View; wait until attached before classifying.
+            return;
+        }
+
+        Drawable glassCapsule = resolveParentGlassCapsule(appBgDrawable);
+        boolean isNavBar = (glassCapsule != null) || isNavBarCallback(cb);
+        if (!isNavBar) {
+            // Never touch YouTube's translucent top toolbar or any non-navigation-bar frosted glass.
+            synchronized (APPLIED_FROSTED_REVISIONS) {
+                APPLIED_FROSTED_REVISIONS.put(drawable, rev);
+            }
+            return;
+        }
+
+        lastNavFrostedDrawableRef = new WeakReference<>(drawable);
+        savedGlassAppBgRef = new WeakReference<>(appBgDrawable);
 
         if (!isActive()) {
             // If toggled off after an earlier modification, restore native blur and capsule shadow.
             if (rev > 0) {
                 applyRenderNodeBlurNow(drawable);
             }
+            synchronized (APPLIED_FROSTED_REVISIONS) {
+                APPLIED_FROSTED_REVISIONS.put(drawable, rev);
+            }
             return;
         }
 
         int blurDp = YouTubeAddonSettings.GLASS_BLUR_DP.get();
 
-        // Discover parent GlassCapsuleDrawable from Drawable.getCallback() (zero view traversal).
-        if (drawable instanceof Drawable) {
-            Drawable appBgDrawable = (Drawable) drawable;
-            savedGlassAppBgRef = new WeakReference<>(appBgDrawable);
-            Drawable glassCapsule = resolveParentGlassCapsule(appBgDrawable);
-            if (glassCapsule != null) {
-                lastGlassCapsuleRef = new WeakReference<>(glassCapsule);
-                // Post outside draw() so we never mutate appBackground or invalidate synchronously mid-draw.
-                YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> syncGlassCapsuleAppearance(glassCapsule, appBgDrawable));
-            }
+        if (glassCapsule != null) {
+            lastGlassCapsuleRef = new WeakReference<>(glassCapsule);
+            // Post outside draw() so we never mutate appBackground or invalidate synchronously mid-draw.
+            YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> syncGlassCapsuleAppearance(glassCapsule, appBgDrawable));
         }
 
         // On initial revision 0 with App default (-1), keep YouTube's native RenderEffect untouched.
         if (rev == 0 && blurDp < 0) {
+            synchronized (APPLIED_FROSTED_REVISIONS) {
+                APPLIED_FROSTED_REVISIONS.put(drawable, rev);
+            }
             return;
         }
 
-        applyRenderNodeBlurNow(drawable);
+        if (applyRenderNodeBlurNow(drawable)) {
+            synchronized (APPLIED_FROSTED_REVISIONS) {
+                APPLIED_FROSTED_REVISIONS.put(drawable, rev);
+            }
+        }
     }
 
-    private static void applyRenderNodeBlurNow(Object drawable) {
+    private static boolean isNavBarCallback(Drawable.Callback cb) {
+        if (!(cb instanceof View)) {
+            return false;
+        }
+        View cur = (View) cb;
+        int[] navIds = YouTubeFullscreenFilter.navBarIds;
+        for (int hops = 0; cur != null && hops < 5; hops++) {
+            if (YouTubeScrollToolbarHelper.isAppBarLayoutClass(cur)) {
+                return false;
+            }
+            String clsName = cur.getClass().getName();
+            if (clsName.contains("Toolbar")) {
+                return false;
+            }
+            if (clsName.contains("PivotBar") || clsName.contains("NavigationRail")) {
+                return true;
+            }
+            int id = cur.getId();
+            if (id != View.NO_ID && id != 0) {
+                for (int i = 0; i < navIds.length; i++) {
+                    if (navIds[i] == id) {
+                        return true;
+                    }
+                }
+            }
+            ViewParent parent = cur.getParent();
+            cur = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    private static boolean applyRenderNodeBlurNow(Object drawable) {
         if (drawable == null || Build.VERSION.SDK_INT < 31) {
-            return;
+            return true;
         }
         Field nodeField = getCachedRenderNodeField(drawable.getClass());
         if (nodeField == null) {
-            return;
+            return true;
         }
         try {
             Object rawNode = nodeField.get(drawable);
             if (!(rawNode instanceof RenderNode)) {
-                return;
+                return false;
             }
             RenderNode node = (RenderNode) rawNode;
             int blurDp = isActive() ? YouTubeAddonSettings.GLASS_BLUR_DP.get() : -1;
@@ -242,8 +302,10 @@ final class YouTubeGlassBlurHelper {
                 }
                 node.setRenderEffect(RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP));
             }
+            return true;
         } catch (Exception ex) {
             Logger.printDebug(() -> "applyRenderNodeBlurNow failed: " + ex.getMessage());
+            return true;
         }
     }
 
@@ -377,9 +439,19 @@ final class YouTubeGlassBlurHelper {
                     }
                 } else {
                     Drawable restoreBg = savedGlassAppBgRef.get();
-                    if (currentAppBg == null && restoreBg != null) {
+                    Drawable activeBg = currentAppBg;
+                    if (activeBg == null && restoreBg != null) {
                         fields.setAppBackgroundMethod.invoke(glassCapsule, restoreBg);
+                        activeBg = restoreBg;
                         changed = true;
+                    }
+                    if (activeBg != null) {
+                        lastNavFrostedDrawableRef = new WeakReference<>(activeBg);
+                        if (blurDp > 0 && applyRenderNodeBlurNow(activeBg)) {
+                            synchronized (APPLIED_FROSTED_REVISIONS) {
+                                APPLIED_FROSTED_REVISIONS.put(activeBg, glassBlurRevision);
+                            }
+                        }
                     }
                 }
             }

@@ -11,7 +11,10 @@
 
 package app.zaxor.patches.locket.share
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.privacy.localFriendMutePatch
@@ -55,5 +58,19 @@ internal val autoSaveVipMomentsPatch = patch {
             PatchOptionId.VIP_AUTO_SAVE_SUBFOLDER,
             (vipSubfolder ?: true).toString(),
         )
+
+        // Native 2.2.3+ WidgetPushService incoming push image auto-saver.
+        Fingerprint(
+            definingClass = "Lcom/locket/data/firebase/WidgetPushService;",
+            parameters = listOf("Ljava/util/Map;"),
+            returnType = "V",
+        ).methodOrNull?.let { pushMethod ->
+            mutableClassDefBy(pushMethod.definingClass).methods
+                .firstOrNull { it.name == pushMethod.name && it.parameterTypes == pushMethod.parameterTypes }
+                ?.addInstructions(
+                    0,
+                    "invoke-static {p1}, Lapp/zaxor/extension/locket/LocketNetworkBypass;->onIncomingWidgetPush(Ljava/util/Map;)V",
+                )
+        }
     }
 }

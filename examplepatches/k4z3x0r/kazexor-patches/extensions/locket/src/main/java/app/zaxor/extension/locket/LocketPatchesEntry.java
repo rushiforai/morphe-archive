@@ -11,21 +11,37 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -41,6 +57,7 @@ public final class LocketPatchesEntry {
     private static final String SHORTCUT_HISTORY_ID = "locket_quick_history";
     private static final String SHORTCUT_CHAT_ID = "locket_quick_chat";
     private static final String EXTRAS_URI = "com.locket.locket://x/extras";
+    private static final String INTERNAL_PREFIX = "com.locket.locket://x/";
     private static final String TAB_CAMERA_URI = "com.locket.locket://x/tab/camera";
     private static final String TAB_HISTORY_URI = "com.locket.locket://x/tab/history";
     private static final String TAB_CHAT_URI = "com.locket.locket://x/tab/chat";
@@ -49,6 +66,11 @@ public final class LocketPatchesEntry {
     private static final CopyOnWriteArrayList<WeakReference<Dialog>> ACTIVE_DIALOGS = new CopyOnWriteArrayList<>();
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static volatile boolean shortcutRegistered;
+    private static volatile Handler mainHandler;
+    private static volatile Method mPromiseResolve;
+    private static volatile Class<?> cCachedPromise;
+    private static volatile Method mModuleGetCurrentActivity;
+    private static volatile Class<?> cCachedIntentModule;
 
     /** Registers any active extension dialog so App Lock / Panic Shield can dismiss it immediately. */
     public static void registerDialog(Dialog dialog) {
@@ -141,8 +163,100 @@ public final class LocketPatchesEntry {
         }
         LocketMicrophone.requestIfNeeded(activity);
         LocketGridDrawable.refreshAll();
+        attachFloatingHubPill(activity);
         registerLauncherShortcut(activity);
         handleIntent(activity, activity.getIntent());
+    }
+
+    private static final String FLOATING_PILL_TAG = "zaxor_floating_hub_pill";
+
+    /**
+     * Attaches a compact, draggable "X0R" pill on MainActivity so users on Native 2.2.3+ Compose
+     * builds can open Aurora X0R Settings Hub with 1 tap without hunting for a RN settings row.
+     */
+    private static void attachFloatingHubPill(final Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                Window window = activity.getWindow();
+                if (window == null) {
+                    return;
+                }
+                View decor = window.getDecorView();
+                if (!(decor instanceof ViewGroup)) {
+                    return;
+                }
+                ViewGroup root = (ViewGroup) decor;
+                if (root.findViewWithTag(FLOATING_PILL_TAG) != null) {
+                    return;
+                }
+
+                float density = activity.getResources().getDisplayMetrics().density;
+                TextView pill = new TextView(activity);
+                pill.setTag(FLOATING_PILL_TAG);
+                pill.setText("X0R");
+                pill.setTextColor(Color.parseColor("#FFB000"));
+                pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                pill.setTypeface(Typeface.DEFAULT_BOLD);
+                pill.setGravity(Gravity.CENTER);
+                int padH = Math.round(10f * density);
+                int padV = Math.round(5f * density);
+                pill.setPadding(padH, padV, padH, padV);
+
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.parseColor("#CC141416"));
+                bg.setCornerRadius(16f * density);
+                bg.setStroke(Math.max(1, Math.round(1.2f * density)), Color.parseColor("#FFB000"));
+                pill.setBackground(bg);
+                pill.setElevation(8f * density);
+
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+                lp.gravity = Gravity.TOP | Gravity.END;
+                lp.topMargin = Math.round(108f * density);
+                lp.rightMargin = Math.round(14f * density);
+
+                final float[] downPos = new float[4];
+                final boolean[] moved = new boolean[1];
+                final float slop = 8f * density;
+                pill.setOnTouchListener((v, ev) -> {
+                    switch (ev.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downPos[0] = ev.getRawX();
+                            downPos[1] = ev.getRawY();
+                            downPos[2] = v.getTranslationX();
+                            downPos[3] = v.getTranslationY();
+                            moved[0] = false;
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            float dx = ev.getRawX() - downPos[0];
+                            float dy = ev.getRawY() - downPos[1];
+                            if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
+                                moved[0] = true;
+                            }
+                            if (moved[0]) {
+                                v.setTranslationX(downPos[2] + dx);
+                                v.setTranslationY(downPos[3] + dy);
+                            }
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            if (!moved[0]) {
+                                show(activity);
+                            }
+                            return true;
+                        default:
+                            return false;
+                    }
+                });
+                root.addView(pill, lp);
+            } catch (Throwable ignored) {
+                // Best-effort overlay pill.
+            }
+        });
     }
 
     /** Applies live window preferences (Keep Screen Awake & Camera Brightness Boost) on MainActivity. */
@@ -178,6 +292,7 @@ public final class LocketPatchesEntry {
                 }
                 LocketDisplayRefresh.applyRefreshRate(activity);
                 LocketDisplayRefresh.applyRecentsPrivacy(activity);
+                LocketDisplayRefresh.applyScreenshotPrivacy(activity);
                 LocketWaveVEngines.applyHighContrastCameraHud(activity);
             } catch (RuntimeException ex) {
                 LocketPatchesLogger.warn("Entry", "Failed to apply window preferences: " + ex.getMessage());
@@ -264,19 +379,185 @@ public final class LocketPatchesEntry {
             intent.setData(null);
             intent.setAction(null);
             LocketPatchesLogger.info("Entry", "Intercepted Quick Shortcut tab -> " + tab);
+            dispatchQuickTab(tab);
+        }
+    }
+
+    /**
+     * Pure-JVM parser for KazeXor internal Locket deep links ({@code com.locket.locket://x/extras}
+     * and {@code com.locket.locket://x/tab/{camera,history,chat}}).
+     *
+     * @return {@code "extras"}, {@code "tab:camera"}, {@code "tab:history"}, {@code "tab:chat"},
+     *         or {@code null} for all non-internal URLs.
+     */
+    static String parseInternalRoute(String url) {
+        if (url == null) {
+            return null;
+        }
+        String trimmed = url.trim();
+        if (trimmed.length() < INTERNAL_PREFIX.length()) {
+            return null;
+        }
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith(INTERNAL_PREFIX)) {
+            return null;
+        }
+        String rest = lower.substring(INTERNAL_PREFIX.length());
+        int queryIdx = rest.indexOf('?');
+        if (queryIdx >= 0) {
+            rest = rest.substring(0, queryIdx);
+        }
+        int fragIdx = rest.indexOf('#');
+        if (fragIdx >= 0) {
+            rest = rest.substring(0, fragIdx);
+        }
+        while (rest.endsWith("/")) {
+            rest = rest.substring(0, rest.length() - 1);
+        }
+        if ("extras".equals(rest)) {
+            return "extras";
+        }
+        if (rest.startsWith("tab/")) {
+            String tab = rest.substring("tab/".length());
             if ("camera".equals(tab) || "history".equals(tab) || "chat".equals(tab)) {
-                String route = "chat".equals(tab) ? "ConversationStack" : "Home";
-                boolean warmNavigated = LocketJsChannel.emit("navigate", route, 0.0d);
-                if (warmNavigated) {
-                    LocketPatchesSettings.consumeOneShotShortcutTab();
-                } else {
-                    LocketPatchesSettings.setOneShotShortcutTab(tab);
-                }
-                if ("camera".equals(tab)) {
-                    LocketGridDrawable.showTransientHud(
-                            LocketI18n.tr("⚡ Chụp nhanh Locket Snap", "⚡ Locket Quick Camera"));
+                return "tab:" + tab;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Hooked at index 0 of {@code com.facebook.react.modules.intent.IntentModule.canOpenURL(String, Promise)}.
+     * Resolves {@code true} immediately for KazeXor internal routes without querying PackageManager.
+     */
+    public static boolean interceptCanOpenUrl(String url, Object promise) {
+        if (parseInternalRoute(url) == null) {
+            return false;
+        }
+        resolveReactPromise(promise, Boolean.TRUE);
+        return true;
+    }
+
+    /**
+     * Hooked at index 0 of {@code com.facebook.react.modules.intent.IntentModule.openURL(String, Promise)}.
+     * Opens {@link LocketPatchesDialog} (or triggers warm tab navigation) directly in-process on the
+     * main thread, completely bypassing implicit Android {@code ACTION_VIEW} intent resolution that
+     * Android 16/17+ and One UI 9 can drop against activity-alias schemes.
+     */
+    public static boolean interceptOpenUrl(Object intentModule, String url, Object promise) {
+        String route = parseInternalRoute(url);
+        if (route == null) {
+            return false;
+        }
+        if ("extras".equals(route)) {
+            Activity act = resolveActivityFromModule(intentModule);
+            LocketPatchesLogger.info("Entry", "Intercepted " + EXTRAS_URI + " directly in IntentModule.openURL");
+            if (act != null) {
+                runOnMainThread(() -> show(act));
+            } else {
+                LocketPatchesLogger.warn("Entry", "No resumed Activity available for IntentModule.openURL extras");
+            }
+            resolveReactPromise(promise, Boolean.TRUE);
+            return true;
+        }
+        if (route.startsWith("tab:")) {
+            String tab = route.substring("tab:".length());
+            LocketPatchesLogger.info("Entry", "Intercepted Quick Shortcut tab directly -> " + tab);
+            dispatchQuickTab(tab);
+            resolveReactPromise(promise, Boolean.TRUE);
+            return true;
+        }
+        return false;
+    }
+
+    private static void dispatchQuickTab(String tab) {
+        if ("camera".equals(tab) || "history".equals(tab) || "chat".equals(tab)) {
+            String route = "chat".equals(tab) ? "ConversationStack" : "Home";
+            boolean warmNavigated = LocketJsChannel.emit("navigate", route, 0.0d);
+            if (warmNavigated) {
+                LocketPatchesSettings.consumeOneShotShortcutTab();
+            } else {
+                LocketPatchesSettings.setOneShotShortcutTab(tab);
+            }
+            if ("camera".equals(tab)) {
+                LocketGridDrawable.showTransientHud(
+                        LocketI18n.tr("⚡ Chụp nhanh Locket Snap", "⚡ Locket Quick Camera"));
+            }
+        }
+    }
+
+    private static Activity resolveActivityFromModule(Object intentModule) {
+        Activity act = getCurrentActivity();
+        if (act != null) {
+            return act;
+        }
+        if (intentModule == null) {
+            return null;
+        }
+        try {
+            Class<?> cls = intentModule.getClass();
+            Method getter = mModuleGetCurrentActivity;
+            if (getter == null || cCachedIntentModule != cls) {
+                getter = AuroraReflectCache.findMethod(cls, "getCurrentActivity");
+                mModuleGetCurrentActivity = getter;
+                cCachedIntentModule = cls;
+            }
+            if (getter != null) {
+                Object res = getter.invoke(intentModule);
+                if (res instanceof Activity) {
+                    Activity candidate = (Activity) res;
+                    if (!candidate.isFinishing() && !candidate.isDestroyed()) {
+                        activityRef = new WeakReference<>(candidate);
+                        return candidate;
+                    }
                 }
             }
+        } catch (Throwable ex) {
+            LocketPatchesLogger.debug("Entry", "IntentModule.getCurrentActivity reflection skipped: " + ex.getMessage());
+        }
+        return null;
+    }
+
+    static boolean resolveReactPromise(Object promise, Object value) {
+        if (promise == null) {
+            return false;
+        }
+        try {
+            Class<?> cls = promise.getClass();
+            Method resolver = mPromiseResolve;
+            if (resolver == null || cCachedPromise != cls) {
+                resolver = AuroraReflectCache.findPublicMethod(cls, "resolve", Object.class);
+                mPromiseResolve = resolver;
+                cCachedPromise = cls;
+            }
+            if (resolver != null) {
+                resolver.invoke(promise, value);
+                return true;
+            }
+        } catch (Throwable ex) {
+            LocketPatchesLogger.debug("Entry", "Promise.resolve reflection skipped: " + ex.getMessage());
+        }
+        return false;
+    }
+
+    private static void runOnMainThread(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        try {
+            Looper mainLooper = Looper.getMainLooper();
+            if (mainLooper == null || Looper.myLooper() == mainLooper) {
+                action.run();
+                return;
+            }
+            Handler h = mainHandler;
+            if (h == null) {
+                h = new Handler(mainLooper);
+                mainHandler = h;
+            }
+            h.post(action);
+        } catch (Throwable ex) {
+            action.run();
         }
     }
 
@@ -312,6 +593,15 @@ public final class LocketPatchesEntry {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        try {
+            Looper mainLooper = Looper.getMainLooper();
+            if (mainLooper != null && Looper.myLooper() != mainLooper) {
+                runOnMainThread(() -> show(activity));
+                return;
+            }
+        } catch (Throwable ignored) {
+            // Proceed directly when Looper is unavailable (e.g. unit test environment).
+        }
         if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
             LocketPatchesLogger.debug("Entry", "Blocked LocketPatchesDialog while lock/panic shield is active");
             return;
@@ -323,20 +613,31 @@ public final class LocketPatchesEntry {
             return;
         }
 
-        LocketPatchesDialog dialog = new LocketPatchesDialog(activity);
-        dialog.setOnDismissListener(ignored -> {
-            if (dialogRef.get() == dialog) {
-                dialogRef.clear();
-            }
-        });
-        dialogRef = new WeakReference<>(dialog);
         try {
+            LocketPatchesDialog dialog = new LocketPatchesDialog(activity);
+            dialog.setOnDismissListener(ignored -> {
+                if (dialogRef.get() == dialog) {
+                    dialogRef.clear();
+                }
+            });
+            dialogRef = new WeakReference<>(dialog);
             dialog.show();
             LocketPatchesLogger.info("Entry", "Opened LocketPatchesDialog ("
                     + LocketPatchesSettings.getAppliedPatchCount() + " patches)");
-        } catch (RuntimeException ex) {
+        } catch (Throwable ex) {
             LocketPatchesLogger.error("Entry", "Failed to show LocketPatchesDialog", ex);
             dialogRef.clear();
+            try {
+                Toast.makeText(
+                        activity,
+                        LocketI18n.tr(
+                                "Không thể mở Cài đặt Locket X0R: " + ex.getClass().getSimpleName(),
+                                "Unable to open Locket X0R Settings: " + ex.getClass().getSimpleName()
+                        ),
+                        Toast.LENGTH_LONG
+                ).show();
+            } catch (Throwable ignored) {
+            }
         }
     }
 

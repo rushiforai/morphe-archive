@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4149
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -42,6 +44,13 @@ final class StableCaptionBlockPolicy {
     private static final int MAX_COMPACT_SOURCE_CHARS = 30;
     private static final int MAX_SOURCE_WORDS = 15;
     private static final int MAX_MULTI_ATOM_SOURCE_CHARS = 80;
+
+    /**
+     * Extra cost of a block that ends before its sentence or phrase does, such as "Dr." or "the". Measured
+     * blocks only; the source blocks are the input of the translation.
+     */
+    private static final double AWKWARD_SPLIT_LOAD_SHARE = .3;
+    private static final double AWKWARD_SPLIT_COST = 30;
 
     interface Fit {
         boolean fits(String text);
@@ -422,11 +431,13 @@ final class StableCaptionBlockPolicy {
                 int chars = candidate.text.codePointCount(0, candidate.text.length());
                 // Relative reading load, not a language-specific characters-per-second limit.
                 char last = candidate.text.charAt(candidate.text.length() - 1);
+                double load = chars * (double) chars * 1000 / duration;
                 double value =
                         cost[to]
-                                + chars * (double) chars * 1000 / duration
+                                + load
                                 + 40
-                                + (Character.isLetterOrDigit(last) ? 20 : 0);
+                                + (Character.isLetterOrDigit(last) ? 20 : 0)
+                                + (source || to == size ? 0 : awkwardSplitCost(candidate.text, load));
                 if (missing < bestShort || (missing == bestShort && value < bestCost)) {
                     bestShort = missing;
                     bestCost = value;
@@ -453,6 +464,10 @@ final class StableCaptionBlockPolicy {
             out.add(b.fits && !fit.fits(b.text) ? block(from, next[from], false) : b);
         }
         return List.copyOf(out);
+    }
+
+    private static double awkwardSplitCost(String blockText, double load) {
+        return CaptionLineBreaker.endsAwkwardly(blockText) ? AWKWARD_SPLIT_LOAD_SHARE * load + AWKWARD_SPLIT_COST : 0;
     }
 
     /** Native timeline template used only while source text or a bounded borrowed gap is active. */

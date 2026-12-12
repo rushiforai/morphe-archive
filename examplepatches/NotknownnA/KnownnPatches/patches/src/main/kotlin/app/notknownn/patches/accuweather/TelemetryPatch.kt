@@ -15,15 +15,15 @@ val accuTelemetryPatch = patch(
     compatibleWith(COMPATIBILITY_ACCUWEATHER)
 
     execute {
-        // Lkw3;->b(Lv75;Landroid/content/Context;)V - event-send facade. .locals 2; no register.
+        // Analytics facade .b(Object, Context)V - event-send facade. .locals 2; no register.
         val analyticsEvent = AnalyticsEventFingerprint.methodOrNull
-            ?: throw PatchException("Could not find the AccuWeather analytics event facade (Lkw3.b).")
+            ?: throw PatchException("Could not find the AccuWeather analytics event facade (facade.b).")
         analyticsEvent.addInstructions(0, "return-void")
 
-        // Lkw3;->i(Lkr;Ljava/lang/String;)Z - user-property writer. Returns boolean, NOT void.
+        // Analytics facade .i(Object, String)Z - user-property writer. Returns boolean, NOT void.
         // .locals 9, so v0 is valid. `false` matches the app's own "no analytics" path.
         val userProperty = UserPropertyFingerprint.methodOrNull
-            ?: throw PatchException("Could not find the AccuWeather user-property writer (Lkw3.i).")
+            ?: throw PatchException("Could not find the AccuWeather user-property writer (facade.i).")
         userProperty.addInstructions(
             0,
             """
@@ -32,23 +32,24 @@ val accuTelemetryPatch = patch(
             """
         )
 
-        // Lqw3;->c(Ljava/lang/Throwable;)V - Crashlytics non-fatal sink. .locals 2; no register.
-        // Never target qw3.a(): its callers do not null-check.
+        // Crashlytics .c(Throwable)V - non-fatal sink. .locals 2; no register.
+        // Never target the Crashlytics a() log path: its callers do not null-check.
         val nonFatalSink = NonFatalSinkFingerprint.methodOrNull
-            ?: throw PatchException("Could not find the AccuWeather Crashlytics non-fatal sink (Lqw3.c).")
+            ?: throw PatchException("Could not find the AccuWeather Crashlytics non-fatal sink (crashlytics.c).")
         nonFatalSink.addInstructions(0, "return-void")
 
         // Intentionally NOT touching DataTransport (no safe hook in this build) and NOT touching
-        // Lqw3;->a() (it may return null and its callers dereference it without a guard).
+        // the Crashlytics a() log path (it may return null and its callers dereference it
+        // without a guard).
 
         // ------------------------------------------------------------------
         // Ketch consent (privacy surface bundled with the telemetry cleanup)
         // ------------------------------------------------------------------
 
-        // Lgq5;->b()Ltq5; - the only factory that builds the Ketch v3 consent WebView.
+        // Ketch manager .b() - the only factory that builds the Ketch v3 consent WebView.
         // Returning null suppresses the native "Privacy Promise" form; both callers null-check.
         val ketchFactory = KetchExperienceFactoryFingerprint.methodOrNull
-            ?: throw PatchException("Could not find the Ketch consent factory (Lgq5.b).")
+            ?: throw PatchException("Could not find the Ketch consent factory (ketch manager .b).")
         ketchFactory.addInstructions(
             0,
             """
@@ -57,13 +58,13 @@ val accuTelemetryPatch = patch(
             """
         )
 
-        // The web app also loads its own Ketch tag inside the main WebView. La9 is that
-        // WebViewClient and has no shouldInterceptRequest in 21.2.1, so one is added that
+        // The web app also loads its own Ketch tag inside the main WebView. The WebViewClient
+        // (a9 on 21.2.1, z9 on 21.2.2) has no shouldInterceptRequest, so one is added that
         // answers ketchcdn.com requests with an empty response and defers everything else
         // to the superclass. Best effort: if the API cannot add the method, the native
         // suppression above still stands and this is skipped.
         val webViewClientClass = WebViewClientClassFingerprint.classDefOrNull
-            ?: throw PatchException("Could not find the AccuWeather WebViewClient (La9).")
+            ?: throw PatchException("Could not find the AccuWeather WebViewClient.")
         try {
             webViewClientClass.addMethod(
                 name = "shouldInterceptRequest",

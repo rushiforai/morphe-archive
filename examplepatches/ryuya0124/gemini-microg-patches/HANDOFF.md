@@ -283,3 +283,34 @@ v0.3.14ではGoogle対応8版すべてにChat / Taskのオプションを登録�
 ## 2026-12-10 Google 17.82.15.ve
 
 Google 17.82.15.ve.arm64 / 301847836の単体版とmdpi分割版を登録。通常の有効パッチを両形式に適用し、Android 12での上書き更新とAndroid 17での分割版起動を確認した。[検証記録](docs/testing/apps-2026-12-10.md)
+
+## 2026-12-12 Google 17.82.19.ve
+
+Google 17.82.19.ve.arm64 / 301847980の単体APKを登録し、Android 12・17で上書きしてGeminiのログイン画面まで確認した。カテゴリ付きの設定トップに振動設定が追加されない経路を特定し、該当するGoogle 7バリアントに対応した。実機での再確認とIssue #13の再現は引き続き必要。[検証記録](docs/testing/apps-2026-12-12.md)に振動設定の再現と修正確認、公式版とパッチ版のモデル選択比較を記載した。
+
+## 2026-12-12 Google 17.82.15.sa
+
+Google 17.82.15.sa.arm64（301847841）の単体APKに対応した。APKMirrorから取得し、既存のGoogle署名に一致した。SatinのApplication、カテゴリ設定、Task履歴およびフラグの参照を[版別の検証記録](docs/testing/google-17.82.15-sa.md)に記載した。Android 12・17でログイン画面まで確認した。
+
+## 2026-12-12 v0.3.19 と Issue #13
+
+17.82.15.sa対応のv0.3.19をGitHub・Forgejoに公開。公開MPPのSHA-256は `08b43293dedcccf92eac854c6de0e69d1961f5a41bf3dc36604ef2022f31f41a`。GitLabは公開直後にv0.3.18だった。
+
+[Issue #13の再現条件と回帰テスト](docs/testing/issue-13-model-policy.md)を記録。修正候補は `fix/model-policy-refresh` で検証。v0.3.19には含まない。Macの `local/issue13b/` に検証ログと評価用MPPを保管した。実機更新・Issue返信は行っていない。報告者のライブ応答の確認が残る。
+
+## 2026-12-12 Issue #13 の実機検証版
+
+- 77b9d86 の検証版を Google 17.82.19.ve.arm64 に適用し、従来の Play ストア更新停止設定を維持。Android 17 エミュレーターで利用条件が省略されたときの鍵と Upgrade の判定を再検証し、Galaxy のセキュアフォルダに上書きした。Gemini と microG は変更していない。
+- [Issue #13 に返信済み](https://github.com/ryuya0124/gemini-microg-patches/issues/13#issuecomment-7648101311)。未公開。実機の Pro アカウントでモデル一覧更新後の鍵表示とタップ時の案内を確認し、送信後の Auto 復帰と同じ原因かを切り分けるまで開いたままにする。[再現条件と検証手順](docs/testing/issue-13-model-policy.md)
+
+## 2026-12-12 PR #14
+
+MrEAlderson さんのコミットを保持してマージし、Google 各版のアシスタント起動判定を登録。17.82.15.sa で ve のクラス名を引き継がないようにした。Android 12 と 17 の比較手順と確認範囲は [アシスタントとモデル利用条件のテスト](docs/testing/assistant-overlay.md) を参照。
+
+## 2026-12-12 Google 17.54.18.ve と 17.70.11.ve のサポート終了
+
+v0.3.20 の次版から Google 17.54.18.ve.arm64 と 17.70.11.ve.arm64 を対象外とする。最古の対応版は標準ビルドで使う 17.72.17.ve.arm64。Morphe の対応版、実行用の定義、更新監視用の JSON を合わせる。ランチャーは既存の 4 版を維持する。旧版の検証記録は過去の結果として残す。
+
+## 2026-12-12 v0.3.21
+
+PR #14 を含む Google 10 版・Gemini 4 版の構成。Morphe の表示リストも検査。Galaxy のセキュアフォルダは Google 17.82.19.ve.arm64 を上書き済み。[実機で確認した範囲](docs/testing/assistant-overlay.md) を参照。システムの既定アシスタントは変更していない。

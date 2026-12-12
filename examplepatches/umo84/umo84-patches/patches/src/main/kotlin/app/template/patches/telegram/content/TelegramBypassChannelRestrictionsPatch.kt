@@ -10,8 +10,6 @@ import app.template.patches.telegram.Telegram1344ShowSensitiveContentNormalFinge
 import app.template.patches.telegram.Telegram1346ShowSensitiveContentNormalFingerprint
 import app.template.patches.telegram.Telegram1343GetRestrictionReasonNormalFingerprint
 import app.template.patches.telegram.Telegram1343ShowSensitiveContentNormalFingerprint
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.CheckCanOpenChat2NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat3NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4NormalFingerprint
@@ -263,11 +261,7 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
     name = "Bypass channel restrictions",
     description = "Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY_LATEST,
-        TELEGRAM_PLUS_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY_LATEST)
     dependsOn(telegramSpoofDependency())
 
     execute {

@@ -2,12 +2,12 @@ package app.sjshb57.patches.neatreader.privacy
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.patch
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private val analyticsFingerprint = Fingerprint(
@@ -29,11 +29,11 @@ val disableAnalyticsPatch = patch(
     category("Privacy")
 
     execute {
-        val reporter = analyticsFingerprint.matchAll().single().classDef
+        val reporter = analyticsFingerprint.matchAllClasses(1..1).single()
         val methods = reporter.methods.filter { method ->
             method.returnType == "V" && method.name != "<init>" && method.name != "<clinit>" &&
-                method.implementation?.instructions?.any {
-                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isFirebaseCall() == true
+                method.instructionsOrNull?.any {
+                    it.getReference<MethodReference>()?.isFirebaseCall() == true
                 } == true
         }
         check(methods.isNotEmpty()) { "No analytics reporting methods found" }
@@ -44,12 +44,12 @@ val disableAnalyticsPatch = patch(
                 val name = code[start]
                 val call = code[start + 1]
                 if (name.opcode != Opcode.CONST_STRING && name.opcode != Opcode.CONST_STRING_JUMBO) break
-                if (call.opcode != Opcode.INVOKE_STATIC) break
-                val ref = (call as ReferenceInstruction).reference as? MethodReference ?: break
+                if (call.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) break
+                val ref = call.getReference<MethodReference>() ?: break
                 if (ref.returnType != "V" || ref.parameterTypes.map { it.toString() } !=
                     listOf("Ljava/lang/Object;", "Ljava/lang/String;")) break
-                if ((call as FiveRegisterInstruction).registerCount != 2 ||
-                    call.registerD != (name as OneRegisterInstruction).registerA) break
+                val callRegisters = call.registersUsed
+                if (callRegisters.size != 2 || callRegisters[1] != name.registersUsed.singleOrNull()) break
                 start += 2
             }
             method.addInstruction(start, "return-void")

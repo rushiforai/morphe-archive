@@ -3,11 +3,10 @@
 import "./list-needs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, store, defaults, V, shownTitle, ROW_TOGGLES,
-  tapFeel } from "./core.js";
+import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, setPrefs, rowless, store, defaults, V, shownTitle,
+  ROW_TOGGLES, tapFeel } from "./core.js";
 import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
 import { SCN } from "./stories/kit.js";
-import { coerceVal } from "./stories/version.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
@@ -34,12 +33,23 @@ const ACTION_ROWS = {
   morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
   // Customize captions (CaptionAppearanceEditor): the editor's own redraw of Morphe's screen, in the app too (list-captions.js)
   morphe_caption_appearance_editor: { btn: "Open", icon: "tune", own: true, run: () => captionDialog() },
+  // Reset manual caption choices (CaptionVisibilityResetPreference): a row that does something, not a setting, so a pill
+  // of its own on the right (Dec 11, Max: "should be a separate special element, rather than a default settings card").
+  // Morphe's list of actions: forget the saved choice for videos or for Shorts, then its toast. In the app Morphe's row runs.
+  morphe_caption_reset_cc: { btn: "Reset", icon: "reset", run: () => {
+    openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset manual caption choices</h2>
+      <div class="acts"><button class="dbtn tonal" id="dVid">Forget choice for videos</button><button class="dbtn tonal" id="dSho">Forget choice for Shorts</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dVid").onclick = () => { closeDialog(); snack("Videos use the current caption visibility mode"); };
+    $("dSho").onclick = () => { closeDialog(); snack("Shorts use the current caption visibility mode"); };
+    $("dBack").onclick = closeDialog;
+  } },
 };
 // Info rows ("cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
 // an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
 // info icon and no card around them (renderList takes them out of their group; list.css .row.note).
-const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available)$/;
+// (the Captions screen's About is a group of notes Morphe names by section, morphe_captions_about_<section>: one note here)
+const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available|about_\$section)$/;
 const isNote = k => { const p = PREF[k]; return !!p && p.widget === "NonInteractivePreference" && !p.type && !ACTION_ROWS[k] && !ROW_TOGGLES[k] && !SCN[k] && !DEMOS[k] && !/^morphe_settings_screen_/.test(k) && NOTE_KEY.test(k.replace(/:.*/, "")) && !/(Tap|Click) here to (continue|fetch)/i.test(String(p.summary || "")); };
 const NOTE_CARD = /^<div class="row note[ "]/;
 // Import / Export as Morphe's own dialog has it (AbstractPreferenceFragment.showImportExportTextDialog,
@@ -48,9 +58,18 @@ const NOTE_CARD = /^<div class="row note[ "]/;
 // setting it names takes that value, every other setting goes back to its default), Copy copies it,
 // Cancel closes. The messages are Morphe's. In the app Morphe's own dialog opens instead (app-post.js).
 const IE_KINDS = new Set(["boolean", "integer", "long", "float", "string", "enum"]);
-const ieKeys = () => Object.keys(PREF).filter(k => IE_KINDS.has(PREF[k].type));
+const ieKeys = () => [...Object.keys(PREF).filter(k => IE_KINDS.has(PREF[k].type)), ...rowless().keys()];
+// (the app may know a setting under another name than the catalogue, app-pre.js: the text has Morphe's)
+const ieName = k => ext.morpheKey ? ext.morpheKey(k) : k;
+// a value read from the text as its setting's type, or undefined when it can't be one
+function ieValue(k, v) {
+  const t = PREF[k] ? PREF[k].type : typeof defaults[k];
+  if (t === "boolean") return v === true || /^true$/i.test(v) ? true : v === false || /^false$/i.test(v) ? false : undefined;
+  if (/^(integer|long|float|number)$/.test(t)) { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && (Number.isInteger(n) || !/^(integer|long)$/.test(t)) ? n : undefined; }
+  return v == null || typeof v === "object" ? undefined : String(v);
+}
 function exportText() {
-  const lines = ieKeys().filter(k => !sameVal(state[k], defaults[k])).sort().map(k => `${JSON.stringify(k)}:${JSON.stringify(state[k])}`);
+  const lines = ieKeys().filter(k => !sameVal(state[k], defaults[k])).map(k => [ieName(k), state[k]]).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
   return lines.join(",\n");
 }
 function importText(text) {
@@ -59,11 +78,15 @@ function importText(text) {
   if (!/^\{/.test(t)) t = "{" + t + "}"; // Morphe adds the braces it leaves out of the export
   try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
   catch (e) { snack(`Import failed: ${e.message}`); return; }
-  let n = 0;
+  // everything is read before anything is changed: one value that can't be read leaves the settings as they were
+  const named = ext.editorKey ? Object.fromEntries(Object.entries(json).map(([k, v]) => [ext.editorKey(k), v])) : json, puts = {};
   for (const k of ieKeys()) {
-    if (k in json) { const v = coerceVal(k, json[k]); if (!sameVal(state[k], v)) { setPref(k, v); n++; } }
-    else if (!sameVal(state[k], defaults[k])) { setPref(k, defaults[k]); n++; }
+    const v = k in named ? ieValue(k, named[k]) : defaults[k];
+    if (v === undefined && k in named) { snack(`Import failed: ${esc(ieName(k))} can't be ${esc(JSON.stringify(named[k]))}`); return; }
+    if (!sameVal(state[k], v)) puts[k] = v;
   }
+  const n = Object.keys(puts).length;
+  setPrefs(puts);
   commit();
   snack(Object.keys(json).length ? `Imported ${n} settings` : "Morphe settings reset to default");
 }
@@ -75,10 +98,11 @@ function choiceDialog(k) {
   const box = $("dlgBox"), on = box.querySelector('.chopt[aria-selected="true"]'), list = box.querySelector(".chlist");
   if (on && list) list.scrollTop = on.offsetTop - list.clientHeight / 2 + on.offsetHeight / 2;
   $("dBack").onclick = closeDialog;
+  let pickT = 0; setDlgOnClose(() => clearTimeout(pickT)); // (Cancel or Back while the picked dot fills: nothing is saved)
   list.onclick = e => {
-    const b = e.target.closest(".chopt"); if (!b) return;
+    const b = e.target.closest(".chopt"); if (!b) return; clearTimeout(pickT);
     list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick");
-    setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
+    pickT = setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
   };
 }
 // Every list Morphe asks you to pick from with its shared MultiChoiceDialog (Known languages, Caption language order,
@@ -116,12 +140,12 @@ function choicesDialog(m, done, o = {}) {
   if (ordered && $("chPicked")) dragSort($("chPicked"));
   list.addEventListener("ordmoved", () => { picked = [...list.querySelectorAll("#chPicked .ordrow")].map(r => r.dataset.id); });
   const on = list.querySelector('.chopt[aria-selected="true"]'); if (single && on) list.scrollTop = on.offsetTop - list.clientHeight / 2 + on.offsetHeight / 2;
-  setDlgOnClose(() => { o.onCancel && o.onCancel(); });
+  let pickT = 0; setDlgOnClose(() => { clearTimeout(pickT); o.onCancel && o.onCancel(); });
   const save = () => { setDlgOnClose(null); closeDialog(); done({ picked: [...picked], extras: extras.map(e => e.on) }); };
   list.onclick = e => {
     const out = e.target.closest("[data-chout]"); if (out) { picked = picked.filter(v => v !== out.dataset.chout); tapFeel("tick"); redraw(); return; }
     const b = e.target.closest(".chopt[data-chv]"); if (!b || b.disabled) return; const v = b.dataset.chv;
-    if (single) { picked = [v]; list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick"); setTimeout(save, 140); return; }
+    if (single) { picked = [v]; list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick"); clearTimeout(pickT); pickT = setTimeout(save, 140); return; }
     if (ordered) { if (picked.length < limit) { picked.push(v); tapFeel("tick"); redraw(); } return; }
     const was = picked.includes(v); picked = was ? picked.filter(x => x !== v) : [...picked, v]; b.setAttribute("aria-selected", String(!was)); tapFeel("tick");
   };
@@ -183,12 +207,13 @@ function textDialog(k) {
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
     <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
+  const lines = /\n/.test(String(V(k) ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
   const before = state[k], was = V(k); let moved = false;
   const live = () => { const v = coerce(k, f.value); if (!moved && sameVal(v, was)) return; moved = true; colorLive(k, v, before); };
-  fit(); f.addEventListener("input", () => { if (/\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); live(); });
+  fit(); f.addEventListener("input", () => { if (!lines && /\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); live(); });
   setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
   const keep = () => {
     const v = coerce(k, f.value); setDlgOnClose(null); closeDialog(); liveDrop();
@@ -198,7 +223,7 @@ function textDialog(k) {
     ensureMod(); setPref(k, v); afterChange(k, before); if (pill) optGlide();
   };
   $("dtOk").onclick = keep;
-  f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
+  f.onkeydown = e => { if (e.key === "Enter" && !lines) { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
   typeNow(f); // the keyboard comes up with the dialog (press.js)
@@ -369,7 +394,7 @@ function importExportDialog() {
   $("iexCopy").onclick = () => { try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } } snack("Copied to clipboard"); closeDialog(); };
   $("dBack").onclick = closeDialog;
   // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
-  if (ext.morpheAction) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
+  if (ext.morpheAction && !(window.MorpheApp && MorpheApp.preview)) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
   $("iexOut").onclick = () => {
     try {
       saveTextFile("YouTube_Settings", ta.value);
@@ -430,7 +455,7 @@ function seriesCompletionDialog() {
   const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
   $("scOk").onclick = () => {
     const p = num("scPct", 1, 100); if (p == null) return; const q = num("scSec", 0, 300); if (q == null) return;
-    closeDialog(); ensureMod(); state[pk] = p; state[sk] = q; store.save(); renderList();
+    closeDialog(); ensureMod(); setPrefs({ [pk]: p, [sk]: q }); store.save(); renderBar(); renderList();
   };
   $("dBack").onclick = closeDialog;
   typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
@@ -470,25 +495,26 @@ export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, choicesDialog, 
   resetGuard, textDialog, orderDialog, isColor, colCss, colorPop, SERIES_KEYS, seriesSetting, actionFor, runActionRow,
   LINK_PAGES, TAP_LINK, linkFor };
 expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
-  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, choicesDialog: () => choicesDialog,
-  LANG_NAMES: () => LANG_NAMES, langName: () => langName, pickable: () => pickable, pickVal: () => pickVal,
-  pickModel: () => pickModel, pickSummary: () => pickSummary, pickDialog: () => pickDialog,
-  resetGuard: () => resetGuard, drawsPicture: () => drawsPicture, textDialog: () => textDialog,
-  MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows,
-  menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog, slideFrom: () => slideFrom,
-  dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
-  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile, SERIES_KEYS: () => SERIES_KEYS,
-  seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, ieName: () => ieName, ieValue: () => ieValue,
+  exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
+  choiceDialog: () => choiceDialog, choicesDialog: () => choicesDialog, LANG_NAMES: () => LANG_NAMES,
+  langName: () => langName, pickable: () => pickable, pickVal: () => pickVal, pickModel: () => pickModel,
+  pickSummary: () => pickSummary, pickDialog: () => pickDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  importExportDialog: () => importExportDialog, saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile,
+  SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
   seriesCompletionDialog: () => seriesCompletionDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
   LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor },
-  { exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
-  choicesDialog: v => (choicesDialog = v), pickModel: v => (pickModel = v), pickSummary: v => (pickSummary = v),
-  pickDialog: v => (pickDialog = v), resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v),
-  menuFilterRows: v => (menuFilterRows = v), menuFilterDialog: v => (menuFilterDialog = v),
-  orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v), dragSort: v => (dragSort = v),
-  rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
-  saveTextFile: v => (saveTextFile = v), pickTextFile: v => (pickTextFile = v),
-  seriesBackupDialog: v => (seriesBackupDialog = v), seriesCompletionDialog: v => (seriesCompletionDialog = v),
-  actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });
+  { ieValue: v => (ieValue = v), exportText: v => (exportText = v), importText: v => (importText = v),
+  choiceDialog: v => (choiceDialog = v), choicesDialog: v => (choicesDialog = v), pickModel: v => (pickModel = v),
+  pickSummary: v => (pickSummary = v), pickDialog: v => (pickDialog = v), resetGuard: v => (resetGuard = v),
+  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
+  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
+  importExportDialog: v => (importExportDialog = v), saveTextFile: v => (saveTextFile = v),
+  pickTextFile: v => (pickTextFile = v), seriesBackupDialog: v => (seriesBackupDialog = v),
+  seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
+  runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });

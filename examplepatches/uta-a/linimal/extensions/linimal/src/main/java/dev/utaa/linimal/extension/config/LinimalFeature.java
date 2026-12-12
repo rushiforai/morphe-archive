@@ -33,6 +33,7 @@ public enum LinimalFeature {
     CHAT_LINE_GIFT("linimal.chat-line-gift"),
     CHAT_LINE_PAY("linimal.chat-line-pay"),
     EXTERNAL_BROWSER("linimal.external-browser"),
+    KEEP_UNSENT_MESSAGES("linimal.keep-unsent-messages"),
 
     SMART_CHANNEL_ADS("linimal.smart-channel-ads"),
     HOME_TOP_AD("linimal.home-top-ad"),
@@ -97,6 +98,7 @@ public enum LinimalFeature {
             case READ_WITHOUT_RECEIPT:
             case NOTIFICATION_READ_WITHOUT_RECEIPT:
             case EXTERNAL_BROWSER:
+            case KEEP_UNSENT_MESSAGES:
             // 既読者の表示は次の bind・長押しから反映され、画面の構造を途中で変えません。
             case READ_RECEIPT_READERS_ICONS:
             case READ_RECEIPT_READERS_TAP:

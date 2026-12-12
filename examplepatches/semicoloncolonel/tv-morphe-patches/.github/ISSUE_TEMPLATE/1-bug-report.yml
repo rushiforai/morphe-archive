@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a problem. Please work through [Before you report a problem](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md#before-you-report-a-problem) first. It solves many problems, and this form asks you to confirm each step.
+        Thank you for reporting a problem. Please work through [Before you report a problem](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md#before-you-report-a-problem) first. It solves many problems, and this form asks you to confirm each step.
 
         I maintain these patches as a volunteer, so clear and complete reports are what make a fix possible. Please give as much detail as you can, even if you cannot answer every question. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text, logs, and screenshots.
 
@@ -32,7 +32,7 @@ body:
     id: troubleshooting
     attributes:
       label: Troubleshooting
-      description: The steps in [Before you report a problem](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md#before-you-report-a-problem). Each one is required.
+      description: The steps in [Before you report a problem](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md#before-you-report-a-problem). Each one is required.
       options:
         - label: "I updated the patches in Morphe Manager and patched the app again with the latest release."
           required: true
@@ -115,7 +115,7 @@ body:
     id: apk-source
     attributes:
       label: Where the APK came from
-      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-morphe-patches/blob/main/docs/faq.md) explains how to get the right one.
+      description: Most version and build problems come from the file. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md) explains how to get the right one.
       options:
         - APKMirror
         - APKPure

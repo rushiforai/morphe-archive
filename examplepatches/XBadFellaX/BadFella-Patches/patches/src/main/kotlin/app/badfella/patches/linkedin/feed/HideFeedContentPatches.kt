@@ -42,7 +42,7 @@ private const val EXPANSION_BEHAVIOR_STATE = "Lcom/linkedin/sdui/viewdata/text/E
 private object ExpandableTextStateFingerprint : Fingerprint(
     definingClass = "Lcom/linkedin/android/infra/sdui/components/text/expandableText/ExpandableTextState;",
     name = "<init>",
-    custom = { method, _ -> method.parameterTypes.lastOrNull()?.toString() == EXPANSION_BEHAVIOR_STATE },
+    custom = { method, _ -> method.parameterTypes.count { it.toString() == EXPANSION_BEHAVIOR_STATE } == 1 },
 )
 
 @Suppress("unused")
@@ -58,7 +58,9 @@ val expandPostsPatch = bytecodePatch(
         markIncluded("isExpandPostsIncluded")
 
         ExpandableTextStateFingerprint.method.apply {
-            val stateParam = parameters.size
+            // 4.1.1282+ adds an int after the state; locate its register by type.
+            val stateIndex = parameterTypes.indexOf(EXPANSION_BEHAVIOR_STATE)
+            val stateParam = 1 + parameterTypes.take(stateIndex).sumOf { if (it == "J" || it == "D") 2 else 1 }
             addInstructions(
                 0,
                 """

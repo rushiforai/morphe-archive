@@ -86,7 +86,7 @@ public final class FolderDialogs {
         cancel.setOnClickListener(view -> dialog.dismiss());
         save.setOnClickListener(view -> {
             // Re-read: a folder may have been created from this dialog meanwhile.
-            FolderStore latest = Folders.load(context);
+            FolderStore latest = Folders.edit(context);
             for (int index = 0; index < ids.size(); index++) latest.setMember(ids.get(index), uid, boxes.get(index).isChecked());
             Folders.save(context, latest);
             dialog.dismiss();
@@ -95,7 +95,7 @@ public final class FolderDialogs {
         create.setOnClickListener(view -> {
             dialog.dismiss();
             create(context, id -> {
-                FolderStore latest = Folders.load(context);
+                FolderStore latest = Folders.edit(context);
                 latest.setMember(id, uid, true);
                 Folders.save(context, latest);
                 Folders.refresh();
@@ -113,7 +113,7 @@ public final class FolderDialogs {
             new String[] { vi ? "Tên thư mục" : "Folder name" }, new String[] { "" },
             new int[] { InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES }, vi, Folders.PATCH, Folders.TAG,
             values -> {
-                FolderStore store = Folders.load(context);
+                FolderStore store = Folders.edit(context);
                 String problem = problem(store.validateName(values[0], null), vi);
                 if (problem != null) return problem;
                 String id = store.create(values[0]);
@@ -132,7 +132,7 @@ public final class FolderDialogs {
             new String[] { vi ? "Tên thư mục" : "Folder name" }, new String[] { current },
             new int[] { InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES }, vi, Folders.PATCH, Folders.TAG,
             values -> {
-                FolderStore store = Folders.load(context);
+                FolderStore store = Folders.edit(context);
                 String problem = problem(store.validateName(values[0], id), vi);
                 if (problem != null) return problem;
                 store.rename(id, values[0]);
@@ -151,7 +151,7 @@ public final class FolderDialogs {
         ZaloUi.confirm(context, dark, vi ? "Xóa thư mục \"" + name + "\"?" : "Delete folder \"" + name + "\"?",
             vi ? "Các hội thoại trong thư mục không bị xóa." : "The conversations in it are not deleted.",
             vi ? "Hủy" : "Cancel", vi ? "Xóa" : "Delete", () -> { }, () -> {
-                FolderStore store = Folders.load(context);
+                FolderStore store = Folders.edit(context);
                 store.delete(id);
                 Folders.save(context, store);
                 onDone.run();

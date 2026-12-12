@@ -9,13 +9,13 @@ internal val profileCountPatch = patch {
     compatibleWith(deezerCompatibility)
 
     execute {
-        val subtitle = mutableClassDefBy("LIIlllllIlIIIIlll;").methods.single {
+        val subtitle = mutableClassDefBy("LIllIIIllIIllIlI;").methods.single {
             it.name == "<init>" && it.parameterTypes == listOf("I", "I")
         }
         val instructions = checkNotNull(subtitle.implementation).instructions
         check((instructions[1] as? ReferenceInstruction)?.reference.toString() ==
-            "LIIlllllIlIIIIlll;->lIIIIIlllllIIIII:I" &&
-            (instructions[2] as? ReferenceInstruction)?.reference.toString() == "LIIlllllIlIIIIlll;->IllIlllIIIllIlII:I")
+            "LIllIIIllIIllIlI;->lIIIIIlIllIIlIll:I" &&
+            (instructions[2] as? ReferenceInstruction)?.reference.toString() == "LIllIIIllIIllIlI;->lIIlllIllIll:I")
 
         // Normalize the masthead's display values before formatting the labels and plural forms.
         subtitle.addInstructionsWithLabels(

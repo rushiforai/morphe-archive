@@ -64,7 +64,62 @@ public final class NetflixGenreCatalog {
         }
     }
 
+    private static final String[][] VI_ALIAS_MAP = {
+            {"kinh di", "horror"},
+            {"hanh dong", "action"},
+            {"phieu luu", "adventure"},
+            {"hoat hinh", "animation|anime"},
+            {"han quoc", "korean|k-drama"},
+            {"nhat ban", "japanese|j-drama"},
+            {"trung quoc", "chinese"},
+            {"viet nam", "vietnamese"},
+            {"thai lan", "thai"},
+            {"dai loan", "taiwanese"},
+            {"tinh cam", "romantic|romance"},
+            {"lang man", "romantic|romance"},
+            {"hai huoc", "comedy|comedies|sitcom"},
+            {"hai", "comedy|comedies|sitcom"},
+            {"tai lieu", "documentary|documentaries|docuseries"},
+            {"trinh tham", "mystery|mysteries|detective"},
+            {"toi pham", "crime"},
+            {"tam ly", "psychological|drama"},
+            {"giat gan", "thriller|thrillers"},
+            {"vien tuong", "sci-fi"},
+            {"khoa hoc", "sci-fi|science"},
+            {"gia tuong", "fantasy"},
+            {"vo thuat", "martial|kung|wuxia"},
+            {"kiem hiep", "wuxia|martial"},
+            {"chien tranh", "war|military"},
+            {"gia dinh", "family|kids"},
+            {"tre em", "kids|children"},
+            {"am nhac", "music|musical"},
+            {"the thao", "sports"},
+            {"ma ca rong", "vampire"},
+            {"xac song", "zombie"},
+            {"sieu anh hung", "superhero"},
+            {"co dien", "classic"},
+            {"phim bo", "tv|series"},
+            {"hinh su", "crime"},
+            {"lich su", "historical|period"},
+    };
+
     private NetflixGenreCatalog() {
+    }
+
+    /** Translates common Vietnamese genre queries (diacritic-folded) into matching English catalog terms. */
+    public static String expandQueryAliases(String rawQuery) {
+        if (rawQuery == null) return "";
+        String folded = NetflixI18n.fold(rawQuery.trim());
+        if (folded.isEmpty()) return "";
+        for (String[] pair : VI_ALIAS_MAP) {
+            if (folded.equals(pair[0])) {
+                return pair[1];
+            }
+            if (folded.contains(pair[0])) {
+                folded = folded.replace(pair[0], pair[1]);
+            }
+        }
+        return folded;
     }
 
     public static CatalogData loadFromAssets(Context context) {
@@ -138,7 +193,7 @@ public final class NetflixGenreCatalog {
         if (source == null || source.isEmpty()) {
             return Collections.emptyList();
         }
-        String foldedQuery = rawQuery == null ? "" : NetflixI18n.fold(rawQuery.trim());
+        String foldedQuery = expandQueryAliases(rawQuery);
         String[] tokens = foldedQuery.isEmpty() ? new String[0] : foldedQuery.split("\\s+");
         boolean filterGroup = activeGroup != null && !activeGroup.isEmpty() && !GROUP_ALL.equals(activeGroup);
 
@@ -183,8 +238,20 @@ public final class NetflixGenreCatalog {
     }
 
     private static boolean matchesAllTokens(String haystack, String[] tokens) {
+        if (tokens.length == 0) return true;
         for (String tok : tokens) {
-            if (tok != null && !tok.isEmpty() && !haystack.contains(tok)) {
+            if (tok == null || tok.isEmpty()) continue;
+            if (tok.indexOf('|') >= 0) {
+                String[] alts = tok.split("\\|");
+                boolean any = false;
+                for (String alt : alts) {
+                    if (!alt.isEmpty() && haystack.contains(alt)) {
+                        any = true;
+                        break;
+                    }
+                }
+                if (!any) return false;
+            } else if (!haystack.contains(tok)) {
                 return false;
             }
         }

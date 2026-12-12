@@ -1,5 +1,6 @@
 package app.morphe.patches.google.gemini
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patches.google.common.geminiClonePermissionSupport
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.replaceStrings
@@ -14,6 +15,11 @@ private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatc
         document("AndroidManifest.xml").use { doc ->
             val manifest = doc.documentElement
             val androidNs = "http://schemas.android.com/apk/res/android"
+            val application = doc.getElementsByTagName("application").item(0) as org.w3c.dom.Element
+            val stamp = doc.createElement("meta-data")
+            stamp.setAttributeNS(androidNs, "android:name", "app.geminipatch.MPP_VERSION")
+            stamp.setAttributeNS(androidNs, "android:value", app.morphe.patches.google.common.MPP_VERSION)
+            application.appendChild(stamp)
             val queries = (0 until manifest.childNodes.length)
                 .map { manifest.childNodes.item(it) }
                 .filterIsInstance<org.w3c.dom.Element>().singleOrNull { it.tagName == "queries" }
@@ -41,6 +47,9 @@ val geminiTargetPackagePatch = bytecodePatch(
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.apps.bard"))
     dependsOn(geminiPackageVisibilityPatch, geminiClonePermissionSupport)
+    extendWith(java.util.function.Supplier {
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/patch-pair.bin"))
+    })
 
     execute {
         VersionHookRegistry.requireProfile(packageMetadata)
@@ -59,6 +68,9 @@ val geminiTargetPackagePatch = bytecodePatch(
         // One indexed pass; only classes with a matching const-string become mutable.
         val totalReplacements = replaceStrings(string(targetPackage) to replacementPackage)
         check(totalReplacements == targetSpec.expectedMatches) { "Unexpected Gemini target count: $totalReplacements" }
+        val launcher = mutableClassDefBy(checkNotNull(classDefByOrNull(requireNotNull(targetSpec.className))))
+        val onCreate = launcher.methods.single { targetSpec.matches(it) }
+        onCreate.addInstructions(0, "invoke-static/range {p0 .. p0}, Lapp/geminipatch/extension/PatchPair;->check(Landroid/app/Activity;)V")
         VersionHookRegistry.logHook(
             HookId.GEMINI_TARGET_REDIRECT,
             "DEX-Wide",

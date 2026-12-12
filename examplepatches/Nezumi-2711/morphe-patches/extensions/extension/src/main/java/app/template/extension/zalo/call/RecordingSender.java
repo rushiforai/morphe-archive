@@ -17,10 +17,10 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * conversation with the call peer through Zalo's own send-file use case (no chat UI), and, when
  * asked, deletes the saved recording once Zalo reports the message as sent.
  *
- * Send chain (Zalo 26.11.01, see analysis/zalo/notes/call-recording-auto-send-targets.md):
- * o2n (DI) -> ng6.u(mg6(uid, u2a, 2), null) builds the file message vv3 synchronously ->
- * a4n.c(y3n(vv3, uid), null) stores it and queues the upload. The final state arrives through the
- * patch hook on vv3.a7(int): 2..4 = sent, 0 = failed.
+ * Send chain (Zalo 26.12.01, see analysis/zalo/notes/call-recording-auto-send-targets.md):
+ * mkn (DI) -> cm6.C(bm6(uid, jca, 2), null) builds the file message h04 synchronously ->
+ * wln.d(uln(h04, uid), null) stores it and queues the upload. The final state arrives through the
+ * patch hook on h04.a7(int): 2..4 = sent, 0 = failed.
  */
 public final class RecordingSender {
     private RecordingSender() { }
@@ -34,22 +34,22 @@ public final class RecordingSender {
     /** Larger recordings (long video calls) are kept on the device only. */
     private static final long MAX_SEND_BYTES = 1024L * 1024 * 1024;
 
-    // Obfuscated Zalo 26.11.01 names, kept in one place (checked by CallRecordingPatch at patch time).
-    private static final String KCLASS_OF = "u0l";          // static nu4 a(Class)
-    private static final String KCLASS = "nu4";
-    private static final String DI_GET = "a";               // MainApplication.a(nu4) -> Object
-    private static final String SEND_FILE_USE_CASE = "o2n";
-    private static final String USE_CASE_FACTORY = "n";     // o2n.n : ng6
-    private static final String USE_CASE_QUEUE = "o";       // o2n.o : a4n
-    private static final String FILE_INFO = "u2a";          // (path, name, ext, size, copyTime, dateAdded, checksum)
-    private static final String FACTORY_PARAMS = "mg6";     // (uid, u2a, int)
-    private static final String FACTORY_BUILD = "u";        // ng6.u(Object, Continuation) -> vv3
-    private static final String MESSAGE = "vv3";
-    private static final String MESSAGE_ID = "b";           // vv3.b : MessageId
+    // Obfuscated Zalo 26.12.01 names, kept in one place (checked by CallRecordingPatch at patch time).
+    private static final String KCLASS_OF = "ugl";          // static kz4 a(Class)
+    private static final String KCLASS = "kz4";
+    private static final String DI_GET = "a";               // MainApplication.a(kz4) -> Object
+    private static final String SEND_FILE_USE_CASE = "mkn";
+    private static final String USE_CASE_FACTORY = "s";     // mkn.s : cm6
+    private static final String USE_CASE_QUEUE = "t";       // mkn.t : wln
+    private static final String FILE_INFO = "jca";          // (path, name, ext, size, copyTime, dateAdded, checksum)
+    private static final String FACTORY_PARAMS = "bm6";     // (uid, jca, int)
+    private static final String FACTORY_BUILD = "C";        // cm6.C(Object, Continuation) -> h04
+    private static final String MESSAGE = "h04";
+    private static final String MESSAGE_ID = "b";           // h04.b : MessageId
     private static final String CLIENT_ID = "a";            // MessageId.a : String
-    private static final String QUEUE_PARAMS = "y3n";       // (vv3, uid) -> "chat_send"
-    private static final String QUEUE_SEND = "c";           // a4n.c(Object, hz2)
-    private static final String CALLBACK = "hz2";
+    private static final String QUEUE_PARAMS = "uln";       // (h04, uid) -> "chat_send"
+    private static final String QUEUE_SEND = "d";           // wln.d(Object, p33)
+    private static final String CALLBACK = "p33";
 
     private static final class Pending {
         final File copy;
@@ -132,7 +132,7 @@ public final class RecordingSender {
     }
 
     /**
-     * Patch hook at the start of vv3.a7(int), Zalo's message send-state setter. Runs for every
+     * Patch hook at the start of h04.a7(int), Zalo's message send-state setter. Runs for every
      * message state change, so it returns at once while no recording is being sent.
      */
     public static void onMessageState(Object message, int state) {

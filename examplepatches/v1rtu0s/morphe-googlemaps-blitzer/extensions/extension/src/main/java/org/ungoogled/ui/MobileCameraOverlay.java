@@ -44,6 +44,7 @@ import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Checkable;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -53,6 +54,7 @@ import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.List;
 
 /**
@@ -561,7 +563,7 @@ final class MobileCameraOverlay {
             return;
         }
 
-        boolean inRoutePreview = Steer.sessionOpen();
+        boolean inRoutePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
         if (inRoutePreview) {
             SavedOnMap.refreshIfEmptyInNav();
         }
@@ -578,13 +580,16 @@ final class MobileCameraOverlay {
 
         // Only scan Place Sheet TextViews when a bottom sheet is actually raised above the peek zone (not in Directions)
         float dMain = a.getResources().getDisplayMetrics().density;
-        if (!inRoutePreview && sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain)) {
+        boolean sheetRaised = sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain);
+        syncPublicTransportUiState(a, decor, inRoutePreview, sheetRaised);
+        boolean transitSuppressed = Steer.isPublicTransportSuppressed();
+        if (!inRoutePreview && sheetRaised) {
             patchPlaceSheetCoordinateViews(decor);
         }
 
         boolean dark = isMainMapDark(a);
         boolean covered = false;
-        if (MobileSpeedCameras.MAP_BUTTON && !inRoutePreview) {
+        if (MobileSpeedCameras.MAP_BUTTON && !inRoutePreview && !transitSuppressed) {
             if (fabView != null && (fabView.getParent() != decor || fabView.builtDark != dark || fabView.builtRect != Shapes.RECT)) {
                 detachView(fabView);
                 fabView = null;
@@ -600,7 +605,7 @@ final class MobileCameraOverlay {
             covered = isCoveredBySheet(decor, fabView);
             fabView.setVisibility(covered ? View.GONE : View.VISIBLE);
         } else if (fabView != null) {
-            if (inRoutePreview) {
+            if (inRoutePreview || transitSuppressed) {
                 fabView.stopFrames();
                 fabView.setVisibility(View.GONE);
             } else {
@@ -618,17 +623,17 @@ final class MobileCameraOverlay {
             MobileSpeedCameras.invalidateAndRefreshMapPins();
         }
 
-        MobileSpeedCameras.MobileCamera wakeCam = MobileSpeedCameras.activeWatcherWakeCam();
+        MobileSpeedCameras.MobileCamera wakeCam = transitSuppressed ? null : MobileSpeedCameras.activeWatcherWakeCam();
 
         // Always keep viewport auto-prefetch and native marker panning anchor active when map traps are on;
         // only attach the 2D projected NavRoadMarkersView overlay when the user chose Overlay badges mode.
         boolean fullSheetCovered = (sheetTopY >= 0 && sheetTopY <= Math.round(decor.getHeight() * 0.14f))
                 || (sheetTopY >= 0 && topChromeBotY > 0 && sheetTopY <= topChromeBotY + Math.round(8f * dMain));
-        boolean wantMainMarkers = MobileSpeedCameras.WATCHER
+        boolean wantMainMarkers = !transitSuppressed && (MobileSpeedCameras.WATCHER
                 || MobileSpeedCameras.MAP
                 || (inRoutePreview && MobileSpeedCameras.NAV)
                 || wakeCam != null
-                || !MobileSpeedCameras.activeMapCameras().isEmpty();
+                || !MobileSpeedCameras.activeMapCameras().isEmpty());
         if (wantMainMarkers && !fullSheetCovered) {
             MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
         }
@@ -791,8 +796,202 @@ final class MobileCameraOverlay {
         syncDebugHudView(decor, covered);
     }
 
+    private static final int[] TRANSIT_SCAN = new int[6];
+    private static final int[] TRANSIT_VIEW_LOC = new int[2];
+    private static final int[] TRANSIT_DECOR_LOC = new int[2];
+
+    /**
+     * Detects Directions travel-mode tab switches (cached Driving <-> Public Transport tabs) and
+     * the Map Details "Public transport / ÖPNV" layer toggle in zero-allocation DFS.
+     */
+    private static void syncPublicTransportUiState(Activity a, ViewGroup decor, boolean inRoutePreview, boolean sheetRaised) {
+        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
+        TRANSIT_SCAN[0] = 0;  // driving tabs seen in top mode bar
+        TRANSIT_SCAN[1] = 0;  // public transport tabs seen in top mode bar
+        TRANSIT_SCAN[2] = -1; // selected mode in bar: 1=transit, 0=driving, -1=unknown
+        TRANSIT_SCAN[3] = 0;  // Map Details header seen
+        TRANSIT_SCAN[4] = 0;  // sibling map layer (Traffic/Satellite/Bicycling) seen
+        TRANSIT_SCAN[5] = -1; // Map Details Public transport layer state: 1=on, 0=off, -1=not found
+        try {
+            decor.getLocationOnScreen(TRANSIT_DECOR_LOC);
+            int maxTopTabY = TRANSIT_DECOR_LOC[1] + Math.round(decor.getHeight() * 0.40f);
+            scanTransitViews(decor, maxTopTabY, sheetRaised, 0);
+        } catch (Throwable ignored) {}
+
+        boolean hasModeBar = TRANSIT_SCAN[0] > 0 && TRANSIT_SCAN[1] > 0;
+        int uiModeHint = hasModeBar ? TRANSIT_SCAN[2] : -1;
+        int mapDetailsTransit = (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[4] > 0)
+                ? TRANSIT_SCAN[5] : -1;
+        Steer.syncTransitUiState(a, inRoutePreview || hasModeBar, uiModeHint, mapDetailsTransit);
+    }
+
+    private static void scanTransitViews(View v, int maxTopTabY, boolean scanSheet, int depth) {
+        if (v == null || depth > 20 || v.getVisibility() != View.VISIBLE) return;
+        if (v == fabView || v == navRoadMarkersView || v == spotlightView
+                || v == navAlertView || v == navRailView || v == redFlashView || v == debugHudView) {
+            return;
+        }
+        CharSequence cd = v.getContentDescription();
+        CharSequence tx = (v instanceof TextView) ? ((TextView) v).getText() : null;
+        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 64)
+                ? cd.toString().trim().toLowerCase(Locale.ROOT) : null;
+        String textLow = (tx != null && tx.length() > 0 && tx.length() <= 48)
+                ? tx.toString().trim().toLowerCase(Locale.ROOT) : null;
+
+        if (descLow != null || textLow != null) {
+            v.getLocationOnScreen(TRANSIT_VIEW_LOC);
+            int vy = TRANSIT_VIEW_LOC[1];
+            if (vy <= maxTopTabY && v.getHeight() > 0 && v.getHeight() < 260) {
+                boolean isTransitTab = isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow);
+                boolean isDrivingTab = !isTransitTab && (isDrivingTabLabel(descLow) || isDrivingTabLabel(textLow));
+                if (isTransitTab) {
+                    TRANSIT_SCAN[1]++;
+                    if (isViewSelectedOrChecked(v, descLow, false)) {
+                        TRANSIT_SCAN[2] = 1;
+                    }
+                } else if (isDrivingTab) {
+                    TRANSIT_SCAN[0]++;
+                    if (isViewSelectedOrChecked(v, descLow, false)) {
+                        TRANSIT_SCAN[2] = 0;
+                    }
+                }
+            }
+            if (isMapDetailsHeader(descLow) || isMapDetailsHeader(textLow)) {
+                TRANSIT_SCAN[3] = 1;
+            } else if (isSiblingMapLayerLabel(descLow) || isSiblingMapLayerLabel(textLow)) {
+                TRANSIT_SCAN[4] = 1;
+            } else if (isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow)) {
+                boolean on = isViewSelectedOrChecked(v, descLow, true);
+                if (on) {
+                    TRANSIT_SCAN[5] = 1;
+                } else if (TRANSIT_SCAN[5] < 0) {
+                    TRANSIT_SCAN[5] = 0;
+                }
+            }
+        }
+
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            int n = g.getChildCount();
+            for (int i = 0; i < n; i++) {
+                scanTransitViews(g.getChildAt(i), maxTopTabY, scanSheet, depth + 1);
+            }
+        }
+    }
+
+    private static boolean isViewSelectedOrChecked(View v, String descLow, boolean checkTileSiblings) {
+        if (v.isSelected() || v.isActivated()) return true;
+        if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
+        ViewParent p = v.getParent();
+        if (p instanceof View) {
+            View pv = (View) p;
+            if (pv.isSelected() || pv.isActivated()) return true;
+            if (pv instanceof Checkable && ((Checkable) pv).isChecked()) return true;
+            if (checkTileSiblings && pv instanceof ViewGroup) {
+                ViewGroup pvg = (ViewGroup) pv;
+                int cn = pvg.getChildCount();
+                if (cn <= 6) {
+                    for (int i = 0; i < cn; i++) {
+                        View sib = pvg.getChildAt(i);
+                        if (sib == null || sib == v) continue;
+                        if (sib.isSelected() || sib.isActivated()) return true;
+                        if (sib instanceof Checkable && ((Checkable) sib).isChecked()) return true;
+                    }
+                }
+            }
+            ViewParent gp = pv.getParent();
+            if (gp instanceof View) {
+                View gpv = (View) gp;
+                if (gpv.isSelected() || gpv.isActivated()) return true;
+                if (gpv instanceof Checkable && ((Checkable) gpv).isChecked()) return true;
+            }
+        }
+        if (descLow != null) {
+            if (descLow.contains("selected") || descLow.contains("ausgewählt")
+                    || descLow.contains("aktiviert") || descLow.contains("sélectionné")
+                    || descLow.contains("seleccionado") || descLow.contains("selezionato")
+                    || descLow.contains("geselecteerd") || descLow.contains("wybrano")
+                    || descLow.contains("checked") || descLow.contains(", on") || descLow.endsWith(" on")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isPublicTransportLabel(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("transit")
+                || s.contains("public transport")
+                || s.contains("öpnv")
+                || s.contains("öffentliche")
+                || s.contains("öffentl.")
+                || s.contains("nahverkehr")
+                || s.contains("transports en commun")
+                || s.contains("transporte público")
+                || s.contains("trasporto pubblico")
+                || s.contains("openbaar vervoer")
+                || s.contains("transport publiczny")
+                || s.contains("hromadná")
+                || s.contains("kollektiv")
+                || s.contains("tömegközlekedés")
+                || s.contains("toplu taşıma")
+                || s.contains("обществен")
+                || s.contains("公共交通")
+                || s.contains("電車")
+                || s.contains("乗換")
+                || s.contains("대중교통");
+    }
+
+    private static boolean isDrivingTabLabel(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("driving")
+                || s.contains("two-wheeler")
+                || s.contains("motorcycle")
+                || s.contains("motorrad")
+                || s.contains("autofahrt")
+                || s.contains("mit dem auto")
+                || s.equals("auto")
+                || s.startsWith("auto ")
+                || s.startsWith("auto,")
+                || s.startsWith("auto:")
+                || s.contains("pkw")
+                || s.equals("car")
+                || s.startsWith("car ")
+                || s.startsWith("car,")
+                || s.contains("by car")
+                || s.contains("voiture")
+                || s.contains("coche")
+                || s.contains("macchina")
+                || s.contains("rijden")
+                || s.contains("samochód");
+    }
+
+    private static boolean isMapDetailsHeader(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("map details")
+                || s.contains("kartendetails")
+                || s.contains("map type")
+                || s.contains("kartentyp")
+                || s.contains("détails de la carte")
+                || s.contains("detalles del mapa")
+                || s.contains("dettagli mappa")
+                || s.contains("kaartgegevens")
+                || s.contains("szczegóły mapy");
+    }
+
+    private static boolean isSiblingMapLayerLabel(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.equals("traffic") || s.startsWith("traffic,") || s.startsWith("traffic ")
+                || s.equals("verkehr") || s.startsWith("verkehr,") || s.startsWith("verkehr ")
+                || s.contains("bicycling") || s.contains("radfahren") || s.contains("fahrrad")
+                || s.contains("satellite") || s.contains("satellit")
+                || s.contains("terrain") || s.contains("gelände")
+                || s.contains("street view");
+    }
+
     private static void syncNavViews() {
-        if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()) {
+        if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()
+                || Steer.isPublicTransportSuppressed()) {
             detachNavViews();
             return;
         }
@@ -3383,7 +3582,8 @@ final class MobileCameraOverlay {
         }
 
         private boolean isModeActive() {
-            if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive() || !MobileSpeedCameras.useOverlayMarkers()) return false;
+            if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive()
+                    || !MobileSpeedCameras.useOverlayMarkers() || Steer.isPublicTransportSuppressed()) return false;
             if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV;
             return MobileSpeedCameras.WATCHER
                     || MobileSpeedCameras.MAP

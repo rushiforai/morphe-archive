@@ -34,7 +34,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val PLAYER_ACTIVITY_DESC = "Lcom/netflix/mediaclient/ui/player/PlayerActivity;"
 private const val KEY_EVENT_DESC = "Landroid/view/KeyEvent;"
 
-internal val volumeKeySeekPatch = patch {
+@Suppress("unused")
+val volumeKeySeekPatch = patch(
+    name = "Volume-Key Long-Press Seeking",
+    description = "Use hardware volume-up/down long-presses to seek forward and backward (even under Touch Lock).",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, playerABLoopPatch)

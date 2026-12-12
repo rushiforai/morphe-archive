@@ -103,4 +103,30 @@ object Constants {
         ),
         formFactor = FormFactor.TV,
     )
+
+    val COMPATIBILITY_OPENRICE = Compatibility(
+        name = "OpenRice 開飯喇",
+        packageName = "com.openrice.android",
+        // OpenRice ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFFD400,
+        signatures = setOf(
+            // CN=OpenRice
+            "1692d788639c2ca0c770783c7ee8095fc19cf988a599cb6d385ea23d101034be",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the ad entry points are
+            // matched by class + method name, which usually survive minor updates.
+            AppTarget(
+                version = null,
+                minSdk = 24,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "7.22.1",
+                minSdk = 24,
+            ),
+        ),
+    )
 }

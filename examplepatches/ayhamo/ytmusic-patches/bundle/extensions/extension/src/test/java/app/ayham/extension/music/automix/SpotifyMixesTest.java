@@ -23,6 +23,30 @@ public class SpotifyMixesTest {
                 + track("One", A) + "," + track("Two", B) + "]},\"mixes\":[" + mixes + "]}");
     }
 
+    /**
+     * Rule 4: a mix with no bars and no curves keeps its own length: its named lanes are drawn in seconds, so the
+     * planner's longer window still ends the mix where Spotify's ends (bearsjourney's 5 s How Deep Is Your Love >
+     * Shake It Off, which played over 12 s; the extension's test of 2026-12-11).
+     */
+    @Test
+    public void aMixWithNoBarsKeepsItsLength() {
+        MixFile.Read r = read("{\"index\":1,\"from\":" + track("One", A) + ",\"to\":" + track("Two", B)
+                + ",\"fromStartMs\":204621,\"toStartMs\":287,\"durationMs\":5000,\"style\":{\"volume\":1,\"eq\":11}}");
+        MixOverride ov = r.mixes.get(0).override;
+        assertNotNull("volume is drawn, not only named", ov.drawn[0]);
+        assertNotNull("eq is drawn, not only named", ov.drawn[1]);
+        Curves c = MixOverride.presetCurves(ov, 12, 0);
+        assertEquals("A is out at 5 s", 0, at(c.out.get("gain"), 5), 1e-9);
+        assertEquals("B is in at 5 s", 1, at(c.in.get("gain"), 5), 1e-9);
+    }
+
+    /** A curve's value at x: the last point at or before it. */
+    private static double at(double[][] pts, double x) {
+        double v = pts[0][1];
+        for (double[] p : pts) if (p[0] <= x + 1e-9) v = p[1];
+        return v;
+    }
+
     /** Rule 5: a point that isn't two numbers, or a segment with no numeric start or end, is left out; nothing throws. */
     @Test
     public void malformedCurvePointsAreLeftOut() {

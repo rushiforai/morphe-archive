@@ -12,15 +12,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraConfig;
 import app.zaxor.aurora.AuroraI18n;
 
 /**
  * Trilingual Vietnamese / Turkish / English localization and accent-insensitive search helper
- * for Zaxor Google Maps Customization Hub.
+ * for Zaxor Google Maps Customization Hub, synchronized with Aurora X0R's 248-locale picker.
  */
 public final class MapsI18n {
     private static final String PREFS = "zaxor_maps_prefs";
-    private static final String KEY_LANG = "ui_language"; // auto | vi | tr | en
+    private static final String KEY_LANG = "ui_language"; // auto | vi | tr | en | any BCP-47 tag
 
     public static final String LANG_AUTO = "auto";
     public static final String LANG_VI = "vi";
@@ -31,6 +32,9 @@ public final class MapsI18n {
 
     public static String getLanguageMode(Context ctx) {
         if (ctx == null) return LANG_AUTO;
+        if (AuroraConfig.hasLanguageModeStored(ctx)) {
+            return AuroraI18n.normalizeMode(AuroraConfig.getLanguageMode(ctx));
+        }
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String v = p.getString(KEY_LANG, LANG_AUTO);
         return AuroraI18n.normalizeMode(v);
@@ -41,12 +45,19 @@ public final class MapsI18n {
         AuroraI18n.syncActiveLanguageMode(clean);
         if (ctx == null) return;
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANG, clean).commit();
+        if (!clean.equals(AuroraConfig.getLanguageMode(ctx)) || !AuroraConfig.hasLanguageModeStored(ctx)) {
+            AuroraConfig.setLanguageMode(ctx, clean);
+        }
     }
 
     private static String resolveEffective(Context ctx) {
         String mode = getLanguageMode(ctx);
         AuroraI18n.syncActiveLanguageMode(mode);
-        if (!LANG_AUTO.equals(mode)) return mode;
+        if (!LANG_AUTO.equals(mode)) {
+            if (AuroraI18n.isVietnamese(mode)) return LANG_VI;
+            if (AuroraI18n.isTurkish(mode)) return LANG_TR;
+            return mode;
+        }
         Locale locale = (ctx != null && ctx.getResources() != null && ctx.getResources().getConfiguration() != null)
                 ? ctx.getResources().getConfiguration().getLocales().get(0)
                 : Locale.getDefault();

@@ -61,6 +61,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import android.widget.Toast;
+
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.MaterialVectorDrawable;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 import android.util.TypedValue;
 
 import org.json.JSONObject;
@@ -102,6 +106,14 @@ import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CuratedFlag;
  * ListView recycling, debounced filtering, and asynchronous background import pipelines.
  */
 public final class PhenotypeFlagManager {
+
+    public static boolean isPatchIncluded() {
+        return false;
+    }
+
+    public static boolean shouldApplyCuratedPresets() {
+        return false;
+    }
 
     private static final String PREF_NAME = "com.google.android.apps.photos.phenotype";
     private static final String SETTINGS_PILL_TAG = "morphe_photos_flags_pill";
@@ -228,479 +240,6 @@ public final class PhenotypeFlagManager {
         return null;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Programmatic Material 3 Vector Icons (Resolution-Independent)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public static class MaterialVectorDrawable extends Drawable {
-        public static final int TYPE_TUNE = 1;
-        public static final int TYPE_LOGS = 2;
-        public static final int TYPE_SEARCH = 3;
-        public static final int TYPE_ADD = 4;
-        public static final int TYPE_MORE = 5;
-        public static final int TYPE_CLOSE = 6;
-        public static final int TYPE_CHEVRON_DOWN = 7;
-        public static final int TYPE_CHEVRON_UP = 8;
-        public static final int TYPE_SYNC = 9;
-        public static final int TYPE_REFRESH = 9;
-        public static final int TYPE_EXPAND = 10;
-        public static final int TYPE_COLLAPSE = 11;
-        public static final int TYPE_IMPORT = 12;
-        public static final int TYPE_PASTE = 13;
-        public static final int TYPE_EXPORT = 14;
-        public static final int TYPE_CLIPBOARD = 15;
-        public static final int TYPE_PRESETS = 16;
-        public static final int TYPE_DIAGNOSTICS = 17;
-        public static final int TYPE_DELETE = 18;
-        public static final int TYPE_RESTART = 19;
-        public static final int TYPE_CHECK = 20;
-        public static final int TYPE_TOOLKIT = 21;
-        public static final int TYPE_LOCK = 22;
-        public static final int TYPE_FOLDER = 23;
-        public static final int TYPE_STAR = 24;
-        public static final int TYPE_CALENDAR = 25;
-        public static final int TYPE_SORT = 26;
-        public static final int TYPE_ARCHIVE = 27;
-        public static final int TYPE_PHOTO = 28;
-        public static final int TYPE_VIDEO = 29;
-        public static final int TYPE_DOWNLOAD = 30;
-        public static final int TYPE_GRID = 31;
-        public static final int TYPE_LIST = 32;
-        public static final int TYPE_TAG = 33;
-        public static final int TYPE_SHIELD = 34;
-        public static final int TYPE_SHARE = 35;
-        public static final int TYPE_CHEVRON_RIGHT = 36;
-        public static final int TYPE_ARROW_BACK = 37;
-
-        private final int type;
-        private final Paint strokePaint;
-        private final Paint fillPaint;
-
-        public MaterialVectorDrawable(int type, int color) {
-            this.type = type;
-
-            this.strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            this.strokePaint.setColor(color);
-            this.strokePaint.setStyle(Paint.Style.STROKE);
-            this.strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            this.strokePaint.setStrokeJoin(Paint.Join.ROUND);
-
-            this.fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            this.fillPaint.setColor(color);
-            this.fillPaint.setStyle(Paint.Style.FILL);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) return;
-
-            float w = b.width();
-            float h = b.height();
-            float left = b.left;
-            float top = b.top;
-
-            float strokeW = Math.max(2.2f, Math.min(w, h) * 0.095f);
-            strokePaint.setStrokeWidth(strokeW);
-
-            canvas.save();
-            canvas.translate(left, top);
-
-            switch (type) {
-                case TYPE_TUNE: {
-                    // Line 1: y=0.28, knob at 0.40
-                    canvas.drawLine(w * 0.12f, h * 0.28f, w * 0.88f, h * 0.28f, strokePaint);
-                    canvas.drawCircle(w * 0.38f, h * 0.28f, Math.min(w, h) * 0.12f, fillPaint);
-
-                    // Line 2: y=0.50, knob at 0.68
-                    canvas.drawLine(w * 0.12f, h * 0.50f, w * 0.88f, h * 0.50f, strokePaint);
-                    canvas.drawCircle(w * 0.68f, h * 0.50f, Math.min(w, h) * 0.12f, fillPaint);
-
-                    // Line 3: y=0.72, knob at 0.32
-                    canvas.drawLine(w * 0.12f, h * 0.72f, w * 0.88f, h * 0.72f, strokePaint);
-                    canvas.drawCircle(w * 0.32f, h * 0.72f, Math.min(w, h) * 0.12f, fillPaint);
-                    break;
-                }
-                case TYPE_LOGS: {
-                    // Terminal & Console Log Screen
-                    RectF screen = new RectF(w * 0.14f, h * 0.18f, w * 0.86f, h * 0.82f);
-                    canvas.drawRoundRect(screen, w * 0.12f, h * 0.12f, strokePaint);
-
-                    // Terminal Prompt Chevron '>'
-                    Path prompt = new Path();
-                    prompt.moveTo(w * 0.28f, h * 0.37f);
-                    prompt.lineTo(w * 0.43f, h * 0.50f);
-                    prompt.lineTo(w * 0.28f, h * 0.63f);
-                    canvas.drawPath(prompt, strokePaint);
-
-                    // Terminal Cursor Underscore '_'
-                    canvas.drawLine(w * 0.51f, h * 0.63f, w * 0.72f, h * 0.63f, strokePaint);
-
-                    // Live Log Status Indicator
-                    canvas.drawCircle(w * 0.71f, h * 0.35f, Math.min(w, h) * 0.065f, fillPaint);
-                    break;
-                }
-                case TYPE_SEARCH: {
-                    float cx = w * 0.42f;
-                    float cy = h * 0.42f;
-                    float r = Math.min(w, h) * 0.26f;
-                    canvas.drawCircle(cx, cy, r, strokePaint);
-                    canvas.drawLine(w * 0.60f, h * 0.60f, w * 0.86f, h * 0.86f, strokePaint);
-                    break;
-                }
-                case TYPE_ADD: {
-                    canvas.drawLine(w * 0.50f, h * 0.18f, w * 0.50f, h * 0.82f, strokePaint);
-                    canvas.drawLine(w * 0.18f, h * 0.50f, w * 0.82f, h * 0.50f, strokePaint);
-                    break;
-                }
-                case TYPE_MORE: {
-                    float r = Math.min(w, h) * 0.085f;
-                    canvas.drawCircle(w * 0.50f, h * 0.24f, r, fillPaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.50f, r, fillPaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.76f, r, fillPaint);
-                    break;
-                }
-                case TYPE_CLOSE: {
-                    canvas.drawLine(w * 0.24f, h * 0.24f, w * 0.76f, h * 0.76f, strokePaint);
-                    canvas.drawLine(w * 0.24f, h * 0.76f, w * 0.76f, h * 0.24f, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_DOWN: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.24f, h * 0.38f);
-                    p.lineTo(w * 0.50f, h * 0.64f);
-                    p.lineTo(w * 0.76f, h * 0.38f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_UP: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.24f, h * 0.64f);
-                    p.lineTo(w * 0.50f, h * 0.38f);
-                    p.lineTo(w * 0.76f, h * 0.64f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_SYNC: {
-                    RectF arc = new RectF(w * 0.18f, h * 0.18f, w * 0.82f, h * 0.82f);
-                    canvas.drawArc(arc, 45, 275, false, strokePaint);
-                    Path arrow = new Path();
-                    float ax = w * 0.74f;
-                    float ay = h * 0.38f;
-                    arrow.moveTo(ax, ay);
-                    arrow.lineTo(ax + w * 0.18f, ay);
-                    arrow.lineTo(ax, ay + h * 0.18f);
-                    arrow.close();
-                    canvas.drawPath(arrow, fillPaint);
-                    break;
-                }
-                case TYPE_EXPAND: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.16f, h * 0.28f);
-                    p.lineTo(w * 0.42f, h * 0.28f);
-                    p.lineTo(w * 0.52f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.78f);
-                    p.lineTo(w * 0.16f, h * 0.78f);
-                    p.close();
-                    canvas.drawPath(p, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.58f, w * 0.66f, h * 0.58f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.44f, w * 0.50f, h * 0.72f, strokePaint);
-                    break;
-                }
-                case TYPE_COLLAPSE: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.16f, h * 0.28f);
-                    p.lineTo(w * 0.42f, h * 0.28f);
-                    p.lineTo(w * 0.52f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.78f);
-                    p.lineTo(w * 0.16f, h * 0.78f);
-                    p.close();
-                    canvas.drawPath(p, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.58f, w * 0.66f, h * 0.58f, strokePaint);
-                    break;
-                }
-                case TYPE_IMPORT: {
-                    RectF doc = new RectF(w * 0.22f, h * 0.16f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(doc, w * 0.10f, h * 0.10f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.30f, w * 0.50f, h * 0.66f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.34f, h * 0.52f);
-                    arr.lineTo(w * 0.50f, h * 0.68f);
-                    arr.lineTo(w * 0.66f, h * 0.52f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-                case TYPE_PASTE: {
-                    RectF clip = new RectF(w * 0.22f, h * 0.24f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(clip, w * 0.08f, h * 0.08f, strokePaint);
-                    RectF topBar = new RectF(w * 0.36f, h * 0.16f, w * 0.64f, h * 0.30f);
-                    canvas.drawRoundRect(topBar, w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.46f, w * 0.66f, h * 0.46f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.62f, w * 0.56f, h * 0.62f, strokePaint);
-                    break;
-                }
-                case TYPE_EXPORT: {
-                    RectF doc = new RectF(w * 0.22f, h * 0.16f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(doc, w * 0.10f, h * 0.10f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.68f, w * 0.50f, h * 0.32f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.34f, h * 0.46f);
-                    arr.lineTo(w * 0.50f, h * 0.30f);
-                    arr.lineTo(w * 0.66f, h * 0.46f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-                case TYPE_CLIPBOARD: {
-                    RectF s1 = new RectF(w * 0.30f, h * 0.16f, w * 0.82f, h * 0.70f);
-                    canvas.drawRoundRect(s1, w * 0.08f, h * 0.08f, strokePaint);
-                    RectF s2 = new RectF(w * 0.18f, h * 0.30f, w * 0.70f, h * 0.84f);
-                    canvas.drawRoundRect(s2, w * 0.08f, h * 0.08f, strokePaint);
-                    break;
-                }
-                case TYPE_PRESETS: {
-                    Path star = new Path();
-                    float cx = w * 0.50f;
-                    float cy = h * 0.50f;
-                    star.moveTo(cx, h * 0.16f);
-                    star.quadTo(cx, cy, w * 0.84f, cy);
-                    star.quadTo(cx, cy, cx, h * 0.84f);
-                    star.quadTo(cx, cy, w * 0.16f, cy);
-                    star.quadTo(cx, cy, cx, h * 0.16f);
-                    star.close();
-                    canvas.drawPath(star, fillPaint);
-                    break;
-                }
-                case TYPE_DIAGNOSTICS: {
-                    RectF screen = new RectF(w * 0.14f, h * 0.18f, w * 0.86f, h * 0.82f);
-                    canvas.drawRoundRect(screen, w * 0.12f, h * 0.12f, strokePaint);
-
-                    Path prompt = new Path();
-                    prompt.moveTo(w * 0.28f, h * 0.37f);
-                    prompt.lineTo(w * 0.43f, h * 0.50f);
-                    prompt.lineTo(w * 0.28f, h * 0.63f);
-                    canvas.drawPath(prompt, strokePaint);
-
-                    canvas.drawLine(w * 0.51f, h * 0.63f, w * 0.72f, h * 0.63f, strokePaint);
-                    canvas.drawCircle(w * 0.71f, h * 0.35f, Math.min(w, h) * 0.065f, fillPaint);
-                    break;
-                }
-                case TYPE_DELETE: {
-                    canvas.drawLine(w * 0.20f, h * 0.28f, w * 0.80f, h * 0.28f, strokePaint);
-                    canvas.drawLine(w * 0.38f, h * 0.20f, w * 0.62f, h * 0.20f, strokePaint);
-                    Path can = new Path();
-                    can.moveTo(w * 0.26f, h * 0.28f);
-                    can.lineTo(w * 0.30f, h * 0.82f);
-                    can.lineTo(w * 0.70f, h * 0.82f);
-                    can.lineTo(w * 0.74f, h * 0.28f);
-                    canvas.drawPath(can, strokePaint);
-                    canvas.drawLine(w * 0.42f, h * 0.40f, w * 0.42f, h * 0.72f, strokePaint);
-                    canvas.drawLine(w * 0.58f, h * 0.40f, w * 0.58f, h * 0.72f, strokePaint);
-                    break;
-                }
-                case TYPE_RESTART: {
-                    RectF arc = new RectF(w * 0.20f, h * 0.20f, w * 0.80f, h * 0.80f);
-                    canvas.drawArc(arc, 125, 290, false, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.12f, w * 0.50f, h * 0.46f, strokePaint);
-                    break;
-                }
-                case TYPE_CHECK: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.20f, h * 0.50f);
-                    p.lineTo(w * 0.42f, h * 0.72f);
-                    p.lineTo(w * 0.80f, h * 0.28f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_TOOLKIT: {
-                    // Wrench / Toolkit icon
-                    Path wrench = new Path();
-                    wrench.moveTo(w * 0.68f, h * 0.22f);
-                    wrench.lineTo(w * 0.78f, h * 0.32f);
-                    wrench.lineTo(w * 0.68f, h * 0.42f);
-                    wrench.lineTo(w * 0.38f, h * 0.72f);
-                    wrench.lineTo(w * 0.28f, h * 0.62f);
-                    wrench.lineTo(w * 0.58f, h * 0.32f);
-                    wrench.close();
-                    canvas.drawPath(wrench, strokePaint);
-                    canvas.drawLine(w * 0.28f, h * 0.62f, w * 0.22f, h * 0.68f, strokePaint);
-                    canvas.drawCircle(w * 0.74f, h * 0.26f, Math.min(w, h) * 0.08f, fillPaint);
-                    break;
-                }
-                case TYPE_LOCK: {
-                    RectF shackle = new RectF(w * 0.32f, h * 0.16f, w * 0.68f, h * 0.52f);
-                    canvas.drawArc(shackle, 180, 180, false, strokePaint);
-                    canvas.drawLine(w * 0.32f, h * 0.34f, w * 0.32f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.68f, h * 0.34f, w * 0.68f, h * 0.50f, strokePaint);
-                    RectF body = new RectF(w * 0.22f, h * 0.48f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(body, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.64f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
-                case TYPE_FOLDER: {
-                    Path folder = new Path();
-                    folder.moveTo(w * 0.16f, h * 0.28f);
-                    folder.lineTo(w * 0.42f, h * 0.28f);
-                    folder.lineTo(w * 0.50f, h * 0.36f);
-                    folder.lineTo(w * 0.84f, h * 0.36f);
-                    folder.lineTo(w * 0.84f, h * 0.78f);
-                    folder.lineTo(w * 0.16f, h * 0.78f);
-                    folder.close();
-                    canvas.drawPath(folder, strokePaint);
-                    break;
-                }
-                case TYPE_STAR: {
-                    Path star = new Path();
-                    float scx = w * 0.50f, scy = h * 0.50f;
-                    float rOuter = Math.min(w, h) * 0.36f, rInner = rOuter * 0.45f;
-                    for (int si = 0; si < 10; si++) {
-                        float r = (si % 2 == 0) ? rOuter : rInner;
-                        double angle = -Math.PI / 2 + si * Math.PI / 5;
-                        float x = (float) (scx + r * Math.cos(angle));
-                        float y = (float) (scy + r * Math.sin(angle));
-                        if (si == 0) star.moveTo(x, y); else star.lineTo(x, y);
-                    }
-                    star.close();
-                    canvas.drawPath(star, strokePaint);
-                    break;
-                }
-                case TYPE_CALENDAR: {
-                    RectF cal = new RectF(w * 0.20f, h * 0.24f, w * 0.80f, h * 0.82f);
-                    canvas.drawRoundRect(cal, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.42f, w * 0.80f, h * 0.42f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.16f, w * 0.34f, h * 0.28f, strokePaint);
-                    canvas.drawLine(w * 0.66f, h * 0.16f, w * 0.66f, h * 0.28f, strokePaint);
-                    break;
-                }
-                case TYPE_SORT: {
-                    canvas.drawLine(w * 0.35f, h * 0.76f, w * 0.35f, h * 0.24f, strokePaint);
-                    Path up = new Path();
-                    up.moveTo(w * 0.22f, h * 0.38f);
-                    up.lineTo(w * 0.35f, h * 0.24f);
-                    up.lineTo(w * 0.48f, h * 0.38f);
-                    canvas.drawPath(up, strokePaint);
-                    canvas.drawLine(w * 0.65f, h * 0.24f, w * 0.65f, h * 0.76f, strokePaint);
-                    Path dn = new Path();
-                    dn.moveTo(w * 0.52f, h * 0.62f);
-                    dn.lineTo(w * 0.65f, h * 0.76f);
-                    dn.lineTo(w * 0.78f, h * 0.62f);
-                    canvas.drawPath(dn, strokePaint);
-                    break;
-                }
-                case TYPE_ARCHIVE: {
-                    RectF box = new RectF(w * 0.18f, h * 0.34f, w * 0.82f, h * 0.82f);
-                    canvas.drawRoundRect(box, w * 0.06f, h * 0.06f, strokePaint);
-                    RectF lid = new RectF(w * 0.14f, h * 0.20f, w * 0.86f, h * 0.34f);
-                    canvas.drawRoundRect(lid, w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawLine(w * 0.38f, h * 0.54f, w * 0.62f, h * 0.54f, strokePaint);
-                    break;
-                }
-                case TYPE_PHOTO: {
-                    RectF frame = new RectF(w * 0.16f, h * 0.20f, w * 0.84f, h * 0.80f);
-                    canvas.drawRoundRect(frame, w * 0.08f, h * 0.08f, strokePaint);
-                    Path mtn = new Path();
-                    mtn.moveTo(w * 0.22f, h * 0.72f);
-                    mtn.lineTo(w * 0.44f, h * 0.46f);
-                    mtn.lineTo(w * 0.58f, h * 0.60f);
-                    mtn.lineTo(w * 0.68f, h * 0.50f);
-                    mtn.lineTo(w * 0.78f, h * 0.72f);
-                    canvas.drawPath(mtn, strokePaint);
-                    canvas.drawCircle(w * 0.36f, h * 0.36f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
-                case TYPE_VIDEO: {
-                    RectF vf = new RectF(w * 0.16f, h * 0.24f, w * 0.64f, h * 0.76f);
-                    canvas.drawRoundRect(vf, w * 0.08f, h * 0.08f, strokePaint);
-                    Path tri = new Path();
-                    tri.moveTo(w * 0.66f, h * 0.40f);
-                    tri.lineTo(w * 0.84f, h * 0.26f);
-                    tri.lineTo(w * 0.84f, h * 0.74f);
-                    tri.lineTo(w * 0.66f, h * 0.60f);
-                    tri.close();
-                    canvas.drawPath(tri, strokePaint);
-                    break;
-                }
-                case TYPE_DOWNLOAD: {
-                    canvas.drawLine(w * 0.50f, h * 0.18f, w * 0.50f, h * 0.62f, strokePaint);
-                    Path dArr = new Path();
-                    dArr.moveTo(w * 0.32f, h * 0.46f);
-                    dArr.lineTo(w * 0.50f, h * 0.64f);
-                    dArr.lineTo(w * 0.68f, h * 0.46f);
-                    canvas.drawPath(dArr, strokePaint);
-                    canvas.drawLine(w * 0.22f, h * 0.78f, w * 0.78f, h * 0.78f, strokePaint);
-                    break;
-                }
-                case TYPE_GRID: {
-                    canvas.drawRoundRect(new RectF(w * 0.18f, h * 0.18f, w * 0.45f, h * 0.45f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.55f, h * 0.18f, w * 0.82f, h * 0.45f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.18f, h * 0.55f, w * 0.45f, h * 0.82f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.55f, h * 0.55f, w * 0.82f, h * 0.82f), w * 0.04f, h * 0.04f, strokePaint);
-                    break;
-                }
-                case TYPE_LIST: {
-                    canvas.drawLine(w * 0.20f, h * 0.30f, w * 0.80f, h * 0.30f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.50f, w * 0.80f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.70f, w * 0.80f, h * 0.70f, strokePaint);
-                    break;
-                }
-                case TYPE_TAG: {
-                    Path tag = new Path();
-                    tag.moveTo(w * 0.20f, h * 0.24f);
-                    tag.lineTo(w * 0.54f, h * 0.24f);
-                    tag.lineTo(w * 0.82f, h * 0.52f);
-                    tag.lineTo(w * 0.52f, h * 0.82f);
-                    tag.lineTo(w * 0.20f, h * 0.50f);
-                    tag.close();
-                    canvas.drawPath(tag, strokePaint);
-                    canvas.drawCircle(w * 0.34f, h * 0.38f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
-                case TYPE_SHIELD: {
-                    Path shld = new Path();
-                    shld.moveTo(w * 0.50f, h * 0.18f);
-                    shld.lineTo(w * 0.80f, h * 0.28f);
-                    shld.quadTo(w * 0.80f, h * 0.64f, w * 0.50f, h * 0.84f);
-                    shld.quadTo(w * 0.20f, h * 0.64f, w * 0.20f, h * 0.28f);
-                    shld.close();
-                    canvas.drawPath(shld, strokePaint);
-                    break;
-                }
-                case TYPE_SHARE: {
-                    float r = Math.min(w, h) * 0.07f;
-                    canvas.drawCircle(w * 0.72f, h * 0.28f, r, strokePaint);
-                    canvas.drawCircle(w * 0.28f, h * 0.50f, r, strokePaint);
-                    canvas.drawCircle(w * 0.72f, h * 0.72f, r, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.46f, w * 0.66f, h * 0.32f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.54f, w * 0.66f, h * 0.68f, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_RIGHT: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.38f, h * 0.26f);
-                    p.lineTo(w * 0.62f, h * 0.50f);
-                    p.lineTo(w * 0.38f, h * 0.74f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_ARROW_BACK: {
-                    canvas.drawLine(w * 0.22f, h * 0.50f, w * 0.78f, h * 0.50f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.46f, h * 0.26f);
-                    arr.lineTo(w * 0.22f, h * 0.50f);
-                    arr.lineTo(w * 0.46f, h * 0.74f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-            }
-            canvas.restore();
-        }
-
-        @Override public void setAlpha(int alpha) { strokePaint.setAlpha(alpha); fillPaint.setAlpha(alpha); }
-        @Override public void setColorFilter(ColorFilter cf) { strokePaint.setColorFilter(cf); fillPaint.setColorFilter(cf); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
-
     private static String cleanCategoryTitle(String cat) {
         if (cat == null) return "";
         String s = cat.trim();
@@ -741,126 +280,9 @@ public final class PhenotypeFlagManager {
         if (s.isEmpty()) return null;
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
-    // Dynamic Material 3 Palette Engine
-    public static final class Theme {
-        public final boolean isDark;
-        public final int bg;
-        public final int surface;
-        public final int surfaceContainer;
-        public final int headerCardBg;
-        public final int card;
-        public final int cardActive;
-        public final int cardBorder;
-        public final int cardBorderActive;
-        public final int primary;
-        public final int primaryContainer;
-        public final int onPrimary;
-        public final int onPrimaryContainer;
-        public final int textPrimary;
-        public final int textSecondary;
-        public final int textTertiary;
-        public final int outline;
-        public final int searchInputBg;
-        public final int disableAllText;
-        public final int disableAllBg;
-        public final int enableAllText;
-        public final int enableAllBg;
-
-        public Theme(boolean isDark, int bg, int surface, int surfaceContainer, int headerCardBg,
-                     int card, int cardActive, int cardBorder, int cardBorderActive,
-                     int primary, int primaryContainer, int onPrimary, int onPrimaryContainer,
-                     int textPrimary, int textSecondary, int textTertiary, int outline,
-                     int searchInputBg, int disableAllText, int disableAllBg,
-                     int enableAllText, int enableAllBg) {
-            this.isDark = isDark;
-            this.bg = bg;
-            this.surface = surface;
-            this.surfaceContainer = surfaceContainer;
-            this.headerCardBg = headerCardBg;
-            this.card = card;
-            this.cardActive = cardActive;
-            this.cardBorder = cardBorder;
-            this.cardBorderActive = cardBorderActive;
-            this.primary = primary;
-            this.primaryContainer = primaryContainer;
-            this.onPrimary = onPrimary;
-            this.onPrimaryContainer = onPrimaryContainer;
-            this.textPrimary = textPrimary;
-            this.textSecondary = textSecondary;
-            this.textTertiary = textTertiary;
-            this.outline = outline;
-            this.searchInputBg = searchInputBg;
-            this.disableAllText = disableAllText;
-            this.disableAllBg = disableAllBg;
-            this.enableAllText = enableAllText;
-            this.enableAllBg = enableAllBg;
-        }
-
-        public static Theme get(Context context) {
-            boolean isDark = isDarkTheme(context);
-            if (isDark) {
-                return new Theme(
-                        true,
-                        0xFF121414, // bg
-                        0xFF1A1C1C, // surface
-                        0xFF222625, // surfaceContainer (M3 surface container high)
-                        0xFF252928, // headerCardBg
-                        0xFF1E2120, // card
-                        0xFF152A26, // cardActive (subtle dark teal tint)
-                        0xFF333836, // cardBorder
-                        0xFF4CDAC6, // cardBorderActive
-                        0xFF4CDAC6, // primary (M3 teal)
-                        0xFF1D3E38, // primaryContainer (M3 subtle teal container)
-                        0xFF003731, // onPrimary
-                        0xFF70F7E3, // onPrimaryContainer
-                        0xFFE1E3E1, // textPrimary (clean off-white)
-                        0xFF8A938F, // textSecondary (clean neutral)
-                        0xFF6C7572, // textTertiary
-                        0xFF3A423F, // outline
-                        0xFF292C2B, // searchInputBg
-                        0xFF8A938F, // disableAllText (M3 onSurfaceVariant)
-                        0xFF2A2E2D, // disableAllBg (M3 surfaceContainerHigh)
-                        0xFF70F7E3, // enableAllText (M3 onPrimaryContainer)
-                        0xFF1D3E38  // enableAllBg (M3 primaryContainer)
-                );
-            } else {
-                return new Theme(
-                        false,
-                        0xFFF5F7F6, // bg
-                        0xFFFFFFFF, // surface
-                        0xFFEEF2F1, // surfaceContainer
-                        0xFFF0F4F3, // headerCardBg
-                        0xFFFFFFFF, // card
-                        0xFFE6F4F1, // cardActive
-                        0xFFD8E3E0, // cardBorder
-                        0xFF006A60, // cardBorderActive
-                        0xFF006A60, // primary
-                        0xFFCCE8E3, // primaryContainer
-                        0xFFFFFFFF, // onPrimary
-                        0xFF005048, // onPrimaryContainer
-                        0xFF191C1D, // textPrimary
-                        0xFF53605D, // textSecondary
-                        0xFF707976, // textTertiary
-                        0xFFD8E3E0, // outline
-                        0xFFE6EAE8, // searchInputBg
-                        0xFF53605D, // disableAllText
-                        0xFFECEFEF, // disableAllBg
-                        0xFF005048, // enableAllText
-                        0xFFCCE8E3  // enableAllBg
-                );
-            }
-        }
-    }
 
     public static boolean isDarkTheme(Context context) {
-        if (context != null) {
-            try {
-                int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-                if (mode == Configuration.UI_MODE_NIGHT_YES) return true;
-                if (mode == Configuration.UI_MODE_NIGHT_NO) return false;
-            } catch (Throwable ignored) {}
-        }
-        return app.morphe.extension.shared.Utils.isDarkModeEnabled();
+        return MorpheUiPrimitives.isDarkTheme(context);
     }
 
     // Material 3 Fallback Palette
@@ -1114,6 +536,35 @@ public final class PhenotypeFlagManager {
                 }
             } catch (Throwable ignored) {}
 
+            Theme theme = Theme.get(activity);
+            try {
+                Window w = activity.getWindow();
+                if (w != null) {
+                    w.setBackgroundDrawable(new ColorDrawable(theme.surface));
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                        w.setStatusBarColor(theme.surface);
+                        w.setNavigationBarColor(theme.surface);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        View decor = w.getDecorView();
+                        int flags = decor.getSystemUiVisibility();
+                        if (!theme.isDark) {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        } else {
+                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        }
+                        decor.setSystemUiVisibility(flags);
+                    }
+                }
+            } catch (Throwable ignored) {}
+
             try {
                 FrameLayout content = activity.findViewById(android.R.id.content);
                 if (content != null) {
@@ -1188,6 +639,35 @@ public final class PhenotypeFlagManager {
 
         // Clean up any legacy floating views and attach easter egg
         activity.runOnUiThread(() -> {
+            Theme theme = Theme.get(activity);
+            try {
+                Window w = activity.getWindow();
+                if (w != null) {
+                    w.setBackgroundDrawable(new ColorDrawable(theme.surface));
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                        w.setStatusBarColor(theme.surface);
+                        w.setNavigationBarColor(theme.surface);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        View decor = w.getDecorView();
+                        int flags = decor.getSystemUiVisibility();
+                        if (!theme.isDark) {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        } else {
+                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        }
+                        decor.setSystemUiVisibility(flags);
+                    }
+                }
+            } catch (Throwable ignored) {}
+
             try {
                 FrameLayout content = activity.findViewById(android.R.id.content);
                 if (content != null) {
@@ -2195,44 +1675,16 @@ public final class PhenotypeFlagManager {
 
         Window window = dialog.getWindow();
         if (window != null && !isLarge) {
-            window.setBackgroundDrawable(new ColorDrawable(theme.surface));
+            MorpheUiPrimitives.applyWindowChrome(window, theme);
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                window.setStatusBarColor(theme.surface);
-                window.setNavigationBarColor(theme.surface);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                View decor = window.getDecorView();
-                int flags = decor.getSystemUiVisibility();
-                if (!theme.isDark) {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                } else {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                    }
-                }
-                decor.setSystemUiVisibility(flags);
-            }
         }
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         if (isLarge) {
-            root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                root.setOutlineProvider(new ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view, Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                    }
-                });
-                root.setClipToOutline(true);
-            }
+            root.setBackground(MorpheUiPrimitives.outlinedDrawable(
+                    theme.surface, theme.cardBorder, (int) Math.max(1, density), 28 * density));
+            MorpheUiPrimitives.clipToRoundedRect(root, 28 * density);
         } else {
             root.setBackgroundColor(theme.surface);
         }
@@ -2245,30 +1697,16 @@ public final class PhenotypeFlagManager {
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         int tbPad = (int) (16 * density);
         int initialTopPadding = isLarge ? (int) (12 * density) : (statusBarHeight + (int) (8 * density));
-        topBar.setPadding(tbPad, initialTopPadding, (int) (10 * density), (int) (8 * density));
+        topBar.setPadding(tbPad, initialTopPadding, tbPad, (int) (8 * density));
 
         if (!isLarge) {
-            FrameLayout btnBack = new FrameLayout(activity);
-            int btnBackSize = (int) (40 * density);
-            LinearLayout.LayoutParams btnBackLp = new LinearLayout.LayoutParams(btnBackSize, btnBackSize);
-            btnBackLp.setMargins(0, 0, (int) (8 * density), 0);
-            btnBack.setLayoutParams(btnBackLp);
-            btnBack.setClickable(true);
-            btnBack.setFocusable(true);
-            btnBack.setBackground(createActionPillDrawable(theme.surfaceContainer, 20 * density));
-            btnBack.setTag("no_avatar");
-
-            ImageView ivBack = new ImageView(activity);
             Drawable backDrawable = getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
             if (backDrawable == null) {
                 backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
             }
-            ivBack.setImageDrawable(backDrawable);
-            int icBackSize = (int) (22 * density);
-            FrameLayout.LayoutParams ivBackLp = new FrameLayout.LayoutParams(icBackSize, icBackSize, Gravity.CENTER);
-            ivBack.setLayoutParams(ivBackLp);
-            btnBack.addView(ivBack);
-            btnBack.setOnClickListener(v -> dialog.dismiss());
+            View btnBack = MorpheUiPrimitives.createHeaderIconButton(
+                    activity, backDrawable, density, theme, "Navigate back", dialog::dismiss);
+            ((LinearLayout.LayoutParams) btnBack.getLayoutParams()).setMargins((int) (-8 * density), 0, (int) (4 * density), 0);
             topBar.addView(btnBack);
         } else {
             FrameLayout iconContainer = new FrameLayout(activity);
@@ -2527,31 +1965,10 @@ public final class PhenotypeFlagManager {
         bottomDock.addView(btnApply);
         root.addView(bottomDock);
 
-        final int finalSbHeight = statusBarHeight;
         if (!isLarge) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-                root.setOnApplyWindowInsetsListener((v, insets) -> {
-                    int top = finalSbHeight;
-                    int bottom = (int) (14 * density);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        int sbTop = insets.getInsets(WindowInsets.Type.statusBars()).top;
-                        int cutoutTop = insets.getInsets(WindowInsets.Type.displayCutout()).top;
-                        top = Math.max(top, Math.max(sbTop, cutoutTop));
-                        int navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                        int cutoutBottom = insets.getInsets(WindowInsets.Type.displayCutout()).bottom;
-                        bottom = Math.max(bottom, Math.max(navBottom, cutoutBottom));
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
-                        top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
-                        bottom = Math.max(bottom, Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom()));
-                    } else {
-                        top = Math.max(top, insets.getSystemWindowInsetTop());
-                        bottom = Math.max(bottom, insets.getSystemWindowInsetBottom());
-                    }
-                    topBar.setPadding(tbPad, top + (int) (8 * density), (int) (10 * density), (int) (8 * density));
-                    bottomDock.setPadding(dPadH, (int) (8 * density), dPadH, bottom + (int) (6 * density));
-                    return insets;
-                });
-            }
+            MorpheUiPrimitives.applyEdgeToEdgeInsets(
+                    root, topBar, null, bottomDock,
+                    tbPad, (int) (8 * density), (int) (14 * density), statusBarHeight);
         }
 
         // Instantiate Adapter
@@ -4071,7 +3488,11 @@ public final class PhenotypeFlagManager {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
+        GradientDrawable dialogBg = new GradientDrawable();
+        dialogBg.setCornerRadius(28 * density);
+        dialogBg.setColor(theme.surface);
+        dialogBg.setStroke((int) Math.max(1, density), theme.cardBorder);
+        root.setBackground(dialogBg);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             root.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
@@ -4095,18 +3516,11 @@ public final class PhenotypeFlagManager {
         tvT.setTypeface(null, Typeface.BOLD);
         header.addView(tvT, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        FrameLayout btnClose = new FrameLayout(activity);
-        int cSize = (int) (36 * density);
-        btnClose.setLayoutParams(new LinearLayout.LayoutParams(cSize, cSize));
-        ImageView ivClose = new ImageView(activity);
-        ivClose.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary));
-        int icSize = (int) (18 * density);
-        FrameLayout.LayoutParams icLp = new FrameLayout.LayoutParams(icSize, icSize, Gravity.CENTER);
-        ivClose.setLayoutParams(icLp);
-        btnClose.addView(ivClose);
-        btnClose.setClickable(true);
-        btnClose.setFocusable(true);
-        btnClose.setOnClickListener(v -> d.dismiss());
+        View btnClose = MorpheUiPrimitives.createHeaderIconButton(
+                activity,
+                new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary),
+                density, theme, "Close", d::dismiss);
+        ((LinearLayout.LayoutParams) btnClose.getLayoutParams()).setMargins(0, 0, (int) (-8 * density), 0);
         header.addView(btnClose);
         root.addView(header);
 

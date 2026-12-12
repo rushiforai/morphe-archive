@@ -14,7 +14,7 @@ import java.util.TreeMap;
  * 夜間設定（{@code -night}）の値だけを持つ最小の resources.arsc を組み立てます。
  *
  * <p>{@code ResourcesLoader} に渡すと、LINE 本体と同じ resource ID の夜間の値だけを上書きします。
- * 値は色か、{@code AssetsProvider} が返すファイルのパスです。昼間の設定には entry を持たないため、
+ * 値は色か、ミニ APK（ZIP）内に同梱したファイルのパスです。昼間の設定には entry を持たないため、
  * 端末がライトモードのときは LINE の元の値が使われます。Android の AssetManager2 は、設定の一致度が
  * 同じ場合に loader の値を優先します。</p>
  *

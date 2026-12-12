@@ -16,13 +16,19 @@ public final class SettingsProfiles {
     private interface Rule{boolean accepts(Object value);}
     private static final Map<String,Rule> RULES=new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String,Object> DEFAULTS=new java.util.concurrent.ConcurrentHashMap<>();
-    static void defaultValue(String key,Object value){DEFAULTS.put(key,value);}
+    private static final Map<String,Object> DECLARED_DEFAULTS=new java.util.concurrent.ConcurrentHashMap<>();
+    static void defaultValue(String key,Object value){DECLARED_DEFAULTS.put(key,value);DEFAULTS.put(key,value);}
+    static void observedValue(String key,Object value){if(!DECLARED_DEFAULTS.containsKey(key))DEFAULTS.put(key,value);}
     static void booleanKey(String key){RULES.put(key,v->v instanceof Boolean);}
     static void numberKey(String key,int min,int max){RULES.put(key,v->v instanceof Integer&&(Integer)v>=min&&(Integer)v<=max);}
     static void choiceKey(String key,Set<Integer> choices){RULES.put(key,v->v instanceof Integer&&choices.contains(v));}
     static void catalog(Activity activity){
         // Expert is a projection of these same controls, not a second catalog.
         for(SettingsSections.Category c:SettingsSections.Category.values())if(c!=SettingsSections.Category.EXPERT)Haiagaru.settingsCategory(activity,c.name());
+        registerDefaults(activity);
+    }
+    private static void registerDefaults(Activity activity) {
+        numberKey("previewFileLimitMb",0,1024);defaultValue("previewFileLimitMb",0);
         booleanKey(ExpertSettings.KEY);
         booleanKey(ThumbnailAppearance.GRAY);defaultValue(ThumbnailAppearance.GRAY,false);
         booleanKey(ThumbnailAppearance.MOSAIC);defaultValue(ThumbnailAppearance.MOSAIC,false);
@@ -192,6 +198,9 @@ public final class SettingsProfiles {
         booleanKey(PostEditorLimits.KEY);defaultValue(PostEditorLimits.KEY,true);
         booleanKey(LegacyAutoReload.KEY);defaultValue(LegacyAutoReload.KEY,true);
         booleanKey(LegacyAutoReload.SOUND);
+        RULES.put(LegacyAutoReload.SOUND_URI,v->v instanceof String&&((String)v).length()<=1024
+                &&(((String)v).isEmpty()||"content".equals(Uri.parse((String)v).getScheme())));
+        defaultValue(LegacyAutoReload.SOUND_URI,"");
         booleanKey(LegacyAutoReload.NO_FOLLOW);
         booleanKey(PostedHistoryDeletion.KEY);defaultValue(PostedHistoryDeletion.KEY,false);
         for (String key : new String[]{"notesShowImages", "notesShowVideos", "notesShowGifs",
@@ -205,6 +214,7 @@ public final class SettingsProfiles {
         booleanKey(SiteCards.LONG_PRESS);defaultValue(SiteCards.LONG_PRESS,true);
         booleanKey(SiteCards.EXPLICIT_ONLY);defaultValue(SiteCards.EXPLICIT_ONLY,true);
         booleanKey(SiteCards.COMPACT);defaultValue(SiteCards.COMPACT,false);
+        booleanKey(SiteCards.RESERVE_SPACE);
         booleanKey(PosterIdChainNg.PERFORMANCE_KEY);defaultValue(PosterIdChainNg.PERFORMANCE_KEY,true);
         numberKey("popularReplyThreshold",1,9999);
         numberKey("popularReplyStandardThreshold",1,9999);
@@ -228,6 +238,23 @@ public final class SettingsProfiles {
             try{ImageVpnRequestPolicy.parseDomains((String)v);return true;}catch(IllegalArgumentException invalid){return false;}});
         defaultValue("imageVpnDomains",ImageVpnRequestPolicy.DEFAULT_DOMAINS);
     }
+    static Set<String> customizedKeys(Activity activity) {
+        registerDefaults(activity);
+        Map<String,Object> recommended = minimalValues(false);
+        Map<String,Object> adsOnly = adsOnlyValues();
+        Set<String> result = new HashSet<>();
+        for (Map.Entry<String,?> entry : prefs(activity).getAll().entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            Object initial = DECLARED_DEFAULTS.get(key);
+            Rule rule = RULES.get(key);
+            if (initial == null || rule == null || !rule.accepts(value)) continue;
+            if (!value.equals(initial) && !value.equals(recommended.get(key)) && !value.equals(adsOnly.get(key)))
+                result.add(key);
+        }
+        return result;
+    }
+
     private static final String[] EXTRA_BOOLEAN={
         "hideNgWordIdReplies",PosterIdChainNg.PERFORMANCE_KEY,ChainAboneVisibility.KEY,EdgeLevelNg.OBSERVED,
         "urlImageFetchEnabled","videoFrameThumbnailsEnabled","videoSwipeBrightness","videoSwipeVolume","videoDoubleTapSeek","videoYoutubeEnabled","videoAutoplay",

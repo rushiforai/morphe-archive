@@ -151,9 +151,15 @@ final class ProbeSupport {
         return typeOf(locate(key, fallback));
     }
 
+    /** For hooks that require a patched APK, missing locators should fail the probe explicitly. */
+    static Method method(String key) throws Exception {
+        return method(key, null);
+    }
+
     /** The method recorded as {@code key} ("Lpkg/A;->name(Lpkg/B;I)V"), or the fallback reference. */
     static Method method(String key, String fallback) throws Exception {
         String reference = locate(key, fallback);
+        if (reference == null) throw new AssertionError("Missing method locator " + key);
         int arrow = reference.indexOf("->");
         int open = reference.indexOf('(', arrow);
         int close = reference.indexOf(')', open);

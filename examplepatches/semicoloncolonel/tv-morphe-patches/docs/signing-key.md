@@ -1,6 +1,6 @@
 # Signing key
 
-Every release of this patch source is signed. Morphe Manager checks the signature when it downloads the patch bundle, shows a short fingerprint of the signer on the source's "Signed by" line, and can copy the full public key. The phone source, mobile-morphe-patches, is signed with the same key.
+Every release of this patch source is signed. Morphe Manager checks the signature when it downloads the patch bundle, shows a short fingerprint of the signer on the source's "Signed by" line, and can copy the full public key. The phone source, mobile-enhancement-patches, is signed with the same key.
 
 <!-- signer:start -->
 <p align="center">

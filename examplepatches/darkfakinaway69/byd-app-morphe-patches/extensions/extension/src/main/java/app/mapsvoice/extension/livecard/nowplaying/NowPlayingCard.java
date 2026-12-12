@@ -1,0 +1,2849 @@
+package app.mapsvoice.extension.livecard.nowplaying;
+
+import app.mapsvoice.extension.livecard.MapCentre;
+import app.mapsvoice.extension.livecard.PageDots;
+import app.mapsvoice.extension.livecard.PullBar;
+import app.mapsvoice.extension.livecard.SkipMotion;
+import app.mapsvoice.extension.livecard.Spring;
+import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeLyrics;
+import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeMusicSupport;
+
+import android.animation.ArgbEvaluator;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.TextUtils;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * The card Maps shows on top of the map, in the Material 3 Expressive media style: the song's picture fills the card
+ * under a scrim tinted from it; the music app's icon; the lyrics, scrolling with the song (the line being sung lit;
+ * tap a line to go to it; lyrics that aren't timed can be scrolled by hand); title and artist;
+ * a wavy progress line (drag to seek); a shape-morphing play/pause button, previous and next.
+ * <p>
+ * Drag it by its picture or title to move it (the place is kept). Tap the picture or title to make it small (title,
+ * artist and play/pause) or big again. Its X closes it to a round music button (drag it too; tap it to open the card
+ * again). It hides itself while nothing is playing or paused.
+ */
+@SuppressLint("ViewConstructor")
+final class NowPlayingCard extends FrameLayout implements Player.Listener {
+    static final String TAG_VIEW = "app.mapsvoice.nowplaying.card";
+    static final String PREFERENCES = "maps_now_playing";
+    private static final int TEXT = Color.WHITE;
+    private static final int TEXT_DIM = 0xCCFFFFFF;
+    /** Lyrics lines not being sung. */
+    private static final int LYRIC_DIM = 0x73FFFFFF;
+    private static final long TICK_MS = 250;
+    /** Material 3 extra-large corner. */
+    private static final int CORNER_DP = 28;
+    /** The same space inside the card on all four sides, big or small (to what you see of each button). */
+    private static final int PAD_DP = 24;
+    /** How far inside their touch areas the X and next icons are drawn (pulled out by this much to line up). */
+    private static final int CLOSE_INSET_DP = 17;
+    /** Previous / next: their touch areas (the icon is drawn in the middle, see {@link #skipButton}). */
+    private static final int SKIP_DP = 64;
+    /** Space between the card and the edges of Maps' screen. */
+    private static final int EDGE_DP = 24;
+
+    private final Player player;
+    private final boolean lyricsOn;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final SharedPreferences preferences;
+
+    /** How much larger than the card the backdrop picture is drawn, so its own edges stay outside. */
+    private static final float ART_OVERSCAN = 1.04f;
+    private final ImageView art, appIcon;
+    private final GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[3]);
+    private final View big, small, art0, scrim0;
+    /** Closed: the card is a slim bar at the screen's edge (its own outline); this is its (empty) content. */
+    private final View closedView;
+    /** The bar beside the open card (on Maps' screen, next to the card). */
+    private final PullBar pullBar;
+    private final TextView title, artist, smallTitle, smallArtist, elapsed, total;
+    private final ScrollView lyricsScroll;
+    private final LinearLayout lyricsList;
+    private final View lyricsSpace;
+    private final WavyProgress progress;
+    private final MorphButton play, smallPlay;
+    private final ImageView previous, next, smallPrevious, smallNext;
+    private final Icon previousIcon, nextIcon;
+
+    // The large card's layouts (swipe it sideways, or Settings → Album art): the album art behind the whole card, or a
+    // square cover at its top with the music app's icon on its corner, the lyrics under it and the title under them.
+
+    /** The cover's space (it lays the square cover out at its top left), the square, the picture and its badge. */
+    private final CoverBox coverBox;
+    private final FrameLayout coverSquare;
+    private final ImageView cover;
+    /** The cover while it grows into the picture behind the card (or back), drawn in the card itself. */
+    private final ImageView coverGhost;
+    private float ghostRadius;
+    private final View handleView;
+    /** The cover layout is chosen. */
+    private boolean coverLayout;
+    /** 0 = album art behind the card, 1 = cover (springs between them). */
+    private float layoutV;
+    /** The layout change: Material 3 Expressive's default spatial spring, a little softer (it moves the whole card). */
+    private final Spring layoutSpring = new Spring(new float[]{0.85f, 300f}, 0.001f, this::layoutFrame);
+    /** The large card's contents following a sideways swipe a little. */
+    private final Spring swipeX = new Spring(new float[]{0.9f, 700f}, 0.5f, this::swipeFrame);   // barely overshoots
+
+    private void swipeFrame(float v) {
+        if (!morphing) big.setTranslationX(v);
+    }
+    /** Which Live card shows (the pill at the top middle, from two cards on; it hides by itself). */
+    private final PageDots appDots;
+    /** The card's side is known (the inside padding is set). */
+    private boolean sideKnown;
+    private boolean swiping;
+    private int scrimColorNow = Color.BLACK;
+
+    private MediaMetadata metadata;
+    private PlaybackState state;
+    private Bundle extras;
+    private long duration;
+    private boolean closed;
+    /** Small, medium or large (NowPlayingSettings.Styles); a tap goes to the next one that is on in Maps' Settings. */
+    private int style;
+    private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
+        if (MapCentre.KEY.equals(key)) {
+            trackCentre();
+            return;
+        }
+        if (NowPlayingSettings.Layouts.isKey(key)) {   // Layouts changed: each card opens in its default again
+            this.layoutNow.clear();
+            applyAppLayout();
+            return;
+        }
+        if (key != null && key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)) {
+            refreshApps();   // Cards shown changed
+            return;
+        }
+        if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
+            lyricsId = null;
+            showLyrics();
+            return;
+        }
+        if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
+        int allowed = NowPlayingSettings.Styles.allowed(style, enabledStyles());
+        if (allowed != style) setStyle(allowed);
+    };
+    /** Lyrics turned off with the card's lyrics button (kept). */
+    private boolean lyricsHidden;
+    /** The small layout is showing (chosen, or the screen is too short for the big one). */
+    private boolean shownCompact;
+    private ImageView lyricsButton;
+    /** Switches between the card's Layouts (shown when its app has two or more on). */
+    private ImageView layoutButton;
+    private Icon layoutIcon;
+    /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
+    private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
+    private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
+    private String artKey;
+    private String iconPackage;
+    private String lyricsId;
+    private boolean lyricsSynced;
+    private int litLine = -1;
+    /** When the lyrics were last scrolled by hand (they don't follow the song for a moment after). */
+    private long scrolledAt;
+    /** How long after a scroll by hand the lyrics go back to the line being sung. */
+    private static final long READ_MS = 1500;
+    private final Runnable backToLine = () -> follow(true);
+    private boolean touchingLyrics;
+    private ArtColors colors = ArtColors.DEFAULT, colorsFrom = ArtColors.DEFAULT;
+    private final ArgbEvaluator mix = new ArgbEvaluator();
+
+    // Spring motion (Material 3 Expressive): spatial springs bounce a little, effect springs don't.
+    /** 0..1 from the last song's colours to this one's. */
+    private final Spring colorSpring = new Spring(Spring.EFFECTS_SLOW, 0.002f, this::mixColors);
+    private final Spring artAlpha;
+    /** The card growing in when a song starts. */
+    private final Spring appear = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
+        appearV = v;
+        applyScale();
+        setAlpha(clamp(v));
+    });
+    private float appearV = 1f, liftV;
+    /** Held to be moved: a little bigger and higher. */
+    private final Spring lift = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
+        liftV = v;
+        applyScale();
+        if (!this.morphing) setElevation(restElevation() + dp(10) * Math.max(0f, v));
+    });
+    /** Springing into place after a drag. */
+    private final Spring posX = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationX);
+    private final Spring posY = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationY);
+    // Open / close / small <-> large: a Material 3 Expressive container transform. The card's box is set once for
+    // the whole motion (no layout on every frame); its visible shape - outline, clip and shadow - springs from the old
+    // bounds and corners to the new ones on a spatial spring, while the old contents fade out over the first third of
+    // the motion and the new ones fade in after it (fade through), riding with the shape.
+    private boolean morphing;
+    private final RectF morphFrom = new RectF(), morphTo = new RectF(), morphNow = new RectF();
+    private final Rect morphBox = new Rect();
+    private float radiusFrom, radiusTo, radiusNow, elevationFrom, elevationTo;
+    /** The contents coming in and the ones going out. */
+    private View content, oldContent;
+    private final Spring morphSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, this::morphFrame);
+    /**
+     * Material 3 Expressive's spatial spring with no bounce (damping 1), for moves that end against the screen's edge:
+     * the card closing into its bar.
+     */
+    private static final float[] DOCK_SPRING = {1f, 420f};
+    /** Closed: the same circle as Maps' settings and speaker buttons (size, colour, shadow), read from Maps. */
+    private int closedColor = 0xFF1F1F1F;
+    private float closedElevation;
+    private long lookedAt;
+
+    private final int slop;
+    private float downX, downY, startTX, startTY;
+    private boolean dragging, downOnSeek, downOnLyrics;
+    /** Buttons and the seek bar: a tap on them is theirs, not a style change. */
+    private final java.util.List<View> notTaps = new java.util.ArrayList<>();
+    private float tapX, tapY;
+    private long tapTime;
+    private boolean tapOk, draggedThisTouch;
+
+    private void applyScale() {
+        float scale = (0.9f + 0.1f * appearV) * (1f + 0.04f * liftV);
+        setScaleX(scale);
+        setScaleY(scale);
+    }
+
+    /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
+    /** Where the card is across its side's room (0 to 1). Up and down it is always in the middle of its room. */
+    private float fx;
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            updateTime();
+            if (ownLyrics != null && ownLyrics.synced) light(ownLyrics.indexAt(Player.position(state)));
+            if (getVisibility() == VISIBLE && Player.isPlaying(state)) main.postDelayed(this, TICK_MS);
+        }
+    };
+
+    NowPlayingCard(Context context, Player player) {
+        super(context);
+        this.player = player;
+        this.lyricsOn = NowPlaying.lyricsEnabled();
+        this.preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        this.slop = ViewConfiguration.get(context).getScaledTouchSlop();
+        // Before styles there was only big / small ("compact").
+        int saved = NowPlayingSettings.Styles.index(preferences.getString("style", ""));
+        if (saved < 0) {
+            saved = preferences.getBoolean("compact", false) ? NowPlayingSettings.Styles.SMALL
+                    : NowPlayingSettings.Styles.LARGE;
+        }
+        style = NowPlayingSettings.Styles.allowed(saved, NowPlayingSettings.Styles.enabled(preferences));
+        lyricsHidden = preferences.getBoolean("lyrics_hidden", false);
+        coverLayout = NowPlayingSettings.Layouts.COVER.equals(currentLayout());
+        layoutV = coverLayout ? 1f : 0f;
+        closed = preferences.getBoolean("closed", false);
+        fx = preferences.getFloat("x", -1);
+        // Always on the side away from Maps' controls (1.16.0): the "near" side of older versions isn't used.
+        nearSide = false;
+
+        setTag(TAG_VIEW);
+        setClipToOutline(true);
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                if (morphing) {
+                    outline.setRoundRect(Math.round(morphNow.left - morphBox.left),
+                            Math.round(morphNow.top - morphBox.top), Math.round(morphNow.right - morphBox.left),
+                            Math.round(morphNow.bottom - morphBox.top), Math.max(0f, radiusNow));
+                    return;
+                }
+                if (closed) {   // the slim bar, inside the wider touch area
+                    RectF bar = barRect(view.getWidth(), view.getHeight());
+                    outline.setRoundRect(Math.round(bar.left), Math.round(bar.top), Math.round(bar.right),
+                            Math.round(bar.bottom), dp(BAR_W) / 2f);
+                    return;
+                }
+                float radius = Math.min(dp(CORNER_DP), Math.min(view.getWidth(), view.getHeight()) / 2f);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        setElevation(restElevation());
+        setClickable(true);   // touches on the card don't reach the map
+        setVisibility(GONE);
+
+        // The picture, and a scrim over it (lighter at the top, where the picture shows).
+        art = new ImageView(context);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        // A little larger than the card: many pictures have a thin light or dark edge of their own, which showed as a
+        // line along the card's top (where the scrim is lightest) and sometimes its bottom.
+        art.setScaleX(ART_OVERSCAN);
+        art.setScaleY(ART_OVERSCAN);
+        artAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
+            if (!morphing) art.setAlpha(artShown());
+        });
+        View scrimView = new View(context);
+        scrimView.setBackground(scrim);
+        addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        art0 = art;
+        scrim0 = scrimView;
+        // Changing layout, the cover grows into the picture behind the card (and back): drawn by this copy of it, right
+        // in the card (clipped by the card's rounded outline), while the cover itself is hidden.
+        coverGhost = new ImageView(context);
+        coverGhost.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        coverGhost.setClipToOutline(true);
+        coverGhost.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Math.max(0f, ghostRadius));
+            }
+        });
+        coverGhost.setPivotX(0f);
+        coverGhost.setPivotY(0f);
+        coverGhost.setVisibility(GONE);
+        addView(coverGhost, new LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
+
+        // Big.
+        LinearLayout bigLayout = new LinearLayout(context);
+        bigLayout.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(PAD_DP);
+        bigLayout.setPadding(pad, pad, pad, pad);
+        // At the card's bottom, as tall as the large card: while the card changes size it is cut off at the top,
+        // not squeezed, and its controls stay where the small card's are.
+        addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
+        big = bigLayout;
+
+        // The handle: everything above the progress line (drag to move, tap to make small).
+        LinearLayout handle = new LinearLayout(context);
+        handle.setOrientation(LinearLayout.VERTICAL);
+        bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout top = new LinearLayout(context);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.TOP);
+        handle.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        appIcon = new ImageView(context);
+        top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (lyricsOn) {
+            lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
+            lyricsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
+            lyricsButton.setOnClickListener(v -> toggleLyrics());
+            LinearLayout.LayoutParams lyricsButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+            lyricsButtonParams.topMargin = -dp(CLOSE_INSET_DP);
+            lyricsButtonParams.rightMargin = dp(4);
+            top.addView(lyricsButton, lyricsButtonParams);
+            showLyricsButton();
+        }
+        // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
+        layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
+        layoutButton = iconButton(context, layoutIcon, "Change layout");
+        layoutButton.setPadding(dp(13), dp(13), dp(13), dp(13));
+        layoutButton.setOnClickListener(v -> nextLayout());
+        LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
+        layoutButtonParams.rightMargin = dp(4);
+        top.addView(layoutButton, layoutButtonParams);
+        ImageView close = closeButton(context);
+        notTaps.add(close);
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        closeParams.rightMargin = -dp(CLOSE_INSET_DP);
+        closeParams.topMargin = -dp(CLOSE_INSET_DP);
+        top.addView(close, closeParams);
+        handleView = handle;
+
+        // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
+        // top left, where the other layout has it.
+        coverBox = new CoverBox(context);
+        // While the cover shrinks to make room for the lyrics, it is drawn at its old size over its new, smaller box:
+        // the box must not cut it off, and it is drawn above the lyrics' room (no shadow: the box has no background).
+        coverBox.setClipChildren(false);
+        coverBox.setTranslationZ(1f);
+        // Its parents must not cut it either: they would crop it to the new box (a wide strip with its bottom gone).
+        handle.setClipChildren(false);
+        bigLayout.setClipChildren(false);
+        coverSquare = new FrameLayout(context);
+        coverSquare.setClipToOutline(true);
+        coverSquare.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(COVER_CORNER_DP));
+            }
+        });
+        coverSquare.setPivotX(0f);
+        coverSquare.setPivotY(0f);
+        cover = new ImageView(context);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.setBackgroundColor(0x33FFFFFF);
+        coverSquare.addView(cover, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        coverBox.addView(coverSquare);
+        LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                0, 1f);
+        coverParams.topMargin = dp(4);
+        coverParams.bottomMargin = dp(COVER_GAP_DP);   // room between the cover and the lyrics or title
+        handle.addView(coverBox, coverParams);
+        coverBox.setVisibility(coverLayout ? VISIBLE : GONE);
+        // The room between the icon and the title: the lyrics, or the picture when there are none.
+        lyricsSpace = new View(context);
+        handle.addView(lyricsSpace, new LinearLayout.LayoutParams(1, 0, 1f));
+        lyricsScroll = new ScrollView(context) {
+            @Override
+            protected float getTopFadingEdgeStrength() {
+                return 0f;   // the line being sung is at the top: only the lines to come fade
+            }
+        };
+        lyricsScroll.setVerticalScrollBarEnabled(false);
+        lyricsScroll.setOverScrollMode(OVER_SCROLL_NEVER);
+        lyricsScroll.setVerticalFadingEdgeEnabled(true);
+        lyricsScroll.setFadingEdgeLength(dp(FADE_DP));
+        // The box cuts the song to its own size. Its parents can't do it: they let the shrinking cover draw outside
+        // its box (setClipChildren(false) above), and without this the whole song showed over the title and buttons.
+        lyricsScroll.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+        lyricsScroll.setClipToOutline(true);
+        lyricsList = new LinearLayout(context);
+        lyricsList.setOrientation(LinearLayout.VERTICAL);
+        lyricsScroll.addView(lyricsList, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(90));   // set by lyricsBox()
+        lyricsParams.topMargin = dp(8);
+        lyricsParams.bottomMargin = dp(12);
+        handle.addView(lyricsScroll, lyricsParams);
+        lyricsScroll.setVisibility(GONE);
+        // Turned back on (or resized), the lyrics open at the line being sung: hidden, they could not follow it, and
+        // scrolling there from where they stopped showed the earlier lines above it as if it had just started.
+        lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot && b - t > 0) keepLine();
+        });
+        lyricsBox();
+        applySpace();
+        lyricsScroll.setOnTouchListener((v, e) -> {
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                touchingLyrics = true;
+                scrolledAt = SystemClock.uptimeMillis();
+                main.removeCallbacks(backToLine);
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                // Back to the line being sung 1.5 s after the finger lifts, or when the next line starts if sooner.
+                touchingLyrics = false;
+                scrolledAt = SystemClock.uptimeMillis();
+                if (lyricsSynced) main.postDelayed(backToLine, READ_MS);
+            }
+            return false;
+        });
+        lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) {
+                // After this layout pass: changing the list's padding during it made Android lay it out twice.
+                lyricsScroll.post(this::padLyrics);
+                if (litLine >= 0) {
+                    keepLine();   // the line being sung stays at the top: no jump
+                    lyricsScroll.post(this::keepLine);
+                }
+            }
+        });
+
+        title = scrolling(context, 24, TEXT, true);
+        boldText(title);
+        artist = scrolling(context, 16, TEXT_DIM, false);
+        handle.addView(title);
+        handle.addView(artist);
+
+        progress = new WavyProgress(context);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        progressParams.topMargin = dp(8);
+        bigLayout.addView(progress, progressParams);
+
+        LinearLayout times = new LinearLayout(context);
+        times.setOrientation(LinearLayout.HORIZONTAL);
+        bigLayout.addView(times, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        elapsed = text(context, 12, TEXT_DIM, false);
+        total = text(context, 12, TEXT_DIM, false);
+        total.setGravity(Gravity.END);
+        times.addView(elapsed, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        times.addView(total, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        progress.setOnSeek((pos, done) -> {
+            elapsed.setText(time(pos));
+            if (done) player.seekTo(pos);
+        });
+
+        // Play/pause (a big morphing pill), previous, next.
+        LinearLayout controls = new LinearLayout(context);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
+        controlsParams.topMargin = dp(10);
+        bigLayout.addView(controls, controlsParams);
+        play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
+        play.setPadding(dp(22), dp(22), dp(22), dp(22));
+        play.setOnClickListener(v -> player.playPause());
+        controls.addView(play, new LinearLayout.LayoutParams(dp(128), dp(72)));
+        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        previousIcon = new Icon(Icon.PREVIOUS, TEXT);
+        previous = skipButton(context, previousIcon, "Previous", -1, () -> player.previous());
+        controls.addView(previous, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        nextIcon = new Icon(Icon.NEXT, TEXT);
+        next = skipButton(context, nextIcon, "Next", 1, () -> player.next());
+        // Wholly inside the content (no negative margin): the icon sits 18 dp in from the content's edge, away from
+        // the card's side, and its press animation is never cut off.
+        controls.addView(next, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+
+        // Small: title, artist and play/pause.
+        LinearLayout smallLayout = new LinearLayout(context);
+        smallLayout.setOrientation(LinearLayout.VERTICAL);
+        // A little tighter top and bottom than the large card.
+        smallLayout.setPadding(pad, pad - dp(4), pad, pad - dp(4));
+        addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        small = smallLayout;
+        LinearLayout smallTop = new LinearLayout(context);
+        smallTop.setOrientation(LinearLayout.HORIZONTAL);
+        smallTop.setGravity(Gravity.TOP);
+        smallLayout.addView(smallTop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout smallTexts = new LinearLayout(context);
+        smallTexts.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams smallTextsParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        smallTextsParams.rightMargin = dp(4);
+        smallTop.addView(smallTexts, smallTextsParams);
+        smallTitle = scrolling(context, 20, TEXT, true);
+        boldText(smallTitle);
+        smallArtist = scrolling(context, 15, TEXT_DIM, false);
+        smallTexts.addView(smallTitle);
+        smallTexts.addView(smallArtist);
+        LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        smallCloseParams.rightMargin = -dp(CLOSE_INSET_DP);
+        smallCloseParams.topMargin = -dp(CLOSE_INSET_DP);
+        ImageView smallClose = closeButton(context);
+        notTaps.add(smallClose);
+        smallTop.addView(smallClose, smallCloseParams);
+
+        LinearLayout smallControls = new LinearLayout(context);
+        smallControls.setOrientation(LinearLayout.HORIZONTAL);
+        smallControls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        smallControlsParams.topMargin = dp(6);
+        smallLayout.addView(smallControls, smallControlsParams);
+        smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
+        smallPlay.setPadding(dp(19), dp(19), dp(19), dp(19));
+        smallPlay.setOnClickListener(v -> player.playPause());
+        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(120), dp(64)));
+        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, () -> player.previous());
+        smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
+        smallControls.addView(smallNext, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+
+        // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
+        // down to move it). The bar is the card's own shape; this empty view only says what it is.
+        closedView = new View(context);
+        closedView.setContentDescription("Open the music card");
+        addView(closedView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // The page indicators (Material 3 Expressive): in the card's padding, so they never cover its contents.
+        appDots = new PageDots(context, false);
+        appDots.setColors(0x33000000, Color.WHITE);
+        LayoutParams appDotsParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        appDotsParams.topMargin = dp(7);
+        addView(appDots, appDotsParams);
+        appDots.set(1, 0, false);   // hidden until two apps have a card
+
+        // Open: the bar beside the card, on its side facing the map; pull it toward the screen's edge to close.
+        pullBar = new PullBar(context);
+        pullBar.setListener(new PullBar.Listener() {
+            @Override
+            public void onPull(float dx) {
+                pullTo(dx);
+            }
+
+            @Override
+            public void onRelease(float dx, float velocity) {
+                pullEnd(dx, velocity);
+            }
+        });
+
+        // Taps (drags anywhere on the card move it: onInterceptTouchEvent).
+        // A tap anywhere on the card but its buttons and seek bar changes its style (dispatchTouchEvent).
+        java.util.Collections.addAll(notTaps, play, previous, next, smallPlay, smallPrevious, smallNext, progress);
+        if (lyricsButton != null) notTaps.add(lyricsButton);
+        notTaps.add(layoutButton);
+        showLayoutButton();
+        applyColors(ArtColors.DEFAULT, false);
+        applyCompact();
+        addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) place();
+        });
+    }
+
+    // Player.
+
+    @Override
+    public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
+        cardsChanged();
+        String app = NowPlayingSettings.LiveApps.of(player.activePackage());
+        if (app != null && !app.equals(cardApp)) {   // another app's card: its own layout
+            cardApp = app;
+            applyAppLayout();
+        }
+        metadata = m;
+        state = s;
+        extras = e;
+        String songTitle = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        int st = s == null ? PlaybackState.STATE_NONE : s.getState();
+        boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
+                && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
+        boolean appearing = show && getVisibility() != VISIBLE;
+        setVisibility(show ? VISIBLE : GONE);
+        if (appearing) {
+            appear.snapTo(0f);
+            appear.animateTo(1f);
+        }
+        if (!show) {
+            main.removeCallbacks(tick);
+            return;
+        }
+
+        String songArtist = first(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
+                MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+        // Morphe's lyrics can show the sung line as the session's title ("lyrics in media session"): YouTube Music
+        // then also sends the real title and artist.
+        String realTitle = extra(YouTubeMusicSupport.KEY_TITLE), realArtist = extra(YouTubeMusicSupport.KEY_ARTIST);
+        if (!TextUtils.isEmpty(realTitle)) {
+            songTitle = realTitle;
+            songArtist = realArtist;
+        }
+        boolean hasArtist = !TextUtils.isEmpty(songArtist);
+        lyricsTitle = songTitle;
+        lyricsArtist = songArtist;
+        mediaId = m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
+        title.setText(songTitle);
+        smallTitle.setText(songTitle);
+        artist.setText(hasArtist ? songArtist : "");
+        smallArtist.setText(hasArtist ? songArtist : "");
+        artist.setVisibility(hasArtist ? VISIBLE : GONE);
+        smallArtist.setVisibility(hasArtist ? VISIBLE : GONE);
+
+        duration = Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
+        total.setText(duration > 0 ? time(duration) : "");
+
+        boolean playing = Player.isPlaying(s);
+        play.setPlaying(playing);
+        smallPlay.setPlaying(playing);
+        enable(previous, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        enable(next, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
+        enable(smallPrevious, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        enable(smallNext, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
+
+        showAppIcon();
+        showArt(m);
+        updateTime();
+        showLyrics();
+        main.removeCallbacks(tick);
+        if (playing) main.postDelayed(tick, TICK_MS);
+    }
+
+    private void updateTime() {
+        if (metadata == null) return;
+        long pos = Player.position(state);
+        if (duration > 0) pos = Math.min(pos, duration);
+        progress.set(pos, duration, Player.isPlaying(state));
+        if (!progress.isDragging()) elapsed.setText(time(pos));
+    }
+
+    private void showAppIcon() {
+        String pkg = player.connectedPackage();
+        if (pkg == null || pkg.equals(iconPackage)) return;
+        iconPackage = pkg;
+        try {
+            Drawable icon = getContext().getPackageManager().getApplicationIcon(pkg);
+            appIcon.setImageDrawable(icon);
+            appIcon.setVisibility(VISIBLE);
+        } catch (Throwable t) {
+            appIcon.setVisibility(INVISIBLE);
+        }
+    }
+
+    // Picture and colours.
+
+    private void showArt(MediaMetadata m) {
+        final Bitmap bitmap = Art.bitmapOf(m);
+        final String uri = Art.uriOf(m);
+        String key = bitmap != null ? "bitmap:" + System.identityHashCode(bitmap) : uri;
+        if (key != null && key.equals(artKey)) return;
+        artKey = key;
+        if (bitmap != null) {
+            setArt(bitmap);
+            return;
+        }
+        Bitmap cached = Art.cached(uri);
+        if (cached != null) {
+            setArt(cached);
+            return;
+        }
+        if (uri == null) {
+            setArt(null);
+            return;
+        }
+        final Context app = getContext().getApplicationContext();
+        NowPlaying.background(() -> {
+            Bitmap loaded = Art.load(app, uri);
+            ArtColors c = ArtColors.of(loaded);
+            main.post(() -> {
+                if (uri.equals(artKey)) setArt(loaded, c);
+            });
+        });
+    }
+
+    private void setArt(Bitmap bitmap) {
+        setArt(bitmap, ArtColors.of(bitmap));
+    }
+
+    private void setArt(Bitmap bitmap, ArtColors c) {
+        // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
+        art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        if (bitmap != null) {
+            artAlpha.snapTo(0f);
+            artAlpha.animateTo(1f);
+        }
+        applyColors(c, true);
+    }
+
+    /** Scrim, wave and play button in the picture's colours (springing from the last ones). */
+    private void applyColors(ArtColors to, boolean animate) {
+        if (!animate) {
+            colorsFrom = colors = to;
+            colorSpring.snapTo(1f);
+            return;
+        }
+        // Start from the colours on screen now, even if the last change hasn't finished.
+        colorsFrom = blend(colorsFrom, colors, clamp(colorSpring.value()));
+        colors = to;
+        colorSpring.snapTo(0f);
+        colorSpring.animateTo(1f);
+    }
+
+    private void mixColors(float f) {
+        f = clamp(f);
+        paint((int) mix.evaluate(f, colorsFrom.accent, colors.accent),
+                (int) mix.evaluate(f, colorsFrom.onAccent, colors.onAccent),
+                (int) mix.evaluate(f, colorsFrom.scrim, colors.scrim),
+                (int) mix.evaluate(f, colorsFrom.track, colors.track));
+    }
+
+    private ArtColors blend(ArtColors a, ArtColors b, float f) {
+        return ArtColors.mixed((int) mix.evaluate(f, a.accent, b.accent), (int) mix.evaluate(f, a.onAccent, b.onAccent),
+                (int) mix.evaluate(f, a.scrim, b.scrim), (int) mix.evaluate(f, a.track, b.track));
+    }
+
+    private void paint(int accent, int onAccent, int scrimColor, int track) {
+        // Lighter at the top so the picture shows; dark enough at the bottom for white text (4.5:1 or more).
+        scrimColorNow = scrimColor;
+        paintScrim();
+        progress.setColors(accent, track);
+        play.setColors(accent, onAccent);
+        smallPlay.setColors(accent, onAccent);
+    }
+
+    /** The scrim: lighter at the top where the picture shows; with the cover, the picture's colour all over. */
+    private void paintScrim() {
+        float c = clamp(layoutV);
+        scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0xFF, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0xFF, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0xFF, c)))});
+        scrimBackground = scrimColorNow;
+        applyBackground();
+    }
+
+    /** How much of the picture behind the card shows: none with the cover. */
+    private float artShown() {
+        return clamp(artAlpha.value()) * (1f - clamp(layoutV));
+    }
+
+    // ---- The large card's layouts
+
+    private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112, COVER_GAP_DP = 16;
+
+    private void refreshApps() {
+        player.refreshApps();
+    }
+
+    /** The layout the card's app shows now: the layout button's choice, else its default (one that is on). */
+    private String currentLayout() {
+        String now = layoutNow.get(cardApp);
+        if (now != null && NowPlayingSettings.Layouts.enabled(preferences, cardApp).contains(now)) return now;
+        return NowPlayingSettings.Layouts.defaultFor(preferences, cardApp);
+    }
+
+    /** The card's app or its Layouts changed: the card takes that app's layout, and the button follows. */
+    private void applyAppLayout() {
+        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(currentLayout()));
+        showLayoutButton();
+    }
+
+    /** The layout button: the next layout that is on (only for this Maps session; Settings has the default). */
+    private void nextLayout() {
+        String next = NowPlayingSettings.Layouts.next(preferences, cardApp, currentLayout());
+        layoutNow.put(cardApp, next);
+        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(next));
+        showLayoutButton();
+    }
+
+    /** Shown when the card's app has two or more layouts on; its icon is the layout now. */
+    private void showLayoutButton() {
+        if (layoutButton == null) return;
+        boolean many = NowPlayingSettings.Layouts.enabled(preferences, cardApp).size() > 1;
+        layoutButton.setVisibility(many ? VISIBLE : GONE);
+        String now = currentLayout();
+        layoutIcon.setKind(NowPlayingSettings.Layouts.COVER.equals(now) ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP);
+        layoutButton.setContentDescription("Layout: " + NowPlayingSettings.Layouts.label(now) + ". Tap for "
+                + NowPlayingSettings.Layouts.label(NowPlayingSettings.Layouts.next(preferences, cardApp, now)));
+    }
+
+    /** Changes the layout (cover or backdrop), with its animation. */
+    private void setCoverLayout(boolean on) {
+        if (on == coverLayout) return;
+        coverLayout = on;
+        // The large card's least height is the same in every layout (minBigHeight): its height stays.
+        // On: the room for the cover opens (the title and lyrics spring down) and the cover grows in. Off: the cover
+        // shrinks away first, then the room closes the same way (layoutFrame).
+        if (on) {
+            flip(() -> {
+                coverBox.setVisibility(VISIBLE);
+                applySpace();
+                lyricsBox();
+            });
+        }
+        layoutSpring.animateTo(on ? 1f : 0f);
+        View parent = (View) getParent();
+        if (parent != null && !closed && !shownCompact) {
+            if (!fitStyle(parent, true)) post(this::place);   // the large card may need to be a little taller
+        }
+    }
+
+    /** One frame of the layout change: the cover grows in (a little past its size, then back), the picture fades. */
+    private void layoutFrame(float v) {
+        layoutV = v;
+        float shown = clamp(v);
+        applyCoverTransform();
+        if (!morphing) art.setAlpha(artShown());
+        paintScrim();
+        if (!coverLayout && !layoutSpring.running() && v <= 0.001f && coverBox.getVisibility() == VISIBLE) {
+            flip(() -> {   // the rest springs up into its room
+                coverBox.setVisibility(GONE);
+                applySpace();
+                lyricsBox();
+            });
+        }
+    }
+
+    /** A sideways swipe on the large card: its contents follow a little. */
+    private void swipeTo(float dx) {
+        int at = Math.max(0, player.activeIndex());
+        boolean further = dx < 0 ? at < liveCards() - 1 : at > 0;   // there is another app's card that way
+        swipeX.stop();
+        // A rubber band: it follows less the further it goes, and never more than a hint of movement.
+        float max = dp(further ? 28 : 10);
+        float pull = Math.abs(dx) * (further ? 0.35f : 0.12f);
+        big.setTranslationX(Math.signum(dx) * max * (1f - (float) Math.exp(-pull / max)));
+    }
+
+    /**
+     * The swipe let go: far enough (or flung) toward another app's card, the card shows it (its contents come in from
+     * that side); else they spring back.
+     */
+    private void swipeEnd(float dx, float velocity) {
+        swiping = false;
+        swipeX.snapTo(big.getTranslationX());
+        boolean far = Math.abs(dx) > dp(56) || Math.abs(dx) > dp(16) && Math.abs(velocity) > dp(600);
+        int step = dx < 0 ? 1 : -1;
+        if (far && player.choose(step)) swipeX.snapTo(dp(40) * step);
+        swipeX.animateTo(0f);
+        if (far) appDots.flash();
+    }
+
+    /** The pill showing which app's card this is: only on the large card, and only with two cards or more. */
+    private void updateDots(boolean flash) {
+        boolean large = !closed && !shownCompact && getVisibility() == VISIBLE;
+        if (!large) {
+            appDots.hideNow();
+            return;
+        }
+        appDots.set(liveCards(), Math.max(0, player.activeIndex()), flash);
+    }
+
+    /** Live cards there are: one per app with a song (playing or paused) whose card is on. The pill shows from two. */
+    private int liveCards() {
+        return Math.max(1, player.songApps().size());
+    }
+
+    /** The number of apps with a card may have changed: the pill follows. */
+    private void cardsChanged() {
+        if (!closed && !shownCompact) updateDots(false);
+    }
+
+    /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
+    private static final class CoverBox extends FrameLayout {
+        CoverBox(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int w = MeasureSpec.getSize(widthSpec);
+            int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED ? 0 : MeasureSpec.getSize(heightSpec);
+            setMeasuredDimension(w, h);
+            int side = Math.max(0, Math.min(w, h));
+            for (int i = 0; i < getChildCount(); i++) {
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
+            }
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                int left = Math.max(0, (r - l - c.getMeasuredWidth()) / 2);
+                c.layout(left, 0, left + c.getMeasuredWidth(), c.getMeasuredHeight());
+            }
+        }
+    }
+
+    // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras;
+    // when it has none (or isn't there), the lyrics YouTube Music itself shows ({@link YouTubeLyrics}). Settings →
+    // Lyrics can use only one of the two. With none, the song's picture shows instead.
+
+    /** The song the lyrics are for (its real title and artist), and its media id (YouTube Music: its video id). */
+    private String lyricsTitle, lyricsArtist, mediaId;
+    /** YouTube Music's own lyrics shown now, or null. */
+    private YouTubeLyrics.Result ownLyrics;
+
+    private void showLyrics() {
+        ownLyrics = null;
+        if (!lyricsWanted()) {
+            lyricsId = null;
+            setLyricsShown(false);
+            return;
+        }
+        String source = NowPlayingSettings.Lyrics.source(preferences);
+        String[] lines = null;
+        long[] times = null;
+        boolean synced = false;
+        String id = null;
+        int index = -1;
+        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source)) {
+            String state = extra(YouTubeMusicSupport.KEY_STATE);
+            synced = YouTubeMusicSupport.SYNCED.equals(state);
+            if (synced || YouTubeMusicSupport.UNSYNCED.equals(state)) {
+                lines = stringArray(YouTubeMusicSupport.KEY_LINES);
+                times = longArray(YouTubeMusicSupport.KEY_TIMES);
+                id = extra(YouTubeMusicSupport.KEY_LYRICS_ID);
+                index = intExtra(YouTubeMusicSupport.KEY_INDEX);
+            }
+        }
+        if ((lines == null || lines.length == 0) && !NowPlayingSettings.Lyrics.THIRD_PARTY.equals(source)
+                && isYouTubeMusic()) {
+            YouTubeLyrics.Result own = YouTubeLyrics.get(lyricsTitle, lyricsArtist, mediaId, this::showLyrics);
+            if (own != null && own.lines != null) {
+                ownLyrics = own;
+                lines = own.lines;
+                times = own.times;
+                synced = own.synced;
+                id = "youtube:" + own.key;
+                index = own.indexAt(Player.position(state));
+            }
+        }
+        if (lines == null || lines.length == 0) {
+            lyricsId = null;
+            setLyricsShown(false);
+            return;
+        }
+        if (!Objects.equals(id, lyricsId) || synced != lyricsSynced) {
+            lyricsId = id;
+            lyricsSynced = synced;
+            buildLyrics(lines, times, synced);
+        }
+        setLyricsShown(true);
+        if (synced) light(index);
+    }
+
+    private boolean isYouTubeMusic() {
+        String pkg = player.connectedPackage();
+        return pkg != null && pkg.contains("youtube.music");
+    }
+
+    /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
+    private boolean lyricsWanted() {
+        return lyricsOn && !lyricsHidden;
+    }
+
+    /** The lyrics button: lyrics on or off, the card keeps its size (the song's picture shows when they are off). */
+    private void toggleLyrics() {
+        lyricsHidden = !lyricsHidden;
+        preferences.edit().putBoolean("lyrics_hidden", lyricsHidden).apply();
+        showLyricsButton();
+        showLyrics();
+    }
+
+    private void showLyricsButton() {
+        if (lyricsButton == null) return;
+        lyricsButton.setAlpha(lyricsHidden ? 0.45f : 1f);   // dimmed: lyrics off
+        lyricsButton.setContentDescription(lyricsHidden ? "Show lyrics" : "Hide lyrics");
+    }
+
+    /**
+     * Lyrics on or off (Material 3 Expressive): on, the room opens (the cover shrinks to make it, everything else springs
+     * to its place) and the lyrics rise and fade in; off, they fade out quickly, then the room closes the same way.
+     */
+    private void setLyricsShown(boolean shown) {
+        boolean visible = lyricsScroll.getVisibility() == VISIBLE;
+        boolean showing = visible && !hidingLyrics;
+        if (shown == showing) return;
+        if (shown && !visible) atLineWhenShown();
+        if (!animatable()) {
+            hidingLyrics = false;
+            lyricsReveal.snapTo(shown ? 1f : 0f);
+            lyricsScroll.setVisibility(shown ? VISIBLE : GONE);
+            applySpace();
+            return;
+        }
+        if (shown) {
+            hidingLyrics = false;
+            if (!visible) {
+                lyricsReveal.snapTo(0f);
+                flip(() -> {
+                    lyricsScroll.setVisibility(VISIBLE);
+                    applySpace();
+                });
+            }
+            lyricsReveal.animateTo(1f, Spring.SPATIAL_DEFAULT);
+        } else {
+            hidingLyrics = true;
+            lyricsReveal.animateTo(0f, Spring.EFFECTS_FAST);
+        }
+    }
+
+    /** The room above the title: free space in the first layout (the picture shows there), none with the cover. */
+    private void applySpace() {
+        int space = coverBox.getVisibility() == VISIBLE ? GONE : VISIBLE;
+        if (lyricsSpace.getVisibility() != space) lyricsSpace.setVisibility(space);
+    }
+
+    private boolean hidingLyrics;
+    private float revealV = 1f, lyricsFlipY;
+    private final Spring lyricsReveal = new Spring(Spring.SPATIAL_DEFAULT, 0.002f, this::revealFrame);
+
+    private void revealFrame(float v) {
+        revealV = v;
+        lyricsScroll.setAlpha(clamp(v));
+        applyLyricsTransform();
+        if (hidingLyrics && !lyricsReveal.running() && v <= 0.01f) {
+            hidingLyrics = false;
+            flip(() -> {
+                lyricsScroll.setVisibility(GONE);
+                applySpace();
+            });
+        }
+    }
+
+    /**
+     * The lyrics turned back on open at the line being sung, before they are drawn: hidden, they stopped where they were,
+     * and scrolling from there showed earlier lines fading in and then moving away.
+     */
+    private void atLineWhenShown() {
+        final ViewTreeObserver observer = lyricsScroll.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (lyricsScroll.getViewTreeObserver().isAlive()) {
+                    lyricsScroll.getViewTreeObserver().removeOnPreDrawListener(this);
+                }
+                scrolledAt = 0;
+                keepLine();
+                lyricsScroll.smoothScrollBy(0, 0);   // stops a scroll toward the line started meanwhile
+                return true;
+            }
+        });
+    }
+
+    private void applyLyricsTransform() {
+        lyricsScroll.setTranslationY(lyricsFlipY + dp(16) * (1f - revealV));
+    }
+
+    // Moves inside the large card (lyrics on or off, the layout changing) spring from where things were to where they
+    // are now (Material 3 Expressive spatial spring): the cover and texts are laid out at their new places at once and
+    // drawn moved back to the old ones, then spring there.
+
+    private final Spring flipSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.002f, this::flipFrame);
+    private View[] flipViews = new View[0];
+    private float[] flipDx = new float[0], flipDy = new float[0], flipS = new float[0];
+    private float coverFlipX, coverFlipY, coverFlipScale = 1f;
+
+    private boolean animatable() {
+        return !morphing && !closed && !shownCompact && isShown() && big.getWidth() > 0;
+    }
+
+    /** Runs [change] (a layout change in the large card) and springs what moved from its old place to its new one. */
+    private void flip(Runnable change) {
+        if (!animatable()) {
+            change.run();
+            return;
+        }
+        final View[] views = {coverSquare, lyricsScroll, title, artist};
+        final float[][] before = new float[views.length][];
+        for (int i = 0; i < views.length; i++) before[i] = shownBox(views[i]);
+        change.run();
+        final ViewTreeObserver observer = big.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (big.getViewTreeObserver().isAlive()) big.getViewTreeObserver().removeOnPreDrawListener(this);
+                flipViews = views;
+                flipDx = new float[views.length];
+                flipDy = new float[views.length];
+                flipS = new float[views.length];
+                for (int i = 0; i < views.length; i++) {
+                    float[] after = layoutBox(views[i]);
+                    flipS[i] = 1f;
+                    if (before[i] == null || after == null) continue;
+                    flipDx[i] = before[i][0] - after[0];
+                    flipDy[i] = before[i][1] - after[1];
+                    if (views[i] == coverSquare && after[2] > 0) flipS[i] = before[i][2] / after[2];
+                }
+                flipSpring.snapTo(0f);
+                flipSpring.animateTo(1f);
+                return true;
+            }
+        });
+    }
+
+    /** [v]'s place in the large card as laid out (x, y, width), or null when it isn't shown. */
+    private float[] layoutBox(View v) {
+        if (v.getVisibility() != VISIBLE || v.getWidth() == 0 || !(big instanceof ViewGroup)) return null;
+        Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+        ((ViewGroup) big).offsetDescendantRectToMyCoords(v, r);
+        return new float[]{r.left, r.top, r.width()};
+    }
+
+    /** Where [v] is drawn now (its place moved by a running spring), or null. */
+    private float[] shownBox(View v) {
+        float[] box = layoutBox(v);
+        if (box == null) return null;
+        if (v == coverSquare) {
+            box[0] += v.getTranslationX();
+            box[1] += v.getTranslationY();
+            box[2] *= v.getScaleX();
+        } else {
+            box[0] += v.getTranslationX();
+            box[1] += v == lyricsScroll ? lyricsFlipY : v.getTranslationY();
+        }
+        return box;
+    }
+
+    private void flipFrame(float v) {
+        float k = 1f - v;
+        for (int i = 0; i < flipViews.length; i++) {
+            View view = flipViews[i];
+            if (view == coverSquare) {
+                coverFlipX = flipDx[i] * k;
+                coverFlipY = flipDy[i] * k;
+                coverFlipScale = lerp(flipS[i], 1f, v);
+                applyCoverTransform();
+            } else if (view == lyricsScroll) {
+                lyricsFlipY = flipDy[i] * k;
+                applyLyricsTransform();
+            } else {
+                view.setTranslationX(flipDx[i] * k);
+                view.setTranslationY(flipDy[i] * k);
+            }
+        }
+    }
+
+
+    /**
+     * The cover's scale and place. Changing layout it is a container transform (Material 3 Expressive): at
+     * [layoutV] 1 the cover is in its place; toward 0 it grows, centred, until it covers the whole card the way the
+     * picture behind the card does (the same crop), its corners turning into the card's, so it becomes that picture.
+     * Meanwhile a copy of it in the card itself ({@link #coverGhost}) draws it, so nothing inside the card has to stop
+     * clipping. In its place, its move when lyrics go on or off (the flip) applies.
+     */
+    private void applyCoverTransform() {
+        int side = coverSquare.getWidth();
+        float v = layoutV;
+        boolean growing = side > 0 && getWidth() > 0 && v < 0.999f && coverBox.getVisibility() == VISIBLE;
+        if (growing) {
+            Rect place = new Rect(0, 0, side, side);
+            offsetDescendantRectToMyCoords(coverSquare, place);
+            float full = Math.max(getWidth(), getHeight()) / (float) side;   // covers the card
+            float s = lerp(full, 1f, v);
+            LayoutParams lp = (LayoutParams) coverGhost.getLayoutParams();
+            if (lp.width != side || lp.height != side) {
+                lp.width = side;
+                lp.height = side;
+                coverGhost.setLayoutParams(lp);
+            }
+            coverGhost.setScaleX(s);
+            coverGhost.setScaleY(s);
+            coverGhost.setTranslationX(lerp((getWidth() - side * full) / 2f, place.left, v));
+            coverGhost.setTranslationY(lerp((getHeight() - side * full) / 2f, place.top, v));
+            float radius = lerp(dp(CORNER_DP), dp(COVER_CORNER_DP) * s, clamp(v)) / s;   // the card's corners, as drawn
+            if (Math.abs(radius - ghostRadius) > 0.5f) {
+                ghostRadius = radius;
+                coverGhost.invalidateOutline();
+            }
+            coverGhost.setAlpha(clamp(v / 0.3f));   // fades only once it covers the card: the picture behind takes over
+            if (coverGhost.getVisibility() != VISIBLE) coverGhost.setVisibility(VISIBLE);
+            coverSquare.setAlpha(0f);
+        } else {
+            if (coverGhost.getVisibility() != GONE) coverGhost.setVisibility(GONE);
+            coverSquare.setAlpha(v >= 0.999f ? 1f : 0f);
+        }
+        coverSquare.setPivotX(0f);
+        coverSquare.setPivotY(0f);
+        coverSquare.setScaleX(coverFlipScale);
+        coverSquare.setScaleY(coverFlipScale);
+        coverSquare.setTranslationX(coverFlipX);
+        coverSquare.setTranslationY(coverFlipY);
+    }
+
+
+    private void buildLyrics(String[] lines, long[] times, boolean synced) {
+        lyricsList.removeAllViews();
+        litLine = -1;
+        scrolledAt = 0;
+        for (int i = 0; i < lines.length; i++) {
+            // Long lines wrap, nothing is cut off.
+            TextView t = lyricsText(TextUtils.isEmpty(lines[i]) ? "♪" : lines[i], lyricsSp);
+            t.setTextColor(synced ? LYRIC_DIM : TEXT_DIM);
+            lyricsList.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        padLyrics();
+        lyricsScroll.scrollTo(0, 0);
+    }
+
+    // The lyrics show in a box of three lines (two with the cover), the line being sung at its top in bold and the
+    // lines to come under it, dimmer and fading at the bottom. A line that wraps takes two of the box's lines.
+
+    /** The lyrics' text size: 20 sp, 18 sp with the cover. */
+    private float lyricsSp = 20f;
+    /** The fade at the bottom of the lyrics box. */
+    private static final int FADE_DP = 20;
+    private final android.util.SparseIntArray lineHeights = new android.util.SparseIntArray();
+
+    /** One line of lyrics at [sp], with its padding (px). */
+    private int lyricsLine(float sp) {
+        int key = Math.round(sp * 10);
+        int known = lineHeights.get(key, -1);
+        if (known > 0) return known;
+        TextView t = lyricsText("Ag", sp);
+        t.measure(MeasureSpec.makeMeasureSpec(dp(300), MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        lineHeights.put(key, t.getMeasuredHeight());
+        return t.getMeasuredHeight();
+    }
+
+    private int lyricsLines() {
+        return coverLayout ? 2 : 3;
+    }
+
+    /** The lyrics' text size: the same in both layouts, so switching never rewraps them. */
+    private float lyricsSize() {
+        return 20f;
+    }
+
+    /** The lyrics box's height: its lines at its text size. */
+    private int lyricsBoxHeight() {
+        return lyricsLines() * lyricsLine(lyricsSize());
+    }
+
+    /** Sizes the lyrics box and its text for the layout. */
+    private void lyricsBox() {
+        float sp = lyricsSize();
+        if (sp != lyricsSp) {
+            lyricsSp = sp;
+            for (int i = 0; i < lyricsList.getChildCount(); i++) {
+                ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+            }
+        }
+        ViewGroup.LayoutParams lp = lyricsScroll.getLayoutParams();
+        int h = lyricsBoxHeight();
+        if (lp != null && lp.height != h) {
+            lp.height = h;
+            lyricsScroll.setLayoutParams(lp);
+        }
+    }
+
+    private TextView lyricsText(String text, float sp) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTypeface(fontWeight(MEDIUM));
+        t.setLineSpacing(0, 1.1f);
+        t.setText(text);
+        t.setPadding(0, dp(5), 0, dp(5));
+        return t;
+    }
+
+    /** Timed lyrics get room below, so the last line can be at the top of the box too. */
+    private void padLyrics() {
+        int pad = lyricsSynced ? lyricsScroll.getHeight() : 0;
+        if (lyricsList.getPaddingBottom() != pad) lyricsList.setPadding(0, 0, 0, pad);
+    }
+
+    /** Lights the line being sung (bright and bold) and scrolls it to the top of the box. */
+    private void light(int index) {
+        if (index == litLine) return;
+        if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
+            TextView old = (TextView) lyricsList.getChildAt(litLine);
+            old.setTextColor(LYRIC_DIM);
+            old.setTypeface(fontWeight(MEDIUM));
+        }
+        litLine = index;
+        if (index >= 0 && index < lyricsList.getChildCount()) {
+            TextView now = (TextView) lyricsList.getChildAt(index);
+            now.setTextColor(TEXT);
+            now.setTypeface(fontWeight(BOLD));
+        }
+        if (!touchingLyrics) {   // a new line ends reading by hand
+            scrolledAt = 0;
+            main.removeCallbacks(backToLine);
+        }
+        lyricsScroll.post(() -> follow(true));
+    }
+
+    /** Scrolls the line being sung to the top at once, even while reading by hand was a moment ago. */
+    private void keepLine() {
+        if (litLine < 0 || litLine >= lyricsList.getChildCount() || lyricsScroll.getHeight() == 0) return;
+        int y = lyricsList.getChildAt(litLine).getTop();
+        if (lyricsScroll.getScrollY() != y) lyricsScroll.scrollTo(0, Math.max(0, y));
+    }
+
+    private void follow(boolean smooth) {
+        if (SystemClock.uptimeMillis() - scrolledAt < READ_MS - 50) return;   // the user is reading by hand
+        if (lyricsScroll.getHeight() == 0) return;
+        int y = 0;
+        if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
+            y = lyricsList.getChildAt(litLine).getTop();   // the line being sung at the top, the next ones under it
+        }
+        if (smooth) lyricsScroll.smoothScrollTo(0, Math.max(0, y));
+        else lyricsScroll.scrollTo(0, Math.max(0, y));
+    }
+
+    private String[] stringArray(String key) {
+        try {
+            return extras == null ? null : extras.getStringArray(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private long[] longArray(String key) {
+        try {
+            return extras == null ? null : extras.getLongArray(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private int intExtra(String key) {
+        try {
+            return extras == null ? -1 : extras.getInt(key, -1);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private String extra(String key) {
+        try {
+            return extras == null ? null : extras.getString(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    // Small / big, moving.
+
+    // Small / big / closed: the card's shape morphs from one size to the other while the new contents fade in.
+
+    private boolean[] enabledStyles() {
+        return NowPlayingSettings.Styles.enabled(preferences);
+    }
+
+    /** A tap: the next style that is on (large → medium → small → large). */
+    private void nextStyle() {
+        if (!NowPlayingSettings.TapResize.on(preferences)) return;   // Settings → Tap to change size: off
+        int next = NowPlayingSettings.Styles.next(style, enabledStyles());
+        if (next != style) setStyle(next);
+    }
+
+    private void setStyle(int to) {
+        morph(() -> {
+            style = to;
+            preferences.edit().putString("style", NowPlayingSettings.Styles.name(style)).apply();
+        });
+    }
+
+    /** Closed with its X, or opened with a tap on the round button. */
+    private void setClosed(boolean close) {
+        if (closed == close) return;
+        morph(() -> {
+            closed = close;
+            forcedClosed = false;
+            insist = false;
+            View parent = (View) getParent();
+            if (!close && parent != null && parent.getWidth() > 0) {
+                // Opened where not even the small card fits: it opens on the other side for now.
+                insist = room(parent, nearSide) < smallHeight();
+                forcedSmall = wantedFit(parent) == FIT_SMALL;
+            }
+            preferences.edit().putBoolean("closed", closed).apply();
+        });
+    }
+
+    private View shownContent() {
+        return closed ? closedView : shownCompact ? small : big;
+    }
+
+    private void morph(Runnable change) {
+        boolean shown = getVisibility() == VISIBLE && isAttachedToWindow() && getWidth() > 0 && getParent() != null;
+        RectF from = morphing ? new RectF(morphNow) : new RectF(getTranslationX(), getTranslationY(),
+                getTranslationX() + getWidth(), getTranslationY() + getHeight());
+        if (!morphing && closed) {   // from the bar itself, not its touch area
+            RectF bar = barRect(getWidth(), getHeight());
+            bar.offset(getTranslationX(), getTranslationY());
+            from = bar;
+        }
+        float fromRadius = morphing ? radiusNow : restRadius(getWidth(), getHeight());
+        float fromElevation = getElevation();
+        View before = morphing ? content : shownContent();
+        if (morphing && oldContent != null && oldContent != before) resetContent(oldContent, GONE);
+        change.run();
+        if (closed) mapsLook(true);
+        if (!shown) {
+            finishMorph();
+            return;
+        }
+        int w = targetWidth(), h = targetHeight();
+        float[] b = bounds(w, h);
+        if (b == null) {
+            finishMorph();
+            return;
+        }
+        if (fx < 0) fx = 1f;
+        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = centreY(b);
+        posX.stop();
+        posY.stop();
+        morphFrom.set(from);
+        morphTo.set(tx, ty, tx + w, ty + h);
+        if (closed) {   // to the bar itself
+            RectF bar = barRect(w, h);
+            morphTo.set(tx + bar.left, ty + bar.top, tx + bar.right, ty + bar.bottom);
+        }
+        radiusFrom = fromRadius;
+        radiusTo = restRadius(w, h);
+        elevationFrom = fromElevation;
+        elevationTo = restElevation();
+        // The box: both shapes fit in it all the way through.
+        RectF union = new RectF(morphFrom);
+        union.union(morphTo);
+        morphBox.set((int) Math.floor(union.left), (int) Math.floor(union.top), (int) Math.ceil(union.right),
+                (int) Math.ceil(union.bottom));
+
+        shownCompact = isCompact();
+        content = shownContent();
+        oldContent = before != content ? before : null;
+        for (View v : new View[]{big, small, closedView}) {
+            v.setVisibility(v == content || v == oldContent ? VISIBLE : GONE);
+        }
+        art0.setVisibility(VISIBLE);
+        scrim0.setVisibility(VISIBLE);
+        ViewGroup.LayoutParams p = getLayoutParams();
+        p.width = morphBox.width();
+        p.height = morphBox.height();
+        setLayoutParams(p);
+        setTranslationX(morphBox.left);
+        setTranslationY(morphBox.top);
+
+        appDots.hideNow();
+        morphSpring.snapTo(0f);
+        morphing = true;
+        applyBackground();
+        // Closing slides the card into its bar at the screen's edge without overshooting (it would hit the edge and
+        // bounce back); opening and size changes keep the expressive bounce.
+        morphSpring.animateTo(1f, closed ? DOCK_SPRING : Spring.SPATIAL_DEFAULT);
+        morphFrame(0f);
+    }
+
+    /** One frame of the transform: [t] runs 0 to 1 (a little past 1 as the spring settles). */
+    private void morphFrame(float t) {
+        if (!morphing) return;
+        morphNow.set(lerp(morphFrom.left, morphTo.left, t), lerp(morphFrom.top, morphTo.top, t),
+                lerp(morphFrom.right, morphTo.right, t), lerp(morphFrom.bottom, morphTo.bottom, t));
+        radiusNow = lerp(radiusFrom, radiusTo, clamp(t));
+        setElevation(lerp(elevationFrom, elevationTo, clamp(t)) + dp(10) * Math.max(0f, liftV));
+        invalidateOutline();
+        // Fade through: out over the first third, in from just before the middle.
+        float out = clamp(1f - t / 0.33f), in = clamp((t - 0.3f) / 0.45f);
+        ride(oldContent, out);
+        ride(content, in);
+        // The picture and its scrim follow the shape (cropped to it as it changes, not to the whole box).
+        followShape(art0);
+        followShape(scrim0);
+        float art = content == closedView ? out : oldContent == closedView ? in : 1f;
+        art0.setAlpha(art * artShown());
+        scrim0.setAlpha(art);
+        if (!morphSpring.running()) finishMorph();
+    }
+
+    /** Keeps [v] on the moving shape: the card's contents at its bottom. */
+    private void ride(View v, float alpha) {
+        if (v == null) return;
+        v.setAlpha(alpha);
+        if (v != closedView) {
+            v.setTranslationX(morphNow.left - morphBox.left);
+            v.setTranslationY(morphNow.bottom - morphBox.bottom);
+        }
+    }
+
+    private void resetContent(View v, int visibility) {
+        v.setAlpha(1f);
+        v.setTranslationX(0f);
+        v.setTranslationY(0f);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        v.setVisibility(visibility);
+    }
+
+    private void followShape(View v) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        int w = Math.max(1, Math.round(morphNow.width())), h = Math.max(1, Math.round(morphNow.height()));
+        if (lp.width != w || lp.height != h || lp.gravity != (Gravity.TOP | Gravity.LEFT)) {
+            lp.width = w;
+            lp.height = h;
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            v.setLayoutParams(lp);
+        }
+        v.setTranslationX(morphNow.left - morphBox.left);
+        v.setTranslationY(morphNow.top - morphBox.top);
+    }
+
+    private void fillCard(View v) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        if (lp.width != LayoutParams.MATCH_PARENT || lp.height != LayoutParams.MATCH_PARENT || lp.gravity != -1) {
+            lp.width = LayoutParams.MATCH_PARENT;
+            lp.height = LayoutParams.MATCH_PARENT;
+            lp.gravity = -1;
+            v.setLayoutParams(lp);
+        }
+        v.setTranslationX(0f);
+        v.setTranslationY(0f);
+    }
+
+    /** The end of a transform (or none was shown): the plain card at its place. */
+    private void finishMorph() {
+        fillCard(art0);
+        fillCard(scrim0);
+        morphing = false;
+        morphSpring.stop();
+        if (oldContent != null) resetContent(oldContent, GONE);
+        if (content != null) resetContent(content, VISIBLE);
+        oldContent = null;
+        art0.setAlpha(artShown());
+        scrim0.setAlpha(1f);
+        setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
+        applyCompact();
+        applyBackground();
+        updateDots(true);
+        redrawAll(this);
+    }
+
+    /**
+     * Has [v] and everything in it drawn again. The icons and the wave are drawn shapes (paths); the screen's renderer
+     * can drop those (Maps going to the background, a size change) while the views keep their last drawing, and then
+     * the buttons' icons and the wave are missing until something draws them again. Text and plain shapes are not
+     * affected.
+     */
+    private static void redrawAll(View v) {
+        v.invalidate();
+        if (v instanceof ImageView) {
+            android.graphics.drawable.Drawable d = ((ImageView) v).getDrawable();
+            if (d != null) d.invalidateSelf();
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) redrawAll(g.getChildAt(i));
+        }
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE) redrawAll(this);   // back on screen: everything drawn anew
+    }
+
+    private float restRadius(int w, int h) {
+        return closed ? dp(BAR_W) / 2f : Math.min(dp(CORNER_DP), Math.min(w, h) / 2f);
+    }
+
+    private float restElevation() {
+        return closed ? closedElevation : dp(8);
+    }
+
+    private static float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    // Closed: a slim bar at the edge of Maps' screen, like a drag handle (Material 3 Expressive), on the side the card
+    // was on, with space between it and the edge. Its touch area is much wider and taller than the bar.
+
+    /** The bar: {@link #BAR_W} x {@link #BAR_H} dp, {@link #BAR_EDGE} dp from the screen's edge. Touch area in dp. */
+    private static final int BAR_W = 6, BAR_H = 72, BAR_EDGE = 20, BAR_TOUCH_W = 72, BAR_TOUCH_H = 160;
+    /** The card (and so its bar) is at the right edge of Maps' screen. */
+    private boolean edgeRight = true;
+
+    /** The card's side changed (or is first known): the same padding all around. */
+    private void sideChanged() {
+        sideKnown = true;
+        int pad = dp(PAD_DP);
+        big.setPadding(pad, pad, pad, pad);
+        minBigW = -1;
+    }
+
+    /** The bar inside a closed card's touch area of [w] x [h]: at the side of the screen's edge. */
+    private RectF barRect(int w, int h) {
+        float bw = dp(BAR_W), bh = Math.min(h, dp(BAR_H));
+        float left = edgeRight ? w - dp(BAR_EDGE) - bw : dp(BAR_EDGE);
+        float top = (h - bh) / 2f;
+        return new RectF(left, top, left + bw, top + bh);
+    }
+
+    /**
+     * The bars' colour: near black by day, light grey at night, so they show on the map. At most twice a second
+     * unless [now].
+     */
+    private void mapsLook(boolean now) {
+        long time = SystemClock.uptimeMillis();
+        if (!now && time - lookedAt < 500) return;
+        lookedAt = time;
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        closedColor = night ? 0xFFE3E3E3 : 0xFF1F1F1F;
+        closedElevation = dp(2);
+        pullBar.setColor(closedColor);
+        if (closed && !morphing) setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
+        applyBackground();
+    }
+
+    private int scrimBackground = Color.BLACK;
+
+    /**
+     * The card's own background: the song's colour while open; closed, the bar's colour.
+     */
+    private void applyBackground() {
+        setBackgroundColor(closed && !morphing ? closedColor : scrimBackground);
+    }
+
+    /**
+     * Closed, the bar is at the screen's edge, where Android's back gesture starts: the bar's whole touch area is kept
+     * out of that gesture, so a pull on the bar opens the card instead of going back.
+     */
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            setSystemGestureExclusionRects(closed ? java.util.Collections.singletonList(
+                    new Rect(0, 0, right - left, bottom - top)) : java.util.Collections.<Rect>emptyList());
+        }
+    }
+
+    @Override
+    protected void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        post(() -> mapsLook(true));   // day / night
+        minBigW = -1;   // text size or density changed: measure the large card's contents again
+        post(this::place);
+    }
+
+    private void applyCompact() {
+        if (morphing) return;
+        shownCompact = isCompact();
+        big.setVisibility(!closed && !shownCompact ? VISIBLE : GONE);
+        small.setVisibility(!closed && shownCompact ? VISIBLE : GONE);
+        art0.setVisibility(closed ? GONE : VISIBLE);
+        scrim0.setVisibility(closed ? GONE : VISIBLE);
+        closedView.setVisibility(closed ? VISIBLE : GONE);
+        for (View v : new View[]{big, small, closedView}) v.setAlpha(1f);
+        invalidateOutline();
+        place();
+    }
+
+    // Sizes for any screen. The big card needs about 300 dp of width (play, previous, next) and 280 dp of height
+    // without lyrics; lyrics need about 100 dp more.
+
+    /** Maps' screen size (width, height), or null before it is laid out. */
+    private int[] screen() {
+        View parent = (View) getParent();
+        return parent == null || parent.getWidth() == 0 ? null : new int[]{parent.getWidth(), parent.getHeight()};
+    }
+
+    /** Room for the card: Maps' screen without the edge spaces. */
+    private int roomW(int[] sc) {
+        return sc[0] - 2 * dp(EDGE_DP);
+    }
+
+    private int roomH(int[] sc) {
+        return sc[1] - 2 * dp(EDGE_DP);
+    }
+
+    /**
+     * The big card fits this screen's height (a short screen, like a phone on its side, gets the small one): there is
+     * room for all it shows (see {@link #minBigHeight}).
+     */
+    private boolean bigFits() {
+        int[] sc = screen();
+        return sc == null || roomH(sc) >= minBigHeight();
+    }
+
+    /**
+     * Small for now (the large style is chosen): where the card is there isn't room for the large card
+     * (say navigation started there). Large again when there is room.
+     */
+    private boolean forcedSmall;
+
+    /**
+     * Closed for now (it was open): not even the small card fits where it is (Maps' navigation cards grew, or a search's
+     * results cover that side). Open again when there is room. Never saved: the card's own closed state is.
+     */
+    private boolean forcedClosed;
+
+    /**
+     * Opened by hand while it doesn't fit on its side ({@link #nearSide}): it stays open, on the other side, until it
+     * fits on its own side again.
+     */
+    private boolean insist;
+
+    /** On the side of Maps' controls now. */
+    private boolean near() {
+        return nearSide && !insist;
+    }
+
+    private boolean isCompact() {
+        return style == NowPlayingSettings.Styles.SMALL || forcedSmall || !bigFits();
+    }
+
+    private int minBigW = -1, minBigH;
+
+    /**
+     * The large card's least height: all it shows - the icon row, title, artist, progress line, times and controls,
+     * at this screen's text size - plus two lines of lyrics when lyrics are on. The large card is never shorter, so
+     * nothing on it is ever cut off or squeezed; where there isn't that much room, the small card shows instead.
+     */
+    private int minBigHeight() {
+        if (big == null || lyricsScroll == null || lyricsSpace == null) return dp(290);
+        int w = openWidth();
+        if (w == minBigW) return minBigH;
+        int lyrics = lyricsScroll.getVisibility(), space = lyricsSpace.getVisibility();
+        lyricsScroll.setVisibility(GONE);
+        lyricsSpace.setVisibility(GONE);
+        big.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        int h = big.getMeasuredHeight();
+        lyricsScroll.setVisibility(lyrics);
+        lyricsSpace.setVisibility(space);
+        minBigW = w;
+        // Lyrics (with a little fade above and below, and their margins) and, in the cover layout, the cover: the room
+        // the roomier layout needs, so the card is as tall in every layout (changing layout never changes its height).
+        int line = lyricsLine(lyricsSize());
+        int backdrop = lyricsOn ? 3 * line + dp(20) : 0;
+        int cover = (lyricsOn ? 2 * line + dp(20) : 0) + dp(COVER_MIN_DP);
+        minBigH = h + Math.max(backdrop, cover);
+        return minBigH;
+    }
+
+    /** The small card's height at the open width. */
+    private int smallHeight() {
+        small.measure(MeasureSpec.makeMeasureSpec(openWidth(), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        return small.getMeasuredHeight();
+    }
+
+    /**
+     * The width the card is heading to, big or small: 400 dp, or 55% of a wide screen if that is less (not under
+     * 320 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: Maps' button size.
+     */
+    private int targetWidth() {
+        return closed ? dp(BAR_TOUCH_W) : openWidth();
+    }
+
+    /** The open card's width (big or small). */
+    private int openWidth() {
+        int[] sc = screen();
+        if (sc == null) return dp(400);
+        int room = roomW(sc);
+        if (sc[0] < dp(600)) return Math.max(1, room);
+        int want = Math.min(dp(400), Math.max(dp(320), (int) (sc[0] * 0.55f)));
+        return Math.max(1, Math.min(want, room));
+    }
+
+    /** Large: 440 dp tall, at most the screen's height. Small: as tall as its rows. */
+    private int targetHeight() {
+        if (closed) return dp(BAR_TOUCH_H);
+        if (isCompact()) return smallHeight();
+        return largeHeight();
+    }
+
+    /**
+     * The large card: {@link #LARGE_DP} tall, never under what it shows ({@link #minBigHeight}), and at most the room
+     * on the screen.
+     */
+    private int largeHeight() {
+        int want = Math.max(dp(LARGE_DP), minBigHeight());
+        int[] sc = screen();
+        if (sc != null) want = Math.min(want, roomH(sc));
+        return Math.max(1, want);
+    }
+
+    /** The card's width at rest. */
+    int width() {
+        return targetWidth();
+    }
+
+    /** The card's height at rest; small: as tall as its rows. */
+    int height() {
+        return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
+    }
+
+    // Touches: a tap switches the size, a sideways swipe on the large card switches its layout, the bar beside it
+    // closes it. Dragged up or down the card gives a little and springs back to the middle of its room; dragged far
+    // enough, it shows the next (up) or last (down) music app with a song.
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDown(e);
+                swiping = false;
+                if (!closed && !shownCompact) {
+                    appDots.flash();   // a touch shows which app's card this is
+                }
+                downOnSeek = !closed && !shownCompact && inside(progress, e);
+                downOnLyrics = !closed && !shownCompact && lyricsScroll.getVisibility() == VISIBLE
+                        && inside(lyricsScroll, e);
+                return false;
+            case MotionEvent.ACTION_MOVE:
+                if (dragging || swiping || pullDone) return true;
+                float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                if (Math.hypot(dx, dy) <= slop || downOnSeek) return false;
+                if (!closed && !shownCompact && !morphing && Math.abs(dx) > Math.abs(dy) * 1.3f) {
+                    startSwipe(e);   // sideways on the large card: the next or last layout
+                    return true;
+                }
+                if (downOnLyrics) return false;   // the lyrics scroll
+                startDrag(e);
+                return true;
+            default:
+                return dragging;
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDown(e);
+                downOnSeek = downOnLyrics = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (pullDone) return true;
+                if (swipeVelocity != null) swipeVelocity.addMovement(e);
+                if (swiping) {
+                    swipeTo(e.getRawX() - downX);
+                    return true;
+                }
+                if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    if (!closed && !shownCompact && !morphing && Math.abs(dx) > Math.abs(dy) * 1.3f) startSwipe(e);
+                    else startDrag(e);
+                }
+                if (dragging) dragTo(startTX + e.getRawX() - downX, startTY + e.getRawY() - downY);
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (swiping) {
+                    float v = 0;
+                    if (swipeVelocity != null) {
+                        swipeVelocity.addMovement(e);
+                        swipeVelocity.computeCurrentVelocity(1000);
+                        v = swipeVelocity.getXVelocity();
+                    }
+                    boolean cancel = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                    swipeEnd(cancel ? 0 : e.getRawX() - downX, cancel ? 0 : v);
+                }
+                if (swipeVelocity != null) {
+                    swipeVelocity.recycle();
+                    swipeVelocity = null;
+                }
+                if (dragging) endDrag();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /** Sees every touch on the card first, to tell a tap (style change) from a drag, a scroll or a button press. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            tapX = e.getRawX();
+            tapY = e.getRawY();
+            tapTime = e.getEventTime();
+            draggedThisTouch = false;
+            tapOk = !closed && !onControl(e);
+            tapOpen = closed;
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (Math.hypot(e.getRawX() - tapX, e.getRawY() - tapY) > slop) tapOk = tapOpen = false;
+        } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+            tapOk = tapOpen = false;
+        }
+        boolean handled = super.dispatchTouchEvent(e);
+        if (action == MotionEvent.ACTION_UP && tapOk && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
+            tapOk = false;
+            nextStyle();
+        }
+        if (action == MotionEvent.ACTION_UP && tapOpen && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
+            tapOpen = false;
+            setClosed(false);   // a tap on the bar opens the card
+        }
+        return handled;
+    }
+
+    /** This touch started on the closed bar (a tap opens the card). */
+    private boolean tapOpen;
+
+    private boolean onControl(MotionEvent e) {
+        for (View v : notTaps) {
+            if (v.isShown() && inside(v, e)) return true;
+        }
+        return false;
+    }
+
+    private void touchDown(MotionEvent e) {
+        downX = e.getRawX();
+        downY = e.getRawY();
+        dragging = false;
+        pullDone = false;
+    }
+
+    /** This touch already opened the card with a pull: the rest of it does nothing. */
+    private boolean pullDone;
+
+    private android.view.VelocityTracker swipeVelocity;
+
+    private void startSwipe(MotionEvent e) {
+        swiping = true;
+        draggedThisTouch = true;
+        downX = e.getRawX();   // from where the finger is now (no jump by the touch slop)
+        downY = e.getRawY();
+        if (swipeVelocity != null) swipeVelocity.recycle();
+        swipeVelocity = android.view.VelocityTracker.obtain();
+        swipeVelocity.addMovement(e);
+        appDots.flash();
+        getParent().requestDisallowInterceptTouchEvent(true);
+    }
+
+    private void startDrag(MotionEvent e) {
+        if (morphing) finishMorph();   // a drag mid-transform: the new shape at once, then it moves
+        dragging = true;
+        draggedThisTouch = true;
+        // Start from where the finger is now, so the card doesn't jump by the touch slop.
+        downX = e.getRawX();
+        downY = e.getRawY();
+        posX.stop();
+        posY.stop();
+        startTX = getTranslationX();
+        startTY = getTranslationY();
+        lift.animateTo(1f, Spring.SPATIAL_FAST);
+        getParent().requestDisallowInterceptTouchEvent(true);
+    }
+
+    /** Follows the finger; past the card's area it only goes a third as far (it stretches). */
+    private void dragTo(float x, float y) {
+        float[] b = bounds();
+        if (b == null) return;
+        if (closed) {
+            // A short pull toward the map opens the card at once (the bar only comes a little way with the finger);
+            // toward the edge it barely gives.
+            float in = edgeRight ? b[0] - x : x - b[0];
+            if (in >= dp(PULL_OPEN_DP)) {
+                pullDone = true;
+                dragging = false;
+                lift.animateTo(0f);
+                setClosed(false);
+                return;
+            }
+            float shown = in > 0 ? in * 0.5f : Math.max(-dp(8), in / 4f);
+            setTranslationX(b[0] + (edgeRight ? -shown : shown));
+            setTranslationY(stretchY(y, b));
+            return;
+        }
+        float[] xs = sideXs();
+        if (xs == null) {
+            // Only one place: sideways it gives a little (a quarter of the finger's way, 32 dp at most) and springs back.
+            float side = Math.max(-dp(32), Math.min(dp(32), (x - b[1]) / 4f));
+            setTranslationX(b[1] + side);
+        } else {
+            // Freely between the two places (stretching a little past them); let go, it goes to the nearer one.
+            setTranslationX(resist(x, Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])));
+        }
+        setTranslationY(stretchY(y, b));
+    }
+
+    /** {away x, near x} for this card, or null when it only fits away from Maps' controls. */
+    private float[] sideXs() {
+        if (!nearSide) return null;   // one side only: away from Maps' controls
+        View parent = (View) getParent();
+        ViewGroup.LayoutParams p = getLayoutParams();
+        int w = p != null && p.width > 0 ? p.width : getWidth();
+        int h = p != null && p.height > 0 ? p.height : getHeight();
+        if (parent == null || w <= 0 || h <= 0) return null;
+        // The large card can go there if the small one fits: it turns small there (fitStyle).
+        if (!closed && !isCompact()) h = Math.min(h, smallHeight());
+        float[] near = nearBounds(parent, w, h);
+        if (near == null) return null;
+        return new float[]{awayBounds(parent, w, h)[0], near[0]};
+    }
+
+    /** The middle of the card's room, up and down: where it always is. */
+    private static float centreY(float[] b) {
+        return b[2] + 0.5f * (b[3] - b[2]);
+    }
+
+    /** Dragged up or down: it gives a little (a quarter of the finger's way, 24 dp at most) and springs back. */
+    private float stretchY(float y, float[] b) {
+        float c = centreY(b);
+        return c + Math.max(-dp(24), Math.min(dp(24), (y - c) / 4f));
+    }
+
+    private static float resist(float v, float min, float max) {
+        if (v < min) return min - (min - v) / 3f;
+        if (v > max) return max + (v - max) / 3f;
+        return v;
+    }
+
+    /**
+     * Maps' controls or panels moved: the card springs to its place now (its side, and up or down inside its space).
+     * True if it is on its way.
+     */
+    private boolean settle() {
+        if (dragging || morphing || closedMoving()) return false;
+        float[] b = bounds();
+        if (b == null) return false;
+        float y = centreY(b);
+        float dx = Math.abs(b[0] - getTranslationX()), dy = Math.abs(y - getTranslationY());
+        if (dx < 1 && dy < 1) return false;
+        posX.snapTo(getTranslationX());
+        posY.snapTo(getTranslationY());
+        posX.animateTo(b[0]);
+        posY.animateTo(y);
+        return true;
+    }
+
+    private boolean closedMoving() {
+        return posX.running() || posY.running();
+    }
+
+    private void endDrag() {
+        dragging = false;
+        lift.animateTo(0f);
+        if (closed) {
+            float[] b = bounds();
+            if (b != null) {
+                float in = edgeRight ? b[0] - getTranslationX() : getTranslationX() - b[0];
+                if (in >= dp(PULL_OPEN_DP)) {   // pulled out far enough: the card opens from the bar
+                    setClosed(false);
+                    return;
+                }
+            }
+        }
+        float[] xs = sideXs();
+        boolean near = xs != null && Math.abs(getTranslationX() - xs[1]) < Math.abs(getTranslationX() - xs[0]);
+        if (near != near()) {
+            nearSide = near;
+            insist = false;
+            preferences.edit().putBoolean(NEAR_KEY, near).apply();
+            View parent = (View) getParent();
+            if (parent != null && fitStyle(parent, true)) return;   // small or large for that side, moving there
+        }
+        float[] b = bounds();
+        if (b == null) return;
+        float x = Math.max(b[0], Math.min(b[1], getTranslationX()));
+        float y = centreY(b);   // always back to the middle
+        fx = b[1] > b[0] ? (x - b[0]) / (b[1] - b[0]) : 1f;
+        preferences.edit().putFloat("x", fx).apply();
+        posX.snapTo(getTranslationX());
+        posY.snapTo(getTranslationY());
+        posX.animateTo(x);
+        posY.animateTo(y);
+    }
+
+    private boolean inside(View v, MotionEvent e) {
+        if (v.getVisibility() != VISIBLE || v.getWidth() == 0) return false;
+        android.graphics.Rect r = new android.graphics.Rect();
+        v.getDrawingRect(r);
+        offsetDescendantRectToMyCoords(v, r);
+        return r.contains((int) e.getX(), (int) e.getY());
+    }
+
+    /** Puts the card at its place, inside its area. Called again when Maps' screen or the card changes size. */
+    void place() {
+        if (morphing) return;
+        if (closed) mapsLook(false);
+        if (!closed && isCompact() != shownCompact) {   // the screen changed: big no longer fits, or fits again
+            applyCompact();
+            return;
+        }
+        ViewGroup.LayoutParams p = getLayoutParams();
+        if (p != null && (p.width != width() || p.height != height())) {
+            p.width = width();
+            p.height = height();
+            setLayoutParams(p);
+        }
+        ViewGroup.LayoutParams bp = big.getLayoutParams();
+        int bigH = largeHeight();
+        if (bp != null && bp.height != bigH) {
+            bp.height = bigH;
+            big.setLayoutParams(bp);
+        }
+        if (dragging || posX.running() || posY.running() || pendingFit >= 0) return;
+        float[] b = bounds();
+        if (b == null) return;
+        if (fx < 0) fx = 1f;
+        setTranslationX(b[0] + clamp(fx) * (b[1] - b[0]));
+        setTranslationY(centreY(b));
+    }
+
+
+    /** The side the card last found Maps' controls away from (kept, for when none is on the screen). */
+    private static final String SIDE_KEY = "card_on_right";
+
+    /**
+     * The card's side: away from Maps' own controls (its navigation card, search box and round buttons), measured where
+     * they are on the screen, so the card never sits on them. When none is shown, the side it found last (the first
+     * time: the right, or the driving side set in versions before 1.14.1).
+     */
+    private boolean cardOnRight(View parent) {
+        boolean right = preferences.getBoolean(SIDE_KEY,
+                !"right".equals(preferences.getString(NowPlayingSettings.OLD_DRIVE_KEY, "left")));
+        try {
+            Boolean controlsRight = MapCentre.controlsOnRight(this);
+            if (controlsRight != null && controlsRight == right) {
+                right = !controlsRight;
+                preferences.edit().putBoolean(SIDE_KEY, right).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+        return right;
+    }
+
+    // The card's two places: away from Maps' own controls (the default), or on their side ("near", dragged there),
+    // between Maps' panels there - below the navigation card and above the trip card while navigating - so it never
+    // covers them. A drag sideways past the middle between the two moves it; Maps keeps the choice.
+
+    /** The card is on the side of Maps' controls (dragged there). Kept. */
+    private static final String NEAR_KEY = "near_side";
+    /** The large card's height (less where the screen is shorter, more where what it shows needs it). */
+    private static final int LARGE_DP = 480;
+    private boolean nearSide;
+
+    /**
+     * Where the card's top left can be (min x, max x, min y, max y): at one side of Maps' screen, up or down - see
+     * {@link #cardOnRight} and {@link #nearSide}.
+     */
+    private float[] bounds() {
+        ViewGroup.LayoutParams p = getLayoutParams();
+        int w = p != null && p.width > 0 ? p.width : getWidth();
+        int h = p != null && p.height > 0 ? p.height : getHeight();
+        return bounds(w, h);
+    }
+
+    /**
+     * The same, for a card [w] x [h]: the near side if it is chosen, else the away side. An open card that doesn't fit
+     * on the near side doesn't hop to the other one: it turns small or closes there ({@link #fitStyle}).
+     */
+    private float[] bounds(int w, int h) {
+        View parent = (View) getParent();
+        if (parent == null || parent.getWidth() == 0) return null;
+        if (w <= 0 || h <= 0) return null;
+        float[] side = near() ? nearBounds(parent, w, h) : null;
+        if (side == null && near() && !closed) {
+            float[] free = nearSpace(parent, w);
+            if (free != null) side = new float[]{free[0], free[1], free[1]};
+        }
+        if (side == null) side = awayBounds(parent, w, h);
+        return new float[]{side[0], side[0], side[1], side[2]};
+    }
+
+    /**
+     * Away from Maps' controls: {x, min y, max y}, in the tallest space there that none of Maps' panels or search
+     * results cover; anywhere on that side when the card fits in no such space.
+     */
+    private float[] awayBounds(View parent, int w, int h) {
+        int m = dp(EDGE_DP);
+        float x = awayX(parent, w);
+        float minY = m, maxY = Math.max(m, parent.getHeight() - h - m);
+        float[] free = awaySpace(parent, w);
+        if (free[1] - free[0] >= h) {
+            minY = free[0];
+            maxY = free[1] - h;
+        }
+        // Above Maps' Google logo when it is under the card, with the space Maps leaves between its round buttons.
+        // Found by its id: if Google removes or renames it, the card just keeps its usual space from the edge.
+        Rect logo = logoRect(parent);
+        if (logo != null && logo.left < x + w && logo.right > x) {
+            maxY = Math.max(minY, Math.min(maxY, logo.top - buttonGap() - h));
+        }
+        return new float[]{x, minY, maxY};
+    }
+
+    private float awayX(View parent, int w) {
+        boolean right = cardOnRight(parent);
+        if (right != edgeRight || !sideKnown) {
+            edgeRight = right;
+            pullBar.setSide(right);
+            invalidateOutline();
+            sideChanged();
+        }
+        if (closed) return right ? parent.getWidth() - w : 0;   // the bar keeps its own space from the edge
+        int m = dp(EDGE_DP);
+        return right ? Math.max(m, parent.getWidth() - w - m) : m;
+    }
+
+    /** Away from Maps' controls, for a card [w] wide: {top, bottom} of the tallest free space there. */
+    private float[] awaySpace(View parent, int w) {
+        float x = awayX(parent, w);
+        java.util.List<Rect> inWay = new java.util.ArrayList<>();
+        for (Rect p : onParent(parent, MapCentre.panels(this))) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect p : onParent(parent, MapCentre.lists(this))) if (p.left < x + w && p.right > x) inWay.add(p);
+        float[] gap = tallestGap(inWay, parent.getHeight());
+        int m = dp(EDGE_DP);
+        return new float[]{gap[0] + m, gap[1] - m};
+    }
+
+    /** Places in Maps' window, on Maps' screen (the card's parent). */
+    private static java.util.List<Rect> onParent(View parent, java.util.List<Rect> places) {
+        int[] at = new int[2];
+        parent.getLocationInWindow(at);
+        java.util.List<Rect> out = new java.util.ArrayList<>();
+        for (Rect r : places) {
+            Rect p = new Rect(r);
+            p.offset(-at[0], -at[1]);
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** {top, bottom} of the tallest part of 0..[height] that none of [inWay] covers. */
+    private static float[] tallestGap(java.util.List<Rect> inWay, int height) {
+        inWay.sort((a, b) -> Integer.compare(a.top, b.top));
+        float bestTop = 0, bestBottom = 0, from = 0;
+        for (Rect r : inWay) {
+            if (r.top - from > bestBottom - bestTop) {
+                bestTop = from;
+                bestBottom = r.top;
+            }
+            from = Math.max(from, r.bottom);
+        }
+        if (height - from > bestBottom - bestTop) {
+            bestTop = from;
+            bestBottom = height;
+        }
+        return new float[]{bestTop, bestBottom};
+    }
+
+    /**
+     * On the side of Maps' controls: {x, min y, max y}, or null when the card doesn't fit there. Its outer edge lines
+     * up with Maps' panels there (else just past Maps' round buttons); up and down, it keeps to the tallest free space
+     * between Maps' panels, with the usual space from them.
+     */
+    private float[] nearBounds(View parent, int w, int h) {
+        float[] free = nearSpace(parent, w);
+        if (free == null || free[2] - free[1] < h) return null;
+        return new float[]{free[0], free[1], free[2] - h};
+    }
+
+    /** On the side of Maps' controls, for a card [w] wide: {x, top, bottom} of the tallest free space there. */
+    private float[] nearSpace(View parent, int w) {
+        int width = parent.getWidth(), height = parent.getHeight(), m = dp(EDGE_DP);
+        boolean right = !cardOnRight(parent);
+        java.util.List<Rect> panels = onParent(parent, MapCentre.panels(this));
+        java.util.List<Rect> buttons = onParent(parent, MapCentre.roundButtons(this));
+        // Sideways: lined up with the outer edge of Maps' panels on that side, else past its round buttons.
+        float x = Float.NaN;
+        for (Rect p : panels) {
+            if (right != (p.centerX() * 2 > width)) continue;
+            float px = right ? p.right - w : p.left;
+            x = Float.isNaN(x) ? px : right ? Math.max(x, px) : Math.min(x, px);
+        }
+        if (Float.isNaN(x)) {
+            float edge = right ? width : 0;
+            for (Rect b : buttons) {
+                if (right != (b.centerX() * 2 > width)) continue;
+                edge = right ? Math.min(edge, b.left - buttonGap()) : Math.max(edge, b.right + buttonGap());
+            }
+            x = right ? Math.min(width - w - m, edge - w) : Math.max(m, edge);
+        }
+        x = Math.max(m, Math.min(width - w - m, x));
+        // Up and down: the tallest free space between what is in the card's way there.
+        java.util.List<Rect> inWay = new java.util.ArrayList<>();
+        for (Rect p : panels) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect p : onParent(parent, MapCentre.lists(this))) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect b : buttons) if (b.left < x + w && b.right > x) inWay.add(b);
+        Rect logo = logoRect(parent);
+        if (logo != null && logo.left < x + w && logo.right > x) inWay.add(new Rect(logo));
+        float[] gap = tallestGap(inWay, height);
+        float top = gap[0] + m, bottom = gap[1] - m;
+        if (bottom - top < dp(48)) return null;
+        return new float[]{x, top, bottom};
+    }
+
+    // How the open card fits where it is: as chosen, small for now, or closed for now.
+    private static final int FIT_CHOSEN = 0, FIT_SMALL = 1, FIT_CLOSED = 2;
+    /** How long the room must stay too small, or big enough again, before the card changes (Maps' panels animate). */
+    private static final long FIT_SHRINK_MS = 300, FIT_GROW_MS = 700;
+    /** The change waiting for that (FIT_...), or -1. */
+    private int pendingFit = -1;
+    private long pendingSince, fittedFor;
+    private final Runnable fitAgain = this::trackCentre;
+
+    /** The free height for the open card on the side of Maps' controls ([near]) or the other one. */
+    private float room(View parent, boolean near) {
+        float[] free = near ? nearSpace(parent, openWidth()) : null;
+        if (near) return free == null ? 0 : free[2] - free[1];
+        free = awaySpace(parent, openWidth());
+        return Math.max(0, free[1] - free[0]);
+    }
+
+    private int wantedFit(View parent) {
+        boolean large = style != NowPlayingSettings.Styles.SMALL && bigFits();
+        float room = room(parent, near());
+        if (large && room >= largeHeight()) return FIT_CHOSEN;
+        if (room >= smallHeight() || insist) return large ? FIT_SMALL : FIT_CHOSEN;
+        return FIT_CLOSED;
+    }
+
+    /**
+     * Where Maps' panels or search results leave no room for the large card, it turns small; where not even the small
+     * one fits, it closes to the round button. It goes back when there is room again. The chosen style, side and
+     * closed state don't change. [now]: at once (the card was just dragged there). True if the card changes now.
+     */
+    private boolean fitStyle(View parent, boolean now) {
+        if (closed && !forcedClosed || morphing || dragging) {
+            pendingFit = -1;
+            return false;
+        }
+        MapCentre.panels(this);
+        if (!now && pendingFit < 0 && fittedFor == MapCentre.lookedUpAt()) return false;
+        fittedFor = MapCentre.lookedUpAt();
+        if (insist && room(parent, nearSide) >= smallHeight()) insist = false;
+        int want = wantedFit(parent);
+        int is = forcedClosed ? FIT_CLOSED : forcedSmall ? FIT_SMALL : FIT_CHOSEN;
+        if (want == is) {
+            pendingFit = -1;
+            return false;
+        }
+        long time = SystemClock.uptimeMillis();
+        long wait = now ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
+        if (want != pendingFit) {
+            pendingFit = want;
+            pendingSince = time;
+        }
+        if (time - pendingSince < wait) {
+            main.removeCallbacks(fitAgain);
+            main.postDelayed(fitAgain, wait - (time - pendingSince));   // even if nothing on the screen draws
+            return false;
+        }
+        pendingFit = -1;
+        Log.i("MapsNowPlaying", want == FIT_CLOSED ? "card: closed for now (no room for it there)"
+                : want == FIT_SMALL ? "card: small for now (no room for the large one there)" : "card: as chosen again");
+        morph(() -> {
+            forcedClosed = want == FIT_CLOSED;
+            forcedSmall = want == FIT_SMALL;
+            closed = forcedClosed;
+        });
+        return true;
+    }
+
+    private View logo, settingsButton, speakerButton;
+    private final Rect logoBox = new Rect(), shapeBox = new Rect();
+    private final android.graphics.Outline shape = new android.graphics.Outline();
+
+    /** Maps' Google logo on Maps' screen, or null (not found, hidden or empty). */
+    private Rect logoRect(View parent) {
+        try {
+            if (logo == null || !logo.isAttachedToWindow()) logo = mapsView(parent, "map_buttons_view_branding_watermark_container");
+            if (logo == null || !logo.isShown() || logo.getWidth() == 0 || logo.getHeight() == 0) return null;
+            logo.getDrawingRect(logoBox);
+            ((ViewGroup) parent).offsetDescendantRectToMyCoords(logo, logoBox);
+            return logoBox;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The space between Maps' settings and speaker buttons (what they show, not their touch areas); 16 dp if unknown. */
+    private int buttonGap() {
+        try {
+            View parent = (View) getParent();
+            if (settingsButton == null || !settingsButton.isAttachedToWindow()) {
+                settingsButton = mapsView(parent, "map_buttons_view_settings_button");
+                speakerButton = mapsView(parent, "map_buttons_view_mute_container");
+            }
+            if (settingsButton != null && speakerButton != null && settingsButton.isShown() && speakerButton.isShown()) {
+                int bottom = shapeOf((ViewGroup) parent, settingsButton).bottom;
+                int top = shapeOf((ViewGroup) parent, speakerButton).top;
+                if (top > bottom && top - bottom < dp(80)) return top - bottom;
+            }
+        } catch (Throwable ignored) {
+        }
+        return dp(16);
+    }
+
+    /** What [v] shows (its outline, or its first child's), on Maps' screen. */
+    private Rect shapeOf(ViewGroup parent, View v) {
+        View shown = v;
+        if (!outlineOf(v) && v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
+            shown = ((ViewGroup) v).getChildAt(0);
+            if (!outlineOf(shown)) shown.getDrawingRect(shapeBox);
+        }
+        parent.offsetDescendantRectToMyCoords(shown, shapeBox);
+        return new Rect(shapeBox);
+    }
+
+    private boolean outlineOf(View v) {
+        shapeBox.setEmpty();
+        ViewOutlineProvider provider = v.getOutlineProvider();
+        if (provider == null || v.getWidth() == 0) return false;
+        shape.setEmpty();
+        provider.getOutline(v, shape);
+        return shape.getRect(shapeBox) && !shapeBox.isEmpty();
+    }
+
+    private View mapsView(View parent, String name) {
+        int id = getResources().getIdentifier(name, "id", getContext().getPackageName());
+        if (id == 0) id = getResources().getIdentifier(name, "id", "com.google.android.apps.maps");
+        return id == 0 ? null : parent.findViewById(id);
+    }
+
+    /** Small: as tall as its row (the picture behind it must not make the card grow to its own height). */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        ViewGroup.LayoutParams p = getLayoutParams();
+        boolean wrap = p != null && p.height == ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (wrap && shownCompact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+            small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    // Attached / detached.
+
+    /** Maps' map centre stays clear of the open card (Settings → Now playing card → Map centre). */
+    private final ViewTreeObserver.OnPreDrawListener followCentre = () -> {
+        positionBar();
+        trackCentre();
+        return true;
+    };
+
+    // The bar beside the open card, on its side facing the map. Pulled toward the screen's edge, the card follows
+    // (part of the way) and closes to its bar there once pulled far enough or flung.
+
+    /** How far to pull the closed bar out (toward the map), or the open card's bar in (toward the edge), in dp. */
+    private static final int PULL_OPEN_DP = 20, PULL_CLOSE_DP = 28;
+    private float pullBase = Float.NaN;
+    private final Spring barShown = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, this::barAlpha);
+
+    private void barAlpha(float v) {
+        pullBar.setAlpha(clamp(v));
+        pullBar.setVisibility(v > 0.01f ? VISIBLE : GONE);
+    }
+
+    private void pullTo(float dx) {
+        if (closed || morphing || dragging) return;
+        if (Float.isNaN(pullBase)) {
+            posX.stop();
+            pullBase = getTranslationX();
+            lift.animateTo(1f, Spring.SPATIAL_FAST);
+        }
+        if (dx >= dp(PULL_CLOSE_DP)) {   // a short pull toward the edge closes the card at once
+            pullBase = Float.NaN;
+            lift.animateTo(0f);
+            setClosed(true);
+            return;
+        }
+        float move = dx > 0 ? dx * 0.5f : Math.max(-dp(12), dx / 4f);   // toward the edge it follows, back it resists
+        setTranslationX(pullBase + (edgeRight ? move : -move));
+    }
+
+    private void pullEnd(float dx, float velocity) {
+        boolean pulled = !Float.isNaN(pullBase);
+        pullBase = Float.NaN;
+        lift.animateTo(0f);
+        if (!closed && (dx > dp(PULL_CLOSE_DP) || dx > dp(16) && velocity > dp(700))) {
+            setClosed(true);
+            return;
+        }
+        if (pulled) settle();   // not far enough: back to its place
+    }
+
+    /** Puts the bar beside the card (on Maps' screen) and shows it while the card is open. */
+    private void positionBar() {
+        try {
+            if (!(getParent() instanceof ViewGroup)) return;
+            ViewGroup parent = (ViewGroup) getParent();
+            if (pullBar.getParent() != parent) {
+                if (pullBar.getParent() instanceof ViewGroup) ((ViewGroup) pullBar.getParent()).removeView(pullBar);
+                parent.addView(pullBar, new FrameLayout.LayoutParams(dp(PullBar.TOUCH_W), dp(PullBar.TOUCH_H),
+                        Gravity.TOP | Gravity.LEFT));
+                barShown.snapTo(0f);
+            }
+            boolean show = getVisibility() == VISIBLE && !closed && !morphing && getWidth() > 0;
+            if (barShown.target() != (show ? 1f : 0f)) barShown.animateTo(show ? 1f : 0f);
+            float left, top, right, bottom;
+            if (morphing) {
+                left = morphNow.left;
+                top = morphNow.top;
+                right = morphNow.right;
+                bottom = morphNow.bottom;
+            } else {
+                left = getTranslationX();
+                top = getTranslationY();
+                right = left + getWidth();
+                bottom = top + getHeight();
+            }
+            float x = edgeRight ? left - dp(PullBar.TOUCH_W) : right;
+            float y = (top + bottom) / 2f - dp(PullBar.TOUCH_H) / 2f;
+            if (pullBar.getTranslationX() != x) pullBar.setTranslationX(x);
+            if (pullBar.getTranslationY() != y) pullBar.setTranslationY(y);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Where the card is now, for Maps' map centre; skipped while it moves (the end of the motion counts). */
+    private void trackCentre() {
+        try {
+            if (morphing || dragging || posX.running()) return;
+            View parent = (View) getParent();
+            if (parent != null && parent.getWidth() > 0) {
+                findMapsFont();
+                if (fitStyle(parent, false)) return;   // changing size: the card's place follows
+                // Maps' controls or panels moved (say navigation started): the card springs to its place.
+                if (pendingFit < 0 && !posY.running() && settle()) return;   // the map centre follows once the card is there
+            }
+            MapCentre.track(this, !closed && getVisibility() == VISIBLE, preferences);
+        } catch (Throwable error) {
+            Log.w("MapsNowPlaying", "map centre", error);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        player.addListener(this);
+        preferences.registerOnSharedPreferenceChangeListener(stylesChanged);
+        getViewTreeObserver().addOnPreDrawListener(followCentre);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(followCentre);
+        MapCentre.clear(this);
+        player.removeListener(this);
+        preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
+        main.removeCallbacks(tick);
+        main.removeCallbacks(fitAgain);
+        pendingFit = -1;
+        main.removeCallbacks(backToLine);
+        if (morphing) finishMorph();
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX,
+                lyricsReveal, flipSpring}) {
+            spring.stop();
+        }
+        final View bar = pullBar;
+        if (bar.getParent() instanceof ViewGroup) {
+            final ViewGroup barParent = (ViewGroup) bar.getParent();
+            barParent.post(() -> barParent.removeView(bar));   // not while Maps' screen is detaching its views
+        }
+        main.removeCallbacks(backToLine);
+        super.onDetachedFromWindow();
+    }
+
+    /** The card sits at the top left of Maps' screen and is moved to its place with translation. */
+    static FrameLayout.LayoutParams layoutParams(NowPlayingCard card) {
+        return new FrameLayout.LayoutParams(card.width(), card.height(), Gravity.TOP | Gravity.LEFT);
+    }
+
+    // Helpers.
+
+    private static String first(MediaMetadata m, String... keys) {
+        for (String k : keys) {
+            String v = m.getString(k);
+            if (!TextUtils.isEmpty(v)) return v;
+        }
+        return null;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    private static void enable(View v, boolean on) {
+        v.setEnabled(on);
+        v.setAlpha(on ? 1f : 0.38f);   // Material's disabled content opacity
+    }
+
+    private static float clamp(float f) {
+        return Math.max(0f, Math.min(1f, f));
+    }
+
+    private static String time(long ms) {
+        long s = ms / 1000;
+        if (s >= 3600) return String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+
+    /** A line that scrolls sideways when it is too long (song titles and artists), instead of ending in "…". */
+    private TextView scrolling(Context context, int sp, int color, boolean bold) {
+        TextView t = text(context, sp, color, bold);
+        t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        t.setMarqueeRepeatLimit(-1);
+        t.setHorizontalFadingEdgeEnabled(true);
+        t.setFadingEdgeLength(dp(16));
+        t.setSelected(true);   // marquee runs while selected
+        return t;
+    }
+
+    private TextView text(Context context, int sp, int color, boolean bold) {
+        TextView t = new TextView(context);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setIncludeFontPadding(false);
+        t.setTypeface(font(bold));
+        texts.put(t, bold ? MEDIUM : REGULAR);
+        if (bold) t.setPadding(0, 0, 0, dp(4));
+        return t;
+    }
+
+    private static final int REGULAR = 400, MEDIUM = 500, BOLD = 700;
+
+    /** Song titles: bold. */
+    private void boldText(TextView t) {
+        texts.put(t, BOLD);
+        t.setTypeface(fontWeight(BOLD));
+    }
+
+    // The font: the one Maps' own text uses (Maps asks Google Play services for Google Sans and falls back to a
+    // system font without them), copied from a text of Maps on the screen; Android's sans-serif until one is found.
+
+    /** The card's texts and the weight of each (regular, medium, or bold for the titles). */
+    private final java.util.Map<TextView, Integer> texts = new java.util.HashMap<>();
+    private Typeface mapsFont;
+    private long fontLookedAt;
+    private int fontTries;
+
+    private Typeface font(boolean medium) {
+        return fontWeight(medium ? MEDIUM : REGULAR);
+    }
+
+    /** Maps' font (or Android's sans-serif) at [weight]: 400 regular, 500 medium, 700 bold. */
+    private Typeface fontWeight(int weight) {
+        if (mapsFont == null) {
+            if (weight >= BOLD) return Typeface.create("sans-serif", Typeface.BOLD);
+            return Typeface.create(weight >= MEDIUM ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
+        }
+        // Maps may load only one weight of Google Sans: bold then asks Android for a synthetic bold.
+        if (weight >= BOLD) return Typeface.create(mapsFont, Typeface.BOLD);
+        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, weight, false);
+        return Typeface.create(mapsFont, weight >= BOLD ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    /** Looks for Maps' font (at most once a second until found) and gives it to the card's texts. */
+    private void findMapsFont() {
+        if (mapsFont != null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - fontLookedAt < 1000) return;
+        fontLookedAt = now;
+        try {
+            TextView sample = mapsText(getRootView(), 0);
+            if (sample == null) {
+                if (++fontTries == 120) Log.i("MapsNowPlaying", "font: no Google Sans on Maps' screen, Android's font");
+                return;
+            }
+            mapsFont = sample.getTypeface();
+            Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + " \"" + sample.getText() + "\")");
+            for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
+                t.getKey().setTypeface(fontWeight(t.getValue()));
+            }
+            for (int i = 0; i < lyricsList.getChildCount(); i++) {
+                ((TextView) lyricsList.getChildAt(i)).setTypeface(fontWeight(i == litLine ? BOLD : MEDIUM));
+            }
+            lineHeights.clear();
+            lyricsBox();
+            minBigW = -1;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Words, not an icon font's name: several words, or one capitalised word ("Search"; icon fonts use lower-case
+     * names like "search" or "arrow_back").
+     */
+    private static boolean isWords(String text) {
+        if (text.isEmpty() || text.indexOf('_') >= 0) return false;
+        if (text.indexOf(' ') > 0) return true;
+        return text.length() >= 3 && Character.isUpperCase(text.charAt(0)) && Character.isLetter(text.charAt(1));
+    }
+
+    /**
+     * Whether [tf] is a font of Maps' own (Google Sans) and not Android's: Maps' texts show in Android's font until Google
+     * Sans has arrived, and some always use it. Told apart letter by letter: whole words of two fonts can be about as
+     * wide, single letters aren't.
+     */
+    private static boolean ownFont(Typeface tf) {
+        if (tf == null) return false;
+        Typeface system = android.os.Build.VERSION.SDK_INT >= 28
+                ? Typeface.create(Typeface.DEFAULT, tf.getWeight(), tf.isItalic())
+                : Typeface.create(Typeface.DEFAULT, tf.getStyle());
+        return letterDifference(tf, system) > 0.04f
+                && letterDifference(tf, Typeface.create("sans-serif-medium", Typeface.NORMAL)) > 0.04f;
+    }
+
+    /** How different two fonts' letter widths are: 0 = the same font. */
+    static float letterDifference(Typeface a, Typeface b) {
+        android.graphics.Paint pa = new android.graphics.Paint(), pb = new android.graphics.Paint();
+        pa.setTextSize(100);
+        pb.setTextSize(100);
+        pa.setTypeface(a);
+        pb.setTypeface(b);
+        String letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        float diff = 0, total = 0;
+        for (int i = 0; i < letters.length(); i++) {
+            String c = letters.substring(i, i + 1);
+            float wa = pa.measureText(c), wb = pb.measureText(c);
+            diff += Math.abs(wa - wb);
+            total += wb;
+        }
+        return total == 0 ? 0 : diff / total;
+    }
+
+    /**
+     * A text of Maps' on the screen: words (see {@link #isWords}), shown, in Maps' own font (see {@link #ownFont}).
+     */
+    private static TextView mapsText(View v, int depth) {
+        if (v == null || depth > 60 || v.getVisibility() != VISIBLE) return null;
+        if (v.getClass().getName().startsWith("app.mapsvoice.")) return null;
+        if (v instanceof TextView && !(v instanceof android.widget.EditText) && v.getWidth() > 0) {
+            CharSequence text = ((TextView) v).getText();
+            if (text != null && isWords(text.toString().trim()) && ownFont(((TextView) v).getTypeface())) {
+                return (TextView) v;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = mapsText(g.getChildAt(i), depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private ImageView closeButton(Context context) {
+        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
+        b.setPadding(dp(14), dp(14), dp(14), dp(14));
+        b.setOnClickListener(v -> setClosed(true));
+        return b;
+    }
+
+    /**
+     * A previous / next button: just its icon (28 dp in a 64 dp touch area); pressed, a shape shows behind it and
+     * morphs (see SkipMotion); tapped, the icon nudges the way it skips.
+     */
+    private ImageView skipButton(Context context, Icon icon, String description, int direction, Runnable action) {
+        ImageView b = new ImageView(context);
+        b.setImageDrawable(icon);
+        int p = dp(18);
+        b.setPadding(p, p, p, p);
+        b.setContentDescription(description);
+        b.setClickable(true);
+        b.setFocusable(true);
+        SkipMotion motion = SkipMotion.attach(b, direction, icon::setShift);
+        b.setOnClickListener(v -> {
+            motion.skipped();
+            action.run();
+        });
+        return b;
+    }
+
+    private ImageView iconButton(Context context, Icon icon, String description) {
+        ImageView b = new ImageView(context);
+        b.setImageDrawable(icon);
+        int p = dp(18);
+        b.setPadding(p, p, p, p);
+        b.setContentDescription(description);
+        b.setClickable(true);
+        b.setFocusable(true);
+        TypedValue ripple = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+            b.setBackgroundResource(ripple.resourceId);
+        }
+        return b;
+    }
+
+    int dp(float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
+                getResources().getDisplayMetrics()));
+    }
+}

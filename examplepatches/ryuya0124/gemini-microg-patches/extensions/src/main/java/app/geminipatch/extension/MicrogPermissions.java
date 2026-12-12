@@ -45,6 +45,7 @@ public final class MicrogPermissions {
     }
 
     public static void onCreate(Activity activity) {
+        MicrogUpdates.check(activity, TAG);
         if (activity.isFinishing() || activity.isDestroyed()
                 || missingPermissions(activity).length == 0
                 || activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(DECIDED, false)) return;

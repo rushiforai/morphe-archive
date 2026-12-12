@@ -1,5 +1,7 @@
 package dev.utaa.linimal.extension.features.theme;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -8,6 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * AMOLED テーマで黒にする LINE の resource と、その上書き表を組み立てる処理。
@@ -148,6 +153,52 @@ public final class AmoledThemeColors {
         byte[] arsc = NightResourceTable.encode(
                 packageName, packageId, typeNames, new ArrayList<>(chunks.values()));
         return new Table(arsc, files);
+    }
+
+    /**
+     * {@code ResourcesProvider.loadFromApk} に渡す無圧縮 ZIP（ミニ APK）を組み立てます。
+     *
+     * <p>{@code ResourcesProvider.loadFromTable} へ Java の {@code AssetsProvider} を渡すと
+     * ネイティブ側に {@code LoaderAssetsProvider} が作られ、JVM にアタッチされていないネイティブスレッド
+     * （LINE カメラの Elsa など）から {@code AAssetManager_open} が呼ばれた際に {@code SIGABRT} で
+     * 終了します。{@code resources.arsc} と画像を無圧縮で ZIP に同梱し、{@code loadFromApk} を
+     * {@code AssetsProvider} なしで使うことで、純粋なネイティブの {@code ZipAssetsProvider} だけを通します。</p>
+     *
+     * @return 生成した ZIP のバイト列。table が null または必要な画像が欠けている場合は null
+     */
+    static byte[] buildApk(Table table, Map<Integer, byte[]> images) throws IOException {
+        if (table == null) {
+            return null;
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            writeStoredEntry(zip, "resources.arsc", table.arsc);
+            for (Map.Entry<String, Integer> file : table.files.entrySet()) {
+                byte[] bytes = images != null ? images.get(file.getValue()) : null;
+                if (bytes == null) {
+                    return null;
+                }
+                writeStoredEntry(zip, file.getKey(), bytes);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private static final long ZIP_ENTRY_TIME_MILLIS = 946684800000L; // 2000-01-01T00:00:00Z (DOS 範囲内)
+
+    private static void writeStoredEntry(ZipOutputStream zip, String name, byte[] bytes)
+            throws IOException {
+        CRC32 crc = new CRC32();
+        crc.update(bytes);
+        ZipEntry entry = new ZipEntry(name);
+        entry.setMethod(ZipEntry.STORED);
+        entry.setSize(bytes.length);
+        entry.setCompressedSize(bytes.length);
+        entry.setCrc(crc.getValue());
+        entry.setTime(ZIP_ENTRY_TIME_MILLIS);
+        zip.putNextEntry(entry);
+        zip.write(bytes);
+        zip.closeEntry();
     }
 
     /**

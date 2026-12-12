@@ -34,7 +34,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-internal val amoledDarkThemePatch = patch {
+@Suppress("unused")
+val amoledDarkThemePatch = patch(
+    name = "True-Black OLED Cinema Theme",
+    description = "Remaps Netflix surfaces to true-black #000000 OLED backgrounds to save battery and eliminate gray glow.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

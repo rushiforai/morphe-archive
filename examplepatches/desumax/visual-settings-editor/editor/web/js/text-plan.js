@@ -27,10 +27,12 @@ const TEXT_PLAN = {
   "morphe_disable_toolbar_navigation_tabs": {"s":1,"summary":"YouTube can move Subscriptions from the navigation bar to a tab at the top of Home. When off, Subscriptions stays in the navigation bar"},
   "morphe_feed_watch_later_button": {"s":1,"summary":"A Watch later button on feed thumbnails, with a check mark once the video is saved; tap to save or remove, hold for Save to playlist"},
   "morphe_hide_surveys": {"s":1,"summary":"Surveys and nudges asking how accurate your recommendations are"},
+  "morphe_loop_video": {"s":1,"title":"Loop videos by default"},
   "morphe_miniplayer_disable_auto_move_on_scroll": {"s":1,"summary":"The miniplayer moving out of the way while you scroll"},
   "morphe_miniplayer_disable_drag_and_drop": {"s":1,"summary":"Dragging the miniplayer to another corner of the screen"},
   "morphe_miniplayer_disable_horizontal_drag": {"s":1,"summary":"Closing the miniplayer by swiping it sideways off the screen"},
   "morphe_miniplayer_disable_resuming": {"s":1,"summary":"YouTube Premium's 'Continue watching' miniplayer when the app starts"},
+  "morphe_swap_create_with_notifications_button": {"s":1,"title":"Middle button","labels":["Create","Notifications"],"summary":"The button in the middle of the navigation bar. The other one moves to the toolbar. If the change does not take effect, try switching to Incognito mode"},
 };
 const textOf = k => { const t = TEXT_PLAN[k]; return t && (t.s || TEXT.proposed) ? t : null; };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

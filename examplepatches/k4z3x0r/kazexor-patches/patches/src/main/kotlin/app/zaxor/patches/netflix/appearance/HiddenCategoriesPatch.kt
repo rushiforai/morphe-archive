@@ -60,7 +60,12 @@ private fun ensureActivitiesRegistered(manifest: Document, decls: List<ActivityD
     }
 }
 
-internal val hiddenCategoriesPatch = patch {
+@Suppress("unused")
+val hiddenCategoriesPatch = patch(
+    name = "382 Hidden Genre Codes & IMDb/TMDB",
+    description = "Explores 382 secret Netflix micro-genre category codes offline with Surprise Me randomizer and 1-tap IMDb/TMDB/SubDL lookup.",
+    default = true,
+) {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

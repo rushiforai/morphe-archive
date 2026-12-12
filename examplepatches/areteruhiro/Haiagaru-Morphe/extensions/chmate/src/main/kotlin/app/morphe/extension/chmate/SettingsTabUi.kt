@@ -56,13 +56,16 @@ object SettingsTabUi {
                 }
                 @Suppress("UNUSED_VARIABLE") val invalidation = revision
                 val rows = settingsRows(model)
+                val customized = remember(revision) { SettingsProfiles.customizedKeys(activity) }
                 Surface(Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(rows, key = { System.identityHashCode(it.control) }) { option ->
                             HaiagaruUi.Group {
                                 SettingCopyScope(listOf("Haiagaru設定", sectionTitle(source, false))) {
-                                    BoundSettingRow(option) { revision++ }
+                                    CompositionLocalProvider(LocalCustomizedSettings provides customized) {
+                                        BoundSettingRow(option) { revision++ }
+                                    }
                                 }
                             }
                         }

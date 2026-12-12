@@ -201,9 +201,13 @@ public final class AdBackupProbe {
         String resumed = (String) call(field(back, "first"), "text");
         check(!resumed.contains("twitch-stitched-ad") && !resumed.contains("SOURCE=\"Amazon") && resumed.contains("SOURCE=\"live\""),
             "Old ad cues must be dropped, the live source cue kept:\n" + resumed);
+        check(!resumed.contains("Amazon") && mediaSequence(resumed) == 5016 && segments(resumed).size() == 4,
+            "The resumed window must only contain live media and keep its numbering");
         // An ad cue after the last segment (the ad's own segments not listed yet) is dropped with the others.
         Object trailing = parse.invoke(null, playlist(4240, T0, 6, 0, "p")
             + "#EXT-X-DATERANGE:ID=\"stitched-ad-2\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + time(T0 + 12000) + "\",DURATION=30.0\n");
+        check((Boolean) call(trailing, "hasAdAfter", 4245L) && !(Boolean) call(trailing, "hasAdAfter", 4246L),
+            "The next segment was announced as an ad, even though its URI is not listed yet");
         String cleared = (String) call(call(trailing, "withoutAdCues"), "text");
         check(!cleared.contains("twitch-stitched-ad") && cleared.contains("TWITCH-PREFETCH") && cleared.contains("/v1/segment/4245.ts"),
             "A trailing ad cue must be dropped, the prefetch and segments kept:\n" + cleared);

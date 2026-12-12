@@ -30,7 +30,7 @@ import app.zaxor.patches.locket.shared.LOCKET_REMOTE_CONFIG_STORE_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.indexAfterSuperCall
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.mainApplicationOnCreateFingerprint
+import app.zaxor.patches.locket.shared.resolveMainApplicationOnCreateMethod
 import app.zaxor.patches.locket.shared.replaceAndShiftPreservingLabels
 import app.zaxor.patches.locket.shared.rnfbConfigGetConstantsFingerprint
 import app.zaxor.patches.locket.shared.smaliRegisterName
@@ -59,7 +59,8 @@ internal val remoteConfigExplorerPatch = patch {
     execute {
         LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.REMOTE_CONFIG_EXPLORER)
 
-        // 1. Dynamically resolve UniversalFirebaseConfigModule (`Lwj/m;`) from RNFBConfigModule.module field.
+        // 1. Dynamically resolve UniversalFirebaseConfigModule (`Lwj/m;`) from RNFBConfigModule.module field (RN builds only).
+        val rnfbConfigMethod = rnfbConfigGetConstantsFingerprint.methodOrNull ?: return@execute
         val rnfbConfigClass = rnfbConfigGetConstantsFingerprint.classDef
         val universalModuleType = rnfbConfigClass.fields.firstOrNull { field ->
             field.name == "module"
@@ -138,7 +139,7 @@ internal val remoteConfigExplorerPatch = patch {
         )
 
         // 4. Register fingerprinted method names in MainApplication.onCreate (uses 1 local register `v0`).
-        val onCreate = mainApplicationOnCreateFingerprint.method
+        val onCreate = resolveMainApplicationOnCreateMethod()
         if (onCreate.localRegisterCount() < 1) {
             throw PatchException("MainApplication.onCreate has no spare local register for RC reflection config.")
         }

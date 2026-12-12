@@ -20,7 +20,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <time.h>
 #include <unistd.h>
+
+#ifndef USBDEVFS_GET_SPEED
+#define USBDEVFS_GET_SPEED _IO('U', 31)
+#endif
+// Values returned by usbdevfs follow enum usb_device_speed.
+enum { BUS_SPEED_LOW = 1, BUS_SPEED_FULL = 2, BUS_SPEED_HIGH = 3 };
 
 #ifndef USBDEVFS_URB_ISO_ASAP
 #define USBDEVFS_URB_ISO_ASAP 0x02
@@ -55,7 +62,7 @@
 typedef struct {
     struct usbdevfs_urb *urb;
     uint8_t *buffer;
-    int dataLength;
+    bool inFlight;
 } UrbSlot;
 
 typedef struct {
@@ -73,7 +80,7 @@ typedef struct {
     bool isHighSpeed;
     int32_t bInterval;
 
-    double transfersPerSecond; // 8000 / 2^(bInterval-1) for HS, 1000 / bInterval for FS
+    double transfersPerSecond; // 8000 / 2^(bInterval-1) for HS, 1000 / 2^(bInterval-1) for FS
     int32_t packetsPerUrb;
     int32_t numUrbs;
     int32_t pollSleepUs;
@@ -91,7 +98,8 @@ typedef struct {
 
     UrbSlot ring[MAX_URBS];
     int submitIdx;
-    int reapIdx;
+    int consecutiveUrbErrors;
+    bool draining;
     bool ringAllocated;
 
     double frameAccumulator;
@@ -283,7 +291,6 @@ static bool allocRing(UsbAudioContext *ctx) {
     for (int i = 0; i < ctx->numUrbs; i++) {
         ctx->ring[i].urb = (struct usbdevfs_urb *)calloc(1, urbStructSize);
         ctx->ring[i].buffer = (uint8_t *)malloc(URB_BUFFER_SIZE);
-        ctx->ring[i].dataLength = 0;
         if (!ctx->ring[i].urb || !ctx->ring[i].buffer) {
             LOGE("allocRing: OOM at slot %d", i);
             for (int j = 0; j <= i; j++) {
@@ -334,7 +341,7 @@ static double parseFeedbackFpt(const UsbAudioContext *ctx, const uint8_t *fb, in
         uint32_t raw = (uint32_t)fb[0] | ((uint32_t)fb[1] << 8) | ((uint32_t)fb[2] << 16);
         double fpf1014 = (double)raw / 16384.0;
         if (!ctx->isHighSpeed) {
-            int mult = (ctx->bInterval > 1 && ctx->bInterval <= 8) ? ctx->bInterval : 1;
+            int mult = 1 << (ctx->bInterval - 1);
             double candidate = fpf1014 * (double)mult;
             if (candidate > low && candidate < high) return candidate;
             if (fpf1014 > low && fpf1014 < high) return fpf1014;
@@ -357,7 +364,8 @@ static bool allocFeedbackUrb(UsbAudioContext *ctx) {
 }
 
 static bool submitFeedbackUrb(UsbAudioContext *ctx) {
-    if (ctx->endpointFeedback <= 0 || !ctx->feedbackUrb || ctx->feedbackInFlight) return false;
+    if (ctx->draining || !atomic_load_explicit(&ctx->running, memory_order_acquire)
+            || ctx->endpointFeedback <= 0 || !ctx->feedbackUrb || ctx->feedbackInFlight) return false;
 
     int pktLen = ctx->feedbackPacketSize;
     if (pktLen < 3) pktLen = ctx->isHighSpeed ? 4 : 3;
@@ -399,14 +407,8 @@ static double probeInitialFeedback(UsbAudioContext *ctx) {
             break;
         }
     }
-    // Timed out — discard cleanly
-    ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->feedbackUrb);
-    for (int i = 0; i < 20; i++) {
-        int ret = ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &c);
-        if (ret == 0 && c == ctx->feedbackUrb) break;
-        usleep(100);
-    }
-    ctx->feedbackInFlight = false;
+    // A late completion belongs to this URB until it is reaped. The stream
+    // will consume it normally, or teardown will discard and reap it.
     return 0.0;
 }
 
@@ -420,7 +422,7 @@ static void handleFeedbackCompletion(UsbAudioContext *ctx) {
         int64_t milliHz = llround(newFpt * ctx->transfersPerSecond * 1000.0);
         atomic_store_explicit(&ctx->measuredRateMilliHz, milliHz, memory_order_relaxed);
     }
-    if (atomic_load_explicit(&ctx->running, memory_order_acquire)) {
+    if (!ctx->draining && atomic_load_explicit(&ctx->running, memory_order_acquire)) {
         submitFeedbackUrb(ctx);
     }
 }
@@ -445,8 +447,6 @@ static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPacke
         u->iso_frame_desc[i].length = (unsigned int)pktSizes[i];
     }
 
-    slot->dataLength = totalBytes;
-
     int ret = ioctl(ctx->fd, USBDEVFS_SUBMITURB, u);
     if (ret < 0) {
         int err = errno;
@@ -456,9 +456,52 @@ static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPacke
         return -err;
     }
 
+    slot->inFlight = true;
     ctx->submitIdx = (ctx->submitIdx + 1) % ctx->numUrbs;
     atomic_fetch_add_explicit(&ctx->urbsInFlight, 1, memory_order_release);
     return 0;
+}
+
+static bool retireOutUrb(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+    for (int i = 0; i < ctx->numUrbs; i++) {
+        if (ctx->ring[i].urb == urb && ctx->ring[i].inFlight) {
+            ctx->ring[i].inFlight = false;
+            atomic_fetch_sub_explicit(&ctx->urbsInFlight, 1, memory_order_release);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool transientIsoError(int status) {
+    return status == -EPROTO || status == -ETIME || status == -EILSEQ || status == -EXDEV;
+}
+
+static int completeOutUrb(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+    if (!retireOutUrb(ctx, urb)) return -EIO;
+    int status = urb->status;
+    if (status == 0) {
+        int okPackets = 0;
+        int fatal = 0;
+        int transient = -EXDEV;
+        for (int i = 0; i < urb->number_of_packets; i++) {
+            int packet = (int)urb->iso_frame_desc[i].status;
+            if (!packet) okPackets++;
+            else if (packet == -ENODEV || packet == -ESHUTDOWN) fatal = packet;
+            else if (transientIsoError(packet)) transient = packet;
+            else if (!fatal) fatal = packet;
+        }
+        if (okPackets > 0) {
+            ctx->consecutiveUrbErrors = 0;
+            return 0;
+        }
+        status = fatal ? fatal : transient;
+    }
+    if (transientIsoError(status) && ++ctx->consecutiveUrbErrors < 8) return 0;
+    int err = status < 0 ? -status : status;
+    atomic_store_explicit(&ctx->lastError, err, memory_order_relaxed);
+    LOGE("ISO OUT completion failed: errno=%d (%s)", err, strerror(err));
+    return -err;
 }
 
 static int reapOldestUrb(UsbAudioContext *ctx, int timeoutMs, bool cancelOnStop) {
@@ -478,9 +521,7 @@ static int reapOldestUrb(UsbAudioContext *ctx, int timeoutMs, bool cancelOnStop)
                 c = NULL;
                 continue;
             }
-            ctx->reapIdx = (ctx->reapIdx + 1) % ctx->numUrbs;
-            atomic_fetch_sub_explicit(&ctx->urbsInFlight, 1, memory_order_release);
-            return 0;
+            return completeOutUrb(ctx, c);
         }
         if (ret < 0 && errno != EAGAIN) {
             int err = errno;
@@ -493,67 +534,33 @@ static int reapOldestUrb(UsbAudioContext *ctx, int timeoutMs, bool cancelOnStop)
     return -ETIMEDOUT;
 }
 
+static int64_t monotonicMs(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+// Only the worker (or its owner after join) may change URB ownership.
 static int drainAllUrbs(UsbAudioContext *ctx) {
-    int drained = 0;
-    int initialCount = atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire);
-
-    if (ctx->feedbackInFlight && ctx->feedbackUrb) {
-        ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->feedbackUrb);
-        struct usbdevfs_urb *c = NULL;
-        for (int i = 0; i < 60; i++) {
-            int ret = ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &c);
-            if (ret == 0 && c == ctx->feedbackUrb) break;
-            if (ret < 0 && errno != EAGAIN) break;
-            usleep(100);
-        }
-        ctx->feedbackInFlight = false;
+    if (ctx->feedbackInFlight) ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->feedbackUrb);
+    for (int i = 0; i < ctx->numUrbs; i++) {
+        if (ctx->ring[i].inFlight) ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->ring[i].urb);
     }
-
-    while (atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire) > 0) {
-        int res = reapOldestUrb(ctx, 250, false);
-        if (res == 0) {
-            drained++;
-        } else {
-            break;
+    int reaped = 0;
+    int64_t deadline = monotonicMs() + 500;
+    while (ctx->feedbackInFlight || atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire)) {
+        if (monotonicMs() >= deadline) return -ETIMEDOUT;
+        struct usbdevfs_urb *completion = NULL;
+        if (ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &completion) == 0) {
+            if (completion && completion == ctx->feedbackUrb) ctx->feedbackInFlight = false;
+            else if (retireOutUrb(ctx, completion)) reaped++;
+        } else if (errno == EAGAIN) {
+            usleep(500);
+        } else if (errno != EINTR) {
+            return -errno;
         }
     }
-
-    int remaining = atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire);
-    if (remaining > 0) {
-        LOGW("drainAllUrbs: %d/%d reaped naturally, discarding %d", drained, initialCount, remaining);
-        for (int i = 0; i < remaining; i++) {
-            int slotIdx = (ctx->reapIdx + i) % ctx->numUrbs;
-            ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->ring[slotIdx].urb);
-        }
-        int reaped = 0;
-        for (int attempt = 0; attempt < 300 && reaped < remaining; attempt++) {
-            struct usbdevfs_urb *c = NULL;
-            int ret = ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &c);
-            if (ret == 0 && c != NULL) {
-                reaped++;
-            } else if (ret < 0 && errno != EAGAIN) {
-                break;
-            } else {
-                usleep(1000);
-            }
-        }
-        drained += reaped;
-
-        // Flush any stale completions left in the kernel event ring.
-        for (int i = 0; i < 16; i++) {
-            struct usbdevfs_urb *c = NULL;
-            if (ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &c) == 0 && c != NULL) {
-                drained++;
-            } else {
-                break;
-            }
-        }
-    }
-
-    atomic_store_explicit(&ctx->urbsInFlight, 0, memory_order_release);
-    ctx->submitIdx = 0;
-    ctx->reapIdx = 0;
-    return drained;
+    return reaped;
 }
 
 static int submitPcmToUrbs(UsbAudioContext *ctx, const uint8_t *pcmData, int totalBytes) {
@@ -649,12 +656,14 @@ static int submitPcmToUrbs(UsbAudioContext *ctx, const uint8_t *pcmData, int tot
             if (res == -ECANCELED) return res;
             if (res < 0) {
                 LOGE("submitPcmToUrbs: reap failed (%d), stopping stream", res);
-                drainAllUrbs(ctx);
                 atomic_store_explicit(&ctx->running, false, memory_order_release);
                 return res;
             }
         }
 
+        while (ctx->ring[ctx->submitIdx].inFlight) {
+            ctx->submitIdx = (ctx->submitIdx + 1) % ctx->numUrbs;
+        }
         UrbSlot *slot = &ctx->ring[ctx->submitIdx];
         memcpy(slot->buffer, data + offset, (size_t)urbBytes);
 
@@ -706,11 +715,18 @@ JNI_FN(jlong, nativeCreate)(
     ctx->bytesPerFrame = subslotBytes * channels;
     ctx->maxPacketSize = maxPktSize;
     ctx->isHighSpeed = (isHighSpeed == JNI_TRUE);
-    ctx->bInterval = bInterval > 0 ? bInterval : 1;
+    int speed = ioctl(fd, USBDEVFS_GET_SPEED, 0);
+    if (speed >= BUS_SPEED_HIGH) ctx->isHighSpeed = true;
+    if (speed == BUS_SPEED_FULL || speed == BUS_SPEED_LOW) ctx->isHighSpeed = false;
+    LOGI("USB bus speed=%d errno=%d highSpeed=%d", speed, speed < 0 ? errno : 0, ctx->isHighSpeed);
+    if (bInterval < 1 || bInterval > (ctx->isHighSpeed ? 8 : 4)) {
+        free(ctx);
+        return 0;
+    }
+    ctx->bInterval = bInterval;
 
     if (ctx->isHighSpeed) {
-        int clampedInterval = ctx->bInterval > 4 ? 4 : ctx->bInterval;
-        int microframesPerTransfer = 1 << (clampedInterval - 1);
+        int microframesPerTransfer = 1 << (ctx->bInterval - 1);
         ctx->transfersPerSecond = 8000.0 / (double)microframesPerTransfer;
         ctx->packetsPerUrb = 8 / microframesPerTransfer;
         if (ctx->packetsPerUrb < 1) ctx->packetsPerUrb = 1;
@@ -719,9 +735,9 @@ JNI_FN(jlong, nativeCreate)(
         ctx->pollSleepUs = 125;
     } else {
         // UAC 1.0 Full-Speed: 1000 frames/sec (1 ms per frame)
-        int clampedInterval = ctx->bInterval > 4 ? 4 : ctx->bInterval;
-        ctx->transfersPerSecond = 1000.0 / (double)clampedInterval;
-        ctx->packetsPerUrb = (clampedInterval == 1) ? 4 : 2;
+        int framesPerTransfer = 1 << (ctx->bInterval - 1);
+        ctx->transfersPerSecond = 1000.0 / (double)framesPerTransfer;
+        ctx->packetsPerUrb = (framesPerTransfer == 1) ? 4 : 2;
         if (ctx->packetsPerUrb > MAX_PACKETS_PER_URB) ctx->packetsPerUrb = MAX_PACKETS_PER_URB;
         ctx->numUrbs = 20; // 20 * 4ms = ~80 ms total ring
         ctx->pollSleepUs = 500;
@@ -762,7 +778,7 @@ JNI_FN(jboolean, nativeStart)(JNIEnv *env, jclass cls, jlong handle) {
     atomic_store_explicit(&ctx->lastError, 0, memory_order_release);
     atomic_store_explicit(&ctx->measuredRateMilliHz, 0, memory_order_release);
     ctx->submitIdx = 0;
-    ctx->reapIdx = 0;
+    ctx->consecutiveUrbErrors = 0;
     ctx->frameAccumulator = 0.0;
     ctx->residualBytes = 0;
     ctx->feedbackCount = 0;
@@ -864,7 +880,27 @@ JNI_FN(jint, nativeDrainUrbs)(JNIEnv *env, jclass cls, jlong handle) {
     (void)cls;
     UsbAudioContext *ctx = (UsbAudioContext *)(intptr_t)handle;
     if (!ctx) return 0;
-    return drainAllUrbs(ctx);
+    // Pause/EOS must play the queued OUT packets before cancelling feedback.
+    ctx->draining = true;
+    int count = atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire);
+    int result = 0;
+    while (atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire) > 0) {
+        result = reapOldestUrb(ctx, 250, true);
+        if (result < 0) break;
+    }
+    if (!result) result = drainAllUrbs(ctx);
+    ctx->draining = false;
+    return result < 0 ? result : count;
+}
+
+JNI_FN(jboolean, nativeDrain)(JNIEnv *env, jclass cls, jlong handle) {
+    (void)env;
+    (void)cls;
+    UsbAudioContext *ctx = (UsbAudioContext *)(intptr_t)handle;
+    if (!ctx) return JNI_TRUE;
+    int result = drainAllUrbs(ctx);
+    return result >= 0 || result == -ENODEV || result == -ESHUTDOWN || result == -EBADF
+            ? JNI_TRUE : JNI_FALSE;
 }
 
 JNI_FN(void, nativeDestroy)(JNIEnv *env, jclass cls, jlong handle) {
@@ -873,9 +909,7 @@ JNI_FN(void, nativeDestroy)(JNIEnv *env, jclass cls, jlong handle) {
     UsbAudioContext *ctx = (UsbAudioContext *)(intptr_t)handle;
     if (!ctx) return;
     atomic_store_explicit(&ctx->running, false, memory_order_release);
-    if (atomic_load_explicit(&ctx->urbsInFlight, memory_order_acquire) > 0 || ctx->feedbackInFlight) {
-        drainAllUrbs(ctx);
-    }
+    // Owner has joined the worker and drained all URBs or closed the usbfs fd.
     freeRing(ctx);
     free(ctx->feedbackUrb);
     free(ctx->transferBuffer);
@@ -926,25 +960,64 @@ JNI_FN(jint, nativeGetMeasuredRateHz)(JNIEnv *env, jclass cls, jlong handle) {
     return mhz > 0 ? (jint)((mhz + 500) / 1000) : 0;
 }
 
+static int hasKernelDriver(int fd, int ifno) {
+    struct usbdevfs_getdriver gd = {0};
+    gd.interface = ifno;
+    if (ioctl(fd, USBDEVFS_GETDRIVER, &gd) == 0) {
+        return gd.driver[0] && strcmp(gd.driver, "usbfs") != 0;
+    }
+    return errno == ENODATA ? 0 : -1;
+}
+
+JNI_FN(jint, nativeHasKernelDriver)(JNIEnv *env, jclass cls, jint fd, jint ifno) {
+    (void)env;
+    (void)cls;
+    return hasKernelDriver(fd, ifno);
+}
+
+static bool reconnectInterface(int fd, int ifno) {
+    if (hasKernelDriver(fd, ifno) == 1) return true;
+    struct usbdevfs_ioctl cmd = {0};
+    cmd.ifno = ifno;
+    cmd.ioctl_code = USBDEVFS_CONNECT;
+    if (ioctl(fd, USBDEVFS_IOCTL, &cmd) < 0 && errno != EBUSY) {
+        LOGW("CONNECT interface %d: %s", ifno, strerror(errno));
+    }
+    return hasKernelDriver(fd, ifno) == 1;
+}
+
+static jboolean reconnectKernelDrivers(int fd, const jint *ids, jsize count) {
+    if (fd < 0) return JNI_FALSE;
+    int required = 0;
+    int recovered = 0;
+    for (jsize i = 0; i < count; i++) {
+        if (ids[i] < 0) continue;
+        jsize j = 0;
+        while (j < i && ids[j] != ids[i]) j++;
+        if (j < i) continue;
+        required++;
+        if (reconnectInterface(fd, ids[i])) recovered++;
+    }
+    LOGI("Kernel driver recovery: %d/%d interfaces bound or reconnected", recovered, required);
+    return required > 0 && recovered == required ? JNI_TRUE : JNI_FALSE;
+}
+
 JNI_FN(jboolean, nativeReconnectKernelDriver)(
         JNIEnv *env, jclass cls, jint fd, jint acInterfaceId, jint asInterfaceId) {
     (void)env;
     (void)cls;
-    if (fd < 0) return JNI_FALSE;
-    bool ok = true;
-    if (acInterfaceId >= 0) {
-        struct usbdevfs_ioctl cmd;
-        memset(&cmd, 0, sizeof(cmd));
-        cmd.ifno = acInterfaceId;
-        cmd.ioctl_code = USBDEVFS_CONNECT;
-        if (ioctl(fd, USBDEVFS_IOCTL, &cmd) < 0) ok = false;
-    }
-    if (asInterfaceId >= 0 && asInterfaceId != acInterfaceId) {
-        struct usbdevfs_ioctl cmd;
-        memset(&cmd, 0, sizeof(cmd));
-        cmd.ifno = asInterfaceId;
-        cmd.ioctl_code = USBDEVFS_CONNECT;
-        if (ioctl(fd, USBDEVFS_IOCTL, &cmd) < 0) ok = false;
-    }
-    return ok ? JNI_TRUE : JNI_FALSE;
+    jint ids[] = {acInterfaceId, asInterfaceId};
+    return reconnectKernelDrivers(fd, ids, 2);
+}
+
+JNI_FN(jboolean, nativeReconnectKernelDrivers)(
+        JNIEnv *env, jclass cls, jint fd, jintArray interfaceIds) {
+    (void)cls;
+    if (interfaceIds == NULL) return JNI_FALSE;
+    jsize count = (*env)->GetArrayLength(env, interfaceIds);
+    jint *ids = (*env)->GetIntArrayElements(env, interfaceIds, NULL);
+    if (ids == NULL) return JNI_FALSE;
+    jboolean ok = reconnectKernelDrivers(fd, ids, count);
+    (*env)->ReleaseIntArrayElements(env, interfaceIds, ids, JNI_ABORT);
+    return ok;
 }

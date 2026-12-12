@@ -74,6 +74,32 @@ public final class LocketCleanWidget {
     }
 
     /**
+     * Hooked right before leaf {@code RemoteViews} returns in Native 2.2.3+'s widget renderer
+     * (prior to API 31+ wrapping leaves in {@code new RemoteViews(Map<SizeF, RemoteViews>)}),
+     * avoiding {@link UnsupportedOperationException} on Android 12–17 sized RemoteViews.
+     */
+    public static void applyLeafRemoteViews(RemoteViews views) {
+        if (views == null) {
+            return;
+        }
+        Context ctx = LocketPatchesSettings.getAppContext();
+        if (ctx != null) {
+            apply(ctx, views);
+        }
+    }
+
+    /**
+     * Fallback static bridge invoked in place of {@code AppWidgetManager.updateAppWidget(int, RemoteViews)}
+     * when the leaf renderer fingerprint is absent.
+     */
+    public static void updateAppWidget(AppWidgetManager manager, int appWidgetId, RemoteViews views) {
+        applyLeafRemoteViews(views);
+        if (manager != null) {
+            manager.updateAppWidget(appWidgetId, views);
+        }
+    }
+
+    /**
      * Hooked right before {@code AppWidgetManager.updateAppWidget(int, RemoteViews)} in Locket's
      * widget render pipeline. Live-hides configured overlay groups on {@code views}.
      */

@@ -96,8 +96,8 @@ internal val nightBoostAndOpticalProPatch = patch {
             resolvedTorch.toString(),
         )
 
-        // Intercept VisionCamera 5's concrete HybridCameraControllerSpec.setTorchMode(TorchMode)
-        // so OPTICAL_TORCH_STRENGTH_PCT controls real LED flashlight output whenever torch turns ON.
+        // Intercept VisionCamera 5's concrete HybridCameraControllerSpec.setTorchMode(TorchMode) when present.
+        LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.methodOrNull ?: return@execute
         val controllerClass = mutableClassDefBy(LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type)
         val setTorchMethod = controllerClass.methods.firstOrNull { m ->
             m.name == "setTorchMode" &&

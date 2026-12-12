@@ -343,6 +343,36 @@ class SyncUpstreamTests(unittest.TestCase):
                 else:
                     run.assert_not_called()
 
+    def test_yandex_slide_dialog_migrates_only_reviewed_api_and_caller(self):
+        dialog = "31abd057dd26a44ac9082fe311876faab28cb30e"
+        caller = "cadf25e58138409ed61f9884091f10931ce5dd8b"
+        source = (
+            "import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.fadeInDuration;\n"
+            "SheetBottomDialog.createSlideDialog(context, mainLayout, fadeInDuration);\n"
+            "dialog.show();\n"
+        )
+        for blobs, should_migrate in (
+            ((dialog, caller), True),
+            (("0" * 40,), False),
+            ((dialog, "0" * 40), False),
+        ):
+            with (self.subTest(blobs=blobs),
+                  mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                  mock.patch.object(sync_upstream, "run") as run,
+                  mock.patch.object(sync_upstream, "ROOT") as root):
+                path = root.__truediv__.return_value
+                path.read_text.return_value = source
+                sync_upstream.migrate_yandex_slide_dialog()
+                if should_migrate:
+                    path.write_text.assert_called_once_with(
+                        "SheetBottomDialog.createSlideDialog(context, mainLayout);\ndialog.show();\n",
+                        encoding="utf-8", newline="",
+                    )
+                    self.assertEqual(run.call_args.args[:3], ("git", "add", "--"))
+                else:
+                    path.write_text.assert_not_called()
+                    run.assert_not_called()
+
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
             encoding="utf-8"

@@ -10,6 +10,7 @@ val unlimitedCurrencyPatch = patch(
     name = "Unlimited currency",
     description = "A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. " +
         "If you install the patched app as an update, your current balance stays as it is.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY)
     dependsOn(gluBackupPatch, disableAmmoRefillPopupPatch)

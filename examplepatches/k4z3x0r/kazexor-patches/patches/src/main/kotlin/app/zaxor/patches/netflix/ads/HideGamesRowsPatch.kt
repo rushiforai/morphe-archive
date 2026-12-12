@@ -20,7 +20,12 @@ import app.zaxor.patches.netflix.shared.ensureHomeRowsFiltered
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.morphe.patcher.patch.patch
 
-internal val hideGamesRowsPatch = patch {
+@Suppress("unused")
+val hideGamesRowsPatch = patch(
+    name = "Hide Netflix Games Rows",
+    description = "Removes Netflix Games promotional shelves and cards from the Home feed.",
+    default = true,
+) {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

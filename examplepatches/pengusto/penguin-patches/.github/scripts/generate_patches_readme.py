@@ -8,7 +8,7 @@ Use <!-- PATCHES_START EXPANDED --> to explicitly open them instead.
 Optional PATCHES_SUMMARY_START / PATCHES_SUMMARY_END markers receive a short
 release summary, so the introduction stays in sync with the release catalogue.
 PATCHES_APPS_START / PATCHES_APPS_END show the supported apps near the top.
-PATCHES_PREVIEWS_START / PATCHES_PREVIEWS_END embed each released image pair
+PATCHES_PREVIEWS_START / PATCHES_PREVIEWS_END embed available image pairs
 from the evidence gallery; FINAMP_COUNT_START / FINAMP_COUNT_END sync its CTA.
 
 python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md]
@@ -298,11 +298,12 @@ def preview_section(patch):
 
 
 def build_previews():
-    """Keep every released patch's image pair inside the README, grouped by app."""
+    """Show available, validated image pairs inside the README, grouped by app."""
     sections = []
     for pkg, entry in ordered_apps():
         count = len(entry["patches"])
-        previews = [preview_section(p) for p in entry["patches"].values()]
+        previews = [preview_section(p) for p in entry["patches"].values()
+                    if anchor(p["name"]) in EXAMPLES]
         if pkg == "com.unicornsonlsd.finamp":
             names = set(entry["patches"])
             complete, individuals, _, _ = catalogue()
@@ -314,14 +315,18 @@ def build_previews():
             else:
                 previews.extend(preview_section({"name": name}) for name in individuals if name not in names)
             previews.insert(0, "Finamp Complete combines the fixes shown below; individual selection is available separately.")
+        if not previews:
+            continue
         sections.append(
             f'<a id="previews-{anchor(pkg)}"></a>\n\n'
             f'### {entry["icon"]} {html.escape(entry["name"])} · {count} {"patch" if count == 1 else "patches"}\n\n'
             + "\n\n".join(previews)
         )
-    if universal:
+    universal_previews = [preview_section(p) for p in universal.values()
+                          if anchor(p["name"]) in EXAMPLES]
+    if universal_previews:
         sections.append('### Universal patches\n\n'
-                        + "\n\n".join(preview_section(p) for p in universal.values()))
+                        + "\n\n".join(universal_previews))
     return "\n\n".join(sections)
 
 

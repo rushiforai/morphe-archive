@@ -19,7 +19,7 @@ class DisableTrackingPatchTest {
         assertEquals(1, disableTrackingPatch.compatibility?.size)
         val compat = disableTrackingPatch.compatibility?.single()
         assertEquals("com.locket.Locket", compat?.packageName)
-        assertTrue(compat?.targets?.any { it.version == "1.247.3" } == true)
+        assertTrue(compat?.targets?.any { it.version == "2.2.3" } == true)
         assertTrue(spoofFirebaseCertPatch in disableTrackingPatch.dependencies)
     }
 

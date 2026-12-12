@@ -56,18 +56,31 @@ public class BassBandTest {
                 "{\"preset\":\"custom\",\"lanes\":{\"volume\":\"crossfade\",\"eq\":\"" + e + "\",\"effect\":\"none\"}}")), 16, 0.5);
     }
 
+    /** The points within the plan's 6-place rounding. */
+    private static void near(double[][] want, double[][] got) {
+        assertEquals(want.length, got.length);
+        for (int i = 0; i < want.length; i++) assertArrayEquals(want[i], got[i], 1e-6);
+    }
+
     @Test
     public void thePresetsTakeTheBandOut() {
-        // Start over the first beat, End over the last (0.5 s beats, 16 s); Center at the middle
-        assertArrayEquals(new double[][]{{7.75, 0}, {8.25, -54}}, eq("centerBassSwap").out.get("bassDb"));
-        assertArrayEquals(new double[][]{{0, 0}, {0.5, -54}}, eq("startBassSwap").out.get("bassDb"));
-        assertArrayEquals(new double[][]{{0, -54}, {0.5, 0}}, eq("startBassSwap").in.get("bassDb"));
-        assertArrayEquals(new double[][]{{15.5, 0}, {16, -54}}, eq("endBassSwap").out.get("bassDb"));
-        assertArrayEquals(new double[][]{{0, -54}, {15.5, -54}, {16, 0}}, eq("endBassSwap").in.get("bassDb"));
-        // Quick bass cut keeps its timing at the new depth
-        assertArrayEquals(new double[][]{{0, 0}, {0.5, -54}}, eq("quickBassCut").out.get("bassDb"));
-        // the highs keep their -18 dB
-        assertArrayEquals(new double[][]{{8, 0}, {16, -18}}, eq("threeBandFade").out.get("highDb"));
+        // Start over the first beat, End over the last (0.5 s beats, 16 s); Center at the middle. Each ramp moves
+        // the EQ knob in a straight line (17 points through bassDbOfY: -9 dB at its middle, out at its end; editor.md §3)
+        near(MixOverride.down(7.75, 8.25), eq("centerBassSwap").out.get("bassDb"));
+        assertEquals(-9.0309, eq("centerBassSwap").out.get("bassDb")[8][1], 1e-4);
+        near(MixOverride.down(0, 0.5), eq("startBassSwap").out.get("bassDb"));
+        near(MixOverride.up(0, 0.5), eq("startBassSwap").in.get("bassDb"));
+        near(MixOverride.down(15.5, 16), eq("endBassSwap").out.get("bassDb"));
+        double[][] endIn = eq("endBassSwap").in.get("bassDb");
+        assertArrayEquals(new double[]{0, -54}, endIn[0], 0);
+        assertArrayEquals(new double[]{16, 0}, endIn[endIn.length - 1], 1e-9);
+        // Quick bass cut: A's bass untouched, B's out for the window and in over its last beat (Spotify's)
+        assertNull(eq("quickBassCut").out.get("bassDb"));
+        near(eq("endBassSwap").in.get("bassDb"), eq("quickBassCut").in.get("bassDb"));
+        // 3-band fade: A's highs and mids set on the knob to sound as Spotify's (measured 2026-12-11), B's in by the centre
+        near(new double[][]{{0, 0}, {4.8, -6}, {8, -12}, {11.2, -18}, {16, -20}}, eq("threeBandFade").out.get("highDb"));
+        near(new double[][]{{0, 0}, {3.2, -2}, {8, -6}, {11.2, -10.5}, {16, -15}}, eq("threeBandFade").out.get("midDb"));
+        assertArrayEquals(new double[][]{{0, -18}, {8, 0}}, eq("threeBandFade").in.get("midDb"));
         // Auto's own swap unchanged: the planner's -18 dB on the shelf alone
         assertEquals(-18, Planner.BASS_CUT_DB, 0);
     }

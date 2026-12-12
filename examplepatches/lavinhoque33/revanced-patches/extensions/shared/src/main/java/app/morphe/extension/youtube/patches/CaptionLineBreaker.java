@@ -1,0 +1,433 @@
+/*
+ * Copyright (C) 2026 lavin33
+ * Licensed under the GNU General Public License v3.0.
+ * Written by lavin33, 2026-12-04
+ */
+
+package app.morphe.extension.youtube.patches;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Chooses natural line breaks for captions that do not fit on one line.
+ * <p>
+ * The line count is the minimum the width allows, so a break is never forced into a caption that fits.
+ * Among the layouts with that line count, sentence ends beat clause punctuation and clause punctuation beats
+ * a break between plain words. Balanced lines and the absence of tiny lines are the tie-breakers.
+ * <p>
+ * The class only reads text and measured widths. Existing line breaks of the author are kept, text that needs
+ * a bidirectional layout is left to the platform and no character is ever removed except the whitespace at
+ * a break.
+ */
+final class CaptionLineBreaker {
+    /** Measures the width of a part of the text in the paint of the caption. */
+    interface Measurer {
+        float width(CharSequence text, int start, int end);
+    }
+
+    /**
+     * A range of whitespace, or an empty range between two characters, that becomes a line break.
+     */
+    record Break(int start, int end) {}
+
+    private static final int MAX_PARAGRAPH_CHARS = 1024;
+    private static final int MAX_SEGMENTS = 400;
+    private static final int MAX_LINES = 8;
+
+    /** Text is measured per piece, so a line is kept a little shorter than the width to absorb kerning. */
+    private static final double WIDTH_TOLERANCE = .995;
+
+    private static final int NEUTRAL = 0, CLAUSE = 1, SENTENCE = 2;
+
+    private static final double SENTENCE_BREAK_COST = 0;
+    private static final double CLAUSE_BREAK_COST = 18;
+    private static final double WORD_BREAK_COST = 55;
+    private static final double FUNCTION_WORD_ENDING_COST = 20;
+    private static final double CONJUNCTION_START_BONUS = 15;
+
+    /** Cost of an empty line end, squared, so that lines of similar length are preferred. */
+    private static final double SLACK_WEIGHT = 25;
+    private static final double ORPHAN_FRACTION = .3;
+    private static final double ORPHAN_COST = 30;
+    private static final double ORPHAN_SENTENCE_COST = 10;
+
+    private static final String CLOSERS = "\"'\u201d\u2019\u00bb\u203a\uff09\u300d\u300f\u3011\u3009\u300b\u3015)]}";
+    private static final String NO_LINE_END =
+            "\u201c\u2018\u00ab\u2039\uff08\u300c\u300e\u3010\u3008\u300a\u3014([{\u00bf\u00a1";
+    private static final String OPENERS = "\"'" + NO_LINE_END;
+    private static final String NO_LINE_START = CLOSERS
+            + "\u3001\u3002\uff0c\uff0e\uff1a\uff1b\uff01\uff1f!?,.:;%\u2030\u2026\u2025\u30fc\u301c\uff5e\u30fb"
+            + "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308e\u3095\u3096"
+            + "\u30a1\u30a3\u30a5\u30a7\u30a9\u30c3\u30e3\u30e5\u30e7\u30ee\u30f5\u30f6"
+            + "\u309d\u309e\u30fd\u30fe\u3005\u303b\u309b\u309c";
+    private static final String SENTENCE_MARKS = "!?\u3002\uff01\uff1f\uff0e\uff61\u203c\u2047\u2048\u2049";
+    private static final String CLAUSE_MARKS = ",;:\uff0c\u3001\uff1b\uff1a\uff64\u2014\u2013\u2012\u2015";
+
+    private static final Set<String> ABBREVIATIONS = Set.of(
+            "mr", "mrs", "ms", "mx", "dr", "prof", "sr", "jr", "mt", "vs", "fig", "figs", "inc", "ltd",
+            "corp", "gen", "col", "lt", "capt", "sgt", "cmdr", "rev", "hon", "gov", "sen", "rep", "dept",
+            "approx", "est", "vol", "cf", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept",
+            "oct", "nov", "dec");
+
+    /** Words a line should not end with, because they belong to what follows. */
+    private static final Set<String> FUNCTION_WORDS = Set.of(
+            "the", "a", "an", "to", "of", "in", "on", "at", "for", "with", "by", "from", "as", "and", "or",
+            "but", "if", "than", "that", "which", "who", "my", "your", "his", "her", "its", "our", "their",
+            "this", "these", "those", "into", "onto", "about", "over", "under");
+
+    /** Words that are a good start of a new line. */
+    private static final Set<String> CONJUNCTIONS = Set.of(
+            "and", "but", "or", "nor", "so", "yet", "because", "that", "which", "who", "whom", "when", "while",
+            "if", "then", "although", "though", "until", "unless", "where", "whereas", "with", "without");
+
+    private CaptionLineBreaker() {}
+
+    /**
+     * @param maxWidth Width of a line in the unit of the measurer.
+     * @return The breaks to apply, sorted by position. Empty if the text needs no change.
+     */
+    static List<Break> plan(CharSequence text, float maxWidth, Measurer measurer) {
+        final int length = text.length();
+        if (length == 0 || maxWidth <= 0 || needsBidirectionalLayout(text)) return List.of();
+
+        final double limit = maxWidth * WIDTH_TOLERANCE;
+        List<Break> breaks = new ArrayList<>(2);
+        int start = 0;
+        while (start <= length) {
+            int end = start;
+            while (end < length && text.charAt(end) != '\n') end++;
+            planParagraph(text, start, end, limit, measurer, breaks);
+            start = end + 1;
+        }
+        return breaks;
+    }
+
+    /**
+     * @return True if a block of captions ends where a reader would not expect a pause: after a word such as
+     * "the", an abbreviation such as "Dr." or an opening quote.
+     */
+    static boolean endsAwkwardly(CharSequence text) {
+        int end = trimEnd(text, 0, text.length());
+        if (end <= 0) return false;
+
+        int last = Character.codePointBefore(text, end);
+        if (OPENERS.indexOf(last) >= 0 && last != '"' && last != '\'') return true;
+
+        int wordStart = end;
+        while (wordStart > 0 && !Character.isWhitespace(Character.codePointBefore(text, wordStart))) {
+            wordStart -= Character.charCount(Character.codePointBefore(text, wordStart));
+        }
+
+        if (last == '.') return !isEllipsis(text, wordStart, end) && isAbbreviation(text, wordStart, end - 1);
+        if (wordStart == 0 || !Character.isLetter(last)) return false;
+
+        String word = lowerWord(text, wordStart, end);
+        return word != null && FUNCTION_WORDS.contains(word);
+    }
+
+    private static void planParagraph(CharSequence text, int from, int to, double limit, Measurer measurer,
+                                      List<Break> out) {
+        if (to - from > MAX_PARAGRAPH_CHARS) return;
+
+        int first = skipSpaces(text, from, to);
+        int last = trimEnd(text, first, to);
+        if (first >= last || measurer.width(text, first, last) <= limit) return;
+
+        Segments segments = Segments.split(text, first, last, limit, measurer);
+        if (segments == null) return;
+
+        int lines = greedyLineCount(segments, limit);
+        if (lines < 2 || lines > MAX_LINES) return;
+
+        int[] cuts = bestCuts(text, segments, lines, limit);
+        if (cuts == null) return;
+        for (int cut : cuts) out.add(new Break(segments.end[cut - 1], segments.start[cut]));
+    }
+
+    /**
+     * Pieces of a paragraph between two places where a line may end. A piece is a word, or a character of a
+     * language that is written without spaces, with the whitespace that follows it.
+     */
+    private static final class Segments {
+        final int[] start = new int[MAX_SEGMENTS];
+        final int[] end = new int[MAX_SEGMENTS];
+        private final double[] content = new double[MAX_SEGMENTS];
+        private final double[] gap = new double[MAX_SEGMENTS];
+        private final double[] prefix = new double[MAX_SEGMENTS + 1];
+        int count;
+
+        static Segments split(CharSequence text, int first, int last, double limit, Measurer measurer) {
+            Segments segments = new Segments();
+            int segmentStart = first;
+            int position = first;
+            while (position < last) {
+                int cp = Character.codePointAt(text, position);
+                int next = position + Character.charCount(cp);
+                if (Character.isWhitespace(cp)) {
+                    int runEnd = next;
+                    while (runEnd < last && Character.isWhitespace(Character.codePointAt(text, runEnd))) runEnd++;
+                    if (!segments.add(text, segmentStart, position, runEnd, limit, measurer)) return null;
+                    segmentStart = runEnd;
+                    position = runEnd;
+                    continue;
+                }
+                if (next < last && opportunityBetween(text, position, cp, first, next)) {
+                    if (!segments.add(text, segmentStart, next, next, limit, measurer)) return null;
+                    segmentStart = next;
+                }
+                position = next;
+            }
+            if (!segments.add(text, segmentStart, last, last, limit, measurer)) return null;
+            segments.finish();
+            return segments;
+        }
+
+        private boolean add(CharSequence text, int from, int to, int resume, double limit, Measurer measurer) {
+            if (count == MAX_SEGMENTS) return false;
+            double width = measurer.width(text, from, to);
+            // A piece wider than the line is wrapped inside by the platform.
+            if (width > limit) return false;
+            start[count] = from;
+            end[count] = to;
+            content[count] = width;
+            gap[count] = resume > to ? measurer.width(text, to, resume) : 0;
+            count++;
+            return true;
+        }
+
+        private void finish() {
+            for (int i = 0; i < count; i++) prefix[i + 1] = prefix[i] + content[i] + gap[i];
+        }
+
+        /** Width of the segments from..to, both included, without the whitespace after the last one. */
+        double width(int from, int to) {
+            return prefix[to + 1] - prefix[from] - gap[to];
+        }
+    }
+
+    /** Whether a line may end between the characters at position and next, with no whitespace between. */
+    private static boolean opportunityBetween(CharSequence text, int position, int cp, int first, int next) {
+        int nextCp = Character.codePointAt(text, next);
+        if (Character.isWhitespace(nextCp)) return false;
+        if (NO_LINE_START.indexOf(nextCp) >= 0) return false;
+        // Latin, Greek and Cyrillic text only breaks at whitespace.
+        if (cp < 0x2014) return false;
+
+        if (SENTENCE_MARKS.indexOf(cp) >= 0 && isFullWidth(cp)) return true;
+        if (CLAUSE_MARKS.indexOf(cp) >= 0 && isFullWidth(cp)) return true;
+        if (cp == '\u2026' && isIdeographic(nextCp)) return true;
+        if (cp == '\u2014' && position > first && Character.isLetter(nextCp)) {
+            return Character.isLetterOrDigit(Character.codePointBefore(text, position));
+        }
+        return isIdeographic(cp) && isIdeographic(nextCp) && NO_LINE_END.indexOf(cp) < 0;
+    }
+
+    private static boolean isFullWidth(int cp) {
+        return cp >= 0x3000;
+    }
+
+    private static boolean isIdeographic(int cp) {
+        Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+        if (script == Character.UnicodeScript.HAN
+                || script == Character.UnicodeScript.HIRAGANA
+                || script == Character.UnicodeScript.KATAKANA) return true;
+        Character.UnicodeBlock block = Character.UnicodeBlock.of(cp);
+        return block == Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION
+                || block == Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS
+                || block == Character.UnicodeBlock.KATAKANA
+                || block == Character.UnicodeBlock.KATAKANA_PHONETIC_EXTENSIONS
+                || block == Character.UnicodeBlock.HIRAGANA;
+    }
+
+    private static int greedyLineCount(Segments segments, double limit) {
+        int lines = 1;
+        int lineStart = 0;
+        for (int i = 0; i < segments.count; i++) {
+            if (segments.width(lineStart, i) > limit) {
+                lines++;
+                lineStart = i;
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * @return The segments that start the second and every following line, or null if no layout fits.
+     */
+    private static int[] bestCuts(CharSequence text, Segments segments, int lines, double limit) {
+        final int count = segments.count;
+        int[] kinds = new int[count];
+        double[] breakCosts = new double[count];
+        for (int i = 0; i < count; i++) {
+            kinds[i] = kindOfEnd(text, segments, i);
+            breakCosts[i] = breakCost(text, segments, i, kinds[i]);
+        }
+
+        double[][] best = new double[lines + 1][count + 1];
+        int[][] previous = new int[lines + 1][count + 1];
+        for (double[] row : best) Arrays.fill(row, Double.POSITIVE_INFINITY);
+        best[0][0] = 0;
+
+        for (int line = 1; line <= lines; line++) {
+            for (int consumed = line; consumed <= count; consumed++) {
+                for (int from = consumed - 1; from >= line - 1; from--) {
+                    double width = segments.width(from, consumed - 1);
+                    // Lines only get wider as they start earlier.
+                    if (width > limit) break;
+                    double before = best[line - 1][from];
+                    if (before == Double.POSITIVE_INFINITY) continue;
+
+                    double cost = before
+                            + lineCost(width, limit, kinds[consumed - 1])
+                            + (from > 0 ? breakCosts[from - 1] : 0);
+                    if (cost < best[line][consumed]) {
+                        best[line][consumed] = cost;
+                        previous[line][consumed] = from;
+                    }
+                }
+            }
+        }
+        if (best[lines][count] == Double.POSITIVE_INFINITY) return null;
+
+        int[] cuts = new int[lines - 1];
+        int consumed = count;
+        for (int line = lines; line >= 2; line--) {
+            int from = previous[line][consumed];
+            cuts[line - 2] = from;
+            consumed = from;
+        }
+        return cuts;
+    }
+
+    private static double lineCost(double width, double limit, int endKind) {
+        double empty = (limit - width) / limit;
+        double cost = SLACK_WEIGHT * empty * empty;
+        if (width < ORPHAN_FRACTION * limit) cost += endKind == SENTENCE ? ORPHAN_SENTENCE_COST : ORPHAN_COST;
+        return cost;
+    }
+
+    private static double breakCost(CharSequence text, Segments segments, int index, int kind) {
+        if (kind == SENTENCE) return SENTENCE_BREAK_COST;
+        if (kind == CLAUSE) return CLAUSE_BREAK_COST;
+
+        double cost = WORD_BREAK_COST;
+        String ending = lowerWord(text, segments.start[index], segments.end[index]);
+        if (ending != null && FUNCTION_WORDS.contains(ending)) cost += FUNCTION_WORD_ENDING_COST;
+        if (index + 1 < segments.count) {
+            String starting = lowerWord(text, segments.start[index + 1], segments.end[index + 1]);
+            if (starting != null && CONJUNCTIONS.contains(starting)) cost -= CONJUNCTION_START_BONUS;
+        }
+        return cost;
+    }
+
+    /**
+     * What the text at the end of a segment is. A period only ends a sentence if it is not part of an
+     * abbreviation, an initial or an ellipsis that continues in lower case.
+     */
+    private static int kindOfEnd(CharSequence text, Segments segments, int index) {
+        final int start = segments.start[index];
+        int end = segments.end[index];
+        while (end > start && CLOSERS.indexOf(Character.codePointBefore(text, end)) >= 0) {
+            end -= Character.charCount(Character.codePointBefore(text, end));
+        }
+        if (end <= start) return NEUTRAL;
+
+        int cp = Character.codePointBefore(text, end);
+        if (SENTENCE_MARKS.indexOf(cp) >= 0) return SENTENCE;
+        if (cp == '.' || cp == '\u2026') {
+            boolean ellipsis = isEllipsis(text, start, end);
+            if (cp == '.' && !ellipsis && isAbbreviation(text, start, end - 1)) return NEUTRAL;
+            int next = firstVisible(text, segments, index + 1);
+            if (next >= 0 && Character.isLowerCase(next)) return ellipsis ? CLAUSE : NEUTRAL;
+            return SENTENCE;
+        }
+        return CLAUSE_MARKS.indexOf(cp) >= 0 ? CLAUSE : NEUTRAL;
+    }
+
+    /** @return The first character of a segment that is not an opening quote or bracket, or -1. */
+    private static int firstVisible(CharSequence text, Segments segments, int index) {
+        if (index >= segments.count) return -1;
+        for (int i = segments.start[index]; i < segments.end[index]; ) {
+            int cp = Character.codePointAt(text, i);
+            if (OPENERS.indexOf(cp) < 0) return cp;
+            i += Character.charCount(cp);
+        }
+        return -1;
+    }
+
+    private static boolean isEllipsis(CharSequence text, int start, int end) {
+        return text.charAt(end - 1) == '\u2026' || end - 2 >= start && text.charAt(end - 1) == '.'
+                && text.charAt(end - 2) == '.';
+    }
+
+    /**
+     * @param end End of the word, excluding its period.
+     */
+    private static boolean isAbbreviation(CharSequence text, int start, int end) {
+        while (start < end && OPENERS.indexOf(Character.codePointAt(text, start)) >= 0) start++;
+        if (end <= start) return false;
+
+        boolean dotted = false, letters = true;
+        for (int i = start; i < end; i++) {
+            char c = text.charAt(i);
+            if (c == '.') dotted = true;
+            else if (!Character.isLetter(c)) letters = false;
+        }
+        if (!letters) return false;
+        if (dotted) return true;
+
+        int length = end - start;
+        if (length == 1) return Character.isUpperCase(text.charAt(start)) && text.charAt(start) != 'I';
+        return length <= 6 && ABBREVIATIONS.contains(lowerWord(text, start, end));
+    }
+
+    /**
+     * @return The word in lower case, or null if the range has more than letters and apostrophes.
+     */
+    private static String lowerWord(CharSequence text, int start, int end) {
+        while (start < end && OPENERS.indexOf(Character.codePointAt(text, start)) >= 0) start++;
+        if (end - start <= 0 || end - start > 12) return null;
+
+        StringBuilder word = new StringBuilder(end - start);
+        for (int i = start; i < end; i++) {
+            char c = text.charAt(i);
+            if (!Character.isLetter(c) && c != '\'' && c != '\u2019') return null;
+            word.append(Character.toLowerCase(c));
+        }
+        return word.toString();
+    }
+
+    private static int skipSpaces(CharSequence text, int from, int to) {
+        while (from < to && Character.isWhitespace(text.charAt(from))) from++;
+        return from;
+    }
+
+    private static int trimEnd(CharSequence text, int from, int to) {
+        while (to > from && Character.isWhitespace(text.charAt(to - 1))) to--;
+        return to;
+    }
+
+    /**
+     * Each line is a separate paragraph for the bidirectional algorithm, so a break could reorder the runs
+     * of right-to-left text. Such captions keep the layout of the platform.
+     */
+    private static boolean needsBidirectionalLayout(CharSequence text) {
+        for (int i = 0; i < text.length(); ) {
+            int cp = Character.codePointAt(text, i);
+            switch (Character.getDirectionality(cp)) {
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT:
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC:
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING:
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE:
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE:
+                    return true;
+                default:
+                    i += Character.charCount(cp);
+            }
+        }
+        return false;
+    }
+}

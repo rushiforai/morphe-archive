@@ -12,6 +12,7 @@
 package app.zaxor.extension.locket;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.net.Uri;
 
@@ -33,6 +34,9 @@ public final class LocketCustomFontManager {
     public static final String PRESET_CONDENSED = "sans_condensed";
     public static final String PRESET_CASUAL = "casual";
     public static final String PRESET_THIN = "sans_thin";
+    public static final String PRESET_CURSIVE = "cursive";
+    public static final String PRESET_SANS_LIGHT = "sans_light";
+    public static final String PRESET_SANS_BLACK = "sans_black";
     public static final String PRESET_CUSTOM_FILE = "custom_file";
 
     public static final String PREF_CUSTOM_FONT_LABEL = "lp_custom_font_label";
@@ -44,6 +48,11 @@ public final class LocketCustomFontManager {
     private static volatile File appFilesDir;
     private static volatile Typeface cachedCustomBase;
     private static volatile long cachedCustomMtime = -1L;
+    private static volatile boolean styleCacheDirty = true;
+    private static volatile boolean cachedFontActive;
+    private static volatile boolean cachedForceBold;
+    private static volatile float cachedFontScale = 1.0f;
+    private static volatile Typeface[] cachedStyleFaces;
 
     private LocketCustomFontManager() {
     }
@@ -51,6 +60,92 @@ public final class LocketCustomFontManager {
     public static void init(Context context) {
         if (context != null) {
             appFilesDir = context.getApplicationContext().getFilesDir();
+        }
+        invalidateCache();
+    }
+
+    /** Clears the O(1) Typeface &amp; scale cache so live Jetpack Compose draws pick up new fonts instantly. */
+    public static void invalidateCache() {
+        styleCacheDirty = true;
+    }
+
+    private static void ensureStyleCache() {
+        if (!styleCacheDirty) {
+            return;
+        }
+        boolean paused = LocketPatchesSettings.isPaused();
+        boolean applied = LocketPatchesSettings.isApplied(LocketPatchFeature.CUSTOM_APP_FONT)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.CUSTOM_APP_FONT);
+        if (paused || !applied) {
+            cachedFontActive = false;
+            cachedForceBold = false;
+            cachedFontScale = 1.0f;
+            cachedStyleFaces = null;
+            styleCacheDirty = false;
+            return;
+        }
+        int pct = LocketPatchesSettings.getOptionInt(LocketPatchOption.CUSTOM_FONT_SCALE_PCT);
+        cachedFontScale = normalizeFontScaleFactor(pct);
+        String preset = LocketPatchesSettings.getOptionString(LocketPatchOption.CUSTOM_FONT_PRESET);
+        boolean forceBold = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_FONT_WEIGHT_BOLD);
+        cachedForceBold = forceBold;
+        if (preset == null || preset.isEmpty() || PRESET_SYSTEM.equals(preset)) {
+            cachedFontActive = forceBold;
+            cachedStyleFaces = null;
+        } else {
+            Typeface[] faces = new Typeface[4];
+            for (int style = 0; style < 4; style++) {
+                int eff = forceBold ? (style | Typeface.BOLD) : style;
+                faces[style] = buildTypefaceForPreset(preset, eff);
+            }
+            cachedStyleFaces = faces;
+            cachedFontActive = faces[0] != null || forceBold;
+        }
+        styleCacheDirty = false;
+    }
+
+    /** Pure-JVM font scale clamp mapping {@code 85..125} percent into {@code 0.85f..1.25f}. */
+    public static float normalizeFontScaleFactor(int pct) {
+        if (pct < 85 || pct > 125) {
+            return 1.0f;
+        }
+        return pct / 100.0f;
+    }
+
+    /**
+     * Hooked in place of {@code Paint.setTypeface(Typeface)} across Jetpack Compose text layout,
+     * {@code TypefaceSpan}, and Home Widget Canvas renderers on Locket Native 2.2.3+.
+     */
+    public static Typeface applyTypefaceToPaint(Paint paint, Typeface stockTypeface) {
+        if (paint == null) {
+            return stockTypeface;
+        }
+        ensureStyleCache();
+        if (!cachedFontActive) {
+            return paint.setTypeface(stockTypeface);
+        }
+        int style = stockTypeface != null ? (stockTypeface.getStyle() & 3) : Typeface.NORMAL;
+        Typeface[] faces = cachedStyleFaces;
+        Typeface chosen = (faces != null && style >= 0 && style < faces.length) ? faces[style] : null;
+        if (chosen == null && cachedForceBold) {
+            chosen = Typeface.create(stockTypeface != null ? stockTypeface : Typeface.DEFAULT, style | Typeface.BOLD);
+        }
+        return paint.setTypeface(chosen != null ? chosen : stockTypeface);
+    }
+
+    /**
+     * Hooked into Jetpack Compose {@code AndroidTextPaint.setTextSize(float)} for live UI font scaling.
+     */
+    public static void applyTextSizeToPaint(Paint paint, float stockSizePx) {
+        if (paint == null) {
+            return;
+        }
+        ensureStyleCache();
+        float scale = cachedFontScale;
+        if (scale != 1.0f && stockSizePx > 0f) {
+            paint.setTextSize(stockSizePx * scale);
+        } else {
+            paint.setTextSize(stockSizePx);
         }
     }
 
@@ -63,7 +158,9 @@ public final class LocketCustomFontManager {
             return false;
         }
         String preset = LocketPatchesSettings.getOptionString(LocketPatchOption.CUSTOM_FONT_PRESET);
-        return preset != null && !preset.isEmpty() && !PRESET_SYSTEM.equals(preset);
+        boolean hasPreset = preset != null && !preset.isEmpty() && !PRESET_SYSTEM.equals(preset);
+        boolean bold = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.CUSTOM_FONT_WEIGHT_BOLD);
+        return hasPreset || bold;
     }
 
     /**
@@ -120,6 +217,12 @@ public final class LocketCustomFontManager {
                 return "casual";
             case PRESET_THIN:
                 return "sans-serif-thin";
+            case PRESET_CURSIVE:
+                return "cursive";
+            case PRESET_SANS_LIGHT:
+                return "sans-serif-light";
+            case PRESET_SANS_BLACK:
+                return "sans-serif-black";
             default:
                 return null;
         }
@@ -238,6 +341,7 @@ public final class LocketCustomFontManager {
             LocketPatchesSettings.setExtraString(context, PREF_CUSTOM_FONT_LABEL, cleanLabel);
             LocketPatchesSettings.setOptionString(context, LocketPatchOption.CUSTOM_FONT_PRESET, PRESET_CUSTOM_FILE);
             LocketPatchesSettings.setEnabled(context, LocketPatchFeature.CUSTOM_APP_FONT, true);
+            invalidateCache();
             LocketPatchesLogger.info("CustomFont", "Imported custom font: " + cleanLabel + " (" + dst.length() + " B)");
             return true;
         } catch (Throwable t) {

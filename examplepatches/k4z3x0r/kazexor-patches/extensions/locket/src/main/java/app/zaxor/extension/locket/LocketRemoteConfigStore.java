@@ -130,6 +130,34 @@ public final class LocketRemoteConfigStore {
                 && LocketPatchesSettings.isActive(LocketPatchFeature.REMOTE_CONFIG_EXPLORER);
     }
 
+    private static boolean isUnlockGoldActive() {
+        return LocketPatchesSettings.isApplied(LocketPatchFeature.UNLOCK_LOCKET_GOLD)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.UNLOCK_LOCKET_GOLD);
+    }
+
+    /**
+     * Pure helper combining automatic {@code UNLOCK_LOCKET_GOLD} feature-gate overrides (for Locket
+     * 1.247.3 RNFB + FirebaseRemoteConfig) with manual Remote Config Explorer overrides (manual
+     * overrides always win when both are active; #83).
+     */
+    static Map<String, String> resolveEffectiveOverrides(
+            Map<String, String> manualOverrides,
+            boolean rcExplorerActive,
+            boolean goldActive
+    ) {
+        if (!goldActive && (!rcExplorerActive || manualOverrides == null || manualOverrides.isEmpty())) {
+            return Collections.emptyMap();
+        }
+        Map<String, String> merged = new HashMap<>();
+        if (goldActive) {
+            merged.putAll(LocketNative223ConfigBridge.buildGoldFeatureGateOverrides());
+        }
+        if (rcExplorerActive && manualOverrides != null && !manualOverrides.isEmpty()) {
+            merged.putAll(manualOverrides);
+        }
+        return merged;
+    }
+
     /** Native hook helper for {@code FirebaseRemoteConfig.getBoolean(String)}. Returns {@code null} to fall through. */
     public static Boolean getBooleanOverride(String key) {
         String raw = getActiveOverrideRaw(key);
@@ -179,14 +207,20 @@ public final class LocketRemoteConfigStore {
     }
 
     /**
-     * Rewrites {@code UniversalFirebaseConfigModule}'s {@code values} map in place with user
-     * overrides ({@code Bundle{value, source="remote"}}). Never touches top-level patch flags.
+     * Rewrites {@code UniversalFirebaseConfigModule}'s {@code values} map in place with active
+     * Gold feature-gate overrides (when {@code UNLOCK_LOCKET_GOLD} is enabled on Locket 1.247.3)
+     * plus user overrides ({@code Bundle{value, source="remote"}}). Never touches top-level flags.
      */
     public static void applyOverridesToRNFBValuesMap(Map values) {
-        if (values == null || !isFeatureActive()) {
+        if (values == null) {
             return;
         }
-        Map<String, String> overrides = getAllOverrides();
+        boolean rcActive = isFeatureActive();
+        boolean goldActive = isUnlockGoldActive();
+        Map<String, String> overrides = resolveEffectiveOverrides(
+                rcActive ? getAllOverrides() : Collections.emptyMap(),
+                rcActive,
+                goldActive);
         if (overrides.isEmpty()) {
             return;
         }
@@ -415,14 +449,19 @@ public final class LocketRemoteConfigStore {
     }
 
     private static String getActiveOverrideRaw(String key) {
-        if (key == null || !isFeatureActive()) {
+        if (key == null) {
             return null;
         }
-        SharedPreferences prefs = preferences();
-        if (prefs == null || !prefs.contains(key)) {
-            return null;
+        if (isFeatureActive()) {
+            SharedPreferences prefs = preferences();
+            if (prefs != null && prefs.contains(key)) {
+                return prefs.getString(key, null);
+            }
         }
-        return prefs.getString(key, null);
+        if (isUnlockGoldActive()) {
+            return LocketNative223ConfigBridge.buildGoldFeatureGateOverrides().get(key);
+        }
+        return null;
     }
 
     private static String invokeAsString(Object rcVal) {

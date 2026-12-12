@@ -91,6 +91,7 @@ public final class MobileSpeedCameras {
     public static final String KEY_BATTERY_SAVER = "mobile_speed_cameras_battery_saver";
     public static final String KEY_RENDER_MODE = "mobile_speed_cameras_render_mode";
     public static final String KEY_MARKER_SIZE = "mobile_speed_cameras_marker_size";
+    public static final String KEY_ICON_STYLE = "mobile_speed_cameras_icon_style";
 
     /** Map marker rendering styles: native Google Maps GL location markers vs classic 2D overlay badges. */
     public static final int RENDER_NATIVE = 0;
@@ -109,9 +110,20 @@ public final class MobileSpeedCameras {
 
     public static final String[] MARKER_SIZE_LABELS = {
             "Minimal · Icon only (small)",
-            "Compact · Short speed label",
-            "Standard · Speed & type",
+            "Compact · Speed limit only",
+            "Standard · Bold speed & type",
             "Large · Full callout (big)",
+    };
+
+    /** High-contrast native map pin icon palettes for maximum legibility while driving. */
+    public static final int ICON_STYLE_BOLD = 0;
+    public static final int ICON_STYLE_ALERT = 1;
+    public static final int ICON_STYLE_CLASSIC = 2;
+
+    public static final String[] ICON_STYLE_LABELS = {
+            "High-contrast signs (recommended) · \uD83D\uDD34 \u26D4 \uD83D\uDED1 \u26A0\uFE0F",
+            "Vivid sirens & flashes · \uD83D\uDEA8 \uD83D\uDCA5 \uD83D\uDED1 \u26A1",
+            "Classic camera symbols · \uD83D\uDCF8 \uD83D\uDCF7 \uD83D\uDEA6 \uD83D\uDC6E",
     };
     private static final float[] OVERLAY_MARKER_SCALES = {0.78f, 0.90f, 1.00f, 1.30f};
 
@@ -366,6 +378,7 @@ public final class MobileSpeedCameras {
     static volatile int MOBILE_SOUND = Chime.SOUND_BLITZER_BEEP;
     static volatile int RENDER_MODE = RENDER_NATIVE;
     static volatile int MARKER_SIZE = MARKER_SIZE_STANDARD;
+    static volatile int ICON_STYLE = ICON_STYLE_BOLD;
 
     private static volatile List<MobileCamera> cached = Collections.emptyList();
     private static volatile List<FetchedRegion> coveredRegions = Collections.emptyList();
@@ -389,6 +402,10 @@ public final class MobileSpeedCameras {
     private static volatile long mapAnchorEpoch = 1L;
     private static volatile long lastLocationPollCheckElapsed = 0L;
     private static volatile boolean hasScannedInSession = false;
+
+    static boolean hasScannedInSession() {
+        return hasScannedInSession;
+    }
     private static volatile boolean busy;
     private static volatile boolean pendingForcePoll;
     private static volatile boolean diskLoaded;
@@ -696,12 +713,14 @@ public final class MobileSpeedCameras {
         if (original == null || cam == null) return false;
         String t = original.trim();
         if (t.isEmpty()) return true;
-        if (t.length() <= 28) {
+        if (t.length() <= 34) {
             if (!cam.vmax.isEmpty() && (t.startsWith(cam.vmax) || t.equals(cam.badgeGlyph))) return true;
             if (t.startsWith("\uD83D\uDEA8") || t.startsWith("\u26A0")) return true;
             String low = t.toLowerCase(Locale.ROOT);
-            if (low.contains("mobile") || low.contains("fixed") || low.contains("trailer")
-                    || low.contains("red light") || low.contains("police") || low.contains("on route")) {
+            if (low.contains("km/h") || low.contains("mobile") || low.contains("fixed")
+                    || low.contains("trailer") || low.contains("red light") || low.contains("distance")
+                    || low.contains("police") || low.contains("on route") || low.contains("blitzer")
+                    || low.endsWith("cam")) {
                 return true;
             }
         }
@@ -1452,6 +1471,11 @@ public final class MobileSpeedCameras {
         return Math.max(0, Math.min(MARKER_SIZE_LABELS.length - 1, s));
     }
 
+    public static int iconStyle(Context c) {
+        int s = prefs(c).getInt(KEY_ICON_STYLE, ICON_STYLE_BOLD);
+        return Math.max(0, Math.min(ICON_STYLE_LABELS.length - 1, s));
+    }
+
     static boolean useOverlayMarkers() {
         return RENDER_MODE == RENDER_OVERLAY;
     }
@@ -1570,6 +1594,25 @@ public final class MobileSpeedCameras {
         int clamped = Math.max(0, Math.min(MARKER_SIZE_LABELS.length - 1, size));
         prefs(c).edit().putInt(KEY_MARKER_SIZE, clamped).commit();
         MARKER_SIZE = clamped;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
+    }
+
+    public static void setIconStyle(Context c, int style) {
+        int clamped = Math.max(0, Math.min(ICON_STYLE_LABELS.length - 1, style));
+        prefs(c).edit().putInt(KEY_ICON_STYLE, clamped).commit();
+        ICON_STYLE = clamped;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
+    }
+
+    static void onTransitStateChanged() {
+        if (Steer.isPublicTransportSuppressed()) {
+            resetActiveNavAlert();
+            clearWatcherWake();
+        }
         invalidateMemoizedLists();
         SavedOnMap.refreshNow();
         MobileCameraOverlay.onSettingsOrStateChanged();
@@ -1766,6 +1809,8 @@ public final class MobileSpeedCameras {
         BATTERY_SAVER = batterySaver(c);
         RENDER_MODE = renderMode(c);
         MARKER_SIZE = markerSize(c);
+        ICON_STYLE = iconStyle(c);
+        Steer.loadTransitMapLayer(c);
         if (ON && MOBILE_SOUND == Chime.SOUND_VOICE_BLITZER) {
             Chime.warmUpVoice(c);
         }
@@ -2288,7 +2333,8 @@ public final class MobileSpeedCameras {
      * Also keeps native GL map markers anchored to the live viewport when panning inside cached regions.
      */
     static void maybeAutoPrefetchViewport(ViewGroup decor) {
-        boolean routePreview = !navigating && Steer.sessionOpen();
+        if (Steer.isPublicTransportSuppressed()) return;
+        boolean routePreview = !navigating && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
         if (!ON || debugNavActive) return;
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
@@ -5508,9 +5554,14 @@ public final class MobileSpeedCameras {
     }
 
     static List<Object> mapItems() {
-        if (!ON) return Collections.emptyList();
+        if (!ON || Steer.isPublicTransportSuppressed()) {
+            memoizedMapCameras = Collections.emptyList();
+            memoizedMapItems = Collections.emptyList();
+            memoizedMapItemsKey = "";
+            return Collections.emptyList();
+        }
         boolean nav = navigating || debugNavActive;
-        boolean routePreview = !nav && Steer.sessionOpen();
+        boolean routePreview = !nav && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
         if (nav && !NAV) return Collections.emptyList();
         if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
 
@@ -5546,7 +5597,7 @@ public final class MobileSpeedCameras {
                 + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
                 + (MAP ? 1 : 0) + ":" + (hasScannedInSession ? 1 : 0) + ":" + MIN_CONFIRMS_IDX + ":" + mapAnchorEpoch + ":"
                 + (FILTER_REDLIGHT ? 1 : 0) + ":" + (POLICE ? 1 : 0) + ":" + SOURCE_MODE + ":"
-                + RENDER_MODE + ":" + MARKER_SIZE + ":"
+                + RENDER_MODE + ":" + MARKER_SIZE + ":" + ICON_STYLE + ":"
                 + navRouteState + ":" + qNavAlong + ":" + alertId + ":" + dbgPrimId + ":"
                 + (waze != null ? waze.size() : 0) + ":" + qAnchorLat + ":" + qAnchorLng;
         if (key.equals(memoizedMapItemsKey)) {
@@ -5562,22 +5613,37 @@ public final class MobileSpeedCameras {
         }
         memoizedMapCameras = Collections.unmodifiableList(new ArrayList<>(chosen));
         List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
+        RouteMatch activeNavRoute = (nav && !debugNavActive) ? matchUserToRoutes(anchorLat, anchorLng, currentHeading) : null;
+        List<RouteGeometry> navCandidateRoutes = (nav && !debugNavActive && activeNavRoute == null)
+                ? candidateRoutes : Collections.emptyList();
         List<Object> out = new ArrayList<>(chosen.size());
         Map<String, Object> lists = new HashMap<>();
         // Bucket subtitle age to 5-minute intervals so SavedOnMap.cachedItem reuses identical pin instances!
         long bucketedNowMs = (System.currentTimeMillis() / 300_000L) * 300_000L;
+        int iconStyle = ICON_STYLE;
         for (int i = 0; i < chosen.size(); i++) {
             MobileCamera cam = chosen.get(i);
             boolean isAlertPin = !alertId.isEmpty() && alertId.equals(cam.id);
-            boolean onPreviewRoute = routePreview && !previewRoutes.isEmpty()
-                    && isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
+            boolean onRouteHighlight = false;
+            if (routePreview && !previewRoutes.isEmpty()) {
+                onRouteHighlight = isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
+            } else if (nav && !debugNavActive) {
+                if (activeNavRoute != null) {
+                    boolean exactFixed = isExactStationaryCamera(cam);
+                    onRouteHighlight = projectPointOnRouteStrict(
+                            activeNavRoute.route, activeNavRoute.alongM, -12.0, 15_000.0,
+                            cam.lat, cam.lng, exactFixed, cam.street, null);
+                } else if (!navCandidateRoutes.isEmpty()) {
+                    onRouteHighlight = isPointOnAnyCandidateRoute(cam.lat, cam.lng, navCandidateRoutes, 65.0);
+                }
+            }
             String listModeKey;
             String listEmoji;
-            if (isAlertPin || onPreviewRoute) {
-                listModeKey = (isAlertPin ? "ungoogled:mobile:alert:" : "ungoogled:mobile:route:") + cam.kind;
+            if (isAlertPin || onRouteHighlight) {
+                listModeKey = (isAlertPin ? "ungoogled:mobile:alert:" : "ungoogled:mobile:route:") + iconStyle + ":" + cam.kind;
                 listEmoji = "\uD83D\uDEA8";
             } else {
-                listModeKey = "ungoogled:mobile:" + cam.kind;
+                listModeKey = "ungoogled:mobile:" + iconStyle + ":" + cam.kind;
                 listEmoji = emoji(cam.kind);
             }
             Object list = lists.get(listModeKey);
@@ -5589,7 +5655,7 @@ public final class MobileSpeedCameras {
                         listEmoji);
                 lists.put(listModeKey, list);
             }
-            String title = nativePinTitle(cam, isAlertPin, onPreviewRoute);
+            String title = nativePinTitle(cam, isAlertPin, onRouteHighlight);
             String subtitle = subtitle(cam, Math.max(bucketedNowMs, Math.max(cam.createdAtMs, cam.confirmedAtMs)));
             Object item = SavedOnMap.cachedItem(0, 0, cam.lat, cam.lng, title, subtitle, 0, list, false);
             if (item != null) out.add(item);
@@ -5606,38 +5672,50 @@ public final class MobileSpeedCameras {
             case KIND_MOBILE_REDLIGHT: return "Red light";
             case KIND_MOBILE_DISTANCE: return "Distance";
             case KIND_POLICE: return "Police";
-            case KIND_FIXED_SPEED: return "Fixed";
-            default: return "Mobile";
+            case KIND_FIXED_SPEED: return "Fixed cam";
+            default: return "Mobile cam";
         }
     }
 
-    private static String nativePinTitle(MobileCamera cam, boolean isAlertPin, boolean onPreviewRoute) {
+    private static String nativePinTitle(MobileCamera cam, boolean isAlertPin, boolean onRoute) {
         int size = MARKER_SIZE;
         String speedNum = (!cam.vmax.isEmpty() && !"?".equals(cam.vmax))
                 ? cam.vmax.replace(" km/h", "").trim()
                 : "";
         if (size == MARKER_SIZE_MINIMAL) {
-            if (isAlertPin || onPreviewRoute) {
+            if (isAlertPin || onRoute) {
                 return !speedNum.isEmpty() ? speedNum : shortKindWord(cam.kind);
             }
             return "";
         }
         if (size == MARKER_SIZE_COMPACT) {
             String base = !speedNum.isEmpty() ? speedNum : shortKindWord(cam.kind);
-            return (isAlertPin || onPreviewRoute) ? (base + " · Route") : base;
+            return (isAlertPin || onRoute) ? ("\uD83D\uDEA8 " + base) : base;
         }
         if (size == MARKER_SIZE_LARGE) {
             String full = label(cam);
-            if (isAlertPin || onPreviewRoute) {
+            if (isAlertPin || onRoute) {
                 return "\uD83D\uDEA8 " + full + " · ON ROUTE";
             }
             return "\u26A0 " + full;
         }
-        // MARKER_SIZE_STANDARD (balanced, concise native label)
-        String kindWord = shortKindWord(cam.kind);
-        String base = !speedNum.isEmpty() ? (speedNum + " · " + kindWord) : kindWord;
-        if (isAlertPin || onPreviewRoute) {
-            return base + " · On route";
+        // MARKER_SIZE_STANDARD: ultra-scannable speed limit front-and-center
+        String base;
+        if (!speedNum.isEmpty()) {
+            if (cam.kind == KIND_MOBILE_REDLIGHT) {
+                base = speedNum + " · Red light";
+            } else if (cam.kind == KIND_TRAILER) {
+                base = speedNum + " · Trailer";
+            } else if (cam.kind == KIND_MOBILE_DISTANCE) {
+                base = speedNum + " · Distance";
+            } else {
+                base = speedNum + " km/h";
+            }
+        } else {
+            base = shortKindWord(cam.kind);
+        }
+        if (isAlertPin || onRoute) {
+            return "\uD83D\uDEA8 " + base;
         }
         return base;
     }
@@ -5660,7 +5738,7 @@ public final class MobileSpeedCameras {
                 refLng = fetchedLng;
             }
         } else {
-            boolean routePreview = Steer.sessionOpen();
+            boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
             if (routePreview && !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
                 refLat = lastLiveCamLat;
                 refLng = lastLiveCamLng;
@@ -5713,7 +5791,8 @@ public final class MobileSpeedCameras {
                                               boolean filterRedLight, boolean allowPolice,
                                               RouteMatch activeRoute, int cap) {
         if (!nav) {
-            List<RouteGeometry> previewRoutes = Steer.sessionOpen() ? freshCandidateRoutesForPreview() : Collections.emptyList();
+            boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
+            List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
             if (!previewRoutes.isEmpty()) {
                 List<MobileCamera> onRouteCams = new ArrayList<>();
                 List<MobileCamera> offRouteCams = new ArrayList<>();
@@ -5745,12 +5824,65 @@ public final class MobileSpeedCameras {
             return candidates.size() <= cap ? candidates : candidates.subList(0, cap);
         }
 
-        List<NavRoadMarker> ranked = selectRelevantNavMarkers(
-                source, lat, lng, heading, minConfs, filterRedLight, allowPolice,
-                activeRoute, 10_000.0, cap);
-        List<MobileCamera> out = new ArrayList<>(ranked.size());
-        for (int i = 0; i < ranked.size(); i++) {
-            out.add(ranked.get(i).cam);
+        // Active Turn-by-Turn Navigation map pins:
+        // 1. Active alert trap + all upcoming traps on the active route (up to 15 km ahead, never
+        //    dropped just because alternative routes diverge ahead) come first.
+        // 2. If activeRoute isn't locked yet (parked at start, GPS settling, mid-reroute), prioritize
+        //    traps along candidateRoutes.
+        // 3. Fill remaining slots up to cap with nearby traps (within 8 km) so native map pins never
+        //    disappear during navigation while audio/HUD alerts remain strictly route-locked.
+        String alertId = activeNavAlertCamId;
+        List<NavRoadMarker> onRouteRanked = new ArrayList<>();
+        List<MobileCamera> nearbyFallback = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+        List<RouteGeometry> fallbackRoutes = (activeRoute == null) ? candidateRoutes : Collections.emptyList();
+        double[] alongOut = new double[1];
+
+        for (int i = 0; i < source.size(); i++) {
+            MobileCamera cam = source.get(i);
+            boolean isAlerted = !alertId.isEmpty() && alertId.equals(cam.id);
+            if (!isAlerted && !passesTypeAndConfirmFilter(cam, minConfs, filterRedLight, allowPolice)) continue;
+            if (isAlerted) {
+                double d = Math.max(0.0, activeWarnLastDistM > 0.0 ? activeWarnLastDistM : distMeters(lat, lng, cam.lat, cam.lng));
+                onRouteRanked.add(new NavRoadMarker(cam, d, true, true));
+                seenIds.add(cam.id);
+                continue;
+            }
+            if (activeRoute != null) {
+                boolean exactFixed = isExactStationaryCamera(cam);
+                if (projectPointOnRouteStrict(activeRoute.route, activeRoute.alongM, -12.0, 15_000.0,
+                        cam.lat, cam.lng, exactFixed, cam.street, alongOut)) {
+                    onRouteRanked.add(new NavRoadMarker(cam, alongOut[0], false, true));
+                    seenIds.add(cam.id);
+                    continue;
+                }
+            } else if (!fallbackRoutes.isEmpty()
+                    && isPointOnAnyCandidateRoute(cam.lat, cam.lng, fallbackRoutes, 65.0)) {
+                double d = distMeters(lat, lng, cam.lat, cam.lng);
+                if (d <= 20_000.0) {
+                    onRouteRanked.add(new NavRoadMarker(cam, d, false, true));
+                    seenIds.add(cam.id);
+                    continue;
+                }
+            }
+            double distM = distMeters(lat, lng, cam.lat, cam.lng);
+            if (distM <= 8_000.0) {
+                nearbyFallback.add(cam);
+            }
+        }
+
+        Collections.sort(onRouteRanked, NavMarkerPriorityComparator.INSTANCE);
+        Collections.sort(nearbyFallback, new DistanceSqComparator(lat, lng));
+
+        List<MobileCamera> out = new ArrayList<>(Math.min(cap, onRouteRanked.size() + nearbyFallback.size()));
+        for (int i = 0; i < onRouteRanked.size() && out.size() < cap; i++) {
+            out.add(onRouteRanked.get(i).cam);
+        }
+        for (int i = 0; i < nearbyFallback.size() && out.size() < cap; i++) {
+            MobileCamera cam = nearbyFallback.get(i);
+            if (seenIds.add(cam.id)) {
+                out.add(cam);
+            }
         }
         return out;
     }
@@ -6428,6 +6560,10 @@ public final class MobileSpeedCameras {
 
     private static void evaluateNavigationWarning(Location l, float speedMs, float headingDeg) {
         if (l == null || !ON || !NAV || !navigating) return;
+        if (Steer.isPublicTransportSuppressed()) {
+            if (activeWarnCam != null) resetActiveNavAlert();
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         double lat = l.getLatitude(), lng = l.getLongitude();
         if (speedMs >= 1.5f || lastRoadTileAttemptElapsed == 0L || (now - lastRoadTileAttemptElapsed) >= 15_000L) {
@@ -7979,6 +8115,10 @@ public final class MobileSpeedCameras {
 
     private static void evaluateWatcherProximity(Location l, float speedMs, float headingDeg) {
         if (!ON || !WATCHER || navigating || debugNavActive || l == null) return;
+        if (Steer.isPublicTransportSuppressed()) {
+            if (watcherWakeCam != null) clearWatcherWake();
+            return;
+        }
         Context c = Shapes.appContext();
         if (c == null) return;
 
@@ -8953,13 +9093,35 @@ public final class MobileSpeedCameras {
     }
 
     private static String emoji(int kind) {
+        int style = ICON_STYLE;
+        if (style == ICON_STYLE_ALERT) {
+            switch (kind) {
+                case KIND_TRAILER: return "\uD83D\uDCA5";         // vivid red/gold flash burst
+                case KIND_MOBILE_REDLIGHT: return "\uD83D\uDED1"; // solid red octagon
+                case KIND_MOBILE_DISTANCE: return "\u26A1";       // vivid gold lightning flash
+                case KIND_POLICE: return "\uD83D\uDC6E";          // bright blue police officer
+                case KIND_FIXED_SPEED: return "\uD83D\uDED1";     // solid red octagon
+                default: return "\uD83D\uDEA8";                   // vivid crimson siren
+            }
+        }
+        if (style == ICON_STYLE_CLASSIC) {
+            switch (kind) {
+                case KIND_TRAILER: return "\u26A0\uFE0F";         // warning triangle
+                case KIND_MOBILE_REDLIGHT: return "\uD83D\uDEA6"; // traffic light
+                case KIND_MOBILE_DISTANCE: return "\u23F1\uFE0F"; // stopwatch
+                case KIND_POLICE: return "\uD83D\uDC6E";          // police officer
+                case KIND_FIXED_SPEED: return "\uD83D\uDCF7";     // camera
+                default: return "\uD83D\uDCF8";                   // camera with flash
+            }
+        }
+        // ICON_STYLE_BOLD (default): maximum-contrast saturated road/warning symbols
         switch (kind) {
-            case KIND_TRAILER: return "\uD83D\uDCF8";         // camera with flash
-            case KIND_MOBILE_REDLIGHT: return "\uD83D\uDEA6"; // vertical traffic light
-            case KIND_MOBILE_DISTANCE: return "\uD83D\uDCCF"; // straight ruler
-            case KIND_POLICE: return "\uD83D\uDE94";          // oncoming police car
-            case KIND_FIXED_SPEED: return "\uD83D\uDCF7";     // fixed camera
-            default: return "\uD83D\uDCE1";                   // satellite antenna / radar
+            case KIND_TRAILER: return "\u26A0\uFE0F";             // bold yellow-black warning triangle
+            case KIND_MOBILE_REDLIGHT: return "\uD83D\uDED1";     // bold solid crimson octagon
+            case KIND_MOBILE_DISTANCE: return "\u26A0\uFE0F";     // bold yellow-black warning triangle
+            case KIND_POLICE: return "\uD83D\uDC6E";              // vivid blue police officer
+            case KIND_FIXED_SPEED: return "\u26D4";               // bold red sign with crisp white bar
+            default: return "\uD83D\uDD34";                       // bold solid crimson dot (mobile radar)
         }
     }
 

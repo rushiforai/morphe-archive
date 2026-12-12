@@ -67,6 +67,8 @@ The patched LINE has a different signature from the official app, so it cannot b
 
 `Linimal` is added at the bottom of LINE's settings screen. Its settings are split into 8 pages: `Ads`, `AI features`, `Visible items`, `Privacy`, `Readers`, `Chats`, `Appearance`, and `Notifications & sign-in`.
 
+A short guide is shown once when you open LINE's main screen for the first time after installing or updating Linimal. You can reopen it anytime from `Getting started` on the Linimal settings screen.
+
 Linimal's settings screen, messages, and notifications follow LINE's display language and are shown in Japanese, English, Traditional Chinese, Thai, or Indonesian. Other languages fall back to English.
 
 The defaults below apply to new installs. Your settings are kept when you update. If a feature can't find its target (for example, because LINE changed), it is disabled automatically and can't be changed on the settings screen.
@@ -108,9 +110,10 @@ Display settings that hide parts of the screen take effect after the app restart
 | Chats | Don't use previews | OFF | Long-pressing a chat in the chat list opens the classic long-press menu instead of the preview. While on, the two preview settings below can't be changed (their saved values are kept). LINE Labs and your Premium subscription don't change. Takes effect after a restart. |
 | Chats | Make previews scrollable | OFF | Lets you scroll the chat preview opened by a long press. Does not change when previews are offered. Takes effect after a restart. |
 | Chats | Hide Premium prompt in preview | OFF | Hides the LINE Premium prompt and menu row in the scroll preview. The "You can scroll the screen" message stays. |
+| Chats | Keep unsent messages | OFF | Keeps messages unsent by others (in regular chats, including silent unsend, and OpenChat) on your device and shows "Unsent" below the time. Messages you unsend are still removed as usual. Messages unsent before your device ever received them cannot be restored. |
 | Chats | Open links in an external browser | OFF | Opens http / https links in chat text, rich messages, rich menus, and cards in your device's browser. LINE login and payment links open as before. |
 | Appearance | Pure black dark mode | OFF | When the device is in dark mode, makes the screen background, bottom tabs, and navigation bar pure black (`#000000`). Cards and bubbles keep their original colors. Parts colored by themes don't change. Takes effect after a restart. |
-| Appearance | Enable LINE's font settings | ON | Lets you choose and use the fonts in LINE's settings even on a re-signed LINE. Only for LINE's own font providers, the signature check is skipped. Which fonts you can use depends on your LINE subscription; this does not unlock fonts you haven't subscribed to. Takes effect after a restart. |
+| Appearance | Enable LINE's font settings | ON | Lets you choose and use the fonts in LINE's settings even on a re-signed LINE. Only for LINE's own font providers, the signature check is skipped. Which fonts you can use depends on your LINE subscription. Takes effect after a restart. |
 | Appearance | Use a custom font | OFF | Uses a TrueType or OpenType font (up to 64 MB) imported with "Choose font file" for text on LINE screens. Takes priority over the font chosen in LINE's settings. The file is stored in LINE's private app storage and is not sent anywhere. If LINE repeatedly stops during startup, the font is no longer used. Takes effect after a restart. |
 | Notifications & sign-in | Get notifications while closed | ON | See below. |
 | Notifications & sign-in | Google sign-in with MicroG-RE | ON | See below. |

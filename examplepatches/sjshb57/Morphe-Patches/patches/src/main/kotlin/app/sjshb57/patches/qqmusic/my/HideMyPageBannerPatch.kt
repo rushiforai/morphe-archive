@@ -1,6 +1,6 @@
 package app.sjshb57.patches.qqmusic.my
 
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -40,14 +40,14 @@ val hideMyPageBannerPatch = patch(
     execute {
         val target = MyPageBannerFingerprint.matchAll().single()
         val match = target.instructionMatches.last()
-        val register = target.method.registerName((target.method.implementation!!.instructions[match.index] as OneRegisterInstruction).registerA)
+        val register = target.method.registerName(target.method.implementation!!.instructions[match.index].registersUsed.single())
         target.method.addInstructions(
             match.index + 1,
             $$"""
                 const/16 t0, 0x8
                 invoke-virtual { $$register, t0 }, Landroid/view/View;->setVisibility(I)V
                 new-instance t0, Landroidx/recyclerview/widget/RecyclerView$LayoutParams;
-                const/16 t1, 0x0
+                const/4 t1, 0x0
                 invoke-direct { t0, t1, t1 }, Landroidx/recyclerview/widget/RecyclerView$LayoutParams;-><init>(II)V
                 invoke-virtual { $$register, t0 }, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
             """

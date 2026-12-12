@@ -37,7 +37,7 @@ internal fun frostedGlassTargets(context: BytecodePatchContext): FrostedGlassTar
     selectReleaseTargets(
         context = context,
         projection = ::frostedGlassProjectionTargets,
-        probe = FrostedGlassTargets::configure,
+        probe = FrostedGlassTargets::navApply,
         audited = FROSTED_GLASS_18_8,
     )
 

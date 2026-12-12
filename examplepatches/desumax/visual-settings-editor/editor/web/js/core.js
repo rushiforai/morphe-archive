@@ -311,6 +311,7 @@ def("fullscreen", "style", "fullscreen_video_scale swipe_overlay_style");
 
 def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_live_streams hide_youtube_doodles");
 def("feed", "layout", "feed_card_layout");
+def("feed", "style", "feed_glass_badges");
 
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
@@ -381,7 +382,9 @@ function slid(k, raw = V(k)) {
   return r ? Math.max(r.min, Math.min(r.max, v)) : v;
 }
 function setPref(k, v) { if (prefValues[k] === v && k in prefValues) return; prefValues[k] = v; changedPrefs.add(k); }
-function setPrefs(values) { for (const k in values) setPref(k, values[k]); }
+// (several at once is a reset, an undo or an import: the app saves those whatever is locked meanwhile, app-post.js)
+const bulkPrefs = new Set();
+function setPrefs(values) { for (const k in values) { if (!Object.is(prefValues[k], values[k])) bulkPrefs.add(k); setPref(k, values[k]); } }
 // A value Morphe keeps beside a setting, with no row of its own: the items it found on the screen the setting acts
 // on (Settings menu filter: YouTube's settings items; Navigation and Toolbar buttons order: the bar's buttons). The
 // app hands it over with the values and the setting's own dialog lists them (Settings menu filter asked
@@ -390,10 +393,15 @@ function setPrefs(values) { for (const k in values) setPref(k, values[k]); }
 // (catalogue captionEditor, list-captions.js) and what a pick list saves beside its row (pick.save, pick.extras:
 // the translation menu's favourites and switches). Morphe's values for them were dropped at load, so the caption
 // editor opened on the defaults instead of the phone's values.
+// Each with Morphe's default and the row that opens its dialog, so Reset, export and import count them like any setting.
 let rowlessOf = null;
-const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Set([
-  ...Object.values(CAT?.captionEditor?.settings || {}).map(x => x.key),
-  ...(CAT?.preferences || []).flatMap(x => x.pick ? [x.pick.save, ...(x.pick.extras || []).map(e => e.key)] : []).filter(Boolean)]) }).keys;
+const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Map([
+  ...Object.values(CAT?.captionEditor?.settings || {}).map(x => [x.key, { def: x.default, owner: "morphe_caption_appearance_editor" }]),
+  ...(CAT?.preferences || []).flatMap(x => x.pick ? [[x.pick.save, { def: x.pick.saveDefault ?? "", owner: x.key }], ...(x.pick.extras || []).map(e => [e.key, { def: e.default, owner: x.key }])] : []),
+  ["morphe_settings_menu_filter_strings", { def: "", owner: "morphe_settings_menu_filter" }],
+  ["morphe_series_tracker_completion_percent", { def: 92, owner: "morphe_series_tracker_completion" }],
+  ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],
+].filter(([k, r]) => k && !(CAT.preferences || []).some(p => p.key === k) && (CAT.preferences || []).some(p => p.key === r.owner))) }).keys;
 const isCompanion = k => /_discovered$/.test(k) || rowless().has(k);
 function loadPrefs(values) { for (const k in values) prefValues[k] = values[k]; }
 const ghosts = new Set();
@@ -407,9 +415,12 @@ NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dia
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
+// The App view's stand-in app (build_app_view.py) shares the page's storage with the web preview: its values, baseline
+// and pending list have a place of their own, or opening it wiped the choices saved in the web view.
+const LS_STATE = LS + (window.MorpheApp && window.MorpheApp.preview ? "-app" : "");
 const store = {
-  load() { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } },
-  save() { try { localStorage.setItem(LS, JSON.stringify({ state: changedOnly(), section })); } catch { /* storage unavailable */ } },
+  load() { try { return JSON.parse(localStorage.getItem(LS_STATE) || localStorage.getItem(LS) || "{}"); } catch { return {}; } },
+  save() { try { localStorage.setItem(LS_STATE, JSON.stringify({ state: changedOnly(), section })); } catch { /* storage unavailable */ } },
 };
 
 // defaults Morphe works out while it runs, as its code does: the first choice this version offers
@@ -515,7 +526,7 @@ function classicParentsOk(k) {
 }
 hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
-const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList",
+const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Preview the swipe zones", morphe_hide_aislist_attribution: "About AiSList",
   morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list-dialogs.js menuFilterDialog)
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
 // "About" and its sub-screen's name, not its raw key ("hide aislist about")
@@ -587,7 +598,8 @@ const ROW_TOGGLES = {};
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
   const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
-  const [left, right] = NEG_WORD.has(l0) ? [l0, l1] : [l1, l0];
+  // (Off / On in that order; a pair written the other way round is turned; two choices, Create / Notifications, keep theirs)
+  const [left, right] = NEG_WORD.has(l0) || !NEG_WORD.has(l1) ? [l0, l1] : [l1, l0];
   return `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${cur === left ? "l" : "r"}" data-tone="${NEG_WORD.has(cur) ? "neg" : "pos"}" aria-label="${esc(c.title)}: ${cur}"><i></i><span>${left}</span><span>${right}</span></button>`;
 }
 function entryLabel(k, v) { const e = (PREF[k]?.entries || []).find(x => String(x.value) === String(v)); return e ? e.label : String(v); }
@@ -657,11 +669,11 @@ function tapFeel(kind) {
 export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder,
   setTabOrder, tabsOf, A, STALE_VALUES, omitFromRedesign, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints,
   def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection,
-  setCAT, changedPrefs, state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store,
-  COMPUTED_DEFAULTS, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown, addCoveredParents,
-  SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf,
-  shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb,
-  clock, tapFeel };
+  setCAT, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless, isCompanion, loadPrefs, ghosts, NEEDS,
+  lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown,
+  addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk, title, unitOf, design,
+  setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML,
+  entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -674,20 +686,21 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   PREF: () => PREF, mode: () => mode, section: () => section, selected: () => selected, setSelected: () => setSelected,
   setModeValue: () => setModeValue, setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues,
   changedPrefs: () => changedPrefs, state: () => state, slid: () => slid, setPref: () => setPref,
-  setPrefs: () => setPrefs, rowlessOf: () => rowlessOf, rowless: () => rowless, isCompanion: () => isCompanion,
-  loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS,
-  lentTo: () => lentTo, LS: () => LS, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
-  initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
-  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
-  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
-  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
-  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
-  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
-  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
-  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
-  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  bulkPrefs: () => bulkPrefs, setPrefs: () => setPrefs, rowlessOf: () => rowlessOf, rowless: () => rowless,
+  isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS,
+  NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, LS_STATE: () => LS_STATE, store: () => store,
+  COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
+  changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
+  shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
+  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
+  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
+  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
+  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
+  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
+  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
+  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
+  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), omitFromRedesign: v => (omitFromRedesign = v), newFresh: v => (newFresh = v),
   newOf: v => (newOf = v), hintFailed: v => (hintFailed = v), dropHints: v => (dropHints = v), CAT: v => (CAT = v),

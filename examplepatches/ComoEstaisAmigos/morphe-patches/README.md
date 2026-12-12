@@ -27,7 +27,7 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.3.0](https://github.com/ComoEstaisAmigos/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
+> **[v1.4.0](https://github.com/ComoEstaisAmigos/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
 <details>
 <summary>📦 CK Zombies&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
 <br>
@@ -39,8 +39,8 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| Disable explosion shake | Stops the player fov shaking when something explodes. |  |
-| Disable friendly fire | Makes civilians immune to the player's shots and explosions. |  |
+| Disable explosion shake | Stops the player fov shaking when something explodes. *Off by default.* |  |
+| Disable friendly fire | Makes civilians immune to the player's shots and explosions. *Off by default.* |  |
 | Hide Daily Deal popup | Hides the annoying Daily Deal popup that shows at every launch. The deal is still in the store. |  |
 | Modern Android compatibility | Fixes the crash at launch on current Android and targets API 25 so that Android 14 and later install the game normally. |  |
 | Play intro once | Plays the intro video on the first launch after installing, and skips it after that. |  |
@@ -48,9 +48,9 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 | Render menus at 720p | Makes the menus, text and pictures full size on screens above 720p, where they are otherwise small. Menus are drawn at 720p and stretched to the screen, so they look slightly blurry. The 3D gameplay keeps the screen's own resolution and stays sharp. |  |
 | Show hidden weapons | Shows the two hidden weapons, AA-2012 and Dual MP-643, in the store. |  |
 | Smooth sound | Removes the stutter while firing, caused by the game building a new audio player for every sound. |  |
-| Stop requests to dead servers | Removes the 30 second wait on the loading screen and the daily offline message, and stops the game from contacting Tapjoy, OpenFeint and Glu's dead servers. |  |
-| Unlimited ammo | Ammo never decreases, and reloading still works. |  |
-| Unlimited currency | A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. If you install the patched app as an update, your current balance stays as it is. |  |
+| Stop requests to dead servers | Removes the 30 second wait on the loading screen and the daily offline message, and stops the game from sending usage data to analytics and ad services. |  |
+| Unlimited ammo | Ammo never decreases, and reloading still works. *Off by default.* |  |
+| Unlimited currency | A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. If you install the patched app as an update, your current balance stays as it is. *Off by default.* |  |
 
 </details>
 
@@ -65,12 +65,12 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| Disable telemetry | Stops the game from sending usage data to analytics and ad services, and from contacting Glu's servers at launch. |  |
+| Disable telemetry | Stops the game from sending usage data to analytics and ad services. |  |
 | Modern Android compatibility | Fixes the crash at launch on current Android and targets API 25 so that Android 14 and later install the game normally. |  |
 | Play intro once | Plays the intro video on the first launch after installing, and skips it after that. |  |
 | Remove unused permissions | Removes permissions the game no longer needs, such as phone and accounts, along with the dead services that needed them. |  |
-| Unlimited ammo | Ammo never decreases, and reloading still works. |  |
-| Unlimited currency | A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. If you install the patched app as an update, your current balance stays as it is. |  |
+| Unlimited ammo | Ammo never decreases, and reloading still works. *Off by default.* |  |
+| Unlimited currency | A fresh install starts with 999,999,999 Glu credits and 999,999,999 Cash. If you install the patched app as an update, your current balance stays as it is. *Off by default.* |  |
 
 </details>
 
@@ -88,7 +88,7 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 | Disable telemetry | Stops the game from sending usage data to analytics and ad services. |  |
 | Modern Android compatibility | Fixes the crash at launch on current Android and targets API 25 so that Android 14 and later install the game normally. |  |
 | Remove unused permissions | Removes permissions the game no longer needs, such as phone and accounts, along with the dead services that needed them. |  |
-| Unlimited currency | A fresh install starts with 99,999,999 Glory and 99,999,999 Gold. If you install the patched app as an update, your current balance stays as it is. |  |
+| Unlimited currency | A fresh install starts with 99,999,999 Glory and 99,999,999 Gold. If you install the patched app as an update, your current balance stays as it is. *Off by default.* |  |
 
 </details>
 

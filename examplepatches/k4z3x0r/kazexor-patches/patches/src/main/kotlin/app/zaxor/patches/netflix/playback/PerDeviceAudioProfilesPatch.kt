@@ -19,7 +19,12 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-internal val perDeviceAudioProfilesPatch = patch {
+@Suppress("unused")
+val perDeviceAudioProfilesPatch = patch(
+    name = "Per-Device Audio DSP Profiles",
+    description = "Remembers separate audio boost and EQ profiles for Headphones, Speaker, and Bluetooth.",
+    default = true,
+) {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch, audioVolumeBoostPatch)

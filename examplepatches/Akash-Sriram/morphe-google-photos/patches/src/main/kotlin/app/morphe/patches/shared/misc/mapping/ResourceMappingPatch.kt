@@ -93,14 +93,14 @@ data class ResourceElement(val type: ResourceType, val name: String, val id: Lon
 private lateinit var resourceMappings: MutableMap<String, ResourceElement>
 
 private fun setResourceId(type: ResourceType, name: String, id: Long) {
-    resourceMappings[type.value + name] = ResourceElement(type, name, id)
+    resourceMappings["${type.value}:$name"] = ResourceElement(type, name, id)
 }
 
 /**
  * @return A resource id of the given resource type and name.
  * @throws PatchException if the resource is not found.
  */
-fun getResourceId(type: ResourceType, name: String) = resourceMappings[type.value + name]?.id
+fun getResourceId(type: ResourceType, name: String) = resourceMappings["${type.value}:$name"]?.id
     ?: throw PatchException("Could not find resource type: $type name: $name")
 
 /**
@@ -111,7 +111,7 @@ fun getResourceElements() = Collections.unmodifiableCollection(resourceMappings.
 /**
  * @return If the resource exists.
  */
-fun hasResourceId(type: ResourceType, name: String) = resourceMappings[type.value + name] != null
+fun hasResourceId(type: ResourceType, name: String) = resourceMappings["${type.value}:$name"] != null
 
 class ResourceLiteralFilter(
     type: ResourceType,

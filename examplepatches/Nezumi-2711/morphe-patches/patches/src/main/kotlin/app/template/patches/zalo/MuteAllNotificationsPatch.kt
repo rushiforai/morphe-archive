@@ -71,8 +71,8 @@ private object CanEnterNotificationFlowFingerprint : Fingerprint(
     ),
 )
 
-// Group/community ChatInfo option list builder (x04.B). The strip [search, add member, background,
-// mute] is wrapped in f04(ArrayList, Z) and added first; the new row goes right after it.
+// Group/community ChatInfo option list builder (j54.B). The strip [search, add member, background,
+// mute] is wrapped in r44(ArrayList, Z) and added first; the new row goes right after it.
 private object GroupChatInfoOptionsFingerprint : Fingerprint(
     returnType = "Ljava/util/ArrayList;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -89,7 +89,7 @@ private object GroupChatInfoOptionsFingerprint : Fingerprint(
     ),
 )
 
-// Group/community right menu v2 builder (a14.X, override of the abstract hc1.X()List). Section 1 is the
+// Group/community right menu v2 builder (l54.X, override of the abstract mf1.X()List). Section 1 is the
 // strip jxl(id, [search, add member, manage, mute], isCommunity) added to an inner list, which is then
 // committed to the outer list with addAll; the new switch row goes right after that commit.
 private object GroupRightMenuV2ItemsFingerprint : Fingerprint(
@@ -197,7 +197,7 @@ val muteAllNotificationsPatch = patch(
         packageName = "com.zing.zalo",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.11.01")),
+        targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -380,8 +380,8 @@ val muteAllNotificationsPatch = patch(
             invoke-virtual {v$listRegister, v$rowRegister}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
         """.trimIndent(), ExternalLabel("nezumi_mute_all_row_done", rowResume))
 
-        // Click: the group builder's option handler (x04.M(a04)V, the override of fc1.M). Our row toggles the
-        // per-group override and asks ChatInfoView to rebuild the list through the base fc1.Q() forwarder.
+        // Click: the group builder's option handler (j54.M(m44)V, the override of kf1.M). Our row toggles the
+        // per-group override and asks ChatInfoView to rebuild the list through the base kf1.Q() forwarder.
         val groupClass = GroupChatInfoOptionsFingerprint.classDef
         val baseType = groupClass.superclass!!
         val baseClass = classDefBy(baseType)
@@ -395,7 +395,7 @@ val muteAllNotificationsPatch = patch(
                         !AccessFlags.STATIC.isSet(base.accessFlags) && !AccessFlags.ABSTRACT.isSet(base.accessFlags)
                 }
         }
-        // fc1.Q()V: forwards to ChatInfoView, which rebuilds the option list.
+        // kf1.Q()V: forwards to ChatInfoView, which rebuilds the option list.
         fun isChatInfoRefresh(method: Method): Boolean {
             val code = method.implementation?.instructions?.toList() ?: return false
             return method.returnType == "V" && method.parameterTypes.isEmpty() &&
@@ -419,7 +419,7 @@ val muteAllNotificationsPatch = patch(
             return-void
         """.trimIndent(), ExternalLabel("nezumi_original_group_option", clickImpl.instructions.first()))
 
-        // Right menu v2 (server flag chat_right_menu@new_version): group/community list builder a14.X. The
+        // Right menu v2 (server flag chat_right_menu@new_version): group/community list builder l54.X. The
         // row is Zalo's own switch model kxl built with the synthetic constructor every row in X uses.
         check(GroupRightMenuV2ItemsFingerprint.matchAll(1..1).size == 1)
         val v2Items = GroupRightMenuV2ItemsFingerprint.method
@@ -506,8 +506,8 @@ val muteAllNotificationsPatch = patch(
             invoke-virtual {v$v2ListRegister, v9}, $listAdd
         """.trimIndent(), ExternalLabel("nezumi_v2_row_done", v2Resume))
 
-        // v2 click: hc1.M(a04) reads the option id and calls b0(I)V, which a14 overrides. Our id toggles the
-        // override and rebuilds through the inherited fc1.Q() forwarder (a14 overrides Q with other behavior).
+        // v2 click: mf1.M(m44) reads the option id and calls b0(I)V, which l54 overrides. Our id toggles the
+        // override and rebuilds through the inherited kf1.Q() forwarder (l54 overrides Q with other behavior).
         val v2Base = classDefBy(v2BaseType)
         val v2Click = v2Class.methods.single { method ->
             method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf("I") &&

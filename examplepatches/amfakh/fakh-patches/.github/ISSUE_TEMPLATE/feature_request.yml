@@ -1,6 +1,5 @@
 name: Feature request
 description: Suggest a new patch or a change to an existing patch
-title: "feat: "
 labels: [enhancement]
 body:
   - type: markdown

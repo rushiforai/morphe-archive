@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-12T03:15:00Z",
+  "headCodeCommit": "114a0db7",
+  "finalBundleMppSha256": "0300acc99a7e9cf0e6e0138ca345bba6e908914267539cdf85793efbc351515d",
+  "gradleFullSuite": {
+    "command": ".\\gradlew.bat test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --console=plain",
+    "result": "PASS (BUILD SUCCESSFUL in 56s)"
+  },
+  "ciGates": {
+    "portfolio_quality_gate": "PASS (prod_files=985, secret_files=1577, so_16kb=1/1, blockers=0, warnings=0)",
+    "localization_quality_gate": "PASS (248 offline locales x 204 keys = 50,592 strings, 17 RTL, errors=0, warnings=0)",
+    "translation_review_gate": "PASS (invalid_records=0)",
+    "provenance_attribution_gate": "PASS (sources=980, modified_by=0, patches=280, errors=0, warnings=0)",
+    "support_center_gate": "PASS (5/5 apps, errors=0, warnings=0)",
+    "feature_gap_gate": "PASS (apps=5, live_patches=280, candidates=244, blockers=0, warnings=0)",
+    "verify_return_hooks_audit": "PASS (0 unguarded HIGH-risk, all guarded SAFE)",
+    "bytecode_safety_gate": "PASS (files=421, return_param_hooks=12, HIGH=0, MEDIUM=0, LOW=0, GUARDED=12)",
+    "aurora_performance_gate": "PASS (generatedJava=1096457/1572864B, packs=248, releaseArtifact=14109385/83886080B)",
+    "js_syntax_check": "PASS (upstream_version_watch.mjs)",
+    "python_script_unittests": "PASS (40/40 tests across 8 test modules)"
+  },
+  "morpheCliAndDeviceSmoke": {
+    "Google Maps 26.49.00": "PASS (45/45 --validate 0 err, dexdump 13/13, ART PASS 1991ms, live BUG-MAPS-15 AR RTL + EN Hub 0 VI leaks, BUG-MAPS-16 Quick Sheet live Master Pause/Resume clearing & restoring 120Hz+KEEP_SCREEN_ON on same Window{c7b076e}, non-root cold/warm zaxor-maps://settings, Pro Strip Presets/SafeMode/Health/.kxprof PASS)",
+    "Google Photos 8.4.0 & 8.3.0": "PASS (34/34 --validate 0 err on BOTH 8.4.0 & 8.3.0, dexdump 12/12 & 11/11, ART PASS 2291ms, live BUG-PHOTOS-03 on same HomeActivity Window{5a8a106} ZERO restart: 120Hz ON -> live Master Pause ON cleared -> live Master Pause OFF restored, Pro Strip + Viewer/Pixel/Hygiene studios PASS)",
+    "Zalo 26.12.01": "PASS (56/56 --validate 0 err, dexdump 8/8, BUG-ZALO-08 shouldEnableSlideToSelect:(Z)Z verified in classes7.dex, ART PASS 1771ms, live launch 0 critical errors)",
+    "Locket Widget 1.247.3 (RN) & 2.2.3 (Native)": "PASS_ON_1_247_3_BLOCKED_ON_2_2_3 (63/63 --validate 0 err on locket.apks 1.247.3, dexdump 7/7 OK, v3 signed 40360595...; 2.2.3 clean-stock repatch/device-retest BLOCKED pending stock 2.2.3 APK; all 10 fixes unit-tested & bundled)",
+    "Netflix 9.95.0": "PASS (69/69 --validate 0 err, dexdump 8/8, libkxguard.so 16KB aligned, ART PASS 1568ms, BUG-NETFLIX-05 KeepScreenAwake ownership test PASS + live 120Hz ON preferredRefreshRate=120.00001/preferredDisplayMode=2 vs OFF both cleared)"
+  }
+}

@@ -41,15 +41,13 @@ class ExpansionDownloaderManifestTest {
     }
 
     @Test
-    fun `kept expansion types are Helpers and its log, and the emptied count matches stock`() {
+    fun `kept expansion type is Helpers and the removed count matches stock`() {
         assertEquals(
-            setOf(
-                "Lcom/google/android/vending/expansion/downloader/Helpers;",
-                "Lcom/google/android/vending/expansion/downloader/Helpers\$Log;",
-            ),
+            setOf("Lcom/google/android/vending/expansion/downloader/Helpers;"),
             KEPT_EXPANSION_TYPES,
         )
-        assertEquals(64, EMPTIED_EXPANSION_CLASSES)
+        assertEquals(65, EMPTIED_EXPANSION_CLASSES)
+        assertFalse(HELPERS_LOG in KEPT_EXPANSION_TYPES)
         assertTrue(KEPT_EXPANSION_TYPES.all { it.startsWith(EXPANSION_PREFIX) })
     }
 

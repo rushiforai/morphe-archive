@@ -42,7 +42,8 @@ internal val COMPATIBILITY_FILES = Compatibility(
     signatures = setOf(
         "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14",
     ),
-    targets = listOf(AppTarget(version = null, minSdk = 26)),
+    // The version the patches are made and tested with: Morphe Manager shows it as the stable one.
+    targets = listOf(AppTarget(version = "1.13298.1030499603.1-release", minSdk = 26)),
 )
 
 /** GoogleApiAvailability's "is Play services available" check: (Context, int) -> status code. */
@@ -81,44 +82,55 @@ val filesGmsCoreSupportPatch = patch(
         PlayServicesAvailableFingerprint.method.returnEarly(0)
         PlayServicesEnsureFingerprint.method.returnEarly()
 
-        // Exact names: Play services' package, permissions, actions and authorities.
-        val exact = (GMS_NAMES + GMS_AUTHORITIES + GMS_PACKAGE).toSet()
-        val names = replaceStrings(exact.map { string(it) }) { _, _, s -> toMicroG(s) }
-        // content://<authority>/... links to Play services' providers.
-        val links = replaceStrings(listOf(string("content://com.google", StringComparisonType.STARTS_WITH))) { _, _, s ->
-            val authority = GMS_AUTHORITIES.firstOrNull { s == "content://$it" || s.startsWith("content://$it/") }
-            if (authority == null) s else "content://" + toMicroG(authority) + s.removePrefix("content://$authority")
-        }
-
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val root = manifest.root
-            // Cloud messaging permissions and actions in the manifest.
-            for (element in manifest.elements()) {
-                for (attribute in element.attributeNames.toList()) {
-                    val value = element.attribute(attribute) ?: continue
-                    if (value.contains("com.google.android.c2dm")) {
-                        element.setAttribute(attribute, value.replace("com.google.android.c2dm", "app.revanced.android.c2dm"))
-                    }
-                }
-            }
-            // Android 11+ only shows an app the packages it declares.
-            val queries = manifest.elements("queries").firstOrNull() ?: root.appendChild("queries")
-            if (queries.children("package").none { it.attribute("android:name") == MICROG_PACKAGE }) {
-                queries.appendChild("package") { setAttribute("android:name", MICROG_PACKAGE) }
-            }
-            // Tells MicroG-RE who the app really is, so it signs in as the original Files app.
-            val application = manifest.elements("application").first()
-            fun metaData(name: String, value: String) {
-                application.appendChild("meta-data") {
-                    setAttribute("android:name", name)
-                    setAttribute("android:value", value)
-                }
-            }
-            metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", FILES_PACKAGE)
-            metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", FILES_SIGNATURE_SHA1)
-            metaData("$MICROG_PREFIX.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
-        }
-
+        val (names, links) = useMicroGRe(FILES_PACKAGE, FILES_SIGNATURE_SHA1)
         gmsLogger.info("MicroG-RE support: $names names and $links links now point to $MICROG_PACKAGE")
     }
+}
+
+/**
+ * Points an app at MicroG-RE instead of Play services: every exact Play services name (package, permissions, actions,
+ * authorities) and content:// link in the code, the cloud messaging names in the manifest, MicroG-RE in the manifest's
+ * queries, and the app's original package and signature (SHA-1, lowercase hex) for MicroG-RE, so Google sign-in works
+ * with the re-signed app. Returns the names and links changed in the code.
+ */
+internal fun useMicroGRe(originalPackage: String, signatureSha1: String): Pair<Int, Int> {
+    // Exact names: Play services' package, permissions, actions and authorities.
+    val exact = (GMS_NAMES + GMS_AUTHORITIES + GMS_PACKAGE).toSet()
+    val names = replaceStrings(exact.map { string(it) }) { _, _, s -> toMicroG(s) }
+    // content://<authority>/... links to Play services' providers.
+    val links = replaceStrings(listOf(string("content://com.google", StringComparisonType.STARTS_WITH))) { _, _, s ->
+        val authority = GMS_AUTHORITIES.firstOrNull { s == "content://$it" || s.startsWith("content://$it/") }
+        if (authority == null) s else "content://" + toMicroG(authority) + s.removePrefix("content://$authority")
+    }
+
+    resourceXml("AndroidManifest.xml").use { manifest ->
+        val root = manifest.root
+        // Cloud messaging permissions and actions in the manifest.
+        for (element in manifest.elements()) {
+            for (attribute in element.attributeNames.toList()) {
+                val value = element.attribute(attribute) ?: continue
+                if (value.contains("com.google.android.c2dm")) {
+                    element.setAttribute(attribute, value.replace("com.google.android.c2dm", "app.revanced.android.c2dm"))
+                }
+            }
+        }
+        // Android 11+ only shows an app the packages it declares.
+        val queries = manifest.elements("queries").firstOrNull() ?: root.appendChild("queries")
+        if (queries.children("package").none { it.attribute("android:name") == MICROG_PACKAGE }) {
+            queries.appendChild("package") { setAttribute("android:name", MICROG_PACKAGE) }
+        }
+        // Tells MicroG-RE who the app really is, so it signs in as the original app.
+        val application = manifest.elements("application").first()
+        fun metaData(name: String, value: String) {
+            application.appendChild("meta-data") {
+                setAttribute("android:name", name)
+                setAttribute("android:value", value)
+            }
+        }
+        metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", originalPackage)
+        metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", signatureSha1)
+        metaData("$MICROG_PREFIX.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
+    }
+
+    return names to links
 }

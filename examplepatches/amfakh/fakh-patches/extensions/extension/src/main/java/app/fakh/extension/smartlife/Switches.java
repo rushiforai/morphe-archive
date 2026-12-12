@@ -66,6 +66,11 @@ public final class Switches {
         return on(HIDE_TAB_LABELS);
     }
 
+    /** Whether the pages reach under the glass navigation bar: they do whenever the glass is on. */
+    static boolean pagesBehindBar() {
+        return on(LIQUID_GLASS);
+    }
+
     /** Whether dark device panels are on. */
     static boolean darkPanels(Context context) {
         return on(DARK_PANELS);

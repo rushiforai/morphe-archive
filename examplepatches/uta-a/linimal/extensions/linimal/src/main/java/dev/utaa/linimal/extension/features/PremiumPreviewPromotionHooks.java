@@ -7,7 +7,7 @@ import dev.utaa.linimal.extension.config.LinimalConfig;
  *
  * <p>LINE 自身も条件を満たさないときは null を渡すため、null を返すとその UI は描かれません。
  * 設定 OFF、未初期化、または読み取り失敗時は受け取った model をそのまま返します。プレビューを
- * スクロールできるかどうかや、課金・購読の判定には触れません。</p>
+ * スクロールできるかどうかの判定には触れません。</p>
  */
 public final class PremiumPreviewPromotionHooks {
     private PremiumPreviewPromotionHooks() {

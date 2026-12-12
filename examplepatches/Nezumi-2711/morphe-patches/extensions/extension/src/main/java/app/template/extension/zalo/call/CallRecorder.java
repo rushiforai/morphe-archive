@@ -34,12 +34,12 @@ public final class CallRecorder {
     private static final String TAG = "CallRecorder";
     private static final long MIN_DURATION_MS = 2000;
 
-    // Obfuscated Zalo 26.11.01 names, kept in one place.
+    // Obfuscated Zalo 26.12.01 names, kept in one place.
     private static final String PEER_JNI = "com.vng.zing.vn.zrtc.PeerJNI";
-    private static final String PEER_HOLDER = "dx2";     // static a() -> holder, field a -> peer object
+    private static final String PEER_HOLDER = "l13";     // static a() -> holder, field a -> peer object
     private static final String PEER_FIELD = "a";
     private static final String PEER_PTR_FIELD = "e";   // long native pointer
-    private static final String CALL_CALLBACK = "vsv";   // static d() -> callback, c() -> call model
+    private static final String CALL_CALLBACK = "sgw";   // static d() -> callback, c() -> call model
     private static final String CALL_MODEL_CONNECTED = "n"; // boolean, state == connected
     private static final String CALL_MODEL_VIDEO = "v";   // boolean, call type == video
     private static final String CALL_MODEL_PEER_UID = "n"; // long field (not the n() method), -1 when unset
@@ -67,14 +67,14 @@ public final class CallRecorder {
     /** The current call already had its one auto-start chance (or was recorded by hand). */
     private static boolean autoHandled;
 
-    /** Delay before the auto-start check, so vsv.onCallState has refreshed the call model. */
+    /** Delay before the auto-start check, so sgw.onCallState has refreshed the call model. */
     private static final long AUTO_START_DELAY_MS = 300;
     private static final Runnable AUTO_START = CallRecorder::maybeAutoStart;
     /** Delay before the voice-to-video check, so the call model shows the new call type. */
     private static final long VIDEO_CHECK_DELAY_MS = 300;
     private static final Runnable VIDEO_CHECK = CallRecorder::checkVideoSwitch;
 
-    // Hooks from vsv.onMakeCall / onIncomingCall (direction of the call that is starting).
+    // Hooks from sgw.onMakeCall / onIncomingCall (direction of the call that is starting).
     public static void onMakeCall() {
         trackCallScreen();
         nextOutgoing = true;
@@ -87,7 +87,7 @@ public final class CallRecorder {
         newCallStarting();
     }
 
-    /** Hook at the start of vsv.onCallState(int). 6 = call ended. */
+    /** Hook at the start of sgw.onCallState(int). 6 = call ended. */
     public static void onCallState(int state) {
         trackCallScreen();
         if (state == 6) {
@@ -102,7 +102,7 @@ public final class CallRecorder {
     }
 
     /**
-     * Hook at the start of vsv.onCallVideoState(int) (camera / video events of the 1-1 call). Used to
+     * Hook at the start of sgw.onCallVideoState(int) (camera / video events of the 1-1 call). Used to
      * notice a voice call turning into a video call while it is being recorded.
      */
     public static void onCallVideoState(int state) {
@@ -214,7 +214,7 @@ public final class CallRecorder {
         return isVideo != null && (isVideo ? video : voice);
     }
 
-    /** ums.v(): the call is (or was switched to) a video call; null when the model cannot be read. */
+    /** u8t.v(): the call is (or was switched to) a video call; null when the model cannot be read. */
     private static Boolean isVideoCall() {
         try {
             Object model = callModel();
@@ -438,7 +438,7 @@ public final class CallRecorder {
         }
     }
 
-    /** ums.n: the peer's Zalo uid, or 0 when unknown. */
+    /** u8t.n: the peer's Zalo uid, or 0 when unknown. */
     private static long callPeerUid() {
         try {
             Object model = callModel();

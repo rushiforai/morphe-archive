@@ -4,15 +4,9 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
-import android.util.Pair;
-import android.widget.LinearLayout;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
@@ -24,13 +18,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.SafeLog;
-import app.morphe.extension.shared.ui.CustomDialog;
 
 @SuppressWarnings("unused")
 public class PhotosMapHelper {
     private static final String GMS_CORE_PACKAGE_NAME = "app.revanced.android.gms";
-    private static final String PREF_IGNORE_MICROG_LOCATION_PROMPT = "morphe_ignore_microg_location_prompt";
-    private static final String MORPHE_PREFERENCES_NAME = "morphe_preferences";
 
     private static volatile Boolean sMapStyleAvailable = null;
 
@@ -220,93 +211,6 @@ public class PhotosMapHelper {
         }
     }
 
-    public static boolean isMicroGLocationGranted(Context context) {
-        if (context == null) context = Utils.getContext();
-        if (context == null) return true;
-        try {
-            PackageManager pm = context.getPackageManager();
-            boolean fine = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, GMS_CORE_PACKAGE_NAME) == PackageManager.PERMISSION_GRANTED;
-            boolean coarse = pm.checkPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION, GMS_CORE_PACKAGE_NAME) == PackageManager.PERMISSION_GRANTED;
-            return fine || coarse;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    public static boolean isMicroGLocationPromptIgnored(Context context) {
-        if (context == null) context = Utils.getContext();
-        if (context == null) return false;
-        try {
-            return context.getSharedPreferences(MORPHE_PREFERENCES_NAME, Context.MODE_PRIVATE)
-                    .getBoolean(PREF_IGNORE_MICROG_LOCATION_PROMPT, false);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    public static void setMicroGLocationPromptIgnored(Context context, boolean ignored) {
-        if (context == null) context = Utils.getContext();
-        if (context == null) return;
-        try {
-            context.getSharedPreferences(MORPHE_PREFERENCES_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(PREF_IGNORE_MICROG_LOCATION_PROMPT, ignored)
-                    .apply();
-        } catch (Throwable ignoredException) {}
-    }
-
-    public static void checkMicroGLocationPermission(Activity context) {
-        try {
-            if (isMicroGLocationGranted(context)) {
-                return;
-            }
-            if (isMicroGLocationPromptIgnored(context)) {
-                Logger.printInfo(() -> "MicroG location permission not granted, but user previously selected Ignore");
-                return;
-            }
-
-            Utils.runOnMainThreadDelayed(() -> {
-                try {
-                    if (context.isFinishing()) return;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && context.isDestroyed()) return;
-
-                    Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                            context,
-                            "MicroG Location Permission",
-                            "MicroG requires Location permission to display photo location maps and extra info.\n\nWithout this permission, location maps in Google Photos are temporarily disabled to prevent crashes.",
-                            null,
-                            "Open Settings",
-                            () -> {
-                                try {
-                                    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                                    intent.setData(Uri.fromParts("package", GMS_CORE_PACKAGE_NAME, null));
-                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                    context.startActivity(intent);
-                                } catch (Throwable t) {
-                                    Logger.printException(() -> "Failed to open MicroG settings", t);
-                                }
-                            },
-                            null,
-                            "Ignore",
-                            () -> {
-                                Logger.printInfo(() -> "User selected Ignore on MicroG location prompt");
-                                setMicroGLocationPromptIgnored(context, true);
-                            },
-                            true
-                    );
-
-                    Dialog dialog = dialogPair.first;
-                    dialog.setCancelable(true);
-                    Utils.showDialog(context, dialog);
-                } catch (Throwable t) {
-                    Logger.printException(() -> "Failed to display MicroG location permission dialog", t);
-                }
-            }, 1000);
-        } catch (Throwable t) {
-            Logger.printException(() -> "checkMicroGLocationPermission error", t);
-        }
-    }
-
     public static boolean isMapStyleAvailable(Context context) {
         if (sMapStyleAvailable != null) {
             return sMapStyleAvailable;
@@ -343,10 +247,6 @@ public class PhotosMapHelper {
             return true;
         }
         Context ctx = Utils.getContext();
-        if (!isMicroGLocationGranted(ctx)) {
-            Logger.printInfo(() -> "MicroG lacks location permission: killswitching Info Panel map to prevent crash");
-            return true;
-        }
         if (!isMapStyleAvailable(ctx)) {
             Logger.printInfo(() -> "MicroG GmsCore lacks Mapbox style assets: killswitching Info Panel map to prevent crash (#67)");
             return true;
@@ -378,6 +278,7 @@ public class PhotosMapHelper {
         // No-op: Marker selection is natively managed by Google Photos.
     }
 
+    @SuppressLint("MissingPermission")
     public static android.location.Location getSafeLastKnownLocation(Context context) {
         if (context == null) context = Utils.getContext();
         if (context == null) return sLastLocation;
@@ -429,10 +330,6 @@ public class PhotosMapHelper {
     public static void initMapLocation(Object mixinObj) {
         if (mixinObj == null) return;
         try {
-            if (!isMicroGLocationGranted(Utils.getContext())) {
-                SafeLog.d("MorpheLocation", "initMapLocation skipped: MicroG location permission not granted");
-                return;
-            }
             SafeLog.d("MorpheLocation", "initMapLocation called for: " + mixinObj.getClass().getName());
 
             if (sContinuousListener != null) {
@@ -550,23 +447,6 @@ public class PhotosMapHelper {
                             SafeLog.e("MorpheLocation", "Failed to request location permissions", t);
                         }
                     });
-                }
-                return;
-            }
-
-            if (!isMicroGLocationGranted(context)) {
-                SafeLog.w("MorpheLocation", "Location permission not granted to MicroG");
-                Activity activity = null;
-                Context cur = context;
-                while (cur instanceof android.content.ContextWrapper) {
-                    if (cur instanceof Activity) {
-                        activity = (Activity) cur;
-                        break;
-                    }
-                    cur = ((android.content.ContextWrapper) cur).getBaseContext();
-                }
-                if (activity != null) {
-                    checkMicroGLocationPermission(activity);
                 }
                 return;
             }

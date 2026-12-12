@@ -133,18 +133,159 @@ public final class DedupBreaker {
                 }
                 return true;
             }
+        },
+        GIF {
+            @Override
+            boolean tag(File file, String token) throws IOException {
+                byte[] payload = token.getBytes(StandardCharsets.UTF_8);
+                int subLen = Math.min(payload.length, 255);
+                if (subLen <= 0) return false;
+                try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+                    long length = raf.length();
+                    if (length < 14) return false;
+                    byte[] hdr = new byte[6];
+                    raf.seek(0);
+                    raf.readFully(hdr);
+                    String sig = new String(hdr, StandardCharsets.US_ASCII);
+                    if (!"GIF87a".equals(sig) && !"GIF89a".equals(sig)) return false;
+                    raf.seek(length - 1);
+                    if (raf.readUnsignedByte() != 0x3B) return false;
+                    try {
+                        raf.seek(length - 1);
+                        raf.write(0x21); // Extension Introducer
+                        raf.write(0xFE); // Comment Label
+                        raf.write(subLen);
+                        raf.write(payload, 0, subLen);
+                        raf.write(0x00); // Block Terminator
+                        raf.write(0x3B); // GIF Trailer
+                    } catch (IOException e) {
+                        raf.setLength(length);
+                        raf.seek(length - 1);
+                        raf.write(0x3B);
+                        throw e;
+                    }
+                }
+                return true;
+            }
+        },
+        WEBP {
+            @Override
+            boolean tag(File file, String token) throws IOException {
+                byte[] payload = token.getBytes(StandardCharsets.UTF_8);
+                if (payload.length == 0) return false;
+                int pad = payload.length & 1;
+                long chunkTotal = 8L + payload.length + pad;
+                try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+                    long length = raf.length();
+                    if (length < 12) return false;
+                    byte[] hdr = new byte[12];
+                    raf.seek(0);
+                    raf.readFully(hdr);
+                    if (hdr[0] != 'R' || hdr[1] != 'I' || hdr[2] != 'F' || hdr[3] != 'F'
+                            || hdr[8] != 'W' || hdr[9] != 'E' || hdr[10] != 'B' || hdr[11] != 'P') {
+                        return false;
+                    }
+                    long declaredRiffSize = readLeInt(hdr, 4);
+                    if (declaredRiffSize + 8L != length) return false;
+                    long pos = 12L;
+                    byte[] ch = new byte[8];
+                    while (pos < length) {
+                        if (length - pos < 8L) return false;
+                        raf.seek(pos);
+                        raf.readFully(ch);
+                        long cSize = readLeInt(ch, 4);
+                        long padded = cSize + (cSize & 1L);
+                        if (padded > length - (pos + 8L)) return false;
+                        pos += 8L + padded;
+                    }
+                    long newRiffSize = declaredRiffSize + chunkTotal;
+                    if (newRiffSize >= 0xFFFFFFFFL) return false;
+                    try {
+                        raf.seek(length);
+                        raf.write(new byte[]{'J', 'U', 'N', 'K',
+                                (byte) (payload.length), (byte) (payload.length >>> 8),
+                                (byte) (payload.length >>> 16), (byte) (payload.length >>> 24)});
+                        raf.write(payload);
+                        if (pad != 0) raf.write(0);
+                        raf.seek(4);
+                        raf.write(new byte[]{
+                                (byte) (newRiffSize), (byte) (newRiffSize >>> 8),
+                                (byte) (newRiffSize >>> 16), (byte) (newRiffSize >>> 24)});
+                    } catch (IOException e) {
+                        raf.setLength(length);
+                        raf.seek(4);
+                        raf.write(hdr, 4, 4);
+                        throw e;
+                    }
+                }
+                return true;
+            }
+        },
+        EBML {
+            @Override
+            boolean tag(File file, String token) throws IOException {
+                byte[] payload = token.getBytes(StandardCharsets.UTF_8);
+                int len = Math.min(payload.length, 126);
+                if (len <= 0) return false;
+                try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+                    long length = raf.length();
+                    if (length < 16) return false;
+                    byte[] hdr = new byte[4];
+                    raf.seek(0);
+                    raf.readFully(hdr);
+                    if ((hdr[0] & 0xFF) != 0x1A || (hdr[1] & 0xFF) != 0x45
+                            || (hdr[2] & 0xFF) != 0xDF || (hdr[3] & 0xFF) != 0xA3) {
+                        return false;
+                    }
+                    try {
+                        raf.seek(length);
+                        raf.write(0xEC); // EBML Void element ID
+                        raf.write(0x80 | len); // 1-byte VINT size
+                        raf.write(payload, 0, len);
+                    } catch (IOException e) {
+                        raf.setLength(length);
+                        throw e;
+                    }
+                }
+                return true;
+            }
         };
 
         abstract boolean tag(File file, String token) throws IOException;
 
+        private static long readLeInt(byte[] b, int off) {
+            return (b[off] & 0xFFL)
+                    | ((b[off + 1] & 0xFFL) << 8)
+                    | ((b[off + 2] & 0xFFL) << 16)
+                    | ((b[off + 3] & 0xFFL) << 24);
+        }
+
         static Container detect(File file) throws IOException {
-            byte[] header = new byte[8];
+            byte[] header = new byte[12];
             try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
                 int length = input.read(header);
                 if (length >= 2 && (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8) return JPEG;
+                if (length >= 6) {
+                    String s6 = new String(header, 0, 6, StandardCharsets.US_ASCII);
+                    if ("GIF87a".equals(s6) || "GIF89a".equals(s6)) return GIF;
+                }
                 if (length < 8) return null;
                 if (header[4] == 'f' && header[5] == 't' && header[6] == 'y' && header[7] == 'p') return ISO_BMFF;
-                if (Arrays.equals(header, PNG_SIGNATURE)) return PNG;
+                if (header[0] == PNG_SIGNATURE[0] && header[1] == PNG_SIGNATURE[1]
+                        && header[2] == PNG_SIGNATURE[2] && header[3] == PNG_SIGNATURE[3]
+                        && header[4] == PNG_SIGNATURE[4] && header[5] == PNG_SIGNATURE[5]
+                        && header[6] == PNG_SIGNATURE[6] && header[7] == PNG_SIGNATURE[7]) {
+                    return PNG;
+                }
+                if (length >= 12
+                        && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                        && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P') {
+                    return WEBP;
+                }
+                if ((header[0] & 0xFF) == 0x1A && (header[1] & 0xFF) == 0x45
+                        && (header[2] & 0xFF) == 0xDF && (header[3] & 0xFF) == 0xA3) {
+                    return EBML;
+                }
                 return null;
             }
         }

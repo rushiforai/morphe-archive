@@ -44,6 +44,8 @@ internal val hideOfficialAccountsPatch = patch {
 
     execute {
         registerApplied(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES)
+        installSharedConversationMenuHook(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES)
+        enableConversationMenuContributor("isOfficialAccountsPatchApplied")
         val method = ZaloMessagesViewAnchor.wrapMessagesListReturns(OFFICIAL_ACCOUNTS, "filterOfficialAccounts")
 
         check(ChatNotificationEntryFingerprint.matchAll(1..1).size == 1)

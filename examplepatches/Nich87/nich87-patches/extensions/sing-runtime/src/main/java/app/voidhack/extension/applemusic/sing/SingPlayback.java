@@ -89,6 +89,10 @@ public final class SingPlayback {
         return inference != null;
     }
 
+    public static boolean hasInstalledModel(Context context) {
+        return SingInference.hasInstalledModel(context);
+    }
+
     public static boolean isPreparing() {
         return preparing;
     }
@@ -169,17 +173,20 @@ public final class SingPlayback {
     }
 
     public static void prepare(Context context, Consumer<String> onComplete) {
+        if (Looper.myLooper() != MAIN.getLooper()) {
+            MAIN.post(() -> prepare(context, onComplete));
+            return;
+        }
+        if (isReady()) {
+            MAIN.post(() -> onComplete.accept(null));
+            return;
+        }
+        PREPARATION_LISTENERS.add(onComplete);
+        if (preparing) return;
+        preparing = true;
         Context app = context.getApplicationContext();
-        MAIN.post(() -> {
-            if (isReady()) {
-                onComplete.accept(null);
-                return;
-            }
-            PREPARATION_LISTENERS.add(onComplete);
-            if (preparing) return;
-            preparing = true;
-            WORKER.execute(() -> prepareModel(app));
-        });
+        Context modelContext = app != null ? app : context;
+        WORKER.execute(() -> prepareModel(modelContext));
     }
 
     private static void prepareModel(Context context) {

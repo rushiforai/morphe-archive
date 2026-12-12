@@ -14,8 +14,8 @@ internal val preRollAdsPatch = patch {
 
     execute {
         // The player passes the same continuation to both the ad callback and its no-ad path.
-        mutableClassDefBy("LlIlIllIIIIIlIIl;").methods.single {
-            it.name == "IllIIlIlllIIIIII" && it.parameterTypes == listOf("Ljava/lang/Runnable;", "Z", "Z")
+        mutableClassDefBy("LIllllIllIIIIlll;").methods.single {
+            it.name == "llIIIIIIlIllI" && it.parameterTypes == listOf("Ljava/lang/Runnable;", "Z", "Z")
         }.addInstructions(
             0,
             """
@@ -44,18 +44,19 @@ private fun MutableMethod.openLyrics() {
 @Suppress("unused")
 val lyricsPatch = patch(
     name = "Open lyrics from the player",
-    description = "Opens Deezer's lyrics view instead of the Premium prompt when a lyrics button is tapped.",
+    description = "Loads available lyrics and synchronized lines in Deezer's native player lyrics view.",
 ) {
     compatibleWith(deezerCompatibility)
     dependsOn(appBasePatch)
 
     execute {
+        restoreLegacyLyrics()
         // The legacy and Compose players have separate click handlers for the same feature.
-        mutableClassDefBy("LIIIIIllIIlIIl;").methods.single {
+        mutableClassDefBy("LIIlIIlllIIlllllI;").methods.single {
             it.name == "onClick" && it.parameterTypes == listOf("Landroid/view/View;")
         }.openLyrics()
-        mutableClassDefBy("LIlIlIIllllIllIII;").methods.single {
-            it.name == "IIIllIlIlllII" && it.parameterTypes == listOf("LIlIIlIIlIIIIIIlI;", "LlllllIIlIIlIIl;")
+        mutableClassDefBy("LIlIIlllIIlIIllIl;").methods.single {
+            it.name == "IllIIIllllllIIII" && it.parameterTypes == listOf("LIlIIlIIlIlIlllIl;", "LlllllllIlllIIl;")
         }.openLyrics()
     }
 }

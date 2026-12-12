@@ -488,8 +488,7 @@ private fun BytecodePatchContext.patchWordHighlightIsolation(lyricsClass: Mutabl
     )
 
     val emitWordsMethod = lyricsClass.methods.single { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.firstOrNull() == LYRICS_FRAGMENT &&
+        method.parameterTypes.takeLast(2) == listOf("Lcom/apple/android/music/ttml/javanative/model/LyricsWordVector;", "Z") &&
             method.instructions.any {
                 val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == LYRICS_VM && ref.name == "notifyWordHighlight"
@@ -580,12 +579,10 @@ private fun BytecodePatchContext.patchLyricsFragmentPreviewMode(
             return-void
         """,
     )
-    val onResume = lyricsClass.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
-    val superResumeIdx = onResume.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
-    onResume.addInstruction(
-        if (superResumeIdx >= 0) superResumeIdx + 1 else 1,
-        "invoke-direct/range {p0 .. p0}, $onPreviewResume",
-    )
+    // Scroll sync can wrap onResume before the tablet patch executes.
+    val resumeBody = lyricsClass.methods.singleOrNull { it.name == "voidhackNativeOnResume" }
+        ?: lyricsClass.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
+    resumeBody.insertAfterSuperCall("onResume", onPreviewResume)
 
     // 1. Skip duplicate Chromecast MediaRouteButton registration in preview.
     val routeButton = lyricsClass.methods.single {
@@ -902,7 +899,7 @@ private fun BytecodePatchContext.patchPlayerActionRow(
     // 2. Discover translations menu click handler (Z.onClick) and redirect PopupWindow placement upward.
     val menuTypes = mutableListOf<String>()
     classDefForEach { classDef ->
-        if (!classDef.type.startsWith("Lcom/apple/android/music/player/fragment/")) return@classDefForEach
+        if (classDef.fields.none { it.type == LYRICS_FRAGMENT }) return@classDefForEach
         val matches = classDef.methods.any { method ->
             method.name == "onClick" &&
                 method.parameterTypes == listOf(VIEW) &&
@@ -1032,9 +1029,8 @@ private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
     var patched = 0
     var toggleHooks = 0
     classDefForEach { classDef ->
-        if (!classDef.type.startsWith("Lcom/apple/android/music/")) return@classDefForEach
         val candidateMethods = classDef.methods.filter { method ->
-            method.implementation?.instructions?.any { insn ->
+            method.name != "voidhackNotifyTranslationsUpdated" && method.implementation?.instructions?.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.definingClass == LYRICS_VM && ref.name in getters
             } == true
@@ -1055,16 +1051,22 @@ private fun BytecodePatchContext.patchSelectionLiveDataNullChecks() {
             for ((index, insn) in insns.withIndex()) {
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                 if (ref.definingClass != LYRICS_VM || ref.name !in getters) continue
-                val unboxIndex = (index + 1 until minOf(insns.size, index + 12)).firstOrNull { j ->
-                    val r = (insns[j] as? ReferenceInstruction)?.reference as? MethodReference
-                    r?.definingClass == "Ljava/lang/Boolean;" && r.name == "booleanValue"
-                } ?: continue
-                val unboxInsn = insns[unboxIndex]
-                val reg = when (unboxInsn) {
-                    is FiveRegisterInstruction -> unboxInsn.registerC
-                    is RegisterRangeInstruction -> unboxInsn.startRegister
-                    else -> continue
+                val read = insns.getOrNull(index + 2)
+                val getValue = (read as? ReferenceInstruction)?.reference as? MethodReference
+                if (getValue?.definingClass != ref.returnType || getValue.name != "getValue") continue
+                val value = insns[index + 3] as OneRegisterInstruction
+                val cast = insns[index + 4] as ReferenceInstruction
+                check(cast.opcode == Opcode.CHECK_CAST && cast.reference.toString() == "Ljava/lang/Boolean;" &&
+                    (cast as OneRegisterInstruction).registerA == value.registerA)
+                val unboxIndex = index + 5
+                val unbox = insns[unboxIndex]
+                check((unbox as ReferenceInstruction).reference.toString() == "Ljava/lang/Boolean;->booleanValue()Z")
+                val reg = when (unbox) {
+                    is FiveRegisterInstruction -> unbox.registerC
+                    is RegisterRangeInstruction -> unbox.startRegister
+                    else -> error("Unexpected Boolean unboxing in $method")
                 }
+                check(reg == value.registerA)
                 replacements.add(Triple(unboxIndex, reg, ref.name))
             }
             for ((unboxIndex, reg, getterName) in replacements.distinctBy { it.first }.sortedByDescending { it.first }) {
@@ -1099,9 +1101,16 @@ private fun MutableClass.insertAfterSuper(
     helper: MethodReference,
 ) {
     val method = methods.single { it.name == methodName && it.parameterTypes == parameterTypes }
-    val superIndex = method.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
-    check(superIndex >= 0) { "Missing invoke-super in ${this.type}->$methodName" }
-    method.addInstruction(superIndex + 1, "invoke-direct/range {p0 .. p0}, $helper")
+    method.insertAfterSuperCall(methodName, helper)
+}
+
+private fun MutableMethod.insertAfterSuperCall(methodName: String, helper: MethodReference) {
+    val superIndex = instructions.withIndex().single { (_, insn) ->
+        val call = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+            call?.name == methodName && call.parameterTypes == parameterTypes
+    }.index
+    addInstruction(superIndex + 1, "invoke-direct/range {p0 .. p0}, $helper")
 }
 
 private fun MutableMethod.replaceVmGetter(getterName: String, helper: MethodReference) {
@@ -1153,11 +1162,12 @@ internal fun BytecodePatchContext.useOriginalForMissingPronunciation() {
         )
     }
     val base = InlinePronunciation.classDef.superclass
+    val holderType = lyricsViewHolderType()
     var patchedBinders = 0
     classDefForEach { clazz ->
         if (clazz.superclass != base) return@classDefForEach
         val bind = mutableClassDefBy(clazz.type).methods.singleOrNull { method ->
-            method.parameterTypes == listOf("Landroidx/recyclerview/widget/RecyclerView\$D;", "I") &&
+            method.parameterTypes == listOf(holderType, "I") &&
                 method.instructions.any { ((it as? ReferenceInstruction)?.reference as? MethodReference) in replacements }
         } ?: return@classDefForEach
         for ((index, insn) in bind.instructions.withIndex()) {

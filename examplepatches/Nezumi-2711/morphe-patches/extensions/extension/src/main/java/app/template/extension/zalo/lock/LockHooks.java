@@ -49,7 +49,7 @@ public final class LockHooks {
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * Hook in {@code mcu.f(int, Notification, kbu)} right before the notification is posted. For a chat in
+     * Hook in {@code pzu.f(int, Notification, myu)} right before the notification is posted. For a chat in
      * {@link LockStore#ALWAYS} mode: the text, big text, inbox lines, messaging-style lines and ticker become
      * "New message", the picture preview is removed, and the inline Reply (RemoteInput) action is dropped. The
      * title (sender) stays.
@@ -102,7 +102,7 @@ public final class LockHooks {
     }
 
     /**
-     * Hook in the in-app notification banner ({@code qwc}), right after the message text of the
+     * Hook in the in-app notification banner ({@code k7d}), right after the message text of the
      * {@code ContactProfile} was read: returns the replacement text for a locked chat, the text unchanged otherwise.
      */
     public static String maskBanner(Object profile, String text) {
@@ -155,7 +155,7 @@ public final class LockHooks {
 
     /**
      * Hook at the start of the message search result constructor: removes the hits (one per conversation, each
-     * {@code rlm.a} is a {@code wlm} whose {@code f} is the owner thread id) that belong to a hidden chat. Conversation
+     * {@code l3n.a} is a {@code q3n} whose {@code f} is the owner thread id) that belong to a hidden chat. Conversation
      * and contact results come from other searches and stay.
      */
     @SuppressWarnings("rawtypes")
@@ -179,7 +179,7 @@ public final class LockHooks {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "search hits not filtered (rlm.a / wlm.f)", failure);
+            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "search hits not filtered (l3n.a / q3n.f)", failure);
         }
     }
 
@@ -188,7 +188,7 @@ public final class LockHooks {
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * Hook at the start of {@code MessagePopupActivity.onNewIntent}: drops the popup entries ({@code E1}, the
+     * Hook at the start of {@code MessagePopupActivity.onNewIntent}: drops the popup entries ({@code C1}, the
      * static list the pager is built from) of locked chats that are not unlocked. When none is left, Zalo's own
      * code closes the popup.
      */
@@ -196,7 +196,7 @@ public final class LockHooks {
     public static void filterMessagePopups(Activity popup) {
         try {
             if (popup == null) return;
-            Object value = popup.getClass().getField("E1").get(null);
+            Object value = popup.getClass().getField("C1").get(null);
             if (!(value instanceof ArrayList)) return;
             ArrayList entries = (ArrayList) value;
             Map<String, Integer> locks = ChatLock.all();
@@ -213,7 +213,7 @@ public final class LockHooks {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "message popup not filtered (MessagePopupActivity.E1)", failure);
+            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "message popup not filtered (MessagePopupActivity.C1)", failure);
         }
     }
 
@@ -241,7 +241,7 @@ public final class LockHooks {
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * Hook at the start of {@code ShareView.U7(npn)}, which sends the message to the selected targets
+     * Hook at the start of {@code ShareView.X7(j7o)}, which sends the message to the selected targets
      * ({@code P2}, profiles keyed by thread id). Returns true when the send must not go on right now: a target
      * is locked and not unlocked, so authentication was started; on success every locked target is unlocked and
      * the send runs again, on cancel nothing is sent.
@@ -260,7 +260,7 @@ public final class LockHooks {
             List<String> pending = LockMasks.needingAuth(targets, ChatLock.all(), ChatLock::isUnlocked);
             if (pending.isEmpty()) return false;
             Hits.lockChats();
-            // U7 also runs on Zalo's background executor; the prompt needs the main thread.
+            // X7 also runs on Zalo's background executor; the prompt needs the main thread.
             if (Looper.myLooper() == Looper.getMainLooper()) startShareAuth(shareView, message, pending);
             else new Handler(Looper.getMainLooper()).post(() -> startShareAuth(shareView, message, pending));
             return true;
@@ -293,15 +293,15 @@ public final class LockHooks {
         shareResending = true;
         try {
             for (Method method : shareView.getClass().getMethods()) {
-                if (method.getName().equals("U7") && method.getParameterTypes().length == 1
+                if (method.getName().equals("X7") && method.getParameterTypes().length == 1
                     && method.getParameterTypes()[0].isInstance(message)) {
                     method.invoke(shareView, message);
                     return;
                 }
             }
-            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "share send not resumed (ShareView.U7 missing)", new NoSuchMethodException("U7"));
+            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "share send not resumed (ShareView.X7 missing)", new NoSuchMethodException("X7"));
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "share send not resumed (ShareView.U7)", failure);
+            NezumiLog.swallowedOnce(Patch.LOCK_CHATS, TAG, "share send not resumed (ShareView.X7)", failure);
         } finally {
             shareResending = false;
         }

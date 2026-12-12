@@ -80,9 +80,9 @@ public final class GboardSecondToolbarTest {
         assertEquals(2, sections.size());
         List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row> generalRows =
                 sections.get(0).getItems();
-        assertEquals(3, generalRows.size());
+        assertEquals(4, generalRows.size());
         assertEquals("", generalRows.get(0).getSummary());
-        assertEquals("", generalRows.get(2).getSummary());
+        assertEquals("", generalRows.get(3).getSummary());
 
         List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row> layoutRows =
                 sections.get(1).getItems();
@@ -571,6 +571,8 @@ public final class GboardSecondToolbarTest {
                             GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                             GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                             GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                            false,
+                            true,
                             true,
                             3,
                             List.of(
@@ -587,6 +589,8 @@ public final class GboardSecondToolbarTest {
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                         GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                        false,
+                        true,
                         true,
                         3,
                         List.of(
@@ -658,6 +662,8 @@ public final class GboardSecondToolbarTest {
                             GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                             GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                             GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                            false,
+                            true,
                             true,
                             2,
                             List.of(new ToolbarButton(
@@ -670,6 +676,8 @@ public final class GboardSecondToolbarTest {
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                         GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                        false,
+                        true,
                         true,
                         2,
                         List.of(
@@ -727,6 +735,8 @@ public final class GboardSecondToolbarTest {
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                         GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                        false,
+                        true,
                         true,
                         2,
                         List.of(new ToolbarButton(
@@ -766,6 +776,8 @@ public final class GboardSecondToolbarTest {
                             GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                             GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                             GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                            false,
+                            true,
                             true,
                             1,
                             List.of(new ToolbarButton(
@@ -779,6 +791,8 @@ public final class GboardSecondToolbarTest {
                             GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                             GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                             GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                            false,
+                            true,
                             true,
                             1,
                             List.of(new ToolbarButton(
@@ -791,6 +805,8 @@ public final class GboardSecondToolbarTest {
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                         GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
+                        false,
+                        true,
                         true,
                         1,
                         List.of(new ToolbarButton(

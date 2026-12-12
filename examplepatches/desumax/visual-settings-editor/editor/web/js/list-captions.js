@@ -13,6 +13,7 @@ import "./list-changes.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, CAT, state, setPref, store, tapFeel } from "./core.js";
+import { renderBar } from "./list.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
 import { toggleGlide } from "./list-glide.js";
@@ -203,7 +204,8 @@ function capUnpin() { const box = $("dlgBox"); if (!box) return; box._capTop = n
 // Reset (Morphe's toolbar button): the profile, or with each language customized, the primary style, the secondary style or the
 // whole bilingual profile, each asked first with Morphe's words. Greyed out while nothing differs from Morphe's defaults.
 let capResetChk = () => {};
-const capAllDefault = () => Object.keys(capCat().settings).every(f => String(capRaw(f)) === String(capDef(f)));
+// (of the profile on screen, the one Reset acts on)
+const capAllDefault = () => Object.keys(capCat().settings).filter(f => f.startsWith("BILINGUAL_") === !!CAPE.dual).every(f => String(capRaw(f)) === String(capDef(f)));
 function capReset(scope) {
   const size = capSize();
   if (scope === "primary") { // resetPrimaryStyle
@@ -215,7 +217,7 @@ function capReset(scope) {
   } else if (scope === "secondary") {
     capPut("BILINGUAL_SECONDARY_CAPTION_STYLE", CAP_EXPLICIT_DEFAULT); capPut("BILINGUAL_SECONDARY_CAPTION_SCALE", Number(capDef(size)));
   } else {
-    capPut(size, Number(capDef(size))); capPut(capWidth(), Number(capDef(capWidth()))); capPut(capMode(), 1); capPut(capPos(), Number(capDef(capPos())));
+    capPut(size, Number(capDef(size))); capPut(capWidth(), Number(capDef(capWidth()))); capPut(capMode(), Number(capDef(capMode()))); capPut(capPos(), Number(capDef(capPos())));
     capPut(capStyleF(), "");
     if (CAPE.dual) {
       capPut("BILINGUAL_CAPTION_INDEPENDENT", false); capPut("BILINGUAL_PRIMARY_BELOW", false); capPut("BILINGUAL_CAPTION_GAP", -1);
@@ -243,7 +245,7 @@ function capSave() {
   if (!puts.length) return;
   ensureMod();
   for (const k of puts) setPref(k, ed[k]);
-  store.save(); renderList();
+  store.save(); renderBar(); renderList();
 }
 function captionDialog() {
   if (!capCat()) { snack("Update the visual editor to use this"); return; }

@@ -12,6 +12,7 @@
 package app.zaxor.extension.locket;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Build;
 import android.view.Display;
 import android.view.Window;
@@ -200,6 +201,28 @@ public final class LocketDisplayRefresh {
         }
     }
 
+    /** Clears FLAG_SECURE while Locket is active when screenshot unblock is enabled and no lock shield holds it. */
+    public static void applyScreenshotPrivacy(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (!LocketPatchesSettings.isApplied(LocketPatchFeature.SCREENSHOT_PRIVACY_UNBLOCK)
+                || !LocketPatchesSettings.isActive(LocketPatchFeature.SCREENSHOT_PRIVACY_UNBLOCK)) {
+            return;
+        }
+        if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
+            return;
+        }
+        try {
+            Window window = activity.getWindow();
+            if (window != null) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+        } catch (RuntimeException ignored) {
+            // Ignore window teardown races.
+        }
+    }
+
     /** Pause-time fallback for API 26-32 where {@code setRecentsScreenshotEnabled} does not exist. */
     public static void onActivityPaused(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT >= 33 || LocketResultActivity.isInFlightOrRecentlyCompleted()) {
@@ -232,6 +255,24 @@ public final class LocketDisplayRefresh {
         }
     }
 
+    public static void onCropActivityCreate(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        boolean hq = (LocketPatchesSettings.isApplied(LocketPatchFeature.NO_CROP_GALLERY_FIT)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.NO_CROP_GALLERY_FIT))
+                || (LocketPatchesSettings.isApplied(LocketPatchFeature.HIGH_QUALITY_MEDIA)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.HIGH_QUALITY_MEDIA));
+        if (!hq) {
+            return;
+        }
+        Intent intent = activity.getIntent();
+        if (intent != null) {
+            intent.putExtra("com.yalantis.ucrop.CompressionQuality", 95);
+            intent.putExtra("quality", 95);
+        }
+    }
+
     private static void invokeSetRecentsScreenshotEnabled(Activity activity, boolean enabled) {
         try {
             if (!recentsMethodLookedUp) {
@@ -249,10 +290,16 @@ public final class LocketDisplayRefresh {
         }
     }
 
+    private static final class Api30Display {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private static Display resolveDisplay(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Display d = activity.getDisplay();
+            Display d = Api30Display.getDisplay(activity);
             if (d != null) {
                 return d;
             }

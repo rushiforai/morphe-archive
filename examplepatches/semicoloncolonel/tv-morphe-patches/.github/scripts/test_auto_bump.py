@@ -109,7 +109,7 @@ class QualifiesTest(unittest.TestCase):
 
 
 class TvBumpTest(unittest.TestCase):
-    """Issue 6: NBA (Android TV) 1.2.0.20261103221954, moved here from mobile-morphe-patches."""
+    """Issue 6: NBA (Android TV) 1.2.0.20261103221954, moved here from mobile-enhancement-patches."""
 
     def test_tv_record_bumps_constants_and_the_apps_row(self):
         import json

@@ -91,7 +91,7 @@ public final class LocketScheduleReceiver extends BroadcastReceiver {
             Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (launch == null) {
                 launch = new Intent();
-                launch.setClassName(context.getPackageName(), "com.locket.Locket.MainActivity");
+                launch.setClassName(context.getPackageName(), LocketLifecycle.getHostMainActivityClassName());
             }
             launch.setAction(LocketScheduleStore.ACTION_LAUNCH_SCHEDULED);
             launch.putExtra(LocketScheduleStore.EXTRA_SCHEDULE_ID, item.id);

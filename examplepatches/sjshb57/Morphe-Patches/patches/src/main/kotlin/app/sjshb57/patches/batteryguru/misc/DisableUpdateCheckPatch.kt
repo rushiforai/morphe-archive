@@ -3,12 +3,13 @@ package app.sjshb57.patches.batteryguru.misc
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val VERSION_URL = "https://paget96projects.com/api/apps/last_battery_guru_version"
 private const val DOWNLOAD_URL = "https://paget96projects.com/api/static/uploads/battery_guru/battery-guru.apk"
@@ -29,11 +30,11 @@ val disableUpdateCheckPatch = patch(
         ).matchAll().single().method
         val promptCode = prompt.implementation!!.instructions
         check(promptCode.last().opcode == Opcode.RETURN_OBJECT)
-        val resultRegister = (promptCode.last() as OneRegisterInstruction).registerA
+        val resultRegister = promptCode.last().registersUsed.single()
         val unitLoad = promptCode.single {
-            it.opcode == Opcode.SGET_OBJECT && (it as OneRegisterInstruction).registerA == resultRegister
+            it.opcode == Opcode.SGET_OBJECT && it.registersUsed.singleOrNull() == resultRegister
         }
-        val unit = (unitLoad as ReferenceInstruction).reference as FieldReference
+        val unit = unitLoad.getReference<FieldReference>() ?: error("Update Unit field not found")
         prompt.addInstructions(0, "sget-object v0, $unit\nreturn-object v0")
 
         val checkVersion = Fingerprint(
@@ -42,15 +43,13 @@ val disableUpdateCheckPatch = patch(
             strings = listOf(VERSION_URL),
         ).matchAll().single().method
         val code = checkVersion.implementation!!.instructions
-        val url = code.indices.single {
-            ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == VERSION_URL
-        }
+        val url = code.indices.single { code[it].getReference<StringReference>()?.string == VERSION_URL }
         check(code[url - 1].opcode == Opcode.NEW_INSTANCE &&
-            (code[url - 1] as ReferenceInstruction).reference.toString() == "Ljava/net/URL;")
+            code[url - 1].getReference<TypeReference>()?.type == "Ljava/net/URL;")
         val versionUnitLoad = (url - 1 downTo 0).first {
-            code[it].opcode == Opcode.SGET_OBJECT && (code[it] as ReferenceInstruction).reference == unit
+            code[it].opcode == Opcode.SGET_OBJECT && code[it].getReference<FieldReference>() == unit
         }
-        val register = (code[versionUnitLoad] as OneRegisterInstruction).registerA
+        val register = code[versionUnitLoad].registersUsed.single()
         checkVersion.addInstructions(url - 1, "sget-object v$register, $unit\nreturn-object v$register")
     }
 }
