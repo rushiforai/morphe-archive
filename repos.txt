@@ -101,6 +101,7 @@ DarioDKM/ringconn-patches
 Darkaxt/morphe-patches
 DasCarstel/yazio-patches
 DavidSpivey/walmart-morphe-patches
+Deeven-Seru/enigma
 Dekum69/piko-view-history
 Delroy09/appkiller-patches
 DesmondNdunda/Nightwave
@@ -224,6 +225,7 @@ LDP924/qqmusic-proxy
 LOCKhart07/morphe-patches
 LaBlazer/morphe-patches
 LaKakaReal/LaKakaShitPatches
+Leoo0x1/morphe-patches
 LimeLimes/cbc-patches
 LostPRC/qq-lite-patches
 Loupric/morphe-waze-music-patch
@@ -550,6 +552,7 @@ cingxcong/morphe.patches.telegram
 cingxcong/telegram-morphe-patches-
 ciraolone/morphe-watch-later
 claviola/morphe-patches-nl
+cocka11/PixelG
 coloradude/morphe-google-messages-patch
 commit-regrets/morphe-youtube-vr-patches
 contactjayclatty/tracket-patches
@@ -701,9 +704,12 @@ hyperstown/maps-patches
 hyzor/hyzor-morphe-patches
 iAmGodKiller/M3-Redesign
 iGridZ/morphe-tower-patches
+iamhoshino/HoshinoExtraPatches
+iamhoshino/HoshinoPatches
 icysymmetra/tiktok-patches-for-morphe
 ihatenodejs/aidans-patches
 ilikeadofai/vocacolle-morphe-patches
+ilko-nikolov/morphe-reddit-phonelink-patches
 iloxmn/MorphePatches
 ineednotitle/Proteus-Patches
 ingoau/huddlefm
@@ -747,6 +753,7 @@ kakazaro/kim-launcher-patches
 kal-xyz/viber-morphe-patches
 kanup4m/morphe-patches
 kareemlukitomo/morphe-patches
+kasimeka/morphe-patches
 kaveet/morphe-patches
 kennyric/byd-maps-patches
 kim20598/hakim-morphe-patches
@@ -950,6 +957,7 @@ sebsebseb9b/lockstar-clock-patch
 segfawlt/morphe-patches-zalo
 selim-durmus/ungoogled-maps-local-enhancements
 semi-column/window-shopper
+semicoloncolonel/mobile-enhancement-patches
 semicoloncolonel/mobile-morphe-patches
 semicoloncolonel/tv-morphe-patches
 seo-rii/morphe-wireguard-patches
@@ -1005,6 +1013,7 @@ thegibbonn/morphe-patches-anilili
 thejaustin/smartlauncher-morphe-patches
 theodotdot/niagara-left-patches
 theol-git/morphe-patches
+thititongumpun/c5-patches
 thrkingunknown/gboard-theme-patch
 tiaruebar1024/tiaruebar-patches
 tikkamasalla/stremio-morphe-patches
@@ -1071,6 +1080,7 @@ xorwyrm/cobalt-morphe
 xxxR3Dxxx/R3D-PatchLab
 yann-soliman/morphe-patches
 yashsehrawatdelete550-dotg/instagram-custom-branding-patches
+yashwantmandal26/PixelBoardY
 ymshin-dev/edge-window-patches
 ynotzort/morphe-patches
 yogeshchavan-jd/zank-remote-morphe-patches

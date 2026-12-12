@@ -7529,6 +7529,94 @@
                 "sortOrder": 1077,
                 "createdAt": 1796997483878,
                 "updatedAt": 1796997483878
+            },
+            {
+                "name": "enigma",
+                "source": "https://raw.githubusercontent.com/Deeven-Seru/enigma/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1078,
+                "createdAt": 1797084219564,
+                "updatedAt": 1797084219564
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Leoo0x1/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1079,
+                "createdAt": 1797084222852,
+                "updatedAt": 1797084222852
+            },
+            {
+                "name": "PixelG",
+                "source": "https://raw.githubusercontent.com/cocka11/PixelG/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1080,
+                "createdAt": 1797084227720,
+                "updatedAt": 1797084227720
+            },
+            {
+                "name": "HoshinoExtraPatches",
+                "source": "https://raw.githubusercontent.com/iamhoshino/HoshinoExtraPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1081,
+                "createdAt": 1797084232366,
+                "updatedAt": 1797084232366
+            },
+            {
+                "name": "HoshinoPatches",
+                "source": "https://raw.githubusercontent.com/iamhoshino/HoshinoPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1082,
+                "createdAt": 1797084232744,
+                "updatedAt": 1797084232744
+            },
+            {
+                "name": "morphe-reddit-phonelink-patches",
+                "source": "https://raw.githubusercontent.com/ilko-nikolov/morphe-reddit-phonelink-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1083,
+                "createdAt": 1797084233054,
+                "updatedAt": 1797084233054
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/kasimeka/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1084,
+                "createdAt": 1797084234307,
+                "updatedAt": 1797084234307
+            },
+            {
+                "name": "mobile-enhancement-patches",
+                "source": "https://raw.githubusercontent.com/semicoloncolonel/mobile-enhancement-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1085,
+                "createdAt": 1797084237860,
+                "updatedAt": 1797084237860
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/sunbird-tools/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1086,
+                "createdAt": 1797084238745,
+                "updatedAt": 1797084238745
+            },
+            {
+                "name": "c5-patches",
+                "source": "https://raw.githubusercontent.com/thititongumpun/c5-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1087,
+                "createdAt": 1797084239412,
+                "updatedAt": 1797084239412
+            },
+            {
+                "name": "PixelBoardY",
+                "source": "https://raw.githubusercontent.com/yashwantmandal26/PixelBoardY/master/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1088,
+                "createdAt": 1797084240641,
+                "updatedAt": 1797084240641
             }
         ]
     }
