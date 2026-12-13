@@ -1,12 +1,3 @@
-# Repos reported by the last notification (11)
-Deeven-Seru/enigma
-Leoo0x1/morphe-patches
-cocka11/PixelG
-iamhoshino/HoshinoExtraPatches
-iamhoshino/HoshinoPatches
-ilko-nikolov/morphe-reddit-phonelink-patches
-kasimeka/morphe-patches
-semicoloncolonel/mobile-enhancement-patches
-sunbird-tools/morphe-patches
-thititongumpun/c5-patches
-yashwantmandal26/PixelBoardY
+# Repos reported by the last notification (2)
+pengusto/penguin-gboard
+semicoloncolonel/tv-stream-patches
