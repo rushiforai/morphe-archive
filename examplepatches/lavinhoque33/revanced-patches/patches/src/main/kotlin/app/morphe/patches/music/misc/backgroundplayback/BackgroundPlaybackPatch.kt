@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -138,13 +139,14 @@ val backgroundPlaybackPatch = bytecodePatch(
 
         // region patch for minimized playback
 
-        val kidsPolicyFingerprint = if (is_8_51_or_greater) {
-            KidsBackgroundPlaybackPolicyControllerFingerprint
+        val kidsPolicyMethod = if (is_8_51_or_greater) {
+            KidsBackgroundPlaybackPolicyControllerFingerprint.methodOrNull
+                ?: KidsBackgroundPlaybackPolicyController950Fingerprint.method
         } else {
-            KidsBackgroundPlaybackPolicyControllerLegacyFingerprint
+            KidsBackgroundPlaybackPolicyControllerLegacyFingerprint.method
         }
 
-        kidsPolicyFingerprint.method.addInstruction(
+        kidsPolicyMethod.addInstruction(
             0, "return-void"
         )
 

@@ -29,11 +29,11 @@ and [dev](https://raw.githubusercontent.com/lavinhoque33/revanced-patches/rvx-de
 JSON links still work as separate, fixed-channel sources in Morphe Manager. To use the
 channel switch, add the repository URL above and select that source instead.
 
-Both bundles declare **YouTube 21.45.90** and **YouTube Music 9.45.51** as experimental app
-targets. On the repository source, Morphe offers **Experimental app versions** when
-**Pre-release patches** is on. Suggested versions remain **YouTube 21.39.525** and
-**YouTube Music 9.40.51**. If a download search offers `21.45.90-EXTENDED`, choose plain
-`21.45.90`; the APK manifest versions differ.
+The recommended versions are **YouTube 21.39.525** and **YouTube Music 9.40.51**.
+To try **YouTube 21.49.128 or 21.45.90** or **YouTube Music 9.50.51 or 9.45.51**, enable
+**Pre-release patches** and then **Experimental app versions** on the repository source in Morphe.
+Choose the exact version shown. YouTube variants with `-SECONDARY`, `-EXTENDED` or `-BETA`
+in the version name are different targets.
 
 ### UP Manager
 

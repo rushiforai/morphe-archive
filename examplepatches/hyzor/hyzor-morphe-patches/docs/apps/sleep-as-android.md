@@ -1,6 +1,6 @@
 # Sleep as Android
 
-Package `com.urbandroid.sleep`, supported target `20261125` (versionCode 2311741, minSdk 24,
+Package `com.urbandroid.sleep`, supported target `20261206` (versionCode 2311760, minSdk 24,
 targetSdk 36, single APK for `arm64-v8a` + `armeabi-v7a`).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/sleep/`](../../patches/src/main/kotlin/dev/hyzor/patches/sleep/).
 
@@ -11,10 +11,10 @@ Source: [`patches/src/main/kotlin/dev/hyzor/patches/sleep/`](../../patches/src/m
 | Disable tracking | on | Stops Google Analytics for Firebase and the Facebook Audience Network opt-ins, and removes the advertising-ID and Play install-referrer permissions. |
 
 This is a port of [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
-(GPLv3); the 20261125 target, the two extra premium fingerprint hooks and the cloud patch are
+(GPLv3); the 20261206 target, the two extra premium fingerprint hooks and the cloud patch are
 new here, and **Disable tracking is new in this repository**.
 
-`20261125` is the build the fingerprints and register counts were verified against.
+`20261206` is the build the fingerprints and register counts were verified against.
 
 ## How the app decides you are premium
 
@@ -62,7 +62,7 @@ canEnableAnalyticsGlobally(context)
 - Outside the EU the gate returns `true` on the first run, so the stock build enables collection
   at startup. In the EU the `AlarmClock` consent snackbar (`lambda$showEuConsent$9`) calls
   `setAnalyticsCollectionEnabled(true)` when the user agrees.
-- `20261125` already declares `firebase_analytics_collection_enabled=false`,
+- `20261206` already declares `firebase_analytics_collection_enabled=false`,
   `google_analytics_ssaid_collection_enabled=false` and
   `google_analytics_default_allow_ad_personalization_signals=false`, but the runtime call above
   overrides the first one.
@@ -112,16 +112,32 @@ Fingerprint anchors worth remembering:
 - **Disable tracking is new in 20261125.** It follows the FolderSync/NYT/Trakt/SnoreLab
   “Disable tracking” patches in this repository (manifest flags + permission removal), and adds
   a hook on the app's own analytics gate rather than only the SDK.
-- The retained `20261016` and `20261006` directories are the rollback copies for this app.
+- `20261125` → `20261206` (2311760): all nine fingerprints resolved on the first
+  `tools/verify_fingerprints.py` run, with no fingerprint changes. Jadx single-class dumps of
+  `TrialFilter`, `PreferencesUtils` and `FirebaseAnalytics` are identical to 20261125;
+  `FirebaseAnalyticsManager` differs only in the marketing segmentation class
+  (`MonetizationSegmentation06` → `07`, inside the `doSend` analytics path the patch already
+  gates off) and the event bundle's `"build"` value. Invoke counts over all dexes are unchanged
+  (`isTrial` 71, `hasUnlock` 5, `canEnableAnalyticsGlobally` 2, …). The manifest's tracking
+  surface is identical — same three GA meta-data flags off, `AD_ID` /
+  `ACCESS_ADSERVICES_AD_ID` / install-referrer declared, measurement components present — and no
+  new telemetry SDK appears. Other manifest changes: three new captcha activities
+  (`JetpackSheepCaptcha`, `PianoCaptcha`, `PuzzleCaptcha`) and the Spotify
+  `RedirectUriReceiverActivity` is gone; total classes 35884 → 35915. Morphe applied both the
+  default set and the Cloud variant with `--validate` (`Changed 4 of 35915 classes`).
+- The retained `20261125` and `20261016` directories are the rollback copies for this app
+  (`20261006` was dropped when `20261206` landed).
 
 ## Known issues and limits
 
 - **Client-side only.** Anything that authenticates against Urbandroid's backend still sees the
   real account. Sleep Cloud Premium is reported as active locally; the cloud service may still
   refuse requests.
-- **The EU analytics consent screen still appears.** Tapping *Agree* now has no effect: the
-  patched `setAnalyticsCollectionEnabled` is a no-op and collection stays at the manifest
-  default `false`. This is intentional; removing the screen would need a separate UI patch.
+- **The analytics consent screen still appears.** In `20261206` a clean install shows it as the
+  *Analytics* page of the onboarding carousel (also on a US-default emulator, not only in the
+  EU). Tapping *Agree* now has no effect: the patched `setAnalyticsCollectionEnabled` is a
+  no-op and collection stays at the manifest default `false`. This is intentional; removing the
+  screen would need a separate UI patch.
 - **Firebase Installations and App Check stay enabled.** App Check uses Play Integrity and is
   not a measurement pipeline. The installation ID still exists, but Analytics, Crashlytics and
   Sessions (the latter two are not bundled) cannot report through it.
@@ -133,17 +149,100 @@ Fingerprint anchors worth remembering:
 
 ## First-run onboarding
 
-Not recorded for `20261125`.
+Recorded for `20261206` (clean install, emulator, 2026-12-12). The flow is the
+`FirstUsePreviewActivity` carousel; every carousel page has *Skip* (bottom-left) and either
+*Next* or *I like it* / *Not interested* (bottom-right).
 
-FILL: walk a clean install and write down, in order, the first screen, each button or row
-tapped (including any permission or analytics-consent prompt and its exact wording, and whether
-the patched build still shows it), and the screen the flow ends on. Note any `am start`/`pm
-grant` shortcut that bypasses it — Sleep's first run is the one app in the bundle where the
-consent prompt is part of what the patch changes.
+Full walk, in order:
+
+1. Welcome page (“33M Users · 16 Years · Editor's Choice”, *Skip* / *Next*).
+2. Two sleep-goal checkbox pages (*Stop staying up late* …, then *Fast fall asleep* …), *Next*.
+3. *Smart wake up* explainer, *Next*.
+4. *Bedtime notification* page — the primary button reads *No permission*; tapping it opens the
+   system dialog “Allow Sleep to send you notifications?” (*Allow* / *Don’t allow*).
+5. *Fast fall asleep* lullabies page (*Not interested* / *I like it*).
+6. *Start sleep tracking* page — *No permission* again, opening “Allow Sleep to access your
+   physical activity?” (*Allow* / *Don’t allow*).
+7. *Sonar*, *Use wearables* (radio list, *Next* with nothing selected), sleep-score explainer
+   and *Sleep noise analysis* pages.
+8. Before the *Anti-snoring* page the system RECORD_AUDIO dialog appears: “Allow Sleep to
+   record audio?” (*While using the app* / *Only this time* / *Don’t allow*).
+9. *Anti-snoring*, *Gentle wake up*, *CAPTCHA*, *Goal*, *Use smartlight*, *Integrations*,
+   *Support* and testimonials pages.
+10. *Privacy policy / Terms of use* page — *Agree* (bottom-right; *Read more* opens the text).
+11. *Analytics* page (“Anonymous stats, better apps… You can change your mind later in
+    Settings - Personalize - Privacy.”) — *Don’t allow* / *Agree*. On the patched build
+    *Agree* has no effect (see Known issues); tap either, the flow continues.
+12. *Premium upgrade* comparison page (Free vs Premium rows) — *Unlock premium features* /
+    *Wait, I already paid!* Tap **Wait, I already paid!**; the patched build lands on the
+    `AlarmClock` home screen instead of looping the paywall.
+13. Home screen: `AlarmClock` dashboard with a first-run spotlight over *Set alarm* and a
+    *Finish app setup* card. Tapping the spotlight opens the Alarms tab (default 8:30 / 9:00
+    alarms). The navigation drawer opens from the top-left *Navigate up* button — an
+    edge-swipe triggers the system back gesture instead. Drawer header reads “Sleep as
+    Android” with the crown badge; *Graphs* opens the premium graphs screen directly.
+
+Fast path (verified 2026-12-12): *Skip* on page 1 → “Really want to skip the tutorial?” →
+*I know the app* jumps straight to the Terms page (step 10); *Agree* → *Agree* (Analytics) →
+*Wait, I already paid!* lands on `AlarmClock`. Granting the three runtime permissions up front
+means the fast path needs no system dialogs (verified), and the full-walk pages that prompt for
+them find the permission already granted:
+
+```bash
+adb shell pm grant com.urbandroid.sleep android.permission.POST_NOTIFICATIONS
+adb shell pm grant com.urbandroid.sleep android.permission.ACTIVITY_RECOGNITION
+adb shell pm grant com.urbandroid.sleep android.permission.RECORD_AUDIO
+```
+
+No sign-in is required to reach the patched surfaces. `AlarmClock` itself also starts directly
+with `am start -n com.urbandroid.sleep/com.urbandroid.sleep.alarmclock.AlarmClock` once
+onboarding has completed once.
 
 ## Verification
 
-Build and apply, 2026-12-02:
+Build and apply, 2026-12-12 (`20261206`, Morphe Desktop v2.6.3, bundle `patches-1.22.2.mpp`):
+
+- `tools/verify_fingerprints.py` resolves all nine Sleep anchors against the stock APK.
+- `morphe patch --validate` with `Enable Premium` + `Disable tracking`: every fingerprint
+  matched exactly once, `Changed 4 of 35915 classes to mutable`. The Cloud variant (all three
+  patches) also applied with `--validate`.
+- Patched signer: project key `07c15a63…` (`CN=Morphe`) on both variants.
+- The patched manifest declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer
+  permission, `AppMeasurementService`, `AppMeasurementJobService` and
+  `AppMeasurementReceiver` are `android:enabled="false"`, and all 14 force-off meta-data flags
+  are present.
+- Static DEX check of the emitted `classes6.dex`: `TrialFilter.isTrial` starts
+  `const/4 v0, 0; return v0`, `hasUnlock`/`isOurSignature`/`isUnlockAcked` return 1,
+  `isUnknownSource`/`canEnableAnalyticsGlobally` return 0,
+  `setAnalyticsCollectionEnabled` starts `return-void`; the Cloud variant additionally has
+  `isCloudPremiumStatus` returning 1 and `isCloudPremiumStatusUnknown` returning 0 (the
+  default build keeps their original bodies).
+
+Runtime, emulator (`sdk_gphone64_x86_64`, Android 16/API 36), clean install, 2026-12-12:
+
+- Full first-run onboarding walked (see above): no fatal exception; on the *Premium upgrade*
+  page *Wait, I already paid!* lands on the `AlarmClock` home screen. The analytics consent
+  was answered **Agree** on purpose; cold-start `logcat` still reports
+  `FA: App measurement deactivated via the manifest` (and no FA event/upload lines), i.e. the
+  consent handler could not re-enable collection. The Skip fast path was re-verified after
+  `pm clear` + `pm grant` (Terms *Agree* → Analytics *Agree* → *Wait, I already paid!* →
+  home).
+- The navigation drawer header reads “Sleep as Android” with the crown badge and no pirate
+  icon (`screenshots/32-drawer.png`); the home screen shows no “SALE” or trial-days banner
+  (`screenshots/26-home.png`).
+- The premium-only **Graphs** screen opens directly (`GraphActivity`, “No sleep data /
+  Get started with sleep tracking”) instead of a subscription page
+  (`screenshots/33-graphs.png`).
+- `logcat` still logs `TrialFilter: Package: unknown` (the re-signed build) with no
+  unknown-signature strip on the home screen — the patched `isOurSignature()` path.
+- `dumpsys package com.urbandroid.sleep` shows `versionName=20261206`,
+  `versionCode=2311760`, and none of the removed ad permissions.
+- Not exercised on the emulator: an actual sleep-tracking session with sensors and audio,
+  a Sleep Cloud upload against the backend (Cloud variant static-only,
+  as on the previous target), the purchase/restore flow, premium-only lullabies or charts
+  with real data, ads on a free (non-premium) build, and push/App Check traffic.
+
+Previous target `20261125`, build and apply, 2026-12-02:
 
 - `tools/verify_fingerprints.py` resolves all nine Sleep anchors against the stock APK.
 - `morphe patch --validate` with `Enable Premium` + `Disable tracking`: every fingerprint

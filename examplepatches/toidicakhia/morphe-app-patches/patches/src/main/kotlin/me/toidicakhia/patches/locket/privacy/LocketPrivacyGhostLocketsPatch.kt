@@ -16,7 +16,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Suppresses Locket's "viewed" receipt. The app still shows the Locket, but
- * the sender does not get a new view. In 2.2.0 the receipt is sent by a
+ * the sender does not get a new view. In 2.2.3 the receipt is sent by a
  * merged coroutine lambda on behalf of the `markMomentAsViewed` callable;
  * Ghost mode returns before that callable is built. The switch defaults
  * to off.
@@ -25,7 +25,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPrivacyGhostLocketsPatch = bytecodePatch(
     name = "Ghost mode for Lockets",
     description = "Stops Locket from reporting that you viewed a friend's Locket. " +
-        "The sender will not see a new view. Applies after restart.",
+        "The sender will not see a new view. Off by default; enable it in Locket Extra. " +
+        "Applies after restart.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -45,13 +46,13 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
         val index = body.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "markMomentAsViewed"
         }
+        if (index < 0) {
+            throw PatchException("Could not locate the markMomentAsViewed callable load.")
+        }
         // The const-string at the insertion point writes its destination
         // register next, so that register is dead there and safe as scratch.
         val scratch = (body[index] as? OneRegisterInstruction)?.registerA
             ?: throw PatchException("Viewed-receipt lambda has no body.")
-        if (index < 0) {
-            throw PatchException("Could not locate the markMomentAsViewed callable load.")
-        }
         method.addInstructions(
             index,
             """

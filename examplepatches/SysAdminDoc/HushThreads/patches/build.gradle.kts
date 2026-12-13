@@ -906,7 +906,7 @@ dependencies {
     // exact version at run time; this puts it on the test compile classpath as well.
     testImplementation("com.android.tools.build:apksig:9.1.1")
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit patcher 2.8.2 brings at run time, as 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
+    // the module and commit patcher 2.9.0 brings at run time, as 2.8.2 and 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
     // 50418a07a8); it puts that copy on the test compile classpath as well. Gradle keeps whichever of
     // two commits sorts higher, and 675bed2de3 (2.3.0's) sorts above 50418a07a8, so this pin moves
     // with the patcher. REAndroid's own arsclib is a

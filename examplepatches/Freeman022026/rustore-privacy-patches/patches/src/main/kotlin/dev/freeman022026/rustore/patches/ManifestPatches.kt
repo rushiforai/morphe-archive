@@ -128,7 +128,7 @@ val restoreSecureSessionCompatibilityPatch = rawResourcePatch(
         val expectedDigestStorage =
             "(base != 0) && \"DW_EH_PE_datarel".encodeToByteArray()
         nativeSignaturePatchSpecs.forEach { spec ->
-            val library = get("lib/${spec.abi}/libbridge_helper.so", false)
+            val library = get("lib/${spec.abi}/libbridge_helper.so", true)
             val bytes = library.readBytes()
             require(bytes.copyOfRange(
                 spec.digestOffset,

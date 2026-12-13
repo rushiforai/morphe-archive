@@ -1,0 +1,56 @@
+name: Publish verified v2.4.7 MPP
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter PUBLISH_V2_4_7 after device verification
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-v2.4.7
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH_V2_4_7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NICOID_OFFICIAL_RELEASE_APPROVED: APPROVE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify source and freeze the approved payload
+        run: |
+          set -euo pipefail
+          for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+          done
+          bash .github/scripts/prepare-v2.4.7-mpp.sh
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          notes = Path(".github/release-notes/v2.4.7.md").read_bytes()
+          assert notes.count(b"* **nicoid:**") == 1
+          assert notes.decode().strip() == json.loads(Path("patches-bundle.json").read_text())["description"]
+          PY
+      - name: Verify draft and publish
+        run: |
+          set -euo pipefail
+          tag=refs/tags/v2.4.7
+          bundle=patches/build/libs/patches-2.4.7.mpp
+          digest=sha256:96f89107d39b5e6079e0d9f2770ce312acfb8499a1e4c076f96a0fe229a2360f
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin "$tag")"
+          gh release create v2.4.7 "$bundle" --draft --target "$GITHUB_SHA" --title v2.4.7 --notes-file .github/release-notes/v2.4.7.md
+          gh release view v2.4.7 --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.4.7" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.4.7.mpp") | .digest')" = "$digest"
+          gh release edit v2.4.7 --draft=false --latest
+          test "$(git ls-remote origin "$tag" | cut -f1)" = "$GITHUB_SHA"
+          gh release download v2.4.7 --pattern patches-2.4.7.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.4.7 "$RUNNER_TEMP/published/patches-2.4.7.mpp"

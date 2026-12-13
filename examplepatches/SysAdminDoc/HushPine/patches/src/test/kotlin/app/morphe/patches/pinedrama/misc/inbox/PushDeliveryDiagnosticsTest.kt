@@ -26,19 +26,23 @@ import org.junit.Test
 import java.util.zip.ZipFile
 
 /**
- * Reads only the DEX entries that define the native owners, then applies the real insertion
- * function. On PineDrama 48.0.4 those are classes5 (InitPushTask) and classes12 (the FCM token
- * helper, its completion, SendTokenTask, SSGcmListenerService and MessageHandler).
+ * Reads the native owners out of every DEX entry, keeping a class's first definition as the
+ * patcher does, then applies the real insertion function. R8 moves them between entries from one
+ * build to the next (classes5 and classes12 on 48.0.4), so no entry is named here.
  */
 class PushDeliveryDiagnosticsTest {
     private val classes: List<ClassDef> by lazy {
         val owners = PUSH_NATIVE_METHODS.map { it.substringBefore("->") }.toSet()
-        ZipFile(Fixtures.apkOf("48.0.4")).use { apk ->
-            listOf("classes5.dex", "classes12.dex").flatMap { name ->
-                apk.getInputStream(apk.getEntry(name)).buffered().use { input ->
-                    DexBackedDexFile.fromInputStream(Opcodes.getDefault(), input).classes.filter { it.type in owners }
+        ZipFile(Fixtures.apkOf("48.2.3")).use { apk ->
+            apk.entries().toList().map { it.name }
+                .filter { it.matches(Regex("classes\\d*\\.dex")) }
+                .sortedBy { it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 1 }
+                .flatMap { name ->
+                    apk.getInputStream(apk.getEntry(name)).buffered().use { input ->
+                        DexBackedDexFile.fromInputStream(Opcodes.getDefault(), input).classes.filter { it.type in owners }
+                    }
                 }
-            }
+                .distinctBy { it.type }
         }
     }
     private fun native(descriptor: String): Method = classes.flatMap { it.methods }.single { it.pushDescriptor() == descriptor }
@@ -50,10 +54,10 @@ class PushDeliveryDiagnosticsTest {
     }
 
     @Test fun onlyTheExactPineDramaProfileUsesNativeAnchors() {
-        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.0.4"))
-        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.0.4"))
+        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.2.3"))
+        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.2.3"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", "48.0.3"))
-        assertFalse(supportsNativePushProfile(null, "48.0.4"))
+        assertFalse(supportsNativePushProfile(null, "48.2.3"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", null))
     }
 

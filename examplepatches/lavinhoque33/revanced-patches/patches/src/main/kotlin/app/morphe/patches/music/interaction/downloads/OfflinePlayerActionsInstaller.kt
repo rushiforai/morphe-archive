@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-26.
  */
 package app.morphe.patches.music.interaction.downloads
@@ -53,10 +54,13 @@ private data class PlayerMenuAbi(
     val mergeName: String,
     val presenter: String,
     val mergesOccurrence: Boolean,
+    val presentMethod: String = "k",
 )
 
 /** The full player listeners only; queue/item, Library and Elements presenters are not hooked. */
 private fun playerMenuAbi(version: String?) = when (version) {
+    "9.50.51" -> PlayerMenuAbi(listOf("Lhwj;", "Lhve;"), "Laijk;", "Lhxx;", "c", "h", "Labto;", "t",
+        "Lch;", "N", "Ljal;", true, presentMethod = "m")
     "9.45.51" -> PlayerMenuAbi(listOf("Lhut;", "Lhtn;"), "Lahzu;", "Lhwj;", "c", "h", "Labmf;", "t",
         "Lch;", "L", "Lixp;", true)
     "9.40.51" -> PlayerMenuAbi(listOf("Lhvs;", "Lhuo;"), "Lawzr;", "Lhxg;", "c", "h", "Labgf;", "t",
@@ -350,7 +354,7 @@ private fun BytecodePatchContext.resolvePlayerMenuClick(
     }
     val popup = code.indices.single { index ->
         code[index].getReference<MethodReference>()?.let { ref ->
-            ref.definingClass == abi.presenter && ref.name == "k" && ref.returnType == "V" &&
+            ref.definingClass == abi.presenter && ref.name == abi.presentMethod && ref.returnType == "V" &&
                     ref.parameterTypes.size == 4 && ref.parameterTypes.take(3) == listOf(menu, VIEW, OBJECT)
         } == true
     }

@@ -9,7 +9,6 @@ import app.hushmessenger.patches.MessengerTarget
 import app.hushmessenger.patches.controls.BASE_PROFILE
 import app.hushmessenger.patches.controls.DEFAULT_STRINGS
 import app.hushmessenger.patches.controls.MANIFEST_STRINGS
-import app.hushmessenger.patches.controls.PROFILE_347617497
 import app.hushmessenger.patches.controls.SETTINGS_LABEL
 import app.hushmessenger.patches.controls.SETTINGS_LABEL_NAME
 import app.hushmessenger.patches.controls.SHORTCUTS_DIRECTORIES
@@ -349,16 +348,13 @@ private const val CLICK = "->onClick(Landroid/view/View;)V"
 /**
  * Each build family's backup lookup and attachment check, then every setPackage call that sends Messenger to itself:
  * the in-app broadcast sender, the push notification's click and link intents, the bulk delete link in the inbox and
- * the story link button. 588 has one arm64 family and one armv7 family. The native test checks them on every supported
- * build.
+ * the story link button. 590's four arm64 builds share one family. The native test checks them on every supported build.
  */
 internal fun expectedCloneSitesFor(versionCode: String): Set<String> {
     validateVersionCode(versionCode)
     return when (controlProfileFor(versionCode)) {
-        BASE_PROFILE -> setOf("LX/Ukb;-><init>()V", "LX/4VT;$ATTACHMENT_CHECK", "LX/59I;$BROADCAST@1",
-            "LX/60J;->A04${NOTIFICATION}LX/6YQ;@230", "LX/60J;->A04${NOTIFICATION}LX/6YQ;@326", "LX/KAf;$CLICK@201", "LX/KAw;$CLICK@101")
-        PROFILE_347617497 -> setOf("LX/MF6;-><init>()V", "LX/4Yk;$ATTACHMENT_CHECK", "LX/5CZ;$BROADCAST@1",
-            "LX/63a;->A05${NOTIFICATION}LX/6bK;@189", "LX/63a;->A05${NOTIFICATION}LX/6bK;@285", "LX/K0T;$CLICK@69", "LX/K0k;$CLICK@197")
+        BASE_PROFILE -> setOf("LX/hx4;-><init>()V", "LX/4XA;$ATTACHMENT_CHECK", "LX/3Ih;$BROADCAST@1",
+            "LX/50X;->A04${NOTIFICATION}LX/5Bn;@230", "LX/50X;->A04${NOTIFICATION}LX/5Bn;@326", "LX/G7N;$CLICK@72", "LX/Ung;$CLICK@69")
         else -> fail("version code $versionCode has no checked clone sites")
     }
 }

@@ -258,7 +258,7 @@ public final class MapsRouteStopOptimizerAndCorridorEngine {
     public static String exportOptimizedGpx(List<StopNode> ordered) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<gpx version=\"1.1\" creator=\"KazeXor Maps X0R Route Optimizer\">\n  <rte>\n");
+        sb.append("<gpx version=\"1.1\" creator=\"Maps Aurora Route Optimizer\">\n  <rte>\n");
         if (ordered != null) {
             for (int i = 0; i < ordered.size(); i++) {
                 StopNode s = ordered.get(i);

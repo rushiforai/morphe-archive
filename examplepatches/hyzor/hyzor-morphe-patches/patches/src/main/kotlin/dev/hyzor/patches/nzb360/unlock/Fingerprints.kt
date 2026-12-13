@@ -3,7 +3,7 @@
  * https://github.com/rushiranpise/morphe-patches
  *
  * Ported from the nzb360 "Unlock All Access" patch in rushiranpise/morphe-patches
- * (GPLv3), re-resolved for 25.4.
+ * (GPLv3), re-resolved for 25.5.
  */
 
 package dev.hyzor.patches.nzb360.unlock
@@ -52,7 +52,7 @@ object IsUnlockedFingerprint : Fingerprint(
 
 /**
  * `NZB360LicenseHelper.isLocked(Service)Z` — the one-argument overload, used by the dashboard
- * and module screens (153 `isLocked` call sites in 25.4). In 25.4 it delegates to
+ * and module screens (153 `isLocked` call sites in 25.5). In 25.5 it delegates to
  * `isUnlocked$default(..., false, ...)` and inverts the result.
  */
 object IsLockedOneArgFingerprint : Fingerprint(
@@ -96,7 +96,8 @@ object IsSubscribedFingerprint : Fingerprint(
  * `$default` ints between builds, and the `"Monthly"` const-string is unique to this method
  * in `UpgradeCenterKt`. The Compose state helper the seed flows into is not pinned either:
  * 25.4 repackaged it (`androidx.compose.runtime.m.i` returning `Lra4;`, was
- * `androidx.compose.runtime.l.h` returning `Lc74;`), so the patch matches the data flow.
+ * `androidx.compose.runtime.l.h` returning `Lc74;`) and 25.5 kept `m.i` but changed its
+ * return type to `Lxc4;`, so the patch matches the data flow.
  */
 object SubscriptionSectionFingerprint : Fingerprint(
     definingClass = UPGRADE_CENTER,

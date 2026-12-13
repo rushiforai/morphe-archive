@@ -107,8 +107,9 @@ public final class LiquidGlassNav {
     static final String TAG_BLUE_DOCK = "zaxor_blue_dock";
     static final String TAG_HEADER_AVATAR = "zaxor_header_avatar";
     static final String TAG_DOCK_X0R_BTN = "zaxor_dock_x0r_btn";
+    static final String TAG_TOP_STATUS_SCRIM = "zaxor_top_status_scrim";
     static final int LIGHT_GLASS_BASE_COLOR = 0xFFF2F7FF;
-    static final int DARK_GLASS_BASE_COLOR = 0xFF172030;
+    static final int DARK_GLASS_BASE_COLOR = 0xFF0A0D12;
     static final int LIGHT_HEADER_INK = 0xFF0E1B30;
     static final int LIGHT_HEADER_HINT = 0xFF4A607D;
     private static volatile int cachedAccentFilterColor = Integer.MIN_VALUE;
@@ -171,13 +172,17 @@ public final class LiquidGlassNav {
             && ZaxorPrefs.bool(context, ZaxorPrefs.DOCK_X0R_SHORTCUT, false);
     }
 
-    /** Pure-JVM monogram resolver for the header self-avatar badge. */
+    /**
+     * Pure-JVM monogram resolver for the header self-avatar badge.
+     * Strictly prefers the first Unicode letter so numeric UIDs (e.g. {@code "460900200"})
+     * never render a random leading digit on the floating search pill (Issue #114).
+     */
     public static String resolveMonogram(String accountOrName) {
         if (accountOrName != null) {
             String trimmed = accountOrName.trim();
             for (int i = 0; i < trimmed.length(); i++) {
                 char c = trimmed.charAt(i);
-                if (Character.isLetterOrDigit(c)) {
+                if (Character.isLetter(c)) {
                     return String.valueOf(c).toUpperCase(java.util.Locale.ROOT);
                 }
             }
@@ -185,19 +190,144 @@ public final class LiquidGlassNav {
         return "Z";
     }
 
+    /** Pure stroke-width multiplier for {@link CrystalGlassRimDrawable}: slim & refined in Dark mode (#107). */
+    public static float resolveCrystalRimStrokeFactor(boolean dark, boolean droplet) {
+        if (dark) {
+            return droplet ? 0.72f : 0.78f;
+        }
+        return droplet ? 0.95f : 1.05f;
+    }
+
+    /** Pure peak alpha (0..255) for {@link CrystalGlassRimDrawable} outer specular highlight (#107). */
+    public static int resolveCrystalRimPeakAlpha(boolean dark) {
+        return dark ? 0x8A : 0xFC;
+    }
+
+    /**
+     * Pure top-padding resolver for {@code MessagesView}'s conversation {@code RecyclerView}
+     * ({@code J7}/{@code E7}): prevents Zalo's native tab-header show/hide helpers from wiping
+     * Full-Bleed {@code zalo_action_bar} clearance or {@link InboxFilter} dock clearance during
+     * {@code Ưu tiên / Khác} tab switches and {@code ChatView} exits (Issue #115).
+     */
+    public static int computeMessagesListPaddingTop(
+            int stockPadTop, int topOverlap, boolean hasVisibleInboxDock, int currentPadTop) {
+        int safeStock = Math.max(0, stockPadTop);
+        if (hasVisibleInboxDock) {
+            return Math.max(safeStock, Math.max(0, currentPadTop));
+        }
+        if (topOverlap > 0) {
+            return safeStock + topOverlap;
+        }
+        return safeStock;
+    }
+
+    /**
+     * Pure top-padding resolver for Full-Bleed mode across all MainTab pages (including Timeline's
+     * {@code Nhật ký / Zalo Video} header + floating Search pill combo, Issue #107).
+     *
+     * <p>Guarantees that item 0 of a top-aligned or header-overlapped scroller starts strictly below
+     * {@code requiredTop} (both at rest and while scrolling) without double-counting stock top
+     * padding that already cleared an unshifted native tab header.
+     */
+    public static int computeFullBleedScrollerPaddingTop(
+            int originalPadTop,
+            int scrollerTop,
+            int pagerTop,
+            int actionBarOverlap,
+            int pageHeaderBottom,
+            int tolerancePx) {
+        int safeOrig = Math.max(0, originalPadTop);
+        if (actionBarOverlap <= 0) return safeOrig;
+        int tol = Math.max(0, tolerancePx);
+        int requiredTop = Math.max(pagerTop + actionBarOverlap, pageHeaderBottom);
+        if (scrollerTop >= requiredTop - tol) {
+            return safeOrig;
+        }
+        int clearanceFromScrollerTop = Math.max(0, requiredTop - scrollerTop);
+        if (Math.abs(scrollerTop - pagerTop) <= tol) {
+            return Math.max(safeOrig + actionBarOverlap, clearanceFromScrollerTop);
+        }
+        return Math.max(safeOrig, clearanceFromScrollerTop);
+    }
+
+    /**
+     * Hooked synchronously into {@code MessagesView}'s native {@code setPadding} paths
+     * ({@code J7}/{@code E7}) so the Inbox conversation list never flashes upward behind
+     * {@code Tìm kiếm} or stays stuck shifted under {@code Ưu tiên | Khác} (Issue #115).
+     */
+    public static int resolveMessagesListPaddingTop(View listView, int stockPadTop) {
+        if (listView == null) return stockPadTop;
+        try {
+            Screen screen = findScreenFor(listView);
+            if (screen == null) return stockPadTop;
+            boolean dockVisible = screen.hasVisibleInboxDock(listView);
+            int topOverlap = screen.fullBleed ? screen.actionBarHeight() : 0;
+            int prevPadTop = listView.getPaddingTop();
+            int wanted = computeMessagesListPaddingTop(stockPadTop, topOverlap, dockVisible, prevPadTop);
+            if (!dockVisible && topOverlap > 0) {
+                if (listView instanceof ViewGroup) {
+                    ((ViewGroup) listView).setClipToPadding(false);
+                }
+                screen.topPaddedViews.put(listView, new int[] { Math.max(0, stockPadTop), wanted });
+                // Keep sibling native Ưu tiên / Khác header shifted down synchronously before draw.
+                screen.ensureSiblingTabRowShifted(listView, topOverlap);
+                if (wanted > prevPadTop) {
+                    preserveTopAnchorIfAtTop(listView, wanted);
+                }
+            }
+            return wanted;
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "resolveMessagesListPaddingTop failed", failure);
+            return stockPadTop;
+        }
+    }
+
+    private static Screen findScreenFor(View anchor) {
+        if (anchor == null) return null;
+        for (ViewParent p = anchor.getParent(); p instanceof View; p = p.getParent()) {
+            Screen screen = SCREENS.get((View) p);
+            if (screen != null) return screen;
+        }
+        return null;
+    }
+
+    /**
+     * When {@code paddingTop} grows on a {@code clipToPadding=false} {@code RecyclerView} that is
+     * currently pinned at the very top, {@code LinearLayoutManager} can leave item 0 stranded at the
+     * older, higher top offset (tucked under {@code Tìm kiếm} / {@code Ưu tiên | Khác}). Preserve
+     * the top-pinned position cleanly on the next layout tick without disturbing scrolled lists (#115).
+     */
+    private static void preserveTopAnchorIfAtTop(View view, int wantedPadTop) {
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup vg = (ViewGroup) view;
+        if (vg.getChildCount() == 0 || view.canScrollVertically(-1)) return;
+        view.post(() -> {
+            if (!view.isAttachedToWindow() || view.getPaddingTop() != wantedPadTop) return;
+            if (vg.getChildCount() == 0) return;
+            View first = vg.getChildAt(0);
+            if (first != null && first.getTop() < wantedPadTop - 2) {
+                // Only pull down when item 0 is still near the top (never when user scrolled away).
+                int delta = first.getTop() - wantedPadTop;
+                if (Math.abs(delta) <= wantedPadTop + 8) {
+                    try {
+                        view.scrollBy(0, delta);
+                    } catch (RuntimeException ignored) {
+                        try {
+                            view.getClass().getMethod("scrollToPosition", int.class).invoke(view, 0);
+                        } catch (ReflectiveOperationException | RuntimeException ignored2) { }
+                    }
+                }
+            }
+        });
+    }
+
     /**
      * Returns the measured height (px) of the floating top {@code zalo_action_bar} when {@code anchor}
      * lives inside an active Full-Bleed Floating Liquid Glass screen, or {@code 0} in standard mode.
      */
     public static int topOverlapFor(View anchor) {
-        if (anchor == null) return 0;
-        for (ViewParent p = anchor.getParent(); p instanceof View; p = p.getParent()) {
-            Screen screen = SCREENS.get((View) p);
-            if (screen != null) {
-                return screen.fullBleed ? screen.actionBarHeight() : 0;
-            }
-        }
-        return 0;
+        Screen screen = findScreenFor(anchor);
+        return screen != null && screen.fullBleed ? screen.actionBarHeight() : 0;
     }
 
     /** Pure luminous silver-white rim stroke colour for Full-Bleed floating capsules (exposed for unit tests). */
@@ -248,11 +378,11 @@ public final class LiquidGlassNav {
 
     /**
      * Pure crystal blur radius (dp) for auxiliary text-bearing glass capsules (top search bar,
-     * inbox filter dock, chat header/composer): silky optical mist (<= 3.4dp) instead of muddy 8dp soup.
+     * inbox filter dock, chat header/composer): silky optical mist (<= 2.4dp) unified with the dock.
      */
     public static float resolveSurfaceCrystalBlurDp(int configuredBlurDp) {
         if (configuredBlurDp <= 0) return 0f;
-        return Math.min(3.4f, configuredBlurDp * 0.42f);
+        return Math.min(2.4f, configuredBlurDp * 0.30f);
     }
 
     /**
@@ -265,32 +395,32 @@ public final class LiquidGlassNav {
     }
 
     /**
-     * Pure diamond-prism dispersion for auxiliary glass capsules (<= 0.16f): refined specular edge
-     * iridescence without neon color fringing behind search or chat text.
+     * Pure diamond-prism dispersion for auxiliary glass capsules (<= 0.08f): crisp monochrome
+     * crystal glint without rainbow chromatic fringing on small circular QR/+ lenses (Issue #107).
      */
     public static float resolveSurfaceCrystalDispersion(float configuredDispersion) {
         if (configuredDispersion <= 0f) return 0f;
-        return Math.min(0.16f, configuredDispersion * 0.30f);
+        return Math.min(0.08f, configuredDispersion * 0.16f);
     }
 
     /**
      * Pure unified crystal tint ARGB for auxiliary glass capsules (top search bar, filter dock,
-     * chat header/composer): clear smoked sapphire obsidian on dark (~11%–21%) and crisp crystal
-     * ice glass on light (~20%–33%) so text stays laser-sharp while scrolling content shines through.
+     * chat header/composer): smoked obsidian on dark/AMOLED (~9%–19%) harmonized with the bottom
+     * dock and crisp crystal ice glass on light (~20%–33%) so text stays laser-sharp.
      */
     public static int resolveSurfaceCrystalTintArgb(boolean dark, int configuredAlpha, boolean overlay) {
         int clamped = Math.max(0, Math.min(255, configuredAlpha));
         if (overlay) {
             if (dark) {
-                int alpha = Math.max(0x38, Math.min(0x58, Math.round(clamped * 0.85f)));
-                return (alpha << 24) | 0x000C111A;
+                int alpha = Math.max(0x2C, Math.min(0x46, Math.round(clamped * 0.66f)));
+                return (alpha << 24) | 0x000B0F18;
             }
-            int alpha = Math.max(0x56, Math.min(0x78, Math.round(clamped * 0.92f)));
+            int alpha = Math.max(0x48, Math.min(0x6A, Math.round(clamped * 0.78f)));
             return (alpha << 24) | 0x00F8FBFF;
         }
         if (dark) {
-            int alpha = Math.max(0x1C, Math.min(0x36, Math.round(clamped * 0.56f)));
-            return (alpha << 24) | 0x000B1018;
+            int alpha = Math.max(0x18, Math.min(0x30, Math.round(clamped * 0.50f)));
+            return (alpha << 24) | 0x000A0E16;
         }
         int alpha = Math.max(0x32, Math.min(0x54, Math.round(clamped * 0.62f)));
         return (alpha << 24) | 0x00F8FBFF;
@@ -357,12 +487,12 @@ public final class LiquidGlassNav {
             float w = bounds.width();
             float h = bounds.height();
             if (w <= 0f || h <= 0f) return;
-            // Derive pixel stroke proportionally from capsule height (capped for taller popups).
+            // Derive sleek pixel stroke proportionally from capsule height (razor-thin in Dark mode, #107).
             float refH = explicitCornerPx > 0f ? Math.min(h, explicitCornerPx * 2.4f) : h;
-            float unit = Math.max(1f, Math.min(3.8f, refH / (droplet ? 38f : 52f)));
-            lightEdgePx = Math.max(1f, unit * (droplet ? 0.75f : 0.85f));
-            strokePx = Math.max(1.5f, unit * (droplet ? 1.20f : 1.45f));
-            innerStrokePx = Math.max(0.8f, unit * 0.60f);
+            float unit = Math.max(1f, Math.min(3.5f, refH / (droplet ? 38f : 52f)));
+            lightEdgePx = Math.max(1f, unit * (droplet ? 0.68f : 0.76f));
+            strokePx = Math.max(1.2f, unit * resolveCrystalRimStrokeFactor(dark, droplet));
+            innerStrokePx = Math.max(0.6f, unit * (dark ? 0.32f : 0.48f));
             lightEdgePaint.setStrokeWidth(lightEdgePx);
             outerStrokePaint.setStrokeWidth(strokePx);
             innerStrokePaint.setStrokeWidth(innerStrokePx);
@@ -396,8 +526,8 @@ public final class LiquidGlassNav {
 
             int[] rimColors = dark
                 ? (droplet
-                    ? new int[] { 0xE8FFFFFF, 0x6AD4ECFF, 0x24FFFFFF, 0x58B8DCFF, 0xB2FFFFFF }
-                    : new int[] { 0xF2FFFFFF, 0x6AD4ECFF, 0x22FFFFFF, 0x52CBE4FF, 0xB8FFFFFF })
+                    ? new int[] { 0x84FFFFFF, 0x38D4ECFF, 0x18FFFFFF, 0x34B8DCFF, 0x66FFFFFF }
+                    : new int[] { 0x8AFFFFFF, 0x3AD4ECFF, 0x16FFFFFF, 0x32B8DCFF, 0x6AFFFFFF })
                 : (droplet
                     ? new int[] { 0xFAFFFFFF, 0x9AD8ECFF, 0x5674B4FF, 0x8CE0F2FF, 0xF0FFFFFF }
                     : new int[] { 0xFCFFFFFF, 0x90DCEEFF, 0x2E8EB8E6, 0x80E0F0FF, 0xEEFFFFFF });
@@ -409,8 +539,8 @@ public final class LiquidGlassNav {
 
             innerStrokePaint.setShader(new LinearGradient(
                 bounds.left, bounds.top, bounds.left, bounds.bottom,
-                dark ? new int[] { 0x30FFFFFF, 0x05FFFFFF, 0x1CFFFFFF }
-                     : new int[] { 0x66FFFFFF, 0x10FFFFFF, 0x2EFFFFFF },
+                dark ? new int[] { 0x1AFFFFFF, 0x03FFFFFF, 0x10FFFFFF }
+                     : new int[] { 0x56FFFFFF, 0x0EFFFFFF, 0x26FFFFFF },
                 new float[] { 0f, 0.50f, 1f },
                 Shader.TileMode.CLAMP));
 
@@ -502,7 +632,7 @@ public final class LiquidGlassNav {
         boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(context);
         applyCrystalSurfaceLook(view, context, config, dark, softBlur, false);
         view.setBackdropBaseColor(dark
-            ? (fullBleed ? 0xFF0E1218 : DARK_GLASS_BASE_COLOR)
+            ? (fullBleed ? 0xFF000000 : DARK_GLASS_BASE_COLOR)
             : LIGHT_GLASS_BASE_COLOR);
         // Critical Z-order invariant: header/search/button underlays sit at child index 0 behind
         // sibling text & icons (elevation = 0dp). Never raise underlay elevation > 0 or Android
@@ -936,9 +1066,24 @@ public final class LiquidGlassNav {
             actionBar.setBackground(null);
             actionBar.setForeground(null);
             boolean fullBleed = isFullBleedEnabled(context);
+            boolean dark = ZaloUi.isDarkMode(context, actionBar);
+            View topScrim = null;
             if (fullBleed) {
                 actionBar.setElevation(0f);
                 actionBar.setTranslationZ(dpf(actionBar, FULL_BLEED_Z_DP));
+                // Tighten excessive gap between status bar and floating search bar while staying
+                // strictly below status icons, and add a feather-soft top scrim so scrolled chats
+                // never peek awkwardly above the Search pill (Issue #107).
+                int origTopPad = actionBar.getPaddingTop();
+                int trimPx = dp(actionBar, 4);
+                if (origTopPad >= dp(actionBar, 20)) {
+                    actionBar.setPadding(
+                        actionBar.getPaddingLeft(),
+                        origTopPad - trimPx,
+                        actionBar.getPaddingRight(),
+                        actionBar.getPaddingBottom());
+                }
+                topScrim = installTopStatusScrim(frame, actionBar, dark);
             }
             View cur = search;
             while (cur != null && cur != actionBar) {
@@ -947,7 +1092,6 @@ public final class LiquidGlassNav {
                 cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
             }
 
-            boolean dark = ZaloUi.isDarkMode(context, actionBar);
             int iconColor = (fullBleed && dark) ? 0xFFF4F7FC : resolveAccentColor(dark);
             tintSearchControls(actionBar, iconColor,
                 dark ? 0xFFF4F7FC : LIGHT_HEADER_INK,
@@ -974,9 +1118,13 @@ public final class LiquidGlassNav {
             applySearchStatusBar(actionBar);
 
             final ViewGroup hostBar = actionBar;
+            final View scrimRef = topScrim;
             final int[] hostLoc = new int[2];
             final int[] searchLoc = new int[2];
             final int pillGap = dp(search, 8);
+            final boolean[] avatarResolved = { false };
+            final int[] avatarProbeCount = { 0 };
+            final long[] lastAvatarProbeMs = { 0L };
             final ViewTreeObserver.OnPreDrawListener preDraw = () -> {
                 if (!glass.isShown()) return true;
                 int minRightBtnLeft = Integer.MAX_VALUE;
@@ -1015,11 +1163,36 @@ public final class LiquidGlassNav {
                         if (Math.abs(glass.getTranslationY() - dy) >= 0.5f) {
                             glass.setTranslationY(dy);
                         }
+                        if (scrimRef != null) {
+                            int pillTopInHost = Math.max(0, Math.round(targetCenterY - glass.getHeight() / 2f));
+                            int wantedScrimH = pillTopInHost + dp(search, 14);
+                            ViewGroup.LayoutParams slp = scrimRef.getLayoutParams();
+                            if (slp != null && slp.height != wantedScrimH && wantedScrimH > 0) {
+                                slp.height = wantedScrimH;
+                                scrimRef.setLayoutParams(slp);
+                            }
+                        }
                         View avatarBadge = hostBar.findViewWithTag(TAG_HEADER_AVATAR);
                         if (avatarBadge != null && avatarBadge.getHeight() > 0) {
                             float avDy = targetCenterY - (avatarBadge.getTop() + avatarBadge.getHeight() / 2f);
                             if (Math.abs(avatarBadge.getTranslationY() - avDy) >= 0.5f) {
                                 avatarBadge.setTranslationY(avDy);
+                            }
+                            if (!avatarResolved[0] && avatarBadge instanceof TextView && avatarProbeCount[0] < 8) {
+                                long now = android.os.SystemClock.uptimeMillis();
+                                if (now - lastAvatarProbeMs[0] >= 500L) {
+                                    lastAvatarProbeMs[0] = now;
+                                    avatarProbeCount[0]++;
+                                    String liveName = ZaloEnv.currentDisplayName(Patch.LIQUID_GLASS_NAVIGATION_BAR);
+                                    if (liveName != null && !liveName.isEmpty()) {
+                                        String nextMono = resolveMonogram(liveName);
+                                        TextView tv = (TextView) avatarBadge;
+                                        if (!nextMono.contentEquals(tv.getText())) {
+                                            tv.setText(nextMono);
+                                        }
+                                        avatarResolved[0] = true;
+                                    }
+                                }
                             }
                         }
                     }
@@ -1118,6 +1291,34 @@ public final class LiquidGlassNav {
         }
     }
 
+    private static View installTopStatusScrim(ViewGroup frame, View actionBar, boolean dark) {
+        if (frame == null || actionBar == null) return null;
+        View existing = frame.findViewWithTag(TAG_TOP_STATUS_SCRIM);
+        if (existing != null) return existing;
+        try {
+            View scrim = new View(frame.getContext());
+            scrim.setTag(TAG_TOP_STATUS_SCRIM);
+            scrim.setClickable(false);
+            scrim.setFocusable(false);
+            scrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            scrim.setElevation(0f);
+            scrim.setTranslationZ(dpf(frame, Math.max(0.5f, FULL_BLEED_Z_DP - 0.5f)));
+            int[] colors = dark
+                ? new int[] { 0xF0000000, 0xB8000000, 0x00000000 }
+                : new int[] { 0xF0FFFFFF, 0xB8FFFFFF, 0x00FFFFFF };
+            GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
+            scrim.setBackground(grad);
+            int initialH = Math.max(dp(frame, 44), actionBar.getPaddingTop() + dp(frame, 18));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, initialH, Gravity.TOP);
+            int abIdx = frame.indexOfChild(actionBar);
+            frame.addView(scrim, Math.max(0, abIdx), lp);
+            return scrim;
+        } catch (RuntimeException | LinkageError ignored) {
+            return null;
+        }
+    }
+
     private static void installHeaderAvatarIfEnabled(ViewGroup actionBar, View search, LiquidGlassView glass, boolean dark) {
         if (actionBar == null || search == null) return;
         Context context = search.getContext();
@@ -1127,7 +1328,7 @@ public final class LiquidGlassNav {
             int size = dp(search, 28);
             TextView badge = new TextView(context);
             badge.setTag(TAG_HEADER_AVATAR);
-            badge.setText(resolveMonogram(ZaloEnv.currentAccount(Patch.LIQUID_GLASS_NAVIGATION_BAR)));
+            badge.setText(resolveMonogram(ZaloEnv.currentDisplayName(Patch.LIQUID_GLASS_NAVIGATION_BAR)));
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
             badge.setGravity(Gravity.CENTER);
@@ -1142,7 +1343,7 @@ public final class LiquidGlassNav {
             badge.setElevation(dpf(search, 2f));
             badge.setClickable(true);
             badge.setFocusable(true);
-            badge.setContentDescription("Zalo X0R Hub");
+            badge.setContentDescription("Zalo Aurora Hub");
             badge.setOnClickListener(v -> ZaxorSettingsPage.openQuickHub(v.getContext()));
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
@@ -1415,20 +1616,34 @@ public final class LiquidGlassNav {
         private final int bottomGap;
         private final int actionDeleteId;
         private final int actionMarkReadId;
+        private final int tabHeaderContainerId;
+        private final int chipTabsContainerId;
         private final int[] overlayIds;
         private LiquidGlassView glass;
         private LiquidGlassView dockX0rPill;
         private GlassTabIndicator indicator;
         private int inset;
         private int lastActionBarHeight;
+        private int lastSyncedActionBarHeight;
         private boolean walkPending;
+        private boolean walking;
         private ViewTreeObserver observer;
+
+        private static final String ZDS_TAB_BAR_CLASS = "com.zing.zalo.zdesign.component.tab.ZdsTabBar";
+        private static final String TIMELINE_TAB_HEADER_CLASS =
+            "com.zing.zalo.social.presentation.timeline.components.filter_timeline.TimelineTabsHeaderContainerLayout";
+        private static final String TAG_INBOX_FILTER_BAR = "zaxor-inbox-filter-bar";
+        private static final String TAG_TIMELINE_GLASS = "zaxor_timeline_glass";
 
         private final Map<View, int[]> paddedViews = new WeakHashMap<>();
         private final Map<View, int[]> topPaddedViews = new WeakHashMap<>();
+        private final Map<View, int[]> shiftedTopViews = new WeakHashMap<>();
         private final Map<View, int[]> liftedViews = new WeakHashMap<>();
+        private final Map<View, Boolean> scrollSheenHooked = new WeakHashMap<>();
+        private final Map<View, LiquidGlassView> timelineGlassPills = new WeakHashMap<>();
         private final int[] location = new int[2];
         private final Runnable walk = this::walkPages;
+        private long lastSheenNudgeMs;
 
         Screen(ViewGroup frame, View tab, View pager) {
             this.frame = frame;
@@ -1447,6 +1662,8 @@ public final class LiquidGlassNav {
             bottomGap = dp(frame, BOTTOM_GAP_DP);
             actionDeleteId = id(frame, "action_delete");
             actionMarkReadId = id(frame, "action_mark_as_read");
+            tabHeaderContainerId = id(frame, "tab_header_container");
+            chipTabsContainerId = id(frame, "chip_tabs_container");
             overlayIds = new int[] {
                 id(frame, "bottom_banner"), id(frame, "stub_undo_delete_conversation"), id(frame, "banner_bottom"),
             };
@@ -1572,11 +1789,11 @@ public final class LiquidGlassNav {
                 if (fullBleed) pill.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP));
                 pill.setClickable(true);
                 pill.setFocusable(true);
-                pill.setContentDescription("Zalo X0R");
+                pill.setContentDescription("Zalo Aurora");
 
                 TextView label = new TextView(context);
                 label.setTag(TAG_DOCK_X0R_BTN);
-                label.setText("X0R");
+                label.setText("Hub");
                 label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
                 label.setTypeface(Typeface.DEFAULT_BOLD);
                 label.setGravity(Gravity.CENTER);
@@ -1593,7 +1810,7 @@ public final class LiquidGlassNav {
                 registerHeader(pill);
                 dockX0rPill = pill;
             } catch (RuntimeException | LinkageError failure) {
-                ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "dock X0R shortcut failed", failure);
+                ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "dock Aurora shortcut failed", failure);
             }
         }
 
@@ -1650,8 +1867,19 @@ public final class LiquidGlassNav {
                     glass.setLayoutParams(lp);
                 }
             }
+            if (fullBleed) {
+                int currentAb = actionBarHeight();
+                if (currentAb > 0 && currentAb != lastSyncedActionBarHeight) {
+                    lastSyncedActionBarHeight = currentAb;
+                    try {
+                        app.zaxor.extension.zalo.messages.InboxFilter.refreshFullBleedOffsets();
+                    } catch (RuntimeException | LinkageError ignored) { }
+                }
+            }
             updateMultiSelect();
-            scheduleWalk();
+            // Run synchronously inside onGlobalLayout (re-entrancy guarded) so any padding/margin
+            // reset during ChatView exit is restored BEFORE the frame draws — zero 1-frame snap-back (#115).
+            walkPages();
         }
 
         /**
@@ -1684,47 +1912,341 @@ public final class LiquidGlassNav {
 
         private void walkPages() {
             walkPending = false;
+            if (walking) return;
+            walking = true;
             try {
                 if (pager.getHeight() <= 0) return;
                 pager.getLocationOnScreen(location);
                 int pagerTop = location[1];
                 int pagerBottom = pagerTop + pager.getHeight();
                 int topOverlap = fullBleed ? actionBarHeight() : 0;
-                visit(pager, pagerTop, pagerBottom, overlap(), topOverlap, 0);
+                int bottomOverlap = overlap();
+                if (pager instanceof ViewGroup) {
+                    ViewGroup pagerGroup = (ViewGroup) pager;
+                    for (int index = 0; index < pagerGroup.getChildCount(); index++) {
+                        View page = pagerGroup.getChildAt(index);
+                        int pageHeaderBottom = topOverlap > 0
+                            ? shiftAndMeasureTopHeaders(page, pagerTop, topOverlap, 0)
+                            : pagerTop;
+                        visit(page, pagerTop, pagerBottom, bottomOverlap, topOverlap, pageHeaderBottom, 0);
+                    }
+                } else {
+                    visit(pager, pagerTop, pagerBottom, bottomOverlap, topOverlap, pagerTop + topOverlap, 0);
+                }
             } catch (RuntimeException | LinkageError failure) {
                 ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "content padding failed", failure);
+            } finally {
+                walking = false;
             }
         }
 
-        private void visit(View view, int pagerTop, int pagerBottom, int overlap, int topOverlap, int depth) {
+        /**
+         * Shifts native top tab strips inside a single MainTab page below {@code zalo_action_bar}
+         * first (even when the strip is a later overlay child in a {@code FrameLayout}), and returns
+         * the screen-Y bottom of the combined top chrome ({@code zalo_action_bar + visible tab strip})
+         * so feed scrollers (such as Timeline's {@code Nhật ký / Zalo Video}) clear the entire header
+         * combo both at rest and when scrolled to top (Issue #107, #109).
+         */
+        private int shiftAndMeasureTopHeaders(View view, int pagerTop, int topOverlap, int depth) {
+            int maxBottom = pagerTop + topOverlap;
+            if (view == null || view instanceof ViewStub || view.getVisibility() == View.GONE) {
+                return maxBottom;
+            }
+            if (view != pager && isNativeTabBarRow(view)
+                    && view.findViewWithTag(TAG_INBOX_FILTER_BAR) == null
+                    && (reachesTopHeader(view, pagerTop) || shiftedTopViews.containsKey(view))) {
+                shiftTopDown(view, topOverlap);
+                if (view.getVisibility() == View.VISIBLE) {
+                    int h = view.getHeight() > 0 ? view.getHeight() : view.getMeasuredHeight();
+                    if (h > 0) {
+                        view.getLocationOnScreen(location);
+                        maxBottom = Math.max(maxBottom, Math.max(pagerTop + topOverlap + h, location[1] + h));
+                    }
+                }
+                return maxBottom;
+            }
+            if (!(view instanceof ViewGroup) || depth > 16 || isScroller(view)) return maxBottom;
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                int childBottom = shiftAndMeasureTopHeaders(group.getChildAt(index), pagerTop, topOverlap, depth + 1);
+                if (childBottom > maxBottom) maxBottom = childBottom;
+            }
+            return maxBottom;
+        }
+
+        private void visit(View view, int pagerTop, int pagerBottom, int overlap, int topOverlap,
+                int pageHeaderBottom, int depth) {
             int viewId = view.getId();
             if (viewId != View.NO_ID && isOverlay(viewId)) {
                 lift(view, overlap);
                 return;
             }
             if (view instanceof ViewStub || view.getVisibility() == View.GONE) return;
+            // Native top tab strips were already shifted in shiftAndMeasureTopHeaders; skip descending into them.
+            if (topOverlap > 0 && view != pager && isNativeTabBarRow(view)
+                    && view.findViewWithTag(TAG_INBOX_FILTER_BAR) == null
+                    && (reachesTopHeader(view, pagerTop) || shiftedTopViews.containsKey(view))) {
+                shiftTopDown(view, topOverlap);
+                return;
+            }
             if (view != pager && isScroller(view)) {
                 ScrollView scroll = view instanceof ScrollView ? (ScrollView) view : null;
                 View target = (scroll != null && scroll.getChildCount() == 1) ? scroll.getChildAt(0) : view;
                 if (reachesBottom(view, pagerBottom)) {
                     pad(target, overlap);
                 }
-                if (topOverlap > 0 && reachesTop(view, pagerTop) && !hasVisibleInboxDock(view)) {
-                    padTop(target, topOverlap);
+                if (topOverlap > 0 && !hasVisibleInboxDock(view) && view.getHeight() >= pager.getHeight() / 3) {
+                    view.getLocationOnScreen(location);
+                    padTopToClear(target, location[1], pagerTop, topOverlap, pageHeaderBottom);
+                }
+                if (view.getHeight() >= pager.getHeight() / 3) {
+                    attachScrollSpecularSheen(view);
                 }
                 return;
             }
             if (!(view instanceof ViewGroup) || depth > 24) return;
             ViewGroup group = (ViewGroup) view;
             for (int index = 0; index < group.getChildCount(); index++) {
-                visit(group.getChildAt(index), pagerTop, pagerBottom, overlap, topOverlap, depth + 1);
+                visit(group.getChildAt(index), pagerTop, pagerBottom, overlap, topOverlap, pageHeaderBottom, depth + 1);
             }
+        }
+
+        private boolean isTimelineTabHeader(View view) {
+            if (view == null) return false;
+            int vid = view.getId();
+            if (vid != View.NO_ID && vid == tabHeaderContainerId) return true;
+            return TIMELINE_TAB_HEADER_CLASS.equals(view.getClass().getName());
+        }
+
+        /**
+         * Wraps Timeline's {@code Nhật ký / Zalo Video} strip in a translucent crystal glass
+         * capsule in Full-Bleed mode so it matches the floating Search pill and bottom dock.
+         */
+        private void ensureTimelineTabGlassCapsule(View header) {
+            if (header == null || timelineGlassPills.containsKey(header)) return;
+            try {
+                Context context = header.getContext();
+                if (context == null) return;
+                boolean canEmbedInside = (header instanceof FrameLayout
+                    || header instanceof android.widget.RelativeLayout);
+                ViewGroup hostParent = !canEmbedInside && header.getParent() instanceof ViewGroup
+                    ? (ViewGroup) header.getParent()
+                    : null;
+                boolean canMountSibling = hostParent != null
+                    && (hostParent instanceof FrameLayout || hostParent instanceof android.widget.RelativeLayout);
+                if (!canEmbedInside && !canMountSibling) return;
+
+                LiquidGlassView pill = new LiquidGlassView(context);
+                pill.setTag(TAG_TIMELINE_GLASS);
+                pill.setBackdropSource(pager);
+                pill.setBackdropBaseColor(baseColor(frame, context));
+                pill.setSampleBelowSource(false);
+                pill.setSampleNearestSourceEdge(false);
+                pill.setDynamicBackground(true);
+                pill.setClickable(false);
+                pill.setFocusable(false);
+                pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                pill.setElevation(0f);
+
+                int marginH = dp(header, 10);
+                int marginV = dp(header, 2);
+                int measuredH = header.getHeight() > 0 ? header.getHeight() : header.getMeasuredHeight();
+                int initialH = measuredH > marginV * 2 ? (measuredH - marginV * 2) : dp(header, 36);
+                // Full capsule radius: LiquidGlassView.clampedCornerRadius() clamps to exact half-height on every layout.
+                pill.setCornerRadius(999f);
+
+                clearTabHeaderOpaqueBackgrounds(header, 0);
+                header.setTranslationZ(dpf(header, Math.max(1f, FULL_BLEED_Z_DP - 0.5f)));
+
+                if (canEmbedInside) {
+                    ViewGroup vg = (ViewGroup) header;
+                    ViewGroup.MarginLayoutParams lp = header instanceof FrameLayout
+                        ? new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        : new android.widget.RelativeLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                    lp.leftMargin = marginH;
+                    lp.rightMargin = marginH;
+                    lp.topMargin = marginV;
+                    lp.bottomMargin = marginV;
+                    vg.addView(pill, 0, lp);
+                    header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
+                        clearTabHeaderOpaqueBackgrounds(v, 0);
+                        pill.setVisibility(v.getVisibility());
+                    });
+                } else {
+                    int hIdx = hostParent.indexOfChild(header);
+                    ViewGroup.MarginLayoutParams lp = hostParent instanceof FrameLayout
+                        ? new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, initialH, Gravity.TOP)
+                        : new android.widget.RelativeLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, initialH);
+                    lp.leftMargin = marginH;
+                    lp.rightMargin = marginH;
+                    pill.setTranslationZ(dpf(header, Math.max(0.5f, FULL_BLEED_Z_DP - 0.75f)));
+                    pill.setTranslationY(header.getY() + marginV);
+                    pill.setVisibility(header.getVisibility());
+                    hostParent.addView(pill, Math.max(0, hIdx), lp);
+                    header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
+                        clearTabHeaderOpaqueBackgrounds(v, 0);
+                        int h = b - t;
+                        if (h > marginV * 2 && pill.getParent() == hostParent) {
+                            ViewGroup.LayoutParams plp = pill.getLayoutParams();
+                            int targetH = h - marginV * 2;
+                            if (plp != null && plp.height != targetH) {
+                                plp.height = targetH;
+                                pill.setLayoutParams(plp);
+                                pill.setCornerRadius(999f);
+                            }
+                            pill.setTranslationY(v.getY() + marginV);
+                            pill.setVisibility(v.getVisibility());
+                        } else if (pill.getParent() == hostParent) {
+                            pill.setVisibility(View.GONE);
+                        }
+                    });
+                }
+
+                registerHeader(pill);
+                timelineGlassPills.put(header, pill);
+            } catch (RuntimeException | LinkageError failure) {
+                ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG,
+                    "timeline glass pill mount failed", failure);
+            }
+        }
+
+        /**
+         * Recursively clears opaque host backgrounds inside a Full-Bleed tab header container
+         * (covering nested LinearLayout/FrameLayout/ZdsTabBar wrappers on both Messages Ưu tiên/Khác
+         * and Timeline Nhật ký/Zalo Video) while preserving TextViews, icons, and thin active-tab
+         * underline indicators (Issue #143).
+         */
+        private void clearTabHeaderOpaqueBackgrounds(View node, int depth) {
+            if (node == null || depth > 5 || node instanceof LiquidGlassView) return;
+            if (node instanceof TextView || node instanceof ImageView) return;
+            int h = node.getHeight() > 0 ? node.getHeight() : node.getMeasuredHeight();
+            if (h > 0 && h <= dp(node, 6)) return;
+            if (node.getBackground() != null) {
+                node.setBackground(null);
+            }
+            if (node.getElevation() != 0f) {
+                node.setElevation(0f);
+            }
+            if (node instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) node;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    clearTabHeaderOpaqueBackgrounds(vg.getChildAt(i), depth + 1);
+                }
+            }
+        }
+
+        /**
+         * Additive scroll observer (never replaces Zalo's own scroll listeners) that drives
+         * subtle scroll-linked specular sheen across the floating dock and header glass pills.
+         */
+        private void attachScrollSpecularSheen(View scroller) {
+            if (scroller == null) return;
+            if (scrollSheenHooked.containsKey(scroller)) return;
+            scrollSheenHooked.put(scroller, Boolean.TRUE);
+            final int[] lastTrackY = new int[] { Integer.MIN_VALUE };
+            final ViewTreeObserver.OnScrollChangedListener scrollListener = () -> {
+                if (!scroller.isShown() || !scroller.isAttachedToWindow()) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastSheenNudgeMs < 24L) return;
+                int curY = scroller.getScrollY();
+                if (curY == 0 && scroller instanceof ViewGroup && ((ViewGroup) scroller).getChildCount() > 0) {
+                    View first = ((ViewGroup) scroller).getChildAt(0);
+                    if (first != null) curY = -first.getTop();
+                }
+                int prev = lastTrackY[0];
+                lastTrackY[0] = curY;
+                if (prev == Integer.MIN_VALUE) return;
+                int dy = curY - prev;
+                if (Math.abs(dy) < 3) return;
+                lastSheenNudgeMs = now;
+                float norm = Math.max(-1f, Math.min(1f, dy / 48f));
+                if (glass != null) glass.nudgeSpecularSheen(norm);
+                if (dockX0rPill != null) dockX0rPill.nudgeSpecularSheen(norm);
+                for (LiquidGlassView headerGlass : HEADERS.keySet()) {
+                    if (headerGlass != null && headerGlass.isShown()) {
+                        headerGlass.nudgeSpecularSheen(norm);
+                    }
+                }
+            };
+            ViewTreeObserver vto = scroller.getViewTreeObserver();
+            if (vto != null && vto.isAlive()) {
+                vto.addOnScrollChangedListener(scrollListener);
+            }
+            scroller.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {
+                    ViewTreeObserver o = v.getViewTreeObserver();
+                    if (o != null && o.isAlive()) {
+                        o.removeOnScrollChangedListener(scrollListener);
+                        o.addOnScrollChangedListener(scrollListener);
+                    }
+                }
+
+                @Override public void onViewDetachedFromWindow(View v) {
+                    ViewTreeObserver o = v.getViewTreeObserver();
+                    if (o != null && o.isAlive()) {
+                        o.removeOnScrollChangedListener(scrollListener);
+                    }
+                }
+            });
         }
 
         private boolean reachesTop(View view, int pagerTop) {
             if (view.getHeight() < pager.getHeight() / 3) return false;
             view.getLocationOnScreen(location);
             return Math.abs(location[1] - pagerTop) <= dp(view, 4);
+        }
+
+        private boolean reachesTopHeader(View view, int pagerTop) {
+            if (view.getHeight() <= 0) return false;
+            view.getLocationOnScreen(location);
+            return Math.abs(location[1] - pagerTop) <= dp(view, 6);
+        }
+
+        private boolean isNativeTabBarRow(View view) {
+            if (view == null || pager.getHeight() <= 0) return false;
+            if (view.getHeight() >= pager.getHeight() / 4) return false;
+            int vid = view.getId();
+            if (vid != View.NO_ID && (vid == tabHeaderContainerId || vid == chipTabsContainerId)) {
+                return true;
+            }
+            String cls = view.getClass().getName();
+            if (ZDS_TAB_BAR_CLASS.equals(cls) || TIMELINE_TAB_HEADER_CLASS.equals(cls)) {
+                return true;
+            }
+            if (!(view instanceof ViewGroup)) return false;
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (ZDS_TAB_BAR_CLASS.equals(child.getClass().getName())) return true;
+                if (child instanceof ViewGroup) {
+                    ViewGroup sub = (ViewGroup) child;
+                    for (int j = 0; j < sub.getChildCount(); j++) {
+                        if (ZDS_TAB_BAR_CLASS.equals(sub.getChildAt(j).getClass().getName())) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void shiftTopDown(View view, int topOverlap) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                int[] state = shiftedTopViews.get(view);
+                int original = state != null && margins.topMargin == state[1] ? state[0] : margins.topMargin;
+                int wanted = original + topOverlap;
+                if (state != null && margins.topMargin == wanted) return;
+                shiftedTopViews.put(view, new int[] { original, wanted });
+                margins.topMargin = wanted;
+                view.setLayoutParams(margins);
+            } else {
+                view.setBackground(null);
+                padTop(view, topOverlap);
+            }
         }
 
         private boolean hasVisibleInboxDock(View scroller) {
@@ -1738,15 +2260,52 @@ public final class LiquidGlassNav {
             return false;
         }
 
+        private void ensureSiblingTabRowShifted(View listView, int topOverlap) {
+            if (topOverlap <= 0 || listView == null) return;
+            ViewParent p = listView.getParent();
+            if (!(p instanceof ViewGroup)) return;
+            ViewGroup parent = (ViewGroup) p;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View sibling = parent.getChildAt(i);
+                if (sibling == listView || sibling instanceof ViewStub || sibling.getVisibility() == View.GONE) continue;
+                if (isNativeTabBarRow(sibling) && sibling.findViewWithTag(TAG_INBOX_FILTER_BAR) == null) {
+                    shiftTopDown(sibling, topOverlap);
+                }
+            }
+        }
+
+        private void padTopToClear(View view, int scrollerTop, int pagerTop, int topOverlap, int pageHeaderBottom) {
+            int current = view.getPaddingTop();
+            int[] state = topPaddedViews.get(view);
+            int original = state != null && current == state[1] ? state[0] : current;
+            int wanted = computeFullBleedScrollerPaddingTop(
+                original, scrollerTop, pagerTop, topOverlap, pageHeaderBottom, dp(view, 4));
+            if (wanted == original && state == null) return;
+            if (state != null && current == wanted) return;
+            boolean wasAtTop = view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0
+                && !view.canScrollVertically(-1);
+            topPaddedViews.put(view, new int[] { original, wanted });
+            view.setPadding(view.getPaddingLeft(), wanted, view.getPaddingRight(), view.getPaddingBottom());
+            if (view instanceof ViewGroup) ((ViewGroup) view).setClipToPadding(false);
+            if (wasAtTop && wanted > current) {
+                preserveTopAnchorIfAtTop(view, wanted);
+            }
+        }
+
         private void padTop(View view, int topOverlap) {
             int current = view.getPaddingTop();
             int[] state = topPaddedViews.get(view);
             int original = state != null && current == state[1] ? state[0] : current;
             int wanted = original + topOverlap;
             if (state != null && current == wanted) return;
+            boolean wasAtTop = view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0
+                && !view.canScrollVertically(-1);
             topPaddedViews.put(view, new int[] { original, wanted });
             view.setPadding(view.getPaddingLeft(), wanted, view.getPaddingRight(), view.getPaddingBottom());
             if (view instanceof ViewGroup) ((ViewGroup) view).setClipToPadding(false);
+            if (wasAtTop && wanted > current) {
+                preserveTopAnchorIfAtTop(view, wanted);
+            }
         }
 
         private boolean isOverlay(int viewId) {

@@ -233,67 +233,11 @@ public final class GboardProUpdateManager {
         }
 
         EXECUTOR.execute(() -> {
-            HttpURLConnection connection = null;
             try {
-                URL url = new URL(GITHUB_REPO_API);
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("GET");
-                connection.setRequestProperty("Accept", "application/vnd.github.v3+json");
-                connection.setRequestProperty("User-Agent", "Gboard-Pro-Android-App");
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(15000);
-
-                int responseCode = connection.getResponseCode();
-                if (responseCode != HttpURLConnection.HTTP_OK) {
-                    throw new IllegalStateException("GitHub API returned HTTP " + responseCode);
+                ReleaseInfo releaseInfo = fetchLatestReleaseWithFallback();
+                if (releaseInfo == null) {
+                    throw new IllegalStateException("No stable release found");
                 }
-
-                InputStream in = connection.getInputStream();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line).append('\n');
-                }
-                reader.close();
-
-                JSONObject releaseJson = new JSONObject(response.toString());
-                String tagName = releaseJson.optString("tag_name", "");
-                String name = releaseJson.optString("name", "");
-                String body = releaseJson.optString("body", "");
-                String publishedAt = releaseJson.optString("published_at", "");
-                String htmlUrl = releaseJson.optString("html_url", GITHUB_REPO_RELEASES_WEB);
-
-                String apkDownloadUrl = "";
-                String apkFileName = "";
-                long apkSizeBytes = 0L;
-
-                JSONArray assets = releaseJson.optJSONArray("assets");
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject asset = assets.optJSONObject(i);
-                        if (asset == null) {
-                            continue;
-                        }
-                        String assetName = asset.optString("name", "");
-                        if (assetName.endsWith(".apk")) {
-                            apkDownloadUrl = asset.optString("browser_download_url", "");
-                            apkFileName = assetName;
-                            apkSizeBytes = asset.optLong("size", 0L);
-                            break;
-                        }
-                    }
-                }
-
-                ReleaseInfo releaseInfo = new ReleaseInfo(
-                        tagName,
-                        name,
-                        body,
-                        publishedAt,
-                        htmlUrl,
-                        apkDownloadUrl,
-                        apkFileName,
-                        apkSizeBytes);
 
                 currentReleaseInfo = releaseInfo;
                 saveToCache(context, releaseInfo);
@@ -316,15 +260,62 @@ public final class GboardProUpdateManager {
                         callback.onUpdateResult(Status.ERROR, currentReleaseInfo, lastErrorMessage);
                     }
                 });
-            } finally {
-                if (connection != null) {
-                    try {
-                        connection.disconnect();
-                    } catch (Throwable ignored) {
-                    }
-                }
             }
         });
+    }
+
+    public static ReleaseInfo fetchLatestReleaseWithFallback() throws Exception {
+        try {
+            String html = GboardBetaManager.fetchHttpText(
+                    GITHUB_REPO_RELEASES_WEB, "text/html,application/xhtml+xml");
+            for (GboardBetaManager.WebReleaseSection sec : GboardBetaManager.parseWebReleaseSections(html)) {
+                if (sec.prerelease) continue;
+                GboardBetaManager.ApkAssetInfo apk =
+                        GboardBetaManager.fetchApkAssetFromExpandedAssets(sec.tagName);
+                String htmlUrl = GITHUB_REPO_RELEASES_WEB + "/tag/" + sec.tagName;
+                return new ReleaseInfo(
+                        sec.tagName,
+                        sec.title,
+                        sec.bodyMarkdown,
+                        sec.publishedAt,
+                        htmlUrl,
+                        apk != null ? apk.downloadUrl : "",
+                        apk != null ? apk.fileName : "",
+                        apk != null ? apk.sizeBytes : 0L);
+            }
+        } catch (Throwable webErr) {
+            Log.w(TAG, "GitHub web updates check failed, falling back to REST API: "
+                    + webErr.getMessage());
+        }
+        String jsonStr = GboardBetaManager.fetchHttpText(
+                GITHUB_REPO_API, "application/vnd.github.v3+json");
+        JSONObject releaseJson = new JSONObject(jsonStr);
+        String tagName = releaseJson.optString("tag_name", "");
+        String name = releaseJson.optString("name", "");
+        String body = releaseJson.optString("body", "");
+        String publishedAt = releaseJson.optString("published_at", "");
+        String htmlUrl = releaseJson.optString("html_url", GITHUB_REPO_RELEASES_WEB);
+
+        String apkDownloadUrl = "";
+        String apkFileName = "";
+        long apkSizeBytes = 0L;
+
+        JSONArray assets = releaseJson.optJSONArray("assets");
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset == null) continue;
+                String assetName = asset.optString("name", "");
+                if (assetName.endsWith(".apk")) {
+                    apkDownloadUrl = asset.optString("browser_download_url", "");
+                    apkFileName = assetName;
+                    apkSizeBytes = asset.optLong("size", 0L);
+                    break;
+                }
+            }
+        }
+        return new ReleaseInfo(
+                tagName, name, body, publishedAt, htmlUrl, apkDownloadUrl, apkFileName, apkSizeBytes);
     }
 
     private void saveToCache(Context context, ReleaseInfo releaseInfo) {

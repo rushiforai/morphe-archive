@@ -272,6 +272,20 @@ Smallest	최소
 Video file name	동영상 파일 이름
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	동영상 이름은 %1$s입니다. 사진 이름은 항상 %2$s 뒤에 날짜와 시간이 붙습니다.
 Videos go to %1$s and photos to %2$s.	동영상은 %1$s에, 사진은 %2$s에 저장됩니다.
+Save the author with a video	동영상과 함께 작성자 저장
+Save the post's text with a video	동영상과 함께 게시물 텍스트 저장
+Saving a video also writes the poster's username into a text file.	동영상을 저장하면 게시한 사람의 사용자 이름도 텍스트 파일에 기록됩니다.
+Saving a video also writes the post's text and caption into a text file.	동영상을 저장하면 게시물의 텍스트와 캡션도 텍스트 파일에 기록됩니다.
+The text file goes to %1$s and takes the video's name.	텍스트 파일은 %1$s에 저장되며 동영상과 같은 이름을 씁니다.
+Save replies with a video	동영상과 함께 답글 저장
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	동영상을 저장하면 Threads가 이미 불러온 답글도 텍스트 파일에 기록됩니다. 답글이 불러와지도록 저장하기 전에 게시물을 여세요.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	%1$s이(가) 필요하지만 이 빌드에는 없습니다. 답글을 저장하려면 이것을 선택하고 다시 패치하세요.
+Maximum replies	최대 답글 수
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	텍스트 파일에는 Threads가 이미 불러온 답글 중 최대 %1$s개가 Threads의 순서대로 들어갑니다.
+Reply depth	답글 깊이
+Replies to the post only	게시물에 달린 답글만
+Only replies to the post go in the text file.	텍스트 파일에는 게시물에 달린 답글만 들어갑니다.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	게시물에 달린 답글과 그 아래 %1$s단계까지의 답글입니다. 답글에 달린 답글은 Threads에서 그 답글을 열었을 때만 들어갑니다.
 Version code raised	버전 코드 높임
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	버전 번호가 Android가 허용하는 최댓값으로 설정되어 Google Play가 이 빌드 위에 Meta의 업데이트를 제안하지 않습니다. Threads에는 실제 버전이 그대로 보입니다. 기본 Threads로 돌아가려면 먼저 이 앱을 제거해야 하며, 이 경우 이 휴대전화의 Threads 데이터가 삭제됩니다. 이후 HushThreads 빌드에도 Change version code가 필요하며, 없으면 이 빌드 위에 설치되지 않습니다.
 the raised version code	높인 버전 코드
@@ -422,6 +436,9 @@ Hide interest prompts	관심 질문 숨기기
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	게시물에 관심이 있는지, 검색 결과가 관련 있었는지 묻는 카드를 제거합니다. 대신 답변되는 것은 없습니다.
 Hide the Activity badge	활동 배지 숨기기
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	활동 탭의 빨간 점이나 숫자를 없애서 새 답글과 좋아요에 배지가 표시되지 않습니다. 메시지는 배지를 유지합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	알림 켜기 요청 숨기기
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads가 활동과 메시지에서 알림을 켜 달라고 더 이상 묻지 않습니다. 알림 설정은 그대로 유지됩니다.
 Floating tab bar	떠 있는 탭 바
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	탭 바가 둥글고 반투명한 바 형태로 피드 위에 떠 있으며, 지금 보고 있는 탭이 강조 표시됩니다. 아래로 스크롤하면 사라지고 위로 스크롤하면 다시 나타납니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

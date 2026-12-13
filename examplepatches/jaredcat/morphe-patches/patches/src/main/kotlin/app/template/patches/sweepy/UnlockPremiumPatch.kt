@@ -2,8 +2,8 @@ package app.template.patches.sweepy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.COMPATIBILITY_SWEEPY
 import java.security.MessageDigest
 import java.util.UUID
@@ -13,7 +13,7 @@ import java.util.UUID
  * APK signed with a key other than Google Play's. Skip its initializer so a
  * legitimately installed, locally patched build can reach Sweepy's own code.
  */
-private val disablePairIpLicenseCheckPatch = bytecodePatch {
+private val disablePairIpLicenseCheckPatch = patch {
     compatibleWith(COMPATIBILITY_SWEEPY)
 
     execute {
@@ -35,7 +35,7 @@ private val disablePairIpLicenseCheckPatch = bytecodePatch {
  * with `LoadConstTrue` while preserving the bytecode layout.
  */
 @Suppress("unused")
-val unlockPremiumPatch = rawResourcePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks Sweepy Premium features.",
     default = true,
@@ -45,7 +45,7 @@ val unlockPremiumPatch = rawResourcePatch(
 
     execute {
         val bundlePath = "assets/index.android.bundle"
-        val bundle = get(bundlePath)
+        val bundle = resourceFile(bundlePath)
         if (!bundle.exists()) {
             throw PatchException(
                 "$bundlePath missing. Use the Play Store split APKs containing the Hermes bundle.",
@@ -87,7 +87,7 @@ val unlockPremiumPatch = rawResourcePatch(
         // Give the patched embedded Expo update a new identity so an existing install
         // cannot continue using a cached copy of the original Hermes bundle.
         val manifestPath = "assets/app.manifest"
-        val manifest = get(manifestPath)
+        val manifest = resourceFile(manifestPath)
         if (!manifest.exists()) {
             throw PatchException("$manifestPath missing; cannot refresh the Expo update identity.")
         }

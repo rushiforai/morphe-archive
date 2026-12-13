@@ -20,6 +20,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-29
@@ -193,6 +194,14 @@ internal data class BrandingIcon(
     val usesOfficialSplash: Boolean = false,
 )
 
+/**
+ * An alternative launcher icon the app ships itself, such as the icons of newer YouTube versions.
+ *
+ * It is only a patch-time choice of the stock icon: it replaces the stock launcher and adds no entry
+ * to the in-app icon picker, no alias and no resource of its own.
+ */
+internal data class StockLauncherIcon(val key: String, val label: String, val launcherResourceName: String)
+
 private val originalBrandingIcon = BrandingIcon(ORIGINAL_ICON_KEY, "Stock", false)
 internal val reseamBrandingIcon = BrandingIcon(RESEAM_ICON_KEY, "Reseam", true, usesOfficialSplash = true)
 
@@ -318,12 +327,15 @@ internal fun ResourcePatchContext.applyCustomBranding(
     config: CustomBrandingConfig,
     customName: String?,
     customIconPath: String?,
-    appIcon: String,
+    requestedAppIcon: String,
     includedIconKeys: Set<String>,
+    stockLauncherIcons: List<StockLauncherIcon> = emptyList(),
 ): Boolean {
     require(config.namePresetLabels.size == 4) {
         "Custom branding expects four preset app names."
     }
+
+    val appIcon = applyStockLauncherIcon(config, stockLauncherIcons, requestedAppIcon)
 
     val keptPresets = config.icons.filter { it.key == appIcon || it.key in includedIconKeys }
     keptPresets.forEach { icon ->
@@ -527,6 +539,37 @@ internal fun ResourcePatchContext.applyCustomBranding(
     addLauncherSplashStyles(launcherTheme!!, systemSplashIconKeys, splashFallbacks, config.originalLauncherIconName)
 
     return hasRvxSettingsPreference
+}
+
+/**
+ * Makes the stock launcher the selected [StockLauncherIcon], when [appIcon] names one.
+ *
+ * The icon is only a different stock icon, so the stock launcher resource itself is replaced and
+ * everything that shows the stock icon follows, including mounted installs. The returned app icon is
+ * the stock choice. An app version that lacks the icon keeps its own, patching must not fail for it.
+ */
+private fun ResourcePatchContext.applyStockLauncherIcon(
+    config: CustomBrandingConfig,
+    stockLauncherIcons: List<StockLauncherIcon>,
+    appIcon: String,
+): String {
+    val icon = stockLauncherIcons.find { it.key == appIcon } ?: return appIcon
+
+    val source = stockLauncherXml(icon.launcherResourceName)
+    val targets = listDecodableFiles("res/mipmap*/${config.originalLauncherIconName}.xml")
+    if (source == null || targets.isEmpty()) {
+        printWarn("The app icon '${icon.label}' is unavailable in this app version. Using the stock icon.")
+        return ORIGINAL_ICON_KEY
+    }
+
+    targets.forEach { path -> get(path).writeBytes(source) }
+    return ORIGINAL_ICON_KEY
+}
+
+private fun ResourcePatchContext.stockLauncherXml(resourceName: String): ByteArray? {
+    if (!hasResourceId(ResourceType.MIPMAP, resourceName)) return null
+
+    return listDecodableFiles("res/mipmap*/$resourceName.xml").firstOrNull()?.let { get(it).readBytes() }
 }
 
 /**

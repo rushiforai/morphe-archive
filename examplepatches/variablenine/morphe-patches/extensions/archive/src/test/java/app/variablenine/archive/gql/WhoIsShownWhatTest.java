@@ -176,8 +176,9 @@ public class WhoIsShownWhatTest {
         assertFalse(POSTS.readLookup("{\"data\":{\"postsInfoByIds\":[]}}").unplaced);
 
         // Anything else that does not say which post it is about may be about any of the
-        // posts that are missing, and may be a new way of saying no. A new kind of post
-        // comes like the first of these: by its name alone.
+        // posts that are missing, and may be a new way of saying no. A kind the question
+        // has no words for comes like the first of these: by its name alone. (A new kind
+        // that Reddit counts as a post would come with its id.)
         String[] strangers = {"{\"__typename\":\"SomethingElsePost\"}",
                 "{\"__typename\":\"SomethingElsePost\",\"id\":null}",
                 "{\"__typename\":\"UnavailablePost\"}",

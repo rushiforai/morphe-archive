@@ -637,8 +637,6 @@ public final class FeatureGateLabStore {
                     "im_contacts_multi_select_limit:INT:999"),
             new Preset("visual_search", "Visual search", CATALOG_BUILDS,
                     "show_visual_search_entrance:BOOLEAN:true"),
-            new Preset("ai_self", "AI Self", CATALOG_BUILDS,
-                    "ai_self_enable:BOOLEAN:true", "ai_self_effects_panel_enabled:BOOLEAN:true"),
             new Preset("long_press_menu", "Long-press menu on every post", CATALOG_BUILDS,
                     "feed_long_press_panel_support_all_type:BOOLEAN:true"),
             new Preset("hold_to_speed_up", "PineDrama's hold to speed up", CATALOG_BUILDS,

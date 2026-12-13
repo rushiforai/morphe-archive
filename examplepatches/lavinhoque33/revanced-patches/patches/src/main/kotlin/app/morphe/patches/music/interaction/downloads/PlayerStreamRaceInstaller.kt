@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-14.
  */
@@ -21,11 +22,13 @@ private const val THROWABLE = "Ljava/lang/Throwable;"
 
 private data class StreamAbi(
     val observer: String, val disposable: String, val subscribe: String, val next: String, val complete: String,
+    val subscribed: String = "d", val disposed: String = "f",
 )
 
 /** Preserve lazy subscription, online multi-value WATCHNEXT, and native disposal without blocking on a Future. */
 internal fun BytecodePatchContext.preparePlayerStreamRace(observable: String): () -> Unit {
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> StreamAbi("Lavzr;", "Lawai;", "am", "c", "kZ", subscribed = "kW", disposed = "iA")
         "9.45.51" -> StreamAbi("Lavtm;", "Lavud;", "ak", "kp", "ks")
         "9.40.51" -> StreamAbi("Lavgp;", "Lavhg;", "ak", "jV", "jY")
         "9.15.51" -> StreamAbi("Lcjli;", "Lcjmb;", "at", "iU", "iX")
@@ -41,12 +44,12 @@ internal fun BytecodePatchContext.preparePlayerStreamRace(observable: String): (
     val nativeConstructor = method(observable, "<init>", emptyList(), "V")
     val actual = method(observable, "e", listOf(abi.observer), "V")
     val subscribe = method(observable, abi.subscribe, listOf(abi.observer), "V")
-    val subscribed = method(abi.observer, "d", listOf(abi.disposable), "V")
+    val subscribed = method(abi.observer, abi.subscribed, listOf(abi.disposable), "V")
     val next = method(abi.observer, abi.next, listOf(OBJECT), "V")
     val error = method(abi.observer, "b", listOf(THROWABLE), "V")
     val complete = method(abi.observer, abi.complete, emptyList(), "V")
     val dispose = method(abi.disposable, "dispose", emptyList(), "V")
-    val disposed = method(abi.disposable, "f", emptyList(), "Z")
+    val disposed = method(abi.disposable, abi.disposed, emptyList(), "Z")
     val originalConstructor = classDefBy(RACE).methods.single { it.name == "<init>" }
     val superIndex = originalConstructor.implementation!!.instructions.indexOfFirst {
         it.getReference<MethodReference>()?.toString() == "Ljava/lang/Object;-><init>()V"
@@ -104,7 +107,7 @@ internal fun BytecodePatchContext.preparePlayerStreamRace(observable: String): (
         val subscription = mutableClassDefBy(SUBSCRIPTION)
         subscription.interfaces.add(abi.observer)
         subscription.interfaces.add(abi.disposable)
-        subscription.addDownloadsBridge("d", listOf(abi.disposable), "V", 2, """
+        subscription.addDownloadsBridge(abi.subscribed, listOf(abi.disposable), "V", 2, """
             invoke-virtual {p0, p1}, $SUBSCRIPTION->stockSubscribe($OBJECT)V
             return-void
         """)
@@ -120,7 +123,7 @@ internal fun BytecodePatchContext.preparePlayerStreamRace(observable: String): (
             invoke-virtual {p0}, $SUBSCRIPTION->stockComplete()V
             return-void
         """)
-        subscription.addDownloadsBridge("f", emptyList(), "Z", 2, """
+        subscription.addDownloadsBridge(abi.disposed, emptyList(), "Z", 2, """
             invoke-virtual {p0}, $SUBSCRIPTION->isDisposed()Z
             move-result v0
             return v0

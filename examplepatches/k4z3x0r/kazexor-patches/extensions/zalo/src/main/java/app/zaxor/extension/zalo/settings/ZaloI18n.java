@@ -274,8 +274,8 @@ public final class ZaloI18n {
                 : "Restores your individual privacy switches to their state before Ghost Mode was turned on.";
         }
         if (t.contains("pause") || t.contains("t\u1ea1m d\u1eebng")) {
-            return vi ? "M\u1ecdi t\u00ednh n\u0103ng Zalo X0R b\u1ea1n \u0111\u00e3 b\u1eadt ho\u1ea1t \u0111\u1ed9ng b\u00ecnh th\u01b0\u1eddng."
-                : "All enabled Zalo X0R features run normally.";
+            return vi ? "M\u1ecdi t\u00ednh n\u0103ng Zalo Aurora b\u1ea1n \u0111\u00e3 b\u1eadt ho\u1ea1t \u0111\u1ed9ng b\u00ecnh th\u01b0\u1eddng."
+                : "All enabled Zalo Aurora features run normally.";
         }
         if (t.contains("qu\u1ea3ng c\u00e1o") || t.contains("ad")) {
             return vi ? "Zalo hi\u1ec3n th\u1ecb c\u00e1c th\u1ebb qu\u1ea3ng c\u00e1o v\u00e0 n\u1ed9i dung t\u00e0i tr\u1ee3 m\u1eb7c \u0111\u1ecbnh."

@@ -37,7 +37,8 @@ val disableLoginRequirementPatch = bytecodePatch(
 
         // PineDrama has a no-login mode of its own and the server picks who gets it. An install
         // left out opens on a sign-in page with no way past. Here every install is in it.
-        val check = noLoginCheck(DramaNujModeFingerprint.method)
+        val getter = DramaNujModeFingerprint.method
+        val check = noLoginCheck(modePick(getter) { classDefByOrNull(it) }, getter.returnType)
         mutableClassDefBy(check.definingClass).findMutableMethodOf(check).returnEarly(true)
 
         // That mode still opens the sign-in page once, with a skip. It counts as shown already,

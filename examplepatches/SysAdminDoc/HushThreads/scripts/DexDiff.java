@@ -196,6 +196,11 @@ public class DexDiff {
      *       the strings and has the shape, as for start-call. That method calls the method reference
      *       once, anywhere in its body, and no other host method calls it. For a hook that has to
      *       read what the method made first, so it can't come first, and follows no one call.
+     *   <li>"with &lt;threads feature&gt; &lt;rule&gt;": a start-call, next-call, sole-call, once-call or
+     *       first-call outside rule that holds only for a build with that feature in it. A patch a
+     *       build may leave out writes its hook only when it's selected, so the rule is asked once
+     *       the feature's own check has found it selected (or switched on, without a selection),
+     *       and a build that leaves it out is held to the host as shipped by that check instead.
      * </ul>
      */
     /** The kind a first-call rule that names its class by GraphQL type is read into. */
@@ -204,7 +209,11 @@ public class DexDiff {
     private static final String OUTSIDE_FIRST_CALL = "first-call-outside";
     private static final Set<String> THREADS_FEATURES = Set.of(
             "hideAds", "hideSuggestedUsers", "sanitizeSharingLinks", "openLinksExternally", "disableAnalytics", "restoreTrust",
-            "returnRefresh", "disableVideoAutoplay", "pureBlack", "saveMedia", "filterComments", "settingsRow");
+            "returnRefresh", "disableVideoAutoplay", "pureBlack", "saveMedia", "filterComments", "settingsRow",
+            "disableVideoLooping", "fixPushRegistration", "dontSaveRecentSearches", "stripPhotoMetadata", "holdToRepost",
+            "hideNotificationPrompts");
+    /** The rules the contract file scopes to a feature with "with &lt;feature&gt;", by feature, read beside the others. */
+    private static final Map<String, List<Contract>> SCOPED_RULES = new TreeMap<>();
 
     private static final class Contract {
         final String kind;
@@ -342,6 +351,7 @@ public class DexDiff {
 
     private static List<Contract> readContracts(File file) throws Exception {
         List<Contract> contracts = new ArrayList<>();
+        SCOPED_RULES.clear();
         if (file == null) return contracts;
         if (!file.isFile()) throw new IllegalArgumentException("Contract file not found: " + file);
         int lineNumber = 0;
@@ -350,19 +360,40 @@ public class DexDiff {
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
             String[] parts = line.split("\\s+");
-            if (parts.length == 2 && parts[0].equals("threads-feature") && THREADS_FEATURES.contains(parts[1])) {
+            // A rule scoped to a feature is held apart from the others, and only asked of a build with the feature.
+            String scope = null;
+            if (parts[0].equals("with")) {
+                if (parts.length < 4 || !THREADS_FEATURES.contains(parts[1]) || parts[1].equals("settingsRow")) {
+                    throw new IllegalArgumentException("Invalid contract line " + lineNumber
+                            + ": expected with <threads feature other than settingsRow> <rule>");
+                }
+                scope = parts[1];
+                parts = Arrays.copyOfRange(parts, 2, parts.length);
+            }
+            if (scope == null && parts.length == 2 && parts[0].equals("threads-feature") && THREADS_FEATURES.contains(parts[1])) {
                 contracts.add(new Contract(parts[0], parts[1], ""));
                 continue;
             }
             String form = PICKED_FORMS.get(parts[0]);
             if (form != null) {
                 Contract picked = readPicked(parts);
-                if (picked == null) {
+                if (picked == null || (scope != null && picked.tapping != null)) {
                     throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": expected " + form
-                            + " [in [static|instance] <(parameters)return>]" + (parts[0].equals("sole-call") ? " [tapping <enum constant>]" : "")
+                            + " [in [static|instance] <(parameters)return>]"
+                            + (parts[0].equals("sole-call") && scope == null ? " [tapping <enum constant>]" : "")
                             + " holding <string> [<string> ...]");
                 }
-                contracts.add(picked);
+                if (scope != null) SCOPED_RULES.computeIfAbsent(scope, k -> new ArrayList<>()).add(picked);
+                else contracts.add(picked);
+                continue;
+            }
+            if (scope != null) {
+                if (parts.length != 4 || !parts[0].equals("first-call") || !parts[1].contains("->") || !parts[2].equals("outside")
+                        || !parts[3].startsWith("L") || !parts[3].endsWith("/")) {
+                    throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": a with rule is a start-call,"
+                            + " next-call, sole-call, once-call or first-call <method reference> outside <package prefix ending in />");
+                }
+                SCOPED_RULES.computeIfAbsent(scope, k -> new ArrayList<>()).add(new Contract(OUTSIDE_FIRST_CALL, parts[1], parts[3]));
                 continue;
             }
             boolean singleCall = parts.length == 4 && parts[0].equals("single-call") && parts[2].equals("in");
@@ -389,6 +420,12 @@ public class DexDiff {
             }
             String kind = firstCallTyped ? TYPED_FIRST_CALL : firstCallOutside ? OUTSIDE_FIRST_CALL : parts[0];
             contracts.add(new Contract(kind, parts[1], parts[3]));
+        }
+        // A scoped rule is asked only by its feature's check, so a feature without one would never ask it.
+        for (String feature : SCOPED_RULES.keySet()) {
+            if (contracts.stream().noneMatch(c -> c.kind.equals("threads-feature") && c.callee.equals(feature))) {
+                throw new IllegalArgumentException("Contract file: with " + feature + " rules, but no threads-feature " + feature + " line to ask them");
+            }
         }
         return contracts;
     }
@@ -7743,6 +7780,14 @@ public class DexDiff {
             return IMAGE_URL + "->" + name + "()" + returns;
         };
         List<SaveBridge> bridges = new ArrayList<>(featureLinkedPostBridges(classes));
+        // A saved video's text file: the post's text and caption, read the way Filter comments reads them.
+        PostTextRead text = featurePostTextRead(classes);
+        CaptionTextRead caption = featureCaptionTextRead(classes);
+        bridges.addAll(List.of(
+                new SaveBridge("postText", post.type(), null, null, post.reads(text.field())),
+                new SaveBridge("textBody", TEXT_WITH_ENTITIES, Opcode.INVOKE_INTERFACE, featureSig(text.body())),
+                new SaveBridge("postCaption", post.type(), null, null, post.reads(caption.field())),
+                new SaveBridge("captionText", caption.field().getType(), Opcode.INVOKE_INTERFACE, caption.getter())));
         bridges.addAll(List.of(
                 new SaveBridge("videoVersions", post.type(), null, null, media.apply("video_versions", "Ljava/util/List;")),
                 new SaveBridge("dashManifest", post.type(), null, null, media.apply("video_dash_manifest", "Ljava/lang/String;")),
@@ -8091,6 +8136,12 @@ public class DexDiff {
                 featurePreserveTargets(clean, patched, m -> holds(m, "/pigeon_nest", "/logging_client_events") || holds(m, LOGGING_URL)
                         || m.getName().equals("<init>") && holds(m, "analytics_endpoint"));
                 break;
+            case "disableVideoLooping": featureOmittedVideoLooping(clean, patched); break;
+            case "fixPushRegistration": featureOmittedPushRegistration(clean, patched); break;
+            case "holdToRepost": featureOmittedHoldToRepost(clean, patched); break;
+            case "stripPhotoMetadata": featureOmittedPhotoMetadata(clean, patched); break;
+            case "dontSaveRecentSearches": featureOmittedRecentSearches(clean, patched); break;
+            case "hideNotificationPrompts": featureOmittedNotificationPrompts(clean, patched); break;
             case "restoreTrust":
                 featureHostCalls(patched, SIGNERS, Map.of());
                 featureHostCalls(patched, OPEN_REFUSED_TILE, Map.of());
@@ -8125,6 +8176,7 @@ public class DexDiff {
      */
     private static void featureOmittedComments(Map<String, List<Method>> patched) {
         featureHostCalls(patched, COMMENTS + "filter(Ljava/util/List;)Ljava/util/List;", Map.of());
+        featureHostCalls(patched, COMMENTS + "captureResponse(Ljava/lang/Object;)V", Map.of());
     }
 
     /**
@@ -8160,53 +8212,134 @@ public class DexDiff {
             featureCaptionStub(patched);
             if (patched.containsKey(COMMENTS + "mediaLink(Ljava/lang/Object;)Ljava/lang/String;")) featureLinkStub(patched);
         }
+        if (patched.containsKey(COMMENTS + "captureResponse(Ljava/lang/Object;)V")) featureRepliesCapture(patched, parser);
     }
 
     /**
-     * The post's text read the patch writes in: the one public field of the post's data holding a
-     * [TEXT_WITH_ENTITIES], then that interface's one no-argument String getter.
+     * The answer the replies are kept under, for a saved video's text file: handed to the extension
+     * at the parser's first instruction, from the parameter register the answer arrives in, and
+     * nowhere else. Nothing in the parser branches back to that instruction. The two reads written
+     * in answer a reply thread's kept getId(), and the answer's one thread getter then getId().
      */
-    private static void featureTextStub(Map<String, List<Method>> patched) {
-        String signature = COMMENTS + "mediaText(Ljava/lang/Object;)Ljava/lang/String;";
+    private static void featureRepliesCapture(Map<String, List<Method>> patched, Method parser) {
+        String capture = COMMENTS + "captureResponse(Ljava/lang/Object;)V";
+        featureHostCalls(patched, capture, Map.of(featureSig(parser), 1));
+        Method hooked = featureMethod(patched, featureSig(parser));
+        List<Instruction> body = instructions(hooked);
+        List<String> types = hooked.getParameterTypes().stream().map(Object::toString).toList();
+        int self = AccessFlags.STATIC.isSet(hooked.getAccessFlags()) ? 0 : 1;
+        int words = self, before = self;
+        for (int n = 0; n < types.size(); n++) {
+            int width = types.get(n).equals("J") || types.get(n).equals("D") ? 2 : 1;
+            words += width;
+            if (n < types.indexOf(REPLIES_RESPONSE)) before += width;
+        }
+        int answer = hooked.getImplementation().getRegisterCount() - words + before;
+        requireFeature(!body.isEmpty() && body.get(0).getOpcode() == Opcode.INVOKE_STATIC_RANGE && reference(body.get(0)).equals(capture)
+                && Arrays.equals(invokeRegisters(body.get(0)), new int[]{answer}),
+                capture + " isn't the parser's first instruction on the answer's register v" + answer);
+        int address = 0;
+        for (Instruction i : body) {
+            if (i instanceof OffsetInstruction o && address + o.getCodeOffset() == 0) {
+                requireFeature(false, "a branch in " + featureSig(parser) + " lands on the answer's capture");
+            }
+            address += i.getCodeUnits();
+        }
+        for (TryBlock<? extends ExceptionHandler> block : hooked.getImplementation().getTryBlocks()) {
+            for (ExceptionHandler handler : block.getExceptionHandlers()) {
+                requireFeature(handler.getHandlerCodeAddress() != 0, "a handler in " + featureSig(parser) + " is the answer's capture");
+            }
+        }
+        String threadId = THREAD + "->getId()Ljava/lang/String;";
+        boolean hasId = false;
+        for (Method m : featureSaveClass(CLEAN_CLASSES, THREAD).getMethods()) {
+            if (featureSig(m).equals(threadId)) hasId = true;
+        }
+        requireFeature(hasId, THREAD + " has no getId()");
+        List<String> answerThreads = new ArrayList<>();
+        for (Method m : featureSaveClass(CLEAN_CLASSES, REPLIES_RESPONSE).getMethods()) {
+            if (m.getParameterTypes().isEmpty() && m.getReturnType().equals(THREAD)) answerThreads.add(featureSig(m));
+        }
+        requireFeature(answerThreads.size() == 1, "expected one thread getter on " + REPLIES_RESPONSE + ", found " + answerThreads);
+        featureStubReads(patched, COMMENTS + "threadId(Ljava/lang/Object;)Ljava/lang/String;", THREAD, List.of(threadId));
+        featureStubReads(patched, COMMENTS + "repliesRootId(Ljava/lang/Object;)Ljava/lang/String;", REPLIES_RESPONSE,
+                List.of(answerThreads.get(0), threadId));
+    }
+
+    /** Whether the stub [signature] checks its argument is a [type] first, then calls exactly [calls], in order. */
+    private static void featureStubReads(Map<String, List<Method>> patched, String signature, String type, List<String> calls) {
+        List<Instruction> stub = instructions(featureMethod(patched, signature));
+        requireFeature(!stub.isEmpty() && stub.get(0).getOpcode() == Opcode.INSTANCE_OF && reference(stub.get(0)).equals(type),
+                signature + " doesn't check its argument is a " + type + " first");
+        List<String> called = new ArrayList<>();
+        for (Instruction i : stub) {
+            String r = reference(i);
+            if (r.contains("->") && r.contains("(")) called.add(r);
+        }
+        requireFeature(called.equals(calls), signature + " calls " + called + ", expected " + calls);
+    }
+
+    /** A post's text: the field of the post's data holding it, and the text's String getter. */
+    private record PostTextRead(Field field, Method body) {}
+
+    /**
+     * The post's text as Filter comments and Save read it: the one public field of the post's data
+     * holding a [TEXT_WITH_ENTITIES], then that interface's one no-argument String getter.
+     */
+    private static PostTextRead featurePostTextRead(Map<String, List<ClassDef>> classes) {
         TreeModel post = featurePost();
         List<Field> fields = new ArrayList<>();
-        for (Field f : featureSaveClass(CLEAN_CLASSES, post.holder()).getInstanceFields()) {
+        for (Field f : featureSaveClass(classes, post.holder()).getInstanceFields()) {
             if (f.getType().equals(TEXT_WITH_ENTITIES) && AccessFlags.PUBLIC.isSet(f.getAccessFlags())) fields.add(f);
         }
         Field text = featureOne(fields, "the post's text field in " + post.holder() + ",");
         List<Method> bodies = new ArrayList<>();
-        for (Method m : featureSaveClass(CLEAN_CLASSES, TEXT_WITH_ENTITIES).getMethods()) {
+        for (Method m : featureSaveClass(classes, TEXT_WITH_ENTITIES).getMethods()) {
             if (m.getParameterTypes().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) bodies.add(m);
         }
-        Method body = featureOne(bodies, "the text's no-argument String getter in " + TEXT_WITH_ENTITIES + ",");
-        List<Instruction> stub = instructions(featureMethod(patched, signature));
-        int at = featureCommentsRead(stub, signature, post, text);
-        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, featureSig(body));
+        return new PostTextRead(text, featureOne(bodies, "the text's no-argument String getter in " + TEXT_WITH_ENTITIES + ","));
     }
 
+    /** A post's caption: the field of the post's data holding it, and the caption's text getter as a signature. */
+    private record CaptionTextRead(FieldReference field, String getter) {}
+
     /**
-     * The caption read the patch writes in. 456 had a helper in MediaExtKt doing it, 457 copied it
-     * into every caller, and 458 drops the post's getters: the stub reads the field of the post's
-     * data the post answers "caption" with, an interface, then the String getter its Pando models
-     * all answer by reading "text".
+     * The post's caption as Filter comments and Save read it. 456 had a helper in MediaExtKt doing
+     * it, 457 copied it into every caller, and 458 drops the post's getters: the field of the
+     * post's data the post answers "caption" with, an interface, then the String getter its Pando
+     * models all answer by reading "text".
      */
-    private static void featureCaptionStub(Map<String, List<Method>> patched) {
-        String signature = COMMENTS + "mediaCaption(Ljava/lang/Object;)Ljava/lang/String;";
-        TreeModel post = featurePost();
-        FieldReference field = featureModelField(post, "caption", null);
-        ClassDef caption = featureSaveClass(CLEAN_CLASSES, field.getType());
+    private static CaptionTextRead featureCaptionTextRead(Map<String, List<ClassDef>> classes) {
+        FieldReference field = featureModelField(featurePost(), "caption", null);
+        ClassDef caption = featureSaveClass(classes, field.getType());
         requireFeature(AccessFlags.INTERFACE.isSet(caption.getAccessFlags()), "the post holds its caption as " + field.getType() + ", not a caption interface");
         Set<String> getters = new HashSet<>();
         for (Method m : caption.getMethods()) if (m.getParameterTypes().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) getters.add(m.getName());
         Set<String> texts = new TreeSet<>();
-        for (List<ClassDef> found : CLEAN_CLASSES.values()) for (ClassDef cd : found) {
+        for (List<ClassDef> found : classes.values()) for (ClassDef cd : found) {
             if (!cd.getInterfaces().contains(caption.getType())) continue;
             for (Method m : cd.getMethods()) if (getters.contains(m.getName()) && featureReadsPandoString(m, "text")) texts.add(m.getName());
         }
         requireFeature(texts.size() == 1, "expected one \"text\" getter on " + caption.getType() + "'s Pando models, found " + texts);
+        return new CaptionTextRead(field, caption.getType() + "->" + texts.iterator().next() + "()Ljava/lang/String;");
+    }
+
+    /** The post's text read the patch writes in, as [featurePostTextRead] finds it. */
+    private static void featureTextStub(Map<String, List<Method>> patched) {
+        String signature = COMMENTS + "mediaText(Ljava/lang/Object;)Ljava/lang/String;";
+        PostTextRead text = featurePostTextRead(CLEAN_CLASSES);
         List<Instruction> stub = instructions(featureMethod(patched, signature));
-        int at = featureCommentsRead(stub, signature, post, field);
-        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, caption.getType() + "->" + texts.iterator().next() + "()Ljava/lang/String;");
+        int at = featureCommentsRead(stub, signature, featurePost(), text.field());
+        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, featureSig(text.body()));
+    }
+
+    /** The caption read the patch writes in, as [featureCaptionTextRead] finds it. */
+    private static void featureCaptionStub(Map<String, List<Method>> patched) {
+        String signature = COMMENTS + "mediaCaption(Ljava/lang/Object;)Ljava/lang/String;";
+        CaptionTextRead caption = featureCaptionTextRead(CLEAN_CLASSES);
+        List<Instruction> stub = instructions(featureMethod(patched, signature));
+        int at = featureCommentsRead(stub, signature, featurePost(), caption.field());
+        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, caption.getter());
     }
 
     /**
@@ -8324,7 +8457,7 @@ public class DexDiff {
                 // families still require their statuses whenever an extension payload exists.
                 if (!hasStatus && selected == null && (feature.equals("hideSuggestedUsers") || feature.equals("openLinksExternally")
                         || feature.equals("returnRefresh") || feature.equals("disableVideoAutoplay") || feature.equals("pureBlack")
-                        || feature.equals("saveMedia"))) {
+                        || feature.equals("saveMedia") || LATER_FEATURES.contains(feature))) {
                     if (hasPayload) {
                         if (clean == null) clean = featureMethods(cleanApk, parents);
                         featureOmitted(feature, clean, patched, cleanApk, patchedApk);
@@ -8353,6 +8486,12 @@ public class DexDiff {
                     case "openLinksExternally": featureBrowser(clean, patched); break;
                     case "disableAnalytics": featureAnalytics(clean, patched); break;
                     case "restoreTrust": featureTrust(clean, patched); break;
+                    case "disableVideoLooping": featureVideoLooping(clean, patched); break;
+                    case "fixPushRegistration": featurePushRegistration(clean, patched); break;
+                    case "holdToRepost": featureHoldToRepost(clean, patched); break;
+                    case "stripPhotoMetadata": featurePhotoMetadata(clean, patched); break;
+                    case "dontSaveRecentSearches": featureRecentSearches(clean, patched); break;
+                    case "hideNotificationPrompts": featureNotificationPrompts(clean, patched); break;
                     case "returnRefresh": featureReturnRefresh(clean, patched); break;
                     case "disableVideoAutoplay": featureVideoAutoplay(clean, patched); break;
                     case "pureBlack": featurePureBlack(clean, patched); break;
@@ -8360,12 +8499,667 @@ public class DexDiff {
                     case "filterComments": featureComments(clean, patched); break;
                     default: throw new IllegalArgumentException("Unknown feature " + feature);
                 }
+                featureScopedRules(feature, patched, cleanApk);
                 System.out.println("[diff] threads-feature " + feature + ": verified");
             } catch (IllegalArgumentException | ClassCastException | IndexOutOfBoundsException ex) {
                 findings.add("contract: " + feature + ": " + ex.getMessage());
             }
         }
         return findings;
+    }
+
+    /**
+     * The features added after v0.0.19, whose status a bundle from before them doesn't have: without
+     * a selection, such a bundle is read as leaving them out.
+     */
+    private static final Set<String> LATER_FEATURES = Set.of("disableVideoLooping", "fixPushRegistration", "dontSaveRecentSearches",
+            "stripPhotoMetadata", "holdToRepost", "hideNotificationPrompts");
+
+    /**
+     * Holds the rules the contract file scopes to [feature] to a build its check found the feature
+     * in, read off the patched build's methods the way structuralPass reads the others: a start-call,
+     * next-call, sole-call or once-call rule picks its method among the host's by its strings and
+     * shape, and a first-call outside rule reads the first call its method makes.
+     */
+    private static void featureScopedRules(String feature, Map<String, List<Method>> patched, File cleanApk) throws Exception {
+        List<Contract> rules = SCOPED_RULES.getOrDefault(feature, List.of());
+        if (rules.isEmpty()) return;
+        List<Contract> picking = new ArrayList<>();
+        Map<Contract, List<Holder>> holders = new LinkedHashMap<>();
+        Set<String> strings = new HashSet<>();
+        Map<String, List<String>> callers = new HashMap<>();
+        for (Contract rule : rules) {
+            if (!rule.picks()) continue;
+            picking.add(rule);
+            holders.put(rule, new ArrayList<>());
+            strings.addAll(rule.strings);
+            callers.put(rule.callee, new ArrayList<>());
+        }
+        if (!picking.isEmpty()) for (Map.Entry<String, List<Method>> e : patched.entrySet()) for (Method m : e.getValue()) {
+            if (m.getDefiningClass().startsWith(OWN) || m.getImplementation() == null) continue;
+            recordHolders(e.getKey(), m, picking, strings, holders);
+            for (Instruction i : m.getImplementation().getInstructions()) {
+                if (!(i instanceof ReferenceInstruction) || !(((ReferenceInstruction) i).getReference() instanceof MethodReference)) continue;
+                List<String> calling = callers.get(((ReferenceInstruction) i).getReference().toString());
+                if (calling != null && !calling.contains(e.getKey())) calling.add(e.getKey());
+            }
+        }
+        List<String> findings = new ArrayList<>();
+        for (Contract rule : rules) {
+            if (rule.picks()) {
+                checkPicked(rule, holders.get(rule), callers.get(rule.callee), cleanApk, findings);
+                continue;
+            }
+            List<Method> stub = patched.getOrDefault(rule.callee, List.of());
+            String call = stub.size() == 1 ? firstCallOutside(stub.get(0), rule.target) : null;
+            String described = "contract first-call " + rule.callee + " outside " + rule.target;
+            if (call == null) {
+                System.out.println("[diff] " + described + ": " + stub.size() + " definitions");
+                findings.add("contract: " + rule.callee + " has " + stub.size() + " definitions in the APK, not one");
+            } else if (call.isEmpty()) {
+                System.out.println("[diff] " + described + ": no call outside it before its first return");
+                findings.add("contract: " + rule.callee + " returns before it calls a method outside " + rule.target
+                        + ", so the patch didn't fill it");
+            } else {
+                System.out.println("[diff] " + described + ": calls " + call + " before its first return");
+            }
+        }
+        requireFeature(findings.isEmpty(), String.join("; ", findings));
+    }
+
+    /** The register [m]'s parameter [index] arrives in, and `this` for -1, a long or a double taking two. */
+    private static int featureParameterRegister(Method m, int index) {
+        int at = m.getImplementation().getRegisterCount() - m.getParameterTypes().stream().mapToInt(DexDiff::slots).sum();
+        if (index < 0) return at - 1;
+        for (int p = 0; p < index; p++) at += slots(m.getParameterTypes().get(p));
+        return at;
+    }
+
+    /** [stock] in the patched build as Threads shipped it: the same declaration, body, branches and handlers. */
+    private static void featureShipped(Map<String, List<Method>> patched, Method stock) {
+        featureBody(stock, featureMethod(patched, featureSig(stock)), 0, Map.of(), "");
+    }
+
+    /** Disable video looping's extension call, and the two strings the video player's setLooping holds. */
+    private static final String VIDEO_LOOP = "Lapp/morphe/extension/hushthreads/feed/VideoLooping;->loop(Z)Z";
+    private static final String SET_LOOPING_TRACE = "HeroServicePlayer.setLooping", SET_LOOPING_NOTE = "Set Looping";
+
+    /** The video player's setLooping, found as the patch finds it: the one instance (Z)V method holding both strings. */
+    private static Method featureLoopingSite(Map<String, List<Method>> clean) {
+        return featureTarget(clean, m -> !m.getDefiningClass().startsWith(OWN) && !AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && m.getParameterTypes().size() == 1 && m.getParameterTypes().get(0).toString().equals("Z")
+                && holds(m, SET_LOOPING_TRACE, SET_LOOPING_NOTE), "the video player's setLooping");
+    }
+
+    /**
+     * Disable video looping asks first thing in the video player's setLooping about the flag it was
+     * handed, and puts the answer back in the flag's own register. Nothing else in the host asks.
+     */
+    private static void featureVideoLooping(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        Method stock = featureLoopingSite(clean);
+        System.out.println("[diff] threads-feature disableVideoLooping: setLooping is " + featureSig(stock));
+        featureBody(stock, featureMethod(patched, featureSig(stock)), 0, Map.of(0, featureParameterRegister(stock, 0)), VIDEO_LOOP);
+        featureHostCalls(patched, VIDEO_LOOP, Map.of(featureSig(stock), 1));
+    }
+
+    /** Left out, setLooping is as Threads shipped it and nothing in the host asks the extension. */
+    private static void featureOmittedVideoLooping(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        featureHostCalls(patched, VIDEO_LOOP, Map.of());
+        featureShipped(patched, featureLoopingSite(clean));
+    }
+
+    /** Fix notification setup crash: the stand-in, the call it takes the place of, and the package only that sign-up names. */
+    private static final String IMMUTABLE_BROADCAST = "Lapp/morphe/extension/hushthreads/misc/PushRegistration;->immutableBroadcast("
+            + "Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;";
+    private static final String GET_BROADCAST = "Landroid/app/PendingIntent;->getBroadcast("
+            + "Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;";
+    private static final String INVALID_PACKAGE = "com.google.example.invalidpackage";
+
+    /** Firebase's legacy push sign-up, found as the patch finds it: the one host method holding [INVALID_PACKAGE], calling getBroadcast once. */
+    private static Method featurePushSite(Map<String, List<Method>> clean) {
+        Method signUp = featureTarget(clean, m -> !m.getDefiningClass().startsWith(OWN) && holds(m, INVALID_PACKAGE),
+                "the push sign-up holding \"" + INVALID_PACKAGE + "\"");
+        requireFeature(callSites(instructions(signUp), GET_BROADCAST).size() == 1, featureSig(signUp) + " doesn't call getBroadcast once");
+        return signUp;
+    }
+
+    /**
+     * Fix notification setup crash sends the push sign-up's one getBroadcast to the extension, in
+     * its place and on its registers, and changes nothing else there. Nothing else in the host calls
+     * the stand-in.
+     */
+    private static void featurePushRegistration(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        Method stock = featurePushSite(clean);
+        List<Instruction> body = instructions(stock);
+        int call = callSites(body, GET_BROADCAST).get(0);
+        Instruction original = body.get(call);
+        System.out.println("[diff] threads-feature fixPushRegistration: the sign-up is " + featureSig(stock) + ", getBroadcast at " + call);
+        FeatureSwap standIn = (now, at) -> {
+            Instruction hook = now.get(at);
+            requireFeature(hook.getOpcode() == (original instanceof RegisterRangeInstruction ? Opcode.INVOKE_STATIC_RANGE : Opcode.INVOKE_STATIC)
+                    && reference(hook).equals(IMMUTABLE_BROADCAST) && callRegisters(hook).equals(callRegisters(original)),
+                    featureSig(stock) + " doesn't hand getBroadcast's own registers to " + IMMUTABLE_BROADCAST + " in its place");
+            return 1;
+        };
+        featureBody(stock, featureMethod(patched, featureSig(stock)), 0, Map.of(), "", null, Map.of(call, standIn));
+        featureHostCalls(patched, IMMUTABLE_BROADCAST, Map.of(featureSig(stock), 1));
+    }
+
+    /** Left out, the sign-up is as Threads shipped it and nothing in the host calls the stand-in. */
+    private static void featureOmittedPushRegistration(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        featureHostCalls(patched, IMMUTABLE_BROADCAST, Map.of());
+        featureShipped(patched, featurePushSite(clean));
+    }
+
+    /** The code units [body] holds from [from] up to [to], not counting [to]. */
+    private static int featureUnits(List<Instruction> body, int from, int to) {
+        int units = 0;
+        for (int n = from; n < to; n++) units += body.get(n).getCodeUnits();
+        return units;
+    }
+
+    /** Whether [i] is an [opcode] test of [register] whose jump lands [units] code units on. */
+    private static boolean featureBranch(Instruction i, Opcode opcode, int register, int units) {
+        return i.getOpcode() == opcode && registerA(i) == register && ((OffsetInstruction) i).getCodeOffset() == units;
+    }
+
+    /** The host's methods loading [value]. */
+    private static List<Method> featureHolders(Map<String, List<Method>> clean, String value) {
+        List<Method> found = new ArrayList<>();
+        for (List<Method> definitions : clean.values()) for (Method m : definitions) {
+            if (!m.getDefiningClass().startsWith(OWN) && holds(m, value)) found.add(m);
+        }
+        return found;
+    }
+
+    /**
+     * A question put first in a method, as the patches that let the extension stop one write it: the
+     * extension's static boolean [asked], taking nothing, answered into v0, then a test of v0 by
+     * [test] that jumps past [leave] to the method's own first instruction. Answers the hook's length.
+     */
+    private static FeatureInsert featureAskFirst(String signature, String asked, Opcode test, List<Opcode> leave) {
+        return (now, at) -> {
+            int end = at + 3 + leave.size();
+            requireFeature(end <= now.size() && isStaticInvoke(now.get(at).getOpcode()) && reference(now.get(at)).equals(asked)
+                    && invokeRegisters(now.get(at)).length == 0 && now.get(at + 1).getOpcode() == Opcode.MOVE_RESULT
+                    && registerA(now.get(at + 1)) == 0, signature + " doesn't ask " + asked + " into v0 first thing");
+            requireFeature(featureBranch(now.get(at + 2), test, 0, featureUnits(now, at + 2, end)),
+                    signature + " doesn't go on to its own first instruction on " + asked + "'s " + (test == Opcode.IF_NEZ ? "yes" : "no"));
+            for (int n = 0; n < leave.size(); n++) {
+                requireFeature(now.get(at + 3 + n).getOpcode() == leave.get(n), signature + " leaves another way than "
+                        + leave.stream().map(o -> o.name).toList() + " past " + asked);
+            }
+            return end - at;
+        };
+    }
+
+    /** Don't save recent searches: the extension's question, and the strings, kept class and list calls its three sites are found by. */
+    private static final String KEEP_SEARCH = "Lapp/morphe/extension/hushthreads/search/RecentSearches;->keep()Z";
+    private static final String REGISTER_RECENT = "fbsearch/register_recent_search_click/";
+    private static final List<String> REGISTER_PARAMETERS = List.of("Lcom/instagram/common/session/UserSession;", FEATURE_STRING, FEATURE_STRING, "I");
+    private static final String RECENT_CACHE = "RecentSearchCache", RECENT_CACHE_FAILED = "Error saving recent searches. Clearing results.";
+    private static final String MESSAGES_SEARCH = "Lcom/instagram/barcelona/messaging/search/data/BcnSlideSearchRepository;";
+    private static final String LIST_ADD_AT = "Ljava/util/List;->add(ILjava/lang/Object;)V";
+    private static final String ABSTRACT_LIST_ADD_AT = "Ljava/util/AbstractList;->add(ILjava/lang/Object;)V";
+
+    /**
+     * The three writes Don't save recent searches stops, found as the patch finds them: the method
+     * sending [REGISTER_RECENT]; the recent searches cache's add, in the one class holding both
+     * [RECENT_CACHE] and [RECENT_CACHE_FAILED], the instance (Object)V method putting the entry at
+     * the top of its list; and the messages search's add in [MESSAGES_SEARCH], its one instance void
+     * method doing the same.
+     */
+    private static List<Method> featureSearchSites(Map<String, List<Method>> clean) {
+        Method register = featureOne(featureHolders(clean, REGISTER_RECENT), "the method sending \"" + REGISTER_RECENT + "\",");
+        List<String> types = featureParams(register);
+        requireFeature(register.getReturnType().equals("V") && types.size() >= REGISTER_PARAMETERS.size()
+                && types.subList(0, REGISTER_PARAMETERS.size()).equals(REGISTER_PARAMETERS), featureSig(register) + " has another shape");
+        Set<String> caches = new TreeSet<>();
+        for (Method m : featureHolders(clean, RECENT_CACHE_FAILED)) caches.add(m.getDefiningClass());
+        Set<String> named = new TreeSet<>();
+        for (Method m : featureHolders(clean, RECENT_CACHE)) named.add(m.getDefiningClass());
+        caches.retainAll(named);
+        String cache = featureOne(new ArrayList<>(caches), "the recent searches cache holding \"" + RECENT_CACHE + "\" and \"" + RECENT_CACHE_FAILED + "\",");
+        Method cacheAdd = featureTarget(clean, m -> m.getDefiningClass().equals(cache) && !AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && featureParams(m).equals(List.of("Ljava/lang/Object;"))
+                && !callSites(instructions(m), LIST_ADD_AT).isEmpty(), "the recent searches cache's add");
+        Method messagesAdd = featureTarget(clean, m -> m.getDefiningClass().equals(MESSAGES_SEARCH) && !AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && !callSites(instructions(m), ABSTRACT_LIST_ADD_AT).isEmpty(), "the messages search's add");
+        return List.of(register, cacheAdd, messagesAdd);
+    }
+
+    /**
+     * Don't save recent searches asks first thing in each of the three, into v0, and returns on a no
+     * before anything is sent or saved. Nothing else in the host asks.
+     */
+    private static void featureRecentSearches(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        List<Method> sites = featureSearchSites(clean);
+        Map<String, Integer> asked = new TreeMap<>();
+        for (Method stock : sites) {
+            String signature = featureSig(stock);
+            asked.put(signature, 1);
+            FeatureInsert ask = featureAskFirst(signature, KEEP_SEARCH, Opcode.IF_NEZ, List.of(Opcode.RETURN_VOID));
+            featureBody(stock, featureMethod(patched, signature), 0, Map.of(), "", null, Map.of(0, ask));
+        }
+        System.out.println("[diff] threads-feature dontSaveRecentSearches: asked in " + asked.keySet());
+        featureHostCalls(patched, KEEP_SEARCH, asked);
+    }
+
+    /** Left out, the three are as Threads shipped them and nothing in the host asks the extension. */
+    private static void featureOmittedRecentSearches(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        featureHostCalls(patched, KEEP_SEARCH, Map.of());
+        for (Method stock : featureSearchSites(clean)) featureShipped(patched, stock);
+    }
+
+    private static final Set<Opcode> FEATURE_OBJECT_MOVES = Set.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16);
+
+    /** Strip photo location and camera data: the extension's calls, and the strings and kept class its sites are found by. */
+    private static final String PHOTO_METADATA = "Lapp/morphe/extension/hushthreads/misc/PhotoMetadata;->";
+    private static final String UPLOAD_PATH = PHOTO_METADATA + "uploadPath(Ljava/lang/String;)Ljava/lang/String;";
+    private static final String PHOTO_LOCATION = PHOTO_METADATA + "photoLocation(Ljava/lang/Double;)Ljava/lang/Double;";
+    private static final String SKIPS_CAMERA_DATA = PHOTO_METADATA + "skipsCameraData()Z";
+    private static final String NO_FILE_PATH = "media file path null", PROVENANCE_FAILURE = "image_upload_provenance_serialization_failed",
+            CAMERA_DATA_FAILURE = "Failed to read exif for shared photo", GPS_LATITUDE = "GPSLatitude";
+    private static final String EXIF_IMAGE_DATA = "Lcom/instagram/creation/photo/util/shared/ExifImageData;";
+
+    /**
+     * Where Strip photo location and camera data hooks, found as the patch finds it: the file
+     * uploader throwing [NO_FILE_PATH] and the register of its first String; the image uploader
+     * logging [PROVENANCE_FAILURE] and the register of the String it makes a file of; the camera
+     * details reader logging [CAMERA_DATA_FAILURE]; and the Exif reader asking for [GPS_LATITUDE],
+     * with its two stores of a coordinate into an [EXIF_IMAGE_DATA], by index, and the register each stores.
+     */
+    private record PhotoSites(Method fileUploader, int filePath, Method imageUploader, int imagePath, Method cameraData,
+            Method exifReader, Map<Integer, Integer> coordinates) {}
+
+    private static PhotoSites featurePhotoSites(Map<String, List<Method>> clean) {
+        Method file = featureOne(featureHolders(clean, NO_FILE_PATH), "the file uploader throwing \"" + NO_FILE_PATH + "\",");
+        int fileString = featureParams(file).indexOf(FEATURE_STRING);
+        requireFeature(fileString >= 0, featureSig(file) + " takes no String");
+        Method image = featureOne(featureHolders(clean, PROVENANCE_FAILURE), "the image uploader logging \"" + PROVENANCE_FAILURE + "\",");
+        Method camera = featureOne(featureHolders(clean, CAMERA_DATA_FAILURE), "the camera details reader logging \"" + CAMERA_DATA_FAILURE + "\",");
+        requireFeature(AccessFlags.STATIC.isSet(camera.getAccessFlags()) && camera.getReturnType().equals("Ljava/util/HashMap;")
+                && !camera.getParameterTypes().isEmpty() && camera.getParameterTypes().get(0).toString().equals(FEATURE_STRING),
+                featureSig(camera) + " isn't a static reader taking the photo's path first and answering a HashMap");
+        Method exif = featureTarget(clean, m -> !m.getDefiningClass().startsWith(OWN) && AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && featureParams(m).contains(EXIF_IMAGE_DATA) && featureParams(m).contains(FEATURE_STRING)
+                && holds(m, GPS_LATITUDE), "the photo Exif reader asking for " + GPS_LATITUDE);
+        Map<Integer, Integer> stores = new TreeMap<>();
+        List<Instruction> body = instructions(exif);
+        for (int k = 0; k < body.size(); k++) {
+            if (body.get(k).getOpcode() != Opcode.IPUT_OBJECT) continue;
+            FieldReference field = (FieldReference) ((ReferenceInstruction) body.get(k)).getReference();
+            if (field.getDefiningClass().equals(EXIF_IMAGE_DATA) && field.getType().equals("Ljava/lang/Double;")) stores.put(k, registerA(body.get(k)));
+        }
+        requireFeature(stores.size() == 2, featureSig(exif) + " stores " + stores.size() + " coordinates, not 2");
+        return new PhotoSites(file, featureParameterRegister(file, fileString), image, featureImagePath(image), camera, exif, stores);
+    }
+
+    /**
+     * The register of the String parameter the image uploader makes a file of: the one a static
+     * String-to-File call is handed, as it is or through an object move made of it before the call.
+     */
+    private static int featureImagePath(Method image) {
+        Map<Integer, Integer> strings = new HashMap<>();
+        for (int p = 0; p < image.getParameterTypes().size(); p++) {
+            if (image.getParameterTypes().get(p).toString().equals(FEATURE_STRING)) strings.put(featureParameterRegister(image, p), p);
+        }
+        List<Instruction> body = instructions(image);
+        Set<Integer> made = new TreeSet<>();
+        for (int k = 0; k < body.size(); k++) {
+            Instruction i = body.get(k);
+            if (!isStaticInvoke(i.getOpcode())) continue;
+            MethodReference called = callee(i);
+            if (!featureParams(called).equals(List.of(FEATURE_STRING)) || !called.getReturnType().equals("Ljava/io/File;")) continue;
+            int register = invokeRegisters(i)[0];
+            Integer parameter = strings.get(register);
+            for (int back = k - 1; parameter == null && back >= 0; back--) {
+                Instruction writer = body.get(back);
+                if (!featureWrites(writer, register)) continue;
+                if (FEATURE_OBJECT_MOVES.contains(writer.getOpcode())) parameter = strings.get(((TwoRegisterInstruction) writer).getRegisterB());
+                break;
+            }
+            if (parameter != null) made.add(parameter);
+        }
+        return featureParameterRegister(image, featureOne(new ArrayList<>(made), "the String " + featureSig(image) + " makes a file of"));
+    }
+
+    /**
+     * Strip photo location and camera data asks for the path to upload first thing in both
+     * uploaders, on the path's own register; asks first thing in the camera details reader and
+     * answers an empty HashMap on a yes; and hands each coordinate the Exif reader stores to the
+     * extension right before the store. Nothing else in the host calls any of the three.
+     */
+    private static void featurePhotoMetadata(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        PhotoSites sites = featurePhotoSites(clean);
+        String file = featureSig(sites.fileUploader()), image = featureSig(sites.imageUploader());
+        String camera = featureSig(sites.cameraData()), exif = featureSig(sites.exifReader());
+        System.out.println("[diff] threads-feature stripPhotoMetadata: uploaders " + file + " (v" + sites.filePath() + ") and " + image
+                + " (v" + sites.imagePath() + "), camera details " + camera + ", coordinates " + sites.coordinates() + " of " + exif);
+        featureBody(sites.fileUploader(), featureMethod(patched, file), 0, Map.of(0, sites.filePath()), UPLOAD_PATH);
+        featureBody(sites.imageUploader(), featureMethod(patched, image), 0, Map.of(0, sites.imagePath()), UPLOAD_PATH);
+        featureBody(sites.exifReader(), featureMethod(patched, exif), 0, sites.coordinates(), PHOTO_LOCATION);
+        FeatureInsert empty = featureAskFirst(camera, SKIPS_CAMERA_DATA, Opcode.IF_EQZ,
+                List.of(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT));
+        FeatureInsert emptyMap = (now, at) -> {
+            int length = empty.check(now, at);
+            requireFeature(reference(now.get(at + 3)).equals("Ljava/util/HashMap;") && registerA(now.get(at + 3)) == 0
+                    && reference(now.get(at + 4)).equals("Ljava/util/HashMap;-><init>()V") && callRegisters(now.get(at + 4)).equals(List.of(0))
+                    && registerA(now.get(at + 5)) == 0, camera + " doesn't answer a new empty HashMap in v0 on a yes");
+            return length;
+        };
+        featureBody(sites.cameraData(), featureMethod(patched, camera), 0, Map.of(), "", null, Map.of(0, emptyMap));
+        featureHostCalls(patched, UPLOAD_PATH, Map.of(file, 1, image, 1));
+        featureHostCalls(patched, SKIPS_CAMERA_DATA, Map.of(camera, 1));
+        featureHostCalls(patched, PHOTO_LOCATION, Map.of(exif, 2));
+    }
+
+    /** Left out, the four methods are as Threads shipped them and nothing in the host calls the extension's three. */
+    private static void featureOmittedPhotoMetadata(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        for (String call : List.of(UPLOAD_PATH, SKIPS_CAMERA_DATA, PHOTO_LOCATION)) featureHostCalls(patched, call, Map.of());
+        PhotoSites sites = featurePhotoSites(clean);
+        for (Method stock : List.of(sites.fileUploader(), sites.imageUploader(), sites.cameraData(), sites.exifReader())) featureShipped(patched, stock);
+    }
+
+    private static final Set<Opcode> FEATURE_NARROW_MOVES = Set.of(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16);
+
+    /** [signature], when the extension has it, still the empty stub it ships as: return-void, or a zero or null returned. */
+    private static void featureStubShipped(Map<String, List<Method>> patched, String signature) {
+        if (!patched.containsKey(signature)) return;
+        List<Instruction> body = instructions(featureMethod(patched, signature));
+        boolean shipped = body.size() == 1 ? body.get(0).getOpcode() == Opcode.RETURN_VOID
+                : body.size() == 2 && body.get(0).getOpcode() == Opcode.CONST_4 && ((WideLiteralInstruction) body.get(0)).getWideLiteral() == 0
+                        && (body.get(1).getOpcode() == Opcode.RETURN || body.get(1).getOpcode() == Opcode.RETURN_OBJECT)
+                        && registerA(body.get(0)) == registerA(body.get(1));
+        requireFeature(shipped, "omitted feature wrote " + signature);
+    }
+
+    /** Whether [body] runs exactly [opcodes], in order. */
+    private static boolean featureRuns(List<Instruction> body, List<Opcode> opcodes) {
+        return body.stream().map(Instruction::getOpcode).toList().equals(opcodes);
+    }
+
+    /** The invoke at [at] in [body] when it's an interface or virtual one, else a kind no body runs there. */
+    private static Opcode callOpcode(List<Instruction> body, int at) {
+        Opcode o = at < body.size() ? body.get(at).getOpcode() : Opcode.NOP;
+        return o == Opcode.INVOKE_INTERFACE || o == Opcode.INVOKE_VIRTUAL ? o : Opcode.INVOKE_SUPER_RANGE;
+    }
+
+    /** Hold to repost's extension class, its hook and the stubs the patch writes, and the strings Threads logs around the repost button. */
+    private static final String HOLD_TO_REPOST = "Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->";
+    private static final String REPOST_HOLD = HOLD_TO_REPOST + "hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;ZZ)Z";
+    private static final String REPOST_MENU_MODEL = HOLD_TO_REPOST + "repostMenuModel(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;";
+    private static final String REPOST_POST = HOLD_TO_REPOST + "post(Ljava/lang/Object;)Ljava/lang/Object;";
+    private static final String REPOST_ASKS_FIRST = HOLD_TO_REPOST + "asksFirst(Ljava/lang/Object;)Z";
+    private static final String REPOST_REPOSTED = HOLD_TO_REPOST + "reposted(Ljava/lang/Object;)Ljava/lang/Boolean;";
+    private static final String REPOST_WITH = HOLD_TO_REPOST + "repostWith(Ljava/lang/Object;)V";
+    private static final String REPOST_OPEN_MENU = HOLD_TO_REPOST + "openMenu(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Z)V";
+    private static final List<String> REPOST_STUBS = List.of(REPOST_MENU_MODEL, REPOST_POST, REPOST_ASKS_FIRST, REPOST_REPOSTED,
+            REPOST_WITH, REPOST_OPEN_MENU);
+    private static final String REPOST_BUTTON_TAP = "barcelona_organic_repost_button_tap", REPOST_QUOTE = "quote",
+            REPOST_MENU_TAP = "barcelona_organic_repost_tap", REPOST_MENU_ROW = "repost_menu_repost_button";
+    private static final String POST_REPOSITORY = "Lcom/instagram/barcelona/feed/post/data/PostRepository;";
+
+    /**
+     * What Hold to repost reads, found as the patch finds it: the repost button's handler [tap], the
+     * one method logging the button's tap; its [hold] beside it, taking the tap's kind, three
+     * Strings and two flags and logging a quote; the repost menu's [model], the class logging a tap
+     * on its Repost row; the model's [repost], its one static taking the model alone that calls the
+     * post repository; and the menu's [factory], the class the menu's function builds whose one
+     * no-argument method, [create], makes a model, with [factoryInit], the constructor the menu
+     * builds it with (Redex can drop a trivial one, leaving Object's).
+     */
+    private record RepostSites(Method tap, Method hold, String model, Method repost, String factory, String factoryInit,
+            Method create) {}
+
+    private static RepostSites featureRepostSites(Map<String, List<Method>> clean) {
+        Method tap = featureOne(featureHolders(clean, REPOST_BUTTON_TAP), "the repost button's handler logging \"" + REPOST_BUTTON_TAP + "\",");
+        List<String> types = featureParams(tap);
+        requireFeature(!AccessFlags.STATIC.isSet(tap.getAccessFlags()) && tap.getReturnType().equals("V") && types.size() == 9
+                && types.get(0).startsWith("L") && !types.get(0).equals(FEATURE_STRING)
+                && types.subList(1, 6).stream().allMatch(FEATURE_STRING::equals) && types.subList(6, 9).stream().allMatch("Z"::equals),
+                featureSig(tap) + " isn't the tap's (kind, five Strings, three booleans) void method");
+        List<String> holdTypes = List.of(types.get(0), FEATURE_STRING, FEATURE_STRING, FEATURE_STRING, "Z", "Z");
+        Method hold = featureTarget(clean, m -> m.getDefiningClass().equals(tap.getDefiningClass()) && !AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && featureParams(m).equals(holdTypes) && holds(m, REPOST_QUOTE), "the repost button's hold");
+        Set<String> models = new TreeSet<>();
+        for (Method m : featureHolders(clean, REPOST_MENU_TAP)) models.add(m.getDefiningClass());
+        String model = featureOne(new ArrayList<>(models), "the repost menu's model, the class logging \"" + REPOST_MENU_TAP + "\",");
+        Method repost = featureTarget(clean, m -> m.getDefiningClass().equals(model) && AccessFlags.STATIC.isSet(m.getAccessFlags())
+                && m.getReturnType().equals("V") && featureParams(m).equals(List.of(model))
+                && instructions(m).stream().anyMatch(i -> reference(i).startsWith(POST_REPOSITORY + "->")), "the repost model's repost");
+        // Keyed by the built class and the constructor the sheet calls on it, as the patch tells them apart.
+        Map<List<String>, Method> factories = new HashMap<>();
+        for (Method sheet : featureHolders(clean, REPOST_MENU_ROW)) {
+            List<Instruction> code = instructions(sheet);
+            for (int at = 0; at < code.size(); at++) {
+                Instruction i = code.get(at);
+                if (i.getOpcode() != Opcode.NEW_INSTANCE) continue;
+                List<Method> creators = new ArrayList<>();
+                for (ClassDef cd : CLEAN_CLASSES.getOrDefault(reference(i), List.of())) for (Method m : cd.getMethods()) {
+                    if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getParameterTypes().isEmpty() && m.getReturnType().startsWith("L") && instructions(m).stream()
+                            .anyMatch(x -> x.getOpcode() == Opcode.NEW_INSTANCE && reference(x).equals(model))) creators.add(m);
+                }
+                if (creators.size() != 1) continue;
+                int built = registerA(i);
+                String init = null;
+                for (int next = at + 1; next < code.size() && init == null; next++) {
+                    Instruction call = code.get(next);
+                    if ((call.getOpcode() == Opcode.INVOKE_DIRECT || call.getOpcode() == Opcode.INVOKE_DIRECT_RANGE)
+                            && !callRegisters(call).isEmpty() && callRegisters(call).get(0) == built
+                            && reference(call).contains("-><init>(")) init = reference(call);
+                }
+                if (init == null) continue;
+                requireFeature(init.endsWith("-><init>()V"), "the repost menu builds " + reference(i) + " with " + init + ", which takes arguments");
+                factories.put(List.of(reference(i), init), creators.get(0));
+            }
+        }
+        List<String> factory = featureOne(new ArrayList<>(factories.keySet()), "the factory the repost menu builds its model with,");
+        return new RepostSites(tap, hold, model, repost, factory.get(0), factory.get(1), factories.get(factory));
+    }
+
+    /**
+     * Hold to repost asks first thing in the repost button's hold, with the handler, the kind, the
+     * post's id and the two flags copied into v0 to v4, and returns when the extension takes the
+     * hold; nothing else in the host asks. The stubs it writes call what it found: the factory's
+     * model, the model's own post and ask-first flag, the model's repost, and the handler's tap.
+     */
+    private static void featureHoldToRepost(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        RepostSites sites = featureRepostSites(clean);
+        Method hold = sites.hold();
+        String signature = featureSig(hold);
+        System.out.println("[diff] threads-feature holdToRepost: the hold is " + signature + ", the model " + sites.model());
+        // this, the kind, the post's id, whether Threads quotes, and the permalink flag.
+        int[] copied = {-1, 0, 1, 4, 5};
+        FeatureInsert ask = (now, at) -> {
+            requireFeature(at + 9 <= now.size(), signature + " is too short for the hold's question");
+            for (int n = 0; n < copied.length; n++) {
+                Instruction move = now.get(at + n);
+                requireFeature((n < 3 ? FEATURE_OBJECT_MOVES : FEATURE_NARROW_MOVES).contains(move.getOpcode()) && registerA(move) == n
+                        && ((TwoRegisterInstruction) move).getRegisterB() == featureParameterRegister(hold, copied[n]),
+                        signature + " doesn't copy its parameter " + copied[n] + " into v" + n + " for the hold's question");
+            }
+            Instruction call = now.get(at + 5);
+            requireFeature(isStaticInvoke(call.getOpcode()) && reference(call).equals(REPOST_HOLD)
+                    && callRegisters(call).equals(List.of(0, 1, 2, 3, 4)) && now.get(at + 6).getOpcode() == Opcode.MOVE_RESULT
+                    && registerA(now.get(at + 6)) == 0, signature + " doesn't ask " + REPOST_HOLD + " on v0 to v4 into v0");
+            requireFeature(featureBranch(now.get(at + 7), Opcode.IF_EQZ, 0, featureUnits(now, at + 7, at + 9))
+                    && now.get(at + 8).getOpcode() == Opcode.RETURN_VOID, signature + " doesn't return on a yes and quote on a no");
+            return 9;
+        };
+        featureBody(hold, featureMethod(patched, signature), 0, Map.of(), "", null, Map.of(0, ask));
+        featureHostCalls(patched, REPOST_HOLD, Map.of(signature, 1));
+        featureRepostStubs(patched, sites);
+    }
+
+    /**
+     * The stubs Hold to repost writes, each as the patch writes it and calling or reading what it
+     * found: the model built by the menu's factory for the handler, the model's post and ask-first
+     * flag, whether a post was reposted read through the post's own fields, the model's repost, and
+     * the handler's tap with the arguments every layout passes it.
+     */
+    private static void featureRepostStubs(Map<String, List<Method>> patched, RepostSites sites) {
+        String handler = sites.tap().getDefiningClass();
+        Method withStub = featureMethod(patched, REPOST_WITH);
+        List<Instruction> with = instructions(withStub);
+        int model0 = featureParameterRegister(withStub, 0);
+        requireFeature(featureRuns(with, List.of(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID))
+                && reference(with.get(0)).equals(sites.model()) && registerA(with.get(0)) == model0
+                && reference(with.get(1)).equals(featureSig(sites.repost())) && callRegisters(with.get(1)).equals(List.of(model0)),
+                REPOST_WITH + " doesn't run " + featureSig(sites.repost()) + " on the model it's handed");
+
+        Method menuStub = featureMethod(patched, REPOST_OPEN_MENU);
+        List<Instruction> menu = instructions(menuStub);
+        List<Opcode> opening = new ArrayList<>(List.of(Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST,
+                Opcode.MOVE_OBJECT));
+        for (int n = 0; n < 6; n++) opening.add(Opcode.CONST_4);
+        opening.addAll(List.of(Opcode.MOVE, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.RETURN_VOID));
+        requireFeature(featureRuns(menu, opening) && reference(menu.get(1)).equals(handler)
+                && reference(menu.get(3)).equals(sites.tap().getParameterTypes().get(0).toString())
+                && reference(menu.get(12)).equals(featureSig(sites.tap()))
+                && callRegisters(menu.get(12)).equals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9))
+                && ((TwoRegisterInstruction) menu.get(11)).getRegisterB() == featureParameterRegister(menuStub, 3)
+                && java.util.stream.IntStream.range(5, 11).allMatch(n -> registerA(menu.get(n)) == n - 2
+                        && ((WideLiteralInstruction) menu.get(n)).getWideLiteral() == (n < 9 ? 0 : 1)),
+                REPOST_OPEN_MENU + " doesn't call the handler's tap " + featureSig(sites.tap())
+                        + " with the kind, the id, four nulls, two yeses and the permalink flag");
+
+        Method modelStub = featureMethod(patched, REPOST_MENU_MODEL);
+        List<Instruction> model = instructions(modelStub);
+        requireFeature(featureRuns(model, List.of(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.NEW_INSTANCE,
+                Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT))
+                && reference(model.get(0)).equals(handler)
+                && reference(model.get(1)).startsWith(handler + "->") && reference(model.get(2)).startsWith(handler + "->")
+                && reference(model.get(3)).equals(sites.factory()) && reference(model.get(4)).equals(sites.factoryInit())
+                && callRegisters(model.get(4)).equals(List.of(registerA(model.get(3))))
+                && java.util.stream.IntStream.range(5, 8).allMatch(n -> reference(model.get(n)).startsWith(sites.factory() + "->"))
+                && ((TwoRegisterInstruction) model.get(5)).getRegisterA() == featureParameterRegister(modelStub, 1)
+                && reference(model.get(8)).equals(featureSig(sites.create())),
+                REPOST_MENU_MODEL + " doesn't build " + sites.factory() + " with " + sites.factoryInit() + " for the handler and the id, and answer its "
+                        + featureSig(sites.create()));
+
+        for (String read : List.of(REPOST_POST, REPOST_ASKS_FIRST)) {
+            List<Instruction> body = instructions(featureMethod(patched, read));
+            boolean post = read.equals(REPOST_POST);
+            requireFeature(featureRuns(body, List.of(Opcode.CHECK_CAST, post ? Opcode.IGET_OBJECT : Opcode.IGET_BOOLEAN,
+                    post ? Opcode.RETURN_OBJECT : Opcode.RETURN)) && reference(body.get(0)).equals(sites.model())
+                    && reference(body.get(1)).startsWith(sites.model() + "->")
+                    && ((TwoRegisterInstruction) body.get(1)).getRegisterB() == registerA(body.get(0))
+                    && registerA(body.get(2)) == registerA(body.get(1)), read + " doesn't read a field of the repost model off what it's handed");
+        }
+
+        List<Instruction> reposted = instructions(featureMethod(patched, REPOST_REPOSTED));
+        requireFeature(featureRuns(reposted, List.of(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT,
+                Opcode.IF_EQZ, callOpcode(reposted, 5), Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, callOpcode(reposted, 8),
+                Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT, Opcode.CONST_4, Opcode.RETURN_OBJECT))
+                && reference(reposted.get(1)).startsWith(reference(reposted.get(0)) + "->")
+                && reference(reposted.get(8)).endsWith(")Ljava/lang/Boolean;")
+                && java.util.stream.IntStream.of(2, 4, 7).allMatch(n -> featureBranch(reposted.get(n), Opcode.IF_EQZ, 0,
+                        featureUnits(reposted, n, 11))),
+                REPOST_REPOSTED + " doesn't read the post's reposted flag through its fields, answering null where one is missing");
+    }
+
+    /** Left out, the hold is as Threads shipped it, nothing in the host asks the extension, and every stub is as it ships. */
+    private static void featureOmittedHoldToRepost(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        featureHostCalls(patched, REPOST_HOLD, Map.of());
+        featureShipped(patched, featureRepostSites(clean).hold());
+        for (String stub : REPOST_STUBS) featureStubShipped(patched, stub);
+    }
+
+    /** Hide notification prompts' two questions, and the strings the patch finds Threads' prompt checks by. */
+    private static final String PROMPT_ACTIVITY = "Lapp/morphe/extension/hushthreads/notifications/NotificationPrompts;->activity(I)Z";
+    private static final String PROMPT_PROMOTION = "Lapp/morphe/extension/hushthreads/notifications/NotificationPrompts;->promotion(I)Z";
+    private static final String PACING_FILTER = "ThreadsReachabilityGlobalPacingFilter";
+    private static final String PACING_LAST_DISMISS = "THREADS_REACHABILITY_LAST_DISMISS_TIMESTAMP";
+    private static final String NOTIFICATION_PERMISSION = "android.permission.POST_NOTIFICATIONS";
+    private static final Set<Opcode> FEATURE_INSTANCE_CALLS = Set.of(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE,
+            Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE);
+
+    /**
+     * Where Threads decides on a "Turn on notifications" prompt: the promotions' pacing [filter],
+     * whose one return at [filterReturn] hands back the pacer's answer in [filterAnswer], and
+     * Activity's check [activity], whose branch at [activityCheck] reads the answer in [activityAnswer].
+     */
+    private record PromptSites(Method filter, int filterReturn, int filterAnswer, Method activity, int activityCheck, int activityAnswer) {}
+
+    /** Whether [i] is a call on an object that takes nothing and answers a boolean, as a question to the pacer is. */
+    private static boolean featureAsks(Instruction i) {
+        return FEATURE_INSTANCE_CALLS.contains(i.getOpcode()) && ((ReferenceInstruction) i).getReference() instanceof MethodReference called
+                && called.getParameterTypes().isEmpty() && called.getReturnType().equals("Z");
+    }
+
+    /** The register the move-result right after the call at [ask] in [body] takes the answer into, or -1 without one. */
+    private static int featureAnswer(List<Instruction> body, int ask) {
+        return ask + 1 < body.size() && body.get(ask + 1).getOpcode() == Opcode.MOVE_RESULT ? registerA(body.get(ask + 1)) : -1;
+    }
+
+    /**
+     * Both checks, found as the patch finds them: the pacing filter is the one boolean method naming
+     * [PACING_FILTER], with one question to a pacer that reads [PACING_LAST_DISMISS] and one return
+     * of its answer; Activity's check is the one method reading [NOTIFICATION_PERMISSION] that asks
+     * the same pacer, once, and branches on the answer right after.
+     */
+    private static PromptSites featurePromptSites(Map<String, List<Method>> clean) {
+        Method filter = featureTarget(clean, m -> !m.getDefiningClass().startsWith(OWN) && m.getReturnType().equals("Z")
+                && holds(m, PACING_FILTER), "the reachability pacing filter naming \"" + PACING_FILTER + "\"");
+        List<Instruction> filterBody = instructions(filter);
+        List<Integer> asks = new ArrayList<>(), returns = new ArrayList<>();
+        for (int k = 0; k < filterBody.size(); k++) {
+            if (featureAsks(filterBody.get(k))) asks.add(k);
+            if (filterBody.get(k).getOpcode() == Opcode.RETURN) returns.add(k);
+        }
+        requireFeature(asks.size() == 1 && returns.size() == 1, featureSig(filter) + " doesn't ask its pacer once and return once");
+        MethodReference pacer = (MethodReference) ((ReferenceInstruction) filterBody.get(asks.get(0))).getReference();
+        Method pacerBody = featureMethod(clean, featureSig(pacer));
+        requireFeature(pacerBody.getImplementation() != null && !AccessFlags.STATIC.isSet(pacerBody.getAccessFlags())
+                && holds(pacerBody, PACING_LAST_DISMISS), pacer + ", which the pacing filter asks, doesn't read \"" + PACING_LAST_DISMISS + "\"");
+        int filterAnswer = featureAnswer(filterBody, asks.get(0));
+        requireFeature(filterAnswer >= 0 && filterAnswer == registerA(filterBody.get(returns.get(0))),
+                featureSig(filter) + " doesn't return the pacer's answer");
+
+        java.util.function.Predicate<Instruction> asksPacer = i -> featureAsks(i)
+                && ((ReferenceInstruction) i).getReference() instanceof MethodReference called
+                && called.getDefiningClass().equals(pacer.getDefiningClass()) && called.getName().equals(pacer.getName());
+        Method activity = featureTarget(clean, m -> !m.getDefiningClass().startsWith(OWN) && holds(m, NOTIFICATION_PERMISSION)
+                && instructions(m).stream().anyMatch(asksPacer),
+                "Activity's notification prompt check, reading \"" + NOTIFICATION_PERMISSION + "\" and asking the pacer");
+        List<Instruction> activityBody = instructions(activity);
+        List<Integer> activityAsks = new ArrayList<>();
+        for (int k = 0; k < activityBody.size(); k++) if (asksPacer.test(activityBody.get(k))) activityAsks.add(k);
+        requireFeature(activityAsks.size() == 1, featureSig(activity) + " asks the pacer " + activityAsks.size() + " times, not once");
+        int ask = activityAsks.get(0), activityAnswer = featureAnswer(activityBody, ask);
+        Instruction branch = ask + 2 < activityBody.size() ? activityBody.get(ask + 2) : null;
+        requireFeature(activityAnswer >= 0 && branch != null && (branch.getOpcode() == Opcode.IF_EQZ || branch.getOpcode() == Opcode.IF_NEZ)
+                && registerA(branch) == activityAnswer, featureSig(activity) + " doesn't branch on the pacer's answer right after asking");
+        return new PromptSites(filter, returns.get(0), filterAnswer, activity, ask + 2, activityAnswer);
+    }
+
+    /**
+     * Hide notification prompts hands each answer to the extension right where Threads acts on it:
+     * at Activity's branch on the pacer's answer, which every path into that branch reaches first,
+     * and at the pacing filter's one return. Each puts the extension's answer back in the answer's
+     * own register. Nothing else in the host asks.
+     */
+    private static void featureNotificationPrompts(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        PromptSites sites = featurePromptSites(clean);
+        System.out.println("[diff] threads-feature hideNotificationPrompts: the pacing filter is " + featureSig(sites.filter())
+                + ", Activity's check " + featureSig(sites.activity()));
+        featureBody(sites.filter(), featureMethod(patched, featureSig(sites.filter())), 0,
+                Map.of(sites.filterReturn(), sites.filterAnswer()), PROMPT_PROMOTION);
+        featureBody(sites.activity(), featureMethod(patched, featureSig(sites.activity())), 0,
+                Map.of(sites.activityCheck(), sites.activityAnswer()), PROMPT_ACTIVITY);
+        featureHostCalls(patched, PROMPT_PROMOTION, Map.of(featureSig(sites.filter()), 1));
+        featureHostCalls(patched, PROMPT_ACTIVITY, Map.of(featureSig(sites.activity()), 1));
+    }
+
+    /** Left out, both checks are as Threads shipped them and nothing in the host asks the extension. */
+    private static void featureOmittedNotificationPrompts(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
+        featureHostCalls(patched, PROMPT_PROMOTION, Map.of());
+        featureHostCalls(patched, PROMPT_ACTIVITY, Map.of());
+        PromptSites sites = featurePromptSites(clean);
+        featureShipped(patched, sites.filter());
+        featureShipped(patched, sites.activity());
     }
 
     public static void main(String[] args) throws Exception {

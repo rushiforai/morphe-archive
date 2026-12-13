@@ -20,10 +20,10 @@ final class WazeData {
     final boolean overspeed;
     /** In an average speed zone. */
     final boolean averageZone;
-    /** The nearest alert ahead, or null. */
-    final Alert alert;
     final List<Alert> upcoming;
     final List<Alert> upcomingList;
+    final List<Alert> phoneRail;
+    final int jamLevel;
     static final int RAIL_ALERT_LIMIT = 3;
     static final int RAIL_HORIZON_METERS = 1000;
     private static final int LIST_HORIZON_METERS = 2000;
@@ -33,13 +33,11 @@ final class WazeData {
         final int distance;   // meters
         final int value;      // the new limit of a speed limit alert (type 8); 0 otherwise
         final int severity;   // of a traffic jam (type 6), 1 to 5; 0 otherwise
+        final int delayMinutes;
         final String icon;
 
-        Alert(int type, int distance, int value, int severity) {
-            this(type, distance, value, severity, null);
-        }
-
-        Alert(int type, int distance, int value, int severity, String icon) {
+        Alert(int type, int distance, int value, int severity, String icon, int delayMinutes) {
+            this.delayMinutes = delayMinutes;
             this.type = type;
             this.distance = distance;
             this.value = value;
@@ -51,28 +49,40 @@ final class WazeData {
             if (!(other instanceof Alert)) return false;
             Alert a = (Alert) other;
             return type == a.type && distance == a.distance && value == a.value && severity == a.severity
-                    && Objects.equals(icon, a.icon);
+                    && delayMinutes == a.delayMinutes && Objects.equals(icon, a.icon);
         }
 
         @Override public int hashCode() {
-            return (((type * 31 + distance) * 31 + value) * 31 + severity) * 31 + Objects.hashCode(icon);
+            return ((((type * 31 + distance) * 31 + value) * 31 + severity) * 31 + delayMinutes) * 31 + Objects.hashCode(icon);
         }
     }
 
-    private WazeData(int speed, int limit, boolean overspeed, boolean averageZone, Alert alert, List<Alert> upcomingList) {
+    private WazeData(int speed, int limit, boolean overspeed, boolean averageZone, List<Alert> entries) {
         this.averageZone = averageZone;
         this.speed = speed;
         this.limit = limit;
         this.overspeed = overspeed;
-        this.alert = alert;
-        this.upcomingList = upcomingList;
-        int count = 0;
-        while (count < upcomingList.size() && upcomingList.get(count).distance <= RAIL_HORIZON_METERS) count++;
-        upcoming = upcomingList.subList(0, count);
+        List<Alert> list = new ArrayList<>(RAIL_ALERT_LIMIT);
+        List<Alert> rail = new ArrayList<>(RAIL_ALERT_LIMIT);
+        List<Alert> points = new ArrayList<>(RAIL_ALERT_LIMIT);
+        Alert jam = null;
+        for (Alert entry : entries) {
+            if (entry.type == 6 && jam == null) jam = entry;
+            if (list.size() < RAIL_ALERT_LIMIT) list.add(entry);
+            if (entry.distance > RAIL_HORIZON_METERS) continue;
+            if (rail.size() < RAIL_ALERT_LIMIT) rail.add(entry);
+            if (entry.type != 6 && points.size() < RAIL_ALERT_LIMIT) points.add(entry);
+        }
+        // Waze reserves the last list slot for traffic and tints the phone's V2 line instead.
+        if (jam != null && !list.contains(jam)) list.set(RAIL_ALERT_LIMIT - 1, jam);
+        jamLevel = jam == null ? 0 : Math.max(1, Math.min(4, jam.severity));
+        upcomingList = Collections.unmodifiableList(list);
+        upcoming = Collections.unmodifiableList(rail);
+        phoneRail = Collections.unmodifiableList(points);
     }
 
     /** No Waze Mod data: the overlay then draws only what other sources (xADAS) give. */
-    static final WazeData NONE = new WazeData(-1, 0, false, false, null, Collections.emptyList());
+    static final WazeData NONE = new WazeData(-1, 0, false, false, Collections.emptyList());
 
     static WazeData from(Bundle snapshot) {
         return from(snapshot, true);
@@ -86,7 +96,6 @@ final class WazeData {
     private static WazeData from(Bundle snapshot, boolean filterRepeats) {
         int speed = snapshot.containsKey("speed") ? Math.max(0, snapshot.getInt("speed")) : -1;
         int limit = snapshot.getInt("speed_limit", 0);
-        Alert nearest = null;
         List<Alert> candidates = new ArrayList<>(RAIL_ALERT_LIMIT);
         Parcelable[] alerts = snapshot.getParcelableArray("alerts");
         if (alerts != null) {
@@ -98,8 +107,8 @@ final class WazeData {
                 if (type <= 0 || distance < 0) continue;
                 String icon = alert.getString("icon_base64");
                 if (icon != null && (icon.isEmpty() || icon.length() > 16_384)) icon = null;
-                Alert entry = new Alert(type, distance, alert.getInt("value", 0), alert.getInt("jam_severity", 0), icon);
-                if (nearest == null || distance < nearest.distance) nearest = entry;
+                Alert entry = new Alert(type, distance, alert.getInt("value", 0),
+                        alert.getInt("jam_severity", 0), icon, alert.getInt("jam_delay_min", 0));
                 if (distance > LIST_HORIZON_METERS) continue;
                 if (type == 8 && (entry.value < 10 || entry.value > 160 || filterRepeats && entry.value == limit)) continue;
                 candidates.add(entry);
@@ -110,10 +119,10 @@ final class WazeData {
         Set<Integer> types = new HashSet<>();
         Set<String> icons = new HashSet<>();
         for (Alert entry : candidates) {
-            if (!filterRepeats || (entry.icon != null ? icons.add(entry.icon) : types.add(entry.type))) upcoming.add(entry);
-            if (upcoming.size() == RAIL_ALERT_LIMIT) break;
+            boolean byIcon = entry.icon != null && entry.type != 6 && entry.type != 8;
+            if (!filterRepeats || (byIcon ? icons.add(entry.icon) : types.add(entry.type))) upcoming.add(entry);
         }
         return new WazeData(speed, limit, snapshot.getBoolean("overspeed", false),
-                snapshot.getBoolean("avg_zone", false), nearest, Collections.unmodifiableList(upcoming));
+                snapshot.getBoolean("avg_zone", false), upcoming);
     }
 }

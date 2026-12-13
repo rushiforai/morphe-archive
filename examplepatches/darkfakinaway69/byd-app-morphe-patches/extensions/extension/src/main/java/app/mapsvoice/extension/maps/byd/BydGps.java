@@ -88,7 +88,10 @@ public final class BydGps {
             long car = carInterval();
             watch();
             if (car <= 0 || maps >= car) return maps;
-            long asked = Math.min(car, SLOWEST_MS);
+            // Slower than Maps asked, up to the car's rate, but never slower than 1 s, and never faster than Maps
+            // asked (a car measured slower than 1 s must not speed up a request Maps made at, say, 1.5 s).
+            long asked = Math.max(maps, Math.min(car, SLOWEST_MS));
+            if (asked == maps) return maps;
             if (raised++ == 0) Log.i(TAG, "Maps asks GPS every " + maps + " ms; asking every " + asked + " ms (the car's rate)");
             return asked;
         } catch (Throwable t) {

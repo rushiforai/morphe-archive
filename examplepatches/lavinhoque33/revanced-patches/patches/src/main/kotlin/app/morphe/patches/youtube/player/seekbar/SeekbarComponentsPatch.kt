@@ -49,6 +49,7 @@ import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_02_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_12_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_21_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.inlineTimeBarColorizedBarPlayedColorDark
 import app.morphe.patches.youtube.utils.resourceid.inlineTimeBarPlayedNotHighlightedColor
@@ -927,7 +928,11 @@ val seekbarComponentsPatch = bytecodePatch(
         }
 
         // Match the video size instead of fitting a zoomed video inside the preview.
-        SeekbarBigBoardsScrubFingerprint.let {
+        (if (is_21_49_or_greater) {
+            SeekbarBigBoardsScrubFingerprint
+        } else {
+            SeekbarBigBoardsScrubLegacyFingerprint
+        }).let {
             val previewField = it.classDef.fields.single { field ->
                 field.type == "Landroid/widget/ImageView;"
             }
@@ -959,12 +964,24 @@ val seekbarComponentsPatch = bytecodePatch(
         }
 
         // The scrub preview of Shorts is the one of the app, not the RVX popup. It has its own border.
-        ShortsScrubbedPreviewTimeFingerprint.matchOrNull()?.method?.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p0 }, " +
-                    "Lapp/morphe/extension/youtube/patches/SeekbarThumbnailPreviewPatch;->" +
-                    "updateShortsPreviewBorder(Landroid/view/View;)V"
-        ) ?: printWarn("Shorts seekbar thumbnail border: the Shorts scrub preview was not found.")
+        val shortsPreviewBorderHook = "Lapp/morphe/extension/youtube/patches/SeekbarThumbnailPreviewPatch;->" +
+                "updateShortsPreviewBorder(Landroid/view/View;)V"
+        val shortsPreviewTime = ShortsScrubbedPreviewTimeFingerprint.matchOrNull()
+        val shortsPreviewTimeModern = ShortsScrubbedPreviewTimeModernFingerprint.matchOrNull()
+        if (shortsPreviewTime != null) {
+            shortsPreviewTime.method.addInstruction(0, "invoke-static/range { p0 .. p0 }, $shortsPreviewBorderHook")
+        } else if (shortsPreviewTimeModern != null) {
+            // The only subclass of this controller is the one of the Shorts player.
+            val viewIndex = shortsPreviewTimeModern.instructionMatches[1].index
+            val viewRegister = shortsPreviewTimeModern.method
+                .getInstruction<OneRegisterInstruction>(viewIndex).registerA
+            shortsPreviewTimeModern.method.addInstruction(
+                viewIndex + 1,
+                "invoke-static { v$viewRegister }, $shortsPreviewBorderHook"
+            )
+        } else {
+            printWarn("Shorts seekbar thumbnail border: the Shorts scrub preview was not found.")
+        }
 
         // endregion
 

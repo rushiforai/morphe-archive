@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.widget.Toast;
-import java.util.Locale;
 
 /** Runs in the launcher, including when Google predates this check. */
 public final class PatchPair {
@@ -67,20 +66,8 @@ public final class PatchPair {
             long elapsed = now - prefs.getLong("time", 0);
             if (pair.equals(prefs.getString("pair", null)) && elapsed >= 0 && elapsed < DAY) return;
 
-            String message;
-            switch (Locale.getDefault().getLanguage()) {
-                case "ja":
-                    message = known ? "Google側のMPPが古いです。v" + gemini + "で再パッチしてください"
-                            : "Google側のMPPが不明です。v" + gemini + "で再パッチしてください";
-                    break;
-                case "ko":
-                    message = (known ? "Google 패치가 오래됐습니다. " : "Google 패치 버전 미확인. ")
-                            + "MPP " + gemini + "로 다시 패치하세요.";
-                    break;
-                default:
-                    message = (known ? "Old Google patch. " : "Google patch version unknown. ")
-                            + "Repatch Google with MPP " + gemini + ".";
-            }
+            PairText labels = new PairText(activity);
+            String message = (known ? labels.old : labels.unknown) + " " + labels.patch.replace("%s", gemini);
             Toast.makeText(app, message, Toast.LENGTH_LONG).show();
             prefs.edit().putString("pair", pair).putLong("time", now).apply();
         } catch (PackageManager.NameNotFoundException missing) {

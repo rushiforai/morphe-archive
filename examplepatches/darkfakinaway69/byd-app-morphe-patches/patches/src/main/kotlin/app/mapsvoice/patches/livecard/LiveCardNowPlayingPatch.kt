@@ -51,7 +51,8 @@ import java.util.logging.Logger
 //   bounds for the map's viewport). SafeArea's constructor first passes the route view's left and right edges
 //   through MapCentre.mapLeft / mapRight, which leave out the open card (Settings → Live card: Now playing → Move the
 //   map aside),
-//   so the card no longer covers the car. Maps' buttons keep their places.
+//   so the card no longer covers the car; the primary bounds' edges go through MapCentre.buttonsLeft / buttonsRight,
+//   so Maps lays its buttons and Google logo out beside the open card (as Google's own media card does).
 
 private const val EXTENSION = "app.mapsvoice.extension.livecard.nowplaying"
 private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/NowPlaying;"
@@ -179,7 +180,8 @@ private fun applyOptions() {
 
 /**
  * Maps: SafeArea(bounds, size) first replaces its bounds with ones whose route view (the map's viewport) leaves out
- * the open card: new Bounds(primary, new Rect(MapCentre.mapLeft(l, r), top, MapCentre.mapRight(l, r), bottom)), only
+ * the open card: new Bounds(primary, new Rect(MapCentre.mapLeft(l, r), top, MapCentre.mapRight(l, r), bottom)), then
+ * the same for the primary bounds (Maps' buttons and Google logo) with MapCentre.buttonsLeft / buttonsRight, each only
  * when that changes anything. The bounds class and its rectangle class are found from SafeArea's constructor.
  */
 private fun keepMapCentreClear() {
@@ -233,10 +235,28 @@ private fun keepMapCentreClear() {
             new-instance p1, $boundsType
             invoke-direct { p1, v1, v0 }, $boundsType-><init>($rectType$rectType)V
             :keep
+            iget-object v0, p1, $primary
+            iget v1, v0, $left
+            iget v2, v0, $right
+            invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->buttonsLeft(II)I
+            move-result v3
+            invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->buttonsRight(II)I
+            move-result v4
+            if-ne v3, v1, :buttons
+            if-eq v4, v2, :buttonsKept
+            :buttons
+            iget v1, v0, $top
+            iget v2, v0, $bottom
+            new-instance v0, $rectType
+            invoke-direct { v0, v3, v1, v4, v2 }, $rectType-><init>(IIII)V
+            iget-object v1, p1, $route
+            new-instance p1, $boundsType
+            invoke-direct { p1, v0, v1 }, $boundsType-><init>($rectType$rectType)V
+            :buttonsKept
             nop
         """,
     )
-    nowPlayingLogger.info("Live card: Now playing: map centre kept clear of the card in $init")
+    nowPlayingLogger.info("Live card: Now playing: map centre and Maps' buttons kept clear of the card in $init")
 }
 
 /** The fields a constructor stores its first [count] parameters in (`iput pN, this, field`), in parameter order. */

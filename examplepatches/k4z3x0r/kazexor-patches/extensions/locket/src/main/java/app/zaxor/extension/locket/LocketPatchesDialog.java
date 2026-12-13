@@ -393,6 +393,38 @@ final class LocketPatchesDialog extends Dialog {
             pauseAffectedRows.add(vfRow);
             registerSearchEntry(vfRow, null, "master chung bieu tuong khung ngam viewfinder icons overlay buttons camera grid timer mic live", "");
         }
+        View pillRow = ui.addToggleRow(
+                masterCard,
+                "ic_settings",
+                theme.aurora.textPrimary,
+                AuroraTokens.withAlpha(theme.aurora.textPrimary, theme.aurora.dark ? 22 : 16),
+                LocketI18n.tr("N\u00fat n\u1ed5i Aurora tr\u00ean m\u00e0n h\u00ecnh", "Floating Aurora button"),
+                LocketI18n.tr(
+                        "T\u1eaft m\u1eb7c \u0111\u1ecbnh \u0111\u1ec3 ch\u1ee5p m\u00e0n h\u00ecnh kh\u00f4ng b\u1ecb d\u00ednh (lu\u00f4n m\u1edf \u0111\u01b0\u1ee3c trong C\u00e0i \u0111\u1eb7t Locket \u2192 H\u1ed7 tr\u1ee3)",
+                        "Off by default to keep screenshots clean (always available in Locket Settings \u2192 Support)"
+                ),
+                LocketPatchFeature.ToggleMode.LIVE,
+                LocketPatchesSettings.isFloatingHubPillVisible(),
+                checked -> LocketPatchesSettings.setFloatingHubPillVisible(hostActivity, checked),
+                null
+        );
+        registerSearchEntry(pillRow, null, "master chung nut noi x0r floating button pill screenshot chup man hinh settings cai dat live", "");
+        View twoFingerRow = ui.addToggleRow(
+                masterCard,
+                "ic_settings",
+                theme.aurora.textPrimary,
+                AuroraTokens.withAlpha(theme.aurora.textPrimary, theme.aurora.dark ? 22 : 16),
+                LocketI18n.tr("Gi\u1eef 2 ng\u00f3n m\u1edf C\u00e0i \u0111\u1eb7t X0R", "2-finger hold to open X0R"),
+                LocketI18n.tr(
+                        "T\u1eaft m\u1eb7c \u0111\u1ecbnh \u0111\u1ec3 kh\u00f4ng b\u1ecb m\u1edf nh\u1ea7m khi ch\u1ee5m 2 ng\u00f3n ph\u00f3ng to/thu nh\u1ecf camera",
+                        "Off by default so pinching to zoom the camera never opens Settings accidentally"
+                ),
+                LocketPatchFeature.ToggleMode.LIVE,
+                LocketPatchesSettings.isTwoFingerHubGestureEnabled(),
+                checked -> LocketPatchesSettings.setTwoFingerHubGestureEnabled(hostActivity, checked),
+                null
+        );
+        registerSearchEntry(twoFingerRow, null, "master chung 2 ngon two finger hold gesture zoom pinch camera cai dat settings x0r live", "");
         registerSearchSection(ui.addSection(content, LocketI18n.tr("CHUNG", "MASTER"), masterCard), masterCard);
 
         // 2. Data-driven feature sections from LocketPatchFeature registry
@@ -1892,7 +1924,7 @@ final class LocketPatchesDialog extends Dialog {
                             theme,
                             LocketI18n.tr("Khôi phục mặc định?", "Reset to defaults?"),
                             LocketI18n.tr(
-                                    "Toàn bộ công tắc và tùy chọn Locket X0R sẽ trở về trạng thái mặc định ban đầu.",
+                                    "Toàn bộ công tắc và tùy chọn Locket Aurora sẽ trở về trạng thái mặc định ban đầu.",
                                     "All Locket Patches toggles and options will be restored to their default state."
                             ),
                             LocketI18n.tr("Hủy", "Cancel"),
@@ -1958,7 +1990,7 @@ final class LocketPatchesDialog extends Dialog {
 
         TextView footer = new TextView(hostActivity);
         footer.setText(
-                "Locket X0R v" + BuildConfig.BUNDLE_VERSION
+                "Locket Aurora v" + BuildConfig.BUNDLE_VERSION
                         + "  •  Locket " + LocketPatchesSettings.getLocketVersion(hostActivity)
                         + "  •  " + LocketPatchesSettings.getAppliedPatchCount()
                         + LocketI18n.tr(" bản vá", " patches")
@@ -2452,6 +2484,20 @@ final class LocketPatchesDialog extends Dialog {
                     @Override
                     public String getLastErrorExcerpt() {
                         return LocketPatchesLogger.getRecentRedactedExcerpt(3000);
+                    }
+
+                    @Override
+                    public boolean isLoggingDisabled() {
+                        return LocketPatchesLogger.getMode() == LocketPatchesLogger.LogMode.OFF;
+                    }
+
+                    @Override
+                    public boolean enableLoggingNow(Activity act) {
+                        LocketPatchesSettings.setLogMode(
+                                act != null ? act : hostActivity,
+                                LocketPatchesLogger.LogMode.STANDARD
+                        );
+                        return LocketPatchesLogger.getMode() != LocketPatchesLogger.LogMode.OFF;
                     }
                 });
 

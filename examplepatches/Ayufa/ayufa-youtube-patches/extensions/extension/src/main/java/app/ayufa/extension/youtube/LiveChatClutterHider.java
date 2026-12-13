@@ -16,7 +16,7 @@ import android.view.ViewTreeObserver;
  * poll cards.
  *
  * <p>The "Hide live chat clutter" patch calls the two entry points here at
- * the end of the banner / poll presenter constructors (YouTube 21.30.216).
+ * the end of the banner / poll presenter constructors (YouTube 21.35.448).
  * Both presenters are created with the live chat root view, so each entry
  * point locates its own container inside that root and hides only that
  * container. Hiding the root itself would hide the whole chat, so the

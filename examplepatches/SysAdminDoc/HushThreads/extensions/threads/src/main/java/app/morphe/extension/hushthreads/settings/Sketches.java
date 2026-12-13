@@ -59,6 +59,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_INSTAGRAM_BUTTON, Sketches::instagramButton);
         put(sketches, Settings.HIDE_CREATE_GROUP_BUTTON, Sketches::createGroup);
         put(sketches, Settings.HIDE_ACTIVITY_BADGE, Sketches::activityBadge);
+        put(sketches, Settings.HIDE_NOTIFICATION_PROMPTS, Sketches::notificationPrompt);
         put(sketches, Settings.FLOATING_TAB_BAR, Sketches::floatingTabBar);
         put(sketches, Settings.HIDE_GHOST_POST_BUBBLES, Sketches::ghostBubbles);
         put(sketches, Settings.FULL_SIZE_PROFILE_PICTURES, Sketches::fullSizePicture);
@@ -325,6 +326,26 @@ final class Sketches {
         p.post(0.31f, 4, quiet);
         p.post(0.51f, 4, quiet);
         tabs(p, on ? -1 : 3, p.palette.changed);
+    }
+
+    /** Activity's list with the "Turn on notifications" card under it while off, and the list alone on. */
+    private static void notificationPrompt(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        p.text(0.08f, 0.04f, 0.3f, p.palette.mid);
+        for (int i = 0; i < 5; i++) {
+            float row = 0.1f + i * 0.11f;
+            p.dot(0.12f, row + 0.035f, 0.055f, quiet);
+            p.text(0.24f, row + 0.015f, 0.34f, quiet);
+            p.text(0.24f, row + 0.05f, 0.5f, quiet);
+        }
+        if (!on) {
+            int accent = p.palette.changed;
+            p.box(0.06f, 0.67f, 0.88f, 0.19f, 0.05f, p.palette.quieter);
+            p.ring(0.5f, 0.71f, 0.03f, accent);
+            p.text(0.2f, 0.76f, 0.6f, accent);
+            p.box(0.3f, 0.8f, 0.4f, 0.045f, 0.1f, accent);
+        }
+        tabs(p, -1, 0);
     }
 
     /**

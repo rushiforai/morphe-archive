@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -87,12 +88,14 @@ private fun Instruction.writesRegister(register: Int): Boolean {
  * the iterator's registers, and the chat fields the loop reads from each one. The fields are the chat's key and people,
  * and from each person the account id, which is how the extension names a chat with no name of its own.
  */
-internal class HiddenListSite(val at: Int, val list: Int, val iterator: Int, val key: String, val participants: String,
+internal class HiddenListSite(val at: Int, val list: Int, val iterator: Int, val scratch: Int, val key: String, val participants: String,
     val participant: String, val user: String, val userId: String)
 
 /**
- * The walk, when the items read has exactly one. The iterator's register is overwritten by the call's own result, so
- * it's free to hold the supplier just before, and both registers fit a plain call. `this` must still be in place there.
+ * The walk, when the items read has exactly one. The supplier goes into a scratch register for the call: the
+ * iterator's, which the call's own result overwrites, while it fits a plain call, or else the lowest register nothing
+ * reads again before writing it, down every path out of the walk's start, the catch handlers included. 589 keeps the
+ * iterator in v18. `this` must still be in place there.
  */
 internal fun Method.hiddenListSite(): HiddenListSite? {
     val impl = implementation ?: return null
@@ -100,26 +103,31 @@ internal fun Method.hiddenListSite(): HiddenListSite? {
     val code = impl.instructions.toList()
     val self = impl.registerCount - 1
     if (code.any { it.writesRegister(self) }) return null
-    return code.indices.mapNotNull { code.hiddenListSiteAt(it, self) }.singleOrNull()
+    val flow by lazy { ReadFlow(this) }
+    return code.indices.mapNotNull { code.hiddenListSiteAt(it, self) { flow } }.singleOrNull()
 }
 
-private fun List<Instruction>.hiddenListSiteAt(at: Int, self: Int): HiddenListSite? {
+private fun List<Instruction>.hiddenListSiteAt(at: Int, self: Int, flow: () -> ReadFlow): HiddenListSite? {
     val walk = this[at] as? FiveRegisterInstruction ?: return null
     if (walk.opcode != Opcode.INVOKE_VIRTUAL || walk.methodRef()?.toString() != ITERATOR_CALL || walk.registerCount != 1) return null
     val list = walk.registerC
     val taken = getOrNull(at + 1)
     if (taken?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
     val iterator = (taken as OneRegisterInstruction).registerA
-    if (iterator == list || list > 15 || iterator > 15 || list >= self || iterator >= self) return null
+    if (iterator == list || list > 15 || list >= self || iterator >= self) return null
     // The list is what the last client filter handed back.
     val written = (at - 1 downTo 1).firstOrNull { this[it].writesRegister(list) } ?: return null
     val filter = this[written - 1]
     val filtered = filter.methodRef() ?: return null
     if (this[written].opcode != Opcode.MOVE_RESULT_OBJECT || (filter.opcode != Opcode.INVOKE_INTERFACE && filter.opcode != Opcode.INVOKE_INTERFACE_RANGE) ||
         filtered.returnType != IMMUTABLE_LIST || filtered.parameterTypes.map { it.toString() } != FILTER_PARAMS) return null
-    // Each turn takes the next chat.
+    // Each turn takes the next chat, through a range call once the iterator sits above v15.
     val next = (at + 2..minOf(at + 8, size - 3)).firstOrNull { i ->
-        this[i].opcode == Opcode.INVOKE_INTERFACE && this[i].methodRef()?.toString() == NEXT_CALL && (this[i] as FiveRegisterInstruction).registerC == iterator
+        this[i].methodRef()?.toString() == NEXT_CALL && when (val call = this[i]) {
+            is FiveRegisterInstruction -> call.opcode == Opcode.INVOKE_INTERFACE && call.registerCount == 1 && call.registerC == iterator
+            is RegisterRangeInstruction -> call.opcode == Opcode.INVOKE_INTERFACE_RANGE && call.registerCount == 1 && call.startRegister == iterator
+            else -> false
+        }
     } ?: return null
     val chat = this[next + 1]
     val cast = this[next + 2]
@@ -129,7 +137,8 @@ private fun List<Instruction>.hiddenListSiteAt(at: Int, self: Int): HiddenListSi
     fun read(owner: String, type: String, name: String? = null) = drop(next + 3).firstOrNull { i ->
         i.opcode == Opcode.IGET_OBJECT && i.fieldRef()?.let { it.definingClass == owner && it.type == type && (name == null || it.name == name) } == true
     }?.fieldRef()?.toString()
-    return HiddenListSite(at, list, iterator,
+    val scratch = (listOf(iterator) + (0..15)).firstOrNull { it <= 15 && it != list && it < self && flow().deadAt(at, it) } ?: return null
+    return HiddenListSite(at, list, iterator, scratch,
         read(THREAD_SUMMARY, THREAD_KEY_TYPE) ?: return null,
         read(THREAD_SUMMARY, IMMUTABLE_LIST) ?: return null,
         read(THREAD_PARTICIPANT, PARTICIPANT_INFO) ?: return null,
@@ -142,9 +151,9 @@ internal fun MutableMethod.injectHiddenChatList() {
     if (hiddenChatHooked(HIDDEN_CHAT_LIST)) return
     val site = hiddenListSite() ?: hiddenChatChanged()
     // A branch into the walk keeps landing on its first replacement instruction.
-    replaceInstruction(site.at, "move-object/from16 v${site.iterator}, p0")
+    replaceInstruction(site.at, "move-object/from16 v${site.scratch}, p0")
     addInstructions(site.at + 1, """
-        invoke-static {v${site.iterator}, v${site.list}}, $HIDDEN_ROWS_CALL
+        invoke-static {v${site.scratch}, v${site.list}}, $HIDDEN_ROWS_CALL
         move-result-object v${site.list}
         check-cast v${site.list}, $IMMUTABLE_LIST
         invoke-virtual {v${site.list}}, $ITERATOR_CALL
@@ -174,10 +183,13 @@ private fun List<Instruction>.rowBuilder(): HiddenRowBuilder? {
         filter { it.opcode == opcode }.mapNotNull { it.methodRef() }.filter(wanted).map { it.toString() }.distinct().singleOrNull()
     fun writes(opcode: Opcode, owner: String, type: String) =
         filter { it.opcode == opcode }.mapNotNull { it.fieldRef() }.filter { it.definingClass == owner && it.type == type }.map { it.toString() }.distinct().singleOrNull()
+    // The build takes the builder and the row's name. 588 keeps it on the builder; 589 moved it to the row class it returns.
     val built = filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.methodRef() }.filter { m ->
-        m.parameterTypes.map { it.toString() } == listOf(m.definingClass, STRING) && m.returnType.startsWith("L")
+        val types = m.parameterTypes.map { it.toString() }
+        types.size == 2 && types[0].startsWith("L") && types[1] == STRING && m.returnType.startsWith("L") &&
+            (types[0] == m.definingClass || m.returnType == m.definingClass)
     }.distinctBy { it.toString() }.singleOrNull() ?: return null
-    val owner = built.definingClass
+    val owner = built.parameterTypes[0].toString()
     val icon = filter { it.opcode == Opcode.INVOKE_VIRTUAL }.mapNotNull { it.methodRef() }.filter { m ->
         m.definingClass == owner && m.returnType == "V" && m.parameterTypes.size == 1 && m.parameterTypes[0].toString().let { it.startsWith("L") && it != CHAR_SEQUENCE && it != STRING }
     }.distinctBy { it.toString() }.singleOrNull() ?: return null

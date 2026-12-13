@@ -7,10 +7,10 @@ cut off from the river's main current: Instagram off the stream, keeping what ma
 for new Instagram versions). On top of them, utilities that let you *keep* things, never ones
 that pull you back into scrolling.
 
-## Features (Instagram 456.1.0.56.78)
+## Features (Instagram 458.0.0.58.163)
 
-Patched on 456.1.0.56.78: all 20 (19 + Clone) apply and every hook was checked in the patched
-bytecode; the device smoke test is pending, so the on-device status below is still the 455/454 one.
+Patched on 458.0.0.58.163: all patches apply; the on-device status table below still reflects the
+earlier 455/454 smoke test.
 
 On-device status below is from a smoke test of the 455 clone on the test phone (classic docked
 tab bar, no pill highlight, no Create tab; tested with the Reels icon hidden and shown). The 455

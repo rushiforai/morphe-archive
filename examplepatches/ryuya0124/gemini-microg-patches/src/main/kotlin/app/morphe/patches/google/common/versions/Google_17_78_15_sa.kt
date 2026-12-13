@@ -17,6 +17,7 @@ val google177815Sa = google177814.copy(
         "2026-12-11: Enable assistant overlay applied; the same force-enable at runtime opened the Gemini overlay on an Android 13 head unit"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Lejgv;"),
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
             className = "Laufz;", methodName = "b",
             methodDescriptor = "(Lierm;)Ljava/lang/Object;", fieldName = "a", fieldType = "Landroid/content/Context;",

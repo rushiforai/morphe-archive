@@ -1,0 +1,767 @@
+package app.morphe.extension.youtube.patches.fullscreen;
+
+import android.content.Context;
+
+import androidx.annotation.Nullable;
+
+import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.CodedOutputStream;
+import com.google.protobuf.MessageLite;
+import com.google.protobuf.WireFormat;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
+
+/**
+ * Runtime hooks allowing Morphe's "Video action bar layout" setting (including single-row
+ * Minimal icons and Classic one-row) to work natively on tablets without spoofing
+ * ClientInfo.clientFormFactor or altering the tablet Up Next / More videos right column.
+ *
+ * On native tablets (LARGE_FORM_FACTOR), YouTube returns SlimVideoMetadataSectionRenderer with
+ * two separate action rows: compact_channel_bar.e and video_action_bar.e. When Minimal or
+ * Classic one-row is selected, this helper merges those two native rows into a single-row
+ * compactify_video_action_bar.e element (LAYOUT_STYLE_CLASSIC), which Morphe's own
+ * RestoreOldVideoActionBarPatch.setVideoActionBarLayout() then styles into Minimal icons or
+ * Classic one-row with full button-icon restoration and action-button filter support.
+ *
+ * When disabled, every injection point immediately returns the original value untouched.
+ */
+@SuppressWarnings("unused")
+public final class YouTubeTabletActionBarHelper {
+
+    private static final String LAYOUT_MINIMAL = "MINIMAL";
+    private static final String LAYOUT_CLASSIC = "CLASSIC";
+
+    private static final String COMPACTIFY_TEMPLATE_PREFIX = "compactify_video_action_bar.e";
+    private static final String COMPACTIFY_TEMPLATE_JS_SUFFIX = "-js";
+    private static final String BUNDLED_TEMPLATES_FOLDER = "mainapp_filegroup/_srs_resources_eml_bundle";
+    private static final Pattern BUNDLED_COMPACTIFY_PATTERN =
+            Pattern.compile("compactify_video_action_bar\\.e(?:ml)?(-[a-z]+)?_[0-9a-f]+");
+    private static final String ELEMENTS_CACHE_METADATA_FILE = "ElementsResourceCacheMetadata";
+    private static final long CACHE_LOOKUP_INTERVAL_MS = 60_000L;
+    private static final long CACHE_RETRY_INTERVAL_MS = 5_000L;
+
+    // Proto field numbers from NextResponse / FeedCardLayout schemas.
+    private static final int FIELD_SLIM_VIDEO_METADATA_SECTION = 216561405;
+    private static final int FIELD_TERTIARY_CONTENTS = 1;
+    private static final int FIELD_ELEMENT_RENDERER = 153515154;
+    private static final int FIELD_NEW_ELEMENT = 172660663;
+
+    private static final int FIELD_ELEMENT_TYPE = 1;
+    private static final int FIELD_ELEMENT_PROPERTIES = 2;
+    private static final int FIELD_IDENTIFIER_PROPERTIES = 183314536;
+    private static final int FIELD_IDENTIFIER = 1;
+
+    private static final int FIELD_COMPONENT_TYPE = 168777401;
+    private static final int FIELD_TEMPLATE_CONFIG = 3;
+    private static final int FIELD_URI_TEMPLATE_CONFIG = 172035250;
+    private static final int FIELD_TEMPLATE_URI = 1;
+    private static final int FIELD_ELEMENT_MODEL = 5;
+    private static final int FIELD_SUBSCRIPTION_CONFIG = 6;
+
+    private static final int FIELD_MODEL_COMPACT_CHANNEL_BAR = 391108665;
+    private static final int FIELD_MODEL_VIDEO_ACTION_BAR = 389155117;
+    private static final int FIELD_MODEL_LOCKUP = 413471385;
+
+    private static final int FIELD_CHANNEL_BAR_CONTEXT = 2;
+    private static final int FIELD_CHANNEL_BAR_VIEW_MODEL_HOLDER = 9;
+    private static final int FIELD_CHANNEL_BAR_VIEW_MODEL = 1107;
+    private static final int FIELD_CHANNEL_BAR_STYLE = 26;
+    private static final int COMPACT_CHANNEL_BAR_STYLE = 1;
+
+    private static final int FIELD_ACTION_BAR_DATA = 17;
+    private static final int FIELD_ACTION_BAR_DATA_ACTIONS = 1;
+
+    private static final int FIELD_LOCKUP_VIEW_MODEL_HOLDER = 1;
+    private static final int FIELD_LOCKUP_CONTEXT = 3;
+    private static final int LOCKUP_THEME_RESULT_FIELD = 4;
+    private static final int LOCKUP_ENVIRONMENT_RESULT_FIELD = 5;
+    private static final int LOCKUP_CAPABILITIES_RESULT_FIELD = 6;
+
+    private static final int FIELD_VIDEO_ACTION_BAR_VIEW_MODEL = 2185;
+    private static final int FIELD_ACTION_BAR_VM_ACTIONS = 1;
+    private static final int FIELD_ACTION_BAR_VM_LAYOUT_STYLE = 3;
+    private static final int FIELD_ACTION_BAR_VM_LAYOUT_CONFIG = 4;
+    private static final int LAYOUT_STYLE_CLASSIC = 4;
+
+    private static final int FIELD_ACTION_BAR_ITEM_CONTENT = 10;
+    private static final int FIELD_ACTION_BAR_CONTENT_SUBSCRIBE = 1107;
+
+    private static final int FIELD_SUB_ENV = 212323971;
+    private static final int FIELD_SUB_THEME = 386334485;
+    private static final int FIELD_SUB_CAPABILITIES = 386334486;
+    private static final int FIELD_SUB_ENV_MODEL = 1;
+    private static final int FIELD_SUB_ENV_RESULT = 2;
+    private static final int FIELD_SUB_MAPPING = 1;
+    private static final int FIELD_SUB_MODEL = 2;
+    private static final int FIELD_SUB_MAPPING_RESULT = 2;
+
+    @Nullable
+    private static volatile String cachedCompactifyUri;
+    private static volatile long lastCacheLookupMs;
+    @Nullable
+    private static volatile String bundledCompactifyUri;
+    private static volatile boolean bundledCompactifySearched;
+
+    private YouTubeTabletActionBarHelper() {
+    }
+
+    /**
+     * Injection point in RestoreOldVideoActionBarPatch.&lt;clinit&gt;() right after Utils.isTablet().
+     * Returns false on tablets when enabled so LAYOUT reads the user's selected Video action bar layout.
+     */
+    public static boolean overrideIsTabletForActionBar(boolean isTablet) {
+        try {
+            if (!YouTubeAddonSettings.TABLET_ACTION_BAR_ENABLED.get()) {
+                return isTablet;
+            }
+            Logger.printDebug(() -> "TabletActionBar overrideIsTabletForActionBar " + isTablet + " -> false");
+            return false;
+        } catch (Exception ex) {
+            Logger.printException(() -> "overrideIsTabletForActionBar failure", ex);
+            return isTablet;
+        }
+    }
+
+    /**
+     * Injection point in RestoreOldVideoActionBarPatch.&lt;clinit&gt;() right before storing
+     * FIX_VIDEO_ACTION_BAR. Keeps FIX_VIDEO_ACTION_BAR false on tablets so Morphe never overrides
+     * X-Youtube-Cold-Config-Data or reverts the modern 'More videos' overlay on tablets.
+     */
+    public static boolean overrideFixVideoActionBar(boolean original) {
+        try {
+            if (!YouTubeAddonSettings.TABLET_ACTION_BAR_ENABLED.get()) {
+                return original;
+            }
+            if (Utils.isTablet()) {
+                Logger.printDebug(() -> "TabletActionBar overrideFixVideoActionBar " + original + " -> false");
+                return false;
+            }
+            return original;
+        } catch (Exception ex) {
+            Logger.printException(() -> "overrideFixVideoActionBar failure", ex);
+            return original;
+        }
+    }
+
+    /**
+     * Injection point at the start of RestoreOldVideoActionBarPatch.getTwoRowsSection().
+     * On tablets, when Minimal or Classic one-row is selected, merges the native two-row
+     * compact_channel_bar.e + video_action_bar.e elements inside SlimVideoMetadataSectionRenderer
+     * into a single compactify_video_action_bar.e element. Returns null for Default, Classic Two-Rows,
+     * phones, disabled setting, or any non-matching section so native behavior stays intact.
+     */
+    @Nullable
+    public static byte[] maybeConvertTabletSection(@Nullable MessageLite section, @Nullable Enum<?> layout) {
+        try {
+            if (!YouTubeAddonSettings.TABLET_ACTION_BAR_ENABLED.get()) {
+                return null;
+            }
+            if (section == null || layout == null || !Utils.isTablet()) {
+                return null;
+            }
+            String layoutName = layout.name();
+            if (!LAYOUT_MINIMAL.equals(layoutName) && !LAYOUT_CLASSIC.equals(layoutName)) {
+                return null;
+            }
+
+            byte[] sectionBytes;
+            try {
+                sectionBytes = section.toByteArray();
+            } catch (RuntimeException ex) {
+                Logger.printDebug(() -> "TabletActionBar: section cannot be serialized", ex);
+                return null;
+            }
+            if (sectionBytes == null || sectionBytes.length == 0) {
+                return null;
+            }
+
+            byte[] slimSectionBytes = findLengthDelimitedField(sectionBytes, FIELD_SLIM_VIDEO_METADATA_SECTION);
+            if (slimSectionBytes == null) {
+                return null;
+            }
+
+            String compactifyUri = resolveCompactifyTemplateUri();
+            if (compactifyUri == null) {
+                Logger.printDebug(() -> "TabletActionBar: compactify_video_action_bar template URI unavailable; keeping native tablet rows");
+                return null;
+            }
+
+            byte[] mergedSlimBytes = mergeTabletMetadataRows(slimSectionBytes, compactifyUri);
+            if (mergedSlimBytes == null) {
+                return null;
+            }
+
+            Logger.printDebug(() -> "TabletActionBar: merged tablet rows into " + compactifyUri
+                    + " for layout=" + layoutName);
+            return replaceLengthDelimitedField(sectionBytes, FIELD_SLIM_VIDEO_METADATA_SECTION, mergedSlimBytes);
+        } catch (Exception ex) {
+            Logger.printException(() -> "maybeConvertTabletSection failure", ex);
+            return null;
+        }
+    }
+
+    @Nullable
+    private static byte[] mergeTabletMetadataRows(byte[] slimSectionBytes, String compactifyUri) throws IOException {
+        List<RawField> fields = readFields(slimSectionBytes);
+        int channelFieldIndex = -1;
+        int actionBarFieldIndex = -1;
+
+        byte[] channelContextBytes = null;
+        byte[] channelViewModelBytes = null;
+        byte[] channelSubscriptionConfigBytes = null;
+
+        byte[] actionBarElementBytes = null;
+        byte[] actionBarElementRendererBytes = null;
+        byte[] actionBarSubscriptionConfigBytes = null;
+        List<byte[]> actionItems = null;
+
+        for (int i = 0; i < fields.size(); i++) {
+            RawField field = fields.get(i);
+            if (field.number != FIELD_TERTIARY_CONTENTS || field.wireType != WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                continue;
+            }
+            byte[] elementRendererBytes = findLengthDelimitedField(field.bytesValue, FIELD_ELEMENT_RENDERER);
+            if (elementRendererBytes == null) {
+                continue;
+            }
+            byte[] elementBytes = findLengthDelimitedField(elementRendererBytes, FIELD_NEW_ELEMENT);
+            if (elementBytes == null) {
+                continue;
+            }
+            byte[] elementTypeBytes = findLengthDelimitedField(elementBytes, FIELD_ELEMENT_TYPE);
+            if (elementTypeBytes == null) {
+                continue;
+            }
+            byte[] componentTypeBytes = findLengthDelimitedField(elementTypeBytes, FIELD_COMPONENT_TYPE);
+            if (componentTypeBytes == null) {
+                continue;
+            }
+            byte[] modelBytes = findLengthDelimitedField(componentTypeBytes, FIELD_ELEMENT_MODEL);
+            if (modelBytes == null) {
+                continue;
+            }
+
+            if (findLengthDelimitedField(modelBytes, FIELD_MODEL_LOCKUP) != null) {
+                String uri = extractTemplateUri(componentTypeBytes);
+                if (uri != null && uri.contains(COMPACTIFY_TEMPLATE_PREFIX)) {
+                    // Already a single-row compactify_video_action_bar.e element.
+                    return null;
+                }
+            }
+
+            byte[] compactChannelModelBytes = findLengthDelimitedField(modelBytes, FIELD_MODEL_COMPACT_CHANNEL_BAR);
+            if (compactChannelModelBytes != null && channelFieldIndex < 0) {
+                byte[] holderBytes = findLengthDelimitedField(compactChannelModelBytes, FIELD_CHANNEL_BAR_VIEW_MODEL_HOLDER);
+                byte[] vmBytes = holderBytes != null
+                        ? findLengthDelimitedField(holderBytes, FIELD_CHANNEL_BAR_VIEW_MODEL)
+                        : null;
+                if (vmBytes != null && vmBytes.length > 0) {
+                    channelFieldIndex = i;
+                    channelViewModelBytes = vmBytes;
+                    channelContextBytes = findLengthDelimitedField(compactChannelModelBytes, FIELD_CHANNEL_BAR_CONTEXT);
+                    channelSubscriptionConfigBytes = findLengthDelimitedField(componentTypeBytes, FIELD_SUBSCRIPTION_CONFIG);
+                }
+                continue;
+            }
+
+            byte[] videoActionBarModelBytes = findLengthDelimitedField(modelBytes, FIELD_MODEL_VIDEO_ACTION_BAR);
+            if (videoActionBarModelBytes != null && actionBarFieldIndex < 0) {
+                byte[] dataBytes = findLengthDelimitedField(videoActionBarModelBytes, FIELD_ACTION_BAR_DATA);
+                if (dataBytes != null) {
+                    List<byte[]> items = findAllLengthDelimitedFields(dataBytes, FIELD_ACTION_BAR_DATA_ACTIONS);
+                    if (!items.isEmpty()) {
+                        actionBarFieldIndex = i;
+                        actionItems = items;
+                        actionBarElementBytes = elementBytes;
+                        actionBarElementRendererBytes = elementRendererBytes;
+                        actionBarSubscriptionConfigBytes = findLengthDelimitedField(componentTypeBytes, FIELD_SUBSCRIPTION_CONFIG);
+                    }
+                }
+            }
+        }
+
+        if (channelFieldIndex < 0 || actionBarFieldIndex < 0
+                || channelViewModelBytes == null || actionItems == null
+                || actionBarElementBytes == null || actionBarElementRendererBytes == null) {
+            return null;
+        }
+
+        byte[] compactChannelVmBytes = setVarintField(
+                channelViewModelBytes,
+                FIELD_CHANNEL_BAR_STYLE,
+                COMPACT_CHANNEL_BAR_STYLE
+        );
+
+        byte[] subscribeContentBytes = encodeSingleLengthDelimited(
+                FIELD_ACTION_BAR_CONTENT_SUBSCRIBE,
+                compactChannelVmBytes
+        );
+        byte[] subscribeActionItemBytes = encodeSingleLengthDelimited(
+                FIELD_ACTION_BAR_ITEM_CONTENT,
+                subscribeContentBytes
+        );
+
+        // Build VideoActionBarViewModel (layoutStyle = LAYOUT_STYLE_CLASSIC = 4).
+        ByteArrayOutputStream actionBarVmOut = new ByteArrayOutputStream();
+        CodedOutputStream actionBarVmCos = CodedOutputStream.newInstance(actionBarVmOut);
+        actionBarVmCos.writeByteArray(FIELD_ACTION_BAR_VM_ACTIONS, subscribeActionItemBytes);
+        for (int i = 0; i < actionItems.size(); i++) {
+            byte[] itemBytes = actionItems.get(i);
+            byte[] contentBytes = findLengthDelimitedField(itemBytes, FIELD_ACTION_BAR_ITEM_CONTENT);
+            if (contentBytes != null
+                    && findLengthDelimitedField(contentBytes, FIELD_ACTION_BAR_CONTENT_SUBSCRIBE) != null) {
+                continue;
+            }
+            actionBarVmCos.writeByteArray(FIELD_ACTION_BAR_VM_ACTIONS, itemBytes);
+        }
+        actionBarVmCos.writeInt32(FIELD_ACTION_BAR_VM_LAYOUT_STYLE, LAYOUT_STYLE_CLASSIC);
+        actionBarVmCos.writeByteArray(FIELD_ACTION_BAR_VM_LAYOUT_CONFIG, new byte[0]);
+        actionBarVmCos.flush();
+
+        byte[] lockupViewModelHolderBytes = encodeSingleLengthDelimited(
+                FIELD_VIDEO_ACTION_BAR_VIEW_MODEL,
+                actionBarVmOut.toByteArray()
+        );
+
+        ByteArrayOutputStream lockupModelOut = new ByteArrayOutputStream();
+        CodedOutputStream lockupModelCos = CodedOutputStream.newInstance(lockupModelOut);
+        lockupModelCos.writeByteArray(FIELD_LOCKUP_VIEW_MODEL_HOLDER, lockupViewModelHolderBytes);
+        if (channelContextBytes != null && channelContextBytes.length > 0) {
+            lockupModelCos.writeByteArray(FIELD_LOCKUP_CONTEXT, channelContextBytes);
+        }
+        lockupModelCos.flush();
+
+        byte[] uriTemplateConfigBytes = encodeSingleString(FIELD_TEMPLATE_URI, compactifyUri);
+        byte[] templateConfigBytes = encodeSingleLengthDelimited(FIELD_URI_TEMPLATE_CONFIG, uriTemplateConfigBytes);
+        byte[] elementModelBytes = encodeSingleLengthDelimited(FIELD_MODEL_LOCKUP, lockupModelOut.toByteArray());
+        byte[] sourceSubConfig = channelSubscriptionConfigBytes != null
+                ? channelSubscriptionConfigBytes
+                : actionBarSubscriptionConfigBytes;
+        byte[] remappedSubConfig = remapSubscriptionConfigForLockup(sourceSubConfig);
+
+        ByteArrayOutputStream componentTypeOut = new ByteArrayOutputStream();
+        CodedOutputStream componentTypeCos = CodedOutputStream.newInstance(componentTypeOut);
+        componentTypeCos.writeByteArray(FIELD_TEMPLATE_CONFIG, templateConfigBytes);
+        componentTypeCos.writeByteArray(FIELD_ELEMENT_MODEL, elementModelBytes);
+        componentTypeCos.writeByteArray(FIELD_SUBSCRIPTION_CONFIG, remappedSubConfig);
+        componentTypeCos.flush();
+
+        byte[] oldElementTypeBytes = findLengthDelimitedField(actionBarElementBytes, FIELD_ELEMENT_TYPE);
+        byte[] newElementTypeBytes = oldElementTypeBytes != null
+                ? replaceLengthDelimitedField(oldElementTypeBytes, FIELD_COMPONENT_TYPE, componentTypeOut.toByteArray())
+                : encodeSingleLengthDelimited(FIELD_COMPONENT_TYPE, componentTypeOut.toByteArray());
+
+        byte[] oldPropsBytes = findLengthDelimitedField(actionBarElementBytes, FIELD_ELEMENT_PROPERTIES);
+        byte[] newPropsBytes = updateElementIdentifierProperties(oldPropsBytes, compactifyUri);
+
+        byte[] mergedElementBytes = replaceLengthDelimitedField(
+                actionBarElementBytes,
+                FIELD_ELEMENT_TYPE,
+                newElementTypeBytes
+        );
+        mergedElementBytes = replaceLengthDelimitedField(
+                mergedElementBytes,
+                FIELD_ELEMENT_PROPERTIES,
+                newPropsBytes
+        );
+
+        byte[] mergedElementRendererBytes = replaceLengthDelimitedField(
+                actionBarElementRendererBytes,
+                FIELD_NEW_ELEMENT,
+                mergedElementBytes
+        );
+        byte[] mergedTertiaryBytes = replaceLengthDelimitedField(
+                fields.get(actionBarFieldIndex).bytesValue,
+                FIELD_ELEMENT_RENDERER,
+                mergedElementRendererBytes
+        );
+
+        // Emit merged row at the earlier of the two original row indices and drop the second row.
+        final int insertIndex = Math.min(channelFieldIndex, actionBarFieldIndex);
+        final int dropIndex = Math.max(channelFieldIndex, actionBarFieldIndex);
+
+        ByteArrayOutputStream slimOut = new ByteArrayOutputStream();
+        CodedOutputStream slimCos = CodedOutputStream.newInstance(slimOut);
+        for (int i = 0; i < fields.size(); i++) {
+            if (i == dropIndex) {
+                continue;
+            }
+            if (i == insertIndex) {
+                slimCos.writeByteArray(FIELD_TERTIARY_CONTENTS, mergedTertiaryBytes);
+            } else {
+                writeRawField(slimCos, fields.get(i));
+            }
+        }
+        slimCos.flush();
+        return slimOut.toByteArray();
+    }
+
+    private static byte[] remapSubscriptionConfigForLockup(@Nullable byte[] sourceConfigBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        CodedOutputStream cos = CodedOutputStream.newInstance(out);
+
+        // Always provide EnvironmentSubscriptionConfig pointing to LockupModel.environment (field 5).
+        ByteArrayOutputStream envOut = new ByteArrayOutputStream();
+        CodedOutputStream envCos = CodedOutputStream.newInstance(envOut);
+        envCos.writeInt32(FIELD_SUB_ENV_MODEL, FIELD_MODEL_LOCKUP);
+        envCos.writeInt32(FIELD_SUB_ENV_RESULT, LOCKUP_ENVIRONMENT_RESULT_FIELD);
+        envCos.flush();
+        cos.writeByteArray(FIELD_SUB_ENV, envOut.toByteArray());
+
+        if (sourceConfigBytes != null) {
+            byte[] themeSub = findLengthDelimitedField(sourceConfigBytes, FIELD_SUB_THEME);
+            if (themeSub != null) {
+                byte[] remappedTheme = remapMappingSubscription(
+                        themeSub,
+                        FIELD_MODEL_LOCKUP,
+                        LOCKUP_THEME_RESULT_FIELD
+                );
+                cos.writeByteArray(FIELD_SUB_THEME, remappedTheme);
+            }
+
+            byte[] capSub = findLengthDelimitedField(sourceConfigBytes, FIELD_SUB_CAPABILITIES);
+            if (capSub != null) {
+                byte[] remappedCap = remapMappingSubscription(
+                        capSub,
+                        FIELD_MODEL_LOCKUP,
+                        LOCKUP_CAPABILITIES_RESULT_FIELD
+                );
+                cos.writeByteArray(FIELD_SUB_CAPABILITIES, remappedCap);
+            }
+        }
+
+        cos.flush();
+        return out.toByteArray();
+    }
+
+    private static byte[] remapMappingSubscription(byte[] subBytes, int modelField, int resultField) throws IOException {
+        byte[] mappingBytes = findLengthDelimitedField(subBytes, FIELD_SUB_MAPPING);
+        byte[] updated = setVarintField(subBytes, FIELD_SUB_MODEL, modelField);
+        if (mappingBytes != null) {
+            byte[] updatedMapping = setVarintField(mappingBytes, FIELD_SUB_MAPPING_RESULT, resultField);
+            updated = replaceLengthDelimitedField(updated, FIELD_SUB_MAPPING, updatedMapping);
+        }
+        return updated;
+    }
+
+    private static byte[] updateElementIdentifierProperties(@Nullable byte[] propsBytes, String uri) throws IOException {
+        byte[] idPropsBytes = propsBytes != null
+                ? findLengthDelimitedField(propsBytes, FIELD_IDENTIFIER_PROPERTIES)
+                : null;
+        byte[] updatedIdProps = idPropsBytes != null
+                ? replaceLengthDelimitedField(idPropsBytes, FIELD_IDENTIFIER, uri.getBytes(StandardCharsets.UTF_8))
+                : encodeSingleString(FIELD_IDENTIFIER, uri);
+        return propsBytes != null
+                ? replaceLengthDelimitedField(propsBytes, FIELD_IDENTIFIER_PROPERTIES, updatedIdProps)
+                : encodeSingleLengthDelimited(FIELD_IDENTIFIER_PROPERTIES, updatedIdProps);
+    }
+
+    @Nullable
+    private static String extractTemplateUri(byte[] componentTypeBytes) throws IOException {
+        byte[] templateConfig = findLengthDelimitedField(componentTypeBytes, FIELD_TEMPLATE_CONFIG);
+        if (templateConfig == null) {
+            return null;
+        }
+        byte[] uriConfig = findLengthDelimitedField(templateConfig, FIELD_URI_TEMPLATE_CONFIG);
+        if (uriConfig == null) {
+            return null;
+        }
+        byte[] uriBytes = findLengthDelimitedField(uriConfig, FIELD_TEMPLATE_URI);
+        return uriBytes != null ? new String(uriBytes, StandardCharsets.UTF_8) : null;
+    }
+
+    /**
+     * Resolves the active URI of compactify_video_action_bar.e from YouTube's
+     * ElementsResourceCacheMetadata first, falling back to the APK's bundled template assets.
+     */
+    @Nullable
+    private static String resolveCompactifyTemplateUri() {
+        final long now = System.currentTimeMillis();
+        final long interval = cachedCompactifyUri == null ? CACHE_RETRY_INTERVAL_MS : CACHE_LOOKUP_INTERVAL_MS;
+        if (now - lastCacheLookupMs > interval) {
+            lastCacheLookupMs = now;
+            String fromCache = lookupCompactifyUriInCache();
+            if (fromCache != null) {
+                cachedCompactifyUri = fromCache;
+            }
+        }
+        String uri = cachedCompactifyUri;
+        if (uri != null) {
+            return uri;
+        }
+        return getBundledCompactifyUri();
+    }
+
+    @Nullable
+    private static String lookupCompactifyUriInCache() {
+        try {
+            Context context = Utils.getContext();
+            if (context == null) {
+                return null;
+            }
+            File metadata = new File(context.getFilesDir(), ELEMENTS_CACHE_METADATA_FILE);
+            if (!metadata.isFile()) {
+                return null;
+            }
+            byte[] fileBytes = Files.readAllBytes(metadata.toPath());
+            List<String> primary = new ArrayList<>();
+            List<String> fallbackJs = new ArrayList<>();
+
+            CodedInputStream input = CodedInputStream.newInstance(fileBytes);
+            while (!input.isAtEnd()) {
+                final int tag = input.readTag();
+                if (tag == 0) {
+                    break;
+                }
+                if (WireFormat.getTagWireType(tag) != WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                    input.skipField(tag);
+                    continue;
+                }
+                CodedInputStream entry = CodedInputStream.newInstance(input.readByteArray());
+                while (!entry.isAtEnd()) {
+                    final int entryTag = entry.readTag();
+                    if (entryTag == 0) {
+                        break;
+                    }
+                    if (WireFormat.getTagFieldNumber(entryTag) == 1
+                            && WireFormat.getTagWireType(entryTag) == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                        String key = entry.readString();
+                        if (key.startsWith(COMPACTIFY_TEMPLATE_PREFIX)) {
+                            if (key.contains(COMPACTIFY_TEMPLATE_JS_SUFFIX)) {
+                                fallbackJs.add(key);
+                            } else {
+                                primary.add(key);
+                            }
+                        }
+                    } else {
+                        entry.skipField(entryTag);
+                    }
+                }
+            }
+
+            List<String> chosen = primary.isEmpty() ? fallbackJs : primary;
+            if (!chosen.isEmpty()) {
+                String newest = chosen.get(chosen.size() - 1);
+                Logger.printDebug(() -> "TabletActionBar cached template: " + newest);
+                return newest;
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "TabletActionBar cache lookup skipped: " + ex.getMessage());
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String getBundledCompactifyUri() {
+        if (bundledCompactifySearched) {
+            return bundledCompactifyUri;
+        }
+        try {
+            Context context = Utils.getContext();
+            if (context == null) {
+                return null;
+            }
+            String[] names = context.getAssets().list(BUNDLED_TEMPLATES_FOLDER);
+            if (names != null) {
+                String primary = null;
+                String fallbackJs = null;
+                for (int i = 0; i < names.length; i++) {
+                    String name = names[i];
+                    if (BUNDLED_COMPACTIFY_PATTERN.matcher(name).matches()) {
+                        final int hashStart = name.lastIndexOf('_');
+                        if (hashStart > 0 && hashStart + 1 < name.length()) {
+                            String uri = name.substring(0, hashStart) + '|' + name.substring(hashStart + 1);
+                            if (name.contains(COMPACTIFY_TEMPLATE_JS_SUFFIX)) {
+                                fallbackJs = uri;
+                            } else {
+                                primary = uri;
+                                break;
+                            }
+                        }
+                    }
+                }
+                bundledCompactifyUri = primary != null ? primary : fallbackJs;
+                if (bundledCompactifyUri != null) {
+                    String found = bundledCompactifyUri;
+                    Logger.printDebug(() -> "TabletActionBar bundled template: " + found);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "TabletActionBar bundled lookup failed: " + ex.getMessage());
+        }
+        bundledCompactifySearched = true;
+        return bundledCompactifyUri;
+    }
+
+    // -------------------------------------------------------------------------
+    // Minimal wire-format protobuf helpers (preserve all unknown fields intact)
+    // -------------------------------------------------------------------------
+
+    private static final class RawField {
+        final int number;
+        final int wireType;
+        final long varintOrFixed;
+        @Nullable
+        final byte[] bytesValue;
+
+        RawField(int number, int wireType, long varintOrFixed, @Nullable byte[] bytesValue) {
+            this.number = number;
+            this.wireType = wireType;
+            this.varintOrFixed = varintOrFixed;
+            this.bytesValue = bytesValue;
+        }
+    }
+
+    private static List<RawField> readFields(byte[] data) throws IOException {
+        List<RawField> result = new ArrayList<>();
+        CodedInputStream input = CodedInputStream.newInstance(data);
+        while (!input.isAtEnd()) {
+            final int tag = input.readTag();
+            if (tag == 0) {
+                break;
+            }
+            final int number = WireFormat.getTagFieldNumber(tag);
+            final int wireType = WireFormat.getTagWireType(tag);
+            switch (wireType) {
+                case WireFormat.WIRETYPE_VARINT:
+                    result.add(new RawField(number, wireType, input.readRawVarint64(), null));
+                    break;
+                case WireFormat.WIRETYPE_FIXED64:
+                    result.add(new RawField(number, wireType, input.readRawLittleEndian64(), null));
+                    break;
+                case WireFormat.WIRETYPE_LENGTH_DELIMITED:
+                    result.add(new RawField(number, wireType, 0L, input.readByteArray()));
+                    break;
+                case WireFormat.WIRETYPE_FIXED32:
+                    result.add(new RawField(number, wireType, input.readRawLittleEndian32() & 0xFFFFFFFFL, null));
+                    break;
+                default:
+                    throw new IOException("Unsupported protobuf wire type: " + wireType);
+            }
+        }
+        return result;
+    }
+
+    private static void writeRawField(CodedOutputStream cos, RawField field) throws IOException {
+        switch (field.wireType) {
+            case WireFormat.WIRETYPE_VARINT:
+                cos.writeUInt64(field.number, field.varintOrFixed);
+                break;
+            case WireFormat.WIRETYPE_FIXED64:
+                cos.writeFixed64(field.number, field.varintOrFixed);
+                break;
+            case WireFormat.WIRETYPE_LENGTH_DELIMITED:
+                cos.writeByteArray(field.number, field.bytesValue != null ? field.bytesValue : new byte[0]);
+                break;
+            case WireFormat.WIRETYPE_FIXED32:
+                cos.writeFixed32(field.number, (int) field.varintOrFixed);
+                break;
+            default:
+                throw new IOException("Unsupported protobuf wire type: " + field.wireType);
+        }
+    }
+
+    @Nullable
+    private static byte[] findLengthDelimitedField(byte[] data, int targetFieldNumber) throws IOException {
+        CodedInputStream input = CodedInputStream.newInstance(data);
+        while (!input.isAtEnd()) {
+            final int tag = input.readTag();
+            if (tag == 0) {
+                break;
+            }
+            if (WireFormat.getTagFieldNumber(tag) == targetFieldNumber
+                    && WireFormat.getTagWireType(tag) == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                return input.readByteArray();
+            }
+            input.skipField(tag);
+        }
+        return null;
+    }
+
+    private static List<byte[]> findAllLengthDelimitedFields(byte[] data, int targetFieldNumber) throws IOException {
+        List<byte[]> result = new ArrayList<>();
+        CodedInputStream input = CodedInputStream.newInstance(data);
+        while (!input.isAtEnd()) {
+            final int tag = input.readTag();
+            if (tag == 0) {
+                break;
+            }
+            if (WireFormat.getTagFieldNumber(tag) == targetFieldNumber
+                    && WireFormat.getTagWireType(tag) == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                result.add(input.readByteArray());
+            } else {
+                input.skipField(tag);
+            }
+        }
+        return result;
+    }
+
+    private static byte[] replaceLengthDelimitedField(byte[] data, int targetFieldNumber, byte[] newValue)
+            throws IOException {
+        List<RawField> fields = readFields(data);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        CodedOutputStream cos = CodedOutputStream.newInstance(out);
+        boolean replaced = false;
+        for (int i = 0; i < fields.size(); i++) {
+            RawField field = fields.get(i);
+            if (field.number == targetFieldNumber) {
+                if (!replaced) {
+                    cos.writeByteArray(targetFieldNumber, newValue);
+                    replaced = true;
+                }
+            } else {
+                writeRawField(cos, field);
+            }
+        }
+        if (!replaced) {
+            cos.writeByteArray(targetFieldNumber, newValue);
+        }
+        cos.flush();
+        return out.toByteArray();
+    }
+
+    private static byte[] setVarintField(byte[] data, int targetFieldNumber, long newValue) throws IOException {
+        List<RawField> fields = readFields(data);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        CodedOutputStream cos = CodedOutputStream.newInstance(out);
+        boolean replaced = false;
+        for (int i = 0; i < fields.size(); i++) {
+            RawField field = fields.get(i);
+            if (field.number == targetFieldNumber) {
+                if (!replaced) {
+                    cos.writeUInt64(targetFieldNumber, newValue);
+                    replaced = true;
+                }
+            } else {
+                writeRawField(cos, field);
+            }
+        }
+        if (!replaced) {
+            cos.writeUInt64(targetFieldNumber, newValue);
+        }
+        cos.flush();
+        return out.toByteArray();
+    }
+
+    private static byte[] encodeSingleLengthDelimited(int fieldNumber, byte[] value) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        CodedOutputStream cos = CodedOutputStream.newInstance(out);
+        cos.writeByteArray(fieldNumber, value);
+        cos.flush();
+        return out.toByteArray();
+    }
+
+    private static byte[] encodeSingleString(int fieldNumber, String value) throws IOException {
+        return encodeSingleLengthDelimited(fieldNumber, value.getBytes(StandardCharsets.UTF_8));
+    }
+}

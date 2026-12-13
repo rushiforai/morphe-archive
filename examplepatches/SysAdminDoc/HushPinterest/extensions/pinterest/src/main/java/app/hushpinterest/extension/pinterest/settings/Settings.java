@@ -64,6 +64,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting AI_LABEL_FIRST =
             new BooleanSetting("hushpinterest_early_ai_label", FALSE, true);
+    /**
+     * A pin Hide AI-labeled pins or Hide pins that say they're AI would take out stays in its place,
+     * drawn blurred with the reason on top, and a tap shows it until Pinterest restarts
+     * ({@link app.hushpinterest.extension.pinterest.ads.BlurredPins}). Off to start, so the filters
+     * remove as before.
+     */
+    public static final BooleanSetting BLUR_AI_PINS =
+            new BooleanSetting("hushpinterest_blur_ai_pins", FALSE);
 
     public static final BooleanSetting HIDE_SHOPPING =
             new BooleanSetting("hushpinterest_hide_shopping", FALSE);
@@ -129,6 +137,22 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_BLOCKED_PEOPLE =
             new BooleanSetting("hushpinterest_hide_blocked_people", FALSE);
+    /**
+     * Boards stay on All saves when Pinterest would move them to its recommendations tab, as a
+     * board's "Show recommendations first" does. Filter feed's patch, its own switch. Nothing on
+     * the account changes. Off to start.
+     */
+    public static final BooleanSetting BOARDS_OPEN_ON_SAVES =
+            new BooleanSetting("hushpinterest_boards_open_on_saves", FALSE);
+    /**
+     * Pins the muted words take out stay in place with their grid cell blurred until a tap shows them,
+     * the same way Blur AI pins does. Off to start, so muted pins go as before.
+     */
+    public static final BooleanSetting BLUR_MUTED_PINS =
+            new BooleanSetting("hushpinterest_blur_muted_pins", FALSE);
+    /** The same for pins Hide pins from people you've blocked takes out. Off to start. */
+    public static final BooleanSetting BLUR_BLOCKED_PINS =
+            new BooleanSetting("hushpinterest_blur_blocked_pins", FALSE);
     /** Home keeps its pins when you come back to it. Pull-to-refresh still loads new ones. Off to start. */
     public static final BooleanSetting KEEP_HOME_FEED =
             new BooleanSetting("hushpinterest_keep_home_feed", FALSE);
@@ -363,6 +387,12 @@ public class Settings extends BaseSettings {
     /** #48: arrow buttons on a pin page to the pin before and after it, the way a sideways swipe moves. Starts off. */
     public static final BooleanSetting PIN_PAGE_ARROWS =
             new BooleanSetting("hushpinterest_pin_page_arrows", FALSE);
+    /** #48: the pin page arrows drawn as bare chevrons, without their dark circle. Starts off. */
+    public static final BooleanSetting PLAIN_ARROWS =
+            new BooleanSetting("hushpinterest_plain_pin_page_arrows", FALSE);
+    /** #48: volume down and up move a pin page, or View, to the next and previous pin. Starts off. */
+    public static final BooleanSetting VOLUME_KEYS_CHANGE_PINS =
+            new BooleanSetting("hushpinterest_volume_keys_change_pins", FALSE);
     /** #48: someone else's profile photo opens full size when tapped, kept behind an experiment. */
     public static final BooleanSetting FULL_SIZE_PROFILE_PHOTOS =
             new BooleanSetting("hushpinterest_full_size_profile_photos", FALSE);
@@ -417,6 +447,10 @@ public class Settings extends BaseSettings {
     /** #48: the Save to sheet lists your boards in your profile's order instead of A to Z. */
     public static final BooleanSetting BOARD_ORDER_WHEN_SAVING =
             new BooleanSetting("hushpinterest_board_order_when_saving", FALSE);
+    /** A Save that Pinterest would send straight to your profile opens the Save to sheet instead. Board
+     * order when saving's patch, its own switch. Off to start. */
+    public static final BooleanSetting ALWAYS_ASK_FOR_BOARD =
+            new BooleanSetting("hushpinterest_always_ask_for_board", FALSE);
     /** #48: a pin page's video waits for a tap on play instead of starting on its own. */
     public static final BooleanSetting NO_PIN_VIDEO_AUTOPLAY =
             new BooleanSetting("hushpinterest_no_pin_video_autoplay", FALSE);

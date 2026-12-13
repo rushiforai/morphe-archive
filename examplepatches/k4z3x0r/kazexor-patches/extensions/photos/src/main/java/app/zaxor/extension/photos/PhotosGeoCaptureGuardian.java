@@ -1126,7 +1126,7 @@ public final class PhotosGeoCaptureGuardian {
             } catch (Throwable e) {
                 Toast.makeText(activity,
                         PhotosI18n.t("Grant Location permission in App Info to lock live GPS",
-                                "Hãy cấp quyền Vị trí cho Photos X0R trong Cài đặt để lấy GPS thật"),
+                                "Hãy cấp quyền Vị trí cho Photos Aurora trong Cài đặt để lấy GPS thật"),
                         Toast.LENGTH_LONG).show();
             }
             return;

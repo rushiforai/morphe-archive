@@ -217,16 +217,61 @@ internal fun Method.freeLocalsAt(
 }
 
 /**
- * `invoke-static` of [call] on the objects in [registers], as code put in front of instruction
- * [index]. The call names 4-bit registers, so each of [registers] above v15 is first copied into
- * a local [freeLocalsAt] offers there, none of [registers] itself. A build whose allocator moves a
- * value up to v16 then still patches, where a refusal would stop the whole run (#20).
+ * `invoke-static` of [call] on [registers], as code put in front of instruction [index]. The call
+ * names 4-bit registers, so each of [registers] above v15 is first copied into a local
+ * [freeLocalsAt] offers there, none of [registers] itself. The copy is the move its parameter in
+ * [call] needs: `move-object/from16` for an object or array, `move/from16` for an int, a boolean or
+ * any other one-word value, since an object move of an int fails verification and Android refuses
+ * the whole class. A long or double above v15 is refused. A build whose allocator moves a value up
+ * to v16 then still patches, where a refusal would stop the whole run (#20).
  */
 internal fun Method.invokeStaticAt(what: String, index: Int, call: String, registers: List<Int>): String {
+    val types = callRegisterTypes(call)
+    if (types.size != registers.size) {
+        throw PatchException("$what: $call reads ${types.size} register(s), not the ${registers.size} it was given")
+    }
+    val typeOf = registers.zip(types).toMap()
     val high = registers.filter { it > 15 }.distinct()
+    high.firstOrNull { typeOf.getValue(it) in WIDE_TYPES }?.let {
+        throw PatchException(
+            "$what: $definingClass->$name keeps the ${typeOf.getValue(it)} for $call in v$it, a wide value above v15 the call can't name",
+        )
+    }
     val low = if (high.isEmpty()) emptyMap() else high.zip(freeLocalsAt(what, index, high.size, excluding = registers)).toMap()
-    val copies = high.joinToString("") { "move-object/from16 v${low[it]}, v$it\n" }
+    val copies = high.joinToString("") {
+        val move = if (typeOf.getValue(it).first() in "L[") "move-object/from16" else "move/from16"
+        "$move v${low[it]}, v$it\n"
+    }
     return copies + "invoke-static { ${registers.joinToString { "v${low[it] ?: it}" }} }, $call"
+}
+
+private val WIDE_TYPES = setOf("J", "D")
+
+/**
+ * The type each register a static call of [call] reads holds, in order, from its descriptor
+ * (`Lcom/example/Log;->keep(Ljava/lang/Object;I)V`). A long or a double takes two registers, so it
+ * is listed twice.
+ */
+internal fun callRegisterTypes(call: String): List<String> {
+    val parameters = call.substringAfter('(', "").substringBefore(')')
+    val types = mutableListOf<String>()
+    var at = 0
+    while (at < parameters.length) {
+        var end = at
+        while (end < parameters.length && parameters[end] == '[') end++
+        end = when {
+            end >= parameters.length -> throw PatchException("$call ends its parameters inside an array type")
+            parameters[end] == 'L' ->
+                parameters.indexOf(';', end).takeIf { it >= 0 }?.plus(1)
+                    ?: throw PatchException("$call has a class type with no ';'")
+            else -> end + 1
+        }
+        val type = parameters.substring(at, end)
+        types += type
+        if (type in WIDE_TYPES) types += type
+        at = end
+    }
+    return types
 }
 
 /**

@@ -422,7 +422,7 @@ public final class EncryptedFullBackup extends Fragment {
                 "🔓 Restore from encrypted .kxbackup file"
             };
         new AlertDialog.Builder(activity, theme)
-            .setTitle(vi ? "Sao lưu toàn bộ X0R (mã hóa)" : "Encrypted Full X0R Vault Backup")
+            .setTitle(vi ? "Sao lưu toàn bộ Aurora (mã hóa)" : "Encrypted Full Aurora Vault Backup")
             .setItems(choices, (dlg, which) -> {
                 if (which == 0) {
                     promptExportPassphrase(activity, darkMode, vi);
@@ -475,7 +475,7 @@ public final class EncryptedFullBackup extends Fragment {
                 }
                 final char[] pw = s1.toCharArray();
                 final Context appCtx = activity.getApplicationContext();
-                Toast.makeText(appCtx, vi ? "Đang mã hóa kho X0R..." : "Encrypting X0R vault...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(appCtx, vi ? "Đang mã hóa kho Aurora..." : "Encrypting Aurora vault...", Toast.LENGTH_SHORT).show();
                 new Thread(() -> {
                     try {
                         byte[] bundle = buildVaultBundleJson(appCtx);
@@ -597,8 +597,8 @@ public final class EncryptedFullBackup extends Fragment {
                         int count = applyVaultBundleJson(appCtx, plain);
                         new Handler(Looper.getMainLooper()).post(() -> {
                             Toast.makeText(appCtx,
-                                vi ? "Đã khôi phục thành công " + count + " mục X0R!"
-                                    : "Restored " + count + " X0R items successfully!",
+                                vi ? "Đã khôi phục thành công " + count + " mục Aurora!"
+                                    : "Restored " + count + " Aurora items successfully!",
                                 Toast.LENGTH_LONG).show();
                             if (cb != null) cb.run();
                         });

@@ -65,19 +65,17 @@ private val spoofSubsDataDtoPatch = patch {
 
 private val unlockEpaperSubPatch = patch {
     execute {
-        EpaperEditionFetchNetworkFingerprint.method.addInstructions(
+        EpaperEditionFetchConstructorFingerprint.method.addInstructions(
             0,
             """
-                const/4 v0, 0x0
-                iput-boolean v0, p0, Lnr3;->e:Z
+                const/4 p4, 0x0
             """
         )
-        EpaperResponseHandlerFingerprint.method.addInstructions(
+        EpaperResponseModelConstructorFingerprint.method.addInstructions(
             0,
             """
-                const/4 v0, 0x0
-                iput v0, p1, Lzq2;->a:I
-                iput-boolean v0, p1, Lzq2;->d:Z
+                const/4 p1, 0x0
+                const/4 p4, 0x0
             """
         )
         EpaperSubsIntroFragmentFingerprint.method.addInstructions(
@@ -235,6 +233,45 @@ private val forceActivePremiumStatusUiPatch = patch {
     }
 }
 
+private val restrictLoginToEpaperAndProfilePatch = patch {
+    execute {
+        // 1. Capture current LoginFlowControllerDeepLinkData in LoginFlowControllerFragment.onCreate
+        val onCreateMethod = LoginFlowControllerOnCreateFingerprint.method
+        val onCreateInsns = onCreateMethod.implementation!!.instructions
+        val returnIdx = onCreateInsns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (returnIdx >= 0) {
+            onCreateMethod.addInstructions(
+                returnIdx,
+                """
+                    iget-object v0, p0, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->c:Lcom/dainikbhaskar/libraries/actions/data/LoginFlowControllerDeepLinkData;
+                    invoke-static {v0}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->setCurrentLoginSource(Ljava/lang/Object;)V
+                """
+            )
+        }
+
+        // 2. In LoginFlowControllerFragment.onViewCreated, if source is not allowed, complete flow via Lg37.a(Z)
+        val onViewCreatedMethod = LoginFlowControllerOnViewCreatedFingerprint.method
+        val viewCreatedInsns = onViewCreatedMethod.implementation!!.instructions
+        val viewCreatedReturnIdx = viewCreatedInsns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (viewCreatedReturnIdx >= 0) {
+            onViewCreatedMethod.addInstructions(
+                viewCreatedReturnIdx,
+                """
+                    invoke-static {}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->isCurrentLoginSourceAllowed()Z
+                    move-result v0
+                    if-nez v0, :cond_allow_flow_controller
+                    invoke-virtual {p0}, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->i()Lg37;
+                    move-result-object v0
+                    const/4 v1, 0x0
+                    invoke-virtual {v0, v1}, Lg37;->a(Z)V
+                    :cond_allow_flow_controller
+                    nop
+                """
+            )
+        }
+    }
+}
+
 // ─── Top-level exported patch ────────────────────────────────────────────────
 
 @Suppress("unused")
@@ -257,4 +294,5 @@ val unlockPremiumPatch = patch(
     dependsOn(newsDetailApiVersionPatch)
     dependsOn(injectApiToolbarButtonPatch)
     dependsOn(forceActivePremiumStatusUiPatch)
+    dependsOn(restrictLoginToEpaperAndProfilePatch)
 }

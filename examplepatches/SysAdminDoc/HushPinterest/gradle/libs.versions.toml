@@ -18,17 +18,22 @@
 # the old field). It pulls in MorpheApp's ARSCLib 50418a07a8. Manager 1.x refuses a 2.0 bundle
 # with its update prompt. 2.8.0 (2026-12-02, Manager 2.10.0) gave addInstructions() labels and
 # deprecated addInstructionsWithLabels(); 2.8.2 went stable on 2026-12-03 with Manager 2.10.2 and
-# desktop 2.6.3 and only moves smali to a68ae1212f.
-morphe-patcher = "2.8.2"
+# desktop 2.6.3 and only moves smali to a68ae1212f. 2.9.0 went stable on 2026-12-11 with Manager
+# 2.11.0 and desktop 2.7.0 and keeps 2.8.2's smali, ARSCLib, apksig and Kotlin. It fails a patch
+# whose added registers would split the explicit registers of code with temporary ones, leaves a
+# method untouched when adding instructions with temporary registers fails, fails validation when
+# a class misses a method of an interface addPatchInterface() adds, and loads only the classes the
+# bundle's index names. Fingerprint parameters take any CharSequence.
+morphe-patcher = "2.9.0"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value on a release run.
-manager-floor = "2.10.2"
+manager-floor = "2.11.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.3.0 takes a library entry first and falls back to a bare version like this one). The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to be the commit the
-# patcher above requests (2.8.2 asks for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 for
+# patcher above requests (2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 for
 # 5eaff5a2c9, 2.1.0 to 2.3.0 for ac700e1942).
 # Gradle keeps whichever version sorts higher, not the newer commit, and another group's smali
 # would put two copies of dexlib2 on the R8 classpath (buildAndroid fails with "Classpath type

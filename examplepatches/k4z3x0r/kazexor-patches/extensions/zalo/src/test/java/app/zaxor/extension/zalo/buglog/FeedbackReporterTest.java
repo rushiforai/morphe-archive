@@ -78,7 +78,7 @@ public class FeedbackReporterTest {
             "16 (API 36)"
         );
         assertTrue(url.startsWith("https://github.com/k4z3x0r/kazexor-patches/issues/new?title="));
-        assertTrue(url.contains("Zalo+X0R"));
+        assertTrue(url.contains("Zalo+Aurora"));
         assertTrue(url.contains("26.12.01"));
         assertTrue(url.contains("1.96.0"));
         assertTrue(url.length() <= FeedbackReporter.MAX_FALLBACK_URL_CHARS);
@@ -90,5 +90,24 @@ public class FeedbackReporterTest {
         );
         assertTrue(capped.length() <= FeedbackReporter.MAX_FALLBACK_URL_CHARS);
         assertFalse(capped.endsWith("%"));
+    }
+
+    @Test
+    public void buildFallbackIssueUrlEmbedsRedactedLogSnippetAndAttachGuide() {
+        String url = FeedbackReporter.buildFallbackIssueUrl(
+            "bug",
+            "Zalo force close on chat open",
+            null,
+            "26.12.01",
+            "1.135.0",
+            "OPPO PLE110",
+            "16 (API 36)",
+            "E/core/Crash java.lang.NullPointerException: test"
+        );
+        assertTrue(url.contains("Redacted+Log+Snippet"));
+        assertTrue(url.contains("NullPointerException"));
+        assertTrue(url.contains("zaxor-log-"));
+        assertTrue(url.length() <= FeedbackReporter.MAX_FALLBACK_URL_CHARS);
+        assertFalse(url.endsWith("%"));
     }
 }

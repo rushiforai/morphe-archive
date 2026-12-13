@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -390,8 +391,8 @@ public class ConvertSaveTest {
 
     /**
      * #546: at the best quality a DASH picture smoother than 30 fps beats a single file of its
-     * size, which saved a 60 fps story at 30. At 30 fps or with no rate stated the file still wins
-     * a tie, and a smaller smooth picture still loses to a bigger file.
+     * size, which saved a 60 fps story at 30. Without compatibility mode, a tie with an
+     * unmeasured progressive file no longer rules out the original DASH track.
      */
     @Test
     public void atOneSizeASmootherPictureBeatsTheSingleFile() {
@@ -400,8 +401,8 @@ public class ConvertSaveTest {
         assertTrue("the 60 fps picture beats the 1080p file", smooth.taken != null);
         assertEquals(60, smooth.taken.video.frameRate);
         assertEquals("its sound is joined", "mp4a.40.2", smooth.taken.audio.codecs);
-        assertNull("30 fps leaves the tie to the file", tie(vp9, 1080, 30).taken);
-        assertNull("no stated rate leaves the tie to the file", tie(vp9, 1080, 0).taken);
+        assertNotNull("30 fps is not a reason to discard the original", tie(vp9, 1080, 30).taken);
+        assertNotNull("missing frame rate does not force the progressive file", tie(vp9, 1080, 0).taken);
         assertNull("a smaller smooth picture loses to the bigger file", tie(vp9, 720, 60).taken);
         assertTrue("a bigger picture wins at any rate", tie(vp9, 1440, 30).taken != null);
     }
@@ -442,16 +443,36 @@ public class ConvertSaveTest {
         assertEquals(AV1, choice.taken.video.codecs);
         assertTrue("a single file is the sound source", choice.fallback != null);
 
-        // A manifest that offers AAC-LC takes that, not the file's sound.
+        // A manifest that offers AAC-LC takes that, not the file's sound and not its xHE-AAC.
         choice = MediaSave.DashChoice.of(DashManifest.parse(MANIFEST), SavesForTests.renditions(SD),
                 DownloadQuality.BEST, false, true);
         assertFalse("the manifest's AAC-LC is used where there is one", choice.soundFromFile);
+        assertEquals("mp4a.40.2", choice.taken.audio.codecs);
 
-        // A 1080p single file ties, so the default saves it whole, as it always did.
+        // A 1080p single file only ties in size, which no longer rules the manifest's picture out.
+        // It still takes the file's sound.
         report = save(false, false, xheOnly, FULL);
-        assertFalse(report, report.contains("+ the sound of"));
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1
+                + " 1080x1920 1525kbps 1080p + the sound of mp4 (1080p), instead of mp4 (1080p)"
+                + ", the manifest's sound being only xHE-AAC\n"));
         assertFalse(report, report.contains(CONVERTED));
-        assertTrue(report, report.contains("saving video mp4 (1080p)"));
+    }
+
+    @Test
+    public void originalHdrOrHigherBitrateWinsOverTheSameSizeProgressiveFile() {
+        MediaSave.Rendition file = new MediaSave.Rendition(HD, 720, 1280, 2_000_000);
+        DashManifest.Track hdr = new DashManifest.Track("video/mp4", "av01.0.05m.10", 720, 1280,
+                1_600_000, HD + "hdr", 720, true, 30);
+        DashManifest.Track high = new DashManifest.Track("video/mp4", "av01.0.05m.08", 720, 1280,
+                3_600_000, HD + "av1", 720, false, 30);
+        DashManifest.Track low = new DashManifest.Track("video/mp4", "avc1.64001f", 720, 1280,
+                1_200_000, HD + "avc", 720, false, 30);
+        assertTrue(MediaSave.beatsOriginalFile(hdr, file, DownloadQuality.BEST));
+        assertTrue(MediaSave.beatsOriginalFile(high, file, DownloadQuality.BEST));
+        assertFalse(MediaSave.beatsOriginalFile(low, file, DownloadQuality.BEST));
+        assertTrue(MediaSave.beatsOriginalFile(high, MediaSave.Rendition.of(HD), DownloadQuality.BEST));
+        assertNull(MediaSave.DashChoice.of(java.util.Collections.singletonList(hdr),
+                java.util.Collections.singletonList(file), DownloadQuality.BEST, true, true).taken);
     }
 
     /**

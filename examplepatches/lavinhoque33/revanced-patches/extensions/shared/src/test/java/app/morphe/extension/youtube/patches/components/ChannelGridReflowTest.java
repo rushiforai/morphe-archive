@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.components;
 
@@ -14,6 +15,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.pm.PackageInfo;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -58,6 +61,10 @@ public class ChannelGridReflowTest {
     private static final int CARD_FIELD = 1;
     private static final int NUMBER_FIELD = 4;
 
+    private static final String CHANNEL_ID = "UC1234567890123456789012";
+    private static final int THUMBNAIL_FIELD = 1;
+    private static final int PROGRESS_FIELD = 5;
+
     private static final String ROW_ID_559 = "1797018401135333559";
     private static final String[] ROW_FILES = {
             "row-1797018401135333559-3cards.pb",
@@ -82,6 +89,15 @@ public class ChannelGridReflowTest {
 
         Utils.setContext(application);
         Settings.HIDE_MEMBERS_ONLY_VIDEOS.save(true);
+        FeedComponentsFilter.setBrowseId(CHANNEL_ID);
+    }
+
+    @After
+    public void tearDown() {
+        FeedComponentsFilter.clearBrowseId();
+        Settings.HIDE_WATCHED_VIDEOS.resetToDefault();
+        Settings.UNWATCHED_VIDEOS_CHANNELS.resetToDefault();
+        Settings.WATCHED_VIDEO_PERCENTAGE.resetToDefault();
     }
 
     @Test
@@ -224,6 +240,293 @@ public class ChannelGridReflowTest {
             assertSame(row, ChannelGridReflow.rewrite(row));
         }
     }
+
+    // region Watched videos (issue 171)
+
+    @Test
+    public void watchedVideosAreDroppedAndTheOthersFillTheirPlaces() throws IOException {
+        hideOnlyWatched();
+        // 4t4tawNHAS4 is watched to 10 % in the response and stays, 449TcLA9vM4 is watched completely.
+        List<byte[]> rows = watchedPage(Map.of("449TcLA9vM4", 1f));
+
+        List<byte[]> decoded = decodeAll(rows);
+
+        assertEquals(List.of("gRe_gwljy-E", "z1JzeuvRyX8", "4t4tawNHAS4"), videosOf(decoded.get(0)));
+        assertEquals(List.of("4t4tawNHAS4", "FnMbzJlWBh8", "NIf7U_7Pjy0", "DDsuW6eYw2Y"), videosOf(decoded.get(1)));
+        assertEquals(List.of("NIf7U_7Pjy0", "DDsuW6eYw2Y"), videosOf(decoded.get(2)));
+        assertEquals(List.of("pMUKKRvlB30", "jEHNdwnK17I"), videosOf(decoded.get(3)));
+        assertEquals(List.of(0, 1, 2, 0), numbersOf(decoded));
+    }
+
+    @Test
+    public void partlyWatchedVideosStay() throws IOException {
+        hideOnlyWatched();
+        // The rows have 449TcLA9vM4 and 4t4tawNHAS4 watched to 10 %.
+        List<byte[]> rows = recordPage();
+
+        for (byte[] row : rows) {
+            assertSame(row, ChannelGridReflow.rewrite(row));
+            assertFalse(ChannelGridReflow.isEmptiedRow(row));
+        }
+    }
+
+    @Test
+    public void aVideoIsWatchedFromTheSetPercentage() throws IOException {
+        hideOnlyWatched();
+        Settings.WATCHED_VIDEO_PERCENTAGE.save(70);
+
+        List<byte[]> decoded = decodeAll(watchedPage(Map.of("449TcLA9vM4", 0.7f, "4t4tawNHAS4", 0.69f)));
+
+        assertFalse(videosOfAll(decoded).contains("449TcLA9vM4"));
+        assertTrue(videosOfAll(decoded).contains("4t4tawNHAS4"));
+    }
+
+    @Test
+    public void aRowWithOnlyWatchedVideosIsEmptied() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> rows = watchedPage(Map.of("DDsuW6eYw2Y", 1f, "pMUKKRvlB30", 0.95f, "jEHNdwnK17I", 1f));
+
+        List<byte[]> decoded = decodeAll(rows);
+
+        assertEquals(List.of("gRe_gwljy-E", "449TcLA9vM4", "z1JzeuvRyX8"), videosOf(decoded.get(0)));
+        assertFalse(ChannelGridReflow.isEmptiedRow(rows.get(2)));
+        assertTrue(ChannelGridReflow.isEmptiedRow(rows.get(3)));
+        assertEquals(List.of(), videosOf(decoded.get(3)));
+    }
+
+    @Test
+    public void aRowIsPlannedAgainWhenItsVideoGotWatched() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> before = watchedPage(Map.of());
+        for (byte[] row : before) {
+            ChannelGridReflow.recordElement(row);
+        }
+        assertSame(before.get(0), ChannelGridReflow.rewrite(before.get(0)));
+
+        // The same rows of the next load of the page, with the video watched.
+        List<byte[]> after = new ArrayList<>();
+        for (byte[] row : before) {
+            after.add(withProgress(row, "449TcLA9vM4", 1f));
+        }
+        for (byte[] row : after) {
+            ChannelGridReflow.recordElement(row);
+        }
+
+        assertFalse(videosOfAll(decodeAll(after)).contains("449TcLA9vM4"));
+    }
+
+    @Test
+    public void theSettingsChangeThePlanOfRowsThatAreLoadedAgain() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> rows = watchedPage(Map.of("449TcLA9vM4", 1f));
+        for (byte[] row : rows) {
+            ChannelGridReflow.recordElement(row);
+        }
+        assertFalse(videosOfAll(decodeAll(rows)).contains("449TcLA9vM4"));
+
+        Settings.HIDE_WATCHED_VIDEOS.save(false);
+        for (byte[] row : rows) {
+            ChannelGridReflow.recordElement(row);
+        }
+        for (byte[] row : rows) {
+            assertSame(row, ChannelGridReflow.rewrite(row));
+            assertFalse(ChannelGridReflow.isEmptiedRow(row));
+        }
+
+        Settings.HIDE_WATCHED_VIDEOS.save(true);
+        for (byte[] row : rows) {
+            ChannelGridReflow.recordElement(row);
+        }
+        assertFalse(videosOfAll(decodeAll(rows)).contains("449TcLA9vM4"));
+    }
+
+    @Test
+    public void watchedVideosOfOtherPagesAndOfTheOtherSettingStay() throws IOException {
+        hideOnlyWatched();
+        FeedComponentsFilter.setBrowseId("FEwhat_to_watch");
+        List<byte[]> rows = watchedPage(Map.of("449TcLA9vM4", 1f));
+        for (byte[] row : rows) {
+            ChannelGridReflow.recordElement(row);
+        }
+        for (byte[] row : rows) {
+            assertSame(row, ChannelGridReflow.rewrite(row));
+        }
+
+        FeedComponentsFilter.setBrowseId(CHANNEL_ID);
+        Settings.UNWATCHED_VIDEOS_CHANNELS.save(false);
+        List<byte[]> otherRows = watchedPage(Map.of("449TcLA9vM4", 1f));
+        for (byte[] row : otherRows) {
+            ChannelGridReflow.recordElement(row);
+            assertSame(row, ChannelGridReflow.rewrite(row));
+        }
+    }
+
+    @Test
+    public void aPageThatChangesAndRevertsGetsAllItsCardsBackEvenInUnchangedRows() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> base = pageRows();
+        List<byte[]> watched = withProgressOfAll(base, "449TcLA9vM4", 1f);
+        // The tail rows keep their bytes in every load, only the first row changes.
+        for (int index = 1; index < base.size(); index++) {
+            assertArrayEquals(base.get(index), watched.get(index));
+        }
+
+        loadPage(watched);
+        List<byte[]> compacted = decodeAll(watched);
+        assertFalse(videosOfAll(compacted).contains("449TcLA9vM4"));
+        assertEquals(List.of("pMUKKRvlB30", "jEHNdwnK17I"), videosOf(compacted.get(3)));
+
+        // The progress rewinds, so no card is dropped: no row keeps the cards of the earlier plan.
+        loadPage(base);
+        for (byte[] row : base) {
+            assertSame(row, ChannelGridReflow.rewrite(row));
+            assertFalse(ChannelGridReflow.isEmptiedRow(row));
+        }
+
+        // Watched again: the same result as the first time.
+        loadPage(watched);
+        List<byte[]> again = decodeAll(watched);
+        for (int index = 0; index < watched.size(); index++) {
+            assertArrayEquals(compacted.get(index), again.get(index));
+        }
+    }
+
+    @Test
+    public void aRowThatStopsBeingEmptiedIsShownAgain() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> base = pageRows();
+        List<byte[]> watched = base;
+        for (String video : List.of("DDsuW6eYw2Y", "pMUKKRvlB30", "jEHNdwnK17I")) {
+            watched = withProgressOfAll(watched, video, 1f);
+        }
+
+        loadPage(watched);
+        decodeAll(watched);
+        assertTrue(ChannelGridReflow.isEmptiedRow(base.get(3)));
+
+        loadPage(base);
+        assertSame(base.get(3), ChannelGridReflow.rewrite(base.get(3)));
+        assertFalse(ChannelGridReflow.isEmptiedRow(base.get(3)));
+    }
+
+    @Test
+    public void rowsOfAnotherPercentageAreNeverPlannedWithTheEarlierOnes() throws IOException {
+        hideOnlyWatched();
+        List<byte[]> rows = withProgressOfAll(pageRows(), "449TcLA9vM4", 1f);
+        ChannelGridReflow.recordElement(rows.get(0));
+        ChannelGridReflow.recordElement(rows.get(1));
+
+        // The setting changes while the page is still being recorded.
+        Settings.WATCHED_VIDEO_PERCENTAGE.save(50);
+        ChannelGridReflow.recordElement(rows.get(2));
+        ChannelGridReflow.recordElement(rows.get(3));
+
+        for (byte[] row : rows) {
+            assertSame(row, ChannelGridReflow.rewrite(row));
+        }
+    }
+
+    @Test
+    public void membersOnlyAndWatchedVideosAreDroppedTogether() throws IOException {
+        Settings.HIDE_WATCHED_VIDEOS.save(true);
+        List<byte[]> rows = watchedPage(Map.of("449TcLA9vM4", 1f));
+        for (byte[] row : rows) {
+            ChannelGridReflow.recordElement(row);
+        }
+
+        List<String> videos = videosOfAll(decodeAll(rows));
+
+        // The members only videos are gRe_gwljy-E, z1JzeuvRyX8, FnMbzJlWBh8, DDsuW6eYw2Y and jEHNdwnK17I.
+        assertEquals(List.of("4t4tawNHAS4", "NIf7U_7Pjy0", "pMUKKRvlB30"), videos);
+    }
+
+    private static void loadPage(List<byte[]> rows) {
+        for (byte[] row : rows) {
+            // The app parses every element twice.
+            ChannelGridReflow.recordElement(row);
+            ChannelGridReflow.recordElement(row);
+        }
+    }
+
+    private static List<byte[]> withProgressOfAll(List<byte[]> rows, String videoId, float progress)
+            throws IOException {
+        List<byte[]> result = new ArrayList<>();
+        for (byte[] row : rows) {
+            result.add(withProgress(row, videoId, progress));
+        }
+        return result;
+    }
+
+    private static void hideOnlyWatched() {
+        Settings.HIDE_MEMBERS_ONLY_VIDEOS.save(false);
+        Settings.HIDE_WATCHED_VIDEOS.save(true);
+        Settings.UNWATCHED_VIDEOS_CHANNELS.save(true);
+        Settings.WATCHED_VIDEO_PERCENTAGE.save(90);
+    }
+
+    /** The rows of a page, recorded, with the progress of the videos set. */
+    private static List<byte[]> watchedPage(Map<String, Float> progressByVideo) throws IOException {
+        List<byte[]> rows = new ArrayList<>();
+        for (byte[] row : pageRows()) {
+            byte[] watchedRow = row;
+            for (Map.Entry<String, Float> video : progressByVideo.entrySet()) {
+                watchedRow = withProgress(watchedRow, video.getKey(), video.getValue());
+            }
+            rows.add(watchedRow);
+            ChannelGridReflow.recordElement(watchedRow);
+            ChannelGridReflow.recordElement(watchedRow);
+        }
+        return rows;
+    }
+
+    /** The row with the watched fraction in the thumbnail of the cards of the video, which is a card field. */
+    private static byte[] withProgress(byte[] row, String videoId, float progress) throws IOException {
+        List<ProtoNode> root = ProtoNode.parse(row);
+        for (ProtoNode card : ProtoNode.message(root, CARDS_PATH)) {
+            if (card.getFieldNumber() != CARD_FIELD || !isCardOf(card, videoId)) {
+                continue;
+            }
+
+            ProtoNode thumbnail = ProtoNode.field(ProtoNode.message(card.children, THUMBNAIL_FIELD), THUMBNAIL_FIELD);
+            byte[] others = ProtoNode.encode(output -> {
+                for (ProtoNode child : thumbnail.children) {
+                    if (child.getFieldNumber() != PROGRESS_FIELD) {
+                        child.writeTo(output);
+                    }
+                }
+            });
+            thumbnail.setPayload(ProtoNode.concat(others,
+                    ProtoNode.encode(output -> output.writeFloat(PROGRESS_FIELD, progress))));
+        }
+        return ProtoNode.write(root);
+    }
+
+    private static boolean isCardOf(ProtoNode card, String videoId) {
+        return new String(card.getPayload(), StandardCharsets.ISO_8859_1).contains("/vi/" + videoId + "/");
+    }
+
+    private static List<Integer> numbersOf(List<byte[]> rows) {
+        List<Integer> numbers = new ArrayList<>();
+        for (byte[] row : rows) {
+            numbers.add(numberOf(row));
+        }
+        return numbers;
+    }
+
+    /** The videos of the rows that the 2 column layout shows, which are the first 2 cards of every row. */
+    private static List<String> videosOfAll(List<byte[]> rows) {
+        List<String> videos = new ArrayList<>();
+        for (byte[] row : rows) {
+            for (String video : videosOf(row)) {
+                if (!videos.contains(video)) {
+                    videos.add(video);
+                }
+            }
+        }
+        return videos;
+    }
+
+    // endregion
 
     // region Helpers
 

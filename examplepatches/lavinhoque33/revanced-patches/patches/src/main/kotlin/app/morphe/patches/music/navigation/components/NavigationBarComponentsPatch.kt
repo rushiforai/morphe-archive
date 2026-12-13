@@ -13,6 +13,7 @@
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -53,6 +54,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.music.general.startpage.changeStartPagePatch
+import app.morphe.patches.music.interaction.downloads.deadScratchRegisterAt
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.Constants.NAVIGATION_CLASS_DESCRIPTOR
 import app.morphe.patches.music.utils.patch.PatchList.NAVIGATION_BAR_COMPONENTS
@@ -231,7 +233,11 @@ val navigationBarComponentsPatch = bytecodePatch(
                         null
                     }
                     val fieldNameRegister = if (replacementEnabled) {
-                        implementation!!.registerCount - parameters.size - 2
+                        deadScratchRegisterAt(
+                            navigationItemIndex + 1,
+                            listOf(navigationItemRegister, browseIdRegister),
+                            implementation!!.registerCount - parameters.size - 2,
+                        )
                     } else {
                         -1
                     }
@@ -305,10 +311,13 @@ val navigationBarComponentsPatch = bytecodePatch(
                         "invoke-static {v$pivotTabRegister}, $NAVIGATION_CLASS_DESCRIPTOR->hideNavigationButton(Landroid/view/View;)V"
                     )
 
+                    val fieldNameRegister = deadScratchRegisterAt(
+                        mapIndex, listOf(browseIdClassRegister, browseIdRegister), enumRegister
+                    )
                     addInstructions(
                         mapIndex, """
-                            const-string v$enumRegister, "$browseIdFieldName"
-                            invoke-static {v$browseIdClassRegister, v$browseIdRegister, v$enumRegister}, $NAVIGATION_CLASS_DESCRIPTOR->replaceBrowseId(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                            const-string v$fieldNameRegister, "$browseIdFieldName"
+                            invoke-static {v$browseIdClassRegister, v$browseIdRegister, v$fieldNameRegister}, $NAVIGATION_CLASS_DESCRIPTOR->replaceBrowseId(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
                             move-result-object v$browseIdRegister
                             """
                     )

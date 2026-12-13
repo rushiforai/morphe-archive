@@ -332,6 +332,7 @@ val trackDownloadPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(PLAYBACK)
     dependsOn(originalInput)
     extendWith("extensions/soundcloud.mpe")
 

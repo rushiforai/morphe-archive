@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
-Generates the patches section of README.md from patches-list.json
-and injects it between <!-- PATCHES_START --> / <!-- PATCHES_END --> markers.
+Generates the full patches list from patches-list.json and injects it between
+<!-- PATCHES_START --> / <!-- PATCHES_END --> markers in the list file
+(PATCHES.md by default).
 
-Spoilers are expanded (open by default) if:
+If a summary file is given (README.md), it also writes a short table there,
+one row per app with its patch count and supported versions, between
+<!-- PATCHES_SUMMARY_START --> / <!-- PATCHES_SUMMARY_END --> markers.
+
+Spoilers in the full list are expanded (open by default) if:
   1. Total patch count <= AUTO_EXPAND_THRESHOLD.
-  2. The README marker explicitly says: <!-- PATCHES_START EXPANDED -->
+  2. The list file's marker explicitly says: <!-- PATCHES_START EXPANDED -->
 
-python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md]
+python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [PATCHES.md] [README.md]
 """
 
 import json
@@ -18,13 +23,14 @@ from pathlib import Path
 
 
 if len(sys.argv) < 3:
-    print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [readme]")
+    print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [list file] [summary file]")
     sys.exit(1)
 
 repo_full   = sys.argv[1]
 branch      = sys.argv[2]
 json_path   = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json")
-readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("README.md")
+readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("PATCHES.md")
+summary_path = Path(sys.argv[5]) if len(sys.argv) > 5 else None
 
 
 if "/" not in repo_full:
@@ -144,11 +150,7 @@ def spoiler(label, count, targets, tbl, expanded=False):
 
 def build_content(expanded=False):
     """Build the full generated patches section."""
-    lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
-        f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
-        f"{total} patches total"
-    ]
+    lines = [version_header()]
 
     # One spoiler per app, in the order they appear in the JSON
     for pkg, entry in by_pkg.items():
@@ -172,6 +174,38 @@ def build_content(expanded=False):
         lines.append("")
 
     return "\n".join(lines)
+
+
+def version_header():
+    """One line with the release, the branch and the total patch count."""
+    return (
+        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
+        f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
+        f"{total} patches total"
+    )
+
+
+def build_summary(list_name):
+    """Build the short README table: each app, its patch count and versions."""
+    rows = [
+        version_header(),
+        "",
+        "| App | Patches | Supported versions |",
+        "|-----|:-------:|--------------------|",
+    ]
+    for entry in by_pkg.values():
+        versions = [
+            f"🧪&nbsp;{t['version']}" if t.get("isExperimental") else t["version"]
+            for t in entry["targets"] if t.get("version") is not None
+        ]
+        rows.append(
+            f"| {entry['emoji']} {entry['name']} | {len(entry['patches'])} | "
+            f"{', '.join(versions) if versions else 'Any'} |"
+        )
+    if universal:
+        rows.append(f"| 🌐 Universal | {len(universal)} | Any |")
+    rows += ["", f"**[See every patch with its description and options]({list_name})**"]
+    return "\n".join(rows)
 
 
 # Build and inject
@@ -225,3 +259,20 @@ new_readme = re.sub(
 )
 readme_path.write_text(new_readme, encoding="utf-8")
 print(f"✅ Injected patches section into {readme_path} (v{ver}, branch={branch}, {total} patches, expanded={expanded})")
+
+if summary_path:
+    SUMMARY_START = "<!-- PATCHES_SUMMARY_START -->"
+    SUMMARY_END   = "<!-- PATCHES_SUMMARY_END -->"
+    summary = summary_path.read_text(encoding="utf-8")
+    if SUMMARY_START not in summary or SUMMARY_END not in summary:
+        sys.stderr.write(f"⚠️  Markers {SUMMARY_START} / {SUMMARY_END} not found in {summary_path}.\n")
+        sys.exit(1)
+    link = os.path.relpath(readme_path, summary_path.parent).replace(os.sep, "/")
+    summary = re.sub(
+        rf"{re.escape(SUMMARY_START)}.*?{re.escape(SUMMARY_END)}",
+        lambda _: f"{SUMMARY_START}\n{build_summary(link)}\n{SUMMARY_END}",
+        summary,
+        flags=re.DOTALL,
+    )
+    summary_path.write_text(summary, encoding="utf-8")
+    print(f"✅ Injected patches summary into {summary_path}")

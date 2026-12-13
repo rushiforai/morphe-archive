@@ -368,7 +368,7 @@ public final class BiometricLock {
                     : (vi ? "Khóa riêng đoạn chat này (không phá Mini Chat)" : "Lock only this chat (keeps Mini Chat working)");
                 rows.add(new app.zaxor.extension.zalo.chat.ChatInfoRows.Row(
                     CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Khóa sinh trắc học hội thoại (X0R)" : "Biometric chat lock (X0R)",
+                    vi ? "Khóa sinh trắc học hội thoại (Aurora)" : "Biometric chat lock (Aurora)",
                     sub, locked));
             }
 

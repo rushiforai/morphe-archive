@@ -137,7 +137,7 @@ private class ActionsMoreSite(val at: Int, val list: Int, val scratch: Int, val 
  * copy of the handed list and built with `build(builder)`.
  */
 private fun Method.actionsMoreSite(): ActionsMoreSite? {
-    if (returnType != "V" || AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.size != 4) return null
+    if (!isMoreSheetShape()) return null
     val code = actionCode()
     if (code.none { it.actionString() == MORE_SHEET_TAG }) return null
     val reads = code.indices.filter {

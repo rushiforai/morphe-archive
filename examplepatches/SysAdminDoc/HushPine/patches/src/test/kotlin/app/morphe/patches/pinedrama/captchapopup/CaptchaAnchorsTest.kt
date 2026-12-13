@@ -27,7 +27,7 @@ import org.junit.Test
 
 /**
  * Holds every anchor of Hide CAPTCHA popups, Hide the risk control CAPTCHA and the request
- * recorder they share to each declared PineDrama build (48.0.4): one method per fingerprint,
+ * recorder they share to each declared PineDrama build (48.2.3): one method per fingerprint,
  * room for the scratch registers each hook writes, and every member the hooks call or the gate
  * reads by name present on the class the hook will hand it.
  */
@@ -124,7 +124,7 @@ class CaptchaAnchorsTest {
             val callback = callbacks.single()
 
             assertEquals(
-                // A plain class on 48.0.4, so a virtual call.
+                // A plain class on 48.2.3, so a virtual call.
                 "invoke-virtual/range {p3 .. p3}, $callback->$SEC_DISMISS()V",
                 captchaDismissCall(callback, SEC_DISMISS, ::resolve),
             )
@@ -187,6 +187,16 @@ class CaptchaAnchorsTest {
             val callback = execute.parameterTypes[1].toString()
             // Throws with the missing member's name when one is gone.
             requireRiskControlMembers(request, callback, ::resolve)
+            // The method the hook refuses with is the one execute itself refuses with when a
+            // dialog is already up, so a rename can't point the hook at onSuccess's neighbor.
+            val failName = checkNotNull(checkNotNull(resolve(callback)).riskControlFailName(::resolve))
+            val refusals = execute.implementation!!.instructions.mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            }.filter { ref ->
+                ref.definingClass == callback && ref.name == failName &&
+                    ref.parameterTypes.map(CharSequence::toString) == listOf("I")
+            }
+            assertTrue("execute never calls $callback->$failName(I)V", refusals.isNotEmpty())
             val requestClass = checkNotNull(resolve(request))
             assertEquals(
                 "$request is called with invoke-virtual",

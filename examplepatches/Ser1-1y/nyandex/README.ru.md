@@ -9,6 +9,7 @@
 
 Яндекс Музыка:
 - Возврат незацензурированных треков с помощью F_ckCensor
+- Вкладка со всеми удалёнными и изменёнными песнями (включается в настройках)
 - Тексты песен из LRCLIB
 - Тема Material You
 - Скрываемые вкладки нижней панели
@@ -41,26 +42,27 @@ Nyandex не связан ни с Яндексом, ни с Morphe.
 
 | Приложение | Версии |
 |---|---|
-| Яндекс Музыка (`ru.yandex.music`) | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` |
-| Яндекс Клавиатура (`ru.yandex.androidkeyboard`) | `132.6` |
+| Яндекс Музыка (`ru.yandex.music`) | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` |
+| Яндекс Клавиатура (`ru.yandex.androidkeyboard`) | `132.6`, `132.9` |
 
 Проверялось только на этих версиях.
 
 ## Патчи
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.13.1](https://github.com/Ser1-1y/nyandex/releases/tag/v1.13.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;Патчей: **31** · Приложений: **2**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Подробнее](PATCHES.md)
+> **[v1.14.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;Патчей: **32** · Приложений: **2**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Подробнее](PATCHES.md)
 
 | # | Приложение | Патчи | Версия | Пакет |
 |---|---|---|---|---|
-| 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 14 | `132.6` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
-| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
+| 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 15 | `132.6`, `132.9` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
+| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
 <!-- PATCHES_END -->
 
 ## Примечания
 
 - **Тексты песен**: берутся из [LRCLIB](https://lrclib.net), бесплатной базы, которую пополняют слушатели.
 - **F_ckCensor**: подставляет звук и названия цензурированных треков и возвращает удалённые по списку [F_ckCensor](https://github.com/S4YN3X/F_ckCensor); подменённые треки отмечены восьмиугольником.
+- **Вкладка «Цензура»**: кнопка в нижней панели со всеми песнями из этого списка. Включается в Настройки → Nyandex → Настройки Nyandex → Нижняя панель, нужен и патч «Скрыть вкладки нижней панели».
 - **Чистые ссылки**: убирают из ссылок «Поделиться» и «Скопировать ссылку» метки `utm_*` и `ref_id`.
 - **Monet**: тема для Android 12+.
 - **Скрытие вкладок** нижней панели настраивается в Настройки → Nyandex → Настройки Nyandex.

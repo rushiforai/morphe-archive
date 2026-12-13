@@ -6,8 +6,8 @@ import app.morphe.patcher.patch.Compatibility
 internal object Constants {
     const val CHESSCOM_PACKAGE = "com.chess"
 
-    // The supported target (versionCode 280151).
-    const val CHESSCOM_VERSION = "4.10.33-googleplay"
+    // The supported target (versionCode 280171).
+    const val CHESSCOM_VERSION = "4.10.36-googleplay"
 
     val COMPATIBILITY = Compatibility(
         packageName = CHESSCOM_PACKAGE,

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-22.
  */
 package app.morphe.patches.music.interaction.manualqueue
@@ -49,7 +50,7 @@ internal const val EXECUTOR = "Ljava/util/concurrent/Executor;"
 internal const val COLLECTION = "Ljava/util/Collection;"
 
 internal fun supportsFifoQueue(version: String) = when (version) {
-    "9.15.51", "9.40.51", "9.45.51" -> true
+    "9.15.51", "9.40.51", "9.45.51", "9.50.51" -> true
     else -> false
 }
 

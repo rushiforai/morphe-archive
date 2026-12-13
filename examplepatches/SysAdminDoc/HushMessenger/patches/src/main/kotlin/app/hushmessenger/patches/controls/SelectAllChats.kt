@@ -58,6 +58,8 @@ private const val SELECT_ALL_EXTRA = "multi_select_bulk_actions_config"
 /** Messenger's own Archive button in the same bar, whose recipe the Select all button copies. */
 private const val SELECT_ALL_ARCHIVE = "BulkArchiveThreadsButton"
 private const val SELECT_ALL_SET = "Lcom/google/common/collect/ImmutableSet;"
+/** The picked chats as 590's state field holds them, before the copy. */
+private const val SELECT_ALL_PICKED = "Ljava/util/Collection;"
 private const val SELECT_ALL_COLLECTION = "Ljava/util/AbstractCollection;"
 private const val SELECT_ALL_CONTEXT = "Landroid/content/Context;"
 private const val SELECT_ALL_STRING = "Ljava/lang/String;"
@@ -132,7 +134,7 @@ private fun Method.selectAllInTry(index: Int): Boolean {
 }
 
 /**
- * The inbox's selection broadcast as every 588 build writes it, an instance void method handed the chat list:
+ * The inbox's selection broadcast as 589 wrote it, an instance void method handed the chat list:
  *
  *     iget-object vS, p0, Broadcast->state:State
  *     iget-boolean v0, vS, State->picking:Z
@@ -142,6 +144,15 @@ private fun Method.selectAllInTry(index: Int): Boolean {
  *     const/4 vA, 0x1                        (the site)
  *     invoke-virtual {vP}, ...->isEmpty()Z
  *     move-result v0
+ *
+ * 590 reads the state's picked field itself, copies it with a static ImmutableSet call and null-checks the copy before
+ * the site:
+ *
+ *     iget-object vX, vS, State->picked:Collection
+ *     invoke-static {vX}, ImmutableSet->copyOf(Collection)ImmutableSet
+ *     move-result-object vP
+ *     invoke-static {vP}, ...->checkNotNull(Object)V
+ *     const/4 vA, 0x1                        (the site)
  *
  * It loads the broadcast's action and its extra's name, and takes each chat's thread key through one static call.
  */
@@ -167,13 +178,22 @@ internal fun Method.selectAllStateSite(): SelectAllStateSite? {
     val state = code[read].selectAllField()!!
     val mode = code[read + 1].selectAllField()!!
     val picked = code.indices.filter { i ->
-        val call = code[i].selectAllCall()
-        code[i].opcode == Opcode.INVOKE_VIRTUAL && call != null && call.definingClass == state.type && call.parameterTypes.isEmpty() &&
-            call.returnType == SELECT_ALL_SET
+        val call = code[i].selectAllCall() ?: return@filter false
+        (code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == state.type && call.parameterTypes.isEmpty() &&
+            call.returnType == SELECT_ALL_SET) ||
+            (code[i].opcode == Opcode.INVOKE_STATIC && call.definingClass == SELECT_ALL_SET && call.returnType == SELECT_ALL_SET &&
+                call.selectAllParams() == listOf(SELECT_ALL_PICKED) && code.getOrNull(i - 1)?.let { read ->
+                    read.opcode == Opcode.IGET_OBJECT && read.selectAllField()?.definingClass == state.type
+                } == true)
     }.singleOrNull() ?: return null
-    val at = picked + 2
-    if (at + 2 > code.lastIndex || code[picked + 1].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    if (picked + 4 > code.lastIndex || code[picked + 1].opcode != Opcode.MOVE_RESULT_OBJECT) return null
     val set = (code[picked + 1] as OneRegisterInstruction).registerA
+    // 590's null check of its copy comes before the site.
+    val checked = code[picked + 2].let { check ->
+        check.opcode == Opcode.INVOKE_STATIC && check.selectAllArgs() == listOf(set) && check.selectAllCall()?.returnType == "V"
+    }
+    val at = picked + if (checked) 3 else 2
+    if (at + 2 > code.lastIndex) return null
     if (code[at].opcode != Opcode.CONST_4) return null
     val scratch = (code[at] as OneRegisterInstruction).registerA
     if (scratch == 0 || scratch > 15 || scratch == owner || scratch == threads || scratch == set) return null

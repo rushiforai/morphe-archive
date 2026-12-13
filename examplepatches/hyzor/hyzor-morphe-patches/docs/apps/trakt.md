@@ -1,6 +1,6 @@
 # Trakt
 
-Package `tv.trakt.trakt`, supported target `3.31.0` (versionCode `456`, APKM bundle, minSdk 32 /
+Package `tv.trakt.trakt`, supported target `3.32.0` (versionCode `457`, APKM bundle, minSdk 32 /
 Android 12L).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/trakt/`](../../patches/src/main/kotlin/dev/hyzor/patches/trakt/).
 
@@ -14,20 +14,21 @@ Source: [`patches/src/main/kotlin/dev/hyzor/patches/trakt/`](../../patches/src/m
 
 VIP is one boolean on the Kotlinx-serialized account model
 `tv.trakt.trakt.common.model.User`. The class name survives R8 because it is `@Serializable`;
-the field letters do not. `User.toString()` still spells the field order out, and in 3.31.0 it is
-the 3.26.1 layout with one model appended:
+the field letters do not. `User.toString()` still spells the field order out, and in 3.32.0 it is
+the 3.31.0 layout with one model inserted:
 
 ```text
-a=Ids  b..f=Strings  g=isPrivate  h=isVip  i=isVipEp  j=isVipOg  k=isDirector
-l=Images  m=Streamings  n=Settings  o=veteran(VipVeteran)
+a=Ids  b..f=Strings  g=isPrivate  h=isVip  i=isVipEp  j=isVipOg  k=vipYears(Integer)
+l=isDirector  m=Images  n=Streamings  o=Settings  p=veteran(VipVeteran)
 ```
 
-`o` is new in 3.31.0: the Pro/Veteran/Elite/Legend badge model with its `since`/`expires`
-instants. It is display state, not a gate, so the patch leaves it alone exactly like
-`isVipEp`, `isVipOg` and `isDirector`. It does move the constructors' argument lists (see
-[Port notes](#port-notes)), not the field the patch rewrites.
+`p` (3.31.0's `o`) is the Pro/Veteran/Elite/Legend badge model with its `since`/`expires`
+instants, and `k` (`vipYears`) is new in 3.32.0, inserted between `j` and `l` so every later
+field moves one letter on. Both are display state, not gates, so the patch leaves them alone
+exactly like `isVipEp`, `isVipOg` and `isDirector`. They do move the constructors' argument
+lists (see [Port notes](#port-notes)), not the field the patch rewrites.
 
-`h` is read at 19 `iget-boolean` sites across 16 methods in 3.31.0 — the VIP upsell and badge
+`h` is read at 17 `iget-boolean` sites across 15 methods in 3.32.0 — the VIP upsell and badge
 code (`User.d()` is `isVip || isVipEp || isVipOg`), the recap screen and the other UI surfaces
 that consult the flag. `isVipEp`, `isVipOg` and `isDirector` are badge/staff flags rather than
 feature gates, so the patch deliberately leaves them alone.
@@ -36,8 +37,8 @@ Two constructors write `h`:
 
 | Constructor | Shape | Used by |
 |---|---|---|
-| primary | `(Ids, String×5, Z×5, Images, Streamings, Settings, VipVeteran)V` | `User.Companion.a(am6)`, which maps the API model to `User` |
-| Kotlinx-serialization synthetic | `(I, Ids, String×5, Z×5, Images, Streamings, Settings, VipVeteran)V` | `User$$serializer`, when a `User` is decoded from JSON (cached sessions, list responses) |
+| primary | `(Ids, String×5, Z×4, Integer, Z, Images, Streamings, Settings, VipVeteran)V` | `User.Companion.a(am6)`, which maps the API model to `User` |
+| Kotlinx-serialization synthetic | `(I, Ids, String×5, Z×4, Integer, Z, Images, Streamings, Settings, VipVeteran)V` | `User$$serializer`, when a `User` is decoded from JSON (cached sessions, list responses) |
 
 Both are patched: the patch finds the `iput-boolean` into `User.h` in each constructor and
 inserts `const/16 <value register>, 0x1` immediately before it. The value register is read from
@@ -45,12 +46,12 @@ the instruction, so the injection stays correct even if R8 renumbers the argumen
 
 ## Third-party telemetry
 
-3.31.0 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
+3.32.0 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
 Amplitude, Sentry, Segment, AppsFlyer, Adjust or the Facebook SDK. What it reports is Google's:
 
 | Component | What it reports | Where in the build |
 |---|---|---|
-| Google Analytics for Firebase | the app's own events | the `common.firebase.analytics…hal` event queue drained by `HalSendWorker`; every event ends at `FirebaseAnalytics.logEvent` through eleven generated tracker classes (`rh2`…`ii2`) |
+| Google Analytics for Firebase | the app's own events | the `common.firebase.analytics…hal` event queue drained by `HalSendWorker`; every event ends at `FirebaseAnalytics.logEvent` through its generated tracker classes |
 | Crashlytics | crashes, device metadata | `CrashlyticsRegistrar`, initialised by `FirebaseInitProvider` on every start |
 | Firebase Sessions | session events to Analytics/Crashlytics | `FirebaseSessionsRegistrar` and `SessionLifecycleService` |
 | Firebase Installations | the installation ID the components above authenticate with | registrar only |
@@ -91,8 +92,8 @@ Trakt signs in through AndroidX **AuthTab** with the HTTPS redirect
 `https://app.trakt.tv/callback/app/trakt`. Chrome completes an AuthTab hand-off only after
 Digital Asset Links verification against `app.trakt.tv`, which lists Trakt's certificate
 `2A:FF:40:C6:A3:68:82:31:0C:6B:D1:B3:9F:F1:0D:A0:4A:DD:FB:D2:D1:00:1B:8C:29:3C:9B:CF:5C:40:F5:8B`.
-Morphe re-signs the APK with its own key
-(`36:C2:13:D4:EB:9E:30:8B:1E:09:19:5F:F2:3C:34:5A:2B:C8:45:7A:86:0A:74:C8:85:05:F6:D1:22:30:9C:8B`),
+The bundle re-signs the APK with the project key
+(`07:C1:5A:63:21:FD:80:EA:FE:96:39:33:D5:90:45:3D:83:EF:28:F6:4A:7C:B9:CD:E6:5C:42:18:31:EC:C2:1A`),
 so verification fails (`Statement failure matching fingerprint`) and Chrome never delivers the
 code. The app then falls back to the retired `trakt://auth` redirect, which `auth.trakt.tv`
 answers with "This version of the Trakt app can no longer sign in". The official Play build of
@@ -104,7 +105,7 @@ the flow there with two hooks:
 
 1. it forces the `mobile_https_auth_callback_enabled_2` Remote Config read to `true`, so the app
    builds the HTTPS redirect even when Firebase Remote Config cannot be fetched;
-2. it makes `nak.e(MainActivity, String)` answer `false`, so the auth coroutine (`pa9.v`) takes
+2. it makes `mrk.g(MainActivity, String)` answer `false`, so the auth coroutine (`hg9.u`) takes
    its regular Custom Tab branch instead of AuthTab.
 
 Chrome then treats the callback as an app link. If Trakt is already the approved handler for
@@ -119,12 +120,12 @@ This is a port of the Trakt "Unlock VIP" patch in
 [ineednotitle/Proteus-Patches](https://github.com/ineednotitle/Proteus-Patches), written against
 3.26.1 (versionCode `449`). The model did not move for the first two builds:
 
-| Role | 3.26.1 (upstream) | 3.28.0 | 3.31.0 |
-|---|---|---|---|
-| VIP flag | `User.h` | same field, same position in `User.toString()` | same field, same position |
-| primary constructor | 14 args, `isVip` = `p8` | same signature; `isVip` still `p8` | 15 args (trailing `VipVeteran`); `isVip` still `p8` |
-| serializer constructor | delegated to the primary constructor | stores the fields itself; `isVip` = `p9`, so it is patched separately | 16 args; stores the fields itself; `isVip` = `p9` |
-| distributable | APK | APKM (base + ABI/locale/density splits; versionCode `452`) | APKM (universal base + 4 ABI, 6 dpi, 24 locale splits; versionCode `456`; minSdk `32`) |
+| Role | 3.26.1 (upstream) | 3.28.0 | 3.31.0 | 3.32.0 |
+|---|---|---|---|---|
+| VIP flag | `User.h` | same field, same position in `User.toString()` | same field, same position | same field, same position (`k=vipYears` inserted after `j`) |
+| primary constructor | 14 args, `isVip` = `p8` | same signature; `isVip` still `p8` | 15 args (trailing `VipVeteran`); `isVip` still `p8` | 16 args (`Integer` after the four `Z`s, before `isDirector`); `isVip` still `p8` |
+| serializer constructor | delegated to the primary constructor | stores the fields itself; `isVip` = `p9`, so it is patched separately | 16 args; stores the fields itself; `isVip` = `p9` | 17 args; stores the fields itself; `isVip` = `p9` |
+| distributable | APK | APKM (base + ABI/locale/density splits; versionCode `452`) | APKM (universal base + 4 ABI, 6 dpi, 24 locale splits; versionCode `456`; minSdk `32`) | APKM (universal base + 4 ABI, 6 dpi, 24 locale splits; versionCode `457`; minSdk `32`) |
 
 The second constructor is the one real difference in the VIP hook. Upstream's comment says the
 synthetic "default-args bridge" delegates to the primary constructor; that is no longer true in
@@ -162,11 +163,6 @@ same-named method that no longer decides the flow.
 `nak.e` is called twice in the coroutine: once as the real AuthTab decision (0x0337 in 3.31.0)
 and once later with the result discarded. Forcing the method to `false` covers both.
 
-The tested artifact is the APKMirror bundle for 3.31.0
-(`tv.trakt.trakt_3.31.0-456_4arch_6dpi_24lang_…_apkmirror.com.apkm`, universal base with
-arm64-v8a/armeabi-v7a/x86/x86_64 splits). Trakt is distributed as a bundle, so the compatibility
-target is `APKM`; there is no plain-APK target.
-
 `Disable tracking` is new with 3.31.0, so it has no earlier target to compare against. Its two
 anchors are SDK internals that R8 renames along with the app: `FirebaseAnalytics.logEvent`
 (`a(String, Bundle)V` in 3.31.0, matched by class + shape rather than the letter) and
@@ -174,41 +170,92 @@ anchors are SDK internals that R8 renames along with the app: `FirebaseAnalytics
 reads). Both have to be re-resolved on the next port, and `tools/verify_fingerprints.py` pins
 both so a rename shows up as a `MISS`.
 
+### 3.31.0 → 3.32.0
+
+The `User` model gained one field and every obfuscated auth/tracking anchor moved; the shapes
+did not. `FirebaseAnalytics.logEvent` is the only anchor that kept its letter.
+
+| Role | 3.31.0 | 3.32.0 | Anchor that survives |
+|---|---|---|---|
+| VIP store | `User.h` | `User.h` | field position in `User.toString()` (`h` follows `g`, `isPrivate`) |
+| auth coroutine | `pa9.v(Object)` | `hg9.u(Object)` | `mobile_https_auth_callback_enabled_2` + `Object` return |
+| Remote Config getter | `tt4.a(String)Z` | `su4.a(String)Z` | call shape `(String)Z` inside the coroutine |
+| AuthTab capability check | `nak.e(MainActivity, String)Z` | `mrk.g(MainActivity, String)Z` | `androidx.browser.auth.category.AuthTab` query + `(MainActivity, String)Z` |
+| OAuth callback | `MainActivity.x(Uri)` | `MainActivity.x(Uri)` | manifest app-link filter `https://app.trakt.tv/callback/app/trakt` |
+| Crashlytics gate | `m13.p()Z` | `c23.p()Z` | `()Z` reading the `i` override field; `r(Z)` logs "Crashlytics automatic data collection …" |
+| Analytics gateway | `FirebaseAnalytics.a(String, Bundle)V` | same | class + `(String, Bundle)V` shape |
+
+The new model field is `k=vipYears` (an `Integer`), inserted between `j` (`isVipOg`) and
+`l` (`isDirector`): both constructors grew from `Z×5` to `Z×4, Integer, Z`, and every later
+field letter shifts one on (`isDirector` `k`→`l`, `VipVeteran` `o`→`p`). `h` does not move, so
+the patch code itself is unchanged — `forceVipStore` still reads the value register out of the
+`iput-boolean` (still `v8` in the primary constructor, `v11` in the serializer constructor,
+exactly as in 3.31.0) and injects `const/16 <reg>, 0x1` in front of it. Only the two fingerprint
+parameter lists (and `REQUIRED_PARAMS` in `tools/verify_fingerprints.py`) carry the new
+`Integer` argument.
+
+`mrk.g` is called twice in `hg9.u`, as in 3.31.0: once as the real AuthTab decision (0x032e in
+3.32.0) and once later with the result discarded. Forcing the method to `false` covers both.
+
+The Crashlytics prefs class is the trap in this port: `Lm13;` still exists in 3.32.0 but is a
+completely unrelated class (a Service/theme helper in `classes.dex`), so a letter-only port
+would have patched the wrong class and failed `--validate`. The real manager is `Lc23;`, an
+R8-merged class whose `p()Z` reads the `i` field (now typed `Object`, holding the `Boolean`
+override) and logs through `r(Z)`. The fingerprint filter (class + `p` + `IGET_OBJECT i`) is
+unchanged; only the class constant moved.
+
+The tested artifact is the APKMirror bundle for 3.32.0
+(`tv.trakt.trakt_3.32.0-457_4arch_6dpi_24lang_…_apkmirror.com.apkm`, universal base with
+arm64-v8a/armeabi-v7a/x86/x86_64 splits). Trakt is distributed as a bundle, so the compatibility
+target is `APKM`; there is no plain-APK target.
+
 ## First-run onboarding
 
-The checks continue from a signed-in state, and signing in is the longest part of a clean
-install:
+Recorded on a clean 3.32.0 install (x86_64 emulator, 2026-12-12). The app opens on a welcome
+card — three rows (**Discover** / "movies and shows you will love…", **Track** / "every
+movie, episode, and season you've seen…", **Share** / "opinions, ratings, and lists…") over
+"Join Trakt — Track what you've seen, find what to watch next…" — with one **Get started**
+button. The tap path from there:
 
-1. Start the app and choose sign-in (the check profile is a **free** account).
-2. Email sign-in opens `auth.trakt.tv` in a regular Chrome **Custom Tab** — that only happens
+1. **Get started** → "Everything you watch. In one place." page, **Continue** button (and a
+   **Login** icon, bottom-right).
+2. **Continue** → "Find where to watch it. Just press play." page, **Continue** / **Login**.
+3. **Continue** → "Show how you feel. Say what you think." page, **Continue** / **Login**.
+4. **Continue** → the final page, "There's more to discover. You've only scratched the
+   surface.", with a single **Join Trakt** button (no Login icon on this page).
+
+**Login** (pages 2–4) and **Join Trakt** (final page) both start sign-in; there is no skip
+past the final page other than choosing sign-in. The checks continue from a signed-in state,
+and signing in is the longest part of a clean install:
+
+5. Choose **Login** / **Join Trakt** and sign in (the check profile is a **free** account).
+6. Email sign-in opens `auth.trakt.tv` in a regular Chrome **Custom Tab** — that only happens
    when the app builds the HTTPS redirect and takes the non-AuthTab branch, so the browser tab
    itself is evidence that **Fix sign-in** is working.
-3. The callback arrives as an app link and the system shows **"Open in Trakt"**; choosing Trakt
+7. The callback arrives as an app link and the system shows **"Open in Trakt"**; choosing Trakt
    returns to `MainActivity` and the token exchange completes.
 
 Accept the "Open in Trakt" prompt — declining it leaves the app waiting on a callback that never
 arrives.
 
-FILL: the intro/onboarding pages before the sign-in entry point were not recorded on 3.31.0;
-the next clean install should list them and note whether they can be skipped.
-
 ## Verification
 
 - `python3 tools/verify_fingerprints.py <apkm>` — both `User.<init>` argument lists (with the
-  trailing `VipVeteran`), `nak.e(MainActivity, String)`, and the
+  inserted `Integer` and the trailing `VipVeteran`), `mrk.g(MainActivity, String)`,
+  `FirebaseAnalytics.a(String, Bundle)` and `c23.p()Z`, and the
   `mobile_https_auth_callback_enabled_2` / `androidx.browser.auth.category.AuthTab` literals
-  all resolve in the 3.31.0 stock APK (`all required fingerprints resolved`).
+  all resolve in the 3.32.0 stock APK (`all required fingerprints resolved`).
 - `dexdump` on the stock `classes2.dex` — the public constructor stores `v8` into `User.h`, the
   synthetic constructor stores `v11` into it; no other instruction writes `User.h`.
-- The 19 `iget-boolean User.h` sites were enumerated with `dexdump` before writing the
-  fingerprint.
-- Morphe 2.5.0 apply `--validate` with both patches — 3 of 21,340 classes change (`User`,
-  `pa9`, `nak`). The patched `classes3.dex` contains `const/16 v11, #int 1` before the
-  serializer constructor's `User.h` store, `const/16 v8, #int 1` before the primary
-  constructor's, `const/16 v1, #int 1` between `tt4.a(String)`'s `move-result` and the
-  `if-eqz` that picks the HTTPS redirect, and `nak.e` starts with
-  `const/4 v0, #int 0; return v0`. The output carries the project signer
-  `07:C1:5A:63:21:FD:80:…:C2:1A`.
+- The 17 `iget-boolean User.h` sites (15 methods) were enumerated with `dexdump` before writing
+  the fingerprint.
+- Morphe 2.6.3 apply `--validate` with all three patches — 5 of 21,808 classes change (`User`,
+  `hg9`, `mrk`, `FirebaseAnalytics`, `c23`). The patched `classes3.dex` contains
+  `const/16 v11, #int 1` before the serializer constructor's `User.h` store, `const/16 v8, #int 1`
+  before the primary constructor's, `const/16 v1, #int 1` between `su4.a(String)`'s
+  `move-result` and the `if-eqz` that picks the HTTPS redirect, `mrk.g` and `c23.p()` starting
+  with `const/4 v0, #int 0; return v0`, and `FirebaseAnalytics.a` starting with `return-void`.
+  The output carries the project signer `07:C1:5A:63:21:FD:80:…:C2:1A`.
 - ART runtime check — a small verifier DEX was run with `app_process` against the app's DEX on
   an Android 16 emulator, constructing `User` with `isVip = false` through both constructors:
 
@@ -217,8 +264,47 @@ the next clean install should list them and note whether they can be skipped.
   patched:  primary isVip=true    serializer isVip=true
   ```
 
-  (Recorded against 3.28.0. 3.31.0 was verified from the emitted DEX, not re-run through
-  `app_process`; the injected instructions are identical.)
+  (Recorded against 3.28.0. 3.31.0 and 3.32.0 were verified from the emitted DEX, not re-run
+  through `app_process`; the injected instructions are identical.)
+
+### 3.32.0 emulator check
+
+**sdk_gphone64_x86_64** emulator, Android 16 / API 36, x86_64, 2026-12-12, clean install of
+the Morphe 2.6.3 `--validate` build with all three patches (5 of 21,808 classes change:
+`FirebaseAnalytics`, `c23`, `hg9`, `mrk`, `User`; project signer
+`07:C1:5A:63:21:FD:80:…:C2:1A`):
+
+- cold start (`am force-stop` + relaunch) lands on the welcome card with no fatal exception in
+  `logcat`, and the onboarding tap path above completes to the **Join Trakt** page
+  (screenshots `01-coldstart.png` … `05-onboarding-end.png` in the 3.32.0 workdir);
+- tapping **Join Trakt** opens `auth.trakt.tv` in Chrome's regular
+  `CustomTabActivity` — the non-AuthTab branch, which only happens when the HTTPS redirect is
+  built and `mrk.g` answers `false` (screenshot `06-after-join-trakt.png`);
+- `logcat` after a cold start with an empty buffer shows `FA: App measurement deactivated via
+  the manifest` and `FirebaseSessions: Sessions SDK disabled through data collection. Events
+  will not be sent.`, `FirebaseCrashlytics: Initializing …` with no
+  `firebase-settings.crashlytics.com` request, and no fatal exception;
+- `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission;
+- the patched `classes3.dex` carries every hook listed in the static verification bullet
+  above, including `c23.p()` (not the unrelated `Lm13;` class that kept the old letter).
+
+Signed in on the same emulator the same day with a **free** account (confirmed by the user —
+the badge therefore proves the patch, not a real membership):
+
+- the fixed flow completed end-to-end: sign-in in a regular Chrome **Custom Tab** at
+  `auth.trakt.tv`, callback accepted, session landed on the signed-in home (Continue Watching /
+  Start Watching; screenshot `07-signed-in.png`);
+- the profile shows the **VIP** badge on the avatar (screenshot `08-profile.png`);
+- the home **Filters** funnel opens the VIP-only advanced panel (Genre, Availability, Decade,
+  Runtime, Certification, Region, Status, Trakt-rating range, Hide Watched/Watchlisted;
+  screenshot `09-filters.png`);
+- a cold start (`am force-stop` + relaunch) restored the signed-in session with no fatal
+  exception, and the tracking log lines above still hold (`App measurement deactivated …`,
+  `Sessions SDK disabled …`, no Crashlytics settings fetch).
+
+Not exercised on 3.32.0: a real VIP account upgrade/downgrade transition, a real crash upload
+(verified from the gate hook and the absent settings fetch), push notifications, and any
+server-enforced VIP-only call.
 
 ### 3.31.0 device check
 

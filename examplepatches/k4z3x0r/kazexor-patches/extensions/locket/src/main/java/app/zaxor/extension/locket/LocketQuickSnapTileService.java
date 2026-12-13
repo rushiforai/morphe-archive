@@ -46,7 +46,7 @@ public final class LocketQuickSnapTileService extends TileService {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     tile.setSubtitle(enabled
                             ? LocketI18n.tr("Chụp nhanh", "Quick Camera")
-                            : LocketI18n.tr("Đã tắt trong Locket X0R", "Disabled in Locket X0R"));
+                            : LocketI18n.tr("Đã tắt trong Locket Aurora", "Disabled in Locket Aurora"));
                 }
                 tile.setState(enabled ? Tile.STATE_ACTIVE : Tile.STATE_UNAVAILABLE);
                 tile.updateTile();

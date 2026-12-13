@@ -609,4 +609,8 @@ public final class Hits {
     public static void hideQuickMediaButtons() {
         ZaxorLog.hit(Patch.HIDE_QUICK_MEDIA_BUTTONS);
     }
+
+    public static void hiddenZaloFeatures() {
+        ZaxorLog.hit(Patch.HIDDEN_ZALO_FEATURES);
+    }
 }

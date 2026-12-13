@@ -21,7 +21,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.dexlib2.iface.reference.StringReference;
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference;
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue;
 
 import java.io.*;
@@ -72,18 +71,18 @@ public class CompatReport {
     static final String MONTAGE_BUCKET_PREVIEW = "Lcom/facebook/messaging/montage/model/MontageBucketPreview;";
     static final String ANIMATION = "Landroid/view/animation/Animation;";
     static final String FRAGMENT_ANIMATION = "Landroidx/fragment/app/Fragment;->onCreateAnimation(IZI)" + ANIMATION;
-    static final String PEOPLE_TAB_FETCH = "Lcom/facebook/messaging/peopletab/segments/friendrequests/usecase/"
-        + "PeopleTabPYMKHandler$fetchPymkSuggestions$$inlined$CoroutineExceptionHandler$1;";
+    static final String PEOPLE_TAB_LOAD_MORE = "Lcom/facebook/messaging/peopletab/segments/friendrequests/usecase/"
+        + "PeopleTabPYMKHandler$loadMoreSuggestions$$inlined$CoroutineExceptionHandler$1;";
     static final String PEOPLE_JEWEL_KEY = "pymk_jewel_section_hidden";
     static final String STORY_CARD_DATE_KEY = "last_date_creation_card_shown";
-    // The Notifications tab's server flag ID as 588 numbers it (587 read 72344137076128710). Meta renumbers it with each release.
-    static final long PEOPLE_SERVER_FLAG = 72344141371096311L;
-    // The redesigned emoji drawer's server flag as 588 numbers it (587 read 36320360873934571). Meta renumbers it with each release.
-    static final long EMOJI_DRAWER_FLAG = 36320322219228945L;
+    // The Notifications tab's server flag ID as 589 numbers it (588 read 72344141371096311). Meta renumbers it with each release.
+    static final long PEOPLE_SERVER_FLAG = 72344098421423677L;
+    // The redesigned emoji drawer's server flag as 590 numbers it (589 read 36320262089686814). Meta renumbers it with each release.
+    static final long EMOJI_DRAWER_FLAG = 36320227729948363L;
     // The drawer renderer throws this when the redesign can't draw, which ties the flag to the emoji drawer
     static final String EMOJI_DRAWER_ANCHOR = "Cannot render redesigned drawer with search icon ";
-    // The server test that swaps the chat list's search bar for a top bar icon, as 588 numbers it (587 read 0x810af1000046ad). Meta renumbers it with each release.
-    static final long SEARCH_ICON_FLAG = 0x810ae70000471bL;
+    // The server test that swaps the chat list's search bar for a top bar icon, as 589 numbers it (588 read 0x810ae70000471b). Meta renumbers it with each release.
+    static final long SEARCH_ICON_FLAG = 0x810ace00004773L;
     // Only the method that builds the top bar's search icon names this class, which ties the flag to the search bar
     static final String SEARCH_ICON_ANCHOR = "com.facebook.messaging.search.plugins.toolbarbutton.searchbutton.InboxSearchToolbarButtonImplementation";
     // Controls whose hook count follows how Redex inlined one flag read, so it differs between releases and between
@@ -249,6 +248,7 @@ public class CompatReport {
         PATCHES.put("Stop app list and device ID sharing", List.of("phone_id_sync"));
         PATCHES.put("Skip passkey sign-in", List.of("passkey_login"));
         PATCHES.put("Show the 40-character code option", List.of("recovery_code_row"));
+        PATCHES.put("Show turn off and delete for secure storage", List.of("secure_storage_rows"));
         PATCHES.put("Hide Suggested in search", List.of("search_sections"));
         PATCHES.put("Hide recent reels in search", List.of("search_sections"));
         PATCHES.put("Hide people you don't know in search", List.of("search_sections", "search_items"));
@@ -697,10 +697,22 @@ public class CompatReport {
     static List<String> peopleSection(List<Method> jewel, String getter) {
         if (jewel.size() != 1 || jewel.get(0).getImplementation() == null) return null;
         var code = instructions(jewel.get(0));
-        // The false default is a local loaded at 9, past v0 and v1 and below the two parameters, as in ControlHooks.kt.
+        // The false default is the getter's third argument, a local past v0 and v1 and below the two parameters. Up to
+        // 589 it loads at 9 and the key at 8; 590 loads it at 6 and the key at 9. As in ControlHooks.kt.
         int registers = jewel.get(0).getImplementation().getRegisterCount();
-        Integer no = code.size() > 9 && code.get(9).getOpcode() == Opcode.CONST_4 && register(code.get(9)) >= 2 &&
-            register(code.get(9)) < registers - 2 ? Integer.valueOf(register(code.get(9))) : null;
+        if (code.size() < 13 || !(code.get(10) instanceof FiveRegisterInstruction getterCall) || getterCall.getRegisterCount() != 3) return null;
+        for (int i = 0; i < 12; i++) if (code.get(i) instanceof OffsetInstruction) return null;
+        int noRegister = getterCall.getRegisterE();
+        Integer no = noRegister >= 2 && noRegister < registers - 2 ? Integer.valueOf(noRegister) : null;
+        int keyAt = -1, defaultAt = -1;
+        for (int i = 9; i >= 0; i--) {
+            var opcode = code.get(i).getOpcode();
+            if (!opcode.setsRegister() || !(code.get(i) instanceof OneRegisterInstruction)) continue;
+            int target = register(code.get(i));
+            if (keyAt < 0 && (target == 0 || (opcode.setsWideRegister() && target + 1 == 0))) keyAt = i;
+            if (defaultAt < 0 && (target == noRegister || (opcode.setsWideRegister() && target + 1 == noRegister))) defaultAt = i;
+        }
+        if (keyAt < 0 || defaultAt < 0) return null;
         // The server flag loads at 17.
         var flags = new ArrayList<Integer>();
         for (int i = 0; i < code.size(); i++) {
@@ -725,15 +737,15 @@ public class CompatReport {
             code.get(last - 1).getOpcode() != Opcode.RETURN || register(code.get(last - 1)) != 0 ||
             code.get(last - 2).getOpcode() != Opcode.CONST_4 ||
             !(code.get(last - 2) instanceof NarrowLiteralInstruction one) || one.getNarrowLiteral() != 1 ||
-            code.get(8).getOpcode() != Opcode.SGET_OBJECT || register(code.get(8)) != 0 ||
-            code.get(9).getOpcode() != Opcode.CONST_4 || register(code.get(9)) != no ||
-            !(code.get(9) instanceof NarrowLiteralInstruction zero) || zero.getNarrowLiteral() != 0 ||
+            code.get(keyAt).getOpcode() != Opcode.SGET_OBJECT ||
+            code.get(defaultAt).getOpcode() != Opcode.CONST_4 ||
+            !(code.get(defaultAt) instanceof NarrowLiteralInstruction zero) || zero.getNarrowLiteral() != 0 ||
             code.get(10).getOpcode() != Opcode.INVOKE_INTERFACE || !getter.equals(ref(code.get(10))) ||
             !(code.get(10) instanceof FiveRegisterInstruction call) || call.getRegisterCount() != 3 ||
             call.getRegisterC() != 1 || call.getRegisterD() != 0 || call.getRegisterE() != no ||
             code.get(11).getOpcode() != Opcode.MOVE_RESULT || register(code.get(11)) != 0 ||
             code.get(12).getOpcode() != Opcode.IF_EQZ || register(code.get(12)) != 0) return null;
-        return List.of(ref(code.get(8)), ref(code.get(at + 1)));
+        return List.of(ref(code.get(keyAt)), ref(code.get(at + 1)));
     }
 
     static final String SUBTABS_SUPPLIER_CLASS =
@@ -793,11 +805,10 @@ public class CompatReport {
         var modes = controls.get("bubble_mode");
         if (modes.size() == 1) {
             var modeCode = instructions(modes.get(0));
-            // Family B's mode gate inlines the eligibility check (8 more) and fetches its config by number (2 more).
-            if (modeCode.size() == 25 || modeCode.size() == 35) {
-                int e = modeCode.size() == 35 ? 8 : 0, f = modeCode.size() == 35 ? 10 : 0;
-                found.fields.put("bubbleCapabilityGetter", ref(modeCode.get(11 + e)));
-                found.fields.put("bubbleRolloutGetter", ref(modeCode.get(21 + f)));
+            // 590's mode gate: the capability read at 11, the rollout read at 22 (Bubbles.validNativeBubbleMode).
+            if (modeCode.size() == 26) {
+                found.fields.put("bubbleCapabilityGetter", ref(modeCode.get(11)));
+                found.fields.put("bubbleRolloutGetter", ref(modeCode.get(22)));
             }
             var routes = nativeBubbleRoutes(classes, hookId(modes.get(0)));
             if (routes != null) found.fields.put("nativeBubbleRoutes", routes);
@@ -1062,10 +1073,31 @@ public class CompatReport {
     static Set<String> tableStrings(List<Instruction> c, Map<String, Map<Integer, String>> tables) {
         var out = new HashSet<String>();
         for (int at = 1; at < c.size(); at++) {
-            if (!(c.get(at) instanceof FiveRegisterInstruction call) || call.getOpcode() != Opcode.INVOKE_STATIC || call.getRegisterCount() != 1) continue;
-            var table = tables.get(ref(call)); var key = c.get(at - 1);
-            if (table != null && Set.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST).contains(key.getOpcode()) && register(key) == call.getRegisterC() &&
-                    key instanceof NarrowLiteralInstruction n && table.containsKey(n.getNarrowLiteral())) out.add(table.get(n.getNarrowLiteral()));
+            String s = tableLookupAt(c, at, tables);
+            if (s != null) out.add(s);
+        }
+        return out;
+    }
+
+    /** The string the call at [at] looks up in a stringTables table by a constant key loaded right before it, or null. Mirrors PluginGates.kt. */
+    static String tableLookupAt(List<Instruction> c, int at, Map<String, Map<Integer, String>> tables) {
+        if (at < 1 || at >= c.size() || !(c.get(at) instanceof FiveRegisterInstruction call) || call.getOpcode() != Opcode.INVOKE_STATIC ||
+            call.getRegisterCount() != 1) return null;
+        var table = tables.get(ref(call)); var key = c.get(at - 1);
+        if (table != null && Set.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST).contains(key.getOpcode()) && register(key) == call.getRegisterC() &&
+                key instanceof NarrowLiteralInstruction n) return table.get(n.getNarrowLiteral());
+        return null;
+    }
+
+    /** Each load of a string as {first instruction, the one leaving it in its register}: a literal, or the table form. Mirrors MediaCaption.kt. */
+    static List<int[]> stringLoads(List<Instruction> c, String value, Map<String, Map<Integer, String>> tables) {
+        var out = new ArrayList<int[]>();
+        for (int i = 0; i < c.size(); i++) {
+            var op = c.get(i).getOpcode();
+            if ((op == Opcode.CONST_STRING || op == Opcode.CONST_STRING_JUMBO) && c.get(i) instanceof ReferenceInstruction r &&
+                r.getReference() instanceof StringReference s && value.equals(s.getString())) out.add(new int[] {i, i});
+            else if (value.equals(tableLookupAt(c, i, tables)) && i + 1 < c.size() && c.get(i + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT)
+                out.add(new int[] {i - 1, i + 1});
         }
         return out;
     }
@@ -1074,15 +1106,6 @@ public class CompatReport {
         var params = new StringBuilder();
         for (var p : m.getParameterTypes()) params.append(p);
         return m.getDefiningClass() + "->" + m.getName() + "(" + params + ")" + m.getReturnType();
-    }
-
-    static boolean classReferencesType(ClassDef cls, String type) {
-        for (var m : cls.getMethods()) {
-            if (m.getImplementation() == null) continue;
-            for (var i : m.getImplementation().getInstructions())
-                if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof TypeReference tr && type.equals(tr.getType())) return true;
-        }
-        return false;
     }
 
     static List<ClassDef> loadDex(File apk) throws Exception {
@@ -1183,34 +1206,17 @@ public class CompatReport {
         if (rowInterface.isEmpty() || getters.stream().anyMatch(g -> g.getKey().isEmpty())) return false;
         if (AccessFlags.ABSTRACT.isSet(cls.getAccessFlags()) || AccessFlags.INTERFACE.isSet(cls.getAccessFlags())) return false;
         if (!List.of(rowInterface).equals(cls.getInterfaces())) return false;
+        // 589's Redex inlined four row classes' constructors where they're made, so a class with none of its own counts too.
         boolean built = false;
+        int constructors = 0;
         var served = new HashSet<Map.Entry<String, String>>();
         for (var m : cls.getMethods()) {
             var params = m.getParameterTypes().stream().map(Object::toString).toList();
+            if ("<init>".equals(m.getName())) constructors++;
             if ("<init>".equals(m.getName()) && params.equals(List.of("Lcom/facebook/msys/mci/CQLResultSet;"))) built = true;
             if (params.equals(List.of("I"))) served.add(Map.entry(m.getName(), m.getReturnType()));
         }
-        return built && served.containsAll(getters);
-    }
-
-    static String resolveWrapper(ClassDef wCls, String rawName, String returnType) {
-        for (var wm : wCls.getMethods()) {
-            if (wm.getName().equals(rawName) && wm.getReturnType().equals(returnType)
-                    && wm.getParameterTypes().size() == 1 && "I".equals(wm.getParameterTypes().get(0).toString()))
-                return rawName;
-        }
-        for (var wm : wCls.getMethods()) {
-            if (!wm.getReturnType().equals(returnType)) continue;
-            if (wm.getParameterTypes().size() != 1 || !"I".equals(wm.getParameterTypes().get(0).toString())) continue;
-            var impl = wm.getImplementation();
-            if (impl == null) continue;
-            for (var insn : impl.getInstructions()) {
-                if (insn.getOpcode() == Opcode.INVOKE_INTERFACE && insn instanceof ReferenceInstruction ri
-                        && ri.getReference() instanceof MethodReference mr && rawName.equals(mr.getName()))
-                    return wm.getName();
-            }
-        }
-        return rawName;
+        return (built || constructors == 0) && served.containsAll(getters);
     }
 
     static String findTool(String name) {

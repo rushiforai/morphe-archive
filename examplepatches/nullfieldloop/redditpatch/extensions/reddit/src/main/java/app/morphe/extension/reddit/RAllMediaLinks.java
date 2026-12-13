@@ -9,6 +9,7 @@ package app.morphe.extension.reddit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,6 +32,70 @@ public final class RAllMediaLinks {
         public int height;
         /** Identity used to match the same media in links and media_metadata. */
         public String key;
+        /** Where it comes from, for the per-source switches: one of the SOURCE_* constants. */
+        public String source = SOURCE_OTHER;
+        /** For YouTube / Instagram: the link to open on tap (they are previews, not played inline). */
+        public String openUrl;
+        /** True for a text-only link card (Instagram has no public preview image). */
+        public boolean card;
+    }
+
+    /** Images and GIFs hosted by Reddit (i.redd.it, preview.redd.it, uploads in comments). */
+    public static final String SOURCE_REDDIT = "reddit";
+    /** Giphy, imgur and direct image links on other sites. */
+    public static final String SOURCE_OTHER = "other";
+    public static final String SOURCE_YOUTUBE = "youtube";
+    public static final String SOURCE_INSTAGRAM = "instagram";
+
+    private static final Pattern YOUTUBE = Pattern.compile(
+        "(?i)^https?://(?:www\\.|m\\.|music\\.)?(?:youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|live/|embed/)|youtu\\.be/)"
+            + "([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])");
+    private static final Pattern INSTAGRAM = Pattern.compile(
+        "(?i)^https?://(?:www\\.)?instagram\\.com/(?:[A-Za-z0-9_.]+/)?(p|reels?|tv)/([A-Za-z0-9_-]+)");
+
+    /**
+     * Previews for comment / text-post links that aren't media files: a YouTube thumbnail or an Instagram link
+     * card. Kept out of {@link #fromLink} so link posts and tapped links keep opening normally.
+     */
+    public static Media embedPreview(String url) {
+        if (url == null) return null;
+        String clean = url.replace("&amp;", "&");
+        Matcher y = YOUTUBE.matcher(clean);
+        if (y.find()) {
+            Media m = new Media();
+            m.key = "youtube:" + y.group(1);
+            m.url = "https://i.ytimg.com/vi/" + y.group(1) + "/hqdefault.jpg";
+            m.width = 480;
+            m.height = 360;
+            m.openUrl = clean;
+            m.source = SOURCE_YOUTUBE;
+            return m;
+        }
+        Matcher i = INSTAGRAM.matcher(clean);
+        if (i.find()) {
+            Media m = new Media();
+            m.key = "instagram:" + i.group(2);
+            m.openUrl = clean;
+            m.card = true;
+            m.source = SOURCE_INSTAGRAM;
+            return m;
+        }
+        return null;
+    }
+
+    /** The media whose source is in {@code enabled}, in order. */
+    public static List<Media> filterBySource(List<Media> media, Set<String> enabled) {
+        List<Media> out = new ArrayList<>();
+        if (media == null || enabled == null) return out;
+        for (Media m : media) if (enabled.contains(m.source)) out.add(m);
+        return out;
+    }
+
+    /** Source of a media URL: Reddit's own image hosts, or another site. */
+    static String sourceOf(String url) {
+        String hp = hostPath(url);
+        return hp.startsWith("i.redd.it/") || hp.startsWith("preview.redd.it/")
+            || hp.startsWith("external-preview.redd.it/") ? SOURCE_REDDIT : SOURCE_OTHER;
     }
 
     private static final Pattern URL_IN_TEXT = Pattern.compile("https?://[^\\s)\\]<>\"]+");
@@ -85,6 +150,8 @@ public final class RAllMediaLinks {
     /** Key that identifies a media item across links and media_metadata ids. */
     public static String keyOf(String url) {
         if (url == null) return null;
+        Media embed = embedPreview(url);
+        if (embed != null) return embed.key;
         Matcher g = GIPHY_MEDIA.matcher(url);
         if (g.find()) return "giphy:" + g.group(1).toLowerCase(Locale.US);
         g = GIPHY_PAGE.matcher(url);
@@ -105,6 +172,7 @@ public final class RAllMediaLinks {
         String e = ext(hp);
         Media m = new Media();
         m.key = keyOf(clean);
+        m.source = sourceOf(clean);
 
         String giphyId = null;
         Matcher g = GIPHY_MEDIA.matcher(clean);
@@ -156,13 +224,14 @@ public final class RAllMediaLinks {
         return null;
     }
 
-    /** Media links found in plain/markdown text, in order, without duplicates. */
+    /** Media links (and YouTube / Instagram previews) found in plain/markdown text, in order, without duplicates. */
     public static List<Media> fromText(String text) {
         List<Media> out = new ArrayList<>();
         if (text == null) return out;
         Matcher m = URL_IN_TEXT.matcher(text);
         while (m.find()) {
             Media media = fromLink(m.group());
+            if (media == null) media = embedPreview(m.group());
             if (media != null && !containsKey(out, media.key)) out.add(media);
         }
         return out;

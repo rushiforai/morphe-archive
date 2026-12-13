@@ -24,6 +24,15 @@ public class DrcAudioPatch {
         return DISABLE_DRC_AUDIO;
     }
 
+    /**
+     * Replaces the first argument of the unconditional loudness method with null while DRC audio is disabled,
+     * so the method returns a neutral result. Needs no scratch register in the patched method.
+     */
+    @SuppressWarnings("SameReturnValue")
+    public static Object disableDrcAudioArgument(Object argument) {
+        return DISABLE_DRC_AUDIO ? null : argument;
+    }
+
     public static boolean disableDrcAudioFeatureFlag(boolean original) {
         return !DISABLE_DRC_AUDIO && original;
     }

@@ -122,6 +122,21 @@ class Main(unittest.TestCase):
         code, _, _ = self.g6(added, added)
         self.assertEqual(1, code)
 
+    def test_a_blind_second_round_fails_instead_of_erasing_first_round_differences(self):
+        # If round 2 loses its packet capture, agreed() must NOT wipe out round 1's differences and pass.
+        real = {"original": [alive(tls={"raw.githubusercontent.com"})] * 3, "patched": [alive()] * 3}
+        nothing = dict(alive(), tls=set(), hosts=set(), captured=False)
+        blind_round = {"original": [nothing] * 3, "patched": [nothing] * 3}
+        code, measured, _ = self.g6(real, blind_round)
+        self.assertEqual(2, code)
+        self.assertEqual(2, len(measured))
+
+    def test_a_dead_app_in_the_second_round_fails(self):
+        flaky = {"original": [alive(tls={"trowel.twitch.tv"})] * 3, "patched": [alive()] * 3}
+        dead = {"original": [alive()] * 3, "patched": [dict(alive(), alive=False)] * 3}
+        code, _, _ = self.g6(flaky, dead)
+        self.assertEqual(1, code)
+
 
 class CaptureFolder(unittest.TestCase):
     def test_the_emulator_says_where_its_avd_is(self):

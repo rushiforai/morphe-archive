@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
-import app.morphe.patcher.patch.resourceXmlOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.xml.XmlElement
@@ -33,6 +32,9 @@ internal const val SLEEP_TIMER_EXTENSION_CLASS =
 internal const val UNIFIED_MENUS_EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper;"
 
+internal const val YOUTUBE_ADDON_SETTINGS_CLASS =
+    "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeAddonSettings;"
+
 internal const val YOUTUBE_MAIN_ACTIVITY_CLASS =
     "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;"
 
@@ -40,18 +42,25 @@ internal const val PIVOT_BAR_CLASS =
     "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;"
 
 internal const val YOUTUBE_ADDON_PREFS_FILE = "morphe_addon_prefs.xml"
+private const val YOUTUBE_ARRAYS_XML_PATH = "res/values/arrays.xml"
 
-internal const val YOUTUBE_ADDON_PREFERENCE_TAG =
+internal const val MORPHE_CATEGORY_TAG =
+    "app.morphe.extension.shared.settings.preference.TitledPreferenceCategory"
+
+internal const val MORPHE_SWITCH_TAG =
+    "app.morphe.extension.shared.settings.preference.BooleanSettingPreference"
+
+internal const val MORPHE_LIST_TAG =
+    "app.morphe.extension.shared.settings.preference.CustomDialogListPreference"
+
+internal const val MORPHE_SEEKBAR_TAG =
+    "app.morphe.extension.shared.settings.preference.SeekBarPreference"
+
+internal const val YOUTUBE_ADDON_RESET_PREF_TAG =
     "app.morphe.extension.youtube.patches.fullscreen.YouTubeAddonPreference"
 
-internal const val YOUTUBE_GLASS_BLUR_PREFERENCE_TAG =
+internal const val YOUTUBE_GLASS_BLUR_PREF_TAG =
     "app.morphe.extension.youtube.patches.fullscreen.YouTubeGlassBlurPreference"
-
-internal val YOUTUBE_PREF_XML_PATHS = arrayOf(
-    "res/xml/morphe_prefs.xml",
-    "res/xml/morphe_prefs_icons.xml",
-    "res/xml/morphe_prefs_icons_bold.xml"
-)
 
 /**
  * YouTube compatibility targeting YouTube v21.49.127-SECONDARY and v21.49.124 alongside upstream Morphe targets.
@@ -145,6 +154,16 @@ private object YtPivotBarSetSelectedFingerprint : Fingerprint(
     )
 )
 
+private object YtMorphePreferenceFragmentInitializeFingerprint : Fingerprint(
+    definingClass = "Lapp/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment;",
+    name = "initialize",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(name = "sortPreferenceGroups")
+    )
+)
+
 internal fun hookPivotBarEnumTrackingIfNeeded() {
     YtNavigationEnumFingerprint.clearMatch()
     val navigationEnumClassName = YtNavigationEnumFingerprint.originalClassDef.type
@@ -233,8 +252,45 @@ internal fun hookPivotBarTabSelectedIfNeeded() {
     }
 }
 
+/**
+ * Hooks Morphe's YouTubePreferenceFragment.initialize() once so add-on Setting instances and
+ * SeekBarPreference configs are loaded before XML inflation, live refresh listeners are attached,
+ * and any fallback placement runs synchronously before sortPreferenceGroups and toolbar wiring.
+ */
+internal fun hookYouTubePreferenceFragmentIfNeeded() {
+    YtMorphePreferenceFragmentInitializeFingerprint.clearMatch()
+    val match = runCatching { YtMorphePreferenceFragmentInitializeFingerprint.matchOrNull() }
+        .getOrNull() ?: return
+
+    match.method.apply {
+        val instrs = implementation?.instructions?.toList() ?: return@apply
+        val alreadyHooked = instrs.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+            ref != null
+                && ref.definingClass == YOUTUBE_ADDON_SETTINGS_CLASS
+                && ref.name == "onPreferenceFragmentInitialize"
+        }
+        if (alreadyHooked) {
+            return@apply
+        }
+
+        val sortIndex = match.instructionMatches.first().index
+        // Insert higher index first so index 0 does not shift sortIndex.
+        addInstruction(
+            sortIndex,
+            "invoke-static/range { p0 .. p0 }, " +
+                "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInflated(Landroid/preference/PreferenceFragment;)V"
+        )
+        addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, " +
+                "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInitialize(Landroid/preference/PreferenceFragment;)V"
+        )
+    }
+}
+
 // =========================================================================
-// Shared Morphe Settings XML Registration & Submenu Injection Helpers
+// Native Morphe Add-on Settings XML Declaration Helpers
 // =========================================================================
 
 private const val MAX_YT_XML_SCAN_NODES = 4096
@@ -255,60 +311,7 @@ internal fun XmlElement.findByKey(key: String): XmlElement? {
     return null
 }
 
-internal fun XmlElement.findByKeyContains(vararg fragments: String): XmlElement? {
-    val queue = ArrayDeque<XmlElement>()
-    queue.addAll(children)
-    var visited = 0
-    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
-        val element = queue.removeFirst()
-        visited++
-        val elementKey = element.attribute("android:key").orEmpty().lowercase()
-        if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
-            return element
-        }
-        queue.addAll(element.children)
-    }
-    return null
-}
-
-internal fun XmlElement.findParentOfKey(key: String): XmlElement? {
-    val queue = ArrayDeque<Pair<XmlElement, XmlElement>>()
-    children.forEach { queue.addLast(this to it) }
-    var visited = 0
-    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
-        val (parent, element) = queue.removeFirst()
-        visited++
-        val elementKey = element.attribute("android:key").orEmpty()
-        if (elementKey == key || elementKey.startsWith("${key}_sort_by")) {
-            return parent
-        }
-        element.children.forEach { child -> queue.addLast(element to child) }
-    }
-    return null
-}
-
-internal fun XmlElement.findParentOfKeyContains(vararg fragments: String): XmlElement? {
-    val queue = ArrayDeque<Pair<XmlElement, XmlElement>>()
-    children.forEach { queue.addLast(this to it) }
-    var visited = 0
-    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
-        val (parent, element) = queue.removeFirst()
-        visited++
-        val elementKey = element.attribute("android:key").orEmpty().lowercase()
-        if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
-            return parent
-        }
-        element.children.forEach { child -> queue.addLast(element to child) }
-    }
-    return null
-}
-
-internal fun registerYouTubeAddonPreference(
-    targetScreenKey: String,
-    preferenceKey: String,
-    title: String,
-    preferenceTag: String = YOUTUBE_ADDON_PREFERENCE_TAG
-) {
+private fun ensureYouTubeAddOnPrefsFile() {
     val addOnFile = resourceFile(YOUTUBE_ADDON_PREFS_FILE)
     if (!addOnFile.exists()) {
         addOnFile.writeText(
@@ -319,94 +322,159 @@ internal fun registerYouTubeAddonPreference(
             """.trimIndent()
         )
     }
+}
 
+internal fun registerYouTubeAddonScreen(
+    targetScreenKey: String,
+    screenKey: String,
+    title: String,
+    summary: String,
+    afterKey: String? = null,
+    block: XmlElement.() -> Unit
+) {
+    ensureYouTubeAddOnPrefsFile()
     resourceXml(YOUTUBE_ADDON_PREFS_FILE).use { xml ->
-        if (xml.root.findByKey(preferenceKey) != null) {
+        if (xml.root.findByKey(screenKey) != null) {
             return@use
         }
-        val existingScreen = xml.root.children.firstOrNull { child ->
-            child.attribute("key") == targetScreenKey && child.attribute("after") == null
-        }
-        if (existingScreen != null) {
-            existingScreen.appendChild(preferenceTag) {
-                setAttribute("android:key", preferenceKey)
-                setAttribute("android:title", title)
-                setAttribute("android:selectable", "true")
+        xml.root.appendChild("screen") {
+            setAttribute("key", targetScreenKey)
+            if (afterKey != null) {
+                setAttribute("after", afterKey)
             }
-        } else {
-            xml.root.appendChild("screen") {
-                setAttribute("key", targetScreenKey)
-                appendChild(preferenceTag) {
-                    setAttribute("android:key", preferenceKey)
-                    setAttribute("android:title", title)
-                    setAttribute("android:selectable", "true")
-                }
+            appendChild("PreferenceScreen") {
+                setAttribute("android:key", screenKey)
+                setAttribute("android:title", title)
+                setAttribute("android:summary", summary)
+                block()
             }
         }
     }
 }
 
-internal fun injectYouTubeAddonPreferenceIntoPrefs(
-    targetScreenKeys: Array<String>,
-    preferenceKey: String,
+internal fun registerYouTubeAddonPreferences(
+    targetScreenKey: String,
+    dedupeKey: String,
+    afterKey: String? = null,
+    block: XmlElement.() -> Unit
+) {
+    ensureYouTubeAddOnPrefsFile()
+    resourceXml(YOUTUBE_ADDON_PREFS_FILE).use { xml ->
+        if (xml.root.findByKey(dedupeKey) != null) {
+            return@use
+        }
+        xml.root.appendChild("screen") {
+            setAttribute("key", targetScreenKey)
+            if (afterKey != null) {
+                setAttribute("after", afterKey)
+            }
+            block()
+        }
+    }
+}
+
+internal fun XmlElement.appendCategory(
+    key: String,
     title: String,
-    preferenceTag: String = YOUTUBE_ADDON_PREFERENCE_TAG
+    block: XmlElement.() -> Unit
 ) {
-    YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
-        resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.root
-            if (rootNode.findByKey(preferenceKey) != null) {
-                return@use
-            }
-            var targetGroup: XmlElement? = null
-            for (screenKey in targetScreenKeys) {
-                val found = rootNode.findByKey(screenKey)
-                if (found != null) {
-                    targetGroup = found
-                    break
-                }
-            }
-            (targetGroup ?: rootNode).appendChild(preferenceTag) {
-                setAttribute("android:key", preferenceKey)
-                setAttribute("android:title", title)
-                setAttribute("android:selectable", "true")
-            }
-        }
+    appendChild(MORPHE_CATEGORY_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        block()
     }
 }
 
-/**
- * Places the Glass navigation bar blur preference directly inside Morphe's official
- * Glass navigation bar PreferenceScreen (never at root when a glass screen or glass
- * navigation bar preference exists).
- */
-internal fun injectYouTubeGlassBlurPreferenceIntoPrefs(
-    preferenceKey: String,
-    title: String
+internal fun XmlElement.appendSwitch(
+    key: String,
+    title: String,
+    summary: String
 ) {
-    YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
-        resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.root
-            if (rootNode.findByKey(preferenceKey) != null) {
-                return@use
-            }
-            val targetGroup =
-                rootNode.findByKey("morphe_navigation_bar_glass_screen")
-                    ?: rootNode.findByKey("morphe_glass_navigation_bar_screen")
-                    ?: rootNode.findByKeyContains("glass", "screen")
-                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass_opacity")
-                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass_rim_opacity")
-                    ?: rootNode.findParentOfKeyContains("glass", "opacity")
-                    ?: rootNode.findParentOfKeyContains("glass", "rim")
-                    ?: rootNode.findParentOfKey("morphe_navigation_bar_glass")
-                    ?: rootNode.findByKey("morphe_navigation_screen")
-                    ?: rootNode.findByKey("morphe_nav_bar_screen")
-                    ?: rootNode
+    appendChild(MORPHE_SWITCH_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
 
-            targetGroup.appendChild(YOUTUBE_GLASS_BLUR_PREFERENCE_TAG) {
-                setAttribute("android:key", preferenceKey)
-                setAttribute("android:title", title)
-                setAttribute("android:selectable", "true")
+internal fun XmlElement.appendList(
+    key: String,
+    title: String,
+    entriesArray: String,
+    entryValuesArray: String
+) {
+    appendChild(MORPHE_LIST_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:entries", "@array/$entriesArray")
+        setAttribute("android:entryValues", "@array/$entryValuesArray")
+    }
+}
+
+internal fun XmlElement.appendSeekBar(
+    key: String,
+    title: String,
+    summary: String
+) {
+    appendChild(MORPHE_SEEKBAR_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
+
+internal fun XmlElement.appendResetPreference(
+    key: String,
+    title: String,
+    summary: String
+) {
+    appendChild(YOUTUBE_ADDON_RESET_PREF_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
+
+internal fun registerYouTubeStringArrays(
+    entriesName: String,
+    entries: List<String>,
+    valuesName: String,
+    values: List<String>
+) {
+    val arraysFile = resourceFile(YOUTUBE_ARRAYS_XML_PATH)
+    if (!arraysFile.exists()) {
+        arraysFile.parentFile?.mkdirs()
+        arraysFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <resources>
+            </resources>
+            """.trimIndent()
+        )
+    }
+
+    resourceXml(YOUTUBE_ARRAYS_XML_PATH).use { xml ->
+        appendStringArrayIfAbsent(xml.root, entriesName, entries)
+        appendStringArrayIfAbsent(xml.root, valuesName, values)
+    }
+}
+
+private fun appendStringArrayIfAbsent(
+    resourcesRoot: XmlElement,
+    name: String,
+    items: List<String>
+) {
+    val exists = resourcesRoot.children.any { child ->
+        child.tag == "string-array" && child.attribute("name") == name
+    }
+    if (exists) {
+        return
+    }
+    resourcesRoot.appendChild("string-array") {
+        setAttribute("name", name)
+        items.forEach { item ->
+            appendChild("item") {
+                text = item
             }
         }
     }

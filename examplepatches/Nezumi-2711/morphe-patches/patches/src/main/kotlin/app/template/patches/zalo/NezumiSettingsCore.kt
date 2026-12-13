@@ -48,8 +48,8 @@ internal fun attachNezumiSettings(methodName: String) {
 
 /**
  * Once per patching run (the injected call doubles as the marker): bakes the bundle version into
- * `NezumiBuildInfo.version()`, starts the update checker from `MainApplication.attachBaseContext` and
- * adds the browser `<queries>` the page's links need.
+ * `NezumiBuildInfo.version()`, starts the update checker from `MainApplication.attachBaseContext`,
+ * adds the browser `<queries>` the page's links need and the Hugeicons drawables its rows use.
  */
 private fun installNezumiCore() {
     val attach = mainApplicationAttachBaseContext()
@@ -61,6 +61,8 @@ private fun installNezumiCore() {
     // The page's GitHub/report links and the update dialog open pages through Browser.open.
     // Done here rather than as a dependsOn of every settings-row patch; idempotent like browserQueriesPatch.
     addBrowserQueries()
+    // The Hugeicons the page draws its rows with; same reasoning: once here, not per settings-row patch.
+    addNezumiIcons()
 
     // Right after the super call; after the bug log's install when that is already there, so
     // anything the checker logs at startup goes straight to the log file.

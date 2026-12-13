@@ -12,6 +12,8 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -20,10 +22,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.PersistableBundle;
+import android.provider.MediaStore;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -498,6 +503,50 @@ public final class AuroraDiagnosticReport {
         public boolean includeCrashExcerpt = false;
     }
 
+    /** Live diagnostic log readiness state surfaced in Support Center & Bug Composer UI. */
+    public enum LogReadinessState {
+        LOGGING_DISABLED,
+        LOG_READY,
+        NO_ERROR_YET
+    }
+
+    /** Immutable snapshot of whether actionable redacted error logs are ready to attach. */
+    public static final class LogReadiness {
+        public final LogReadinessState state;
+        public final int lineCount;
+        public final int errorEntryCount;
+        public final boolean hasPreviousCrash;
+
+        public LogReadiness(LogReadinessState state, int lineCount, int errorEntryCount, boolean hasPreviousCrash) {
+            this.state = state;
+            this.lineCount = Math.max(0, lineCount);
+            this.errorEntryCount = Math.max(0, errorEntryCount);
+            this.hasPreviousCrash = hasPreviousCrash;
+        }
+    }
+
+    /** Evaluates whether redacted crash/error diagnostics are ready, missing, or disabled. */
+    public static LogReadiness assessLogReadiness(Context ctx, SupportContext sCtx, boolean providerLoggingDisabled) {
+        String excerpt = (sCtx != null && sCtx.lastErrorExcerpt != null) ? sCtx.lastErrorExcerpt.trim() : "";
+        boolean prevCrash = ctx != null && hasPreviousSessionCrash(ctx);
+        int entries = ctx != null ? getErrorHistory(ctx).size() : 0;
+        boolean flagsSayOff = providerLoggingDisabled;
+        if (!flagsSayOff && sCtx != null && sCtx.nonSensitiveFlagsSummary != null) {
+            String lower = sCtx.nonSensitiveFlagsSummary.toLowerCase(Locale.US);
+            if (lower.contains("buglog=off") || lower.contains("logmode=off")) {
+                flagsSayOff = true;
+            }
+        }
+        int lines = excerpt.isEmpty() ? 0 : excerpt.split("\\r?\\n").length;
+        if (!excerpt.isEmpty() || prevCrash || entries > 0) {
+            return new LogReadiness(LogReadinessState.LOG_READY, Math.max(lines, entries), entries, prevCrash);
+        }
+        if (flagsSayOff) {
+            return new LogReadiness(LogReadinessState.LOGGING_DISABLED, 0, 0, false);
+        }
+        return new LogReadiness(LogReadinessState.NO_ERROR_YET, 0, 0, false);
+    }
+
     /** Result of building a safe GitHub New Issue URL with automatic length-cap fallback. */
     public static final class GitHubLaunchSpec {
         public final String url;
@@ -732,24 +781,35 @@ public final class AuroraDiagnosticReport {
         return raw + "_diag_" + ts;
     }
 
-    /** Exports the strictly redacted Markdown/text diagnostic report to an app-private `.txt` file. */
+    /** Public Downloads subfolder name used on Android 10+ (API 29+) so file pickers can attach logs easily. */
+    public static final String PUBLIC_DOWNLOADS_SUBFOLDER = "KazeXorLogs";
+
+    /** Exports the strictly redacted Markdown/text diagnostic report to `.txt` (and mirrors to Downloads/KazeXorLogs on API 29+). */
     public static File exportReportTxt(Context ctx, SupportContext sCtx, ReportDraft draft, String overrideText) {
         File dir = resolveExportDir(ctx);
         if (dir == null) return null;
         String payload = AuroraRedactor.redactSecrets(
             overrideText != null && !overrideText.trim().isEmpty() ? overrideText : buildMarkdownBody(sCtx, draft));
-        return writeUtf8File(new File(dir, buildExportStem(sCtx) + ".txt"), payload);
+        File out = writeUtf8File(new File(dir, buildExportStem(sCtx) + ".txt"), payload);
+        if (out != null && ctx != null && Build.VERSION.SDK_INT >= 29) {
+            Api29PublicDownloads.mirrorFile(ctx, out, "text/plain");
+        }
+        return out;
     }
 
-    /** Exports the strictly redacted JSON diagnostic report to an app-private `.json` file. */
+    /** Exports the strictly redacted JSON diagnostic report to `.json` (and mirrors to Downloads/KazeXorLogs on API 29+). */
     public static File exportReportJson(Context ctx, SupportContext sCtx, ReportDraft draft) {
         File dir = resolveExportDir(ctx);
         if (dir == null) return null;
         String payload = buildJsonReport(sCtx, draft, getErrorHistory(ctx));
-        return writeUtf8File(new File(dir, buildExportStem(sCtx) + ".json"), payload);
+        File out = writeUtf8File(new File(dir, buildExportStem(sCtx) + ".json"), payload);
+        if (out != null && ctx != null && Build.VERSION.SDK_INT >= 29) {
+            Api29PublicDownloads.mirrorFile(ctx, out, "application/json");
+        }
+        return out;
     }
 
-    /** Exports a strictly redacted `.zip` bundle (`report.txt`, `report.json`, `error_history.txt`). */
+    /** Exports a strictly redacted `.zip` bundle (`report.txt`, `report.json`, `error_history.txt`) and mirrors to Downloads/KazeXorLogs on API 29+. */
     public static File exportReportZip(Context ctx, SupportContext sCtx, ReportDraft draft, String overrideText) {
         File dir = resolveExportDir(ctx);
         if (dir == null) return null;
@@ -770,7 +830,56 @@ public final class AuroraDiagnosticReport {
                 ? "Error history omitted by user preference.\n"
                 : "No recorded in-app errors.\n");
         }
-        return writeDiagnosticZipFile(out, txt, json, histSb.toString());
+        File written = writeDiagnosticZipFile(out, txt, json, histSb.toString());
+        if (written != null && ctx != null && Build.VERSION.SDK_INT >= 29) {
+            Api29PublicDownloads.mirrorFile(ctx, written, "application/zip");
+        }
+        return written;
+    }
+
+    /** Outlined Android 10+ (API 29+) MediaStore.Downloads writer so API 26 verification stays clean. */
+    private static final class Api29PublicDownloads {
+        private Api29PublicDownloads() { }
+
+        static boolean mirrorFile(Context ctx, File source, String mimeType) {
+            if (ctx == null || source == null || !source.isFile()) return false;
+            try {
+                ContentResolver resolver = ctx.getContentResolver();
+                if (resolver == null) return false;
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/" + PUBLIC_DOWNLOADS_SUBFOLDER);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                boolean committed = false;
+                try (OutputStream out = resolver.openOutputStream(uri);
+                     FileInputStream in = new FileInputStream(source)) {
+                    if (out == null) return false;
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) >= 0) {
+                        if (n > 0) out.write(buf, 0, n);
+                    }
+                    out.flush();
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(uri, done, null, null);
+                    committed = true;
+                    return true;
+                } finally {
+                    if (!committed) {
+                        try {
+                            resolver.delete(uri, null, null);
+                        } catch (Throwable ignored) { }
+                    }
+                }
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
     }
 
     /** Pure file-writing ZIP bundler (unit-testable on JVM without Android Context). */
@@ -841,46 +950,55 @@ public final class AuroraDiagnosticReport {
         String eff = AuroraI18n.resolveEffective(uiLang);
         String safePkg = (packageName != null && !packageName.trim().isEmpty())
             ? packageName.trim() : "<package>";
-        String folderPath = "Android/data/" + safePkg + "/files/Documents/KazeXorDiagnostics/";
+        String downloadsPath = "Downloads/" + PUBLIC_DOWNLOADS_SUBFOLDER + "/";
+        String legacyPath = "Android/data/" + safePkg + "/files/Documents/KazeXorDiagnostics/";
         if (AuroraI18n.LANG_VI.equals(eff)) {
-            return "B\u01b0\u1edbc 1 \u2014 Xu\u1ea5t / Ch\u00e9p Log S\u1ea1ch (An to\u00e0n PII):\n"
-                + "\u2022 Nh\u1ea5n [Xu\u1ea5t Log .ZIP] \u0111\u1ec3 l\u01b0u g\u00f3i log \u0111\u1ea7y \u0111\u1ee7 (report.txt + report.json + l\u1ecbch s\u1eed l\u1ed7i) ho\u1eb7c [Ch\u00e9p Log S\u1ea1ch].\n"
-                + "\u2022 H\u1ec7 th\u1ed1ng t\u1ef1 \u0111\u1ed9ng x\u00f3a m\u1eadt kh\u1ea9u, cookie, token OAuth, email, S\u0110T v\u00e0 \u0111\u01b0\u1eddng d\u1eabn c\u00e1 nh\u00e2n.\n"
-                + "\u2022 V\u1ecb tr\u00ed l\u01b0u t\u1ec7p: " + folderPath + "\n\n"
+            return "T\u1ea1i sao c\u1ea7n g\u1eedi k\u00e8m Log l\u1ed7i?\n"
+                + "\u2022 Ch\u1ec9 ghi \"b\u1ecb v\u0103ng app\" ho\u1eb7c \"kh\u00f4ng ch\u1ea1y\" khi\u1ebfn Dev kh\u00f4ng bi\u1ebft d\u00f2ng code n\u00e0o l\u1ed7i.\n"
+                + "\u2022 T\u1ec7p Log s\u1ea1ch ch\u1ee9a \u0111\u00fang stack trace v\u00e0 phi\u00ean b\u1ea3n b\u1ea3n v\u00e1 \u2014 gi\u00fap Dev s\u1eeda tri\u1ec7t \u0111\u1ec3 nhanh g\u1ea5p 10 l\u1ea7n!\n\n"
+                + "B\u01b0\u1edbc 1 \u2014 G\u00e2y l\u1ea1i l\u1ed7i & Xu\u1ea5t Log S\u1ea1ch (T\u1ef1 \u0111\u1ed9ng che b\u00ed m\u1eadt):\n"
+                + "\u2022 N\u1ebfu v\u1eeba b\u1ecb v\u0103ng/l\u1ed7i, m\u1edf l\u1ea1i app ngay r\u1ed3i b\u1ea5m [Xu\u1ea5t .ZIP] ho\u1eb7c [Ch\u00e9p Log].\n"
+                + "\u2022 H\u1ec7 th\u1ed1ng t\u1ef1 \u0111\u1ed9ng t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token, email, S\u0110T & tin nh\u1eafn c\u00e1 nh\u00e2n.\n"
+                + "\u2022 T\u1ec7p l\u01b0u th\u1eb3ng t\u1ea1i: " + downloadsPath + " (Android 10+, d\u1ec5 ch\u1ecdn ngay trong tr\u00ecnh duy\u1ec7t) ho\u1eb7c " + legacyPath + "\n\n"
                 + "B\u01b0\u1edbc 2 \u2014 G\u1eedi B\u00e1o L\u1ed7i l\u00ean GitHub Issues (Khuy\u00ean d\u00f9ng):\n"
-                + "\u2022 Nh\u1ea5n [B\u00e1o l\u1ed7i / \u0110\u1ec1 xu\u1ea5t GitHub], \u0111i\u1ec1n t\u00f3m t\u1eaft ng\u1eafn g\u1ecdn r\u1ed3i b\u1ea5m M\u1edf GitHub.\n"
-                + "\u2022 Ti\u00eau \u0111\u1ec1 v\u00e0 log s\u1ea1ch t\u1ef1 \u0111i\u1ec1n s\u1eb5n (ho\u1eb7c t\u1ef1 ch\u00e9p v\u00e0o b\u1ed9 nh\u1edb t\u1ea1m n\u1ebfu d\u00e0i \u2014 ch\u1ec9 c\u1ea7n D\u00e1n / Paste).\n"
-                + "\u2022 \u0110\u00ednh k\u00e8m th\u00eam t\u1ec7p .ZIP v\u1eeba xu\u1ea5t n\u1ebfu c\u1ea7n ph\u00e2n t\u00edch s\u00e2u.\n\n"
-                + "B\u01b0\u1edbc 3 \u2014 G\u1eedi Ph\u1ea3n H\u1ed3i & Log qua Telegram:\n"
-                + "\u2022 Nh\u1ea5n [G\u1eedi qua Telegram] \u0111\u1ec3 m\u1edf th\u1eb3ng \u1ee9ng d\u1ee5ng Telegram (ho\u1eb7c b\u1ea3ng Chia s\u1ebb Android) k\u00e8m s\u1eb5n b\u1ea3n log s\u1ea1ch.\n"
-                + "\u2022 Ch\u1ecdn cu\u1ed9c tr\u00f2 chuy\u1ec7n / nh\u00f3m h\u1ed7 tr\u1ee3 \u0111\u1ec3 g\u1eedi (ho\u1eb7c \u0111\u00ednh k\u00e8m t\u1ec7p .ZIP t\u1eeb th\u01b0 m\u1ee5c tr\u00ean). KazeXor kh\u00f4ng bao gi\u1edd t\u1ef1 g\u1eedi ng\u1ea7m.";
+                + "\u2022 B\u1ea5m [B\u00e1o l\u1ed7i], ghi r\u00f5 b\u1ea1n b\u1ea5m v\u00e0o \u0111\u00e2u b\u1ecb l\u1ed7i \u2192 b\u1ea5m [M\u1edf GitHub].\n"
+                + "\u2022 N\u1ed9i dung & log \u0111\u01b0\u1ee3c \u0111i\u1ec1n s\u1eb5n (ho\u1eb7c t\u1ef1 ch\u00e9p s\u1eb5n v\u00e0o Clipboard \u2014 ch\u1ec9 c\u1ea7n D\u00e1n / Paste).\n"
+                + "\u2022 B\u1ea5m n\u00fat \u0111\u00ednh k\u00e8m t\u1ec7p tr\u00ean GitHub \u2192 ch\u1ecdn t\u1ec7p .ZIP trong th\u01b0 m\u1ee5c T\u1ea3i xu\u1ed1ng (Downloads) / KazeXorLogs.\n\n"
+                + "B\u01b0\u1edbc 3 \u2014 Ho\u1eb7c g\u1eedi nhanh qua Telegram / Chia s\u1ebb:\n"
+                + "\u2022 B\u1ea5m [Telegram] \u0111\u1ec3 g\u1eedi tr\u1ef1c ti\u1ebfp b\u1ea3n log s\u1ea1ch sang \u1ee9ng d\u1ee5ng Telegram. KazeXor kh\u00f4ng bao gi\u1edd t\u1ef1 g\u1eedi ng\u1ea7m.";
         }
         if (AuroraI18n.LANG_TR.equals(eff)) {
-            return "Ad\u0131m 1 \u2014 Temiz Log D\u0131\u015fa Aktar / Kopyala (PII Korumal\u0131):\n"
+            return "Neden Hata Logu Eklemelisiniz?\n"
+                + "\u2022 Sadece \"uygulama kapand\u0131\" yazmak sorunu bulmaya yetmez; temiz log dosyas\u0131 tam hata sat\u0131r\u0131n\u0131 g\u00f6sterir.\n\n"
+                + "Ad\u0131m 1 \u2014 Temiz Log D\u0131\u015fa Aktar / Kopyala (PII Korumal\u0131):\n"
                 + "\u2022 [ZIP Log D\u0131\u015fa Aktar] veya [Temiz Logu Kopyala] d\u00fc\u011fmesine dokunun.\n"
                 + "\u2022 Parolalar, \u00e7erezler, OAuth tokenlar\u0131, e-posta ve telefonlar otomatik gizlenir.\n"
-                + "\u2022 Klas\u00f6r: " + folderPath + "\n\n"
+                + "\u2022 Klas\u00f6r: " + downloadsPath + " (Android 10+) / " + legacyPath + "\n\n"
                 + "Ad\u0131m 2 \u2014 GitHub Issues \u00fczerinden Bildir (\u00d6nerilen):\n"
-                + "\u2022 [Hata Bildir / \u00d6zellik \u0130ste] ekran\u0131nda k\u0131sa \u00f6zet yaz\u0131p GitHub'da A\u00e7'a dokunun ve gerekirse .ZIP dosyas\u0131n\u0131 ekleyin.\n\n"
+                + "\u2022 [Hata Bildir] ekran\u0131nda ad\u0131mlar\u0131 yaz\u0131p GitHub'da A\u00e7'a dokunun ve " + downloadsPath + " i\u00e7indeki .ZIP dosyas\u0131n\u0131 ekleyin.\n\n"
                 + "Ad\u0131m 3 \u2014 Telegram ile Log Payla\u015f:\n"
                 + "\u2022 [Telegram ile Payla\u015f] d\u00fc\u011fmesi temiz raporu do\u011frudan Telegram uygulamas\u0131na veya Android Payla\u015f men\u00fcs\u00fcne aktar\u0131r.";
         }
-        return "Step 1 \u2014 Export or Copy Clean Log (Auto PII-Redacted):\n"
-            + "\u2022 Tap [Export .ZIP Log] for a full bundle (report.txt + report.json + error history) or [Copy Clean Log].\n"
-            + "\u2022 Passwords, cookies, OAuth tokens, emails, phones, and private paths are stripped automatically.\n"
-            + "\u2022 Saved folder: " + folderPath + "\n\n"
+        return "Why Attach a Clean Log?\n"
+            + "\u2022 Writing only \"app crashes\" doesn't show which hook failed. A redacted log includes the exact stack trace & patch config so we can fix it 10x faster.\n\n"
+            + "Step 1 \u2014 Reproduce Once & Export Clean Log (Auto PII-Redacted):\n"
+            + "\u2022 Right after a crash/glitch, reopen the app and tap [Export .ZIP] or [Copy Log].\n"
+            + "\u2022 Passwords, cookies, OAuth tokens, emails, phone numbers & messages are stripped automatically.\n"
+            + "\u2022 Saved to: " + downloadsPath + " (Android 10+, directly pickable in Chrome/GitHub) or " + legacyPath + "\n\n"
             + "Step 2 \u2014 Submit on GitHub Issues (Recommended):\n"
-            + "\u2022 Tap [Report Bug] or [Request Feature], enter a short summary, and tap Open GitHub.\n"
-            + "\u2022 The title and redacted report are pre-filled (or copied to clipboard automatically if long \u2014 just Paste).\n"
-            + "\u2022 Attach the exported .ZIP file if deeper diagnostics are needed.\n\n"
-            + "Step 3 \u2014 Send Feedback & Logs via Telegram:\n"
-            + "\u2022 Tap [Share to Telegram] to open your installed Telegram app (or Android Share Sheet) with the redacted report ready to send.\n"
-            + "\u2022 Pick your target chat/group and optionally attach the exported .ZIP. Nothing is ever sent in the background.";
+            + "\u2022 Tap [Report Bug], describe what you tapped, then tap [Open GitHub].\n"
+            + "\u2022 Title & clean log are pre-filled (or copied to Clipboard if long \u2014 just Paste).\n"
+            + "\u2022 Tap GitHub's Attach button and pick the .ZIP file from Downloads/" + PUBLIC_DOWNLOADS_SUBFOLDER + ".\n\n"
+            + "Step 3 \u2014 Or Share via Telegram:\n"
+            + "\u2022 Tap [Telegram] to share the redacted report directly to your Telegram app. Nothing is ever sent in the background.";
     }
 
     /** Formats a clean, readable path hint for an exported diagnostic file. */
     public static String formatExportLocationHint(Context ctx, File exportedFile) {
         if (exportedFile == null) return "";
+        if (Build.VERSION.SDK_INT >= 29) {
+            return "Downloads/" + PUBLIC_DOWNLOADS_SUBFOLDER + "/" + exportedFile.getName();
+        }
         String pkg = ctx != null ? ctx.getPackageName() : "<package>";
         return "Android/data/" + pkg + "/files/Documents/KazeXorDiagnostics/" + exportedFile.getName();
     }

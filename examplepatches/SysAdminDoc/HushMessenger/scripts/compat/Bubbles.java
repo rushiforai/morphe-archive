@@ -56,8 +56,8 @@ import static compat.Drawer.*;
 final class Bubbles {
 
     static final String BUBBLE_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;";
-    /** The specifier of the bubble rollout read as 588 numbers it (587 read 36311994277695516). Each release renumbers it, as in NativeBubbles.kt. */
-    static final long BUBBLE_ROLLOUT = 36311959917957240L;
+    /** The specifier of the bubble rollout read as 590 numbers it (589 read 36311955622989941). Each release renumbers it, as in NativeBubbles.kt. */
+    static final long BUBBLE_ROLLOUT = 36311955622989878L;
     static final String BUBBLE_ACTIVITY = "com.facebook.messaging.msys.thread.bubbles.activity.StaxThreadViewBubblesActivity";
     static final String SHORTCUT_BUILDER = "Landroid/content/pm/ShortcutInfo$Builder;";
     static final String MESSAGING_STYLE = "Landroidx/core/app/NotificationCompat$MessagingStyle;";
@@ -68,17 +68,22 @@ final class Bubbles {
         return source + jump.getCodeOffset() == code.subList(0, target).stream().mapToInt(Instruction::getCodeUnits).sum();
     }
 
+    /** NativeBubbles.kt HOLDER_FETCH: one field, its value, then a null check on that value. */
+    static final List<Opcode> BUBBLE_HOLDER_FETCH = List.of(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC);
+
     static boolean validBubbleEligibility(Method m) {
         var c = instructions(m);
-        var shape = List.of(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
-            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL,
-            Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN);
+        var shape = new ArrayList<>(List.of(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT));
+        shape.addAll(BUBBLE_HOLDER_FETCH);
+        shape.addAll(List.of(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4,
+            Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN));
         return !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getParameterTypes().isEmpty() && "Z".equals(m.getReturnType()) &&
             m.getImplementation() != null && m.getImplementation().getRegisterCount() == 3 && m.getImplementation().getTryBlocks().isEmpty() &&
             c.stream().map(Instruction::getOpcode).toList().equals(shape) &&
             "Landroid/os/Build$VERSION;->SDK_INT:I".equals(ref(c.get(0))) && register(c.get(0)) == 1 &&
             ((NarrowLiteralInstruction)c.get(1)).getNarrowLiteral() == 30 && register(c.get(1)) == 0 &&
             ((TwoRegisterInstruction)c.get(2)).getRegisterA() == 1 && ((TwoRegisterInstruction)c.get(2)).getRegisterB() == 0 &&
+            register(c.get(5)) == 0 && calls(c.get(6),0) &&
             jumpsTo(c,2,13) && "Landroid/app/ActivityManager;".equals(ref(c.get(7))) &&
             "Landroid/app/ActivityManager;->isLowRamDevice()Z".equals(ref(c.get(8))) && calls(c.get(8),0) &&
             register(c.get(9)) == 0 && register(c.get(10)) == 0 && jumpsTo(c,10,13) &&
@@ -87,59 +92,33 @@ final class Bubbles {
             register(c.get(13)) == 0 && register(c.get(14)) == 0;
     }
 
+    /** Mirrors validateNativeBubbleMode in NativeBubbles.kt: 590's called form, the false return at 25. */
     static boolean validNativeBubbleMode(Method m, String eligibility, Profile profile) {
         var c = instructions(m);
-        // NativeBubbles.kt: family B copies A00's checks into the gate (e) and fetches the config by number (f).
-        boolean inline = c.size() == 35;
-        int e = inline ? 8 : 0, f = inline ? 10 : 0, last = 24 + f;
-        var shape = new ArrayList<>(List.of(Opcode.CONST_4, Opcode.INVOKE_STATIC));
-        shape.addAll(inline ? List.of(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
-            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ)
-            : List.of(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ));
-        shape.addAll(List.of(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
-            Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
-            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE));
-        shape.addAll(inline ? List.of(Opcode.CONST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST)
-            : List.of(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT));
-        shape.addAll(List.of(Opcode.CONST_WIDE, Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN));
+        int last = 25;
+        var shape = new ArrayList<>(List.of(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ));
+        shape.addAll(BUBBLE_HOLDER_FETCH);
+        shape.addAll(List.of(Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ));
+        shape.addAll(BUBBLE_HOLDER_FETCH);
+        shape.addAll(List.of(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_WIDE, Opcode.CHECK_CAST,
+            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN));
         String capability = profile.fields.get("bubbleCapabilityGetter"), rollout = profile.fields.get("bubbleRolloutGetter");
         return capability != null && rollout != null && !AccessFlags.STATIC.isSet(m.getAccessFlags()) &&
             "Z".equals(m.getReturnType()) && m.getParameterTypes().equals(List.of(BUBBLE_SESSION)) && m.getImplementation() != null &&
             m.getImplementation().getRegisterCount() == 5 && m.getImplementation().getTryBlocks().isEmpty() &&
             c.stream().map(Instruction::getOpcode).toList().equals(shape) &&
             register(c.get(0)) == 2 && ((NarrowLiteralInstruction)c.get(0)).getNarrowLiteral() == 0 && calls(c.get(1),4,2) &&
-            (inline ? inlineBubbleEligibility(c, m.getDefiningClass(), eligibility, last)
-                : eligibility.equals(ref(c.get(2))) && calls(c.get(2),3) && register(c.get(3)) == 0 &&
-                    register(c.get(4)) == 0 && jumpsTo(c,4,last)) &&
-            capability.split("->")[0].equals(ref(c.get(9+e))) && register(c.get(9+e)) == 1 &&
-            register(c.get(10+e)) == 0 && ((NarrowLiteralInstruction)c.get(10+e)).getNarrowLiteral() == 28 &&
-            capability.equals(ref(c.get(11+e))) && calls(c.get(11+e),1,4,0) && register(c.get(12+e)) == 0 &&
-            register(c.get(13+e)) == 0 && jumpsTo(c,13+e,last) &&
-            (inline ? numberedBubbleConfig(c, 17+e) : register(c.get(18)) == 2) && register(c.get(19+f)) == 0 &&
-            ((WideLiteralInstruction)c.get(19+f)).getWideLiteral() == BUBBLE_ROLLOUT && register(c.get(20+f)) == 2 &&
-            "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;".equals(ref(c.get(20+f))) &&
-            rollout.equals(ref(c.get(21+f))) && calls(c.get(21+f),2,0,1) && register(c.get(22+f)) == 0 &&
-            register(c.get(23+f)) == 0 && register(c.get(last)) == 2;
-    }
-
-    /** NativeBubbles.kt inlineEligibility: A00's checks on A00's own holder, both false branches returning v2. */
-    static boolean inlineBubbleEligibility(List<Instruction> c, String owner, String eligibility, int last) {
-        return eligibility.split("->")[0].equals(owner) && "Landroid/os/Build$VERSION;->SDK_INT:I".equals(ref(c.get(2))) &&
-            register(c.get(2)) == 1 && ((NarrowLiteralInstruction)c.get(3)).getNarrowLiteral() == 30 && register(c.get(3)) == 0 &&
-            ((TwoRegisterInstruction)c.get(4)).getRegisterA() == 1 && ((TwoRegisterInstruction)c.get(4)).getRegisterB() == 0 &&
-            jumpsTo(c,4,last) && ((ReferenceInstruction)c.get(5)).getReference() instanceof FieldReference holder &&
-            owner.equals(holder.getDefiningClass()) && ((TwoRegisterInstruction)c.get(5)).getRegisterA() == 0 &&
-            ((TwoRegisterInstruction)c.get(5)).getRegisterB() == 3 && "Landroid/app/ActivityManager;".equals(ref(c.get(9))) &&
-            register(c.get(9)) == 0 && "Landroid/app/ActivityManager;->isLowRamDevice()Z".equals(ref(c.get(10))) && calls(c.get(10),0) &&
-            register(c.get(11)) == 0 && register(c.get(12)) == 0 && jumpsTo(c,12,last);
-    }
-
-    /** const v0, n; invoke-static {v0}, (I)Object; move-result-object v2; check-cast v2. */
-    static boolean numberedBubbleConfig(List<Instruction> c, int at) {
-        return register(c.get(at)) == 0 && calls(c.get(at+1),0) &&
-            ((ReferenceInstruction)c.get(at+1)).getReference() instanceof MethodReference fetch &&
-            fetch.getParameterTypes().size() == 1 && "I".equals(fetch.getParameterTypes().get(0).toString()) &&
-            "Ljava/lang/Object;".equals(fetch.getReturnType()) && register(c.get(at+2)) == 2 && register(c.get(at+3)) == 2;
+            eligibility.equals(ref(c.get(2))) && calls(c.get(2),3) && register(c.get(3)) == 0 &&
+            register(c.get(4)) == 0 && jumpsTo(c,4,last) && register(c.get(7)) == 1 && calls(c.get(8),1) &&
+            capability.split("->")[0].equals(ref(c.get(9))) && register(c.get(9)) == 1 &&
+            register(c.get(10)) == 0 && ((NarrowLiteralInstruction)c.get(10)).getNarrowLiteral() == 28 &&
+            capability.equals(ref(c.get(11))) && calls(c.get(11),1,4,0) && register(c.get(12)) == 0 &&
+            register(c.get(13)) == 0 && jumpsTo(c,13,last) && register(c.get(16)) == 0 && calls(c.get(17),0) &&
+            register(c.get(19)) == 2 && register(c.get(20)) == 0 &&
+            ((WideLiteralInstruction)c.get(20)).getWideLiteral() == BUBBLE_ROLLOUT && register(c.get(21)) == 2 &&
+            "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;".equals(ref(c.get(21))) &&
+            rollout.equals(ref(c.get(22))) && calls(c.get(22),2,0,1) && register(c.get(23)) == 0 &&
+            register(c.get(24)) == 0 && register(c.get(last)) == 2;
     }
 
     static boolean reachesBubbleApi(Map<String,ClassDef> byType, Method m, String api, int depth, Map<String,Integer> seen) {
@@ -176,11 +155,29 @@ final class Bubbles {
             calls(c.get(4),0,1) && register(c.get(5)) == 0 && register(c.get(6)) == 0;
     }
 
-    /** The shortcut builder names its ID through a static (ThreadKey)String helper that does. As in NativeBubbles.kt. */
+    /** The strings a body reads out of Redex string pools: a constant key just before a one-register static (I)String lookup. As in NativeBubbles.kt. */
+    static List<String> bubblePoolStrings(Map<String,ClassDef> byType, List<Instruction> c) {
+        var found = new ArrayList<String>();
+        var keys = Set.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16);
+        for (int at = 1; at < c.size(); at++) {
+            if (c.get(at).getOpcode() != Opcode.INVOKE_STATIC || !(c.get(at) instanceof FiveRegisterInstruction lookup) || lookup.getRegisterCount() != 1 ||
+                !(((ReferenceInstruction) c.get(at)).getReference() instanceof MethodReference m) || !"Ljava/lang/String;".equals(m.getReturnType()) ||
+                !m.getParameterTypes().stream().map(Object::toString).toList().equals(List.of("I"))) continue;
+            var key = c.get(at - 1);
+            if (!keys.contains(key.getOpcode()) || ((OneRegisterInstruction) key).getRegisterA() != lookup.getRegisterC()) continue;
+            if (!(bubbleTarget(byType, m) instanceof Method pool)) continue;
+            var s = poolString(pool, ((NarrowLiteralInstruction) key).getNarrowLiteral());
+            if (s != null) found.add(s);
+        }
+        return found;
+    }
+
+    /** The shortcut builder names its ID through a static (ThreadKey)String helper that does, loaded or (589) pooled. As in NativeBubbles.kt. */
     static boolean namesThreadShortcut(Map<String,ClassDef> byType, List<Instruction> c) {
         for (var i : c) if (i.getOpcode() == Opcode.INVOKE_STATIC && i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference m &&
             m.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(BUBBLE_THREAD)) && "Ljava/lang/String;".equals(m.getReturnType()) &&
-            bubbleTarget(byType, m) instanceof Method helper && instructions(helper).stream().anyMatch(h -> "thread_shortcut_".equals(ref(h)))) return true;
+            bubbleTarget(byType, m) instanceof Method helper && (instructions(helper).stream().anyMatch(h -> "thread_shortcut_".equals(ref(h))) ||
+                bubblePoolStrings(byType, instructions(helper)).contains("thread_shortcut_"))) return true;
         return false;
     }
 

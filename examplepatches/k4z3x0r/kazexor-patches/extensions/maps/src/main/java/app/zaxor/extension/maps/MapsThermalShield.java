@@ -8,6 +8,7 @@
  */
 package app.zaxor.extension.maps;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -210,9 +211,18 @@ public final class MapsThermalShield {
 
     private static Intent registerBatteryReceiver(Context ctx, BroadcastReceiver rx, IntentFilter filter) {
         if (Build.VERSION.SDK_INT >= 33) {
-            return ctx.registerReceiver(rx, filter, Context.RECEIVER_NOT_EXPORTED);
+            return Api33Receiver.registerNotExported(ctx, rx, filter);
         }
         return ctx.registerReceiver(rx, filter);
+    }
+
+    @TargetApi(33)
+    private static final class Api33Receiver {
+        private Api33Receiver() {}
+
+        static Intent registerNotExported(Context ctx, BroadcastReceiver rx, IntentFilter filter) {
+            return ctx.registerReceiver(rx, filter, Context.RECEIVER_NOT_EXPORTED);
+        }
     }
 
     private static void unregisterAny() {

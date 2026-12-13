@@ -88,7 +88,7 @@ class HiddenChatHookTest {
         val bundles = mutableListOf<Pair<String, File>>()
         fixtures { bundles += it.name to it }
         for (bundle in Fixtures.otherBuilds()) bundles += bundle.parentFile.name to bundle
-        assertTrue("no other build", bundles.size > 1)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for ((name, bundle) in bundles) {
             val rows = rowAnchors(bundle)
             assertEquals("$name: ${rows.factories.map { it.signature() }}", 1, rows.factories.size)
@@ -148,7 +148,8 @@ class HiddenChatHookTest {
     /**
      * The filter's answer replaces the list in the register the write stores, so the writer must not
      * read that register again after the write. A writer that does is refused before anything
-     * changes, whichever of the writes it is.
+     * changes, whichever of the writes it is. Asking its size is only a look (458's subscriber does
+     * that before it redraws), so the read here asks something else.
      */
     @Test
     fun aWriterThatReadsTheListAgainAfterTheWriteFailsThePatch() = fixtures { bundle ->
@@ -158,15 +159,16 @@ class HiddenChatHookTest {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
             val value = (writer.visualCode()[at] as TwoRegisterInstruction).registerA
-            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->size()I")
+            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->isEmpty()Z")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("reads the inbox's list of chats again after it writes it"))
         }
     }
 
     /**
-     * A write the starter doesn't follow straight away may not be a list the inbox draws, so it's
-     * refused, whichever of the writes it is.
+     * A write the starter doesn't follow may not be a list the inbox draws, so it's refused,
+     * whichever of the writes it is. From 458 the starter may come further down, after a look at the
+     * list, so here the writer returns right after the write.
      */
     @Test
     fun aWriteNotFollowedByTheStarterFailsThePatch() = fixtures { bundle ->
@@ -175,7 +177,7 @@ class HiddenChatHookTest {
         for ((native, at) in writes) {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
-            writer.addInstructions(at + 1, "nop")
+            writer.addInstructions(at + 1, "return-void")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("doesn't start the inbox row factory on its holder right after"))
         }
@@ -687,7 +689,20 @@ class HiddenChatHookTest {
             val resumed = branchTarget(code, next)
             assertEquals("the guard's second test goes the same way", resumed, branchTarget(code, next + 3))
             next = resumed
+        } else if (code.getOrNull(next)?.opcode == Opcode.IF_EQZ) {
+            // 458 tests whether the list changed and, when it did, jumps to where the starter's
+            // arguments are built; the other way checks more and gets there or returns (09Ep.accept on 386421780).
+            val resumed = branchTarget(code, next)
+            val reason = pastCallback(code, resumed)
+            val start = if (code.getOrNull(reason)?.opcode == Opcode.CONST_STRING) reason + 1 else reason
+            if (code.getOrNull(start)?.opcode == Opcode.INVOKE_STATIC) return reason
         }
+        return pastCallback(code, next)
+    }
+
+    /** Past the callback 454 builds for the starter at [from], if it builds one there. */
+    private fun pastCallback(code: List<Instruction>, from: Int): Int {
+        var next = from
         if (code.getOrNull(next)?.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && code.getOrNull(next + 1)?.opcode == Opcode.NEW_INSTANCE) next++
         if (code.getOrNull(next)?.opcode == Opcode.NEW_INSTANCE && code.getOrNull(next + 1)?.opcode == Opcode.INVOKE_DIRECT) next += 2
         return next

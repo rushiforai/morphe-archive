@@ -13,21 +13,24 @@ Select only the patch for the app you are patching.
 
 Open the last photo from the Pixel Camera thumbnail in [Immich](https://github.com/immich-app/immich).
 
-The **Replace Google Photos with Immich** switch is at the end of **Settings → General**. It is off by default and translated into English and French. When enabled, tapping the thumbnail sends the media directly to Immich. Pixel Camera uses its original review flow when the switch is off, on the lock screen, or when Immich cannot open the media. Immich may briefly show its home screen before its viewer opens.
+The **Replace Google Photos with Immich** switch is at the end of **Settings → General**. It is off by default. The standard patch provides English and French labels. When enabled, tapping the thumbnail sends the media directly to Immich. Pixel Camera uses its original review flow when the switch is off, on the lock screen, or when Immich cannot open the media. Immich may briefly show its home screen before its viewer opens.
 
 ## Compatibility
 
 - Morphe Manager `2.6.0` or later (bundle built with Morphe Patcher `2.4.0` stable).
-- Target build: Pixel Camera `11.1.040.982810059.19` (version code `69703284`).
+- Supported builds: Pixel Camera `11.1.040.982810059.19` (version code `69703284`) and `11.3.038.1025013078.20` (version code `69858628`).
 - The Immich patch keeps Pixel Camera’s name and package ID (`com.google.android.GoogleCamera`). It adds a package-visibility entry for Immich so Android can find its viewer.
 - Tested in a cloned build on a Pixel 10 Pro with Immich 3.4.2.
+- Pixel Camera `11.3.038.1025013078.20` with Custom Looks and Immich was confirmed working on a Pixel 10 Pro with the previous prerelease. The unified patch was verified locally on the original APKs.
 
 ## Use with Morphe
 
 1. On your phone, tap [**Add to Morphe**](https://morphe.software/add-source?github=0xJohnnyboy/morphe-patches) and confirm the source in [Morphe Manager](https://github.com/MorpheApp/morphe-manager).
-2. In Morphe, enable **Expert mode**, select **Pixel Camera**, and choose an original APK or APKM for version `11.1.040.982810059.19`.
+2. In Morphe, enable **Expert mode**, select **Pixel Camera**, and choose an original APK or APKM for one of the supported versions above.
 3. Enable **Replace Google Photos with Immich**. If you want to install it alongside the Google-signed Pixel Camera, also enable the clone patch described below.
 4. Apply the selected patches and install the resulting app. In Pixel Camera, open **Settings → General** and turn on **Replace Google Photos with Immich**.
+
+For **Pixel Camera 11.3 Custom Looks Beta** from the upstream `1.1.6` bundle, select **Replace Google Photos with Immich** alongside Custom Looks. Custom Looks already sets the package ID to `com.google.android.GoogleCamera.morphe`. With Custom Looks enabled, the Immich switch uses English labels.
 
 ### Pixel 10 photo saving and optional cloning
 

@@ -22,7 +22,6 @@ import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** An advisory check only. This never downloads an APK or changes account access. */
@@ -172,7 +171,8 @@ public final class MicrogUpdates {
         @Override public Dialog onCreateDialog(Bundle state) {
             String current = getArguments().getString("installed");
             String latest = getArguments().getString("latest");
-            String language = Locale.getDefault().getLanguage();
+            String language = getActivity().getResources().getConfiguration().getLocales().get(0).getLanguage();
+            AccountText labels = new AccountText(getActivity());
             boolean ja = language.equals("ja"), ko = language.equals("ko");
             String title, message, open;
             switch (status()) {
@@ -197,8 +197,14 @@ public final class MicrogUpdates {
                             : "You have " + current + ". If Gemini has trouble connecting, try updating to " + latest + ".";
                     open = ja ? "更新ページを開く" : ko ? "업데이트 페이지 열기" : "View update";
             }
+            if (!ja && !ko && !"en".equals(language)) {
+                title = "microG RE";
+                message = status() == Status.MISSING ? labels.missing : status() == Status.DISABLED
+                        ? labels.disabled : labels.update + "\n" + current + " → " + latest;
+                open = status() == Status.DISABLED ? labels.info : labels.install;
+            }
             return new AlertDialog.Builder(getActivity()).setTitle(title).setMessage(message)
-                    .setNegativeButton(ja ? "今はしない" : ko ? "나중에" : "Not now", this)
+                    .setNegativeButton(labels.later, this)
                     .setPositiveButton(open, this)
                     .create();
         }

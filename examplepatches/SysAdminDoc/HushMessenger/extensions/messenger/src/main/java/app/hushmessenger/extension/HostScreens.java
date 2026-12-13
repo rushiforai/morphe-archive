@@ -136,7 +136,7 @@ public final class HostScreens {
     }
 
     /**
-     * The Messenger build the patch started from, "588.1.0.66.98|347617503|base": version name, version code and the
+     * The Messenger build the patch started from, "590.0.0.61.199|348023504|base": version name, version code and the
      * mapping its hooks came from. The patch rewrites this, so it holds on Root Mount installs and under Spoof package
      * version, where Android's version code says something else. The extension alone has none.
      */
@@ -231,6 +231,8 @@ public final class HostScreens {
         Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         shortcutWork.execute(() -> {
             publishShortcuts(app);
+            // So the Menu row has its answer before the Menu tab or side menu is first built.
+            if (controlsShortcut == null) readControlsShortcut(app);
             if (done != null) done.run();
         });
     }
@@ -277,8 +279,8 @@ public final class HostScreens {
             // A rate limit or launcher refusal leaves the Menu tab and side menu rows as the way in.
             Log.w("HushMessenger", "Can't add HushMessenger's launcher shortcuts", error);
         } finally {
-            // The Menu row asks whether Patch controls is there, so a change has to be read again.
-            if (changed) controlsShortcut = null;
+            // The Menu row asks whether Patch controls is there, so a change is read again here, off the main thread.
+            if (changed) readControlsShortcut(context);
         }
     }
 
@@ -363,7 +365,7 @@ public final class HostScreens {
             if (inPlace(published(manager, ours), ours, launcher)) return;
             Api30.push(manager, shortcut(context, RESTART_SHORTCUT, "Restart Messenger", RESTART, android.R.drawable.ic_popup_sync, launcher));
             Api30.push(manager, shortcut(context, CONTROLS_SHORTCUT, "Patch controls", SETTINGS, android.R.drawable.ic_menu_preferences, launcher));
-            controlsShortcut = null;
+            readControlsShortcut(context);
         } catch (RuntimeException error) {
             Log.w("HushMessenger", "Can't put HushMessenger's launcher shortcuts back on top", error);
         }
@@ -413,11 +415,41 @@ public final class HostScreens {
      */
     static final long SHORTCUT_ANSWER_MS = 30_000;
 
-    /** The dynamic Patch controls shortcut. A failed read counts as missing. */
+    /** Set while a read of the launcher's shortcuts waits on the shortcut thread, so a busy menu asks only once. */
+    static final java.util.concurrent.atomic.AtomicBoolean controlsShortcutReading = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * The dynamic Patch controls shortcut, as last read. Android wants the shortcut list read off the main thread, and
+     * the Menu row asks while it's built, so an answer that's missing or past its time is read again on the shortcut
+     * thread and this returns the last one meanwhile. Unknown and a failed read count as missing.
+     */
     static boolean controlsShortcutPresent(Context context) {
         Boolean known = controlsShortcut;
         if (known != null && android.os.SystemClock.elapsedRealtime() - controlsShortcutAt < SHORTCUT_ANSWER_MS) return known;
-        if (context == null) return false;
+        if (context != null) readControlsShortcutLater(context);
+        // Tests run the shortcut thread in place, so the read above has already answered there.
+        return Boolean.TRUE.equals(controlsShortcut);
+    }
+
+    private static void readControlsShortcutLater(Context context) {
+        if (!controlsShortcutReading.compareAndSet(false, true)) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        try {
+            shortcutWork.execute(() -> {
+                try {
+                    readControlsShortcut(app);
+                } finally {
+                    controlsShortcutReading.set(false);
+                }
+            });
+        } catch (RuntimeException error) {
+            controlsShortcutReading.set(false);
+            Log.w("HushMessenger", "Can't read HushMessenger's launcher shortcuts", error);
+        }
+    }
+
+    /** Reads whether Patch controls is published, on the shortcut thread. */
+    static void readControlsShortcut(Context context) {
         boolean present = false;
         try {
             ShortcutManager manager = context.getSystemService(ShortcutManager.class);
@@ -430,16 +462,25 @@ public final class HostScreens {
         }
         controlsShortcutAt = android.os.SystemClock.elapsedRealtime();
         controlsShortcut = present;
-        return present;
     }
 
     /**
      * Tells the launcher a shortcut was used, so it ranks it and doesn't drop it first when Messenger's conversation
-     * shortcuts crowd the long-press menu. A launch from a shortcut that's no longer published reports nothing.
+     * shortcuts crowd the long-press menu. A launch from a shortcut that's no longer published reports nothing. It
+     * runs on the shortcut thread, since Android wants the shortcut list read off the main thread.
      */
     static void reportShortcutUsed(Context context, String screen) {
         String id = SETTINGS.equals(screen) ? CONTROLS_SHORTCUT : RESTART.equals(screen) ? RESTART_SHORTCUT : null;
         if (id == null) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        try {
+            shortcutWork.execute(() -> reportUsed(app, id));
+        } catch (RuntimeException error) {
+            Log.w("HushMessenger", "Can't tell the launcher a shortcut was used", error);
+        }
+    }
+
+    private static void reportUsed(Context context, String id) {
         try {
             ShortcutManager manager = context.getSystemService(ShortcutManager.class);
             if (manager == null) return;

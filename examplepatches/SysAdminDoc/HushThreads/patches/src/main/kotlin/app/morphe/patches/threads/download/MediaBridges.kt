@@ -11,6 +11,9 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.threads.comments.captionRead
+import app.morphe.patches.threads.comments.mediaTextField
+import app.morphe.patches.threads.comments.textBodyGetter
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -132,6 +135,12 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
     // A version comes as either of two classes, so it's read through their interface, by the name
     // the tree-backed class gives each getter.
     fun version(field: String, returns: String) = throughInterface(patch, VIDEO_VERSION, PANDO_VIDEO_VERSION, field, returns)
+    // The post's text and caption for a saved video's text file, found the way Filter comments finds
+    // them, with no need for that patch: the text field of the post's data and the text's one String
+    // getter, then the caption field and the getter its Pando models read "text" with.
+    val text = mediaTextField(post, patch)
+    val textBody = textBodyGetter(anInterface(patch, text.type).type, patch)
+    val caption = captionRead(post, patch)
 
     return bridgeWriter(patch, listOf(
         Bridge("videoVersions", post.type, videoVersions, reads = true),
@@ -141,6 +150,10 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
         Bridge("takenAt", post.type, takenAt, reads = true),
         Bridge("carouselMedia", post.type, carousel, reads = true),
         Bridge("username", user.type, username, reads = true),
+        Bridge("postText", post.type, post.read(text, "p0"), reads = true),
+        Bridge("textBody", text.type, "invoke-interface {p0}, ${text.type}->${textBody.name}()Ljava/lang/String;"),
+        Bridge("postCaption", post.type, post.read(caption.field, "p0"), reads = true),
+        Bridge("captionText", caption.field.type, "invoke-interface {p0}, ${caption.field.type}->${caption.text}()Ljava/lang/String;"),
         Bridge("versionUrl", VIDEO_VERSION, version("url", "Ljava/lang/String;")),
         Bridge("versionWidth", VIDEO_VERSION, version("width", "Ljava/lang/Integer;")),
         Bridge("versionHeight", VIDEO_VERSION, version("height", "Ljava/lang/Integer;")),

@@ -8,6 +8,7 @@
  */
 package app.zaxor.extension.maps;
 
+import android.annotation.TargetApi;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -65,14 +66,23 @@ public final class MapsAndroid18CompatGuard {
         if (ctx == null || receiver == null || filter == null) return false;
         try {
             if (Build.VERSION.SDK_INT >= 33) {
-                int flag = exported ? Context.RECEIVER_EXPORTED : Context.RECEIVER_NOT_EXPORTED;
-                ctx.registerReceiver(receiver, filter, flag);
+                Api33Receiver.register(ctx, receiver, filter, exported);
             } else {
                 ctx.registerReceiver(receiver, filter);
             }
             return true;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    @TargetApi(33)
+    private static final class Api33Receiver {
+        private Api33Receiver() {}
+
+        static void register(Context ctx, BroadcastReceiver receiver, IntentFilter filter, boolean exported) {
+            int flag = exported ? Context.RECEIVER_EXPORTED : Context.RECEIVER_NOT_EXPORTED;
+            ctx.registerReceiver(receiver, filter, flag);
         }
     }
 

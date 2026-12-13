@@ -558,6 +558,8 @@ public class Settings extends BaseSettings {
     );
     /** Keeps the full-screen viewer on a video when it ends; the Stay on the video in full screen patch. */
     public static final BooleanSetting FULL_SCREEN_HOLD = new BooleanSetting("full_screen_hold", FALSE, true);
+    /** Nothing over the video in full screen or clear display; the Clean full screen patch. */
+    public static final BooleanSetting CLEAN_FULL_SCREEN = new BooleanSetting("clean_full_screen", FALSE);
     /** Asks the video engine not to loop, so a video stops at its end; the Stop video looping patch. */
     public static final BooleanSetting STOP_VIDEO_LOOPING = new BooleanSetting("stop_video_looping", FALSE, true);
     /** A drama's whole series in the full-screen viewer (issue #1). Read each time it opens. */
@@ -843,15 +845,6 @@ public class Settings extends BaseSettings {
             new BooleanSetting("turn_off_chat_double_tap", FALSE);
     public static final BooleanSetting TURN_OFF_CHAT_SWIPE_REPLY =
             new BooleanSetting("turn_off_chat_swipe_reply", FALSE);
-    /**
-     * Leaves a message in the chat when the other person unsends it. Messages you unsend
-     * yourself are still removed. Off by default. See KeepUnsent.
-     */
-    public static final BooleanSetting KEEP_UNSENT_MESSAGES =
-            new BooleanSetting("keep_unsent_messages", FALSE);
-    /** Adds "unsent" after the text of a message Keep unsent messages kept. On by default. See KeepUnsent. */
-    public static final BooleanSetting MARK_KEPT_UNSENT_MESSAGES =
-            new BooleanSetting("mark_kept_unsent_messages", TRUE);
     public static final StringSetting HIDE_INBOX_CUSTOM_TITLES =
             new StringSetting("hide_inbox_custom_titles", "");
     // Feed filter additions. The list based ones are read live, so a sound blocked from

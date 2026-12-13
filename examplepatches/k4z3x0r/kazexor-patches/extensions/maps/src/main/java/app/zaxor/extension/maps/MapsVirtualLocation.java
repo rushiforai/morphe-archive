@@ -9,7 +9,9 @@
 package app.zaxor.extension.maps;
 
 import android.location.Location;
+import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Bundle;
 import android.os.SystemClock;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -46,6 +48,9 @@ public final class MapsVirtualLocation {
     /** Tracks already-transformed Location instances so downstream callers (e.g. MapsGpxRecorder) never double-jitter. */
     private static final Map<Location, Boolean> TRANSFORMED_FIXES =
             Collections.synchronizedMap(new WeakHashMap<Location, Boolean>());
+    /** Maps original caller LocationListener -> live-transforming proxy so removeUpdates unregisters cleanly. */
+    private static final Map<LocationListener, LocationListener> WRAPPED_LISTENERS =
+            Collections.synchronizedMap(new WeakHashMap<LocationListener, LocationListener>());
     static {
         SecureRandom rng = new SecureRandom();
         SESSION_ANGLE_RAD = rng.nextDouble() * Math.PI * 2.0;
@@ -87,6 +92,48 @@ public final class MapsVirtualLocation {
             } catch (Throwable ignored) {}
         }
         return transform(loc);
+    }
+
+    /** Wraps a LocationListener so live updates respect Virtual GPS / Privacy Jitter dynamically. */
+    public static LocationListener wrapListener(final LocationListener delegate) {
+        if (delegate == null) return null;
+        synchronized (WRAPPED_LISTENERS) {
+            LocationListener existing = WRAPPED_LISTENERS.get(delegate);
+            if (existing != null) return existing;
+            LocationListener wrapper = new LocationListener() {
+                @Override
+                public void onLocationChanged(Location location) {
+                    delegate.onLocationChanged(transform(location));
+                }
+
+                @Override
+                @SuppressWarnings("deprecation")
+                public void onStatusChanged(String provider, int status, Bundle extras) {
+                    delegate.onStatusChanged(provider, status, extras);
+                }
+
+                @Override
+                public void onProviderEnabled(String provider) {
+                    delegate.onProviderEnabled(provider);
+                }
+
+                @Override
+                public void onProviderDisabled(String provider) {
+                    delegate.onProviderDisabled(provider);
+                }
+            };
+            WRAPPED_LISTENERS.put(delegate, wrapper);
+            return wrapper;
+        }
+    }
+
+    /** Returns the registered wrapper for a caller listener (or the listener itself if unwrapped). */
+    public static LocationListener unwrapListener(LocationListener delegate) {
+        if (delegate == null) return null;
+        synchronized (WRAPPED_LISTENERS) {
+            LocationListener wrapped = WRAPPED_LISTENERS.remove(delegate);
+            return wrapped != null ? wrapped : delegate;
+        }
     }
 
     /** Transforms a batch of Locations (API 31+ LocationListener.onLocationChanged(List) / LocationResult.getLocations()). */

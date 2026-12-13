@@ -195,7 +195,7 @@ public final class NetflixPerTitleMemory {
         int wPeak = weekly != null ? weekly.peakMinutes : 0;
         String spark = (weekly != null && weekly.sparkline != null) ? weekly.sparkline : "▁▁▁▁▁▁▁";
         return String.format(Locale.US,
-                "# Netflix X0R — Local Cinema Wrapped\n"
+                "# Netflix Aurora — Local Cinema Wrapped\n"
                         + "- All-Time Local Watch Time: %dh %02dm\n"
                         + "- Last 7 Days: %d min (Avg %d min/day, Peak %d min) [%s]\n"
                         + "- Saved Per-Title Profiles: %d / %d\n"
@@ -256,7 +256,7 @@ public final class NetflixPerTitleMemory {
                 String report = buildWatchSummaryReport(activity);
                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Netflix X0R Cinema Wrapped", report));
+                    cm.setPrimaryClip(ClipData.newPlainText("Netflix Aurora Cinema Wrapped", report));
                 }
                 Toast.makeText(activity,
                     vi ? "Đã chép Báo cáo Thống kê Xem phim vào Clipboard!"

@@ -131,7 +131,7 @@ internal fun MutableMethod.preserveConfiguredLongPressFromEdgeSpeedup() {
 }
 
 /**
- * The feed's gesture listener (`LX/0HT2` on PineDrama 48.0.4), which VideoViewCell and the
+ * The feed's gesture listener (`LX/0E9x` on PineDrama 48.2.3), which VideoViewCell and the
  * cell's gradual component install. Its class name is obfuscated, so it is found by shape: the
  * OnGestureListener whose `onDoubleTap` hands the event to the real-named
  * `handleDoubleClick(MotionEvent)`. The landscape cell's listener reaches handleDoubleClick too,

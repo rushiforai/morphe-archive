@@ -16,6 +16,7 @@ import app.morphe.patches.pinterest.misc.extension.handleTargets
 import app.morphe.patches.pinterest.misc.extension.localRegisterCount
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireFreeAt
+import app.morphe.patches.pinterest.misc.extension.requireParameterIntact
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.patches.pinterest.misc.extension.requireThisIntact
@@ -26,6 +27,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -64,6 +66,16 @@ internal const val BLACK_BUTTONS_HOOK = "$AMOLED_BLACK->gestaltButton(Landroid/v
 internal const val SEARCH_GUIDE_HOOK = "$AMOLED_BLACK->searchGuide(Landroid/view/View;)V"
 internal const val SEARCH_BUBBLE_HOOK = "$AMOLED_BLACK->searchBubble(Landroid/view/View;)V"
 internal const val SETTINGS_CARD_HOOK = "$AMOLED_BLACK->settingsCard(Landroid/view/View;)V"
+internal const val PIN_PAGE_HOOK = "$AMOLED_BLACK->pinPage(Landroid/view/View;)V"
+
+/**
+ * The pin pages, an organic pin's and an ad's. Each pads its page for the status bar from its own
+ * onViewCreated, where the page's whole view comes in (14.46.0).
+ */
+internal val PIN_PAGES = listOf(
+    "Lcom/pinterest/feature/pin/closeup/view/OrganicPinCloseupFragment;",
+    "Lcom/pinterest/feature/pin/closeup/view/PromotedPinCloseupFragment;",
+)
 
 /** The chips over search results, such as Filter and the suggested searches. */
 internal const val SEARCH_GUIDE = "Lcom/pinterest/gestalt/searchGuide/GestaltSearchGuide;"
@@ -110,8 +122,10 @@ internal data class GlassWash(val draw: Method, val index: Int, val view: Int, v
  * build that lacks one keeps the others. The menu's sheet and its cards go together, under one
  * switch, as do the grid and list Save to sheets.
  *
- * Transparent status bar needs no bytecode of its own: the extension already watches each
- * activity as it starts, and clears the status bar's color there while the switch is on (#56).
+ * Transparent status bar clears the status bar's color from the extension's own watch on each
+ * activity as it starts. Each pin page also hands its view over first thing in its onViewCreated,
+ * before Pinterest pads it for the status bar, so the pin can scroll up under the clock (#56).
+ * Both pages are found before either changes, and a build without them keeps the clear bar.
  *
  * The other sheets are handed over where Pinterest sets each Gestalt sheet up and where each of its
  * lego menus is built, under a switch of their own, and the drawer a pin's chevron slides up joins
@@ -152,11 +166,12 @@ val amoledBlackPatch = bytecodePatch(
         requireStatusMethod("blackSearchBubbles")
         requireStatusMethod("transparentGestureBar")
         requireStatusMethod("transparentStatusBar")
+        requireStatusMethod("pinUnderStatusBar")
         var sheets = false
         var boards = false
         val surfaces = listOf("bottom bar", "comments screen", "pin menu", "Save to sheet", "list Save to sheet", "sheets",
             "menus", "pin details", "board tool bar", "profile filters", "board header", "toasts", "button styling",
-            "search guides", "settings card", "search bubbles", "gesture bar")
+            "search guides", "settings card", "search bubbles", "gesture bar", "pin page")
         handleTargets(PATCH, "surfaces", surfaces) { surface ->
             try {
                 when (surface) {
@@ -245,6 +260,19 @@ val amoledBlackPatch = bytecodePatch(
                         askExtensionFirstForExperiments()
                         enableCapability("transparentGestureBar")
                     }
+                    "pin page" -> {
+                        // Each pin page's whole view, the method's second parameter, first thing,
+                        // before Pinterest pads it for the status bar (#56).
+                        val pages = pinPageViewCreated().map { mutable(it) }
+                        for (page in pages) {
+                            if ((page.implementation!!.instructions[0] as BuilderInstruction).location.labels.isNotEmpty()) {
+                                throw PatchException("${page.definingClass}->onViewCreated: its first instruction is also a branch target")
+                            }
+                            page.requireParameterIntact(PATCH, 0, listOf(0))
+                        }
+                        pages.forEach { it.addInstructions(0, "invoke-static/range { p1 .. p1 }, $PIN_PAGE_HOOK") }
+                        enableCapability("pinUnderStatusBar")
+                    }
                     "comments screen" -> {
                         handOver(commentsScreen(), surface, COMMENTS_HOOK)
                         enableCapability("blackComments")
@@ -289,11 +317,21 @@ val amoledBlackPatch = bytecodePatch(
         }
         if (sheets) enableCapability("blackSheets")
         if (boards) enableCapability("blackBoards")
-        // The status bar needs no bytecode: the extension watches each window as its activity
-        // starts, which AMOLED black's own start-up already does (#56).
+        // The status bar's clearing needs no bytecode: the extension watches each window as its
+        // activity starts, which AMOLED black's own start-up already does. A build without the pin
+        // pages still gets that, with its pins kept below the status bar (#56).
         enableCapability("transparentStatusBar")
         enableStatus("amoledBlack")
     }
+}
+
+/** Each pin page's own onViewCreated, every one found before any changes. Nothing is changed here. */
+internal fun BytecodePatchContext.pinPageViewCreated(): List<Method> = PIN_PAGES.map { page ->
+    val owner = classDefByOrNull(page) ?: throw PatchException("no $page")
+    owner.methods.filter {
+        it.name == "onViewCreated" && it.returnType == "V" && it.implementation != null &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters().joinToString(",") == VIEW_CREATED_PARAMETERS
+    }.one("$page->onViewCreated")
 }
 
 /**

@@ -74,7 +74,7 @@ public class PatchTest {
                 fromEnumConsts.add(patch.name());
             }
         }
-        assertEquals("Expected 60 modular Zalo Studio & Feature patches (55 default ON, 5 opt-in OFF)", 60, namedPatches.size());
+        assertEquals("Expected 61 modular Zalo Studio & Feature patches (56 default ON, 5 opt-in OFF)", 61, namedPatches.size());
         assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
         // S3 Chat File Keeper (MediaVaultPatch.kt) was permanently retired in favor of local offline AES-256-GCM (.kxv) Vault.
         Set<String> expectedRegistered = new TreeSet<>(fromEnumConsts);
@@ -192,6 +192,7 @@ public class PatchTest {
         assertEquals(Patch.CHAT_ENTITY_EXTRACTOR, Patch.ownerOf("app.zaxor.extension.zalo.chat.ChatEntityExtractor", "extractEntities"));
         assertEquals(Patch.ON_DEVICE_IMAGE_OCR, Patch.ownerOf("app.zaxor.extension.zalo.media.ImageOcrTool", "parseVietQrPayload"));
         assertEquals(Patch.OLED_NIGHT_DIMMER, Patch.ownerOf("app.zaxor.extension.zalo.ui.OledNightDimmer", "computeOverlayColor"));
+        assertEquals(Patch.HIDDEN_ZALO_FEATURES, Patch.ownerOf("app.zaxor.extension.zalo.extras.ZaloRemoteConfig", "filterInt"));
     }
 
     @Test

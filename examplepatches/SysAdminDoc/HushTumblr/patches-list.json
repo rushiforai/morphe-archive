@@ -1,5 +1,5 @@
 {
-  "version": "v0.0.12",
+  "version": "v0.0.13",
   "appNames": {
     "com.tumblr": "Tumblr"
   },
@@ -330,7 +330,7 @@
     },
     {
       "name": "Fix hard-to-read text",
-      "description": "Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
+      "description": "Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -1421,6 +1421,45 @@
       "options": []
     },
     {
+      "name": "Hide the For you tab",
+      "description": "Takes For you out of the tabs at the top of your dashboard. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.5.0.107"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.5.0.107",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470500107,
+                "ARMEABI_V7A": 1470500107,
+                "X86": 1470500107,
+                "X86_64": 1470500107
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide the Notifications tab",
       "description": "Takes the Notifications button off the bottom bar. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
       "category": "Navigation",
@@ -2009,6 +2048,45 @@
       "name": "Mute posts locally",
       "description": "Adds a local mute action to post menus. Originals and their reblogs stay hidden for this account. On the dashboard the menu can also hide one blog's reblogs or its originals. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
       "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.5.0.107"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.5.0.107",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470500107,
+                "ARMEABI_V7A": 1470500107,
+                "X86": 1470500107,
+                "X86_64": 1470500107
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open replies without the keyboard",
+      "description": "Opens a post's replies with the keyboard down, so you can read them first. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Navigation",
       "use": true,
       "dependencies": [
         "BytecodePatch",

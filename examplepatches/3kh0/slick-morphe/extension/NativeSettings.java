@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -68,14 +69,14 @@ public final class NativeSettings {
     try {
       Activity activity = page(composer);
       if (activity == null) return original;
-      return activity
-          .getResources()
-          .getIdentifier(
+      int id =
+          Settings.identifier(
+              activity,
               activity.getIntent().getBooleanExtra("slick_cache", false)
                   ? "slick_cache_title"
                   : "slick_settings_title",
-              "string",
-              "com.Slack");
+              "string");
+      return id == 0 ? original : id;
     } catch (ReflectiveOperationException e) {
       throw new IllegalStateException("Slick Preferences title contract changed", e);
     }
@@ -165,6 +166,7 @@ public final class NativeSettings {
                     Restart.change(activity, key, enabled);
                   } else {
                     Settings.preferences.edit().putBoolean(key, enabled).apply();
+                    if (key.equals("who_reacted")) Reactors.refresh();
                     if (key.equals("message_logger")) InlineHistory.invalidate(null, null);
                   }
                   changed();
@@ -244,6 +246,14 @@ public final class NativeSettings {
           "file_upload",
           "Anonymous file names",
           "Replace uploaded file names with a random string.",
+          true);
+      section(items, "Huddles");
+      row(
+          items,
+          "noise_suppression",
+          "microphone",
+          "Noise suppression",
+          "Filter background noise from your microphone. Rejoin a huddle to apply.",
           true);
       section(items, "Local history");
       row(
@@ -344,10 +354,6 @@ public final class NativeSettings {
         boolean selected,
         boolean enabled)
         throws ReflectiveOperationException {
-      if (pendingSection != null) {
-        appendSection(items, pendingSection);
-        pendingSection = null;
-      }
       Object template = toggle ? toggleTemplate : actionTemplate;
       Object options = Host.get(template, "options");
       if (toggle || !enabled) {
@@ -369,13 +375,25 @@ public final class NativeSettings {
                 Host.get(options, "combineTitleAndSubtitle"),
                 Host.get(options, "titleOverflow"));
       }
-      Object image =
-          make(
-              "slack.uikit.components.SKImageResource$Icon",
-              3,
-              activity.getResources().getIdentifier(icon, "drawable", "com.Slack"),
-              null,
-              null);
+      int iconId = Settings.identifier(activity, icon, "drawable");
+      Object image = null;
+      if (iconId != 0)
+        image = make("slack.uikit.components.SKImageResource$Icon", 3, iconId, null, null);
+      else {
+        try {
+          image = Host.get(template, "icon");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+          Log.w("Slick", "Icon not found: " + icon, e);
+        }
+      }
+      if (image == null) {
+        Log.w("Slick", "Skipping settings row without an icon: " + key);
+        return;
+      }
+      if (pendingSection != null) {
+        appendSection(items, pendingSection);
+        pendingSection = null;
+      }
       items.add(
           make(
               MODELS + "SKListGenericPresentationObject",

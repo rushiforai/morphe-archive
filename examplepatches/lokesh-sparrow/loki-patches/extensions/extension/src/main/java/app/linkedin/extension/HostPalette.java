@@ -25,6 +25,9 @@ final class HostPalette {
     static boolean dark(Context context) {
         Boolean host = hostDark(context);
         if (host != null) return host;
+        // The app's own screens, as last seen: its in-app theme choice, whatever the phone is set to.
+        Boolean seen = app.loki.extension.HostTheme.night;
+        if (seen != null) return seen;
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
     }

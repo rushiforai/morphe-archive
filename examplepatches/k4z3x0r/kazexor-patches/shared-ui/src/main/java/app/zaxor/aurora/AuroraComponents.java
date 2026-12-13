@@ -787,10 +787,7 @@ public final class AuroraComponents {
         btn.setText(label);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setIncludeFontPadding(false);
-        btn.setMaxLines(1);
-        btn.setEllipsize(TextUtils.TruncateAt.END);
-        btn.setGravity(Gravity.CENTER);
+        AuroraTextSafety.configureChipOrButton(btn, label);
         btn.setMinHeight(AuroraMotion.dp(ctx, 48));
         btn.setPadding(AuroraMotion.dp(ctx, 14), AuroraMotion.dp(ctx, 10),
             AuroraMotion.dp(ctx, 14), AuroraMotion.dp(ctx, 10));
@@ -2010,7 +2007,7 @@ public final class AuroraComponents {
         pill.setText(label);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.2f);
         pill.setTypeface(Typeface.DEFAULT_BOLD);
-        pill.setIncludeFontPadding(false);
+        pill.setIncludeFontPadding(AuroraTextSafety.needsTallDiacriticPadding(label));
         pill.setMaxLines(1);
         pill.setEllipsize(TextUtils.TruncateAt.END);
         pill.setPadding(AuroraMotion.dp(ctx, 8), AuroraMotion.dp(ctx, 3.5f),

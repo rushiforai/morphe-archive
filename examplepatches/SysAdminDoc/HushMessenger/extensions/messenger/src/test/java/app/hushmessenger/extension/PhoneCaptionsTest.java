@@ -2,13 +2,17 @@ package app.hushmessenger.extension;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.icu.util.ULocale;
 import android.media.AudioFormat;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
 import android.speech.RecognitionSupport;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -188,6 +192,7 @@ public class PhoneCaptionsTest {
         assertEquals(AudioFormat.ENCODING_PCM_16BIT, asked.getIntExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, 0));
         assertEquals("One long session, cut into segments", RecognizerIntent.EXTRA_AUDIO_SOURCE,
             asked.getStringExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION));
+        assertFalse("One language picked, so nothing to tell apart", asked.hasExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION));
 
         recognizer.triggerOnPartialResults(heard("hola qu"));
         idle();
@@ -328,6 +333,156 @@ public class PhoneCaptionsTest {
         new PhoneCaptions().tryHearing(context, "en-US", answers::add);
         assertEquals(Arrays.asList(CallCaptions.HEARS_NEVER), answers);
         assertNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer());
+    }
+
+    /** Another recognizer app on the phone, the way a Samsung carries its own beside Google's. */
+    private static final ComponentName OTHER = new ComponentName("com.other.speech", "com.other.speech.Recognizer");
+
+    private void anotherRecognizer() {
+        shadowOf(context.getPackageManager()).addServiceIfNotPresent(OTHER);
+        shadowOf(context.getPackageManager()).addIntentFilterForService(OTHER, new IntentFilter(RecognitionService.SERVICE_INTERFACE));
+    }
+
+    private static RecognitionSupport installed(String... languages) {
+        return new RecognitionSupport.Builder().setInstalledOnDeviceLanguages(Arrays.asList(languages)).build();
+    }
+
+    /**
+     * #244: the S26 Ultra's own recognizer turned Filipino down. The other recognizer app has it on the phone and takes
+     * it the way a call asks, so the pick is saved and the call listens through that app.
+     */
+    @Test public void aLanguageTheDefaultTurnsDownGoesToAnotherRecognizerThatHasIt() {
+        anotherRecognizer();
+        List<Integer> answers = new ArrayList<>();
+        new PhoneCaptions().tryHearing(context, "fil", answers::add);
+        idle();
+        ShadowSpeechRecognizer own = recognizer();
+        own.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        assertTrue(own.isDestroyed());
+        assertTrue("Nothing's said until the other app answers", answers.isEmpty());
+
+        ShadowSpeechRecognizer checker = recognizer();
+        assertNotSame(own, checker);
+        checker.triggerSupportResult(installed("en-US", "fil-PH"));
+        idle();
+        assertTrue(checker.isDestroyed());
+        ShadowSpeechRecognizer trying = recognizer();
+        Intent asked = trying.getLastRecognizerIntent();
+        assertEquals("Asked in the tag that app knows it by", "fil-PH", asked.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+        assertNotNull("on a pipe, never the microphone", asked.getParcelableExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, ParcelFileDescriptor.class));
+        trying.triggerOnError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+        idle();
+        assertEquals(Arrays.asList(CallCaptions.HEARS), answers);
+        assertEquals("fil\n" + OTHER.flattenToString() + "\nfil-PH", Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+
+        // Even with no default recognizer at all, the call goes straight to the saved app.
+        ShadowSpeechRecognizer.reset();
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false);
+        callStarts("fil");
+        assertEquals("fil-PH", recognizer().getLastRecognizerIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+        assertNull(shown());
+    }
+
+    @Test public void anotherRecognizerWithoutTheLanguageLeavesItTurnedDown() {
+        anotherRecognizer();
+        List<Integer> answers = new ArrayList<>();
+        new PhoneCaptions().tryHearing(context, "fil", answers::add);
+        idle();
+        recognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        ShadowSpeechRecognizer checker = recognizer();
+        checker.triggerSupportResult(installed("en-US"));
+        idle();
+        assertEquals(Arrays.asList(CallCaptions.HEARS_NEVER), answers);
+        assertTrue(checker.isDestroyed());
+        assertNull(Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+
+        // One that lists it but won't listen for it on a call's terms is turned down too.
+        answers.clear();
+        new PhoneCaptions().tryHearing(context, "fil", answers::add);
+        idle();
+        recognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        recognizer().triggerSupportResult(new RecognitionSupport.Builder().setSupportedOnDeviceLanguages(Arrays.asList("fil-PH")).build());
+        idle();
+        recognizer().triggerOnError(SpeechRecognizer.ERROR_CLIENT);
+        idle();
+        assertEquals(Arrays.asList(CallCaptions.HEARS_NEVER), answers);
+        assertNull(Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+    }
+
+    @Test public void anotherRecognizerThatCanFetchTheLanguageIsSavedAndFetchesIt() {
+        anotherRecognizer();
+        List<Integer> answers = new ArrayList<>();
+        new PhoneCaptions().tryHearing(context, "fil", answers::add);
+        idle();
+        recognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        recognizer().triggerSupportResult(new RecognitionSupport.Builder().setPendingOnDeviceLanguages(Arrays.asList("fil-PH")).build());
+        idle();
+        recognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE);
+        idle();
+        assertEquals(Arrays.asList(CallCaptions.HEARS_AFTER_DOWNLOAD), answers);
+
+        new PhoneCaptions().download(context, "fil");
+        assertEquals("The download goes to the app that has it", "fil-PH",
+            recognizer().getLatestModelDownloadIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+
+        // The phone's own recognizer taking it later puts the saved app aside.
+        assertEquals(Arrays.asList(CallCaptions.HEARS), tried("fil", recognizer -> recognizer.triggerOnError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT)));
+        assertNull(Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+    }
+
+    @Test public void aCallTheDefaultTurnsDownMovesToAnotherRecognizerOnce() {
+        anotherRecognizer();
+        callStarts("fil");
+        ShadowSpeechRecognizer own = recognizer();
+        own.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        assertTrue(own.isDestroyed());
+        recognizer().triggerSupportResult(installed("fil-PH"));
+        idle();
+        ShadowSpeechRecognizer other = recognizer();
+        assertEquals("fil-PH", other.getLastRecognizerIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+        assertNull("Nothing to say yet", shown());
+        assertEquals("fil\n" + OTHER.flattenToString() + "\nfil-PH", Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+
+        other.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED);
+        idle();
+        assertEquals("The saved app turned it down after all", text.get("call_captions_unavailable"), shown());
+        assertTrue(other.isDestroyed());
+        assertNull("so the next call asks again", Settings.preferences.getString(PhoneCaptions.RECOGNIZER, null));
+    }
+
+    /** #311: with Detect the language, the recognizer tells which of the phone's languages it hears and switches. */
+    @Test public void detectTheLanguageAsksTheRecognizerToTellAndTheNextSessionKeepsWhatItHeard() {
+        Settings.preferences.edit().putString(CallCaptions.DETECT_LANGUAGES, "en-US,es-ES").commit();
+        callStarts(CallCaptions.DETECT);
+        ShadowSpeechRecognizer recognizer = recognizer();
+        Intent asked = recognizer.getLastRecognizerIntent();
+        assertEquals("The phone's language first", "en-US", asked.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+        assertTrue(asked.getBooleanExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, false));
+        assertEquals(Arrays.asList("en-US", "es-ES"), asked.getStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES));
+        assertEquals(RecognizerIntent.LANGUAGE_SWITCH_BALANCED, asked.getStringExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH));
+        assertEquals(Arrays.asList("en-US", "es-ES"), asked.getStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES));
+
+        RecognitionListener listener = ReflectionHelpers.getField(ReflectionHelpers.callInstanceMethod(recognizer, "getState"), "recognitionListener");
+        Bundle detected = new Bundle();
+        detected.putString(SpeechRecognizer.DETECTED_LANGUAGE, "es");
+        detected.putInt(SpeechRecognizer.LANGUAGE_SWITCH_RESULT, SpeechRecognizer.LANGUAGE_SWITCH_RESULT_NOT_ATTEMPTED);
+        listener.onLanguageDetection(detected);
+        recognizer.triggerOnEndOfSegmentedSession();
+        idle();
+        assertEquals("Detecting alone doesn't change what it writes", "en-US",
+            recognizer.getLastRecognizerIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+
+        detected.putInt(SpeechRecognizer.LANGUAGE_SWITCH_RESULT, SpeechRecognizer.LANGUAGE_SWITCH_RESULT_SUCCEEDED);
+        listener.onLanguageDetection(detected);
+        recognizer.triggerOnEndOfSegmentedSession();
+        idle();
+        assertEquals("The next session starts in the language it switched to, as the list has it", "es-ES",
+            recognizer.getLastRecognizerIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
     }
 
     @Test public void theLanguagesOnThePhoneComeFirstAndTheRestAreTheOnesItCanFetch() {

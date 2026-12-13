@@ -523,8 +523,26 @@ internal object SeekbarBigBoardsUpdateLegacyFingerprint : Fingerprint(
 /**
  * Where the full screen seek preview handles a scrub start (1), move (2) or end (3, 4).
  * A scrub start shows the preview, then seeks it, and that is the last call of the seek method.
+ * 21.49+
  */
 internal object SeekbarBigBoardsScrubFingerprint : Fingerprint(
+    classFingerprint = SeekbarBigBoardsScaleTypeFingerprint,
+    returnType = "V",
+    parameters = listOf("I", "L", "J"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = "this",
+            parameters = listOf("L", "J"),
+            returnType = "V"
+        )
+    )
+)
+
+/**
+ * [SeekbarBigBoardsScrubFingerprint] for 21.48 and older.
+ */
+internal object SeekbarBigBoardsScrubLegacyFingerprint : Fingerprint(
     classFingerprint = SeekbarBigBoardsScaleTypeFingerprint,
     returnType = "V",
     parameters = listOf("I", "J"),
@@ -548,6 +566,33 @@ internal object ShortsDisableSeekbarThumbnailsFeatureFlagFingerprint : Fingerpri
  * Time under the finger of the Shorts scrub preview, set at every move of the seekbar.
  * The class is named in a layout, so it is not obfuscated and has the same two methods in every version.
  */
+/**
+ * 21.49+ sets the time of the Shorts scrub preview in the shared preview controller, which gives the preview view
+ * with a method of its own: `setTime(timeline, ms) { view = getView(); view.timeText.setText(format(position(ms))) }`.
+ * The second instruction match is the move of the preview view.
+ */
+internal object ShortsScrubbedPreviewTimeModernFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L", "J"),
+    filters = listOf(
+        methodCall(definingClass = "this", parameters = listOf(), returnType = "L"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        methodCall(
+            definingClass = "this",
+            parameters = listOf("J"),
+            returnType = "J",
+            location = MatchAfterImmediately()
+        ),
+        opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            type = "Landroid/widget/TextView;",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
 internal object ShortsScrubbedPreviewTimeFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/app/extensions/reel/watch/player/ReelScrubbedPreviewView;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),

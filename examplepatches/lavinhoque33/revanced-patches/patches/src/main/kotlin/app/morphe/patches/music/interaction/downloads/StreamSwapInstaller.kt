@@ -4,6 +4,7 @@
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-14.
  * Modified by lavinhoque33, 2026-11-22.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-07.
  */
 package app.morphe.patches.music.interaction.downloads
@@ -46,14 +47,16 @@ private const val OBJECT = "Ljava/lang/Object;"
 internal const val SAVED_PLAYER_FACTORY = "rvxSavedPlayerResponse"
 
 /**
- * Structurally resolved ABI, in 9.45.51 / 9.40.51 / 9.15.51 / 8.30.54 order:
- * request Labrf.d / Lablf.d / Lazpg.d / Lawjm.c; wrapper Lwjw / Lwem / Lapde / Lamwf;
- * streaming Lwjo / Lwed / Lapck / Lamvm; builders Lwjm / Lweb / Lapci / Lamvk.
- * Producer transform coverage is 4 / 4 / 4 / 5 sites, including legacy Labri.f on 9.45.
+ * Structurally resolved ABI, in 9.50.51 / 9.45.51 / 9.40.51 / 9.15.51 / 8.30.54 order:
+ * request Labyo.d / Labrf.d / Lablf.d / Lazpg.d / Lawjm.c; wrapper Lwmg / Lwjw / Lwem / Lapde / Lamwf;
+ * streaming Lwly / Lwjo / Lwed / Lapck / Lamvm; builders Lwlw / Lwjm / Lweb / Lapci / Lamvk.
+ * Producer transform coverage is 4 / 4 / 4 / 4 / 5 sites, including legacy Labri.f on 9.45.
+ * 9.50 network metadata is a `MediaItem.Builder` built with `(Object, byte[])`, not `(Object)`.
  * Resolve every dependency before mutation; an unfamiliar ABI only warns and leaves playback online.
  */
 internal fun BytecodePatchContext.installStreamSwap(): (() -> Unit)? {
-    if (packageMetadata.versionName !in setOf("9.45.51", "9.40.51", "9.15.51", "8.30.54", "8.28.54", "8.12.54")) {
+    if (packageMetadata.versionName !in
+        setOf("9.50.51", "9.45.51", "9.40.51", "9.15.51", "8.30.54", "8.28.54", "8.12.54")) {
         printWarn("Play downloads locally is unavailable on this Music version; online playback unchanged.")
         printWarn("Playback source inspector unavailable: no verified Music playback-source hooks for this version.")
         return null
@@ -153,7 +156,7 @@ internal fun BytecodePatchContext.installStreamSwap(): (() -> Unit)? {
             val holders = method.implementation?.instructions?.mapNotNull {
                 it.getReference<MethodReference>()
             }?.filter { call ->
-                call.name == "<init>" && call.parameterTypes.size == 1 &&
+                call.name == "<init>" && call.isNetworkHolderConstructor() &&
                     builder.fields.any { it.type == call.definingClass }
             }?.map { mutableClassDefBy(it.definingClass) }?.filter { holder ->
                 holder.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) } == 1 &&
@@ -403,6 +406,12 @@ private fun guardLocalStreamFromSpoof(
     rebuild.addInstructions(create, "iput-boolean v$localFlag, v${call.registerD}, $marker")
     markSavedFactory(marker)
     printInfo("StreamSwap: preserved locally issued streaming data through the client spoof constructor.")
+}
+
+/** The holder is built from the network value alone, or (9.50) from it and a null byte array. */
+private fun MethodReference.isNetworkHolderConstructor(): Boolean {
+    val types = parameterTypes.map(CharSequence::toString)
+    return types.size == 1 || types.size == 2 && types[1] == "[B"
 }
 
 /** Bind each retained value to the field that actually receives that constructor argument. */

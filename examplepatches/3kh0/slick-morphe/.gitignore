@@ -2,3 +2,7 @@
 *.log
 work/
 dist/
+node_modules/
+/fixtures/
+morphe-signing.key
+*.pk8

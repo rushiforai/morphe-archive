@@ -491,6 +491,113 @@ public final class NavigationBar {
                 && hostHeight > 0 && view.getHeight() >= hostHeight * 0.8f;
     }
 
+    /** Tags of a screen's ComposeView: when it was last scanned for a text field, whether it had one, a rescan queued. */
+    private static final int SCANNED = 0x46616b6a;
+    private static final int HAS_INPUT = 0x46616b6b;
+    private static final int REFRESH = 0x46616b6c;
+    /** Tags of the lowest and highest semantics ids a screen was found to have, so a rescan looks only around them. */
+    private static final int LOW_ID = 0x46616b6d;
+    private static final int HIGH_ID = 0x46616b6e;
+    /** The highest semantics id looked at in one scan; Compose numbers its nodes from 1 as they are created. */
+    private static final int SCAN_IDS = 300000;
+
+    /**
+     * Whether a Compose screen has a text field in the lower part of the host. The accessibility tree is the only
+     * public view of Compose's nodes, and it lists no children without a connected service, so every id up to
+     * {@link #SCAN_IDS} is asked for; ids that are not in the screen answer null at once. Once a screen has a field it
+     * keeps the answer, so it does not drop behind the bar when the field loses focus. The answer is kept for a
+     * second, so a scrolling page does not rescan on every layout pass, and one later pass looks again.
+     *
+     * @param screen the screen's ComposeView
+     * @param host the nav host, whose lower 40% counts as the bottom
+     * @return whether a text field sits in the bottom of the screen
+     */
+    private static boolean hasBottomInput(View screen, View host) {
+        if (Boolean.TRUE.equals(screen.getTag(HAS_INPUT))) return true;
+        long now = android.os.SystemClock.uptimeMillis();
+        Long scanned = (Long) screen.getTag(SCANNED);
+        if (scanned != null && now - scanned < 1000) {
+            if (screen.getTag(REFRESH) == null) {
+                screen.setTag(REFRESH, true);
+                screen.postDelayed(() -> {
+                    screen.setTag(REFRESH, null);
+                    screen.requestLayout();
+                }, 1100);
+            }
+            return false;
+        }
+        boolean found = false;
+        int nodes = 0;
+        // The provider belongs to the AndroidComposeView inside the ComposeView.
+        View inner = screen instanceof ViewGroup && ((ViewGroup) screen).getChildCount() > 0
+                ? ((ViewGroup) screen).getChildAt(0) : screen;
+        android.view.accessibility.AccessibilityNodeProvider provider = inner.getAccessibilityNodeProvider();
+        if (provider != null) {
+            int[] at = new int[2];
+            host.getLocationOnScreen(at);
+            int bottomTop = at[1] + Math.round(host.getHeight() * 0.6f);
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            Integer low = (Integer) screen.getTag(LOW_ID);
+            Integer high = (Integer) screen.getTag(HIGH_ID);
+            // The first scan reads every id; the next ones the range the screen was found in, and a little past it.
+            int from = low == null ? 1 : low;
+            int to = high == null ? SCAN_IDS : Math.min(SCAN_IDS, high + 5000);
+            int first = Integer.MAX_VALUE;
+            int last = 0;
+            for (int id = from; id <= to && !found; id++) {
+                android.view.accessibility.AccessibilityNodeInfo node = provider.createAccessibilityNodeInfo(id);
+                if (node == null) continue;
+                nodes++;
+                first = Math.min(first, id);
+                last = Math.max(last, id);
+                node.getBoundsInScreen(bounds);
+                found = node.isEditable() && bounds.centerY() > bottomTop;
+            }
+            if (nodes > 0) {
+                screen.setTag(LOW_ID, first);
+                screen.setTag(HIGH_ID, high == null ? last : Math.max(high, last));
+            }
+        }
+        screen.setTag(SCANNED, now);
+        screen.setTag(HAS_INPUT, found);
+        return found;
+    }
+
+    /** Tag of a lifted screen whose padded strip is already filled. */
+    private static final int FILLED = 0x46616b6f;
+
+    /**
+     * Paints the strip a lifted screen leaves under its content with the screen's own background. Compose draws
+     * nothing in the padding, so the window's color would show there as a band behind the glass bar. The color is read
+     * from the pixel at the left edge, just above the strip, which holds the screen's background.
+     *
+     * @param screen the lifted ComposeView
+     * @param barHeight the height of the strip, in pixels
+     */
+    private static void fillStrip(View screen, int barHeight) {
+        if (screen.getTag(FILLED) != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || screen.getHeight() <= barHeight) return;
+        Context context = screen.getContext();
+        while (context instanceof android.content.ContextWrapper && !(context instanceof Activity)) {
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        if (!(context instanceof Activity)) return;
+        screen.setTag(FILLED, true);
+        int[] at = new int[2];
+        screen.getLocationInWindow(at);
+        int x = at[0] + 2;
+        int y = at[1] + screen.getHeight() - barHeight - 6;
+        android.graphics.Bitmap pixel = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+        try {
+            android.view.PixelCopy.request(((Activity) context).getWindow(), new android.graphics.Rect(x, y, x + 1, y + 1), pixel,
+                    result -> {
+                        if (result == android.view.PixelCopy.SUCCESS) screen.setBackgroundColor(pixel.getPixel(0, 0));
+                        else screen.setTag(FILLED, null);
+                    }, screen.getHandler());
+        } catch (RuntimeException e) {
+            screen.setTag(FILLED, null);
+        }
+    }
+
     /** Whether the view is a short, visible one whose bottom edge is the bottom edge of the host: a pinned button or bar. */
     private static boolean isBottomAnchored(View view, View host) {
         if (view.getVisibility() != View.VISIBLE || view.getHeight() == 0 || view.getHeight() >= host.getHeight() * 0.4f
@@ -546,7 +653,15 @@ public final class NavigationBar {
         }
         if (isScreenCompose(root, hostHeight)) {
             // A Compose screen reaches down behind the bar; its Scaffold keeps the floating button above the bar
-            // through scaffoldBottom.
+            // through scaffoldBottom. A screen with a text field near the bottom is lifted above the bar instead, or
+            // the field would sit behind it.
+            if (root instanceof ViewGroup) {
+                boolean keyboard = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && root.getRootWindowInsets() != null
+                        && root.getRootWindowInsets().isVisible(android.view.WindowInsets.Type.ime());
+                boolean lift = barHeight > 0 && !vertical && !keyboard && hasBottomInput(root, host);
+                addBottomPadding((ViewGroup) root, lift ? barHeight : 0);
+                if (lift) fillStrip(root, barHeight);
+            }
             return;
         }
         if (!(root instanceof ViewGroup)) return;

@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -33,6 +34,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -221,6 +223,88 @@ internal fun BytecodePatchContext.navigationBadge() {
     enableCapability("navBadge")
 }
 
+internal const val LANDING_TAB = "$EXTENSION_PACKAGE/ui/LandingTab;"
+internal const val LANDING_TAB_HOOK = "$LANDING_TAB->beforePendingTab(Landroid/app/Activity;Landroid/content/Intent;)V"
+internal const val PENDING_TAB = "com.pinterest.EXTRA_PENDING_TAB"
+internal const val PENDING_TAB_KEPT = "com.pinterest.EXTRA_DO_NOT_RESET_PENDING_TAB"
+
+/**
+ * Opening tab: Pinterest's main screen selects the bottom bar tab its intent names in [PENDING_TAB].
+ * One instance method of the screen reads it. It takes the extra off, turns it into the tab enum
+ * with `valueOf`, and hands the tab, its place and any extras to the bar through the bar's interface,
+ * which adds a tab the bar doesn't have. One other method of the screen calls that reader, after
+ * Pinterest's own signed-in check. The hook goes first in the reader, so the extension can fill the
+ * extra in on a start from the icon, and two stubs give it that signed-in check and the bar's own
+ * lookup of where a tab sits, so it never asks for a tab the bar would have to add.
+ */
+internal fun BytecodePatchContext.landingTab() {
+    val what = "Opening tab"
+    val reader = methodsWithString(PENDING_TAB).filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameters() == listOf("Landroid/content/Intent;") && PENDING_TAB_KEPT in method.strings()
+    }.one("$what: the main screen's pending tab reader")
+    val tab = reader.calls().filter { call ->
+        call.name == "valueOf" && call.parameters() == listOf("Ljava/lang/String;") && call.returnType == call.definingClass
+    }.distinctBy { it.toString() }.one("$what: the tab the reader turns the extra into")
+    val tabType = tab.definingClass
+    val tabs = classDefByOrNull(tabType)?.fields?.map { it.name }.orEmpty()
+    if (!tabs.containsAll(listOf("HOME", "PROFILE", "SEARCH", "NOTIFICATIONS"))) {
+        throw PatchException("$what: $tabType isn't the bottom bar's tab enum")
+    }
+    val select = reader.calls().filter { call ->
+        call.parameters() == listOf(tabType, "I", "Landroid/os/Bundle;", "Z") && call.returnType == "V"
+    }.distinctBy { it.toString() }.one("$what: the bar's tab selection")
+    val bar = select.definingClass
+    if (classDefByOrNull(bar)?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } != true) {
+        throw PatchException("$what: $bar isn't the bar's interface")
+    }
+    val field = reader.fields().filter { it.type == bar }.distinctBy { it.toString() }.one("$what: the screen's bar")
+    val place = classDefBy(bar).methods.filter { method ->
+        method.parameters() == listOf(tabType) && method.returnType == "I"
+    }.one("$what: the bar's lookup of where a tab sits")
+    val screen = classDefBy(reader.definingClass)
+    val caller = screen.methods.filter { method ->
+        method.calls().any { it.name == reader.name && it.definingClass == screen.type && it.parameters() == reader.parameters() }
+    }.one("$what: the call into the pending tab reader")
+    val beforeReader = caller.instructions().takeWhile { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        call == null || call.name != reader.name || call.definingClass != screen.type
+    }
+    val signedIn = beforeReader.filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull {
+        ((it as ReferenceInstruction).reference as? MethodReference)?.takeIf { call ->
+            call.parameterTypes.isEmpty() && call.returnType == "Z"
+        }
+    }.distinctBy { it.toString() }.one("$what: Pinterest's signed-in check before the reader")
+    val target = mutable(reader)
+    if ((target.implementation!!.instructions[0] as BuilderInstruction).location.labels.isNotEmpty()) {
+        throw PatchException("$what: something in the reader jumps back to its start")
+    }
+    requireStatusMethod("landingTab")
+    requireStub(LANDING_TAB, "signedIn")
+    requireStub(LANDING_TAB, "tabIndex")
+
+    writeStub(LANDING_TAB, "signedIn", 1, """
+        invoke-static { }, $signedIn
+        move-result v0
+        return v0
+    """)
+    writeStub(LANDING_TAB, "tabIndex", 4, """
+        check-cast p0, ${field.definingClass}
+        iget-object v0, p0, $field
+        if-eqz v0, :hush_no_bar
+        invoke-static { p1 }, $tab
+        move-result-object v1
+        invoke-interface { v0, v1 }, $bar->${place.name}($tabType)I
+        move-result v0
+        return v0
+        :hush_no_bar
+        const/4 v0, -0x1
+        return v0
+    """)
+    target.addInstructions(0, "invoke-static/range { p0 .. p1 }, $LANDING_TAB_HOOK")
+    enableCapability("landingTab")
+}
+
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
 val hideNavigationButtonsPatch = bytecodePatch(
@@ -229,7 +313,8 @@ val hideNavigationButtonsPatch = bytecodePatch(
         "switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and " +
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
         "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
-        "when it shows. Starts off. Turn them on in HushPinterest settings > Interface.",
+        "when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon. " +
+        "Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Navigation")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -309,6 +394,7 @@ val hideNavigationButtonsPatch = bytecodePatch(
         optionalTarget("Hide navigation buttons", "Hide Home tabs") { hideHomeTabs() }
         optionalTarget("Hide navigation buttons", "Second Search tap") { searchTabKeyboard(navigation) }
         optionalTarget("Hide navigation buttons", "Hide Notifications dot") { navigationBadge() }
+        optionalTarget("Hide navigation buttons", "Opening tab") { landingTab() }
         enableCapability("navigationButtons")
         enableStatus("hideNavigationButtons")
     }

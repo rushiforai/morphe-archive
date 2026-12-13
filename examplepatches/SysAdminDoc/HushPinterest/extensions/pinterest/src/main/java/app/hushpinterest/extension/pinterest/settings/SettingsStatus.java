@@ -40,6 +40,7 @@ public final class SettingsStatus {
     public static boolean feedAiPins() { return false; }
     public static boolean aiLabel() { return false; }
     public static boolean aiLabelFirst() { return false; }
+    public static boolean blurAiPins() { return false; }
 
     public static boolean hideShopping() { return false; }
     public static boolean feedShopping() { return false; }
@@ -54,7 +55,9 @@ public final class SettingsStatus {
     public static boolean feedSeenPins() { return false; }
     public static boolean feedHomeSuggestions() { return false; }
     public static boolean feedBlockedPeople() { return false; }
+    public static boolean boardsOpenOnSaves() { return false; }
     public static boolean feedbackFlyout() { return false; }
+    public static boolean blurFilteredPins() { return false; }
     public static boolean keepHomeFeed() { return false; }
     public static boolean homeFeed() { return false; }
     public static boolean homeBack() { return false; }
@@ -108,6 +111,7 @@ public final class SettingsStatus {
     public static boolean homeTabs() { return false; }
     public static boolean searchKeyboard() { return false; }
     public static boolean navBadge() { return false; }
+    public static boolean landingTab() { return false; }
     public static boolean hideHeaderButtons() { return false; }
     public static boolean headerButtons() { return false; }
     public static boolean creatorHub() { return false; }
@@ -125,6 +129,7 @@ public final class SettingsStatus {
     public static boolean blackSearchBubbles() { return false; }
     public static boolean transparentGestureBar() { return false; }
     public static boolean transparentStatusBar() { return false; }
+    public static boolean pinUnderStatusBar() { return false; }
     public static boolean hideCloseupButtons() { return false; }
     public static boolean closeupButtons() { return false; }
     public static boolean closeupSearchLabel() { return false; }
@@ -169,6 +174,7 @@ public final class SettingsStatus {
     public static boolean swipeToClosePins() { return false; }
     public static boolean pullToDismiss() { return false; }
     public static boolean pinPageArrows() { return false; }
+    public static boolean volumeKeys() { return false; }
     public static boolean fullSizeProfilePhotos() { return false; }
     public static boolean profilePhotoSheet() { return false; }
     public static boolean bestVideoQuality() { return false; }
@@ -206,6 +212,7 @@ public final class SettingsStatus {
     public static boolean boardSavePause() { return false; }
     public static boolean boardOrderWhenSaving() { return false; }
     public static boolean boardPickerSort() { return false; }
+    public static boolean alwaysAskForBoard() { return false; }
     public static boolean pinVideoPlayback() { return false; }
     public static boolean pinVideoAutoplay() { return false; }
     public static boolean pinVideoSound() { return false; }

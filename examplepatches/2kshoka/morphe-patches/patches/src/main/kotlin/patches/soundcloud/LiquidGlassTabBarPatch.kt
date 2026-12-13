@@ -16,6 +16,7 @@ val liquidGlassTabBarPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(INTERFACE)
     dependsOn(originalInput)
     extendWith("extensions/soundcloud.mpe")
 

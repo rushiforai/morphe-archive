@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.shared.misc.audio.silence
@@ -19,7 +20,17 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+
+/**
+ * The position of the playback parameters is the only parameter before YouTube Music 9.50,
+ * which added a boolean after it.
+ */
+private fun Method.hasPlaybackPositionParameters(): Boolean {
+    val types = parameterTypes.map(CharSequence::toString)
+    return types == listOf("J") || types == listOf("J", "Z")
+}
 
 /**
  * DefaultAudioSink's applyAudioProcessorPlaybackParameters,
@@ -36,7 +47,6 @@ internal object ApplySkipSilenceFingerprint : Fingerprint(
         ),
     ),
     returnType = "V",
-    parameters = listOf("J"),
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
@@ -52,7 +62,8 @@ internal object ApplySkipSilenceFingerprint : Fingerprint(
             definingClass = "this",
             opcode = Opcode.IPUT_BOOLEAN
         )
-    )
+    ),
+    custom = { method, _ -> method.hasPlaybackPositionParameters() }
 )
 
 /**
@@ -76,11 +87,11 @@ internal fun setSkipSilenceEnabledFingerprint(flag: FieldReference) = Fingerprin
 internal object SkipSilenceProcessorEnabledFingerprint : Fingerprint(
     classFingerprint = ApplySkipSilenceFingerprint,
     returnType = "V",
-    parameters = listOf("J"),
     filters = listOf(
         fieldAccess(opcode = Opcode.IGET_BOOLEAN, definingClass = "this"),
         fieldAccess(opcode = Opcode.IPUT_BOOLEAN)
-    )
+    ),
+    custom = { method, _ -> method.hasPlaybackPositionParameters() }
 )
 
 /**

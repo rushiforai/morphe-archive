@@ -44,6 +44,8 @@ public final class LocketPatchesSettings {
     static final String KEY_LANGUAGE = "lp_language";
     static final String KEY_CUSTOM_CAPTIONS_SPEC = "lp_custom_captions_spec";
     static final String KEY_VIEWFINDER_ICONS_VISIBLE = "lp_viewfinder_icons_visible";
+    static final String KEY_FLOATING_HUB_PILL = "lp_floating_hub_pill";
+    static final String KEY_TWO_FINGER_HUB_GESTURE = "lp_two_finger_hub_gesture";
     static final String KEY_LAST_CUSTOM_TIMER_SEC = "lp_last_custom_timer_sec";
 
     private static final EnumSet<LocketPatchFeature> APPLIED =
@@ -224,8 +226,8 @@ public final class LocketPatchesSettings {
         LocketPatchesLogger.LogMode target = mode != null ? mode : LocketPatchesLogger.LogMode.STANDARD;
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(KEY_LOG_MODE, target.id).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + KEY_LOG_MODE + " = " + target.id);
+        if (prefs != null) {
+            prefs.edit().putString(KEY_LOG_MODE, target.id).apply();
         }
         LocketPatchesLogger.applyMode(target);
     }
@@ -243,8 +245,8 @@ public final class LocketPatchesSettings {
         app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(target.id);
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(KEY_LANGUAGE, target.id).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + KEY_LANGUAGE + " = " + target.id);
+        if (prefs != null) {
+            prefs.edit().putString(KEY_LANGUAGE, target.id).apply();
         }
         LocketPatchesLogger.info("Settings", "Language = " + target.id);
     }
@@ -263,8 +265,8 @@ public final class LocketPatchesSettings {
         init(context);
         String clean = spec == null ? "" : spec.trim();
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(KEY_CUSTOM_CAPTIONS_SPEC, clean).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + KEY_CUSTOM_CAPTIONS_SPEC);
+        if (prefs != null) {
+            prefs.edit().putString(KEY_CUSTOM_CAPTIONS_SPEC, clean).apply();
         }
         LocketPatchesLogger.info("Settings", "Saved custom captions spec (len=" + clean.length() + ")");
     }
@@ -334,6 +336,44 @@ public final class LocketPatchesSettings {
         LocketGridDrawable.refreshAll();
     }
 
+    /**
+     * Live visibility preference for the floating "X0R" corner pill (#116):
+     * defaults to {@code false} whenever the native in-Settings entry row is installed (keeping
+     * screenshots clean), while automatically falling back to {@code true} only if native
+     * Settings row injection was unavailable.
+     */
+    public static boolean isFloatingHubPillVisible() {
+        boolean defaultVisible = defaultFloatingHubPillVisible(LocketPatchesEntry.isNativeSettingsEntryInstalled());
+        SharedPreferences prefs = preferences();
+        if (prefs == null || !prefs.contains(KEY_FLOATING_HUB_PILL)) {
+            return defaultVisible;
+        }
+        return prefs.getBoolean(KEY_FLOATING_HUB_PILL, defaultVisible);
+    }
+
+    static boolean defaultFloatingHubPillVisible(boolean nativeSettingsEntryInstalled) {
+        return !nativeSettingsEntryInstalled;
+    }
+
+    public static void setFloatingHubPillVisible(Context context, boolean visible) {
+        setBoolean(context, KEY_FLOATING_HUB_PILL, visible);
+        LocketPatchesEntry.refreshFloatingHubPill(context);
+    }
+
+    /**
+     * Live toggle for the 2-finger hold gesture that opens Locket Aurora Settings (#153).
+     * Defaults strictly to {@code false} (OFF) so pinching to zoom the camera never opens
+     * Settings accidentally; users can opt in live from the CHUNG / MASTER section.
+     */
+    public static boolean isTwoFingerHubGestureEnabled() {
+        SharedPreferences prefs = preferences();
+        return prefs != null && prefs.getBoolean(KEY_TWO_FINGER_HUB_GESTURE, false);
+    }
+
+    public static void setTwoFingerHubGestureEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_TWO_FINGER_HUB_GESTURE, enabled);
+    }
+
     public static Context getAppContext() {
         return appContext;
     }
@@ -360,9 +400,7 @@ public final class LocketPatchesSettings {
         SharedPreferences prefs = preferences();
         if (prefs != null) {
             String clean = value == null ? "" : value;
-            if (!prefs.edit().putString(key, clean).commit()) {
-                LocketPatchesLogger.warn("Settings", "Failed to persist extra pref " + key);
-            }
+            prefs.edit().putString(key, clean).apply();
         }
     }
 
@@ -721,9 +759,7 @@ public final class LocketPatchesSettings {
                     && clamped > 0 && clamped != 3 && clamped != 5 && clamped != 10) {
                 editor.putInt(KEY_LAST_CUSTOM_TIMER_SEC, clamped);
             }
-            if (!editor.commit()) {
-                LocketPatchesLogger.warn("Settings", "Failed to persist " + option.prefKey + " = " + clamped);
-            }
+            editor.apply();
         }
         LocketPatchesLogger.info("Settings", "Option " + option.id + " = " + clamped);
         notifyLiveOptionChanged(option);
@@ -770,8 +806,8 @@ public final class LocketPatchesSettings {
         }
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(option.prefKey, normalized).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + option.prefKey);
+        if (prefs != null) {
+            prefs.edit().putString(option.prefKey, normalized).apply();
         }
         LocketPatchesLogger.info("Settings", "Option " + option.id + " = " + normalized);
         notifyLiveOptionChanged(option);
@@ -934,9 +970,7 @@ public final class LocketPatchesSettings {
             if (option == LocketPatchOption.CAMERA_SELF_TIMER_SEC) {
                 editor.remove(KEY_LAST_CUSTOM_TIMER_SEC);
             }
-            if (!editor.commit()) {
-                LocketPatchesLogger.warn("Settings", "Failed to reset " + option.prefKey);
-            }
+            editor.apply();
         }
         LocketPatchesLogger.info("Settings", "Reset option " + option.id + " to default");
         notifyLiveOptionChanged(option);
@@ -1313,8 +1347,8 @@ public final class LocketPatchesSettings {
     private static void setBoolean(Context context, String key, boolean value) {
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putBoolean(key, value).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + key + " = " + value);
+        if (prefs != null) {
+            prefs.edit().putBoolean(key, value).apply();
         }
         LocketPatchesLogger.info("Settings", "Toggle " + key + " = " + value);
     }

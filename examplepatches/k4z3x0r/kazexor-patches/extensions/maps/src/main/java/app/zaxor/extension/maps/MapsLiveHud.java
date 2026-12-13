@@ -362,6 +362,7 @@ public final class MapsLiveHud {
                     MapsSpeedCameraRadar.onLocationFix(curAct, loc);
                     MapsWindshieldHudProjector.syncOverlay(curAct, loc);
                     MapsGeoFenceAndDestinationWakeAlarmEngine.onLocationFix(curAct, loc);
+                    MapsViewDeclutterAndZoomEngine.onLocationFix(curAct, loc);
                 }
                 refreshUi(loc);
             }

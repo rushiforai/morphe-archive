@@ -343,22 +343,62 @@ val subscriptionsTabSearchPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_feed_screen",
-            preferenceKey = "morphe_yt_subs_search_entry",
-            title = "Subscriptions tab search"
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_subs_search_default_mode_entries",
+            entries = listOf("Videos first", "Channels first"),
+            valuesName = "morphe_yt_subs_search_default_mode_values",
+            values = listOf("VIDEOS", "CHANNELS")
         )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_feed_screen",
+            screenKey = "morphe_yt_subs_search_screen",
+            title = "Subscriptions tab search",
+            summary = "Search videos and channels strictly within your Subscriptions feed"
+        ) {
+            appendCategory(
+                key = "morphe_yt_subs_search_main_cat",
+                title = "Subscriptions search"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_subs_search_enabled",
+                    title = "Enable Subscriptions tab search",
+                    summary = "Open scoped Subscriptions search when tapping the search icon on the Subscriptions tab"
+                )
+                appendList(
+                    key = "morphe_yt_subs_search_default_mode",
+                    title = "Default results filter",
+                    entriesArray = "morphe_yt_subs_search_default_mode_entries",
+                    entryValuesArray = "morphe_yt_subs_search_default_mode_values"
+                )
+                appendSwitch(
+                    key = "morphe_yt_subs_search_include_shorts",
+                    title = "Include Shorts in results",
+                    summary = "Show Shorts uploaded by subscribed channels in Subscriptions search results"
+                )
+                appendSeekBar(
+                    key = "morphe_yt_subs_search_max_pages",
+                    title = "Max feed pages to index",
+                    summary = "How many Subscriptions feed pages to index for search (2 to 15 pages)"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_subs_search_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_subs_search_reset",
+                    title = "Reset Subscriptions search settings",
+                    summary = "Restore Subscriptions search defaults"
+                )
+            }
+        }
         val iconFile = resourceFile(SUBS_SEARCH_DRAWABLE_PATH)
         iconFile.parentFile?.mkdirs()
         iconFile.writeText(SUBS_SEARCH_ICON_VECTOR_XML)
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_feed_screen", "morphe_general_screen"),
-            preferenceKey = "morphe_yt_subs_search_entry",
-            title = "Subscriptions tab search"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         // 1. Register MainActivity lifecycle tracking.
         YtFullscreenMainActivityOnCreateFingerprint.clearMatch()

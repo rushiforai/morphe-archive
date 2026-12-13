@@ -208,13 +208,8 @@ object NativeSettingsPage {
     }
 
     private fun showHaiagaruFromIndex(host: Activity) {
-        if (host.intent.getIntExtra("preferenceXml", 0) == indexResource(host)) {
-            SettingsAppearance.openHaiagaru(host)
-            host.finish()
-        } else {
-            host.onBackPressed()
-            if (!host.isFinishing && !host.isDestroyed) SettingsAppearance.openHaiagaru(host)
-        }
+        SettingsAppearance.openHaiagaru(host)
+        if (host.intent.getIntExtra("preferenceXml", 0) == indexResource(host)) host.finish()
     }
 
     /** Handle ChMate's action-bar Up button on our embedded search/category pages. */

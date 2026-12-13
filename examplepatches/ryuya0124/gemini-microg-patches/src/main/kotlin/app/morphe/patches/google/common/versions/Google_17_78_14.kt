@@ -25,6 +25,7 @@ val google177814 = google177620.copy(
         "2026-11-26: both emulators reached Gemini sign-in; authenticated chat and Samsung Secure Folder remain unverified"
     ),
     hooks = previous - HookId.GEMINI_HAPTICS_COMPOSE + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Ldvxe;"),
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
             className = "Lamhr;", methodName = "b",
             methodDescriptor = "(Lhmwl;)Ljava/lang/Object;", fieldName = "a", fieldType = "Landroid/content/Context;",

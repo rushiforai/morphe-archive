@@ -1,7 +1,7 @@
 package app.template.patches.telegram.signature
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.document
 import app.template.patches.shared.cert.seedCert
 import app.template.patches.shared.firebase.spoofFirebaseCertHashPatch
 import app.template.patches.shared.installer.spoofInstallSourcePatch
@@ -32,7 +32,7 @@ private const val TELEGRAM_CERT =
     "Cl79FlpiBmnYCiIaBKx9aLOBEVDHac+X0ydL6bnyfExYd+q7z4mQQJ5ZQ9+N61Cf" +
     "qD1o6rx098WXZ0M="
 
-internal val telegramCertSeedPatch = resourcePatch(default = false) {
+internal val telegramCertSeedPatch = patch(default = false) {
     execute {
         // Read the decoded manifest through the resource-patch XML API. Reading the raw
         // AndroidManifest.xml bytes as UTF-8 is not reliable for binary AXML manifests.
@@ -50,7 +50,7 @@ internal val telegramCertSeedPatch = resourcePatch(default = false) {
     }
 }
 
-val telegramBasePatch = bytecodePatch(default = false) {
+val telegramBasePatch = patch(default = false) {
     dependsOn(
         telegramCertSeedPatch,
         spoofSignatureVerificationPatch,

@@ -271,6 +271,20 @@ Smallest	En küçük
 Video file name	Video dosya adı
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Videoların adı %1$s olur. Fotoğrafların adı her zaman %2$s ile başlar, ardından tarih ve saat gelir.
 Videos go to %1$s and photos to %2$s.	Videolar %1$s klasörüne, fotoğraflar %2$s klasörüne kaydedilir.
+Save the author with a video	Videoyla birlikte paylaşanı kaydet
+Save the post's text with a video	Videoyla birlikte gönderinin metnini kaydet
+Saving a video also writes the poster's username into a text file.	Bir video kaydedildiğinde, paylaşan kişinin kullanıcı adı da bir metin dosyasına yazılır.
+Saving a video also writes the post's text and caption into a text file.	Bir video kaydedildiğinde, gönderinin metni ve açıklaması da bir metin dosyasına yazılır.
+The text file goes to %1$s and takes the video's name.	Metin dosyası %1$s klasörüne gider ve videonun adını alır.
+Save replies with a video	Videoyla birlikte yanıtları kaydet
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	Bir video kaydedildiğinde, Threads'in zaten yüklediği yanıtlar da bir metin dosyasına yazılır. Yanıtlarının yüklenmesi için gönderiyi kaydetmeden önce açın.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	%1$s gerekir, ancak bu derlemede yok. Yanıtları kaydetmek için onu seçerek yeniden yamalayın.
+Maximum replies	En fazla yanıt
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	Metin dosyası, Threads'in zaten yüklediği yanıtlardan en fazla %1$s tanesini Threads'in sırasıyla listeler.
+Reply depth	Yanıt derinliği
+Replies to the post only	Yalnızca gönderiye verilen yanıtlar
+Only replies to the post go in the text file.	Metin dosyasına yalnızca gönderiye verilen yanıtlar girer.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	Gönderiye verilen yanıtlar ve altlarındaki yanıtlar, %1$s. seviyeye kadar. Bir yanıtın kendi yanıtları yalnızca onu Threads'te açtıysanız yer alır.
 Version code raised	Sürüm kodu yükseltildi
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	Sürüm numarası Android'in izin verdiği en yüksek değere ayarlı, bu yüzden Google Play Meta güncellemelerini bu sürümün üzerine önermez. Threads yine gerçek sürümünü görür. Orijinal Threads'e dönmek için önce bunu kaldır, bu da Threads'in bu telefondaki verilerini siler. Sonraki HushThreads sürümleri de Change version code ister, yoksa bunun üzerine kurulmaz.
 the raised version code	yükseltilmiş sürüm kodu
@@ -421,6 +435,9 @@ Hide interest prompts	İlgi sorularını gizle
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Bir gönderiyle ilgilenip ilgilenmediğinizi veya arama sonuçlarının alakalı olup olmadığını soran kartları kaldırır. Sizin yerinize hiçbir şey yanıtlanmaz.
 Hide the Activity badge	Etkinlik rozetini gizle
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Etkinlik sekmesindeki kırmızı noktayı veya sayıyı kaldırır, böylece yeni yanıtlar ve beğeniler rozet göstermez. Mesajlar kendi rozetini korur. Değişikliği görmek için Threads'i yeniden başlat.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	Bildirim isteklerini gizle
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads, Etkinlik'te ve mesajlarında bildirimleri açmanı istemeyi bırakır. Bildirim ayarların olduğu gibi kalır.
 Floating tab bar	Yüzen sekme çubuğu
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	Sekme çubuğu, akışının üzerinde yuvarlak ve yarı saydam bir çubuk olarak durur, bulunduğun sekme vurgulanır. Aşağı kaydırınca kaybolur, yukarı kaydırınca geri gelir. Değişikliği görmek için Threads'i yeniden başlat.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

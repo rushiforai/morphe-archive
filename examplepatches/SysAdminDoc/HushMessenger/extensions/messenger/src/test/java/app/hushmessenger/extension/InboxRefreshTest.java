@@ -3,6 +3,7 @@ package app.hushmessenger.extension;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
+import kotlin.jvm.functions.Function0;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -32,11 +33,19 @@ public class InboxRefreshTest {
         /** 584's one-argument subscribe, which a 585 route must never reach. */
         static void A06(Supplier supplier) { supplier.subscribes++; }
 
+        /** 589's subscribe, with the callback stock's retries leave null. */
+        static void A08(Supplier supplier, Function0<?> done, boolean retry) {
+            supplier.subscribes++;
+            if (!retry) supplier.unflagged++;
+            if (done != null) supplier.unflagged++;
+        }
+
         void A05(Supplier supplier, boolean retry) { supplier.subscribes++; }
     }
 
     private static final String TYPE = "L" + Supplier.class.getName().replace('.', '/') + ";";
     private static final String ROUTE = TYPE + "->A04(" + TYPE + "Z)V|" + TYPE + "->A00:I";
+    private static final String DONE_ROUTE = TYPE + "->A08(" + TYPE + "Lkotlin/jvm/functions/Function0;Z)V|" + TYPE + "->A00:I";
     private static final long FIRST_CHECK = InboxRefresh.CHECKS_MS[0];
     private static final long ALL_CHECKS = InboxRefresh.CHECKS_MS[InboxRefresh.CHECKS_MS.length - 1];
     private static final int MOST_SUBSCRIBES = InboxRefresh.CHECKS_MS.length;
@@ -79,6 +88,25 @@ public class InboxRefreshTest {
         idle(60_000);
         assertEquals(MOST_SUBSCRIBES, supplier.subscribes);
         assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void a589RouteSubscribesWithNoCallbackAndTheFlagSet() {
+        on();
+        Supplier supplier = new Supplier();
+        InboxRefresh.refresh(supplier, DONE_ROUTE);
+        idle(ALL_CHECKS + 60_000);
+        assertEquals(MOST_SUBSCRIBES, supplier.subscribes);
+        assertEquals(0, supplier.unflagged);
+        assertTrue(Settings.hookErrors.isEmpty());
+        // The callback route never reaches the two-argument call, nor the other way round.
+        for (String route : new String[] {DONE_ROUTE.replace("->A08(", "->A04("), ROUTE.replace("->A04(", "->A08(")}) {
+            Settings.hookErrors.clear();
+            Supplier other = new Supplier();
+            InboxRefresh.refresh(other, route);
+            assertNotNull(route, Settings.hookErrors.get("people"));
+            idle(ALL_CHECKS);
+            assertEquals(route, 0, other.subscribes);
+        }
     }
 
     /** #30: one check at 2.5 s left the footer up for about 5 seconds, so the first subscribe has to land sooner. */

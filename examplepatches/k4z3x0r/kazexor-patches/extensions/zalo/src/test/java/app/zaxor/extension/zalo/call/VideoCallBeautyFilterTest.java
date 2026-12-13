@@ -1,8 +1,10 @@
 package app.zaxor.extension.zalo.call;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -91,6 +93,7 @@ public class VideoCallBeautyFilterTest {
         assertTrue(rect.contains("uniform vec4 uKxBeautyA;"));
         assertTrue(rect.contains("uniform vec4 uKxBeautyB;"));
         assertTrue(rect.contains("kxApplyStudioBeauty(interp_tc, src.rgb, 0.0)"));
+        assertTrue(rect.contains("kxHardLight("));
         assertFalse("GLSL ES 1.00 forbids passing samplerExternalOES as a function parameter (#104/#105)",
             rect.contains("kxApplyStudioBeauty(samplerExternalOES"));
         assertFalse("Regular OES shader must not add unused exposureValue", rect.contains("exposureValue"));
@@ -128,6 +131,58 @@ public class VideoCallBeautyFilterTest {
         assertTrue(yuvConv.contains("uniform vec2 xUnit;"));
         assertTrue(yuvConv.contains("uniform vec4 coeffs;"));
         assertTrue(yuvConv.contains("kxSampleBeauty("));
+        assertTrue(yuvConv.contains("kxYuvHardLight("));
+    }
+
+    @Test
+    public void transformOutgoingMatrixFlipsHorizontallyOnlyWhenEnabledOnFrontCamera() {
+        float[] identity = {
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f,
+        };
+        float[] expectedFlipIdentity = {
+            -1f, 0f, 0f, 0f,
+             0f, 1f, 0f, 0f,
+             0f, 0f, 1f, 0f,
+             1f, 0f, 0f, 1f,
+        };
+
+        // Disabled -> zero-copy passthrough
+        VideoCallBeautyFilter.setConfigForTest(new VideoCallBeautyFilter.Config(false, true, 56, 24, 18, 54, 38, false));
+        VideoCallBeautyFilter.setFrontCameraActiveForTest(true);
+        assertSame(identity, VideoCallBeautyFilter.transformOutgoingMatrix(identity));
+
+        // Enabled + front camera -> right-multiplies horizontalFlipMatrix (even with beauty OFF)
+        VideoCallBeautyFilter.setConfigForTest(new VideoCallBeautyFilter.Config(false, true, 56, 24, 18, 54, 38, true));
+        float[] flipped = VideoCallBeautyFilter.transformOutgoingMatrix(identity);
+        assertArrayEquals(expectedFlipIdentity, flipped, 1e-6f);
+        // Involution: flipping twice recovers original matrix exactly
+        assertArrayEquals(identity, VideoCallBeautyFilter.multiplyHorizontalFlip(flipped), 1e-6f);
+
+        // Portrait 90-degree rotated camera matrix: maps (x, y) -> (y, 1 - x)
+        float[] rot90 = {
+            0f, -1f, 0f, 0f,
+            1f,  0f, 0f, 0f,
+            0f,  0f, 1f, 0f,
+            0f,  1f, 0f, 1f,
+        };
+        float[] rot90Flipped = VideoCallBeautyFilter.transformOutgoingMatrix(rot90);
+        // Evaluate at output left-edge (x=0, y=0.25) -> should sample what original sampled at (x=1, y=0.25) = (0.25, 0)
+        float u0 = rot90Flipped[0] * 0f + rot90Flipped[4] * 0.25f + rot90Flipped[12];
+        float v0 = rot90Flipped[1] * 0f + rot90Flipped[5] * 0.25f + rot90Flipped[13];
+        assertEquals(0.25f, u0, 1e-6f);
+        assertEquals(0.0f, v0, 1e-6f);
+
+        // Rear camera -> MUST NOT mirror outgoing video
+        VideoCallBeautyFilter.setFrontCameraActiveForTest(false);
+        assertSame(rot90, VideoCallBeautyFilter.transformOutgoingMatrix(rot90));
+
+        // Null / malformed matrix guard
+        assertEquals(null, VideoCallBeautyFilter.transformOutgoingMatrix(null));
+        float[] shortMat = new float[4];
+        assertSame(shortMat, VideoCallBeautyFilter.transformOutgoingMatrix(shortMat));
     }
 
     @Test
@@ -230,5 +285,6 @@ public class VideoCallBeautyFilterTest {
         assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.VIDEO_BEAUTY_ROSY));
         assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.VIDEO_BEAUTY_WARMTH));
         assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.VIDEO_BEAUTY_CLARITY));
+        assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.VIDEO_BEAUTY_MIRROR_OUTGOING));
     }
 }

@@ -1,5 +1,10 @@
 package app.morphe.patches.shared.opus
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.checkCast
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.util.getReference
 import app.morphe.util.fingerprint.legacyFingerprint
 import app.morphe.util.or
@@ -46,3 +51,30 @@ internal val codecSelectorFingerprint = legacyFingerprint(
     }
 )
 
+
+/**
+ * 21.49+ reads the codec set from a supplier field instead of a static method.
+ * The match ends at the cast of the set the default codecs are copied from.
+ */
+internal object CodecSelectorSupplierFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "L",
+    filters = listOf(
+        opcode(Opcode.NEW_INSTANCE),
+        opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+        opcode(Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        checkCast("Ljava/util/Set;", location = MatchAfterImmediately()),
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = "Ljava/util/HashSet;",
+            name = "<init>",
+            parameters = listOf("Ljava/util/Collection;"),
+            location = MatchAfterImmediately()
+        )
+    ),
+    custom = { method, _ ->
+        method.parameterTypes.size == 5 && method.parameterTypes.last() == "Ljava/lang/String;"
+    }
+)

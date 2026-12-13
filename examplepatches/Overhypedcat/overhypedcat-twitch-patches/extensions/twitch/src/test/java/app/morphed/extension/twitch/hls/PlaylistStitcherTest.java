@@ -199,4 +199,30 @@ public class PlaylistStitcherTest {
         process(Playlists.media("n", 100, "llll", false), PlaylistStitcher.NATIVE);
         assertTrue("its last playlist is served again", stitcher.canHoldBack(preRoll));
     }
+
+    /** Twitch's real layout: each stitched-ad marker right before its ad's first segment, dated at it. */
+    private static String realLayout(long first, String kinds) {
+        String text = Playlists.media("n", first, kinds, false);
+        int ad = kinds.indexOf('a');
+        if (ad < 0) return text;
+        String at = "#EXT-X-PROGRAM-DATE-TIME:" + java.time.Instant.ofEpochMilli(Playlists.time(first + ad));
+        String marker = "#EXT-X-DATERANGE:ID=\"stitched-ad-" + (first + ad) + "\",CLASS=\"twitch-stitched-ad\",START-DATE=\""
+                + java.time.Instant.ofEpochMilli(Playlists.time(first + ad)) + "\",DURATION=10.000";
+        int where = text.indexOf(at);
+        int line = text.lastIndexOf('\n', where - 2) + 1; // (before its discontinuity, as Twitch puts it)
+        return text.substring(0, line) + marker + "\n" + text.substring(line);
+    }
+
+    @Test
+    public void aPollOlderThanWhatThePlayerHasGivesTheLastPlaylistAgain() {
+        process(realLayout(100, "llll"), PlaylistStitcher.NATIVE);
+        process(realLayout(102, "llaa"), PlaylistStitcher.NATIVE);
+        String newer = process(realLayout(104, "aall"), PlaylistStitcher.NATIVE);
+        // a slow poll that outlived the newer one: only segments the player has, older than its newest
+        String older = process(realLayout(101, "llla"), PlaylistStitcher.NATIVE);
+        assertSame(newer, older);
+        // a newer one after it goes on as usual
+        String next = process(realLayout(106, "llll"), PlaylistStitcher.NATIVE);
+        assertTrue(next.contains(Playlists.segment("n", 109)));
+    }
 }

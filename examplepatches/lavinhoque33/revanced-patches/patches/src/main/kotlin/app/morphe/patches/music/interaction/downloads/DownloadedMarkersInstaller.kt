@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-19.
  * Written by lavinhoque33, 2026-11-07.
@@ -37,8 +38,9 @@ private const val VIEW_GROUP = "Landroid/view/ViewGroup;"
 private fun List<CharSequence>.names() = map { it.toString() }
 
 /**
- * The base of the list-row presenters, in 9.40.51 / 9.15.51 / 8.30.54 order: `Ladic.ho` / `Lbdmw.fT` / `Lazwn.fu`,
- * bridging to the abstract bind `d` / `fU` / `fv`, interface `Ladhl` / `Lbdlz` / `Lazvs` whose only `()View` method
+ * The base of the list-row presenters, in 9.50.51 / 9.40.51 / 9.15.51 / 8.30.54 order: `Ladzr.is` / `Ladic.ho` /
+ * `Lbdmw.fT` / `Lazwn.fu`, bridging to the abstract bind `d` / `d` / `fU` / `fv`, interface `Ladza` / `Ladhl` /
+ * `Lbdlz` / `Lazvs` whose only `()View` method
  * is the presenter's root view. Matched by shape: the one final `(L, Object)V` of an abstract class with one
  * interface that asks its own abstract `(Object)[B` method first and ends by calling its own abstract `(L, Object)V`.
  */
@@ -65,10 +67,10 @@ internal val rowPresenterBindFingerprint = Fingerprint(
 )
 
 /**
- * The bind of the grid card presenter, in 9.45.51 / 9.40.51 / 9.15.51 / 8.30.54 / 8.28.54 / 8.12.54 order:
- * `Ljdx.hW` / `Ljeb.ho` / `Lqry.fT` / `Lqcn.fu` / `Lqbf.fp` / `Lpsg.eQ`. It is a different class from the list-row
- * presenters: it implements the same interface directly and does not extend their base, so the row hook never sees
- * it. Matched by its class, the only one whose constructor inflates `music_two_row_item`: the one public final
+ * The bind of the grid card presenter, in 9.50.51 / 9.45.51 / 9.40.51 / 9.15.51 / 8.30.54 / 8.28.54 / 8.12.54 order:
+ * `Ljgs.is` / `Ljdx.hW` / `Ljeb.ho` / `Lqry.fT` / `Lqcn.fu` / `Lqbf.fp` / `Lpsg.eQ`. It is a different class from the
+ * list-row presenters: it implements the same interface directly and does not extend their base, so the row hook never
+ * sees it. Matched by its class, the only one whose constructor inflates `music_two_row_item`: the one public final
  * `(L, Object)V` of a final class with one interface.
  */
 internal val gridCardBindFingerprint = Fingerprint(
@@ -89,8 +91,9 @@ internal val gridCardBindFingerprint = Fingerprint(
 /**
  * Shows the green downloaded checks. Rows: every list-row presenter bind reports its root view and model.
  * Cards: the grid card presenter bind of the Library's grid view reports the same.
- * Header: the playlist/album header presenter (the class of [ElementsContainerFingerprint], `Ljbl` / `Lqmm` / `Lpxa`)
- * reports its elements container after adding the Elements view in `i` / `j` / `j` (`Lmbf.K` / `Lqhj.c` / `Lprn.c`).
+ * Header: the playlist/album header presenter (the class of [ElementsContainerFingerprint], `Ljeb` / `Ljbl` /
+ * `Lqmm` / `Lpxa`) reports its elements container after adding the Elements view in `i` / `i` / `j` / `j`
+ * (`Ljls.f` in 9.50.51, `Lmbf.K` / `Lqhj.c` / `Lprn.c` before).
  * The track rows of an album page need no hook of their own: they are found in the page's view tree from the header
  * (see `DownloadedAlbumRows`), because they never pass through a bind that reports a model.
  * Each hook is resolved before it is applied and an unfamiliar app only warns: no check, never a failed patch.

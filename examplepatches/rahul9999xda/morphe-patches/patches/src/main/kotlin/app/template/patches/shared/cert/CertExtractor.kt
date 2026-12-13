@@ -1,6 +1,10 @@
 package app.template.patches.shared.cert
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -144,7 +148,7 @@ internal fun extractFromFile(file: File, source: String = "extracted"): Boolean 
  * You can also paste cert values directly if you already have them
  * (e.g. from APKMirror or apksigner).
  */
-val extractApkCertificatePatch = rawResourcePatch(
+val extractApkCertificatePatch = patch(
     name = "Provide Original app certificate",
     description = "Automatically reads the signing certificate from the APK you are patching — " +
         "no original app installed or file provided needed. " +
@@ -212,13 +216,11 @@ val extractApkCertificatePatch = rawResourcePatch(
         // Strategy 0b: META-INF v1 signature — fallback for APKs signed only with JAR/v1 scheme.
         // get() operates on base.apk content so works for all split formats too.
         try {
-            val metaInfDir = get("META-INF", copy = false)
-            val certFile = metaInfDir.listFiles()
-                ?.firstOrNull { it.isFile && isCertEntry("META-INF/${it.name}") }
-            if (certFile != null) {
-                certFile.inputStream().use { parseCertFromStream(it) }?.let { encoded ->
+            val certEntry = listApkEntries("META-INF/").firstOrNull(::isCertEntry)
+            if (certEntry != null) {
+                resourceFile(certEntry, false).inputStream().use { parseCertFromStream(it) }?.let { encoded ->
                     populateFromEncoded(encoded, "input-apk-v1")
-                    log.info("Cert auto-extracted from input APK META-INF/${certFile.name} (v1)")
+                    log.info("Cert auto-extracted from input APK $certEntry (v1)")
                     return@execute
                 }
             }
@@ -249,7 +251,7 @@ val extractApkCertificatePatch = rawResourcePatch(
 
         // Strategy 1: installed app sourceDir
         try {
-            val manifestText = get("AndroidManifest.xml").readText()
+            val manifestText = resourceFile("AndroidManifest.xml").readText()
             val pkgName = Regex("""package="([^"]+)"""").find(manifestText)?.groupValues?.get(1)
                 ?: throw Exception("pkg not found")
             val ctx = Class.forName("android.app.ActivityThread")

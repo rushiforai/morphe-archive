@@ -43,6 +43,8 @@ public final class PlaylistStitcher {
     private long discontinuityBase;
     private long discontinuityBaseSequence;
     private String lastOutput;
+    /** The player's number of the newest segment in lastOutput: a stitched playlist never goes back past it. */
+    private long lastNewestSequence = Long.MIN_VALUE;
     private int emptyPolls;
 
     /**
@@ -128,6 +130,8 @@ public final class PlaylistStitcher {
         String out = keepAdTags ? text : AdMarkers.withoutAdTags(text, AdMarkers.breakAhead(text, newestTime(playlist)));
         if (sequenceOffset != 0 || discontinuityOffset != 0) out = shifted(out, sequenceOffset, discontinuityOffset);
         lastOutput = out;
+        lastNewestSequence = playlist.segments.isEmpty() ? Long.MIN_VALUE
+                : playlist.mediaSequence + playlist.segments.size() - 1 + sequenceOffset;
         return out;
     }
 
@@ -227,6 +231,7 @@ public final class PlaylistStitcher {
         List<MediaPlaylist.Segment> window = new ArrayList<>();
         List<Long> windowSequences = new ArrayList<>();
         boolean reachedLastSegment = false;
+        boolean numbered = false; // (a segment new to the player in this playlist)
 
         for (int i = 0; i < playlist.segments.size(); i++) {
             MediaPlaylist.Segment segment = playlist.segments.get(i);
@@ -253,6 +258,7 @@ public final class PlaylistStitcher {
                 }
                 sequence = nextSequence++;
                 sequenceByUri.put(segment.uri, sequence);
+                numbered = true;
                 // (let through from behind: a jump in the picture)
                 if (segment.discontinuity || pendingDiscontinuity || sourceChanged || behind) {
                     discontinuities.add(sequence);
@@ -283,6 +289,12 @@ public final class PlaylistStitcher {
 
         forgetOldSegments();
 
+        // Only segments the player already has, older than its newest (a slow poll that outlived a newer one, a
+        // source behind): the last playlist again, never one that goes backwards.
+        if (!window.isEmpty() && !numbered && lastOutput != null
+                && windowSequences.get(windowSequences.size() - 1) < lastNewestSequence) {
+            return lastOutput;
+        }
         if (window.isEmpty()) {
             // Nothing new to play yet: repeat the last playlist so the player keeps waiting.
             // Only count polls where live content was held back by the time check, not pure ad polls.
@@ -298,6 +310,7 @@ public final class PlaylistStitcher {
         boolean keepPrefetch = !playlist.hasAdSegments() && reachedLastSegment
                 && !AdMarkers.breakAhead(text, newestTime(playlist));
         lastOutput = render(playlist, window, windowSequences, keepPrefetch);
+        lastNewestSequence = windowSequences.get(windowSequences.size() - 1);
         return lastOutput;
     }
 

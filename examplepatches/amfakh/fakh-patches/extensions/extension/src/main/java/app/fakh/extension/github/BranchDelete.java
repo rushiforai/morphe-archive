@@ -92,7 +92,7 @@ public final class BranchDelete {
         }
 
         /** Draws the app's own buttons, then the ones of this patch. Called by Compose with the row scope. */
-        public Object f(Object scope, Object composer, Object changed) {
+        public Object draw(Object scope, Object composer, Object changed) {
             // Reading the state makes the header draw again whenever the edit mode or the checked branches change.
             if (state == null) state = newState();
             readState(state);
@@ -107,15 +107,15 @@ public final class BranchDelete {
                 // Back leaves the edit mode instead of closing the sheet.
                 back(composer, new Click(BranchDelete::stopEdit));
                 if (checked > 0) {
-                    icon(composer, drawable("ic_trash_24"), new Click(BranchDelete::confirm), drawable("ic_trash_24"));
+                    icon(composer, drawable("ic_trash_24"), new Click(BranchDelete::confirm), drawable("ic_trash_24"), I18n.tr("Delete"));
                 }
                 // The same key as the pencil: its ripple goes on across the swap instead of being cut off.
-                icon(composer, drawable("ic_check_24"), new Click(BranchDelete::stopEdit), drawable("ic_pencil_24"));
+                icon(composer, drawable("ic_check_24"), new Click(BranchDelete::stopEdit), drawable("ic_pencil_24"), I18n.tr("Done"));
             } else {
                 if (click != null) {
-                    icon(composer, drawable("ic_git_pull_request_24"), click, drawable("ic_git_pull_request_24"));
+                    icon(composer, drawable("ic_git_pull_request_24"), click, drawable("ic_git_pull_request_24"), I18n.tr("Contribute"));
                 }
-                icon(composer, drawable("ic_pencil_24"), new Click(BranchDelete::startEdit), drawable("ic_pencil_24"));
+                icon(composer, drawable("ic_pencil_24"), new Click(BranchDelete::startEdit), drawable("ic_pencil_24"), I18n.tr("Edit"));
             }
             return null;
         }
@@ -142,7 +142,7 @@ public final class BranchDelete {
         }
 
         /** Checks the branch while editing, and otherwise picks it as the app does. */
-        public Object h(Object name) {
+        public Object select(Object name) {
             if (name instanceof String && tap((String) name)) return null;
             return callback(original, name);
         }
@@ -157,7 +157,7 @@ public final class BranchDelete {
         }
 
         /** Runs the click. */
-        public Object a() {
+        public Object invoke() {
             run.run();
             return null;
         }
@@ -181,7 +181,7 @@ public final class BranchDelete {
     static native void setState(Object state, int value);
 
     /** Draws an icon button of the app's top bar. */
-    static native void icon(Object composer, int icon, Object click, int key);
+    static native void icon(Object composer, int icon, Object click, int key, String description);
 
     /** Draws the app's own button slot. */
     static native void slot(Object slot, Object scope, Object composer, Object changed);

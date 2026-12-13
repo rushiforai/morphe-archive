@@ -289,7 +289,7 @@ public final class MapsWindshieldHudProjector {
 
         if (modeTv != null) {
             modeTv.setTextColor(0x99FFFFFF & baseColor);
-            modeTv.setText(mirrored ? "X0R WINDSHIELD HUD  [MIRROR]" : "X0R COCKPIT HUD  [DIRECT]");
+            modeTv.setText(mirrored ? "Aurora WINDSHIELD HUD  [MIRROR]" : "Aurora COCKPIT HUD  [DIRECT]");
         }
         speedTv.setTextColor(speedColor);
         speedTv.setText(String.valueOf(shownSpeed));

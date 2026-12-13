@@ -60,6 +60,7 @@ python .github/scripts/generate_patches_readme.py Piracola/Pixiv-Patched main   
 - 作品详情页：`IllustDetailSingleActivity` / `IllustDetailPagerActivity`（读 `getLongExtra("ILLUST_ID", -1)`），小说 `NovelTextActivity`（`getLongExtra("NOVEL_ID", 0)`，可选 `NOVEL`）。**不要**走 `IntentFilterActivity`——它会转 `RoutingActivity` 启动页，出现满屏 splash。
 - 非 exported 的 Activity 用 `am start` 起不来，只能在 App 内测。
 - 作品模型（`dto` 里那堆类）的字段名**每个版本都会被 R8 重新分配成单字母**，按名字反射必坏（6.207.0 就是这么让下载按钮消失的：`isIllust()` 找 `u`/`t` 找不到，静默把作品当成非插画）。`extensions/` 里**不许按混淆名读字段**，要么从值反推（图片 URL 里自带作品 id 和页码），要么用 `getId` / `getTitle` 这类稳定方法并带兜底。
+- 动图（ugoira）作品：模型里**没有帧包 zip 地址**，只有一张静帧 `.../img/2026/12/13/01/32/26/{id}_ugoira0.jpg`（可能带哈希后缀 `{id}-{hash}_ugoira0.jpg`），文件名是 `_ugoira0` 而不是 `_p0`。帧包地址与静帧共用同一上传路径：`<origin>/img-zip-ugoira/img/{yyyy}/{MM}/{dd}/{HH}/{mm}/{ss}/{id}_ugoira600x600.zip`（实测带/不带哈希的 zip 都能下，`_ugoira1920x1080.zip` 与 600x600 字节数相同）。App 那条 `/v1/ugoira/metadata?illust_id=` 走的是 Retrofit + 无参构造分配的 DTO，构造函数钩不住，别再从那边想办法。
 
 ### 关于"能不能让服务端帮我们筛收藏数"——**已经彻底试死，别再试了**
 

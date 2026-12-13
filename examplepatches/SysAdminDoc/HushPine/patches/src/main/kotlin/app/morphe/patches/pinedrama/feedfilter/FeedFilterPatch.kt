@@ -519,11 +519,13 @@ val feedFilterPatch = bytecodePatch(
         // The golden cache method, the offline cache method and the orchestrator that runs them
         // both. The golden hit-cache step is a method of its own with one store, and the two parse
         // stores sit in an orchestrator that calls the golden and the offline method in turn, five
-        // stores in all. (Up to 47.0.3 the golden method ran the cold start itself.)
+        // stores in all. (Up to 47.0.3 the golden method ran the cold start itself, and on 48.2.3
+        // one method holds both steps and all five stores, with nothing else orchestrating them.)
         val golden = ColdStartGoldenCacheFingerprint.method
         val offline = ColdStartOfflineCacheFingerprint.method
-        val orchestrators = findColdStartOrchestrators(golden, offline)
-        if (orchestrators.size != 1) {
+        val merged = coldStartMerged(golden, offline)
+        val orchestrators = if (merged) emptyList() else findColdStartOrchestrators(golden, offline)
+        if (orchestrators.size != (if (merged) 0 else 1)) {
             throw PatchException(
                 "${orchestrators.size} methods call the golden and the offline cold-start method " +
                     "where one orchestrator was expected",
@@ -649,14 +651,10 @@ val feedFilterPatch = bytecodePatch(
 
         // The feed-level Tako trigger lives in the tikbot package, separate from the detail-page
         // one above. A reporter's export showed no detail-page hook firing while the bar still
-        // appeared, because their account draws it through this component instead. The roof
-        // variant covers the same slot from the "roof" layout position. Same guard on all three.
+        // appeared, because their account draws it through this component instead. Up to 48.1.5
+        // a "roof" variant (TakoTriggerRoof, with its TakoAssemRoof slot) covered the same strip
+        // from another layout position; 48.2.3 dropped both classes, so this trigger is the last.
         TakoFeedTriggerBindFingerprint.method.guardAtEntry(
-            "Feed filter",
-            "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
-            "return-void",
-        )
-        TakoFeedTriggerRoofBindFingerprint.method.guardAtEntry(
             "Feed filter",
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
             "return-void",
@@ -1078,7 +1076,7 @@ internal fun MutableMethod.raiseFollowFeedFirstReadCount() {
  * it, so the saved post played first and the newest posts were sorted below it. While the switch
  * is on the extension answers true and the hook hands the restore a null cache, which is the path
  * PineDrama takes when nothing was saved: it logs "no_cache" and the fresh read fills the feed.
- * A restore handed the cache gets it nulled at entry; 48.0.4's list refresh, which asks the cache
+ * A restore handed the cache gets it nulled at entry; 48.2.3's list refresh, which asks the cache
  * service itself, gets each answer passed through the extension, which hands back null instead.
  */
 internal fun MutableMethod.skipSavedFollowingFirstVideo() {
@@ -1352,7 +1350,7 @@ private fun MutableMethod.filterChainedCacheDelivery(
     // The block used to do its work in the payload's own register, so both labels it re-enters
     // at were reached with a boolean sitting in a register the native path holds a reference in.
     // On 46.2.3 the instruction at each label writes that register before anything reads it
-    // (index 6 and index 8 of LX/0WSw;->LIZ), so nothing was actually wrong; the block no longer
+    // (index 6 and index 8 of LX/0R4i;->LIZ), so nothing was actually wrong; the block no longer
     // depends on the host doing that. A register of its own also leaves the payload read the
     // patcher branched on exactly as the host wrote it.
     val scratchRegister = getFreeRegisterProvider(

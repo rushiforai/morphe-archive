@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-23.
  */
 package app.morphe.patches.shared.drc
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -48,6 +50,9 @@ private data class MusicDrcAbi(val model: Model, val selector: Filters, val chun
 
 // The format accessors below produce the same DRC variant bit the stock player uses for track selection.
 private val musicDrcAbis = mapOf(
+    "9.50.51" to MusicDrcAbi(Model("Lwjq;", "O", "Lalrr;", "L", "v"),
+        Filters("Lyrh;", "k", "Lzph;->fz()Z", "Lyqz;"), Chunk("Lzea;", "i", "ao"),
+        Media("Lzhd;", "Lzjr;", "Lyre;->c()Z")),
     "9.45.51" to MusicDrcAbi(Model("Lwhg;", "P", "Lalhj;", "L", "v"),
         Filters("Lyou;", "k", "Lzjm;->fn()Z", "Lyon;"), Chunk("Lzbe;", "i", "ap"),
         Media("Lzbo;", "Lzea;", "Lyos;->c()Z")),
@@ -181,8 +186,9 @@ private fun BytecodePatchContext.prepareCandidateFilter(abi: MusicDrcAbi): () ->
         }
     }
 
-    // 9.45 has one filter before the experimental eligibility pass and one after it. Skip stock filtering
+    // 9.45+ has one filter before the experimental eligibility pass and one after it. Skip stock filtering
     // in both branches, then apply the preference to the final eligible list at their common continuation.
+    // The branches may hold the list in different registers (9.50): the final list is the sorted one in both.
     val caller = selector.methods.single { method -> method.implementation?.instructions?.any {
         it.getReference<MethodReference>() == filter
     } == true }
@@ -191,9 +197,12 @@ private fun BytecodePatchContext.prepareCandidateFilter(abi: MusicDrcAbi): () ->
     check(calls.size == 2 && list == filter.implementation!!.registerCount - 3)
     val join = calls.last() + 1
     val finalList = (callerCode[calls.last()] as FiveRegisterInstruction).registerD
-    val jumpsToJoin = callerCode.subList(calls.first() + 1, calls.last()).filterIsInstance<BuilderOffsetInstruction>()
-    check(finalList == (callerCode[calls.first()] as FiveRegisterInstruction).registerD &&
-        jumpsToJoin.any { it.opcode == Opcode.GOTO && it.target.location.index == join }) {
+    val jumpToJoin = (calls.first() + 1 until calls.last()).firstOrNull {
+        val jump = callerCode[it]
+        jump.opcode == Opcode.GOTO && (jump as BuilderOffsetInstruction).target.location.index == join
+    }
+    check(jumpToJoin != null && callerCode.endsWithListSort(jumpToJoin, finalList) &&
+        callerCode.endsWithListSort(calls.last(), finalList)) {
         "expanded selector branches no longer join with the same audio list"
     }
 
@@ -205,6 +214,14 @@ private fun BytecodePatchContext.prepareCandidateFilter(abi: MusicDrcAbi): () ->
         caller.addInstructionsAtControlFlowLabel(join,
             "invoke-static {v$finalList}, $EXTENSION->selectEligibleFormats($LIST)V")
     }
+}
+
+/** The instruction before [end] sorts [list] in place, which finishes building the final audio list. */
+private fun List<Instruction>.endsWithListSort(end: Int, list: Int): Boolean {
+    val sort = getOrNull(end - 1) as? FiveRegisterInstruction ?: return false
+    val call = sort.getReference<MethodReference>()
+    return sort.opcode == Opcode.INVOKE_STATIC && call?.definingClass == "Ljava/util/Collections;" &&
+        call.name == "sort" && sort.registerC == list
 }
 
 private fun BytecodePatchContext.prepareMediaRequest(): () -> Unit {

@@ -6,6 +6,8 @@ package app.morphe.extension.pinedrama.comment;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
@@ -14,6 +16,10 @@ import android.content.Intent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.pinedrama.SettingsContextRule;
@@ -32,8 +38,12 @@ import org.robolectric.annotation.Config;
 public class StickerCreatorTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    /** Stands in for the page's sticker grid, which StickerCreator finds by its class name. */
+    /**
+     * Stands in for the panel's lists and the page's sticker grid, which StickerCreator finds by
+     * class name, with the ViewHolder lookup RecyclerView keeps its name for.
+     */
     static final class RecyclerView extends FrameLayout {
+        final Map<View, Object> holders = new HashMap<>();
         boolean scrolled;
 
         RecyclerView(Context context) {
@@ -44,6 +54,25 @@ public class StickerCreatorTest {
         public boolean canScrollVertically(int direction) {
             return direction < 0 && scrolled;
         }
+
+        public Object getChildViewHolder(View child) {
+            return holders.get(child);
+        }
+
+        void addHeld(View child, Object holder) {
+            addView(child);
+            holders.put(child, holder);
+        }
+    }
+
+    /** The full panel's cells, by the names the feature module keeps. */
+    static final class FavStickerPageCell {
+    }
+
+    static final class SectionTitleCell {
+    }
+
+    static final class StickerPageCell {
     }
 
     @After public void tearDown() {
@@ -130,6 +159,59 @@ public class StickerCreatorTest {
         assertEquals(View.VISIBLE, pill.getVisibility());
     }
 
+    /** 48.0.4's full panel (#14): the Saved page is the list item held by FavStickerPageCell. */
+    @Test public void theSavedPageIsTheItemTheListHoldsWithItsCell() {
+        FrameLayout slot = new FrameLayout(context());
+        RecyclerView pages = new RecyclerView(context());
+        FrameLayout stickers = page();
+        FrameLayout saved = page();
+        pages.addHeld(stickers, new StickerPageCell());
+        pages.addHeld(saved, new FavStickerPageCell());
+        slot.addView(pages);
+
+        assertEquals(Collections.singletonList(saved), StickerCreator.savedPages(slot));
+        assertEquals("FavStickerPageCell", StickerCreator.holderName(pages, saved));
+        assertNull("a layout with no holder lookup", StickerCreator.holderName(slot, pages));
+
+        StickerCreator.scan(slot);
+        StickerCreator.scan(slot);
+        assertNotNull(saved.findViewWithTag(StickerCreator.PILL_TAG));
+        assertNull(stickers.findViewWithTag(StickerCreator.PILL_TAG));
+        int buttons = 0;
+        for (int index = 0; index < saved.getChildCount(); index++) {
+            if (StickerCreator.PILL_TAG.equals(saved.getChildAt(index).getTag())) buttons++;
+        }
+        assertEquals(1, buttons);
+    }
+
+    @Test public void createLinesUpWithTheFullPanelsSectionHeading() {
+        RecyclerView grid = new RecyclerView(context());
+        View recent = new View(context());
+        View title = new View(context());
+        grid.addHeld(recent, new StickerPageCell());
+        grid.addHeld(title, new SectionTitleCell());
+        assertSame(title, StickerCreator.heading(grid, 0));
+
+        RecyclerView basic = new RecyclerView(context());
+        View recentRow = new View(context());
+        View savedRow = new View(context());
+        basic.addView(recentRow);
+        basic.addView(savedRow);
+        assertSame("no heading cell: the row under Recently used", savedRow, StickerCreator.heading(basic, 1));
+    }
+
+    /** A build the patch gave no save never adds Create, so it never shows a button that does nothing (#14). */
+    @Test public void anUnpatchedBuildWatchesNoPanel() {
+        assertFalse(StickerCreator.canSave());
+        FrameLayout slot = new FrameLayout(context());
+        RecyclerView pages = new RecyclerView(context());
+        FrameLayout saved = page();
+        pages.addHeld(saved, new FavStickerPageCell());
+        slot.addView(pages);
+        StickerCreator.onStickerPanel(slot);
+        assertNull(saved.findViewWithTag(StickerCreator.PILL_TAG));
+    }
+
     @Test public void thePickerAsksForImagesBeforeAndroid13() {
         Intent intent = StickerCreator.pickIntent();
         assertEquals(Intent.ACTION_GET_CONTENT, intent.getAction());
@@ -154,8 +236,31 @@ public class StickerCreatorTest {
     @Test public void bridgesAnswerNothingUnpatched() {
         assertNull(StickerCreator.uploadConfig(null));
         assertNull(StickerCreator.uploadServerParameter());
-        assertNull(StickerCreator.saveSticker(StickerCreator.PHOTO_STICKER, "key", 1, 1, null, null, null, null));
+        assertNull(StickerCreator.saveApi());
+        assertNull(StickerCreator.saveSticker(StickerCreator.PHOTO_STICKER, "key", 1, 1, null, null, null, null, null));
         StickerCreator.addToSaved(new Object());
+    }
+
+    /** A save the server turns down logs its status, read from the response's base fields. */
+    @Test public void aRefusedSaveLogsTheServersStatus() {
+        assertEquals("Refused status 2190 Not allowed", StickerCreator.refusal(new Refused(2190, "Not allowed")));
+        assertEquals("Refused status 7", StickerCreator.refusal(new Refused(7, null)));
+    }
+
+    static class Status {
+        final int status_code;
+        final String status_msg;
+
+        Status(int code, String message) {
+            status_code = code;
+            status_msg = message;
+        }
+    }
+
+    static final class Refused extends Status {
+        Refused(int code, String message) {
+            super(code, message);
+        }
     }
 
     static final class Box {

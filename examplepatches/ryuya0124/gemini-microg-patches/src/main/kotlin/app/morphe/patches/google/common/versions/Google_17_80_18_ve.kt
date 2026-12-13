@@ -15,6 +15,7 @@ val google178018Ve = google177814.copy(
         "2026-12-05: 13 default patches and structural verification passed; API 31 and 37 reached Gemini sign-in"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Leeui;"),
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
             className = "Lamfh;", methodName = "b",
             methodDescriptor = "(Lhvxd;)Ljava/lang/Object;", fieldName = "a", fieldType = "Landroid/content/Context;",

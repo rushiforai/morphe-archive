@@ -26,11 +26,11 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.feurstagram.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import com.feurstagram.patches.shared.Constants.EXTENSION
+import com.feurstagram.patches.network.MediaModelFingerprint
 import com.feurstagram.patches.shared.freeLocals
 
 private const val DOWNLOAD_CLASS = "Lcom/feurstagram/extension/Download;"
 private const val MEDIA_OPTION = "Lcom/instagram/feed/media/mediaoption/MediaOption\$Option;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
 private const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 
 /** Obfuscated classes keep their pre-redex name in this static string. */
@@ -104,11 +104,17 @@ internal object ProfileAvatarLongPressFingerprint : Fingerprint(
 // Reels viewer menu: the click handler every row of every variant calls with its option. It is
 // the dispatcher a small pre-handler delegates to (455 A0g→A0h, 456 A0i→A0j); 456 dropped the
 // purge-log marker that named it, so that delegation is the anchor.
+// ClipsOrganicMoreOptionsHelper's option-click handler (called by the 1-arg V(Option) wrapper).
+// On 458 it took a second nullable argument (Option, ?) and still handles INTERESTED / SEE_MORE.
 internal object ClipsOptionSelectedFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(MEDIA_OPTION),
     custom = { method, classDef ->
         classDef.originalName() == "ClipsOrganicMoreOptionsHelper" && !AccessFlags.PRIVATE.isSet(method.accessFlags) &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.size in 1..2 && method.parameterTypes[0].toString() == MEDIA_OPTION &&
+            method.implementation?.instructions?.any {
+                it.getReference<FieldReference>()?.let { f -> f.type == MEDIA_OPTION && f.name == "SEE_MORE" } == true
+            } == true &&
             classDef.methods.any { caller ->
                 caller.name != method.name && caller.returnType == "V" &&
                     !AccessFlags.STATIC.isSet(caller.accessFlags) &&
@@ -140,16 +146,50 @@ internal object LabelResFingerprint : Fingerprint(
     name = "labelRes",
 )
 
+internal object MediaClassNameFingerprint : Fingerprint(
+    definingClass = DOWNLOAD_CLASS,
+    name = "mediaClassName",
+)
+
+internal object UserCacheClassNameFingerprint : Fingerprint(
+    definingClass = DOWNLOAD_CLASS,
+    name = "userCacheClassName",
+)
+
+internal object UserClassNameFingerprint : Fingerprint(
+    definingClass = DOWNLOAD_CLASS,
+    name = "userClassName",
+)
+
+internal object UserCacheFingerprint : Fingerprint(
+    strings = listOf("UserCache getOrPut called with empty String"),
+)
+
 internal object CarouselGetterNameFingerprint : Fingerprint(
     definingClass = DOWNLOAD_CLASS,
     name = "carouselGetter",
 )
 
-// Media's carousel_media getter: List(), reading the tree field keyed by the name's hashCode.
-internal object MediaCarouselGetterFingerprint : Fingerprint(
-    definingClass = MEDIA,
+private fun String.toJavaClassName() = removePrefix("L").removeSuffix(";").replace('/', '.')
+
+// Media's carousel_media getter (457 and earlier): List(), reading the tree field by hashCode.
+private fun mediaCarouselGetterFingerprint(mediaType: String) = Fingerprint(
+    definingClass = mediaType,
     returnType = "Ljava/util/List;",
     parameters = emptyList(),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == "carousel_media".hashCode()
+        } == true
+    },
+)
+
+// 458 inlined Media's getters into direct field reads on its backing data object; the setter
+// (List)V still carries the carousel_media hashCode and reads both fields (holder -> list).
+private fun mediaCarouselSetterFingerprint(mediaType: String) = Fingerprint(
+    definingClass = mediaType,
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;"),
     custom = { method, _ ->
         method.implementation?.instructions?.any {
             (it as? NarrowLiteralInstruction)?.narrowLiteral == "carousel_media".hashCode()
@@ -244,10 +284,42 @@ val downloadPatch = bytecodePatch(
             LabelResFingerprint.method.addInstructions(0, "const v0, $labelRes\nreturn v0")
         }
 
-        // Tell the extension how to reach carousel slides as full Media objects.
+        // Tell the extension how to reach carousel slides as full Media objects, plus the
+        // runtime names of Media / UserCache / User (obfuscated from 458 on).
+        val mediaType = MediaModelFingerprint.method.returnType
+        MediaClassNameFingerprint.method.addInstructions(
+            0,
+            "const-string v0, \"${mediaType.toJavaClassName()}\"\nreturn-object v0",
+        )
+        val userCache = UserCacheFingerprint.classDef
+        val userType = userCache.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                it.returnType.startsWith("L") && !it.returnType.startsWith("Ljava/")
+        }?.returnType ?: throw PatchException("UserCache: User type not found")
+        UserCacheClassNameFingerprint.method.addInstructions(
+            0,
+            "const-string v0, \"${userCache.type.toJavaClassName()}\"\nreturn-object v0",
+        )
+        UserClassNameFingerprint.method.addInstructions(
+            0,
+            "const-string v0, \"${userType.toJavaClassName()}\"\nreturn-object v0",
+        )
+        val carouselAccessor = mediaCarouselGetterFingerprint(mediaType).methodOrNull?.name ?: run {
+            val insns = mediaCarouselSetterFingerprint(mediaType).method.implementation?.instructions.orEmpty()
+            val holder = insns.firstNotNullOfOrNull { insn ->
+                insn.takeIf { it.opcode == Opcode.IGET_OBJECT }?.getReference<FieldReference>()
+                    ?.takeIf { it.definingClass == mediaType }
+            } ?: throw PatchException("Media carousel setter: holder field not found")
+            val listField = insns.firstNotNullOfOrNull { insn ->
+                insn.takeIf { it.opcode == Opcode.IGET_OBJECT }?.getReference<FieldReference>()
+                    ?.takeIf { it.definingClass == holder.type && it.type == "Ljava/util/List;" }
+            } ?: throw PatchException("Media carousel setter: list field not found")
+            "${holder.name}.${listField.name}"
+        }
         CarouselGetterNameFingerprint.method.addInstructions(
             0,
-            "const-string v0, \"${MediaCarouselGetterFingerprint.method.name}\"\nreturn-object v0",
+            "const-string v0, \"$carouselAccessor\"\nreturn-object v0",
         )
 
         // 3. Stories and highlights: their sheet rows are labels, dispatched by label text.
@@ -320,7 +392,9 @@ val downloadPatch = bytecodePatch(
                     r.name == "getUserId" && r.parameterTypes.isEmpty() && r.returnType == "Ljava/lang/String;"
                 } == true
             } ?: throw PatchException("Avatar long-press: no getUserId call")
-            val invoke = if (getUserId.opcode == Opcode.INVOKE_INTERFACE) "invoke-interface" else "invoke-virtual"
+            val invoke = if (getUserId.opcode == Opcode.INVOKE_INTERFACE ||
+                getUserId.opcode == Opcode.INVOKE_INTERFACE_RANGE
+            ) "invoke-interface" else "invoke-virtual"
             val sessionField = classDefBy(definingClass).fields.singleOrNull {
                 it.type == "Lcom/instagram/common/session/UserSession;"
             } ?: throw PatchException("Avatar long-press: no single UserSession field")
@@ -354,18 +428,29 @@ val downloadPatch = bytecodePatch(
         }
         // ...and handle Instagram's own Download row, when a variant shows one.
         ClipsOptionSelectedFingerprint.method.apply {
-            val fields = classDefBy(definingClass).fields
-            val activityField = fields.singleOrNull { it.type == FRAGMENT_ACTIVITY }
-            val mediaField = fields.singleOrNull { it.type == MEDIA }
-            if (activityField == null || mediaField == null || freeLocals() < 3) {
+            val helperClass = classDefBy(definingClass)
+            val activityField = helperClass.fields.singleOrNull { it.type == FRAGMENT_ACTIVITY }
+            val mediaField = helperClass.fields.singleOrNull { it.type == mediaType }
+            val clipsMediaGetter = if (mediaField == null) {
+                helperClass.methods.firstOrNull {
+                    AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == mediaType &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(definingClass)
+                }
+            } else null
+            if (activityField == null || (mediaField == null && clipsMediaGetter == null) || freeLocals() < 3) {
                 throw PatchException("Reels menu click: unexpected helper shape")
+            }
+            val loadMedia = if (mediaField != null) {
+                "iget-object v2, v0, $mediaField"
+            } else {
+                "invoke-static { v0 }, $clipsMediaGetter\nmove-result-object v2"
             }
             addInstructionsWithLabels(
                 0,
                 """
                     move-object/from16 v0, p0
                     iget-object v1, v0, $activityField
-                    iget-object v2, v0, $mediaField
+                    $loadMedia
                     move-object/from16 v0, p1
                     invoke-static { v1, v2, v0 }, $DOWNLOAD_CLASS->clipsOption(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;)Z
                     move-result v0
@@ -395,7 +480,7 @@ val downloadPatch = bytecodePatch(
         val activityField = helper.fields.singleOrNull { it.type == FRAGMENT_ACTIVITY }
             ?: throw PatchException("Overflow helper: expected one FragmentActivity field")
         val mediaGetter = helper.methods.firstOrNull {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == MEDIA &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == mediaType &&
                 it.parameterTypes.map(CharSequence::toString) == listOf(helper.type)
         } ?: throw PatchException("Overflow helper: no static Media getter")
 

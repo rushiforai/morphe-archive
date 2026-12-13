@@ -21,6 +21,7 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_PRODUCTIVITY_TOOLS = false;
     public static boolean FEATURE_MINIMIZE_KEYBOARD_BUTTON = false;
     public static boolean FEATURE_ROTATION_GRACE = false;
+    public static boolean FEATURE_WRITING_TOOLS = false;
 
     // Flag class (oki in Gboard 18.5.4, adfs in 18.8.0, omn in 18.8.3)
     public static String FLAG_NAME_FIELD = "a";
@@ -121,6 +122,40 @@ public final class RamblerDynamicConfig {
     // Gboard StyledLayoutInflater CSS color lookup methods (18.5.4 / 18.8.3 defaults)
     public static String STYLED_INFLATER_BG_COLOR_METHOD = "a";
     public static String STYLED_INFLATER_FG_COLOR_METHOD = "d";
+
+    // Writing Tools V2 ("AI Write") panel controller & main-panel bindings (18.8.3 defaults)
+    public static String WRITING_TOOLS_SUBMIT_PROMPT_METHOD = "m";
+    public static String WRITING_TOOLS_IMMUTABLE_LIST_COPY_METHOD = "n";
+    public static String WRITING_TOOLS_CHIP_ICON_METHOD = "p";
+    public static String WRITING_TOOLS_ADAPTER_CALLBACK_FIELD = "a";
+    public static String WRITING_TOOLS_MAIN_DELIVER_METHOD = "s";
+    public static String WRITING_TOOLS_MAIN_ERROR_METHOD = "q";
+    public static String WRITING_TOOLS_MAIN_STATE_METHOD = "P";
+    public static String WRITING_TOOLS_MAIN_MODE_FIELD = "Z";
+    public static String WRITING_TOOLS_MAIN_TRIGGER_FIELD = "n";
+    public static String WRITING_TOOLS_MAIN_REQUEST_CTRL_FIELD = "J";
+    public static String WRITING_TOOLS_MAIN_REQUEST_CANCEL_METHOD = "a";
+    public static String WRITING_TOOLS_MAIN_HANDLER_METHOD = "N";
+    public static String WRITING_TOOLS_MAIN_ADAPTER_FIELD = "H";
+    public static String WRITING_TOOLS_MAIN_DELEGATE_FIELD = "k";
+    public static String WRITING_TOOLS_MAIN_DELEGATE_BEFORE_METHOD = "E";
+    public static String WRITING_TOOLS_MAIN_DELEGATE_AFTER_METHOD = "F";
+    public static String WRITING_TOOLS_PROMPT_CLONE_METHOD = "r";
+    public static String WRITING_TOOLS_PROMPT_SETTER_METHOD = "i";
+    public static String WRITING_TOOLS_PROMPT_BUILD_METHOD = "a";
+    public static String WRITING_TOOLS_PROMPT_FETCH_METHOD = "h";
+
+    // Writing Tools V2 BYOK async response bridge bindings (18.8.3 defaults)
+    public static String WRITING_TOOLS_BYOK_EXECUTOR_FIELD = "e";
+    public static String WRITING_TOOLS_BYOK_EXECUTOR_SCHEDULE_METHOD = "b";
+    public static String WRITING_TOOLS_BYOK_MSG_TEXT_METHOD = "c";
+    public static String WRITING_TOOLS_BYOK_RESPONSE_CLASS = "ovv";
+    public static String WRITING_TOOLS_BYOK_RESPONSE_EMPTY_BUILDER_METHOD = "r";
+    public static String WRITING_TOOLS_BYOK_BUILDER_TEXT_METHOD = "i";
+    public static String WRITING_TOOLS_BYOK_BUILDER_ERROR_METHOD = "c";
+    public static String WRITING_TOOLS_BYOK_BUILDER_BUILD_METHOD = "a";
+    public static String WRITING_TOOLS_BYOK_LIST_CLASS = "wyx";
+    public static String WRITING_TOOLS_BYOK_LIST_OF_METHOD = "q";
 
     private RamblerDynamicConfig() {
     }

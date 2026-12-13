@@ -15,6 +15,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -125,29 +127,32 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.reportLicensedOnDeny()
     for (method in mutableClassDefBy(checker.type).methods) {
         val implementation = method.implementation ?: continue
         var changed = false
+        var index = 0
 
-        val instructions = implementation.instructions.map { instruction ->
+        while (index < implementation.instructions.size) {
+            val instruction = implementation.instructions[index]
+            index++
+
             if (instruction.opcode != Opcode.INVOKE_INTERFACE || instruction !is Instruction35c) {
-                return@map instruction
+                continue
             }
 
-            val reference = instruction.reference as? MethodReference ?: return@map instruction
+            val reference = instruction.reference as? MethodReference ?: continue
             val isDeny = reference.parameterTypes.size == 1 &&
                     reference.returnType.toString() == "V" &&
                     reference.name == "d"
 
-            if (!isDeny) return@map instruction
+            if (!isDeny) continue
 
-            val allow = app.morphe.patcher.util.MethodReference(
+            // Same class, same signature, only the name changes: rewrite in place.
+            val allow = ImmutableMethodReference(
                 reference.definingClass,
                 "c",
-                reference.returnType.toString(),
                 reference.parameterTypes.map { it.toString() },
+                reference.returnType.toString(),
             )
 
-            changed = true
-            rewritten++
-            BuilderInstruction35c(
+            val replacement = BuilderInstruction35c(
                 Opcode.INVOKE_INTERFACE,
                 instruction.registerCount,
                 instruction.registerC,
@@ -157,15 +162,22 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.reportLicensedOnDeny()
                 instruction.registerG,
                 allow,
             )
+
+            // `mutableClassDefBy` hands back mutable wrappers, but stay defensive: a mutable
+            // implementation is the only one that can take an in-place rewrite.
+            val mutable = implementation as? MutableMethodImplementation
+            if (mutable == null) {
+                println("[unlock] cannot rewrite ${method.name}: implementation is not mutable")
+                continue
+            }
+
+            mutable.replaceInstruction(index - 1, replacement)
+            changed = true
+            rewritten++
         }
 
         if (changed) {
-            method.implementation = app.morphe.patcher.util.ImmutableMethodImplementation(
-                implementation.registerCount,
-                instructions,
-                implementation.tryBlocks,
-                implementation.debugItems,
-            )
+            println("[unlock] ${method.name}: licence refusals now answer licensed")
         }
     }
 

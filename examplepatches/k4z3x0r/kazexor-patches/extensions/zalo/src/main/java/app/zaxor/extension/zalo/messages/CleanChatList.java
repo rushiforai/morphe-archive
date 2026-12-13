@@ -430,11 +430,13 @@ public final class CleanChatList {
         CheckBox cbPreview = new CheckBox(activity);
         cbPreview.setText(vi ? "Ẩn nội dung xem trước" : "Hide message preview");
         cbPreview.setChecked(isPreviewHidden(activity, convId));
+        ZaloUi.styleDialogCheckBox(cbPreview, activity, dark);
         body.addView(cbPreview);
 
         CheckBox cbAvatar = new CheckBox(activity);
         cbAvatar.setText(vi ? "Ẩn ảnh đại diện" : "Hide avatar");
         cbAvatar.setChecked(isAvatarHidden(activity, convId));
+        ZaloUi.styleDialogCheckBox(cbAvatar, activity, dark);
         body.addView(cbAvatar);
 
         CheckBox cbUnread = new CheckBox(activity);
@@ -446,17 +448,21 @@ public final class CleanChatList {
             perChatUnread = cachedNoUnread.contains(convId);
         }
         cbUnread.setChecked(perChatUnread);
+        ZaloUi.styleDialogCheckBox(cbUnread, activity, dark);
         body.addView(cbUnread);
 
         EditText nameInput = new EditText(activity);
         nameInput.setSingleLine(true);
-        nameInput.setHint(vi ? "Tên hiển thị riêng trên máy (để trống = gốc)" : "Local display name (blank = original)");
+        nameInput.setHint(vi ? "Tên riêng trên máy (trống = gốc)" : "Local display name (blank = original)");
         String curName = getCustomName(activity, convId);
         if (curName != null) nameInput.setText(curName);
-        body.addView(nameInput);
+        ZaloUi.styleDialogEditText(nameInput, activity, dark);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nameLp.topMargin = ZaloUi.px(activity, 8);
+        body.addView(nameInput, nameLp);
 
-        new AlertDialog.Builder(activity,
-                dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+        new AlertDialog.Builder(activity, ZaloUi.dialogTheme(dark))
             .setTitle(vi ? "Tùy chỉnh hiển thị hội thoại" : "Customize chat display")
             .setView(body)
             .setPositiveButton(vi ? "Lưu" : "Save", (dlg, which) -> {

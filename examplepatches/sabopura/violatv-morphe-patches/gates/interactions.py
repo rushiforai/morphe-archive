@@ -147,17 +147,18 @@ def merged(things, switches):
     return out
 
 
-def groups(things):
+def groups(things, full=6):
     """The distinct sets of three switches or more that share a thing, each with what they share."""
     found = {}
     for t in things:
         if len(t["features"]) >= 3 and t["kind"] not in ("preview", "dispatch"):
             found.setdefault(tuple(t["features"]), []).append(f"{t['kind']} {t['name']}")
-    # A set inside a bigger one is tried with it.
+    # A set inside a bigger one is tried with it only if the bigger one gives at least as strong coverage
+    # (never absorb a 4..full group needing all 2^n combinations into a >full group that only gets 3-wise).
     sets = sorted(found, key=len, reverse=True)
     kept = {}
     for s in sets:
-        bigger = next((k for k in kept if set(s) <= set(k)), None)
+        bigger = next((k for k in kept if set(s) <= set(k) and (len(k) <= full or len(s) <= 3 or len(s) > full)), None)
         if bigger:
             kept[bigger] += found[s]
         else:

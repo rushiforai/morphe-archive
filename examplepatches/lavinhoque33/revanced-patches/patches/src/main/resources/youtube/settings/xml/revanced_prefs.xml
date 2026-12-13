@@ -328,6 +328,9 @@
             <!-- SETTINGS: NAVIGATION_BAR_GLASS
             <SwitchPreference android:title="@string/morphe_navigation_bar_glass_title" android:key="morphe_navigation_bar_glass" android:summary="@string/morphe_navigation_bar_glass_summary" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_navigation_bar_glass_opacity_title" android:key="morphe_navigation_bar_glass_opacity" android:summary="@string/morphe_navigation_bar_glass_opacity_summary" android:inputType="number" />
+            <SwitchPreference android:title="@string/morphe_navigation_bar_glass_round_title" android:key="morphe_navigation_bar_glass_round" android:summary="@string/morphe_navigation_bar_glass_round_summary" />
+            <SwitchPreference android:title="@string/morphe_navigation_bar_glass_edge_title" android:key="morphe_navigation_bar_glass_edge" android:summary="@string/morphe_navigation_bar_glass_edge_summary" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_navigation_bar_glass_bottom_margin_title" android:key="morphe_navigation_bar_glass_bottom_margin" android:summary="@string/morphe_navigation_bar_glass_bottom_margin_summary" android:inputType="number" />
             <app.morphe.extension.youtube.settings.preference.GlassNavigationBarPreference android:title="@string/morphe_navigation_bar_glass_size_title" android:key="morphe_navigation_bar_glass_height" android:summary="@string/morphe_navigation_bar_glass_size_summary" />SETTINGS: NAVIGATION_BAR_GLASS -->
 
             <!-- SETTINGS: STATUS_BAR_TRANSLUCENCY
@@ -1006,6 +1009,7 @@
             <app.morphe.extension.shared.settings.preference.SeekBarPreference android:key="morphe_caption_scale" android:title="@string/morphe_caption_scale_title" android:summary="@string/morphe_caption_scale_summary" />
             <SwitchPreference android:key="morphe_stable_caption_blocks" android:title="@string/morphe_stable_caption_blocks_title" android:summary="@string/morphe_stable_caption_blocks_summary" />
             <app.morphe.extension.shared.settings.preference.SeekBarPreference android:key="morphe_caption_timing_offset" android:title="@string/morphe_caption_timing_offset_title" android:summary="@string/morphe_caption_timing_offset_summary" />
+            <SwitchPreference android:key="morphe_caption_timing_apply_all" android:title="@string/morphe_caption_timing_apply_all_title" android:summary="@string/morphe_caption_timing_apply_all_summary" />
         </PreferenceScreen>SETTINGS: BILINGUAL_CAPTIONS -->
 
         <!-- SETTINGS: HOLD_GESTURE

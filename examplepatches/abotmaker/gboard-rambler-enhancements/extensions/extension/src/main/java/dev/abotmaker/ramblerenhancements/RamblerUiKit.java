@@ -50,6 +50,8 @@ final class RamblerUiKit {
     enum IconType {
         WAVEFORM,
         INSTRUCTIONS,
+        AI_REWRITE,
+        LLM_API,
         BEHAVIOR,
         PRODUCTIVITY,
         DICTIONARY,
@@ -833,6 +835,20 @@ final class RamblerUiKit {
     /**
      * Builds an accessible pill action button (>= 36dp tall) with ripple feedback.
      */
+    static void stylePillButton(
+            Context context,
+            TextView btn,
+            boolean accented,
+            RamblerWaveformDialogs.Palette pal) {
+        btn.setTextColor(accented ? pal.accent : pal.secondary);
+        btn.setBackground(pillBackground(
+                context,
+                accented ? pal.selected : pal.surfaceAlt,
+                accented ? RamblerWaveformDialogs.withAlpha(pal.accent, 80) : pal.stroke,
+                1,
+                pal.pressed));
+    }
+
     static TextView createPillButton(
             Context context,
             String label,
@@ -845,15 +861,9 @@ final class RamblerUiKit {
         btn.setSingleLine(true);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setTextColor(accented ? pal.accent : pal.secondary);
         btn.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
         btn.setMinimumHeight(dp(context, 36));
-        btn.setBackground(pillBackground(
-                context,
-                accented ? pal.selected : pal.surfaceAlt,
-                accented ? RamblerWaveformDialogs.withAlpha(pal.accent, 80) : pal.stroke,
-                1,
-                pal.pressed));
+        stylePillButton(context, btn, accented, pal);
         btn.setClickable(onClick != null);
         btn.setFocusable(onClick != null);
         if (onClick != null) {
@@ -1181,6 +1191,44 @@ final class RamblerUiKit {
                     path.quadTo(sx, sy, sx, sy - sr);
                     path.close();
                     canvas.drawPath(path, fillPaint);
+                    break;
+                }
+                case AI_REWRITE: {
+                    // Primary 4-point AI sparkle + secondary accent sparkle
+                    float cx1 = ox + s * 0.44f;
+                    float cy1 = oy + s * 0.54f;
+                    float r1 = s * 0.34f;
+                    path.reset();
+                    path.moveTo(cx1, cy1 - r1);
+                    path.quadTo(cx1, cy1, cx1 + r1, cy1);
+                    path.quadTo(cx1, cy1, cx1, cy1 + r1);
+                    path.quadTo(cx1, cy1, cx1 - r1, cy1);
+                    path.quadTo(cx1, cy1, cx1, cy1 - r1);
+                    path.close();
+                    canvas.drawPath(path, fillPaint);
+
+                    float cx2 = ox + s * 0.77f;
+                    float cy2 = oy + s * 0.24f;
+                    float r2 = s * 0.16f;
+                    path.reset();
+                    path.moveTo(cx2, cy2 - r2);
+                    path.quadTo(cx2, cy2, cx2 + r2, cy2);
+                    path.quadTo(cx2, cy2, cx2, cy2 + r2);
+                    path.quadTo(cx2, cy2, cx2 - r2, cy2);
+                    path.quadTo(cx2, cy2, cx2, cy2 - r2);
+                    path.close();
+                    canvas.drawPath(path, fillPaint);
+                    break;
+                }
+                case LLM_API: {
+                    // Clean key icon for BYOK API settings
+                    float ringCx = ox + s * 0.34f;
+                    float ringCy = oy + s * 0.50f;
+                    float ringR = s * 0.20f;
+                    canvas.drawCircle(ringCx, ringCy, ringR, paint);
+                    canvas.drawLine(ringCx + ringR, ringCy, ox + s * 0.88f, ringCy, paint);
+                    canvas.drawLine(ox + s * 0.72f, ringCy, ox + s * 0.72f, ringCy + s * 0.16f, paint);
+                    canvas.drawLine(ox + s * 0.86f, ringCy, ox + s * 0.86f, ringCy + s * 0.13f, paint);
                     break;
                 }
                 case BEHAVIOR: {

@@ -312,7 +312,7 @@ public final class PhotosExifHudController {
                     if (sourceUri != null) {
                         showHudQuickActionsBridge(activity, sourceUri, displayName, motion, finalMsg);
                     } else {
-                        PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R EXIF", finalMsg);
+                        PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora EXIF", finalMsg);
                         Toast.makeText(activity, PhotosI18n.t("EXIF info copied", "Đã sao chép thông số EXIF"),
                                 Toast.LENGTH_SHORT).show();
                     }
@@ -370,7 +370,7 @@ public final class PhotosExifHudController {
                     } else if (which == 10) {
                         PhotosLocalVaultEngine.encryptUriIntoLocalVault(activity, sourceUri, displayName, "image/jpeg");
                     } else if (which == 11) {
-                        PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R EXIF", infoText);
+                        PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora EXIF", infoText);
                         Toast.makeText(activity, PhotosI18n.t("EXIF info copied", "Đã sao chép thông số EXIF"),
                                 Toast.LENGTH_SHORT).show();
                     }

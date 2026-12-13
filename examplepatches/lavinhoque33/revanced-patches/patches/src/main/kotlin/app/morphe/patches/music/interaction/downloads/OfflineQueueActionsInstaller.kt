@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-26.
@@ -69,10 +70,11 @@ private const val LOCAL_SUCCESS = "patch_jamLocalSuccess"
 private data class QueueActionAbi(
     val manager: String, val enqueue: String, val lookup: String, val request: String,
     val callback: String, val success: String, val result: String,
-    val wrapper: String,
+    val wrapper: String, val fastInsertion: String = "k",
 )
 
 private val queueActionAbis = mapOf(
+    "9.50.51" to QueueActionAbi("Libp;", "d", "Ljoq;", "m", "Libn;", "jx", "Lied;", "Liaz;", fastInsertion = "n"),
     "9.45.51" to QueueActionAbi("Liac;", "c", "Ljli;", "e", "Liaa;", "b", "Licm;", "Lhzm;"),
     "9.40.51" to QueueActionAbi("Liaw;", "c", "Ljlm;", "e", "Liau;", "b", "Lidb;", "Liag;"),
     "9.15.51" to QueueActionAbi("Lnyo;", "c", "Lohq;", "a", "Lnyl;", "ht", "Loil;", "Lnxf;"),
@@ -87,6 +89,7 @@ private data class QueueClickAbi(
 )
 
 private val queueClickAbis = mapOf(
+    "9.50.51" to QueueClickAbi("Ladyw;", "Lacfi;", "p", "Lacew;", listOf("Ljhl;"), "Lhxz;"),
     "9.45.51" to QueueClickAbi("Ladov;", "Labxt;", "n", "Labxi;", listOf("Ljeo;"), "Lhwm;"),
     "9.40.51" to QueueClickAbi("Ladhh;", "Labro;", "n", "Labrd;", listOf("Ljet;"), "Lhxj;"),
     "9.15.51" to QueueClickAbi("Lbdlu;", "Lbacz;", "w", "Lbacc;", listOf("Lqtp;"), "Lnoq;", "k"),
@@ -106,7 +109,7 @@ internal fun BytecodePatchContext.installOfflineQueueActions(commandType: String
             it.name == abi.enqueue && it.parameterTypes == listOf(commandType) && it.returnType == "V"
         }
         val resolver = QueueAddEndpointCommandFingerprint.match().method
-        val scope = prepareLocalQueueScope(resolver, enqueue, commandType)
+        val scope = prepareLocalQueueScope(resolver, enqueue, commandType, abi.fastInsertion)
 
         stage = "metadata call ${abi.lookup}->${abi.request}"
         val client = mutableClassDefBy(abi.lookup)
@@ -342,12 +345,12 @@ internal fun BytecodePatchContext.finishOfflineQueueActions() {
 
 /** Prove the populated non-Cast branch even when the FIFO patch has already rewritten its slow join. */
 private fun BytecodePatchContext.prepareLocalQueueScope(
-    resolver: MutableMethod, enqueue: Method, commandType: String,
+    resolver: MutableMethod, enqueue: Method, commandType: String, fastInsertion: String,
 ): () -> Unit {
     val steps = resolver.steps()
     check(resolver.parameterTypes == listOf(commandType, MAP)) { "queue command root does not match Downloads" }
     val fast = requireNotNull(steps.indices.singleOrNull { index ->
-        steps[index].call()?.let { it.definingClass == enqueue.definingClass && it.name == "k" &&
+        steps[index].call()?.let { it.definingClass == enqueue.definingClass && it.name == fastInsertion &&
                 it.parameterTypes.size == 2 && it.returnType == "Z" } == true
     }) { "missing or ambiguous native fast insertion" }
     val managerReg = (steps[fast] as ReferenceInstruction).reg(0)

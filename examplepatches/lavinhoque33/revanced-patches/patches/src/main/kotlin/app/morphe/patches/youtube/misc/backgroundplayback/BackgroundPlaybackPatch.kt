@@ -41,6 +41,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_51_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_15_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_30_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_41_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_46_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
@@ -295,7 +296,11 @@ val backgroundPlaybackPatch = bytecodePatch(
         }
 
         // Force allowing background play for videos labeled for kids.
-        KidsBackgroundPlaybackPolicyControllerFingerprint.method.returnEarly()
+        if (is_21_46_or_greater) {
+            KidsBackgroundPlaybackPolicyControllerFingerprint
+        } else {
+            KidsBackgroundPlaybackPolicyControllerLegacyFingerprint
+        }.method.returnEarly()
 
         onCreateHook(EXTENSION_CLASS_DESCRIPTOR, "initialize")
 

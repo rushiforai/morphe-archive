@@ -5,33 +5,33 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /** Uses the compiled production HookStatus, without replacement family or snapshot implementations. */
 public final class HookBindingsTest {
     private static final String[][] REQUIRED = {
-            {"captions", "48.0.4:d1k"}, {"captions", "48.0.4:d1g"}, {"main feed", "FeedItemList.getItems"}};
+            {"captions", "48.2.3:cv2"}, {"captions", "48.2.3:cuy"}, {"main feed", "FeedItemList.getItems"}};
     private static int checks;
 
     public static void main(String[] args) throws Exception {
         try {
             bindExcept(-1);
             String evidence = HookBindings.require(HookStatus.snapshot());
-            require(evidence.contains("48.0.4:d1k") && evidence.contains("48.0.4:d1g")
+            require(evidence.contains("48.2.3:cv2") && evidence.contains("48.2.3:cuy")
                     && evidence.contains("FeedItemList.getItems"), "receipt omits exact positive bindings");
             String report = HookStatus.report().toString();
-            require(report.contains("captions") && !report.contains("48.0.4:d1k")
+            require(report.contains("captions") && !report.contains("48.2.3:cv2")
                     && !report.contains("FeedItemList.getItems"), "production report should expose counts, not bound names");
             for (int i = 0; i < REQUIRED.length; i++) {
                 bindExcept(i);
                 reject(() -> HookBindings.require(HookStatus.snapshot()));
             }
             bindExcept(0);
-            HookStatus.bound("captions", "48.0.4:d1k-extra");
+            HookStatus.bound("captions", "48.2.3:cv2-extra");
             reject(() -> HookBindings.require(HookStatus.snapshot()));
             bindExcept(0);
-            HookStatus.bound("main feed", "48.0.4:d1k");
+            HookStatus.bound("main feed", "48.2.3:cv2");
             reject(() -> HookBindings.require(HookStatus.snapshot()));
             bindExcept(0);
             HookStatus.Snapshot before = HookStatus.snapshot();
-            HookStatus.bound("captions", "48.0.4:d1k");
+            HookStatus.bound("captions", "48.2.3:cv2");
             reject(() -> HookBindings.require(before));
-            require(HookBindings.require(HookStatus.snapshot()).contains("48.0.4:d1k"), "fresh snapshot omitted new binding");
+            require(HookBindings.require(HookStatus.snapshot()).contains("48.2.3:cv2"), "fresh snapshot omitted new binding");
             reject(() -> HookBindings.require(null));
             reject(() -> HookBindings.require(new Object()));
             System.out.println("[api23-art] " + checks + " actual HookStatus binding contracts passed");

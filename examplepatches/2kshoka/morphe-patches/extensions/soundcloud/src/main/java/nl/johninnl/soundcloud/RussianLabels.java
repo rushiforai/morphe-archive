@@ -18,7 +18,7 @@ public final class  RussianLabels {
             {"Artists", "Артисты"}, {"Audio", "Аудио"}, {"Music", "Музыка"},
             {"Playlists & albums", "Плейлисты & альбомы"},
             {"Albums & playlists", "Альбомы & плейлисты"},
-            {"Top Result", "Лучшие результаты"}, {"Top result", "Лучшие результаты"},
+            {"Top Result", "Лучшие результаты"}, {"Top result", "Лучшие результаты"}, {"More results", "Больше результатов"},
             {"Top results", "Лучшие результаты"}, {"See all", "Показать все"},
             {"View all", "Показать все"}, {"Show all", "Показать все"},
             {"More of what you like", "Больше того, что вам нравится"},

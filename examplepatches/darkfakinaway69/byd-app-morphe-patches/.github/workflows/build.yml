@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
+  pull_request:
+    paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
   workflow_dispatch:
 
 permissions:
@@ -32,6 +34,22 @@ jobs:
           # Any other platform the build needs is downloaded by Gradle (the licences are accepted here).
           packages: "platform-tools"
 
+      - name: Build mapscompat (Android 10 support)
+        # Gradle can't build it (android.* class names), so it is built here from prebuilt/mapscompat/src and
+        # replaces the committed mapscompat.mpe. Pinned platform and build tools, so a new Android release can't change
+        # or break it unnoticed; raise these on purpose (the build fails loudly if one can't be installed).
+        env:
+          MAPSCOMPAT_PLATFORM: "platforms;android-37.2"
+          MAPSCOMPAT_BUILD_TOOLS: "build-tools;37.0.0"
+        run: |
+          yes | sdkmanager "$MAPSCOMPAT_PLATFORM" "$MAPSCOMPAT_BUILD_TOOLS" > /dev/null
+          platform_dir="$ANDROID_SDK_ROOT/platforms/${MAPSCOMPAT_PLATFORM#platforms;}"
+          tools_dir="$ANDROID_SDK_ROOT/build-tools/${MAPSCOMPAT_BUILD_TOOLS#build-tools;}"
+          test -f "$platform_dir/android.jar" || { echo "missing $platform_dir"; exit 1; }
+          test -f "$tools_dir/d8" || { echo "missing $tools_dir"; exit 1; }
+          export ANDROID_JAR="$platform_dir/android.jar" D8="$tools_dir/d8"
+          sh prebuilt/mapscompat/build.sh
+
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -46,6 +64,7 @@ jobs:
             || { echo "The bundle has no classes.dex"; exit 1; }
 
       - name: Publish release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -67,7 +86,7 @@ jobs:
           version, url = sys.argv[1:3]
           bundle = {
               "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": "Morphe patches for apps on BYD head units.",
+              "description": "Morphe patches for Google Maps Automotive, YouTube Music and Spotify on BYD head units.",
               "download_url": f"{url}/releases/download/v{version}/patches-{version}.mpp",
               "signature_download_url": "",
               "version": version,
@@ -78,7 +97,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json patches-list.json
+          git add patches-bundle.json patches-list.json patches/src/main/resources/extensions/mapscompat.mpe
           if ! git diff --cached --quiet; then
             git commit -m "Publish $tag [skip ci]"
             # main may have moved on while this ran (for example a README edit on GitHub).

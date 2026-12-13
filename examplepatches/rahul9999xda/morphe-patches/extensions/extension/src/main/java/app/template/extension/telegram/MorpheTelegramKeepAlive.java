@@ -272,7 +272,11 @@ public final class MorpheTelegramKeepAlive {
             try {
                 typeField = ServiceInfo.class.getField("foregroundServiceType");
             } catch (NoSuchFieldException missingFromCompileSdk) {
-                typeField = info.getClass().getField("foregroundServiceType");
+                // Some framework builds expose the field as declared but not public.
+                // Looking it up again with getField() on info.getClass() repeats the
+                // same public-only lookup and caused the observed Android 17 failure.
+                typeField = ServiceInfo.class.getDeclaredField("foregroundServiceType");
+                typeField.setAccessible(true);
             }
             int declaredTypes = typeField.getInt(info);
             boolean declared = (declaredTypes & REMOTE_MESSAGING) != 0
@@ -354,10 +358,9 @@ public final class MorpheTelegramKeepAlive {
             @Override public void run() {
                 ClassLoader loader = context.getClassLoader();
                 try {
-                    // Telegram 13.4.4 R8 profiles: ApplicationLoader.w() is the original
-                    // startPushService() method. Keep the named fallback for older builds.
-                    boolean invoked = invokeStaticNoArgs(loader, "org.telegram.messenger.a", "w")
-                            || invokeStaticNoArgs(loader, "org.telegram.messenger.ApplicationLoader", "startPushService");
+                    // Telegram 13.4.6: Android ApplicationLoader.s()V, Web ApplicationLoader.w()V.
+                    String currentMethod = "org.telegram.messenger.web".equals(context.getPackageName()) ? "w" : "s";
+                    boolean invoked = invokeStaticNoArgs(loader, "org.telegram.messenger.a", currentMethod);
                     if (!invoked) Log.w(TAG, "Telegram startPushService method was not found");
                 } catch (Throwable error) {
                     Log.e(TAG, "Could not apply Telegram's Keep-Alive Service setting", error);
@@ -368,9 +371,12 @@ public final class MorpheTelegramKeepAlive {
                     SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
                     if (!telegram.getBoolean(KEEP_ALIVE, false)
                             || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) return;
-                    Class<?> userConfig = Class.forName("org.telegram.messenger.UserConfig", false, loader);
-                    Field selectedAccount = findField(userConfig, "selectedAccount");
-                    if (selectedAccount == null) return;
+                    boolean web = "org.telegram.messenger.web".equals(context.getPackageName());
+                    Class<?> userConfig = Class.forName(web ? "e7c" : "a6c", false, loader);
+                    Field selectedAccount = findField(userConfig, "t0");
+                    if (selectedAccount == null) {
+                        throw new NoSuchFieldException("Telegram 13.4.6 UserConfig.t0");
+                    }
                     selectedAccount.setAccessible(true);
                     int account = selectedAccount.getInt(null);
                     Class<?> connections = Class.forName("org.telegram.tgnet.ConnectionsManager", false, loader);

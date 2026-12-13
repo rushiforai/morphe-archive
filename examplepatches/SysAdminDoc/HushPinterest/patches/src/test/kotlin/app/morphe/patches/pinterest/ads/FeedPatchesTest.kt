@@ -73,11 +73,13 @@ class FeedPatchesTest {
             }
             if (present.isEmpty()) continue
             // One warning per missing holder and per missing ad-only view, one for no view at all, one for no Google ad SDK
-            // start, one for no Meta consent check, one for no interstitial checks, one for no pin AI label
-            // and one for no AI label with the pin.
-            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 6, warnings.size)
+            // start, one for no Meta consent check, one for no interstitial checks, one for no pin AI label,
+            // one for no AI label with the pin and one for no pin grid cell to blur in.
+            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 7, warnings.size)
+            assertTrue(warnings.toString(), warnings.any { it.contains("blurred pins left out") })
             assertFlag(context, "aiLabel", false)
             assertFlag(context, "aiLabelFirst", false)
+            assertFlag(context, "blurAiPins", false)
             assertFlag(context, "googleAds", false)
             assertFlag(context, "metaAds", false)
             assertFlag(context, "interstitialAds", false)
@@ -292,6 +294,115 @@ class FeedPatchesTest {
         }
     }
 
+    /**
+     * Blurred pins hook a pin grid cell's own draw, touch and click first thing, and only on a whole
+     * cell. A cell whose draw loops back to its first instruction can't take a hook there, and one
+     * without its own touch handler isn't a cell to blur in: both leave the blur out with a warning
+     * and claim nothing. Asking again, as Filter feed does, adds no second hook.
+     */
+    @Test
+    fun `blurred pins go in first thing on a whole cell and stay out of any other`() {
+        for (variant in listOf("whole", "loop", "no-touch")) {
+            val context = PatchContexts.of(ExtensionDex.classes() + holder(Holder.FEED) + blurCell(variant))
+            val warnings = PatchLogCapture.warnings {
+                feedListHookPatch.execute(context)
+                hideAiPinsPatch.execute(context)
+            }
+            val whole = variant == "whole"
+            assertEquals("$variant: $warnings", if (whole) 0 else 1, warnings.count { it.contains("blurred pins left out") })
+            assertFlag(context, "blurAiPins", whole)
+            val hooks = mapOf("onDraw" to BLURRED_DRAW_HOOK, "dispatchTouchEvent" to BLURRED_TOUCH_HOOK,
+                "performClick" to BLURRED_CLICK_HOOK)
+            val cell = context.mutableClassDefBy(CELL)
+            for ((name, hook) in hooks) {
+                val method = cell.methods.singleOrNull { it.name == name } ?: continue
+                assertEquals("$variant $name", if (whole) listOf(hook) else emptyList(),
+                    method.instructions().mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+                        .filter { it.startsWith(BLURRED_PINS) })
+                if (!whole) continue
+                val body = method.instructions()
+                assertEquals("$name starts with the hook", Opcode.INVOKE_STATIC_RANGE, body[0].opcode)
+                val skip = body[2] as BuilderOffsetInstruction
+                assertEquals("$name goes on to its own first instruction on a no", if (name == "onDraw") 4 else 5,
+                    body.indexOf(skip.target.location.instruction))
+            }
+            if (!whole) continue
+            context.installBlurCells(context.blurCells())
+            for (name in hooks.keys) {
+                assertEquals("$name is hooked once", 1, cell.methods.single { it.name == name }.instructions()
+                    .count { (it as? ReferenceInstruction)?.reference?.toString()?.startsWith(BLURRED_PINS) == true })
+            }
+            val pinOf = context.mutableClassDefBy(BLURRED_PINS).methods.single { it.name == "pinOf" }.instructions()
+                .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertEquals(listOf(CELL, CELL, "$CELL->getPin()$PIN_MODEL"), pinOf)
+            val drawPin = context.mutableClassDefBy(BLURRED_PINS).methods.single { it.name == "drawPin" }.instructions()
+                .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertEquals(listOf(CELL, CELL, "$CELL->onDraw(Landroid/graphics/Canvas;)V"), drawPin)
+        }
+    }
+
+    /**
+     * Filter feed blurs muted and blocked pins through the same cell hooks: on its own it puts them in
+     * on a whole cell and claims its own flag, it leaves them out with a warning on any other, and
+     * next to Hide AI-labeled pins the hooks still go in once.
+     */
+    @Test
+    fun `filter feed blurs through the same cell hooks and adds none next to Hide AI-labeled pins`() {
+        for (variant in listOf("whole", "loop")) {
+            for (withAi in listOf(false, true)) {
+                val context = PatchContexts.of(ExtensionDex.classes() + holder(Holder.FEED) + blurCell(variant))
+                val warnings = PatchLogCapture.warnings {
+                    feedListHookPatch.execute(context)
+                    if (withAi) hideAiPinsPatch.execute(context)
+                    filterFeedPatch.execute(context)
+                }
+                val whole = variant == "whole"
+                val left = warnings.filter { it.contains("blurred pins left out") }
+                assertEquals("$variant $withAi: $warnings", if (whole) 0 else if (withAi) 2 else 1, left.size)
+                assertTrue(left.toString(), left.any { it.startsWith("Filter feed: ") } || whole)
+                assertFlag(context, "blurFilteredPins", whole)
+                assertFlag(context, "blurAiPins", whole && withAi)
+                val cell = context.mutableClassDefBy(CELL)
+                for (name in listOf("onDraw", "dispatchTouchEvent", "performClick")) {
+                    assertEquals("$variant $withAi $name", if (whole) 1 else 0, cell.methods.single { it.name == name }.instructions()
+                        .count { (it as? ReferenceInstruction)?.reference?.toString()?.startsWith(BLURRED_PINS) == true })
+                }
+            }
+        }
+    }
+
+    /** A pin grid cell like 14.46.0's d2y: its pin getter, impression start and own draw, touch and click. */
+    private fun blurCell(variant: String): ClassDef {
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        val methods = mutableListOf(
+            method(CELL, "getPin", emptyList(), PIN_MODEL, 2, flags, """
+                const/4 v0, 0x0
+                return-object v0
+            """),
+            method(CELL, "markImpressionStart", emptyList(), "V", 1, flags, "return-void"),
+            method(CELL, "onDraw", listOf("Landroid/graphics/Canvas;"), "V", 3, flags,
+                if (variant == "loop") """
+                    :top
+                    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
+                    move-result v0
+                    if-nez v0, :top
+                    return-void
+                """ else """
+                    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
+                    return-void
+                """),
+            method(CELL, "performClick", emptyList(), "Z", 2, flags, """
+                const/4 v0, 0x0
+                return v0
+            """),
+        )
+        if (variant != "no-touch") methods += method(CELL, "dispatchTouchEvent", listOf("Landroid/view/MotionEvent;"), "Z", 3, flags, """
+            const/4 v0, 0x0
+            return v0
+        """)
+        return ImmutableClassDef(CELL, flags, "Landroid/view/View;", null, null, null, null, methods)
+    }
+
     private fun assertFlag(context: BytecodePatchContext, name: String, expected: Boolean) {
         val instructions = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.instructions()
         assertEquals("$name is a constant build fact", Opcode.CONST_4, instructions[0].opcode)
@@ -402,5 +513,7 @@ class FeedPatchesTest {
         const val LIST = "Ljava/util/List;"
         const val CONTEXT = "Landroid/content/Context;"
         const val LAYOUT = "Landroid/widget/FrameLayout;"
+        const val CELL = "Lfixture/PinCell;"
+        const val PIN_MODEL = "Lfixture/PinModel;"
     }
 }

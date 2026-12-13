@@ -1,14 +1,14 @@
 {
-    "schema_version":  1,
-    "updated_at":  "2026-12-12T12:45:16Z",
-    "big_update":  {
-                       "version":  "2.5.0.1",
-                       "tag":  "v2.5.0.1",
-                       "notes":  "- **Ghi âm và ghi chú**: màn Danh sách ghi âm giờ gộp cả ghi chú tin nhắn quan trọng. Mỗi hội thoại có hai tab **Ghi âm** và **Ghi chú**; tab Ghi âm lọc nhanh Tất cả / Cuộc gọi / Tin nhắn thoại.\n- **Phân loại**: nút Phân loại xem ghi chú của mọi hội thoại, lọc theo 5 màu nhãn, bật **Chỉ media** để xem ảnh, video, tệp và tin nhắn thoại đã đánh dấu. Có Sao chép và Bỏ đánh dấu trên từng ghi chú.\n- Ô tìm kiếm tìm theo tên hội thoại, người gửi và nội dung ghi chú.\n- Sửa lỗi thoát chat nhúng trên màn Fold bị nhảy sang màn hình chính.\n- Gỡ tùy chọn **Nền đen màn hình gọi**.",
-                       "apk_main_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/Zen-Zalo-26.12.01-2.5.0.1-arm64.apk",
-                       "apk_clone_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/Zen-Zalo-26.12.01-2.5.0.1-clone-arm64.apk",
-                       "mpp_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.1/patches-2.5.0.1.mpp",
-                       "release_url":  "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.5.0.1"
-                   },
-    "hotfix":  null
+  "schema_version": 1,
+  "updated_at": "2026-12-13T08:32:28Z",
+  "big_update": {
+    "version": "2.5.0.4",
+    "tag": "v2.5.0.4",
+    "notes": "✨ Ra mắt ZenLock hoàn toàn mới\n\n- Khoá tin nhắn trong từng cuộc hội thoại.\n- Khoá quyền xem bản ghi âm.\n- Khoá ghi chú cá nhân.\n- Chọn thời gian chờ trước khi khoá lại sau 30, 60 hoặc 120 giây.\n\n✨ Chế độ ghi chú tin nhắn hoàn toàn mới\n\n- Nhấn giữ tin nhắn, chọn màu muốn đánh dấu là xong.\n- Xem lại tại phễu lọc hoặc vào menu Mèo béo → Ghi âm và Ghi chú.\n\nChế độ hiển thị cho Fold hoàn toàn mới – nhiều bug hơn 😸\n\n- Căn giữa ba dòng hội thoại theo tâm avatar trên cả màn trong và màn ngoài.\n- Thêm quầng sáng nhiều màu và hiệu ứng gợn sóng khi có tin mới.\n\nThống kê tin nhắn và cuộc gọi đến/đi\n\n- Xem biểu đồ và bảng chi tiết theo ngày. Chọn Tất cả, Tin nhắn hoặc Cuộc gọi để xem riêng từng nhóm.\n\nCác tính năng đã có sẵn và chạy ổn định\n\n| **Tin nhắn và liên hệ** | **Cuộc gọi và tiện ích** |\n|---|---|\n| Phân loại hội thoại theo tab | Ghi âm cuộc gọi thoại |\n| Gắn nhiều nhãn màu | Ghi cuộc gọi video |\n| Lọc tin chưa đọc | Lưu tin nhắn thoại |\n| Lọc tin nhắc đến bạn | Xuất bản ghi và ghi chú |\n| Ẩn danh bạ | Chỉnh sửa ảnh và thêm tem |\n| Ẩn tài khoản OA | Giao diện Liquid Glass |\n| Chọn tới 200 tin nhắn | Gửi tới 100 ảnh cùng lúc |",
+    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.4/Zen-Zalo-26.12.01-2.5.0.4-arm64.apk",
+    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.4/Zen-Zalo-26.12.01-2.5.0.4-clone-arm64.apk",
+    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.4/patches-2.5.0.4.mpp",
+    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.5.0.4"
+  },
+  "hotfix": null
 }

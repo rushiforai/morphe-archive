@@ -10,7 +10,7 @@ import java.util.Map;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
- * Native hooks for the Record video patch in Locket 2.2.0.
+ * Native hooks for the Record video patch in Locket 2.2.3.
  *
  * <p>The feature-gate map and the GoldAccess value are R8-flattened data
  * carriers. Both helpers stay reflective (and fail open to the stock object)
@@ -19,7 +19,11 @@ import me.toidicakhia.extension.locket.LocketSettings;
 @SuppressWarnings("unused")
 public final class LocketRecordVideo {
 
-    /** Recording limit forced while the Record video switch is on (60 seconds). */
+    /**
+     * Recording limit used when Extra is paused (60 seconds). While the
+     * Record video switch is on, the actual limit is the maximum recording
+     * time chosen in Locket Extra (see LocketSettings).
+     */
     private static final long VIDEO_DURATION_MS = 60_000L;
 
     private LocketRecordVideo() {
@@ -66,9 +70,10 @@ public final class LocketRecordVideo {
     }
 
     /**
-     * Raises both video duration limits in the GoldAccess value to 60 seconds
-     * while the Extra switch is on. Returns a modified copy, or the original
-     * instance when nothing changes.
+     * Raises both video duration limits in the GoldAccess value to the
+     * maximum recording time chosen in Locket Extra (60 seconds by
+     * default) while the Extra switch is on. Returns a modified copy, or
+     * the original instance when nothing changes.
      */
     public static Object extendDurations(Object goldAccess) {
         me.toidicakhia.extension.locket.debug.LocketLogger.i(
@@ -100,11 +105,12 @@ public final class LocketRecordVideo {
                 values[i] = fields.get(i).get(goldAccess);
             }
             // Fields e (standardVideoMillis) and f (goldVideoMillis).
+            long durationMs = LocketSettings.effectiveRecordingDurationMs(VIDEO_DURATION_MS);
             boolean changed = false;
             for (int index : new int[]{4, 5}) {
                 if (values[index] instanceof Number
-                        && ((Number) values[index]).longValue() != VIDEO_DURATION_MS) {
-                    values[index] = Long.valueOf(VIDEO_DURATION_MS);
+                        && ((Number) values[index]).longValue() != durationMs) {
+                    values[index] = Long.valueOf(durationMs);
                     changed = true;
                 }
             }
@@ -112,7 +118,7 @@ public final class LocketRecordVideo {
                 return goldAccess;
             }
             me.toidicakhia.extension.locket.debug.LocketLogger.i(
-                    "LocketRecordVideo", "Video duration limits extended to 60s");
+                    "LocketRecordVideo", "Video duration limits set to " + durationMs + "ms");
             Class<?>[] paramTypes = new Class<?>[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();

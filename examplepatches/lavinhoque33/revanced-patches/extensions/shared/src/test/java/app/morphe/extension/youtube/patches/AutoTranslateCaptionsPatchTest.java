@@ -10,7 +10,9 @@ package app.morphe.extension.youtube.patches;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -283,6 +285,24 @@ public class AutoTranslateCaptionsPatchTest {
             assertSame(empty, AutoTranslateCaptionsPatch.restoreTranslationTracks(empty, direct, null, Locale.ENGLISH));
             org.junit.Assert.assertNull(PreferredCaptionLanguagePatch.findAutoTranslatedTrack(List.copyOf(direct), List.copyOf(empty), null, "bn", Locale.ENGLISH));
         }
+    }
+
+    @Test public void autoDubbedTracksAreNeverTheSourceOfATranslation() {
+        String base = "https://www.youtube.com/api/timedtext?v=abcdefghijk&sig=x";
+        Track english = new Track("en", base + "&lang=en&fmt=srv3", ".en", "English");
+        Track spokenAsr = new Track("en", base + "&kind=asr&lang=en&variant=unified", "a.en", "English (auto)");
+        Track dubbedKorean = new Track("ko", base + "&kind=asr&lang=ko&variant=timing-optimized", "a.ko", "Korean");
+        Track gemini = new Track("de", base + "&kind=asr&lang=de&variant=gemini", "a.de", "German");
+
+        assertTrue(AutoTranslateCaptionsPatch.isMachineTranslatedTrack(dubbedKorean));
+        assertTrue(AutoTranslateCaptionsPatch.isMachineTranslatedTrack(gemini));
+        assertFalse(AutoTranslateCaptionsPatch.isMachineTranslatedTrack(spokenAsr));
+        assertFalse(AutoTranslateCaptionsPatch.isMachineTranslatedTrack(english));
+
+        // The dubs do not turn the single uploaded track into a mixed list of sources.
+        assertSame(english, AutoTranslateCaptionsPatch.findFallbackSource(List.of(english, dubbedKorean, gemini), null));
+        assertSame(spokenAsr, AutoTranslateCaptionsPatch.findFallbackSource(List.of(dubbedKorean, spokenAsr), null));
+        assertNull(AutoTranslateCaptionsPatch.findFallbackSource(List.of(dubbedKorean, gemini), null));
     }
 
     @Test public void menuAndPreferredFallbackUseTheSameNativeDefaultSource() {

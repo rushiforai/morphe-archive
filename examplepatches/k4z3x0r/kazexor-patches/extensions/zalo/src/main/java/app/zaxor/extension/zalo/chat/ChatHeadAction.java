@@ -8,11 +8,15 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -63,6 +67,7 @@ public final class ChatHeadAction {
     private static volatile int[] cachedEditorModes;
 
     public static final boolean DEFAULT_USE_LEGACY_MINI_CHAT = true;
+    public static final boolean DEFAULT_AUTO_EXPAND_INCOMING_BUBBLES = false;
 
     private ChatHeadAction() { }
 
@@ -73,6 +78,112 @@ public final class ChatHeadAction {
      */
     public static boolean resolveLegacyChatHeadsMode(boolean useLegacyMiniChatPref, boolean masterPaused) {
         return !masterPaused && useLegacyMiniChatPref;
+    }
+
+    /**
+     * Pure decision helper for automatic incoming Android Chat Bubbles (API 30+).
+     * Strictly respects Android notification/bubble permissions, master pause, call/ongoing
+     * exemptions, and Notification Privacy Shield / locked-chat restrictions.
+     */
+    public static boolean shouldAutoExpandIncomingBubble(
+            int sdkInt,
+            boolean prefEnabled,
+            boolean masterPaused,
+            boolean notificationsEnabled,
+            boolean bubblesAllowed,
+            boolean hasBubbleMetadata,
+            boolean isExempt,
+            boolean privacyRestricted
+    ) {
+        return sdkInt >= 30
+            && prefEnabled
+            && !masterPaused
+            && notificationsEnabled
+            && bubblesAllowed
+            && hasBubbleMetadata
+            && !isExempt
+            && !privacyRestricted;
+    }
+
+    /**
+     * Opt-in helper invoked right before Zalo posts an incoming chat notification.
+     * When enabled on Android 11+ (API 30+) and permitted by the user's Android notification and
+     * bubble preferences, marks the notification's existing {@code BubbleMetadata} with
+     * {@code setAutoExpandBubble(true)} so incoming messages automatically open as Chat Bubbles.
+     */
+    public static Notification maybeAutoExpandIncomingBubble(
+            Context context,
+            Notification notification,
+            boolean isExempt,
+            boolean privacyRestricted
+    ) {
+        if (context == null || notification == null || Build.VERSION.SDK_INT < 30) {
+            return notification;
+        }
+        try {
+            boolean prefEnabled = ZaxorPrefs.rawBool(
+                context, ZaxorPrefs.AUTO_EXPAND_INCOMING_BUBBLES, DEFAULT_AUTO_EXPAND_INCOMING_BUBBLES);
+            boolean masterPaused = ZaxorPrefs.isMasterPaused(context);
+            if (!prefEnabled || masterPaused || isExempt || privacyRestricted) {
+                return notification;
+            }
+            return Api30BubbleAutoExpand.apply(context, notification);
+        } catch (Throwable error) {
+            ZaxorLog.swallowedOnce(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG,
+                "Auto-expand incoming chat bubble skipped", error);
+            return notification;
+        }
+    }
+
+    /** Outlined API 30+ helper to keep AnimalSniffer API 26 verification clean. */
+    private static final class Api30BubbleAutoExpand {
+        @SuppressWarnings("deprecation")
+        static Notification apply(Context context, Notification notification) {
+            Notification.BubbleMetadata existing = notification.getBubbleMetadata();
+            if (existing == null || existing.getAutoExpandBubble()) {
+                return notification;
+            }
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return notification;
+            boolean notificationsEnabled = nm.areNotificationsEnabled();
+            boolean bubblesAllowed = Build.VERSION.SDK_INT >= 31
+                ? Api31BubblePreference.areBubblesAllowed(nm)
+                : nm.areBubblesAllowed();
+            if (!shouldAutoExpandIncomingBubble(
+                    Build.VERSION.SDK_INT, true, false, notificationsEnabled, bubblesAllowed, true, false, false)) {
+                return notification;
+            }
+            String shortcutId = existing.getShortcutId();
+            Notification.BubbleMetadata.Builder metaBuilder;
+            if (shortcutId != null && !shortcutId.isEmpty()) {
+                metaBuilder = new Notification.BubbleMetadata.Builder(shortcutId);
+            } else {
+                PendingIntent intent = existing.getIntent();
+                Icon icon = existing.getIcon();
+                if (intent == null || icon == null) return notification;
+                metaBuilder = new Notification.BubbleMetadata.Builder(intent, icon);
+            }
+            if (existing.getDeleteIntent() != null) {
+                metaBuilder.setDeleteIntent(existing.getDeleteIntent());
+            }
+            if (existing.getDesiredHeightResId() != 0) {
+                metaBuilder.setDesiredHeightResId(existing.getDesiredHeightResId());
+            } else if (existing.getDesiredHeight() > 0) {
+                metaBuilder.setDesiredHeight(existing.getDesiredHeight());
+            }
+            metaBuilder.setAutoExpandBubble(true);
+            metaBuilder.setSuppressNotification(false);
+            Notification.Builder recovered = Notification.Builder.recoverBuilder(context, notification);
+            recovered.setBubbleMetadata(metaBuilder.build());
+            return recovered.build();
+        }
+    }
+
+    /** Outlined API 31+ helper for {@code NotificationManager.getBubblePreference()}. */
+    private static final class Api31BubblePreference {
+        static boolean areBubblesAllowed(NotificationManager nm) {
+            return nm.getBubblePreference() != NotificationManager.BUBBLE_PREFERENCE_NONE;
+        }
     }
 
     /**

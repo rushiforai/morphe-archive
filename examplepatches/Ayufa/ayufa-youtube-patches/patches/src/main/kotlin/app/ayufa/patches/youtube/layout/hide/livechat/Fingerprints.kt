@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 /**
  * Matches the constructor of the live chat banner presenter: the class
  * that looks up the view with id `live_chat_banner` and casts it to
- * LiveChatBannerContainerLayout. Verified against YouTube 21.30.216.
+ * LiveChatBannerContainerLayout. Verified against YouTube 21.35.448.
  */
 internal object LiveChatBannerPresenterFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
@@ -28,7 +28,7 @@ internal object LiveChatBannerPresenterFingerprint : Fingerprint(
  * Matches a method of the live chat poll card presenter: a getter that
  * looks up the view with id `poll_metadata_text`. The defining class of
  * the matched method is the poll presenter, whose constructor is hooked.
- * Verified against YouTube 21.30.216.
+ * Verified against YouTube 21.35.448.
  */
 internal object LiveChatPollPresenterFingerprint : Fingerprint(
     filters = listOf(

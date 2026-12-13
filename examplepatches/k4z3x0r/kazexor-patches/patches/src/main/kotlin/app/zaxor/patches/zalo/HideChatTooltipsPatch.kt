@@ -50,11 +50,12 @@ private object MissedCallPopupSettingFingerprint : Fingerprint(
 internal val hideChatTooltipsPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, zaloRemoteConfigPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.HIDE_CHAT_TOOLTIPS)
+        registerRemoteConfigCapability(RemoteConfigCap.TOOLTIPS)
         val targets = listOf(
             ChatPromoTooltipFingerprint,
             RecommendPhotoHdBannerFingerprint,

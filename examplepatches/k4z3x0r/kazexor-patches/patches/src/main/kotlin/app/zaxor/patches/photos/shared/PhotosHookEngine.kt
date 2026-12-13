@@ -66,6 +66,8 @@ internal class PhotosRunState {
     val cloneRenamedMap = linkedMapOf<String, String>()
     var cloneAltPkgClass: String? = null
     var cloneAltPkgMethod: String? = null
+    var microgRouteTable: PhotosPatchKernel.MicroGRouteTable? = null
+    var googleCertsGuarded = false
     var publicIds: Map<Pair<String, String>, Int>? = null
     val appliedFeatures = mutableSetOf<String>()
     val appliedDefaults = mutableSetOf<String>()

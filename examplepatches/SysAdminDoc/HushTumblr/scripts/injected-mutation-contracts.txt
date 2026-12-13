@@ -86,16 +86,18 @@ family|hideSaveButton|Hide the Save button|saveButton
 family|hideUnreadDots|Hide unread dots|unreadDots
 family|hideExploreTab|Hide the Explore tab|exploreTab
 family|hideNotificationsTab|Hide the Notifications tab|notificationsTab
+family|hideForYouTab|Hide the For you tab|forYouTab
 family|hideSideMenu|Hide the side menu|sideMenuFlags,sideMenuRows
 family|reorderTabs|Reorder the bottom bar|tabOrder
 family|darkBackground|Dark background color|themeBackground,blogHeaderImages
 family|showMutualMarkers|Show mutual markers|primaryBlogMutuals
 family|hideMorePostsLikeThis|Hide More posts like this|morePostsLikeThis
 family|moreImagesPerPost|More images per post|imageLimit
-family|fixHardToReadText|Fix hard-to-read text|readableText
+family|fixHardToReadText|Fix hard-to-read text|readableText,readableCounts
 family|darkSearchBarAndFollow|Dark search bar and Follow button|darkControls
 family|textSize|Text size|fontScale
 family|unfoldLongText|Unfold long text|longText
+family|noReplyKeyboard|Open replies without the keyboard|replyKeyboard
 
 mutation|settings|settings|Lcom/tumblr/App;|Lcom/tumblr/ui/activity/JumpoffActivity;|Lapp/hushtumblr/extension/tumblr/settings/SettingsEntry;
 # The HushTumblr row in Tumblr's own Settings screen: its package, the field its first row is
@@ -188,6 +190,11 @@ mutation|imageLimit|imageLimit|Lapp/hushtumblr/extension/tumblr/ui/MoreImages;->
 # params, and the blog search box's tint through its hook, with the box and the text color, on its way
 # into setTint. Then the height's dimension, the tag row and the blog search screen.
 mutation|readableText|readableText|Lapp/hushtumblr/extension/tumblr/ui/ReadableText;->relatedTagHeight(Landroid/view/View;I)I|Lapp/hushtumblr/extension/tumblr/ui/ReadableText;->blogSearchBox(Landroid/graphics/drawable/Drawable;II)I|Lcom/tumblr/R$dimen;->dashboard_card_carousel_tag_height|Lcom/tumblr/ui/widget/TagCarousel;|Lcom/tumblr/ui/activity/GraywaterBlogSearchActivity;|Lcom/tumblr/ui/widget/blogpages/search/InblogSearchTabbedFragment;
+# The footer's count hands its text to the first hook right before Material's Text draws it, and the
+# BasicText that Text calls asks the second hook for the count's auto size in front of its call to the
+# overload taking one. Then the source notes of the count, Material's Text and BasicText, and the start
+# of the step-based auto size's checks and of the auto size's font size error, which find the rest.
+mutation|readableCounts|readableCounts|Lapp/hushtumblr/extension/tumblr/ui/ReadableText;->engagementCount(Ljava/lang/String;)V|Lapp/hushtumblr/extension/tumblr/ui/ReadableText;->countAutoSize(Ljava/lang/String;Ljava/lang/Object;J)Ljava/lang/Object;|com.tumblr.ui.widget.splitnotescount.composable.EngagementCount|androidx.compose.material3.Text|androidx.compose.foundation.text.BasicText|AutoSize.StepBased: |InternalAutoSize -> toPx(): Cannot convert Em to Px
 # Explore's search bar and a blog's Follow item are each handed to their hook right after Tumblr's own
 # code keeps them. Then the two ids and the blog header whose menu builder keeps the item.
 mutation|darkControls|darkControls|Lapp/hushtumblr/extension/tumblr/ui/DarkControls;->exploreSearchBar(Landroid/view/View;)V|Lapp/hushtumblr/extension/tumblr/ui/DarkControls;->blogFollowButton(Landroid/view/MenuItem;)V|Lcom/tumblr/R$id;->search_bar|Lcom/tumblr/R$id;->action_follow|Lcom/tumblr/ui/fragment/BlogHeaderFragment;
@@ -246,6 +253,11 @@ mutation|exploreTab,notificationsTab,tabOrder,communitiesTabButton|bottomBarTabs
 mutation|themeBackground|darkBackground|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->onActivityTheme(Landroid/app/Activity;)V|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->onComposeTheme(Landroid/content/res/Resources$Theme;)V|Lcom/tumblr/themes/R$attr;->themeMainContentBackgroundColor|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designPage(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designPanel(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->designFooter(J)J|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->pageColor(I)I|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->hubColor(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/DarkBackground;->pageTextColor(I)I
 # The answer to a blog page's question whether to show its header picture, moved back over it.
 mutation|blogHeaderImages|blogHeaderImages|Lapp/hushtumblr/extension/tumblr/ui/BlogHeaderImages;->shown(I)Z
+# The hook the dashboard asks about each tab before keeping it, the tab's class and the label its
+# description prints its hidden answer after, which finds the getter the dashboard asks.
+mutation|forYouTab|forYouTab|Lapp/hushtumblr/extension/tumblr/ui/DashboardTabs;->hidden(Ljava/lang/Object;I)Z|Lcom/tumblr/tabs/Tab;|, isHidden=
+# The hook the reply box flag goes through on its way to a notes screen, and how the flag's name ends.
+mutation|replyKeyboard|replyKeyboard|Lapp/hushtumblr/extension/tumblr/ui/ReplyKeyboard;->focus(I)Z|.autofocus_reply_field
 # The diamond's question, the TumblrMart button hook, the two search bar room hooks and the
 # preference only the diamond's class names.
 mutation|premiumDiamond,tumblrMartButtons|storeButtons|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->hideDiamond(Landroid/view/View;Landroid/view/View;)Z|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->hideTumblrMart(Landroid/view/View;)V|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->tumblrMartRoom(I)I|Lapp/hushtumblr/extension/tumblr/ui/StoreButtons;->diamondRoom(I)I|arg_has_clicked_on_premium_diamond

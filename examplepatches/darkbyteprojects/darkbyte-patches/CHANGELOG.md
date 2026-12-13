@@ -1,3 +1,43 @@
+## [1.3.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.0...v1.3.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar - Unlock Premium:** Control login screen rendering ([5889436](https://github.com/darkbyteprojects/darkbyte-patches/commit/5889436c625a782831f4ff0f54070c68bb9d2b3b))
+* **Dainik Bhaskar:** Fix crash on E-paper. ([4b59365](https://github.com/darkbyteprojects/darkbyte-patches/commit/4b59365cc9d79e0eab744e61bbc0eba1b02ee300))
+* **Dainik Bhaskar:** fixes login popup ([9055acd](https://github.com/darkbyteprojects/darkbyte-patches/commit/9055acd45c4896dc2202a42841306994e0c2d3ed))
+* **Dainik Bhaskar:** minor fixes ([bbe0159](https://github.com/darkbyteprojects/darkbyte-patches/commit/bbe0159482b763fc8dc5853b3ec90336f96ef2b5))
+* **Dainik Bhaskar:** Stop forcing login screen on startup. ([1a89d7d](https://github.com/darkbyteprojects/darkbyte-patches/commit/1a89d7d3b5d29d87a997eb0fafea14c2aff44159))
+
+## [1.3.1-dev.5](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1-dev.4...v1.3.1-dev.5) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar - Unlock Premium:** Control login screen rendering ([5889436](https://github.com/darkbyteprojects/darkbyte-patches/commit/5889436c625a782831f4ff0f54070c68bb9d2b3b))
+
+## [1.3.1-dev.4](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1-dev.3...v1.3.1-dev.4) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar:** fixes login popup ([9055acd](https://github.com/darkbyteprojects/darkbyte-patches/commit/9055acd45c4896dc2202a42841306994e0c2d3ed))
+
+## [1.3.1-dev.3](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1-dev.2...v1.3.1-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar:** minor fixes ([bbe0159](https://github.com/darkbyteprojects/darkbyte-patches/commit/bbe0159482b763fc8dc5853b3ec90336f96ef2b5))
+
+## [1.3.1-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1-dev.1...v1.3.1-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar:** Stop forcing login screen on startup. ([1a89d7d](https://github.com/darkbyteprojects/darkbyte-patches/commit/1a89d7d3b5d29d87a997eb0fafea14c2aff44159))
+
+## [1.3.1-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.0...v1.3.1-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Dainik Bhaskar:** Fix crash on E-paper. ([4b59365](https://github.com/darkbyteprojects/darkbyte-patches/commit/4b59365cc9d79e0eab744e61bbc0eba1b02ee300))
+
 ## [1.3.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.2.0...v1.3.0) (2026-12-10)
 
 ### ✨ New Features

@@ -81,8 +81,63 @@ public final class MapsMicroG {
 
     private static final AtomicReference<BridgeSnapshot> STATE =
         new AtomicReference<>(new BridgeSnapshot(BridgePhase.IDLE, null, null));
+    private static final java.util.concurrent.atomic.AtomicBoolean GL_SHIELD_INSTALLED =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private MapsMicroG() { }
+
+    /**
+     * Detects MicroG VTM's known GLThread teardown race ({@code org.microg.gms.maps.vtm.BackendMap$2.run}
+     * calling {@code Handler.post} on a null Handler after map surface destroy, Issue #156).
+     */
+    public static boolean isMicrogVtmTeardownNpe(String threadName, boolean isMainThread, Throwable failure) {
+        if (isMainThread || failure == null) return false;
+        if (threadName == null || !threadName.startsWith("GLThread")) return false;
+        Throwable cur = failure;
+        for (int depth = 0; cur != null && depth < 4; depth++) {
+            if (cur instanceof NullPointerException) {
+                String msg = cur.getMessage();
+                if (msg != null && msg.contains("Handler.post")) {
+                    StackTraceElement[] frames = cur.getStackTrace();
+                    if (frames != null) {
+                        for (StackTraceElement frame : frames) {
+                            if (frame != null && frame.getClassName() != null
+                                    && frame.getClassName().startsWith("org.microg.gms.maps.vtm.")) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    private static void ensureGlThreadNpeShieldInstalled() {
+        if (!GL_SHIELD_INSTALLED.compareAndSet(false, true)) return;
+        try {
+            final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> {
+                String tName = thread != null ? thread.getName() : "unknown";
+                boolean isMain = "main".equals(tName);
+                try {
+                    android.os.Looper mainLooper = android.os.Looper.getMainLooper();
+                    if (mainLooper != null && thread != null) {
+                        isMain = (thread == mainLooper.getThread());
+                    }
+                } catch (Throwable ignored) { }
+                if (isMicrogVtmTeardownNpe(tName, isMain, failure)) {
+                    ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
+                        "Contained MicroG VTM GLThread teardown NPE on " + tName);
+                    return;
+                }
+                if (previous != null) {
+                    previous.uncaughtException(thread, failure);
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
 
     /** Baked by {@code zaloMicroGMapsLocationBridgePatch}: {@code "custom"} when user supplied a custom Maps API key. */
     public static String bakedMapsKeyMode() {
@@ -157,6 +212,7 @@ public final class MapsMicroG {
             Context appCtx = hostContext.getApplicationContext();
             Context resolvedHost = appCtx != null ? appCtx : hostContext;
             STATE.set(new BridgeSnapshot(BridgePhase.BOUND, providerCtx, resolvedHost));
+            ensureGlThreadNpeShieldInstalled();
             ZaxorLog.i(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
                 "Bound verified MicroG Maps module (" + providerCtx.getPackageName() + ")");
             return providerCtx;

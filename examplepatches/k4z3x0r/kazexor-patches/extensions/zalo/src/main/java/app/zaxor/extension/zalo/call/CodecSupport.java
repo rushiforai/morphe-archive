@@ -8,6 +8,7 @@
  */
 package app.zaxor.extension.zalo.call;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -25,6 +26,8 @@ public final class CodecSupport {
     private static final String TAG = "CodecSupport";
     private static volatile Boolean opus;
     private static volatile Boolean hevc;
+    private static volatile int cachedMaxAvcLevel = -1;
+    private static volatile int cachedMaxHevcLevel = -1;
 
     /** Opus in ogg needs Android 10 (MediaMuxer ogg output) and an Opus encoder. */
     public static boolean canEncodeOpus() {
@@ -104,5 +107,63 @@ public final class CodecSupport {
     public static String effectiveVideoCodec(Context context) {
         String codec = storedVideoCodec(context);
         return RecordingCodecs.HEVC.equals(codec) && !canEncodeHevc() ? RecordingCodecs.AVC : codec;
+    }
+
+    /**
+     * Resolves the optimal {@link RecordingCodecs#LEVEL_AUTO_MAX} recording level (0..6) for this
+     * specific device by combining hardware {@link MediaCodecInfo.VideoCapabilities} with total RAM.
+     */
+    public static int resolveAutoMaxVideoLevel(Context context, String codec) {
+        boolean useHevc = RecordingCodecs.HEVC.equals(RecordingCodecs.videoCodec(codec)) && canEncodeHevc();
+        int encMax = probeMaxEncoderLevel(useHevc);
+        long totalRam = readTotalRamBytes(context);
+        return RecordingCodecs.pickAutoMaxLevel(totalRam, encMax);
+    }
+
+    private static int probeMaxEncoderLevel(boolean hevcCodec) {
+        int cached = hevcCodec ? cachedMaxHevcLevel : cachedMaxAvcLevel;
+        if (cached >= 0) return cached;
+        String mime = hevcCodec ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+        int best = 1; // 720p20 baseline
+        try {
+            for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (!info.isEncoder()) continue;
+                MediaCodecInfo.CodecCapabilities caps = null;
+                for (String type : info.getSupportedTypes()) {
+                    if (type.equalsIgnoreCase(mime)) {
+                        caps = info.getCapabilitiesForType(type);
+                        break;
+                    }
+                }
+                if (caps == null) continue;
+                MediaCodecInfo.VideoCapabilities vc = caps.getVideoCapabilities();
+                if (vc == null) continue;
+                for (int i = RecordingCodecs.VIDEO_QUALITIES.length - 1; i > best; i--) {
+                    int[] q = RecordingCodecs.VIDEO_QUALITIES[i];
+                    if (vc.areSizeAndRateSupported(q[0], q[1], q[2])) {
+                        best = i;
+                        break;
+                    }
+                }
+            }
+        } catch (RuntimeException failure) {
+            ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "video capability probe failed", failure);
+        }
+        if (hevcCodec) cachedMaxHevcLevel = best;
+        else cachedMaxAvcLevel = best;
+        return best;
+    }
+
+    private static long readTotalRamBytes(Context context) {
+        if (context == null) return 0L;
+        try {
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return 0L;
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return mi.totalMem;
+        } catch (RuntimeException ignored) {
+            return 0L;
+        }
     }
 }

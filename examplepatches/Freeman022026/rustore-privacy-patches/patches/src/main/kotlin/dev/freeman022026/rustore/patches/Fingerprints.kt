@@ -60,21 +60,20 @@ internal val agreementSettingConstructorFingerprint = Fingerprint(
 )
 
 internal val rawAdvertisementRepositoryGetFingerprint = methodFingerprint(
-    "Lca1/i1;",
+    "Lna1/i0;",
     "a",
     "Ljava/lang/Object;",
     listOf(
         "Ljava/util/List;",
-        "Lx91/c;",
+        "Lia1/c;",
         "Ljava/util/List;",
-        "Lu91/c;",
-        "Ljava/util/Set;",
+        "Lfa1/d;",
         "Ljava/util/UUID;",
         "Z",
         "Z",
         "Ljava/lang/Boolean;",
         "Lru/vk/store/lib/benchmark/score/PerformanceRating;",
-        "Lqv0/d;"
+        "Lbw0/d;"
     )
 )
 
@@ -90,21 +89,21 @@ internal val advertisementIdsConstructorFingerprint = Fingerprint(
 )
 
 internal val appVersionInfoListFingerprint = methodFingerprint(
-    "Lfj2/q;",
+    "Lfk2/p;",
     "c",
     "Ljava/io/Serializable;",
-    listOf("Lfj2/q;", "Ljava/lang/String;", "Lqv0/d;")
+    listOf("Lfk2/p;", "Ljava/lang/String;", "Lbw0/d;")
 )
 
 internal val requestDeviceIdFingerprint = methodFingerprint(
-    "Lh13/l;",
+    "Lf23/m;",
     "b",
     "Ljava/lang/String;",
     strings = listOf("android_id")
 )
 
 internal val altCraftSendFingerprint = methodFingerprint(
-    "Lnz2/a;",
+    "Li03/a;",
     "b",
     "V",
     listOf(
@@ -119,7 +118,7 @@ internal val altCraftScheduleFingerprint = methodFingerprint(
     "Lru/vk/store/lib/analytics/system/altcraft/presentation/AltCraftFlushEventsWorker\$a;",
     "a",
     "V",
-    listOf("Ltb/k0;", "J"),
+    listOf("Lsb/h0;", "J"),
     listOf("AltCraftFlushEventsWorker")
 )
 
@@ -127,14 +126,14 @@ internal val altCraftWorkerFingerprint = methodFingerprint(
     "Lru/vk/store/lib/analytics/system/altcraft/presentation/AltCraftFlushEventsWorker;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;")
+    listOf("Lzv0/e;")
 )
 
 internal val radarScheduleFingerprint = methodFingerprint(
     "Lru/vk/store/lib/analytics/system/radar/presentation/RadarFlushSnapshotWorker\$a;",
     "a",
     "V",
-    listOf("Ltb/k0;", "J"),
+    listOf("Lsb/h0;", "J"),
     listOf("RadarFlushSnapshotsWorker")
 )
 
@@ -142,7 +141,7 @@ internal val radarWorkerFingerprint = methodFingerprint(
     "Lru/vk/store/lib/analytics/system/radar/presentation/RadarFlushSnapshotWorker;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;")
+    listOf("Lzv0/e;")
 )
 
 private val kasperskyScannerDtoClassFingerprint = Fingerprint(
@@ -160,24 +159,24 @@ internal val kasperskyWorkerFingerprint = methodFingerprint(
     "Lru/vk/store/feature/kaspersky/impl/presentation/KasperskyScannerWorker;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;")
+    listOf("Lzv0/e;")
 )
 
 internal val mineViewModelOpenGameCenterFingerprint = methodFingerprint(
-    "Lzr1/u4;",
-    "d1",
+    "Lbt1/w5;",
+    "g1",
     "V",
     strings = listOf("gameProfile.click")
 )
 
 internal val gameCenterV2ButtonFingerprint = methodFingerprint(
-    "Lwj1/j;",
+    "Lyk1/i;",
     "d",
     "V",
     listOf(
         "Lkotlin/jvm/functions/Function0;",
         "Lk2/j;",
-        "Lwj1/m;",
+        "Lyk1/l;",
         "Landroidx/compose/runtime/a;",
         "I"
     ),
@@ -185,34 +184,34 @@ internal val gameCenterV2ButtonFingerprint = methodFingerprint(
 )
 
 internal val updateAuthSuggestFingerprint = methodFingerprint(
-    "Lec1/h;",
+    "Lgr1/e;",
     "a",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;")
+    listOf("Lbw0/d;")
 )
 
 internal val metricsEventCollectionFingerprint = methodFingerprint(
-    "Lr61/c1;", "invoke", "Ljava/lang/Object;",
+    "Lc71/b1;", "invoke", "Ljava/lang/Object;",
     strings = listOf("metrics_event_table", "job_config_version")
 )
 
 internal val metricsEventSendFingerprint = methodFingerprint(
-    "Lr61/j1;", "a", "V", listOf("Ljava/util/List;"),
+    "Lc71/i1;", "a", "V", listOf("Ljava/util/List;"),
     listOf("X-Metrics-Request-Time")
 )
 
 internal val mediaScopeTrackFingerprint = methodFingerprint(
-    "Lmq1/d;", "a", "Ljava/lang/Object;", listOf("Lqv0/d;"),
+    "Lor1/d;", "a", "Ljava/lang/Object;", listOf("Lbw0/d;"),
     listOf("mediaScopeCustomLaunch")
 )
 
 internal val inAppStoryInitializeFingerprint = methodFingerprint(
-    "Lcw2/j;", "b", "Ljava/lang/Object;", listOf("Lqv0/d;"),
+    "Lxw2/j;", "c", "Ljava/lang/Object;", listOf("Lbw0/d;"),
     listOf("story.initilized", "story_user_id")
 )
 
 internal val networkPolicyLoadFingerprint = methodFingerprint(
-    "Lsq0/k;",
+    "Ler0/l;",
     "a",
     "Ljava/lang/String;",
     listOf("Landroid/content/Context;"),
@@ -220,10 +219,10 @@ internal val networkPolicyLoadFingerprint = methodFingerprint(
 )
 
 internal val networkPolicyConstructorFingerprint = methodFingerprint(
-    "Lsq0/m;",
+    "Ler0/n;",
     "<init>",
     "V",
-    listOf("Landroid/content/Context;", "Lsq0/d;", "Z"),
+    listOf("Landroid/content/Context;", "Ler0/d;", "Z"),
     strings = listOf("superappkit_network_policy", "payload", "api_endpoint")
 )
 
@@ -241,14 +240,14 @@ internal val googleAdvertisingIdFingerprint = methodFingerprint(
 )
 
 internal val rustoreSdkDeviceIdFingerprint = methodFingerprint(
-    "Lt61/l1;",
+    "Le71/q1;",
     "a",
     "Ljava/lang/String;",
     strings = listOf("android_id", "value")
 )
 
 internal val vkSdkDeviceIdFingerprint = methodFingerprint(
-    "Lg30/b;",
+    "Ls30/b;",
     "a",
     "Ljava/lang/String;",
     listOf("Landroid/content/Context;"),
@@ -260,7 +259,7 @@ internal val autoUpdateForegroundRestrictionFingerprint = Fingerprint(
         classDef.type == "Lru/vk/store/feature/installedapp/update/mobile/impl/presentation/l;" &&
             method.name == "b" &&
             method.returnType == "Z" &&
-            method.parameterTypes.map(CharSequence::toString) == listOf("Lxm1/c;")
+            method.parameterTypes.map(CharSequence::toString) == listOf("Lzn1/c;")
     }
 )
 
@@ -279,7 +278,6 @@ internal val blockedCoroutineWorkerClasses = listOf(
     "Lru/vk/store/feature/connect/session/impl/presentation/ConnectDownloadWorker;",
     "Lru/vk/store/feature/install/identifier/impl/presentation/InstallIdentifierSyncWorker;",
     "Lru/vk/store/feature/launchericon/impl/presentation/LauncherIconUpdateWorker;",
-    "Lru/vk/store/feature/payments/subscription/update/impl/presentation/CancelSubscriptionSyncWorker;",
     "Lru/vk/store/feature/showcase/startDestination/impl/presentation/UpdateStartDestinationWorker;",
     "Lru/vk/store/feature/showcase/tabsOrder/impl/presentation/ShowcaseTabsOrderUpdateWorker;",
     "Lru/vk/store/feature/storeapp/analytics/remote/impl/presentation/SendAnalyticsEventWorker;",
@@ -348,15 +346,23 @@ internal val aboutSendLogsSampleEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/about/impl/domain/AboutRemoteConfig;",
     "isSendLogsSampleEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureAboutSendLogsSampleEnabled")
 )
 
+internal val powerMetricEnabledFingerprint = methodFingerprint(
+    "Lru/vk/store/lib/analytics/system/power/domain/PowerRemoteConfig;",
+    "isEnabled",
+    "Ljava/lang/Object;",
+    listOf("Lzv0/e;"),
+    listOf("powerMetricEnabled")
+)
+
 internal val omicronNetworkRequestFingerprint = methodFingerprint(
-    "Ll51/b;",
+    "Lw51/b;",
     "b",
-    "Ll51/e;",
-    listOf("Lb51/d;", "Ll51/a;", "Ld51/d;")
+    "Lw51/e;",
+    listOf("Lm51/d;", "Lw51/a;", "Lo51/c;")
 )
 
 internal val omicronDefaultScheduleFingerprint = methodFingerprint(
@@ -377,14 +383,14 @@ internal val installIdentifierInitializerFingerprint = methodFingerprint(
     "Lru/vk/store/feature/install/identifier/impl/presentation/b;",
     "a",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;")
+    listOf("Lbw0/d;")
 )
 
 internal val remoteAnalyticsSchedulerFingerprint = methodFingerprint(
     "Lru/vk/store/feature/storeapp/analytics/remote/impl/presentation/b;",
     "a",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;"),
+    listOf("Lbw0/d;"),
     listOf("SendAnalyticsEventWorker")
 )
 
@@ -392,7 +398,7 @@ internal val remoteAnalyticsPeriodicSchedulerFingerprint = methodFingerprint(
     "Lru/vk/store/feature/storeapp/analytics/remote/impl/presentation/b;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;"),
+    listOf("Lbw0/d;"),
     listOf("SendAnalyticsEventPeriodicWorker")
 )
 
@@ -400,45 +406,38 @@ internal val usageStatsInitializerFingerprint = methodFingerprint(
     "Lru/vk/store/feature/usagestats/impl/presentation/a;",
     "a",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;")
-)
-
-internal val cancelSubscriptionInitializerFingerprint = methodFingerprint(
-    "Lru/vk/store/feature/payments/subscription/update/impl/presentation/a;",
-    "a",
-    "Ljava/lang/Object;",
-    listOf("Lqv0/d;")
+    listOf("Lbw0/d;")
 )
 
 internal val launcherIconScheduleFingerprint = methodFingerprint(
-    "Lcp1/k;",
+    "Leq1/k;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;"),
+    listOf("Lbw0/d;"),
     listOf("LauncherIconUpdate")
 )
 
 internal val startDestinationScheduleFingerprint = methodFingerprint(
-    "Lcb2/f;",
+    "Lxb2/f;",
     "a",
     "Ljava/lang/Object;",
-    listOf("J", "Lty0/c;", "Lqv0/d;"),
+    listOf("J", "Lez0/c;", "Lbw0/d;"),
     listOf("PeriodicUpdateStartDestination")
 )
 
 internal val tabsOrderScheduleFingerprint = methodFingerprint(
-    "Lib2/i;",
+    "Ldc2/i;",
     "b",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;"),
+    listOf("Lbw0/d;"),
     listOf("NavigationTabsOrderUpdate")
 )
 
 internal val publisherTrackingScheduleFingerprint = methodFingerprint(
     "Lru/vk/store/feature/storeapp/recommendation/start/trackingUrl/impl/data/a;",
-    "b",
+    "a",
     "Ljava/lang/Object;",
-    listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lqv0/d;"),
+    listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lbw0/d;"),
     listOf("TRACKING_URL", "PACKAGE_NAME_KEY")
 )
 
@@ -457,31 +456,31 @@ internal val cancelledUniqueWorkNames = listOf(
 )
 
 internal const val WORK_MANAGER_GET_INSTANCE =
-    "Lub/v0;->l(Landroid/content/Context;)Lub/v0;"
+    "Ltb/u0;->l(Landroid/content/Context;)Ltb/u0;"
 
 internal const val WORK_MANAGER_CANCEL_UNIQUE =
-    "Ltb/k0;->a(Ljava/lang/String;)Ltb/a0;"
+    "Lsb/h0;->a(Ljava/lang/String;)Lsb/y;"
 
-internal const val APPLICATION_SUPER_ON_CREATE = "Lr81/n;->onCreate()V"
+internal const val APPLICATION_SUPER_ON_CREATE = "Lc91/p;->onCreate()V"
 
 /** JobScheduler job used by the VK Push metrics sender. */
 internal const val PUSH_METRICS_JOB_ID = 88517301
 
 internal val analyticsDispatchFingerprint = Fingerprint(
     custom = { method, classDef ->
-        classDef.type == "Liz2/f;" && method.name == "d" && method.returnType == "V"
+        classDef.type == "Ld03/g;" && method.name == "d" && method.returnType == "V"
     }
 )
 
 internal val analyticsUserIdFingerprint = Fingerprint(
     custom = { method, classDef ->
-        classDef.type == "Liz2/f;" && method.name == "b" && method.returnType == "V"
+        classDef.type == "Ld03/g;" && method.name == "b" && method.returnType == "V"
     }
 )
 
 internal val pushProviderOnInitializedFingerprint = Fingerprint(
     custom = { method, classDef ->
-        classDef.type == "Lse0/f;" &&
+        classDef.type == "Lef0/f;" &&
             method.name == "invokeSuspend" &&
             method.returnType == "Ljava/lang/Object;"
     }
@@ -489,7 +488,7 @@ internal val pushProviderOnInitializedFingerprint = Fingerprint(
 
 internal val pushAuthOnInitializedFingerprint = Fingerprint(
     custom = { method, classDef ->
-        classDef.type == "Lbc0/l;" &&
+        classDef.type == "Lnc0/k;" &&
             method.name == "invokeSuspend" &&
             method.returnType == "Ljava/lang/Object;"
     }
@@ -508,7 +507,7 @@ internal val pushLifecycleMethods = mapOf(
 internal val pushLifecycleFingerprints = pushLifecycleMethods.map { (name, parameters) ->
     Fingerprint(
         custom = { method, classDef ->
-            classDef.type == "Lyc0/a;" &&
+            classDef.type == "Lkd0/a;" &&
                 method.name == name &&
                 method.returnType == "V" &&
                 method.parameterTypes.map(CharSequence::toString) == parameters
@@ -520,20 +519,20 @@ internal val altCraftFrequentScheduleFingerprint = methodFingerprint(
     "Lru/vk/store/lib/analytics/system/altcraft/presentation/AltCraftFlushEventsWorker\$a;",
     "b",
     "V",
-    listOf("Ltb/k0;"),
+    listOf("Lsb/h0;"),
     listOf("AltCraftFlushEventsWorker")
 )
 
 // VK Push SDK analytics: every host, auth-host and client sender inherits this final method.
 internal val pushMetricsEventFingerprint = methodFingerprint(
-    "Lrc0/h;",
+    "Ldd0/i;",
     "a",
     "V",
-    listOf("Llc0/c;")
+    listOf("Lxc0/c;")
 )
 
 internal val pushMetricsBatchSendFingerprint = methodFingerprint(
-    "Lrd0/b;",
+    "Lde0/b;",
     "a",
     "V",
     listOf("Ljava/util/List;")
@@ -543,7 +542,7 @@ internal val reviewPromptPlacementsFingerprint = methodFingerprint(
     "Lru/vk/store/feature/storeapp/review/prompt/impl/domain/ReviewPromptRemoteConfig;",
     "placements",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureReviewPromptPlacements")
 )
 
@@ -551,7 +550,7 @@ internal val onboardingBenefitsEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/onboarding/benefits/api/domain/OnboardingBenefitsRemoteConfig;",
     "isBenefitsEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureStartFlowBenefitsEnabled")
 )
 
@@ -559,22 +558,22 @@ internal val onboardingInterestsEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/onboarding/interests/api/domain/OnboardingInterestsRemoteConfig;",
     "isInterestsEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureStartFlowInterestsEnabled")
 )
 
 internal val promoTrackingUrlFingerprint = methodFingerprint(
-    "Lp42/i;",
+    "Li52/j;",
     "a",
     "Ljava/lang/Object;",
-    listOf("Ljava/lang/String;", "Lqv0/d;")
+    listOf("Ljava/lang/String;", "Lbw0/d;")
 )
 
 internal val directAutoInstallEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/storeapp/details/direct/impl/domain/StoreAppDetailsDirectRemoteConfig;",
     "isAutoInstallEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureStoreAppDetailsDirectAutoInstallEnabled")
 )
 
@@ -582,37 +581,37 @@ internal val remoteTvInstallEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/rustore/tv/install/api/RemoteTvInstallRemoteConfig;",
     "featureEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureRustoreTvInstallEnabled")
 )
 
 internal val remoteTvInstallDiscoveryFingerprint = methodFingerprint(
-    "La82/n;",
+    "Lt82/m;",
     "w9",
     "V"
 )
 
 /** Post-view ad request that loads the ad config and ads, sending the installed-app list and device IDs. */
 internal val postViewAdActionFingerprint = methodFingerprint(
-    "Loa1/f;",
+    "Lza1/f;",
     "a",
     "Ljava/io/Serializable;",
-    listOf("Ljava/lang/String;", "Ljava/util/UUID;", "Lqv0/d;")
+    listOf("Ljava/lang/String;", "Ljava/util/UUID;", "Lbw0/d;")
 )
 
 /** The VKR variant of the post-view ad request. */
 internal val postViewAdActionVkrFingerprint = methodFingerprint(
-    "Loa1/m;",
+    "Lza1/m;",
     "a",
     "Ljava/io/Serializable;",
-    listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/UUID;", "Lqv0/d;")
+    listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/UUID;", "Lbw0/d;")
 )
 
 internal val adRequestsDisabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/advertisement/api/domain/AdvertisementRemoteConfig;",
     "areAdvertisementRequestsDisabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureAdvertisementRequestsDisabled")
 )
 
@@ -620,7 +619,7 @@ internal val adminAdEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/advertisement/api/domain/AdvertisementRemoteConfig;",
     "isAdminAdEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureAdvertisementAdminEnabled")
 )
 
@@ -628,7 +627,7 @@ internal val adTunnelStateSendingEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/advertisement/api/domain/AdvertisementRemoteConfig;",
     "isTunnelStateSendingEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureAdvertisementTunnelStateSendingEnabled")
 )
 
@@ -636,7 +635,7 @@ internal val paymentsPromotionsEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/payments/promotion/api/domain/PaymentsPromotionRemoteConfig;",
     "isPromotionsEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featurePaymentsPromotionsEnabled")
 )
 
@@ -644,7 +643,7 @@ internal val webGameEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/games/webgame/api/domain/WebGameRemoteConfig;",
     "isEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureWebGameEnabled")
 )
 
@@ -652,7 +651,7 @@ internal val webGameBannerEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/games/webgame/api/domain/WebGameRemoteConfig;",
     "isWebGameBannerEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureMineWebGameBannerEnabled")
 )
 
@@ -660,26 +659,26 @@ internal val webGameAppEnabledFingerprint = methodFingerprint(
     "Lru/vk/store/feature/games/webgame/api/domain/WebGameRemoteConfig;",
     "isWebGameAppEnabled",
     "Ljava/lang/Object;",
-    listOf("Lov0/e;"),
+    listOf("Lzv0/e;"),
     listOf("featureWebGameAppEnabled")
 )
 
-/** The only caller of the `v1/game-center/user/installed-apps` upload (R8-merged into ja3/c). */
+/** The only caller of the `v1/game-center/user/installed-apps` upload. */
 internal val webGameInstalledAppsSenderFingerprint = methodFingerprint(
-    "Lja3/c;",
-    "b",
+    "Lml1/i;",
+    "a",
     "Ljava/lang/Object;",
-    listOf("Lqv0/d;")
+    listOf("Lbw0/d;")
 )
 
 /** WebGameApp tracking pixel sender substituting android_id, gaid, and oaid into GET URLs. */
 internal val webGameTrackingUrlSenderFingerprint = methodFingerprint(
-    "Lgk1/a;",
+    "Lil1/a;",
     "b",
     "Ljava/lang/Object;",
     listOf(
         "Ljava/lang/String;",
         "Lru/vk/store/feature/games/webgame/app/impl/domain/WebGameTrackingUrlType;",
-        "Lqv0/d;"
+        "Lbw0/d;"
     )
 )

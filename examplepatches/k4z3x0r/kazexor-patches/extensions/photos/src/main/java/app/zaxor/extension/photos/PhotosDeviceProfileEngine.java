@@ -842,6 +842,24 @@ public final class PhotosDeviceProfileEngine {
                 + " | listFilter=" + FEATURE_ARRAY_FILTER_COUNT.get();
     }
 
+    /**
+     * X0R Exynos MediaCodec Guard: detects Samsung Exynos SoCs so video encoder / muxer
+     * code paths retain authentic hardware identity and never crash on Pixel spoof profiles.
+     */
+    public static boolean isExynosHardware(String hardware, String board) {
+        String h = hardware == null ? "" : hardware.toLowerCase(Locale.US);
+        String b = board == null ? "" : board.toLowerCase(Locale.US);
+        return h.contains("exynos") || h.startsWith("s5e") || h.contains("samsungexynos")
+                || b.contains("exynos") || b.startsWith("universal") || b.startsWith("s5e");
+    }
+
+    public static boolean shouldKeepRealCodecIdentity(String hardware, String board, String callerClass) {
+        if (!isExynosHardware(hardware, board) || callerClass == null) return false;
+        String c = callerClass.toLowerCase(Locale.US);
+        return c.contains("mediacodec") || c.contains("mediamuxer") || c.contains("videoeditor")
+                || c.contains("transformer") || c.contains("exoplayer") || c.contains("encoder");
+    }
+
     public static void resetForTesting() {
         invalidateCache();
         cachedHybridAiEnumClass = null;

@@ -34,11 +34,13 @@ class NativeSettingsEntryFixtureTest {
     // 14.46.0 flattened the settings menu model (com/pinterest/feature/settings/menu/model in 14.45.0)
     // into the root package: the list builder (co1/b0 then), its click (sb1/n), the teen safety row
     // (model/k1), its base (model/y) and theirs (model/r1), the row text (model/s1) and the header (model/f1).
-    private val builder = "Lnf70;"
-    private val click = "Lz060;"
-    private val external = "Lxi70;"
-    private val base = "Lsg70;"
-    private val types = setOf(builder, click, external, base, "Lnp70;", "Lop70;", "Lsi70;")
+    // 14.47.0 renamed them all (14.46.0's nf70, z060, xi70, sg70, np70, op70 and si70) and kept their shapes.
+    private val builder = "Lww70;"
+    private val click = "Lar50;"
+    private val external = "Lk480;"
+    private val base = "Lf280;"
+    private val text = "Lab80;"
+    private val types = setOf(builder, click, external, base, "Lza80;", text, "Lf480;")
 
     private fun classes(build: java.io.File): List<ClassDef> {
         val stock = FixtureDex.classes(build, types)
@@ -53,7 +55,7 @@ class NativeSettingsEntryFixtureTest {
             context.hookNativeSettingsEntry()
             assertEquals(base, context.classDefBy(NATIVE_SETTINGS_ITEM).superclass)
             // The row's text gets a mask of 1, no resource and an empty String, each in the slot its
-            // type takes (14.46.0's op70 takes them as String, int, Integer).
+            // type takes (14.47.0's ab80 takes them as String, int, Integer).
             val values = mutableMapOf<Int, Any>()
             val textCalls = context.classDefBy(NATIVE_SETTINGS_ITEM).methods.single { it.name == "<init>" }.instructions().mapNotNull { instruction ->
                 when (instruction.opcode) {
@@ -63,7 +65,7 @@ class NativeSettingsEntryFixtureTest {
                     else -> {}
                 }
                 val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                if (instruction.opcode != Opcode.INVOKE_DIRECT || called?.definingClass != "Lop70;" || called.name != "<init>") return@mapNotNull null
+                if (instruction.opcode != Opcode.INVOKE_DIRECT || called?.definingClass != text || called.name != "<init>") return@mapNotNull null
                 val call = instruction as FiveRegisterInstruction
                 called.parameterTypes.map(CharSequence::toString).zip(listOf(call.registerD, call.registerE, call.registerF).map { values[it] }).toMap()
             }

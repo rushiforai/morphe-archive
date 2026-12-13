@@ -60,7 +60,8 @@ val bdTuringCaptchaPopupPatch = bytecodePatch(
             // The fingerprint names no parameters, so the two it is written against are asked
             // for here, and each type is read for what the injection calls on it. A callback
             // that became a class takes invoke-virtual; a request without its two getters, or
-            // a callback without onFail(I), is a build this cannot patch, and says so.
+            // a callback without onFail(I) (or, renamed by R8 as on 48.2.3, exactly one other
+            // (I)V method), is a build this cannot patch, and says so.
             check(parameterTypes.size >= 2) {
                 "Hide the risk control CAPTCHA: execute takes ${parameterTypes.size} parameter(s), " +
                     "not the request and callback it is patched around."
@@ -69,6 +70,7 @@ val bdTuringCaptchaPopupPatch = bytecodePatch(
             val callbackType = parameterTypes[1].toString()
             val callback = requireRiskControlMembers(requestType, callbackType) { classDefByOrNull(it) }
             val onFailInvoke = callback.instanceInvokeKind()
+            val onFail = callback.riskControlFailName { classDefByOrNull(it) }!!
 
             // v0 to v2 are used as scratch. If the frame has fewer than three locals they
             // would be parameter registers instead, and writing v2 would destroy p2 (the
@@ -94,7 +96,7 @@ val bdTuringCaptchaPopupPatch = bytecodePatch(
                     if-eqz v0, :morphe_show_bdturing_captcha_popup
                     const/4 v0, 0x3
                     move-object/from16 v1, p2
-                    $onFailInvoke {v1, v0}, $callbackType->onFail(I)V
+                    $onFailInvoke {v1, v0}, $callbackType->$onFail(I)V
                     const/4 v0, 0x1
                     return v0
                     :morphe_show_bdturing_captcha_popup

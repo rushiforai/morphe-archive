@@ -63,7 +63,11 @@ public final class MenuInfo {
             rows.add(new String[]{"Hide after-call screen", flag(flags, "app.loki.menu.aftercall")});
             rows.add(new String[]{"Anonymous profile viewing", flag(flags, "app.loki.menu.anonview")});
             rows.add(new String[]{"Anonymous search", flag(flags, "app.loki.menu.anonsearch")});
+            rows.add(new String[]{"Hide bottom bar tabs (Truecaller)", flag(flags, "app.loki.menu.tctabs")});
+            rows.add(new String[]{"Plain caller announcement (Truecaller)", flag(flags, "app.loki.menu.plainannounce")});
             rows.add(new String[]{"GmsCore support (Truecaller)", flag(flags, "app.loki.menu.gmscore")});
+        } else if (pkg.startsWith("com.cricbuzz")) {
+            rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.loki.menu.hideads")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
             rows.add(new String[]{"Unlimited backup (Pixel XL)", flag(flags, "app.loki.menu.pixelspoof")});
             rows.add(new String[]{"Only real camera photos count as Camera", flag(flags, "app.loki.menu.dcimcamera")});

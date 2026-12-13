@@ -3,7 +3,7 @@
  * https://github.com/rushiforai/morphe-patches
  *
  * Ported from the Calm "Unlock Premium" patch in rushiforai/morphe-patches (GPLv3),
- * re-resolved for 7.6.1.
+ * re-resolved for 7.7.2.
  */
 
 package dev.hyzor.patches.calm.premium
@@ -12,6 +12,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import dev.hyzor.patches.calm.shared.Constants.ACTION_DATA
 import dev.hyzor.patches.calm.shared.Constants.BANNER_PROMO_VIEW_HOLDER
+import dev.hyzor.patches.calm.shared.Constants.GUIDE
+import dev.hyzor.patches.calm.shared.Constants.PACK_CELL_VIEW_HOLDER
+import dev.hyzor.patches.calm.shared.Constants.PACK_CELL_VIEW_MODEL
 import dev.hyzor.patches.calm.shared.Constants.PACK_ITEM
 import dev.hyzor.patches.calm.shared.Constants.PROGRAM_REPOSITORY
 import dev.hyzor.patches.calm.shared.Constants.SUBSCRIPTION
@@ -19,6 +22,8 @@ import dev.hyzor.patches.calm.shared.Constants.USER_REPOSITORY
 
 // ── Subscription validity ─────────────────────────────────────────────────────
 
+// Unchanged in 7.7.2: still the single root flag, now mostly read through
+// Lz3f;->u()Lcom/calm/android/data/subscription/Subscription; by obfuscated consumers.
 object SubscriptionGetValidFingerprint : Fingerprint(
     definingClass = SUBSCRIPTION,
     name = "getValid",
@@ -26,60 +31,72 @@ object SubscriptionGetValidFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-// ── User subscription checks ──────────────────────────────────────────────────
+// ── User subscription check ───────────────────────────────────────────────────
 
+// 7.7.2 renamed UserRepository.isSubscribed() to Lz3f;->B()Z. The name alone is an R8
+// id, so the body anchors it: it calls u() (the cached-subscription getter) and then
+// Subscription.getValid(). The 7.6.1 second helper (getHasValidSubscription) is gone;
+// Lz3f;->A()Z is a trial-eligibility composite over the same calls, not a delegation,
+// and forcing getValid() already flips its result.
 object UserRepositoryIsSubscribedFingerprint : Fingerprint(
     definingClass = USER_REPOSITORY,
-    name = "isSubscribed",
+    name = "B",
     returnType = "Z",
     parameters = emptyList(),
     filters = listOf(
-        methodCall(definingClass = USER_REPOSITORY, name = "getCurrentSubscription"),
+        methodCall(
+            definingClass = USER_REPOSITORY,
+            name = "u",
+            returnType = SUBSCRIPTION,
+        ),
         methodCall(definingClass = SUBSCRIPTION, name = "getValid"),
     ),
 )
 
-object UserRepositoryGetHasValidSubscriptionFingerprint : Fingerprint(
-    definingClass = USER_REPOSITORY,
-    name = "getHasValidSubscription",
-    returnType = "Z",
-    parameters = emptyList(),
-    filters = listOf(
-        methodCall(definingClass = USER_REPOSITORY, name = "getCurrentSubscription"),
-        methodCall(definingClass = SUBSCRIPTION, name = "getValid"),
-    ),
-)
+// ── Free access gate ──────────────────────────────────────────────────────────
 
-// ── Free access gates ─────────────────────────────────────────────────────────
-
-// Fixes the "Unlock everything" in-player banner via SessionPlayerViewModel.shouldShowBanner().
+// 7.7.2 renamed ProgramRepository.isGuideInFreeAccessLimit(Guide) to Lsza;->I(Guide)Z.
+// Anchored on its body: guide.getProgram(), the override flag, and the subscribed
+// check on its Lz3f; field. The former isFreeAccessSessionLocked(String, Z)Single has
+// no successor method: the player view model (Lcpc;) calls this gate and only then
+// counts completed free sessions, so returning false here stops both the in-player
+// banner and the session lock.
 object IsGuideInFreeAccessLimitFingerprint : Fingerprint(
     definingClass = PROGRAM_REPOSITORY,
-    name = "isGuideInFreeAccessLimit",
+    name = "I",
     returnType = "Z",
-    parameters = listOf("Lcom/calm/android/data/Guide;"),
-)
-
-// Fixes videos not playing. Returns Single<Boolean> and must emit Single.just(false):
-// returning early would still leave the caller's `isLocked` argument in play.
-object IsFreeAccessSessionLockedFingerprint : Fingerprint(
-    definingClass = PROGRAM_REPOSITORY,
-    name = "isFreeAccessSessionLocked",
-    returnType = "Lio/reactivex/Single;",
-    parameters = listOf("Ljava/lang/String;", "Z"),
+    parameters = listOf(GUIDE),
+    filters = listOf(
+        methodCall(
+            definingClass = GUIDE,
+            name = "getProgram",
+            returnType = "Lcom/calm/android/data/Program;",
+        ),
+        methodCall(definingClass = GUIDE, name = "isFreeAccessLimitOverridden"),
+        methodCall(definingClass = USER_REPOSITORY, name = "B"),
+    ),
 )
 
 // ── Upsell banner cards ───────────────────────────────────────────────────────
 
-// The home/sleep/discover "Special Offer" card is a BannerPromo cell whose PackItem carries an
-// `upsell_location`. Hiding every BannerPromo at the factory would also remove the
-// subscriber-only "Set a Bedtime Reminder" (a BannerPromo whose PackItem type is Url), so the
-// hide happens at bind time and only for a cell with an upsell location.
+// The home/sleep/discover "Special Offer" card is a BannerPromo cell whose PackItem URL
+// starts with calm://upsell. Hiding every BannerPromo would also remove the
+// subscriber-only "Set a Bedtime Reminder", so the hide happens at bind time in the
+// 7.7.2 holder successor (Lzp0;->w(PackCell)V, the former onBindView) and only for a
+// cell with that URL. The x(Lkt9;) call installs the cell view model the check reads.
 object BannerPromoOnBindViewFingerprint : Fingerprint(
     definingClass = BANNER_PROMO_VIEW_HOLDER,
-    name = "onBindView",
+    name = "w",
     returnType = "V",
     parameters = listOf("Lcom/calm/android/data/packs/PackCell;"),
+    filters = listOf(
+        methodCall(
+            definingClass = PACK_CELL_VIEW_HOLDER,
+            name = "x",
+            returnType = "V",
+            parameters = listOf(PACK_CELL_VIEW_MODEL),
+        ),
+    ),
 )
 
 // ── Content lock flags ────────────────────────────────────────────────────────

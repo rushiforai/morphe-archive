@@ -217,6 +217,37 @@ public abstract class BufferPhraseFilter extends LazyBufferFilter {
             return false; // Do not update statistics.
         }
 
+        return matchAndRecord(buffer, matchedGroup);
+    }
+
+    /**
+     * Checks an element that is not a Litho component, for the app versions whose Litho buffers are not protocol
+     * buffers: the filter reads the element as it does the buffer of a component, with the gates of the root of a
+     * video. The statistics of the broad match detection are updated as for a component.
+     *
+     * @param group The group that the root of the element matches, as the path of a component would.
+     * @return If the filter hides the element.
+     */
+    public final boolean isElementFiltered(byte[] element, StringFilterGroup group) {
+        reparseIfNeeded();
+
+        if (isBaseFeedGroup(group) && !isActiveForFeedContextGuarded()) {
+            return false;
+        }
+
+        return matchAndRecord(() -> element, group);
+    }
+
+    /**
+     * Checks an element that is the root of a video of the classic layout.
+     *
+     * @see #isElementFiltered(byte[], StringFilterGroup)
+     */
+    public final boolean isVideoElementFiltered(byte[] element) {
+        return isElementFiltered(element, startsWithFilter);
+    }
+
+    private boolean matchAndRecord(Buffer buffer, StringFilterGroup matchedGroup) {
         String matched = matchBuffer(buffer, matchedGroup);
         boolean hidden = matched != null;
         if (tracksBroadMatches()) {

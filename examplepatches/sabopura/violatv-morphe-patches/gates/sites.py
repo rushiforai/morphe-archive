@@ -76,11 +76,52 @@ def table(found):
     return "\n".join(rows) + "\n"
 
 
+LEAKY_VIEW_REF = re.compile(
+    r"\bstatic (?!final [A-Z0-9_]+ ?=)(?:volatile )?(?:final )?(?:\w+\.)*"
+    r"(View|ViewGroup|Activity|Fragment|TextView|ImageView|FrameLayout|LinearLayout|RecyclerView|Window|Dialog)\s+\w+\s*[;=]"
+)
+
+
+def check_problems(source=SOURCE):
+    """Static safety invariants enforced by SITES check:
+    1. No static field holding a View/Activity/Fragment/Window/Dialog (non-Context leak).
+    2. Every openConnection() sets both connect and read timeouts."""
+    found = []
+    for path in sorted(pathlib.Path(source).rglob("*.java")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        try:
+            where = path.relative_to(ROOT).as_posix()
+        except ValueError:
+            where = path.name
+        for i, line in enumerate(lines):
+            code = line.strip()
+            if code.startswith(("//", "*", "/*")):
+                continue
+            if LEAKY_VIEW_REF.search(line):
+                found.append(f"{where}:{i + 1}: static view/activity reference ({code[:100]})")
+            if NETWORK.search(line):
+                note = network_note(lines, i)
+                if "timeouts NO" in note:
+                    found.append(f"{where}:{i + 1}: openConnection without both connect and read timeouts")
+    return found
+
+
 def main(argv):
+    if len(argv) == 2 and argv[1] == "--check":
+        if not list(SOURCE.rglob("*.java")):
+            print("SITES: no Java sources found")
+            return 2
+        problems = check_problems(SOURCE)
+        for p in problems:
+            print(f"  SITES {p}")
+        print(f"SITES: {'FAIL' if problems else 'PASS'} {len(problems)}")
+        return 1 if problems else 0
     if len(argv) != 2:
         sys.exit(__doc__)
     found = sites()
-    pathlib.Path(argv[1]).write_text(table(found), encoding="utf-8")
+    out = pathlib.Path(argv[1])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(table(found), encoding="utf-8")
     print(table(found).split("\n\n")[0])
     return 0
 

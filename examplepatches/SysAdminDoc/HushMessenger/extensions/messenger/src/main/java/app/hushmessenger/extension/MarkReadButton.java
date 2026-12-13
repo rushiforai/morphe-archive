@@ -148,7 +148,7 @@ public final class MarkReadButton {
         buttons = FriendButton.without(CallButtons.without(buttons));
         CallConfirm.guard(buttons);
         try {
-            if (buttons == null || !shown()) return buttons;
+            if (buttons == null || session == null || thread == null || !shown()) return buttons;
             Object button = button(session, thread, mig);
             if (button == null) return buttons;
             List<Object> copy = new ArrayList<>(buttons);
@@ -158,6 +158,24 @@ public final class MarkReadButton {
             return buttons;
         }
     }
+
+    /**
+     * The newer bar's factory hands over its account, chat and colors as it starts, since by the time it has built its
+     * list it has reused the places that held them.
+     */
+    public static void enter(Object session, Object thread, Object mig) {
+        entered.set(new Object[] {session, thread, mig});
+    }
+
+    /** {@link #addTo(List, Object, Object, Object)} for the chat the factory handed over as it started. */
+    public static List<Object> addTo(List<Object> buttons) {
+        Object[] chat = entered.get();
+        entered.remove();
+        return chat == null ? addTo(buttons, null, null, null) : addTo(buttons, chat[0], chat[1], chat[2]);
+    }
+
+    /** What the factory running on this thread handed over, until its list comes back. */
+    private static final ThreadLocal<Object[]> entered = new ThreadLocal<>();
 
     /** Puts a built button into the bar's list by the rule {@link #add} describes. False when it changed nothing. */
     static boolean place(List<Object> buttons, Object button) throws IllegalAccessException {

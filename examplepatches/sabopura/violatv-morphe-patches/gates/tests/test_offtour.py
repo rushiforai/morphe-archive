@@ -78,6 +78,28 @@ class Beside(unittest.TestCase):
         self.assertEqual({"stream": {"screen": {"onlyB": ["Leaderboard#l"]}}},
                          offtour.compare([self.BASE] * 4, variant, current=[self.BASE]))
 
+    def test_current_is_not_mixed_with_earlier_baselines_for_onlyA_or_onlyB(self):
+        # review-Q16 #2: earlier baselines watched different streams; mixing them into current hides real onlyA/onlyB.
+        # onlyA: earlier baselines lacked Leaderboard, current (same stream) has it, variant hid it -> must be onlyA!
+        self.assertEqual({"stream": {"screen": {"onlyA": ["Leaderboard#l"]}}},
+                         offtour.compare([self.BASE] * 3 + [self.BOARD], [self.BASE] * 3, current=[self.BOARD]))
+        # onlyB: earlier baselines had Leaderboard, current (same stream) lacks it, variant left it -> must be onlyB!
+        self.assertEqual({"stream": {"screen": {"onlyB": ["Leaderboard#l"]}}},
+                         offtour.compare([self.BOARD] * 3 + [self.BASE], [self.BOARD] * 3, current=[self.BASE]))
+
+    def test_unread_current_is_blind_even_when_variant_matches_earlier_baselines(self):
+        # review-Q16 #2: if current could not be read, matching an old baseline must still be flagged as unread_beside.
+        beside = {"stream": dict(screen(), read=False)}
+        self.assertIn("stream", offtour.unread_beside([self.BASE] * 3 + [beside], [self.BASE] * 3, current=[beside]))
+
+    def test_both_sides_unread_is_blind(self):
+        # review-Q16 #3: if neither side could read the screen, views were never compared -> must be blind.
+        unread = {"vod": dict(screen({"Player#p"}, {"gql.twitch.tv"}), read=False)}
+        self.assertEqual({"vod": "both"}, offtour.unread_side([unread] * 3, [unread] * 3))
+        unseen = offtour.unseen([unread] * 3, [unread] * 3)
+        self.assertEqual(1, len(unseen))
+        self.assertIn("vod", unseen[0])
+
     def test_a_screen_some_runs_did_not_reach_is_blind(self):
         home = {"home": screen()}
         both = dict(home, stream=screen({"Player#p"}))
@@ -182,6 +204,12 @@ class MeasureVariant(unittest.TestCase):
         self.assertEqual({}, result["differences"])
         self.assertEqual(1, len(result["blind"]))
 
+    def test_a_blind_capture_in_beside_baseline_is_reported(self):
+        # review-Q16 #3: now (base_again) must also be checked by blind(), else a broken capture wipes out onlyA TLS diffs.
+        broken = {"home": screen(tls=set(), captured=False), "stream": screen({"Player#p", "Board#b"}, tls=set(), captured=False)}
+        result, _ = self.measure([broken])
+        self.assertTrue(any("beside" in line for line in result["blind"]), result["blind"])
+
 
 class FirstStart(unittest.TestCase):
     def setUp(self):
@@ -257,6 +285,16 @@ class Anywhere(unittest.TestCase):
         variant = {"home": screen(tls={"gql.twitch.tv", "firebaselogging.googleapis.com"}), "vod": screen(tls={"gql.twitch.tv"})}
         found = offtour.compare([self.BASE] * 3, [variant] * 3)
         self.assertEqual({"onlyA": ["firebaselogging.googleapis.com"]}, found["vod"]["tls"])
+
+    def test_anywhere_excludes_uncompared_screens_for_non_batched_hosts(self):
+        # review-Q16 #4: .on screens must not mask a non-batched host missing after turning switches off (onlyA),
+        # and baseline's uncompared home must not mask a host the variant wrongly hits on vod (onlyB).
+        base = {"home": screen(tls={"gql.twitch.tv", "home-only.twitch.tv"}),
+                "vod": screen(tls={"gql.twitch.tv", "video-metric.twitch.tv"})}
+        variant = {"home.on": screen(tls={"gql.twitch.tv", "video-metric.twitch.tv"}),
+                   "vod": screen(tls={"gql.twitch.tv", "home-only.twitch.tv"})}
+        found = offtour.compare([base] * 3, [variant] * 3, anywhere=True)
+        self.assertEqual({"onlyA": ["video-metric.twitch.tv"], "onlyB": ["home-only.twitch.tv"]}, found["vod"]["tls"])
 
 
 class Journey(unittest.TestCase):
@@ -376,6 +414,11 @@ class Blind(unittest.TestCase):
         empty = {"start": screen(tls=set())}
         self.assertEqual([], offtour.blind({"original": [good], "patched": [good]}))
         self.assertEqual(2, len(offtour.blind({"original": [none], "patched": [empty]})))
+
+    def test_an_empty_run_or_uncaptured_later_screen_is_blind(self):
+        no_later = {"start": screen(tls={"gql.twitch.tv"}), "stream": screen(captured=False)}
+        self.assertEqual(1, len(offtour.blind({"variant": [{}]})))
+        self.assertEqual(1, len(offtour.blind({"variant": [no_later]})))
 
 
 class SwitchRows(unittest.TestCase):
@@ -545,6 +588,46 @@ class Walk(unittest.TestCase):
     def test_every_item_is_counted_once(self):
         differences = {"start": {"tls": {"onlyA": ["a", "b"], "onlyB": ["c"]}}, "clip": {"reached": {"onlyA": True}}}
         self.assertEqual(4, len(list(offtour.walk(differences))))
+
+
+class ViewServerNodes(unittest.TestCase):
+    def test_view_server_nodes_strips_dynamic_react_native_hex_ids_only(self):
+        from unittest import mock
+        dump = (
+            "com.twitchrn.player.TwitchIVSPlayerView@1 mID=5,0x11A getVisibility()=7,VISIBLE layout:getWidth()=3,100 layout:getHeight()=3,100\n"
+            " android.widget.FrameLayout@2 mID=18,id/violatv_danmaku getVisibility()=7,VISIBLE layout:getWidth()=2,50 layout:getHeight()=2,50\n"
+            "DONE.\n"
+        )
+        d = mock.Mock(package="tv.twitch.android.app")
+        d.view_server.return_value = True
+        d.focus.return_value = ("h1", "tv.twitch.android.app/Main")
+        d.view_command.return_value = dump
+        nodes = offtour._view_server_nodes(d)
+        ids = {n["class"]: n["id"] for n in nodes}
+        self.assertEqual("", ids["com.twitchrn.player.TwitchIVSPlayerView"])
+        self.assertEqual("violatv_danmaku", ids["android.widget.FrameLayout"])
+
+    def test_normalize_host_normalizes_twitch_cdn_shards_only(self):
+        self.assertEqual("*.playlist.ttvnw.net", offtour.normalize_host("apn11.playlist.ttvnw.net"))
+        self.assertEqual("*.playlist.ttvnw.net", offtour.normalize_host("euc11.playlist.ttvnw.net"))
+        self.assertEqual("*.cloudfront.net", offtour.normalize_host("ddacn6pr5v0tl.cloudfront.net"))
+        self.assertEqual("raw.githubusercontent.com", offtour.normalize_host("raw.githubusercontent.com"))
+        self.assertEqual("api.betterttv.net", offtour.normalize_host("api.betterttv.net"))
+        self.assertEqual("trowel.twitch.tv", offtour.normalize_host("trowel.twitch.tv"))
+
+    def test_netlog_ignores_truncated_tls_sni_instead_of_returning_fragment(self):
+        import struct
+        import netlog
+        # Build a minimal TLS ClientHello whose SNI says length=18 ("passport.twitch.tv") but packet cuts off after "pa".
+        sni_body = b"\x00\x15\x00" + struct.pack(">H", 18) + b"pa"
+        ext = struct.pack(">HH", 0, len(sni_body)) + sni_body
+        body = (b"\x03\x03" + b"\x00" * 32  # version + random
+                + b"\x00"  # session_id len
+                + b"\x00\x02\x13\x01"  # cipher suites
+                + b"\x01\x00"  # compression
+                + struct.pack(">H", len(ext)) + ext)
+        rec = b"\x16\x03\x01" + struct.pack(">H", len(body) + 4) + b"\x01" + len(body).to_bytes(3, "big") + body
+        self.assertIsNone(netlog.tls_server_name(rec))
 
 
 if __name__ == "__main__":

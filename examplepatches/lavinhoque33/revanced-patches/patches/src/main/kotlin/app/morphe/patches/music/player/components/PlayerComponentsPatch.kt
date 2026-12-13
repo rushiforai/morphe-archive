@@ -13,6 +13,7 @@
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -53,6 +54,7 @@
 
 package app.morphe.patches.music.player.components
 
+import app.morphe.patches.music.interaction.downloads.deadScratchRegisterAt
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
@@ -616,9 +618,11 @@ val playerComponentsPatch = bytecodePatch(
                         it.returnType == "V"
             }.forEach { method ->
                 method.apply {
-                    val freeRegister = implementation!!.registerCount - parameters.size - 3
                     val invokeDirectIndex =
                         indexOfFirstInstructionReversedOrThrow(Opcode.INVOKE_DIRECT)
+                    val freeRegister = deadScratchRegisterAt(
+                        invokeDirectIndex + 1, emptyList(), implementation!!.registerCount - parameters.size - 3
+                    )
                     val invokeDirectReference =
                         getInstruction<ReferenceInstruction>(invokeDirectIndex).reference
 
@@ -708,8 +712,10 @@ val playerComponentsPatch = bytecodePatch(
                         method.returnType == "V" &&
                         method.parameters.map { it.type } == toggleMethodParameters
             }.apply {
-                val freeRegister = implementation!!.registerCount - parameters.size - 3
                 val invokeDirectIndex = indexOfFirstInstructionReversedOrThrow(Opcode.INVOKE_DIRECT)
+                val freeRegister = deadScratchRegisterAt(
+                    invokeDirectIndex + 1, emptyList(), implementation!!.registerCount - parameters.size - 3
+                )
                 val invokeDirectReference =
                     getInstruction<ReferenceInstruction>(invokeDirectIndex).reference
 
@@ -824,7 +830,10 @@ val playerComponentsPatch = bytecodePatch(
             )
         }
 
-        if (is_7_25_or_greater) {
+        // YouTube Music 9.50 removed the feature flag that switches the thick seek bar.
+        if (is_7_25_or_greater && !thickSeekBarFeatureFlagFingerprint.resolvable()) {
+            printWarn("Thick seekbar and seekbar position options are unavailable: the feature flag is gone.")
+        } else if (is_7_25_or_greater) {
             val thickSeekBarMethodCall = thickSeekBarFeatureFlagFingerprint.methodCall()
             val filter: Instruction.() -> Boolean = {
                 opcode == Opcode.INVOKE_VIRTUAL &&

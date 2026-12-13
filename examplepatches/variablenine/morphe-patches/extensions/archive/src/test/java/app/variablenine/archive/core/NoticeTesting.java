@@ -15,6 +15,7 @@ public final class NoticeTesting {
     /** From now on every message is kept, and the ones kept so far are forgotten. */
     public static void listen() {
         SAID.clear();
+        Notice.forget();
         Notice.listener = new Notice.Listener() {
             @Override
             public void said(String message) {
@@ -23,7 +24,7 @@ public final class NoticeTesting {
         };
     }
 
-    /** The messages since {@link #listen}, in order. On a phone not all of them are shown: not more than one in a while. */
+    /** The messages since {@link #listen}, in order. On a phone not all of them are shown: the same one not twice in a while. */
     public static List<String> said() {
         synchronized (SAID) {
             return new ArrayList<>(SAID);

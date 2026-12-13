@@ -205,6 +205,14 @@ public final class LokiLog {
 
     /** The bug report: versions, patch list, saved settings and the newest log lines, redacted. */
     public static String report(Context context) {
+        return report(context, false);
+    }
+
+    /**
+     * The report. {@code full}: for a file rather than the clipboard - the whole saved log and up to 3000 logcat
+     * lines, instead of the newest 200 and 120 a paste can carry.
+     */
+    public static String report(Context context, boolean full) {
         StringBuilder sb = new StringBuilder();
         sb.append("### Loki Patches diagnostic report\n")
                 .append("Links, ids and e-mail addresses were removed. Please check it before posting.\n\n")
@@ -262,8 +270,14 @@ public final class LokiLog {
             for (String line : key) sb.append(line).append('\n');
         }
 
-        sb.append("\nLog (newest ").append(REPORT_LINES).append(" lines):\n");
-        List<String> tail = newestLines(context);
+        List<String> system = systemLog(full ? 3000 : 120);
+        if (!system.isEmpty()) {
+            sb.append("\nApp warnings and errors (this app's logcat, newest last):\n");
+            for (String line : system) sb.append(line).append('\n');
+        }
+
+        sb.append(full ? "\nLog (whole file):\n" : "\nLog (newest " + REPORT_LINES + " lines):\n");
+        List<String> tail = newestLines(context, full ? Integer.MAX_VALUE : REPORT_LINES);
         if (tail.isEmpty()) sb.append("  (empty)\n");
         for (String line : tail) sb.append(line).append('\n');
         return redact(sb.append("```\n").toString());
@@ -301,13 +315,44 @@ public final class LokiLog {
         return found.subList(Math.max(0, found.size() - 8), found.size());
     }
 
-    private static List<String> newestLines(Context context) {
+    /**
+     * The app's own warnings and errors from logcat: Android lets an app read the lines its own processes wrote, no
+     * permission needed. This is what shows why an app misbehaves without crashing (playback errors, refused calls).
+     */
+    /** Framework chatter every app writes (window insets, image decoding, back gestures): never the cause. */
+    private static final java.util.regex.Pattern NOISE = java.util.regex.Pattern.compile(
+            "[WIDV]/(InsetsSource|HWUI|WindowOnBackDispatcher|MIUIInput|BpBinder|InsetsController|ViewRootImpl|"
+                    + "Choreographer|OpenGLRenderer|BLASTBufferQueue|SurfaceView|ImeTracker|AutofillManager)\\s*\\(|"
+                    + "Binder .* destroyed after setInheritRt");
+
+    /** The app's own logcat warnings and errors, newest [keep]. Public: the LinkedIn report uses the same lines. */
+    public static List<String> systemLog(int keep) {
+        List<String> lines = new ArrayList<>();
+        Process process = null;
+        try {
+            process = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", String.valueOf(Math.max(3000, keep * 2)), "*:W")
+                    .redirectErrorStream(true).start();
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+            for (String line; (line = reader.readLine()) != null; ) {
+                if (line.startsWith("---------") || NOISE.matcher(line).find()) continue;
+                lines.add(line.length() > 260 ? line.substring(0, 260) + "…" : line);
+            }
+        } catch (Throwable harmless) {
+            // No logcat access: the report just has no section for it.
+        } finally {
+            if (process != null) process.destroy();
+        }
+        return lines.subList(Math.max(0, lines.size() - keep), lines.size());
+    }
+
+    private static List<String> newestLines(Context context, int keep) {
         List<String> tail = new ArrayList<>();
         try {
             File source = logFile(context);
             if (!source.exists()) return tail;
             List<String> whole = Files.readAllLines(source.toPath(), StandardCharsets.UTF_8);
-            tail.addAll(whole.subList(Math.max(0, whole.size() - REPORT_LINES), whole.size()));
+            tail.addAll(whole.subList(Math.max(0, whole.size() - keep), whole.size()));
         } catch (Throwable harmless) {
             // An unreadable log just means the report has no log section.
         }

@@ -18,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * The message log's way to an encrypted chat's video or voice clip (#239). Messenger turns an encrypted chat's push into
@@ -152,10 +151,9 @@ private fun Method.encryptedMediaSite(): EncryptedMediaSite? {
     return EncryptedMediaSite(check, attachment, decision, store, landing, register, guards)
 }
 
+/** 589 loads the tag as a literal, 590 through a Redex string table. */
 private fun ClassDef.loadsEncryptedTranslatorTag() = methods.any { method ->
-    method.implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ENCRYPTED_TRANSLATOR_TAG
-    } == true
+    method.implementation?.instructions?.toList()?.indexOfAnchor(ENCRYPTED_TRANSLATOR_TAG)?.let { it >= 0 } == true
 }
 
 /** The translator's one method with that block, in the one class that logs as the translator. */

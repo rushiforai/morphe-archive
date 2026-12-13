@@ -144,14 +144,17 @@ class NearbyScansTest {
         validateControls(mirroredControls(nearbyScansFixture()), setOf(NEARBY_SCANS))
     }
 
-    @Test fun everyProfileHooksTheSameSchedulerAndItsOwnMappingsReader() {
+    // 590 renamed the controller's scheduler (A04 to A08), so each profile names its own.
+    @Test fun everyProfileHooksTheControllersSchedulerAndItsOwnMappingsReader() {
         for (profile in listOf(SYNTHETIC_PROFILE, BASE_PROFILE)) {
             val hooks = profile.hooks.getValue(NEARBY_SCANS)
-            val readerId = hooks.single { it != SYNTHETIC_NEARBY_SCAN_SCHEDULER }
-            assertEquals(setOf(SYNTHETIC_NEARBY_SCAN_SCHEDULER, readerId), hooks)
+            val schedulerId = hooks.single { it.startsWith("$FOREGROUND_LOCATION->") }
+            val readerId = hooks.single { it != schedulerId }
+            assertTrue(schedulerId.endsWith("(Landroid/content/Context;$FB_USER_SESSION${FOREGROUND_LOCATION}J)V"), schedulerId)
             assertTrue(readerId.endsWith("->A03(Z)Ljava/util/ArrayList;"), readerId)
             activeProfile = profile
-            validateControls(mirroredControls(nearbyScansFixture(readers = listOf(readerClass(reader(id = readerId))))), setOf(NEARBY_SCANS))
+            validateControls(mirroredControls(nearbyScansFixture(schedulerMethod = scheduler(id = schedulerId),
+                readers = listOf(readerClass(reader(id = readerId))))), setOf(NEARBY_SCANS))
         }
     }
 

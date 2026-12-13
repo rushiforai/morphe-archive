@@ -33,13 +33,18 @@
  *    derived from this material must maintain a visible credit or
  *    acknowledgment to the original author(s) within the application's
  *    user interface (e.g., in an "About" or "Credits" section).
+ 
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.general.startpage
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -64,7 +69,18 @@ internal object BrowseIdFingerprint : Fingerprint(
     //parameters() // 20.30 and earlier is no parameters = listOf(.  20.31+ parameter is L.),
     filters = listOf(
         string("FEwhat_to_watch"),
-        literal(512),
-        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Ljava/lang/String;")
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Ljava/lang/String;"),
+            location = MatchAfterImmediately()
+        ),
+        // Sets the has bit of the browse id, which is 0x400 in 21.47+ and 0x200 before.
+        opcode(Opcode.OR_INT_LIT16),
+        opcode(Opcode.IPUT, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            type = "Ljava/lang/String;",
+            location = MatchAfterImmediately()
+        )
     )
 )

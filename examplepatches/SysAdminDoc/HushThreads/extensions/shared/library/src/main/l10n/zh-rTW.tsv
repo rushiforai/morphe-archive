@@ -273,6 +273,20 @@ Smallest	最小
 Video file name	影片檔案名稱
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	影片名稱為 %1$s。相片一律使用 %2$s 後接日期與時間命名。
 Videos go to %1$s and photos to %2$s.	影片儲存至 %1$s，相片儲存至 %2$s。
+Save the author with a video	儲存影片時一併儲存作者
+Save the post's text with a video	儲存影片時一併儲存貼文文字
+Saving a video also writes the poster's username into a text file.	儲存影片時，也會把發文者的使用者名稱寫入文字檔。
+Saving a video also writes the post's text and caption into a text file.	儲存影片時，也會把貼文的文字和說明寫入文字檔。
+The text file goes to %1$s and takes the video's name.	文字檔會存到 %1$s，並使用影片的名稱。
+Save replies with a video	儲存影片時一併儲存回覆
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	儲存影片時，也會把 Threads 已載入的回覆寫入文字檔。儲存前請先開啟貼文，讓它的回覆載入。
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	需要 %1$s，但這個版本沒有。請選取它重新修補，才能儲存回覆。
+Maximum replies	回覆數量上限
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	文字檔最多列出 Threads 已載入的回覆中的 %1$s 則，依照 Threads 的順序。
+Reply depth	回覆層數
+Replies to the post only	只有貼文的回覆
+Only replies to the post go in the text file.	文字檔只會放入貼文的回覆。
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	貼文的回覆，以及其下直到第 %1$s 層的回覆。回覆底下的回覆，只有在你於 Threads 中開啟過該回覆時才會列入。
 Version code raised	已提高版本代碼
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	版本號已設為 Android 允許的最高值，因此 Google Play 不會提供 Meta 的更新來覆蓋此版本。Threads 仍會辨識其實際版本。若要回到原版 Threads，請先解除安裝此版本；這會刪除手機上的 Threads 資料。後續 HushThreads 版本也必須使用「變更版本代碼」，否則無法覆蓋安裝。
 the raised version code	已提高的版本代碼
@@ -423,6 +437,9 @@ Hide interest prompts	隱藏興趣詢問
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	移除詢問你是否對貼文有興趣，或搜尋結果是否相關的卡片。不會替你作答。
 Hide the Activity badge	隱藏動態徽章
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	移除「動態」分頁上的紅點或數字，新的回覆和讚就不會顯示徽章。訊息會保留自己的徽章。重新啟動 Threads 以查看變更。
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	隱藏開啟通知的提示
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads 不會再於「動態」和你的訊息中請你開啟通知。你的通知設定維持不變。
 Floating tab bar	浮動分頁列
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	分頁列會以圓角半透明的樣式浮在動態消息上方，目前所在的分頁會醒目顯示。向下捲動時會滑開，向上捲動時會回來。重新啟動 Threads 以查看變更。
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

@@ -103,15 +103,22 @@ public final class RAllComments {
         c.scoreHidden = d.optBoolean("score_hidden", false);
         c.archived = d.optBoolean("archived", false);
         c.parentPermalink = d.optString("permalink", permalink);
-        c.media = inlineMedia(d.optJSONObject("media_metadata"), c.body);
+        c.media = inlineMedia(d.optJSONObject("media_metadata"), c.body, c.bodyHtml);
         return c;
+    }
+
+    /** {@link #inlineMedia(JSONObject, String, String)} without the rendered HTML. */
+    public static List<RAllMediaLinks.Media> inlineMedia(JSONObject meta, String text) {
+        return inlineMedia(meta, text, null);
     }
 
     /**
      * Embedded media for a comment or text post: media_metadata entries (uploads, GIFs, giphy) in the order
-     * they appear in the text, then any other recognised media links in the text.
+     * they appear in the text, then any other recognised media links in the text and in the rendered HTML.
+     * Reddit writes embeds as "![gif](giphy|id)" in the text, so the HTML (whose links point at the real media)
+     * and the metadata id are fallbacks for when the metadata has no usable URL.
      */
-    public static List<RAllMediaLinks.Media> inlineMedia(JSONObject meta, String text) {
+    public static List<RAllMediaLinks.Media> inlineMedia(JSONObject meta, String text, String html) {
         List<RAllMediaLinks.Media> out = new ArrayList<>();
         String body = text == null ? "" : text;
         if (meta != null) {
@@ -121,33 +128,70 @@ public final class RAllComments {
             final String b = body;
             ids.sort((x, y) -> Integer.compare(position(b, x), position(b, y)));
             for (String id : ids) {
-                JSONObject m = meta.optJSONObject(id);
-                if (m == null || !"valid".equals(m.optString("status", "valid"))) continue;
-                JSONObject src = m.optJSONObject("s");
-                if (src == null) continue;
-                RAllMediaLinks.Media media = new RAllMediaLinks.Media();
-                media.key = RAllMediaLinks.keyOfMetadataId(id);
-                media.width = src.optInt("x", 0);
-                media.height = src.optInt("y", 0);
-                String gif = clean(src.optString("gif", ""));
-                String mp4 = clean(src.optString("mp4", ""));
-                String still = clean(src.optString("u", ""));
-                if ("AnimatedImage".equals(m.optString("e")) || gif != null || mp4 != null) {
-                    media.animated = true;
-                    media.url = gif;
-                    media.mp4 = mp4;
-                    media.poster = still;
-                } else {
-                    media.url = still;
-                }
-                if (media.url == null && media.mp4 == null) continue;
-                if (!RAllMediaLinks.containsKey(out, media.key)) out.add(media);
+                RAllMediaLinks.Media media = fromMetadata(id, meta.optJSONObject(id));
+                if (media != null && !RAllMediaLinks.containsKey(out, media.key)) out.add(media);
             }
         }
         for (RAllMediaLinks.Media m : RAllMediaLinks.fromText(body)) {
             if (!RAllMediaLinks.containsKey(out, m.key)) out.add(m);
         }
+        if (html != null && !html.isEmpty()) {
+            for (RAllMediaLinks.Media m : RAllMediaLinks.fromText(html.replace("&amp;", "&"))) {
+                if (!RAllMediaLinks.containsKey(out, m.key)) out.add(m);
+            }
+        }
         return out;
+    }
+
+    /** One media_metadata entry, or null when it is not ready or has nothing to show. */
+    static RAllMediaLinks.Media fromMetadata(String id, JSONObject m) {
+        if (id == null || m == null) return null;
+        String status = m.optString("status", "valid");
+        if ("failed".equals(status) || "unprocessed".equals(status)) return null;
+        JSONObject src = m.optJSONObject("s");
+        String gif = src == null ? null : clean(src.optString("gif", ""));
+        String mp4 = src == null ? null : clean(src.optString("mp4", ""));
+        String still = src == null ? null : clean(src.optString("u", ""));
+        boolean animated = "AnimatedImage".equals(m.optString("e")) || gif != null || mp4 != null
+            || "image/gif".equals(m.optString("m"));
+
+        // Giphy: always use the direct media URLs; "s.gif" can be a giphy.com page link, or missing.
+        String[] giphyParts = id.startsWith("giphy|") ? id.split("\\|") : null;
+        String giphyId = giphyParts != null && giphyParts.length > 1 ? giphyParts[1] : null;
+        RAllMediaLinks.Media link = null;
+        if (giphyId != null) link = RAllMediaLinks.fromLink("https://giphy.com/gifs/" + giphyId);
+        else if (gif != null && RAllMediaLinks.keyOf(gif).startsWith("giphy:")) link = RAllMediaLinks.fromLink(gif);
+
+        RAllMediaLinks.Media media = new RAllMediaLinks.Media();
+        media.key = RAllMediaLinks.keyOfMetadataId(id);
+        media.source = link != null ? RAllMediaLinks.SOURCE_OTHER : RAllMediaLinks.SOURCE_REDDIT;
+        if (src != null) {
+            media.width = src.optInt("x", 0);
+            media.height = src.optInt("y", 0);
+        }
+        if (link != null) {
+            media.animated = true;
+            media.url = link.url;
+            media.mp4 = link.mp4;
+            media.poster = still;
+        } else if (animated) {
+            media.animated = true;
+            media.url = gif != null ? gif : uploadUrl(id, m, "gif");
+            media.mp4 = mp4;
+            media.poster = still;
+        } else {
+            media.url = still != null ? still : uploadUrl(id, m, null);
+        }
+        return media.url == null && media.mp4 == null ? null : media;
+    }
+
+    /** i.redd.it URL of an uploaded image from its id and mime type ("image/png" -> id.png). */
+    private static String uploadUrl(String id, JSONObject m, String fallbackExt) {
+        if (id.contains("|")) return null;
+        String mime = m.optString("m", "");
+        String ext = mime.startsWith("image/") ? mime.substring(6) : fallbackExt;
+        if (ext == null || !ext.matches("jpe?g|png|webp|gif")) return null;
+        return "https://i.redd.it/" + id + "." + ext;
     }
 
     private static int position(String body, String id) {
@@ -182,6 +226,20 @@ public final class RAllComments {
         CommentItem c = fromData(d, depth, "");
         c.likes = 1;
         return c;
+    }
+
+    /**
+     * Index of the next (or previous) top-level comment relative to {@code from}, or -1 when there is none.
+     * {@code from} is the comment currently at the top of the screen (-1 while the post header is showing).
+     */
+    public static int nextTopLevelIndex(int[] depths, int from, boolean forward) {
+        if (depths == null) return -1;
+        if (forward) {
+            for (int i = Math.max(from + 1, 0); i < depths.length; i++) if (depths[i] == 0) return i;
+        } else {
+            for (int i = Math.min(from - 1, depths.length - 1); i >= 0; i--) if (depths[i] == 0) return i;
+        }
+        return -1;
     }
 
     /** Indices of comments hidden because an ancestor is collapsed. */

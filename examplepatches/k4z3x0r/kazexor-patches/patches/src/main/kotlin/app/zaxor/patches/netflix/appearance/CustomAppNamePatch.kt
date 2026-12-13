@@ -25,8 +25,8 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val customAppNamePatch = patch(
-    name = "Custom app name",
-    description = "[Opt-In] • Changes Netflix's launcher display label (default: Netflix X0R) at patch time",
+    name = "Netflix custom app name",
+    description = "[Opt-In] • Changes Netflix's launcher display label (default: Netflix Aurora) at patch time",
     default = false,
 ) {
     category(CATEGORY_APPEARANCE)
@@ -36,7 +36,7 @@ val customAppNamePatch = patch(
 
     val appName by stringOption(
         key = "appName",
-        default = "Netflix X0R",
+        default = "Netflix Aurora",
         title = "App name",
         description = "Custom application label shown in the Android launcher.",
         required = true,
@@ -44,7 +44,7 @@ val customAppNamePatch = patch(
 
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.CUSTOM_APP_NAME)
-        val label = appName?.trim()?.takeUnless { it.isEmpty() } ?: "Netflix X0R"
+        val label = appName?.trim()?.takeUnless { it.isEmpty() } ?: "Netflix Aurora"
 
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0) as? Element

@@ -110,10 +110,6 @@ final class WazeSpeedometer {
     }
 
     private void digits(float size) {
-        digits(paint, size);
-    }
-
-    void digits(Paint paint, float size) {
         paint.setTypeface(digitFont != null ? digitFont : Typeface.DEFAULT_BOLD);
         paint.setTextSize(size);
         paint.setTextScaleX(1f);

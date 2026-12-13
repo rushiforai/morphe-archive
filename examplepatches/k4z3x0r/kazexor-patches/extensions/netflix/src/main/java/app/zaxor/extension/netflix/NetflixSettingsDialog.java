@@ -88,20 +88,20 @@ public final class NetflixSettingsDialog {
         String hostVer = AuroraHubChrome.resolveHostVersion(ctx);
         String[] changelog = vi
                 ? new String[]{
-                        "Aurora X0R v5.0 Spatial Glass: 14 Gói Tinh Hoa (gọt từ 71 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
+                        "Aurora v5.0 Spatial Glass: 14 Gói Tinh Hoa (gọt từ 71 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
                         "Chế Độ An Toàn 1 Chạm, Khám Bệnh Hook & Sao lưu hồ sơ .kxprof xuyên thiết bị",
                         "Thẻ giải thích kép Khi BẬT / Khi TẮT trực tiếp trên từng công tắc, hỗ trợ 222+ ngôn ngữ chuẩn RTL",
-                        "Hệ sinh thái Netflix X0R: Tự động bỏ qua Intro/Recap, Chặn QC, HDR/Codec, Hẹn giờ ngủ & Khóa ứng dụng"
+                        "Hệ sinh thái Netflix Aurora: Tự động bỏ qua Intro/Recap, Chặn QC, HDR/Codec, Hẹn giờ ngủ & Khóa ứng dụng"
                 }
                 : new String[]{
-                        "Aurora X0R v5.0 Spatial Glass: 14 Curated Flagship Suites (consolidated from 71, zero feature loss) & API 31+ Blur",
-                        "1-Tap X0R Safe Mode, Live Hook Health & CrashGuard Telemetry, and Portable .kxprof Profile Backup",
+                        "Aurora v5.0 Spatial Glass: 14 Curated Flagship Suites (consolidated from 71, zero feature loss) & API 31+ Blur",
+                        "1-Tap Aurora Safe Mode, Live Hook Health & CrashGuard Telemetry, and Portable .kxprof Profile Backup",
                         "Inline When ON / When OFF dual behavior cards on every toggle across 222+ languages & RTL",
-                        "Full Netflix X0R suite: Auto-Skip, Ad Blocker, HDR/Codecs, Sleep Timer, Watch Stats & App Lock"
+                        "Full Netflix Aurora suite: Auto-Skip, Ad Blocker, HDR/Codecs, Sleep Timer, Watch Stats & App Lock"
                 };
         return new AuroraTokens.BrandSpec(
-                "Netflix X0R",
-                vi ? "Aurora X0R v5.0 • 14 Gói Tinh Hoa • Không cần Root" : "Aurora X0R v5.0 • 14 Flagship Suites • Non-Root",
+                "Netflix Aurora",
+                vi ? "Aurora v5.0 • 14 Gói Tinh Hoa • Không cần Root" : "Aurora v5.0 • 14 Flagship Suites • Non-Root",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
                 0xFFE50914,
@@ -930,8 +930,10 @@ public final class NetflixSettingsDialog {
             }));
             box.addView(makeChipRow(activity, new String[]{
                     (NetflixSettings.isForceSdr() ? "✓ " : "") + NetflixI18n.t("Ép SDR (Tắt HDR cho màn tối)", "Force SDR (Disable HDR)"),
+                    (NetflixSettings.isUnlockPip() ? "✓ " : "") + NetflixI18n.t("Mở khóa PiP", "Unlock PiP"),
             }, new Runnable[]{
                     new Runnable() { @Override public void run() { NetflixSettings.setForceSdr(!NetflixSettings.isForceSdr()); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setUnlockPip(!NetflixSettings.isUnlockPip()); rebuild.run(); } },
             }));
             return box;
         }
@@ -985,6 +987,17 @@ public final class NetflixSettingsDialog {
                         @Override public void run() {
                             NetflixSettings.setDetailsLookupChipEnabled(!NetflixSettings.isDetailsLookupChipEnabled());
                             rebuild.run();
+                        }
+                    },
+            });
+        }
+        if (f == NetflixPatchFeature.EXPERIMENTS_FLAG_LAB) {
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Mở Phòng Lab Cờ A/B & Dev", "Open A/B Experiments & Flag Lab"),
+            }, new Runnable[]{
+                    new Runnable() {
+                        @Override public void run() {
+                            NetflixExperimentsLab.open(activity);
                         }
                     },
             });
@@ -1213,11 +1226,16 @@ public final class NetflixSettingsDialog {
                         }
                     },
             }));
+            int capCount = NetflixSubtitleTranscript.getCapturedCount();
             box.addView(makeChipRow(activity, new String[]{
                     NetflixI18n.t("📂 Phụ đề ngoài (.srt/.vtt) & Song ngữ", "📂 External SRT/VTT & Dual Subtitles")
                             + (NetflixExternalSubtitles.hasLoadedSubtitles() ? " (" + NetflixExternalSubtitles.getLoadedCueCount() + ")" : ""),
+                    (NetflixSettings.isCaptureSubtitleTranscript() ? "● " : "")
+                            + NetflixI18n.t("📝 Ghi & Xuất Phụ Đề (.srt/.vtt)", "📝 Capture & Export Subs (.srt/.vtt)")
+                            + (capCount > 0 ? " (" + capCount + ")" : ""),
             }, new Runnable[]{
                     new Runnable() { @Override public void run() { NetflixExternalSubtitles.openSubtitleStudioDialog(activity, rebuild); } },
+                    new Runnable() { @Override public void run() { NetflixSubtitleTranscript.openExporterDialog(activity, rebuild); } },
             }));
             return box;
         }
@@ -1516,7 +1534,7 @@ public final class NetflixSettingsDialog {
         }
         if (f == NetflixPatchFeature.PLAYER_AB_LOOP) {
             return makeChipRow(activity, new String[]{
-                    (NetflixSettings.isShowPlayerToolboxPill() ? "✓ " : "") + NetflixI18n.t("Hiện nút nổi X0R trong trình phát", "Show floating X0R pill in player"),
+                    (NetflixSettings.isShowPlayerToolboxPill() ? "✓ " : "") + NetflixI18n.t("Hiện nút nổi Aurora trong trình phát", "Show floating Aurora pill in player"),
                     (NetflixSettings.isShowCinemaStatsHud() ? "✓ " : "") + NetflixI18n.t("Hiện bảng Stats for Nerds HUD", "Show Live Stats for Nerds HUD"),
                     (NetflixSettings.isShowCinemaClock() ? "✓ " : "") + NetflixI18n.t("Hiện Đồng hồ & Pin OLED", "Show OLED Clock & Battery"),
             }, new Runnable[]{
@@ -2252,7 +2270,7 @@ public final class NetflixSettingsDialog {
                         String logs = NetflixLogger.dump();
                         android.app.Dialog logDlg = AuroraComponents.showGlassMessageModal(
                                 activity, brandSpec(activity),
-                                NetflixI18n.t("Nhật ký chẩn đoán Netflix X0R", "Netflix X0R Diagnostic Logs"),
+                                NetflixI18n.t("Nhật ký chẩn đoán Netflix Aurora", "Netflix Aurora Diagnostic Logs"),
                                 NetflixI18n.t("Nhật ký nội bộ trên thiết bị", "In-process runtime diagnostics"),
                                 logs, true,
                                 NetflixI18n.t("Sao chép", "Copy"), () -> {
@@ -2282,9 +2300,9 @@ public final class NetflixSettingsDialog {
                         android.app.Dialog resetDlg = AuroraComponents.showGlassMessageModal(
                                 activity, brandSpec(activity),
                                 NetflixI18n.t("Đặt lại mặc định?", "Reset all settings?"),
-                                NetflixI18n.t("Khôi phục cấu hình ban đầu", "Restore default Netflix X0R preferences"),
-                                NetflixI18n.t("Toàn bộ tùy chỉnh Netflix X0R sẽ về mặc định ban đầu.",
-                                        "All Netflix X0R preferences will be restored to defaults."),
+                                NetflixI18n.t("Khôi phục cấu hình ban đầu", "Restore default Netflix Aurora preferences"),
+                                NetflixI18n.t("Toàn bộ tùy chỉnh Netflix Aurora sẽ về mặc định ban đầu.",
+                                        "All Netflix Aurora preferences will be restored to defaults."),
                                 false,
                                 NetflixI18n.t("Đặt lại", "Reset"), () -> {
                                     final Runnable doReset = new Runnable() {

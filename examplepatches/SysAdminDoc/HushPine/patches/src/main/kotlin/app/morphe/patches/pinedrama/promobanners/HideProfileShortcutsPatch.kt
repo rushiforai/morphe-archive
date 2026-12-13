@@ -82,8 +82,9 @@ val hideProfileShortcutsPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out Hide thoughts on profiles on ${packageMetadata.buildName}: ${problem.message}")
             null
         }
-        // Turn on Thoughts (#186), the other way round from hiding them: TikTok's two Thoughts
-        // gates answer yes behind a switch that starts off. Held by SwitchedReturnFixturesTest.
+        // Turn on Thoughts (#186), the other way round from hiding them: PineDrama's Thoughts
+        // gates answer yes behind a switch that starts off. Held by SwitchedReturnFixturesTest
+        // and ProfileThoughtsAnchorsTest.
         val thoughtsGates = try {
             resolveThoughtsGates()
         } catch (problem: Exception) {

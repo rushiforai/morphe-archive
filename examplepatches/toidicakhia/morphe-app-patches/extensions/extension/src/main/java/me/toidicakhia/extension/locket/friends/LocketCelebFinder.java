@@ -74,7 +74,8 @@ public final class LocketCelebFinder {
     private static Result fetch(String username) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://locket.cam/" + username);
+            URL url = new URL("https://locket.cam/"
+                    + username.toLowerCase(java.util.Locale.US));
             connection = (HttpURLConnection) url.openConnection();
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(12000);

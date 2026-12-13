@@ -32,6 +32,9 @@ final class WazeModClient implements ServiceConnection {
 
         /** Waze Mod has not let Maps read its data yet: [request] opens its permission screen. */
         void onAccessNeeded(Intent request);
+
+        /** The package selected for this connection, or null when there is no supported source. */
+        default void onSourceChanged(String pkg) { }
     }
 
     private final Context app;
@@ -94,6 +97,7 @@ final class WazeModClient implements ServiceConnection {
                 disconnect();
             }
             host = nextHost;
+            listener.onSourceChanged(host);
             if (host == null) {
                 Log.i(TAG, "no Waze Mod with the Data API");
                 return;

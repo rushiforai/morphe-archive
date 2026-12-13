@@ -21,7 +21,7 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * 20261125 already ships `firebase_analytics_collection_enabled=false`,
+ * 20261206 already ships `firebase_analytics_collection_enabled=false`,
  * `google_analytics_ssaid_collection_enabled=false` and
  * `google_analytics_default_allow_ad_personalization_signals=false`, but the app overrides the
  * first one at runtime through `setAnalyticsCollectionEnabled`, which is why the patch also
@@ -47,7 +47,7 @@ private val FORCE_OFF_KEYS = listOf(
 )
 
 /**
- * Facebook Audience Network's opt-in flags. `20261125` bundles the Audience Network SDK but not
+ * Facebook Audience Network's opt-in flags. `20261206` bundles the Audience Network SDK but not
  * the Facebook core SDK, so these keys are merged in from the ad dependency and are currently
  * inert; turning them off keeps a build that bundles the core SDK from auto-initialising it.
  */
@@ -61,7 +61,7 @@ private val FACEBOOK_FLAGS = setOf(
  * Permissions that exist only for advertising-ID access or Play install attribution.
  *
  * `BILLING`, `INTERNET` and the app's sync permissions are untouched. All four are declared in
- * 20261125 (Google Mobile Ads and the Audience Network SDK are bundled, and `ReferrerCheck`
+ * 20261206 (Google Mobile Ads and the Audience Network SDK are bundled, and `ReferrerCheck`
  * queries the Play Install Referrer), so a build without them has to be re-checked rather than
  * silently skipped.
  */
@@ -193,7 +193,7 @@ internal val trackingManifestPatch = patch(
  * Stops Sleep as Android's third-party tracking: Google Analytics for Firebase, the advertising
  * ID and Play install attribution that feed it, and the Facebook Audience Network opt-ins.
  *
- * ### What 20261125 ships
+ * ### What 20261206 ships
  *
  * - **Google Analytics for Firebase** — the app builds its events in
  *   `com.urbandroid.sleep.share.analytics.FirebaseAnalyticsManager` (`Sleep_record`,

@@ -66,13 +66,13 @@ public class NetflixWaveGTest {
 
     @Test
     public void sleepTimerSupportsMinutesExtendAndEndOfEpisodeBadge() {
-        assertEquals("X0R", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub", NetflixPlayerToolbox.getAbLoopBadgeText());
 
         NetflixRuntime.startSleepTimer(15);
         int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
         assertTrue(rem >= 14 && rem <= 15);
         assertFalse(NetflixRuntime.isSleepAtEndOfEpisode());
-        assertTrue(NetflixPlayerToolbox.getAbLoopBadgeText().startsWith("X0R · "));
+        assertTrue(NetflixPlayerToolbox.getAbLoopBadgeText().startsWith("Hub · "));
 
         NetflixRuntime.extendSleepTimer(10);
         int ext = NetflixRuntime.getSleepTimerRemainingMinutes();
@@ -81,12 +81,12 @@ public class NetflixWaveGTest {
         NetflixRuntime.startSleepAtEndOfEpisode();
         assertTrue(NetflixRuntime.isSleepAtEndOfEpisode());
         assertEquals(0, NetflixRuntime.getSleepTimerRemainingMinutes());
-        assertEquals("X0R · EndEp", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub · EndEp", NetflixPlayerToolbox.getAbLoopBadgeText());
 
         assertTrue(NetflixRuntime.consumeEndOfEpisodeSleepTimer());
         assertFalse(NetflixRuntime.isSleepAtEndOfEpisode());
         assertFalse(NetflixRuntime.consumeEndOfEpisodeSleepTimer());
-        assertEquals("X0R", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub", NetflixPlayerToolbox.getAbLoopBadgeText());
     }
 
     @Test

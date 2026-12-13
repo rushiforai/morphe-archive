@@ -635,7 +635,7 @@ public final class PhotosAppLock {
             promptedActivity = new WeakReference<>(activity);
 
             BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
-                    .setTitle(PhotosI18n.t("Photos X0R Security Lock", "Khóa bảo mật Photos X0R"))
+                    .setTitle(PhotosI18n.t("Photos Aurora Security Lock", "Khóa bảo mật Photos Aurora"))
                     .setSubtitle(isConfirmOnly
                             ? PhotosI18n.t("Authenticate to modify security settings", "Xác thực để thay đổi cài đặt bảo mật")
                             : PhotosI18n.t("Authenticate to unlock Google Photos", "Xác thực để mở khóa Google Photos"));
@@ -725,10 +725,10 @@ public final class PhotosAppLock {
         EditText input = new EditText(activity);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
-        input.setHint(PhotosI18n.t("Enter Photos X0R PIN", "Nhập mã PIN Photos X0R"));
+        input.setHint(PhotosI18n.t("Enter Photos Aurora PIN", "Nhập mã PIN Photos Aurora"));
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(PhotosI18n.t("Photos X0R PIN Lock", "Khóa PIN Photos X0R"))
+                .setTitle(PhotosI18n.t("Photos Aurora PIN Lock", "Khóa PIN Photos Aurora"))
                 .setView(input)
                 .setCancelable(isConfirmOnly)
                 .setPositiveButton(PhotosI18n.t("Unlock", "Mở khóa"), null)
@@ -871,7 +871,7 @@ public final class PhotosAppLock {
         center.setGravity(Gravity.CENTER);
 
         TextView title = new TextView(activity);
-        title.setText("Photos X0R");
+        title.setText("Photos Aurora");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         title.setTypeface(Typeface.DEFAULT_BOLD);

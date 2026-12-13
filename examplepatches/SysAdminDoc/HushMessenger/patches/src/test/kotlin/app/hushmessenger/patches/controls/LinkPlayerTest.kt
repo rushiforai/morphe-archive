@@ -100,6 +100,26 @@ private fun bloksExternal(label: String, intent: String, categories: Int, extra:
     append("goto :launch")
 }
 
+/** 590's Redex string table the Bloks action names itself from, cut down to two names under 0x1fa and 0x1fb. */
+private const val BLOKS_NAMES = "LX/BiD;->A00(I)Ljava/lang/String;"
+
+private fun bloksNames() = fixtureClass("LX/BiD;", listOf(fixtureMethod(BLOKS_NAMES, """
+    packed-switch p0, :keys
+    const-string v0, ""
+    return-object v0
+    :module
+    const-string v0, "MESSENGER_BLOKS_URI_MODULE"
+    return-object v0
+    :action
+    const-string v0, "$BLOKS_OPEN_URL"
+    return-object v0
+    :keys
+    .packed-switch 0x1fa
+        :module
+        :action
+    .end packed-switch
+""".trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+
 /**
  * The Bloks open-URL action cut down to its routes: the screen copied at entry, the link read from the action, a
  * Messenger route that adds one category and falls into the launch, an app-link route with both categories that ends
@@ -113,11 +133,14 @@ private fun bloksOpen(
     named: Boolean = true,
     extra: String = "",
     flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+    nameKey: Int? = null,
 ) = fixtureMethod(id, buildString {
     appendLine("move-object/from16 v13, p1")
     appendLine("move-object/from16 v2, p0")
     appendLine("iget-object v1, v2, LX/Rwk;->A00:Landroid/net/Uri;")
     if (named) appendLine("const-string v3, \"$BLOKS_OPEN_URL\"")
+    // 590 looks its name up in a Redex string table ([bloksNames]) by a key.
+    if (nameKey != null) appendLine("const/16 v3, $nameKey\ninvoke-static {v3}, $BLOKS_NAMES\nmove-result-object v3")
     appendLine("""
         const-string v8, "android.intent.action.VIEW"
         const-string v7, "android.intent.category.DEFAULT"
@@ -198,6 +221,7 @@ private val ALL_OPENERS = setOf(SYNTHETIC_CHAT_LINK, SYNTHETIC_BROWSER_LAUNCH, S
 class LinkPlayerTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
+        activeStringTables = emptyMap()
     }
 
     private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(LINK_PLAYER).map { it.hookId() }.toSet()
@@ -223,6 +247,15 @@ class LinkPlayerTest {
         // The external block is the one both scheme checks jump to, not the app-link block with the same two categories.
         assertEquals(Opcode.NEW_INSTANCE, bloksOpen().code()[site.start].opcode)
         assertEquals(listOf(13, 1, 0), listOf(site.screen, site.link, site.scratch))
+    }
+
+    // 590 (LX/Lx0;->Au0) loads the action's name from a Redex string table instead of a literal.
+    @Test fun anActionNamedThroughAStringTableIsFound() {
+        assertEquals(ALL_OPENERS, found(linkPlayerFixture(bloks = bloksOpen(named = false, nameKey = 0x1fb)) + bloksNames()))
+        // A key the table answers with another name, or a lookup with no table behind it, names nothing.
+        val bloksless = ALL_OPENERS - SYNTHETIC_BLOKS_OPEN
+        assertEquals(bloksless, found(linkPlayerFixture(bloks = bloksOpen(named = false, nameKey = 0x1fa)) + bloksNames()))
+        assertEquals(bloksless, found(linkPlayerFixture(bloks = bloksOpen(named = false, nameKey = 0x1fb))))
     }
 
     @Test fun lookalikesOfTheCardsRoutesAreNotAnOpener() {
@@ -301,12 +334,12 @@ class LinkPlayerTest {
     }
 
     /**
-     * #246: the gate goes where the card's external block starts building its intent, in both families' shapes. The scheme
+     * #246: the gate goes where the card's external block starts building its intent, in both shapes builds have used. The scheme
      * checks that jumped to the block now land on the gate, a no runs the block as Messenger wrote it, and every register
      * the gate touches comes off the block's own instructions.
      */
     @Test fun aCardsExternalLinkPassesTheExtensionBeforeItsIntentIsBuilt() {
-        for ((family, intent) in mapOf("347617503" to BLOKS_INTENT_NEW, "347617497" to BLOKS_INTENT_HELPER)) {
+        for ((family, intent) in mapOf("built in place" to BLOKS_INTENT_NEW, "through a helper" to BLOKS_INTENT_HELPER)) {
             val method = bloksOpen(intent = intent)
             val before = method.code()
             val site = assertNotNull(method.bloksLaunchSite(), family)
@@ -389,7 +422,10 @@ class LinkPlayerTest {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val openers = findLinkPlayer(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            // 590 names the Bloks action through a Redex string table, which findControls reads before the finders run.
+            activeStringTables = redexStringTables(classes)
+            val openers = findLinkPlayer(classes)
             assertEquals(activeProfile.hooks.getValue(LINK_PLAYER), openers.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(LINK_PLAYER to openers), setOf(LINK_PLAYER))
             // Each build has one Bloks action and one Instagram hand-off beside the three openers.

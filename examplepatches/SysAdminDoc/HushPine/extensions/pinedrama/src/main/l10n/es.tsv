@@ -1420,7 +1420,6 @@ Save comments to Favorites	Guardar comentarios en Favoritos
 Comment sort and dislike styles	Orden de comentarios y estilos de No me gusta
 Message bubble colors, Inbox archive and sharing to more chats	Colores de las burbujas de mensajes, archivo de la Bandeja de entrada y compartir con más chats
 Visual search	Búsqueda visual
-AI Self	AI Self
 Long-press menu on every post	Menú de pulsación larga en cada publicación
 PineDrama's hold to speed up	Mantener pulsado para acelerar de PineDrama
 PineDrama's background play and Auto scroll	Reproducción en segundo plano y desplazamiento automático de PineDrama
@@ -1943,29 +1942,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Esto se oculta con «Ocultar las ventanas de CAPTCHA»
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Si falla, desactiva «Ocultar las ventanas de CAPTCHA».
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Mensajes retirados
-Keep unsent messages	Conservar mensajes retirados
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Cuando alguien retira un mensaje, se queda en tu chat en lugar de desaparecer. Los mensajes que retiras tú mismo se siguen eliminando.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	Conservados hasta ahora: %1$d
-Mark kept messages	Marcar los mensajes conservados
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Añade (retirado) después del texto de un mensaje conservado, para que lo distingas de los demás.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(retirado)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Borrar mensajes conservados
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Elimina todos los mensajes conservados. Cada chat muestra el aviso habitual de PineDrama de que se retiró un mensaje.
-Nothing has been kept	No se ha conservado nada
-Removing the kept messages	Eliminando los mensajes conservados
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Eliminados: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Algunos siguen ahí. Abre tu bandeja y reinténtalo.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	PineDrama aún no está listo. Abre tu bandeja primero.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok puede ver esto. Usarlo podría hacer que bloqueen tu cuenta.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Ocultar la sugerencia de compartir tras un me gusta
 Stop the bubble that asks you to share a video with friends after you like it.	Detiene la burbuja que pide compartir un video con amigos tras darle me gusta.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Pantalla completa limpia
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	En pantalla completa, oculta la cuenta atrás del siguiente vídeo y el título sobre cada episodio nuevo. Con Controles ocultos, la barra inferior solo aparece al tocar el vídeo, y las barras de estado y de navegación de Android se ocultan.

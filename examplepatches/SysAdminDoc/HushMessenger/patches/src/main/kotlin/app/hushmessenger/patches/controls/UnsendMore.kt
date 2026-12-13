@@ -275,7 +275,8 @@ internal fun resolveUnsendMore(classes: Iterable<ClassDef>, log: MessageLogContr
         ?.takeIf { it.opcode == Opcode.IGET_BOOLEAN }?.unsendField()?.takeIf { it.definingClass == UNSEND_DIALOG } ?: return null
     val argumentsField = confirmCode.mapNotNull { it.takeIf { i -> i.opcode == Opcode.IGET_OBJECT }?.unsendField() }
         .filter { it.type == UNSEND_BUNDLE }.distinct().singleOrNull()?.takeIf { it.definingClass == UNSEND_FRAGMENT } ?: return null
-    if (confirmCode.none { it.unsendString() == UNSEND_CUTOVER } || confirmCode.none { it.unsendCall()?.toString() == UNSEND_GET_BOOLEAN }) return null
+    // 590 looks the key up in a string table, so the literal or the lookup counts.
+    if (confirmCode.indexOfAnchor(UNSEND_CUTOVER) < 0 || confirmCode.none { it.unsendCall()?.toString() == UNSEND_GET_BOOLEAN }) return null
 
     // The unsend reads the message's id first, off the message it's handed.
     val unsendMethod = byType[controller]?.methods?.singleOrNull { it.hookId() == unsend.toString() } ?: return null

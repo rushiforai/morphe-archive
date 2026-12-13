@@ -28,22 +28,22 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val PUSH_REPORT = "Lapp/morphe/extension/pinedrama/inbox/PushDeliveryReport;"
 
-// PineDrama 48.0.4's push registration, read off its dex. The R8 names below hold for that build
+// PineDrama 48.2.3's push registration, read off its dex. The R8 names below hold for that build
 // only, so the profile goes in on that exact build and every anchor is checked before any write.
 internal const val PUSH_SETUP_BODY = "Lcom/ss/android/ugc/aweme/legoImp/task/InitPushTask;->LIZIZ(Landroid/content/Context;)V"
-internal const val TOKEN_REQUEST = "LX/0R91;->LIZ(Landroid/content/Context;)V"
-internal const val TOKEN_FORWARD = "LX/0R91;->LIZIZ(Landroid/content/Context;Ljava/lang/String;)V"
-internal const val TOKEN_RESULT = "LX/0R90;->LIZ(LX/0kNb;)V"
-internal const val TOKEN_UPLOAD = "Lcom/bytedance/push/task/SendTokenTask;->LIZIZ(LX/0R76;)V"
+internal const val TOKEN_REQUEST = "LX/0SMX;->LIZ(Landroid/content/Context;)V"
+internal const val TOKEN_FORWARD = "LX/0SMX;->LIZIZ(Landroid/content/Context;Ljava/lang/String;)V"
+internal const val TOKEN_RESULT = "LX/0SMY;->LIZ(LX/0U5g;)V"
+internal const val TOKEN_UPLOAD = "Lcom/bytedance/push/task/SendTokenTask;->LIZIZ(LX/0SKU;)V"
 internal const val FCM_RECEIVE = "Lcom/fcm/service/SSGcmListenerService;->onMessageReceived(Lcom/google/firebase/messaging/RemoteMessage;)V"
 internal const val NATIVE_MESSAGE = "Lcom/ss/android/ugc/awemepushlib/di/ies/MessageHandler;->onHandleMessage(Landroid/content/Context;ILjava/lang/String;ILjava/lang/String;)V"
 internal val PUSH_NATIVE_METHODS = setOf(PUSH_SETUP_BODY, TOKEN_REQUEST, TOKEN_FORWARD, TOKEN_RESULT, TOKEN_UPLOAD, FCM_RECEIVE, NATIVE_MESSAGE)
 
 /** The push SDK's error report, `(sender, code, status, message)`, which every failed step calls. */
-private const val PUSH_ERROR = "LX/0R7B;->LJIIIIZZ(IILjava/lang/String;Ljava/lang/String;)V"
+private const val PUSH_ERROR = "LX/0SKc;->LJIIIIZZ(IILjava/lang/String;Ljava/lang/String;)V"
 
 internal fun supportsNativePushProfile(packageName: String?, version: String?) =
-    packageName == "com.ss.android.ttmd.video" && version == "48.0.4"
+    packageName == "com.ss.android.ttmd.video" && version == "48.2.3"
 
 internal data class PushObservation(val index: Int, val event: String, val atLabel: Boolean = true)
 internal fun Method.pushDescriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
@@ -55,7 +55,7 @@ private fun Instruction.call() = getReference<MethodReference>()?.let {
 internal fun planNativePushDiagnostics(classes: Iterable<ClassDef>): Map<Method, List<PushObservation>> {
     val methods = classes.flatMap { it.methods }.filter { it.pushDescriptor() in PUSH_NATIVE_METHODS }
     if (methods.map { it.pushDescriptor() }.toSet() != PUSH_NATIVE_METHODS || methods.size != PUSH_NATIVE_METHODS.size) {
-        throw PatchException("Push diagnostics: missing or duplicate PineDrama 48.0.4 native method.")
+        throw PatchException("Push diagnostics: missing or duplicate PineDrama 48.2.3 native method.")
     }
     return methods.associateWith(::planPushObservations)
 }
@@ -85,17 +85,17 @@ internal fun planPushObservations(method: Method): List<PushObservation> {
     }
     when (method.pushDescriptor()) {
         PUSH_SETUP_BODY -> {
-            call("Lcom/ss/android/ugc/awemepushapi/IPushApi;->init(Landroid/content/Context;LX/0R9o;)V")
+            call("Lcom/ss/android/ugc/awemepushapi/IPushApi;->init(Landroid/content/Context;LX/0SN9;)V")
             call("Lcom/ss/android/ugc/awemepushapi/IPushApi;->setupNotificationChannelRestore(Landroid/content/Context;)V")
             record(0, "setupBody")
         }
         TOKEN_REQUEST -> {
-            call("LX/0kNb;->LIZIZ(LX/0Re6;)LX/0kNb;")
-            if (instructions.none { it.call() == "LX/0R90;-><init>(Landroid/content/Context;)V" }) fail("FCM completion owner")
+            call("LX/0U5g;->LIZIZ(LX/0SyI;)LX/0U5g;")
+            if (instructions.none { it.call() == "LX/0SMY;-><init>(Landroid/content/Context;)V" }) fail("FCM completion owner")
             record(0, "tokenRequest")
         }
         TOKEN_RESULT -> {
-            call("LX/0kNb;->LJIILL()Z")
+            call("LX/0U5g;->LJIILL()Z")
             if (instructions.count { it.opcode == Opcode.IF_EQZ } != 3) fail("null/success/result branches")
             record(call(TOKEN_FORWARD), "tokenResultPresent")
             record(errorAfter("token is empty"), "tokenResultRejectedOrEmpty")
@@ -103,32 +103,32 @@ internal fun planPushObservations(method: Method): List<PushObservation> {
         TOKEN_FORWARD -> {
             call("Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z")
             if (instructions.none { it.opcode == Opcode.IF_NEZ }) fail("empty-token branch")
-            record(call("LX/0R7J;->LIZJ(ILandroid/content/Context;Ljava/lang/String;)V"), "tokenForwarded")
+            record(call("LX/0SKj;->LIZJ(ILandroid/content/Context;Ljava/lang/String;)V"), "tokenForwarded")
             record(errorAfter("token is empty"), "tokenEmpty")
         }
         TOKEN_UPLOAD -> {
             val request = literal("/service/1/update_token/")
-            call("LX/0R7R;->LJI(I)Z")
+            call("LX/0SKr;->LJI(I)Z")
             call("Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z")
             literal("success")
             literal("message")
             val parsed = call("Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;")
             val equals = call("Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
-            val accepted = call("LX/0R71;->LIZJ(Landroid/content/Context;LX/0R6X;)V")
+            val accepted = call("LX/0SJh;->LIZJ(Landroid/content/Context;LX/0SJb;)V")
             val rejected = errorAfter("return error")
             if (parsed >= equals || instructions.getOrNull(equals + 1)?.opcode != Opcode.MOVE_RESULT ||
                 instructions.getOrNull(equals + 2)?.opcode != Opcode.IF_EQZ ||
                 (instructions[equals + 1] as OneRegisterInstruction).registerA != (instructions[equals + 2] as OneRegisterInstruction).registerA ||
                 accepted !in equals + 3 until target(equals + 2) || rejected !in target(equals + 2) until target(equals + 2) + 8
             ) fail("success/rejection control flow")
-            val callbacks = instructions.indices.filter { instructions[it].call() == "LX/0R7B;->LJ(I)V" }
+            val callbacks = instructions.indices.filter { instructions[it].call() == "LX/0SKc;->LJ(I)V" }
             val cached = callbacks.filter { it < request }.singleOrNull() ?: fail("cached registration")
             val ignoredReturn = instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
             if (ignoredReturn !in 1 until cached || instructions.drop(cached + 1).take(request - cached - 1).none { it.opcode == Opcode.RETURN_VOID }) fail("ignored/cache returns")
             record(0, "uploadEntered")
             record(ignoredReturn, "uploadIgnored")
             record(cached, "uploadCached")
-            record(call("LX/0R8g;->LIZJ(Ljava/lang/String;Ljava/util/List;)Ljava/lang/String;"), "uploadAttempted")
+            record(call("LX/0SLk;->LIZJ(Ljava/lang/String;Ljava/util/List;)Ljava/lang/String;"), "uploadAttempted")
             record(accepted, "uploadAccepted")
             record(rejected, "uploadRejected")
             record(errorAfter("token is empty"), "uploadEmpty")
@@ -166,7 +166,7 @@ internal fun MutableMethod.applyPushObservations(plan: List<PushObservation>) {
 
 /**
  * Counts, for the debug report, how far a push gets through PineDrama's own registration and
- * delivery code. On PineDrama 48.0.4 the counters go in, and a missing anchor there stops the
+ * delivery code. On PineDrama 48.2.3 the counters go in, and a missing anchor there stops the
  * patch. Any other build only tells the report its native anchors are unsupported.
  */
 internal val pushDeliveryDiagnosticsPatch = bytecodePatch {

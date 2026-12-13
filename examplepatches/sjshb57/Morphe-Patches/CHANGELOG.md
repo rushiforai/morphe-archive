@@ -1,3 +1,103 @@
+## [1.9.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0...v1.9.1) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 优化运行时配置及反射调用 ([050cf64](https://github.com/sjshb57/Morphe-Patches/commit/050cf6407037d8f0008da2dabc732da91d294e56))
+* **百度地图:** 精简公共方法及运行时扩展 ([721f01c](https://github.com/sjshb57/Morphe-Patches/commit/721f01cce40da81156f0ca900804d493e2f78975))
+* **百度地图:** 精简寄存器读取及统一日志标签 ([7cf1b51](https://github.com/sjshb57/Morphe-Patches/commit/7cf1b513c99d028680470d7e25dfa0c10ef6e65d))
+* **百度地图:** 统一 Patcher API 使用 ([b9a25ff](https://github.com/sjshb57/Morphe-Patches/commit/b9a25ffaa7119bec5882763eea7f0801157e6936))
+
+## [1.9.1-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.1-dev.2...v1.9.1-dev.3) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简寄存器读取及统一日志标签 ([7cf1b51](https://github.com/sjshb57/Morphe-Patches/commit/7cf1b513c99d028680470d7e25dfa0c10ef6e65d))
+
+## [1.9.1-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.1-dev.1...v1.9.1-dev.2) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 优化运行时配置及反射调用 ([050cf64](https://github.com/sjshb57/Morphe-Patches/commit/050cf6407037d8f0008da2dabc732da91d294e56))
+
+## [1.9.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0...v1.9.1-dev.1) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简公共方法及运行时扩展 ([721f01c](https://github.com/sjshb57/Morphe-Patches/commit/721f01cce40da81156f0ca900804d493e2f78975))
+* **百度地图:** 统一 Patcher API 使用 ([b9a25ff](https://github.com/sjshb57/Morphe-Patches/commit/b9a25ffaa7119bec5882763eea7f0801157e6936))
+
+## [1.9.0-dev.9](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简公共方法及运行时扩展 ([721f01c](https://github.com/sjshb57/Morphe-Patches/commit/721f01cce40da81156f0ca900804d493e2f78975))
+
+## [1.9.0-dev.8](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 统一 Patcher API 使用 ([b9a25ff](https://github.com/sjshb57/Morphe-Patches/commit/b9a25ffaa7119bec5882763eea7f0801157e6936))
+
+## [1.9.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1...v1.9.0) (2026-12-12)
+
+### ✨ New Features
+
+* **百度地图:** 完善全屏详情页标签及工具栏精简 ([813e815](https://github.com/sjshb57/Morphe-Patches/commit/813e815305988060f05f2a7831c582394637e962))
+* **百度地图:** 适配 22.3.0 并新增界面精简补丁 ([b647b04](https://github.com/sjshb57/Morphe-Patches/commit/b647b04bca561cd087819bd9017042679406093d))
+
+### 🔧 Improvements
+
+* **百度地图:** 优化 Patcher API 使用 ([4532d85](https://github.com/sjshb57/Morphe-Patches/commit/4532d85da60d6d00d55897ae6d1703d668a18467))
+* **百度地图:** 精简运行时扩展与诊断代码 ([d40b8f2](https://github.com/sjshb57/Morphe-Patches/commit/d40b8f298bcac9a027f55dcf99506e59b376fddf))
+* **百度地图:** 精简首页 AI 容器空值判断 ([7f5cb00](https://github.com/sjshb57/Morphe-Patches/commit/7f5cb005e90c2c327309e7f1bc0873509c2a9c85))
+* **百度地图:** 统一运行时扩展模块命名 ([8446ab0](https://github.com/sjshb57/Morphe-Patches/commit/8446ab0949639dbbbad247ceaf99bc7eb1078e26))
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 完善界面补丁控制流和空值处理 ([44ab637](https://github.com/sjshb57/Morphe-Patches/commit/44ab63762b0453cc510114179d4ccdf401bd4b75))
+
+## [1.9.0-dev.7](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-12)
+
+### ✨ New Features
+
+* **百度地图:** 完善全屏详情页标签及工具栏精简 ([813e815](https://github.com/sjshb57/Morphe-Patches/commit/813e815305988060f05f2a7831c582394637e962))
+
+## [1.9.0-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简运行时扩展与诊断代码 ([d40b8f2](https://github.com/sjshb57/Morphe-Patches/commit/d40b8f298bcac9a027f55dcf99506e59b376fddf))
+
+## [1.9.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简首页 AI 容器空值判断 ([7f5cb00](https://github.com/sjshb57/Morphe-Patches/commit/7f5cb005e90c2c327309e7f1bc0873509c2a9c85))
+
+## [1.9.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 完善界面补丁控制流和空值处理 ([44ab637](https://github.com/sjshb57/Morphe-Patches/commit/44ab63762b0453cc510114179d4ccdf401bd4b75))
+
+## [1.9.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 优化 Patcher API 使用 ([4532d85](https://github.com/sjshb57/Morphe-Patches/commit/4532d85da60d6d00d55897ae6d1703d668a18467))
+
+## [1.9.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 统一运行时扩展模块命名 ([8446ab0](https://github.com/sjshb57/Morphe-Patches/commit/8446ab0949639dbbbad247ceaf99bc7eb1078e26))
+
+## [1.9.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.1...v1.9.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **百度地图:** 适配 22.3.0 并新增界面精简补丁 ([b647b04](https://github.com/sjshb57/Morphe-Patches/commit/b647b04bca561cd087819bd9017042679406093d))
+
 ## [1.8.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.8.0...v1.8.1) (2026-12-12)
 
 ### 🔧 Improvements

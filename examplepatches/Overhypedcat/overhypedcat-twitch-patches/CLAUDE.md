@@ -9,6 +9,8 @@ file holds what is specific to this project.
 
 - Mor (`C:\Apps\Mor Asistant`): the desktop browser extension with the same features. This project follows it: Twitch
   Morphed gives the same experience as Mor, except where Android does not need a feature.
+- Mor is never named in what users see: commit messages (they become the release notes and CHANGELOG), README,
+  patch names and descriptions. Describe the change itself.
 - `ante.md` in this folder is the Ante spec; it follows the code (update and push it with every change).
 
 ## Layout

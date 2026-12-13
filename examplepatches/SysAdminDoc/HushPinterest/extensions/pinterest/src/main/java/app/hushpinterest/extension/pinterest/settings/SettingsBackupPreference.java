@@ -470,6 +470,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_ai_pins": return L10n.t("Hide AI-labeled pins");
             case "hushpinterest_hide_ai_self_described": return L10n.t("Hide pins that say they're AI");
             case "hushpinterest_early_ai_label": return L10n.t("Show the AI label right away");
+            case "hushpinterest_blur_ai_pins": return L10n.t("Blur AI pins instead");
             case "hushpinterest_hide_shopping": return L10n.t("Hide shopping and product pins");
             case "hushpinterest_hide_paid_links": return L10n.t("Hide Paid link pins");
             case "hushpinterest_hide_video_pins": return L10n.t("Hide video pins");
@@ -480,6 +481,9 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_home_suggestions": return L10n.t("Hide Home suggestions");
             case "hushpinterest_hide_refine_search": return L10n.t("Hide Refine your search");
             case "hushpinterest_hide_blocked_people": return L10n.t("Hide pins from people you've blocked");
+            case "hushpinterest_boards_open_on_saves": return L10n.t("Open boards on All saves");
+            case "hushpinterest_blur_muted_pins": return L10n.t("Blur muted pins instead");
+            case "hushpinterest_blur_blocked_pins": return L10n.t("Blur blocked people's pins instead");
             case "hushpinterest_keep_home_feed": return L10n.t("Keep Home feed");
             case "hushpinterest_back_leaves_home": return L10n.t("Back leaves Home right away");
             case "hushpinterest_hide_refresh_pill": return L10n.t("Hide the refresh pill");
@@ -568,6 +572,8 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_show_image_size": return L10n.t("Show image size");
             case "hushpinterest_swipe_to_close_pins": return L10n.t("Swipe down to close pins");
             case "hushpinterest_pin_page_arrows": return L10n.t("Arrows on pin pages");
+            case "hushpinterest_plain_pin_page_arrows": return L10n.t("Plain arrows");
+            case "hushpinterest_volume_keys_change_pins": return L10n.t("Volume buttons change pins");
             case "hushpinterest_full_size_profile_photos": return L10n.t("Full-size profile photos");
             case "hushpinterest_best_video_quality": return L10n.t("Best video quality");
             case "hushpinterest_hide_highlight_ring": return L10n.t("Hide blue highlight ring");
@@ -588,6 +594,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_expand_board_list": return L10n.t("Expand board list");
             case "hushpinterest_save_right_away": return L10n.t("Save right away");
             case "hushpinterest_board_order_when_saving": return L10n.t("Board order when saving");
+            case "hushpinterest_always_ask_for_board": return L10n.t("Always ask for a board");
             case "hushpinterest_no_pin_video_autoplay": return L10n.t("Don't autoplay pin videos");
             case "hushpinterest_start_pin_videos_muted": return L10n.t("Start pin videos muted");
             case "hushpinterest_pinch_to_zoom_only": return L10n.t("Pinch to zoom only");

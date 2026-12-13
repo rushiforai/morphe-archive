@@ -58,6 +58,13 @@ def verdict(low, high):
     return "PASS" if high <= LIMIT else "FAIL" if low > LIMIT else "INCONCLUSIVE"
 
 
+def online(serial):
+    try:
+        return subprocess.run([ADB, "-s", serial, "get-state"], capture_output=True, text=True, timeout=20).stdout.strip() == "device"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("serial")
@@ -69,12 +76,19 @@ def main(argv):
     a = parser.parse_args(argv[1:])
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    if not online(a.serial):
+        print(f"G10: no device {a.serial}, so nothing was measured")
+        return 2
     times = {"original": [], "patched": []}
     result = "INCONCLUSIVE"
     try:
-        while len(times["original"]) < a.max:
+        attempts = 0
+        while len(times["original"]) < a.max and attempts < max(2, (a.max // max(1, a.round)) + 2):
+            attempts += 1
             for label, apk in (("original", a.original), ("patched", a.patched)):
                 times[label] += measure(a.serial, apk, a.round)
+            if not times["original"] or not times["patched"]:
+                break
             if len(times["original"]) < 20:
                 continue
             low, high = interval(times["original"], times["patched"])
@@ -84,6 +98,9 @@ def main(argv):
                 break
     finally:
         adb(a.serial, "uninstall", PACKAGE)
+    if not times["original"] or not times["patched"]:
+        print("G10 INCONCLUSIVE: no cold start times were recorded")
+        return 2
     medians = {label: statistics.median(values) for label, values in times.items()}
     ratio = medians["patched"] / medians["original"]
     low, high = interval(times["original"], times["patched"])

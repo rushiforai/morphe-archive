@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -48,6 +49,7 @@ public final class ReactionControls {
     private static final int UNICODE_REACTION_TYPE = 100;
     private static final String DEFAULT_SOURCE = "csc_msg_bubble";
     private static volatile Method setMeasuredDimensionMethod;
+    private static volatile WeakReference<ViewGroup> lastActivePicker = new WeakReference<>(null);
 
     private ReactionControls() { }
 
@@ -74,6 +76,11 @@ public final class ReactionControls {
     /** Baked by {@code ReactionControlsPatch}: reaction listener dismiss method name (e.g. "c2"). */
     public static String bakedListenerDismissMethod() {
         return "c2";
+    }
+
+    /** Baked by {@code ReactionControlsPatch}: reaction listener native '+' expand method name (e.g. "i4"). */
+    public static String bakedListenerExpandMethod() {
+        return "";
     }
 
     public static boolean isReactionBarHidden(Context context) {
@@ -109,8 +116,55 @@ public final class ReactionControls {
         if (context == null) return false;
         return isNativeExpandReactionActive(
             isReactionBarHidden(context),
-            ZaxorPrefs.bool(context, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, true)
+            ZaxorPrefs.bool(context, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, false)
         );
+    }
+
+    /**
+     * Pure decision helper: determines whether tapping Zalo's native '+' button should open
+     * Aurora's free arbitrary emoji picker instead of Zalo's server-gated zStyle sheet.
+     */
+    public static boolean shouldRedirectNativeExpandToCustomEmoji(
+            boolean hideBar, boolean unlockEnabled, boolean hasUiContext) {
+        return isNativeExpandReactionActive(hideBar, unlockEnabled) && hasUiContext;
+    }
+
+    /**
+     * Replaces {@code ReactionPickerView}'s call to {@code listener.<expand>(source)} when the user
+     * taps the native '+' button. Routes directly to Aurora's free arbitrary emoji picker when
+     * enabled, and falls back cleanly to Zalo's original listener method otherwise.
+     */
+    public static void onNativeExpandListenerCall(Object listener, String source) {
+        if (listener == null) return;
+        try {
+            ViewGroup picker = lastActivePicker != null ? lastActivePicker.get() : null;
+            Context ctx = picker != null ? picker.getContext() : null;
+            if (shouldRedirectNativeExpandToCustomEmoji(
+                    ctx != null && isReactionBarHidden(ctx),
+                    ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.UNLOCK_NATIVE_EXPAND_REACTION, false),
+                    picker != null && ctx != null)) {
+                boolean dark = ZaloUi.isDarkMode(ctx, picker);
+                boolean vi = ZaloEnv.isVietnamese(Patch.REACTION_CONTROLS, ctx);
+                EmojiReactionDialog.show(ctx, dark, vi, emoji -> sendCustomEmoji(picker, listener, emoji));
+                return;
+            }
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "onNativeExpandListenerCall redirect failed", failure);
+        }
+        invokeOriginalExpand(listener, source);
+    }
+
+    private static void invokeOriginalExpand(Object listener, String source) {
+        try {
+            String expandName = bakedListenerExpandMethod();
+            if (expandName == null || expandName.isEmpty()) return;
+            Method m = ZaloReflectCache.findMethod(listener.getClass(), expandName, String.class);
+            if (m != null) {
+                m.invoke(listener, source);
+            }
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "invokeOriginalExpand failed", failure);
+        }
     }
 
     /**
@@ -156,6 +210,9 @@ public final class ReactionControls {
     public static void onReactionPickerCreated(View picker) {
         if (picker == null) return;
         try {
+            if (picker instanceof ViewGroup) {
+                lastActivePicker = new WeakReference<>((ViewGroup) picker);
+            }
             if (isReactionBarHidden(picker.getContext())) {
                 picker.setVisibility(View.GONE);
                 return;

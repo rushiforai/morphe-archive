@@ -7,6 +7,7 @@
  * Modified by lavinhoque33, 2026-12-03: Morphe's icon for the idle and searching states, tinted to the theme.
  * Modified by lavinhoque33, 2026-11-17: support older versions and reset the button on every panel header bind.
  * Modified by lavinhoque33, 2026-12-11: the section lists are tracked by SectionList.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -236,7 +237,7 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
     }
 
     /** A root path ends after the component name, template hash, and its first layout type. */
-    private static boolean isCommentRoot(String path, int contentIndex) {
+    static boolean isCommentRoot(String path, int contentIndex) {
         int end = contentIndex;
         for (int i = 0; i < 3; i++) {
             end = path.indexOf('|', end);

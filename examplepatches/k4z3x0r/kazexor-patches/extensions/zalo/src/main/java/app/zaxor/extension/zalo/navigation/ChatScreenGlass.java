@@ -260,6 +260,7 @@ public final class ChatScreenGlass {
         try {
             Context context = root.getContext();
             ChatTextColor.syncFromPrefs(context);
+            app.zaxor.extension.zalo.ui.VoiceModeAccessibility.attachToRoot(root);
             boolean needListener;
             synchronized (LOCK) {
                 CHAT_ROOTS.put(root, Boolean.TRUE);
@@ -270,18 +271,18 @@ public final class ChatScreenGlass {
             }
             if (needListener) {
                 // Deferred attachment (e.g. Mini Chat / HostFrameLayout or Fragment transitions) often
-                // returns from ChatView.o5 before root.isAttachedToWindow() is true; re-run styling
-                // immediately on window attach so Bubble Glass & Liquid Glass never wait for rotation (#78).
+                // returns from ChatView.o5 before root.isAttachedToWindow() is true; run styleChatRoot
+                // synchronously on attach so Frame 0 never flashes a raw dark header bar (#78, #115).
                 root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                     @Override public void onViewAttachedToWindow(View v) {
-                        v.post(() -> styleChatRoot(v));
+                        styleChatRoot(v);
                     }
 
                     @Override public void onViewDetachedFromWindow(View v) { }
                 });
             }
             if (root.isAttachedToWindow()) {
-                root.post(() -> styleChatRoot(root));
+                styleChatRoot(root);
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "attachChat failed", failure);
@@ -545,6 +546,8 @@ public final class ChatScreenGlass {
         }
 
         final FrameLayout composerHost = (FrameLayout) composerView;
+        clearBackground(header);
+        clearBackground(headerParent);
         final GlassStrip headerStrip = new GlassStrip(headerParent, scroller, TAG_CHAT_HEADER_GLASS);
         final GlassStrip composerStrip = new GlassStrip(composerHost, scroller, TAG_CHAT_COMPOSER_GLASS);
         scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -1113,7 +1116,7 @@ public final class ChatScreenGlass {
                     break;
                 }
             }
-            int pillHeight = Math.round(circleSize * 1.15f);
+            int pillHeight = Math.max(circleSize, dp(42));
             place(1, left, centerY - pillHeight / 2, right - left, pillHeight);
         }
 

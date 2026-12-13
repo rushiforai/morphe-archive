@@ -844,7 +844,7 @@ public final class ConfirmSendGuard {
                 int icon = MessageMenuRegistry.resolveDrawableId(context, "zds_ic_shield_line_24", "zds_ic_lock_line_24");
                 int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Chốt chống gửi nhầm (X0R)" : "Confirm before send (X0R)",
+                    vi ? "Chốt chống gửi nhầm (Aurora)" : "Confirm before send (Aurora)",
                     vi ? "Hỏi xác nhận trước khi gửi tin nhắn, ảnh, tệp hoặc ghi âm"
                         : "Ask confirmation before sending text, photos, files, or voice notes",
                     guarded));

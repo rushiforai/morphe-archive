@@ -590,7 +590,7 @@ public final class PhotosTakeoutAndGpsEngine {
     public static String exportGpxXml(List<GpsPhotoPoint> points) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<gpx version=\"1.1\" creator=\"KazeXor Photos X0R Offline\">\n");
+        sb.append("<gpx version=\"1.1\" creator=\"KazeXor Photos Aurora Offline\">\n");
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
         if (points != null) {

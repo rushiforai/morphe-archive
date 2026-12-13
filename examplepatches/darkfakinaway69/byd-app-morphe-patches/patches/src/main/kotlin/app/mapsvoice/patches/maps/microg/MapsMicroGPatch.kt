@@ -1,8 +1,6 @@
 package app.mapsvoice.patches.maps.microg
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
-import app.mapsvoice.patches.files.GMS_AUTHORITIES
-import app.mapsvoice.patches.files.GMS_NAMES
 import app.mapsvoice.patches.maps.MAPS_PACKAGE
 import app.mapsvoice.patches.maps.MAPS_SUPPORT
 import app.mapsvoice.patches.maps.PATCHED_MAPS_PACKAGE

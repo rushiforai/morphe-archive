@@ -22,6 +22,7 @@ val google177217 = AppVersionProfile(
         "2026-11-12: actual APK first-call/cached/seeded process-name paths verified; old widget receiver DI crash reproduced and fixed"
     ),
     hooks = mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Ldsaz;"),
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
             className = "Laoec;", methodName = "b",
             methodDescriptor = "(Lhiiq;)Ljava/lang/Object;", fieldName = "a", fieldType = "Landroid/content/Context;",

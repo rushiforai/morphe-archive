@@ -175,10 +175,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     private GboardM3Helper.Palette m3Palette;
     private boolean lastRenderedAmoled;
     private boolean lastRenderedLiquidGlass;
+    private String lastRenderedUiStyle;
     private String lastRenderedThemeKey;
     private int lastRenderedAccent;
     private int lastRenderedWindowBg;
     private boolean skipNextResumeRebuild;
+    private boolean renderingAdditionalSection;
     private FrameLayout rootView;
     private LinearLayout toolbarView;
     private View backButtonView;
@@ -261,6 +263,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             palette = Palette.forContext(this, getResources().getConfiguration());
             lastRenderedAmoled = GboardM3Helper.isAmoledBlackEnabled(this);
             lastRenderedLiquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+            lastRenderedUiStyle = GboardM3Helper.getUiStyleMode(this);
             lastRenderedThemeKey = GboardM3Helper.getSelectedThemeKey(this);
             lastRenderedAccent = palette.accent;
             lastRenderedWindowBg = palette.windowBackground;
@@ -393,10 +396,12 @@ public final class GboardPatchesSettingsActivity extends Activity
         featureLifecycleEnabled = true;
         boolean currentAmoled = GboardM3Helper.isAmoledBlackEnabled(this);
         boolean currentLiquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        String currentUiStyle = GboardM3Helper.getUiStyleMode(this);
         String currentThemeKey = GboardM3Helper.getSelectedThemeKey(this);
         Palette latestPalette = Palette.forContext(this, getResources().getConfiguration());
         if (currentAmoled != lastRenderedAmoled
                 || currentLiquidGlass != lastRenderedLiquidGlass
+                || !TextUtils.equals(currentUiStyle, lastRenderedUiStyle)
                 || !TextUtils.equals(currentThemeKey, lastRenderedThemeKey)
                 || latestPalette.accent != lastRenderedAccent
                 || latestPalette.windowBackground != lastRenderedWindowBg) {
@@ -483,32 +488,66 @@ public final class GboardPatchesSettingsActivity extends Activity
         palette = Palette.forContext(this, getResources().getConfiguration());
         lastRenderedAmoled = GboardM3Helper.isAmoledBlackEnabled(this);
         lastRenderedLiquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        lastRenderedUiStyle = GboardM3Helper.getUiStyleMode(this);
         lastRenderedThemeKey = GboardM3Helper.getSelectedThemeKey(this);
         lastRenderedAccent = palette.accent;
         lastRenderedWindowBg = palette.windowBackground;
+        boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
         configureWindow();
         if (rootView != null) {
-            rootView.setBackgroundColor(palette.windowBackground);
+            if (glassUi) {
+                rootView.setBackground(GboardM3Helper.createGlassmorphismAppBackdropDrawable(this, m3Palette));
+            } else {
+                rootView.setBackgroundColor(palette.windowBackground);
+            }
         }
         if (toolbarView != null) {
-            toolbarView.setBackgroundColor(palette.windowBackground);
+            toolbarView.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
         }
         if (backButtonView != null) {
             backButtonView.setBackground(lastRenderedLiquidGlass
                     ? GboardM3Helper.createLiquidGlassOrbWithRipple(this, m3Palette)
-                    : buildRippleDrawable(dp(22)));
+                    : (glassUi
+                            ? GboardM3Helper.createGlassmorphismClickablePillDrawable(this, m3Palette, 999)
+                            : buildRippleDrawable(dp(22))));
             backButtonView.setElevation(0f);
             backButtonView.invalidate();
         }
         if (restartButton != null) {
             restartButton.setBackground(lastRenderedLiquidGlass
                     ? GboardM3Helper.createLiquidGlassOrbWithRipple(this, m3Palette)
-                    : buildRippleDrawable(dp(22)));
+                    : (glassUi
+                            ? GboardM3Helper.createGlassmorphismClickablePillDrawable(this, m3Palette, 999)
+                            : buildRippleDrawable(dp(22))));
             restartButton.setElevation(0f);
             restartButton.invalidate();
         }
         if (toolbarTitleView != null) {
             toolbarTitleView.setTextColor(palette.textPrimary);
+            Typeface dotTf = GboardM3Helper.isNothingUiEnabled(this)
+                    ? GboardM3Helper.getNothingDotTypeface(this) : null;
+            toolbarTitleView.setTypeface(dotTf != null ? dotTf : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            if (glassUi) {
+                toolbarTitleView.setBackground(GboardM3Helper.createGlassmorphismPillDrawable(this, m3Palette, 999));
+                toolbarTitleView.setPadding(dp(18), dp(6), dp(18), dp(6));
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                tlp.leftMargin = dp(12);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                    tlp.setMarginStart(dp(12));
+                }
+                toolbarTitleView.setLayoutParams(tlp);
+            } else {
+                toolbarTitleView.setBackground(null);
+                toolbarTitleView.setPadding(0, 0, 0, 0);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                tlp.leftMargin = dp(12);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                    tlp.setMarginStart(dp(12));
+                }
+                toolbarTitleView.setLayoutParams(tlp);
+            }
         }
         if (footerVersionView != null) {
             footerVersionView.setTextColor(palette.textSecondary);
@@ -2002,7 +2041,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View buildContentView() {
         FrameLayout root = new FrameLayout(this);
         rootView = root;
-        root.setBackgroundColor(palette.windowBackground);
+        GboardM3Helper.Palette m3InitPal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
+        if (GboardM3Helper.isGlassmorphismUiEnabled(this)) {
+            root.setBackground(GboardM3Helper.createGlassmorphismAppBackdropDrawable(this, m3InitPal));
+        } else {
+            root.setBackgroundColor(palette.windowBackground);
+        }
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -2108,10 +2152,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View buildToolbar() {
+        boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
+        GboardM3Helper.Palette m3Pal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
         toolbarView = new LinearLayout(this);
         toolbarView.setOrientation(LinearLayout.HORIZONTAL);
         toolbarView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        toolbarView.setBackgroundColor(palette.windowBackground);
+        toolbarView.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
         toolbarView.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(TOOLBAR_HEIGHT_DP)));
@@ -2122,7 +2168,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         toolbarTitleView = new TextView(this);
         toolbarTitleView.setTextColor(palette.textPrimary);
         toolbarTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
-        toolbarTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        Typeface dotToolbarTf = GboardM3Helper.isNothingUiEnabled(this)
+                ? GboardM3Helper.getNothingDotTypeface(this) : null;
+        toolbarTitleView.setTypeface(dotToolbarTf != null
+                ? dotToolbarTf : Typeface.create("sans-serif-medium", Typeface.NORMAL));
         toolbarTitleView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             toolbarTitleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -2131,10 +2180,18 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             toolbarTitleView.setAccessibilityHeading(true);
         }
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f);
+        LinearLayout.LayoutParams titleLp = glassUi
+                ? new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f);
+        if (glassUi) {
+            toolbarTitleView.setBackground(GboardM3Helper.createGlassmorphismPillDrawable(this, m3Pal, 999));
+            toolbarTitleView.setPadding(dp(18), dp(6), dp(18), dp(6));
+        }
         titleLp.leftMargin = dp(12);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             titleLp.setMarginStart(dp(12));
@@ -2204,10 +2261,14 @@ public final class GboardPatchesSettingsActivity extends Activity
         };
         restartButton.setContentDescription(restartLabel);
         restartButton.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        GboardM3Helper.Palette rPal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
         restartButton.setBackground(GboardM3Helper.isLiquidGlassUiEnabled(this)
-                ? GboardM3Helper.createLiquidGlassOrbWithRipple(
-                        this, m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this))
-                : buildRippleDrawable(dp(22)));
+                ? GboardM3Helper.createLiquidGlassOrbWithRipple(this, rPal)
+                : (GboardM3Helper.isGlassmorphismUiEnabled(this)
+                        ? GboardM3Helper.createGlassmorphismClickablePillDrawable(this, rPal, 999)
+                        : (GboardM3Helper.isM3EClassicUiEnabled(this)
+                                ? GboardM3Helper.createM3ETonalCircleDrawable(this, rPal)
+                                : buildRippleDrawable(dp(22)))));
         restartButton.setElevation(0f);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             restartButton.setTooltipText(restartLabel);
@@ -2427,10 +2488,14 @@ public final class GboardPatchesSettingsActivity extends Activity
         };
         backButton.setContentDescription(text(R.string.gboard_patches_navigate_up));
         backButton.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        GboardM3Helper.Palette bPal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
         backButton.setBackground(GboardM3Helper.isLiquidGlassUiEnabled(this)
-                ? GboardM3Helper.createLiquidGlassOrbWithRipple(
-                        this, m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this))
-                : buildRippleDrawable(dp(22)));
+                ? GboardM3Helper.createLiquidGlassOrbWithRipple(this, bPal)
+                : (GboardM3Helper.isGlassmorphismUiEnabled(this)
+                        ? GboardM3Helper.createGlassmorphismClickablePillDrawable(this, bPal, 999)
+                        : (GboardM3Helper.isM3EClassicUiEnabled(this)
+                                ? GboardM3Helper.createM3ETonalCircleDrawable(this, bPal)
+                                : buildRippleDrawable(dp(22)))));
         backButton.setElevation(0f);
         backButton.setOnClickListener(view -> goBackOrFinish());
         backButtonView = backButton;
@@ -3172,7 +3237,13 @@ public final class GboardPatchesSettingsActivity extends Activity
             accessibilityFocusKeyByDepth.put(appliedScreenDepth, accessibilityFocusedRowKey);
         }
         rowViewsByAccessibilityKey.clear();
-        toolbarTitleView.setText(screen.getToolbarTitle());
+        boolean isM3eProExpanded = GboardM3Helper.isM3EClassicUiEnabled(this)
+                && "Pro".equals(screen.getToolbarTitle());
+        toolbarTitleView.setText(isM3eProExpanded ? "" : screen.getToolbarTitle());
+        Typeface dotScreenTf = GboardM3Helper.isNothingUiEnabled(this)
+                ? GboardM3Helper.getNothingDotTypeface(this) : null;
+        toolbarTitleView.setTypeface(dotScreenTf != null
+                ? dotScreenTf : Typeface.create("sans-serif-medium", Typeface.NORMAL));
         if (restartButton != null) {
             restartButton.setVisibility(screen.isRestartActionVisible() ? View.VISIBLE : View.GONE);
         }
@@ -3183,6 +3254,22 @@ public final class GboardPatchesSettingsActivity extends Activity
                 TextUtils.isEmpty(screen.getHeaderSummary()) ? View.GONE : View.VISIBLE);
         applyPanelStyle(screen.getPanelStyle());
         panelContainer.removeAllViews();
+        if (isM3eProExpanded) {
+            TextView expandedTitle = new TextView(this);
+            expandedTitle.setText("Pro");
+            expandedTitle.setTextColor(palette.textPrimary);
+            expandedTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f);
+            expandedTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            expandedTitle.setGravity(Gravity.START);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                expandedTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            }
+            expandedTitle.setPadding(dp(20), dp(10), dp(20), dp(4));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                expandedTitle.setAccessibilityHeading(true);
+            }
+            panelContainer.addView(expandedTitle);
+        }
         if (state.getCurrent() instanceof GboardHelpFeedbackFeature helpFeature) {
             View formView = helpFeature.buildFormView(this, m3Palette);
             LinearLayout.LayoutParams formLp = new LinearLayout.LayoutParams(
@@ -3197,6 +3284,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             testingLp.setMargins(dp(16), dp(8), dp(16), dp(16));
             panelContainer.addView(testingView, testingLp);
+        } else if (state.getCurrent() instanceof GboardAdditionalFeature.UiStylePreviewFeature uiPreview) {
+            View previewView = uiPreview.buildPreviewView(this, m3Palette);
+            LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            previewLp.setMargins(dp(16), dp(8), dp(16), dp(16));
+            panelContainer.addView(previewView, previewLp);
         } else {
             List<GboardPatchesSettingsContract.Section> sections = screen.getSections();
             for (GboardPatchesSettingsContract.StatusBlock statusBlock : screen.getStatusBlocks()) {
@@ -3903,6 +3997,12 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private View createToggleRow(GboardPatchesSettingsContract.ToggleRow rowModel) {
         AccessibleRow row = buildBaseRow();
+        if (GboardM3Helper.isM3EClassicUiEnabled(this)) {
+            View orbIcon = createRowOrbIconView(rowModel.getTitle());
+            if (orbIcon != null) {
+                row.addView(orbIcon);
+            }
+        }
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
@@ -3977,6 +4077,42 @@ public final class GboardPatchesSettingsActivity extends Activity
         return row;
     }
 
+    private void addRowTitleWithActiveBadgeIfNeeded(
+            LinearLayout textColumn, TextView titleView, CharSequence rawTitle) {
+        boolean nothingUi = GboardM3Helper.isNothingUiEnabled(this);
+        boolean m3eClassic = GboardM3Helper.isM3EClassicUiEnabled(this);
+        if (rawTitle != null && "Choose UI".equals(rawTitle.toString()) && (nothingUi || m3eClassic)) {
+            LinearLayout titleRow = new LinearLayout(this);
+            titleRow.setOrientation(LinearLayout.HORIZONTAL);
+            titleRow.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            titleRow.addView(titleView);
+            TextView activePill = new TextView(this);
+            activePill.setText("Active");
+            activePill.setTextColor(nothingUi
+                    ? Color.WHITE
+                    : (GboardM3Helper.colorLuminance(palette.accent) > 0.58f ? 0xFF121810 : Color.WHITE));
+            activePill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            activePill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            activePill.setPadding(dp(10), dp(2), dp(10), dp(2));
+            GradientDrawable activeBg = new GradientDrawable();
+            activeBg.setColor(nothingUi ? 0xFFE82226 : palette.accent);
+            activeBg.setCornerRadius(dpF(999f));
+            activePill.setBackground(activeBg);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pillLp.leftMargin = dp(8);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                pillLp.setMarginStart(dp(8));
+            }
+            titleRow.addView(activePill, pillLp);
+            textColumn.addView(titleRow);
+        } else {
+            textColumn.addView(titleView);
+        }
+    }
+
     private View createNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel) {
         LinearLayout row = buildBaseRow();
         View orbIcon = createRowOrbIconView(rowModel.getTitle());
@@ -3986,7 +4122,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithActiveBadgeIfNeeded(textColumn, titleView, rowModel.getTitle());
         textColumn.addView(summaryView);
         row.addView(textColumn);
         if (rowModel.getTrailingText() != null && !rowModel.getTrailingText().isEmpty()) {
@@ -4015,7 +4151,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithActiveBadgeIfNeeded(textColumn, titleView, rowModel.getTitle());
         textColumn.addView(summaryView);
         LinearLayout selectorSupportLine = buildSelectorSupportLine(rowModel);
         if (selectorSupportLine != null) {
@@ -4247,7 +4383,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithActiveBadgeIfNeeded(textColumn, titleView, rowModel.getTitle());
         textColumn.addView(summaryView);
         row.addView(textColumn);
         View previewButton = buildPreviewButton(rowModel);
@@ -4286,6 +4422,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         final GboardM3Helper.Palette m3Pal =
                 m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
         final boolean liquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        final boolean nothingUi = GboardM3Helper.isNothingUiEnabled(this);
+        final boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
+        final boolean m3eClassic = GboardM3Helper.isM3EClassicUiEnabled(this);
+        final Typeface nothingDotTf = nothingUi ? GboardM3Helper.getNothingDotTypeface(this) : null;
 
         if ("Gboard Pro".equals(block.getTitle()) || "About Gboard Pro".equals(block.getTitle())) {
             LinearLayout wrapper = new LinearLayout(this);
@@ -4301,9 +4441,15 @@ public final class GboardPatchesSettingsActivity extends Activity
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER_HORIZONTAL);
             card.setPadding(dp(22), dp(26), dp(22), dp(24));
-            card.setBackground(liquidGlass
-                    ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 26, true)
-                    : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(18)));
+            card.setBackground(nothingUi
+                    ? GboardM3Helper.createNothingCardDrawable(this, 20)
+                    : (glassUi
+                            ? GboardM3Helper.createGlassmorphismCardDrawable(this, m3Pal, 24)
+                            : (liquidGlass
+                                    ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 26, true)
+                                    : (m3eClassic
+                                            ? buildCardDrawable(palette.surface, palette.surfaceStroke, dp(26))
+                                            : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(18))))));
             card.setElevation(0f);
 
             ImageView heroIcon = new ImageView(this);
@@ -4331,14 +4477,50 @@ public final class GboardPatchesSettingsActivity extends Activity
             card.addView(titleView);
 
             TextView versionText = new TextView(this);
-            versionText.setText("v" + BuildConfig.PATCH_VERSION);
-            versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            versionText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            versionText.setTextColor(m3Pal.isNight ? palette.textSecondary : 0xFF6D758F);
+            String verStr = "v" + BuildConfig.PATCH_VERSION;
+            if (nothingUi) {
+                if (nothingDotTf != null) {
+                    versionText.setTypeface(nothingDotTf);
+                }
+                int idxParen = verStr.indexOf('(');
+                if (idxParen > 0) {
+                    android.text.SpannableString vss = new android.text.SpannableString(verStr);
+                    vss.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF),
+                            0, idxParen, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    vss.setSpan(new android.text.style.ForegroundColorSpan(0xFFE82226),
+                            idxParen, verStr.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    versionText.setText(vss);
+                } else {
+                    versionText.setText(verStr);
+                    versionText.setTextColor(0xFFFFFFFF);
+                }
+                versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                versionText.setPadding(dp(14), dp(4), dp(14), dp(4));
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setColor(0xFF141416);
+                pillBg.setCornerRadius(dpF(999f));
+                pillBg.setStroke(dp(1), 0xFF38383E);
+                versionText.setBackground(pillBg);
+            } else if (m3eClassic) {
+                versionText.setText(verStr);
+                versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                versionText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+                versionText.setTextColor(palette.accent);
+                versionText.setPadding(dp(14), dp(4), dp(14), dp(4));
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setColor(GboardM3Helper.blendAlpha(palette.accent, 0.14f));
+                pillBg.setCornerRadius(dpF(999f));
+                versionText.setBackground(pillBg);
+            } else {
+                versionText.setText(verStr);
+                versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+                versionText.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+                versionText.setTextColor(m3Pal.isNight ? palette.textSecondary : 0xFF6D758F);
+            }
             versionText.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams verLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            verLp.topMargin = dp(4);
+            verLp.topMargin = dp(6);
             verLp.bottomMargin = dp(12);
             card.addView(versionText, verLp);
 
@@ -4355,7 +4537,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             // Show "[ ↻ Check for Updates ]" 3D Liquid Glass pill or Material 3 Filled Button on About & Updates
             final GboardPatchesSettingsContract.Row primaryHeroActionRow = findFirstActionRow(screenSections);
             final int ctaInk;
-            if (liquidGlass) {
+            if (nothingUi) {
+                ctaInk = Color.WHITE;
+            } else if (liquidGlass) {
                 ctaInk = (m3Pal.isAmoled || m3Pal.isNight) ? m3Pal.accent : 0xFF2336F5;
             } else {
                 float accLum = (0.299f * Color.red(palette.accent)
@@ -4371,9 +4555,13 @@ public final class GboardPatchesSettingsActivity extends Activity
             LinearLayout ctaPill = new LinearLayout(this);
             ctaPill.setOrientation(LinearLayout.HORIZONTAL);
             ctaPill.setGravity(Gravity.CENTER);
-            ctaPill.setBackground(liquidGlass
-                    ? GboardM3Helper.createLiquidGlassPillButtonDrawable(this, m3Pal)
-                    : GboardM3Helper.createClickableCardDrawable(palette.accent, Color.TRANSPARENT, palette.pressedOverlay, dp(999)));
+            ctaPill.setBackground(nothingUi
+                    ? GboardM3Helper.createNothingPillButtonDrawable(this, true)
+                    : (glassUi
+                            ? GboardM3Helper.createGlassmorphismAccentPillDrawable(this, m3Pal)
+                            : (liquidGlass
+                                    ? GboardM3Helper.createLiquidGlassPillButtonDrawable(this, m3Pal)
+                                    : GboardM3Helper.createClickableCardDrawable(palette.accent, Color.TRANSPARENT, palette.pressedOverlay, dp(999)))));
             ctaPill.setElevation(0f);
             ctaPill.setPadding(dp(26), dp(12), dp(28), dp(12));
             ctaPill.setMinimumHeight(dp(50));
@@ -4457,9 +4645,13 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        card.setBackground(liquidGlass
-                ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 24, false)
-                : buildCardDrawable(toneBackground(block.getTone()), palette.surfaceStroke, dp(16)));
+        card.setBackground(nothingUi
+                ? GboardM3Helper.createNothingCardDrawable(this, 18)
+                : (glassUi
+                        ? GboardM3Helper.createGlassmorphismCardDrawable(this, m3Pal, 22)
+                        : (liquidGlass
+                                ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 24, false)
+                                : buildCardDrawable(toneBackground(block.getTone()), palette.surfaceStroke, dp(16)))));
         card.setElevation(0f);
 
         TextView titleView = new TextView(this);
@@ -4522,6 +4714,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         final GboardM3Helper.Palette m3Pal =
                 m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
         final boolean liquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        final boolean nothingUi = GboardM3Helper.isNothingUiEnabled(this);
+        final boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
+        final boolean m3eClassic = GboardM3Helper.isM3EClassicUiEnabled(this);
         LinearLayout container = buildSectionContainer(
                 section.getStyle() == GboardPatchesSettingsContract.SectionStyle.ADVANCED);
         container.setClipChildren(false);
@@ -4546,13 +4741,106 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         List<GboardPatchesSettingsContract.Row> items = section.getItems();
         if (items != null && !items.isEmpty()) {
-            if (isActionsSection) {
+            if (m3eClassic && "ADDITIONAL".equalsIgnoreCase(sectionTitle)) {
+                LinearLayout outerCard = new LinearLayout(this);
+                outerCard.setOrientation(LinearLayout.VERTICAL);
+                outerCard.setGravity(Gravity.START);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                    outerCard.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                }
+                int outerFill = GboardM3Helper.blendColor(palette.windowBackground, palette.surface, 0.70f);
+                outerCard.setBackground(buildCardDrawable(outerFill, Color.TRANSPARENT, dp(26)));
+                outerCard.setPadding(dp(10), dp(10), dp(10), dp(10));
+                outerCard.setElevation(0f);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    outerCard.setClipToOutline(true);
+                }
+                LinearLayout.LayoutParams outerLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                outerLp.setMargins(dp(16), dp(6), dp(16), dp(14));
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                    outerLp.setMarginStart(dp(16));
+                    outerLp.setMarginEnd(dp(16));
+                }
+                outerCard.setLayoutParams(outerLp);
+
+                int count = items.size();
+                renderingAdditionalSection = true;
+                try {
+                    for (int i = 0; i < count; i++) {
+                        GboardPatchesSettingsContract.Row item = items.get(i);
+                        LinearLayout innerCard = new LinearLayout(this);
+                        innerCard.setOrientation(LinearLayout.VERTICAL);
+                        innerCard.setGravity(Gravity.START);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                            innerCard.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                        }
+                        innerCard.setBackground(GboardM3Helper.createClickableCardDrawable(
+                                palette.surfaceAlt, Color.TRANSPARENT, palette.pressedOverlay, dp(16)));
+                        innerCard.setElevation(0f);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            innerCard.setClipToOutline(true);
+                        }
+                        LinearLayout.LayoutParams innerLp = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                        if (i < count - 1) {
+                            innerLp.bottomMargin = dp(8);
+                        }
+                        innerCard.setLayoutParams(innerLp);
+                        View rowView = createRowView(item);
+                        trackAccessibilityFocus(rowView, item.getTitle());
+                        innerCard.addView(rowView);
+                        outerCard.addView(innerCard);
+                    }
+                } finally {
+                    renderingAdditionalSection = false;
+                }
+                container.addView(outerCard);
+            } else if (m3eClassic) {
+                int count = items.size();
+                for (int i = 0; i < count; i++) {
+                    boolean isFirst = (i == 0);
+                    boolean isLast = (i == count - 1);
+                    GboardPatchesSettingsContract.Row item = items.get(i);
+                    LinearLayout segCard = new LinearLayout(this);
+                    segCard.setOrientation(LinearLayout.VERTICAL);
+                    segCard.setGravity(Gravity.START);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                        segCard.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                    }
+                    segCard.setBackground(GboardM3Helper.createM3ESegmentedCardDrawable(
+                            this, palette.surface, Color.TRANSPARENT, palette.pressedOverlay, isFirst, isLast));
+                    segCard.setElevation(0f);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        segCard.setClipToOutline(true);
+                    }
+                    LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+                    cardParams.setMargins(dp(16), isFirst ? dp(6) : dp(2), dp(16), isLast ? dp(14) : dp(2));
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                        cardParams.setMarginStart(dp(16));
+                        cardParams.setMarginEnd(dp(16));
+                    }
+                    segCard.setLayoutParams(cardParams);
+                    View rowView = createRowView(item);
+                    trackAccessibilityFocus(rowView, item.getTitle());
+                    segCard.addView(rowView);
+                    container.addView(segCard);
+                }
+            } else if (isActionsSection) {
                 for (GboardPatchesSettingsContract.Row item : items) {
                     LinearLayout actionCard = new LinearLayout(this);
                     actionCard.setOrientation(LinearLayout.VERTICAL);
-                    actionCard.setBackground(liquidGlass
-                            ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 22, false)
-                            : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(16)));
+                    actionCard.setBackground(nothingUi
+                            ? GboardM3Helper.createNothingCardDrawable(this, 18)
+                            : (glassUi
+                                    ? GboardM3Helper.createGlassmorphismCardDrawable(this, m3Pal, 22)
+                                    : (liquidGlass
+                                            ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 22, false)
+                                            : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(16)))));
                     actionCard.setElevation(0f);
                     if (!liquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         actionCard.setClipToOutline(true);
@@ -4577,9 +4865,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
                     card.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 }
-                card.setBackground(liquidGlass
-                        ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 24, false)
-                        : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(16)));
+                card.setBackground(nothingUi
+                        ? GboardM3Helper.createNothingCardDrawable(this, 18)
+                        : (glassUi
+                                ? GboardM3Helper.createGlassmorphismCardDrawable(this, m3Pal, 22)
+                                : (liquidGlass
+                                        ? GboardM3Helper.createLiquidGlassCardDrawable(this, m3Pal, 24, false)
+                                        : buildCardDrawable(palette.surface, palette.surfaceStroke, dp(16)))));
                 card.setElevation(0f);
                 if (!liquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     card.setClipToOutline(true);
@@ -4825,6 +5117,10 @@ public final class GboardPatchesSettingsActivity extends Activity
             return null;
         }
         final boolean liquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        final boolean nothingUi = GboardM3Helper.isNothingUiEnabled(this);
+        final boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
+        final boolean m3eClassic = GboardM3Helper.isM3EClassicUiEnabled(this);
+        final boolean additionalBadge = m3eClassic && renderingAdditionalSection;
         final String key = title.toString();
         final int iconKind = resolveRowIconKind(key);
         if (iconKind == 0) {
@@ -4880,12 +5176,24 @@ public final class GboardPatchesSettingsActivity extends Activity
                 float cx = getWidth() / 2f;
                 float cy = getHeight() / 2f;
                 float u = dpF(1f);
-                int primaryBlue = liquidGlass
-                        ? ((m3Pal.isAmoled || m3Pal.isNight) ? m3Pal.accent : 0xFF2E40F5)
-                        : m3Pal.textSecondary;
-                int cutoutBg = liquidGlass
-                        ? (m3Pal.isAmoled ? 0xFF0A0E18 : (m3Pal.isNight ? 0xFF1F2436 : 0xFFF2F4FC))
-                        : palette.surface;
+                int m3eCutout = GboardM3Helper.blendColor(
+                        m3Pal.surfaceAlt, m3Pal.accent, additionalBadge ? 0.14f : (m3Pal.isNight ? 0.12f : 0.10f));
+                int primaryBlue = nothingUi
+                        ? 0xFFFFFFFF
+                        : (glassUi
+                                ? (m3Pal.isNight ? 0xFFF2F5FF : 0xFF1A2033)
+                                : (liquidGlass
+                                        ? ((m3Pal.isAmoled || m3Pal.isNight) ? m3Pal.accent : 0xFF2E40F5)
+                                        : (additionalBadge
+                                                ? palette.accent
+                                                : (m3eClassic ? palette.textPrimary : m3Pal.textSecondary))));
+                int cutoutBg = nothingUi
+                        ? 0xFF1F1F24
+                        : (glassUi
+                                ? (m3Pal.isNight ? 0xFF1A2218 : 0xFFEAF0EC)
+                                : (liquidGlass
+                                        ? (m3Pal.isAmoled ? 0xFF0A0E18 : (m3Pal.isNight ? 0xFF1F2436 : 0xFFF2F4FC))
+                                        : (m3eClassic ? m3eCutout : palette.surface)));
                 paint.setColor(primaryBlue);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(1.85f * u);
@@ -4921,8 +5229,10 @@ public final class GboardPatchesSettingsActivity extends Activity
                         canvas.drawLine(cx - 1.6f * u, cy + 1.6f * u, cx + 4.8f * u, cy - 3.8f * u, paint);
                         break;
                     case 3: // Source Code & All Releases (solid GitHub Octocat circle badge)
-                        int ghBg = (m3Pal.isAmoled || m3Pal.isNight) ? m3Pal.accent
-                                : ("source code".equalsIgnoreCase(key) ? 0xFF3A426E : 0xFF2034F2);
+                        int ghBg = nothingUi
+                                ? 0xFFFFFFFF
+                                : ((m3Pal.isAmoled || m3Pal.isNight) ? m3Pal.accent
+                                        : ("source code".equalsIgnoreCase(key) ? 0xFF3A426E : 0xFF2034F2));
                         drawSolidGitHubOctocat(canvas, cx, cy, u, ghBg, cutoutBg);
                         break;
                     case 4: // Release Version (3D isometric wireframe cube - About.png)
@@ -5105,6 +5415,65 @@ public final class GboardPatchesSettingsActivity extends Activity
                         path.lineTo(cx + 5.0f * u, cy - 2.4f * u);
                         canvas.drawPath(path, paint);
                         break;
+                    case 17: // Share (3 connected nodes)
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.75f * u);
+                        canvas.drawLine(cx - 3.8f * u, cy - 0.5f * u, cx + 3.6f * u, cy - 4.6f * u, paint);
+                        canvas.drawLine(cx - 3.8f * u, cy + 0.5f * u, cx + 3.6f * u, cy + 4.6f * u, paint);
+                        paint.setStyle(Paint.Style.FILL);
+                        canvas.drawCircle(cx - 4.8f * u, cy, 2.2f * u, paint);
+                        canvas.drawCircle(cx + 4.6f * u, cy - 5.2f * u, 2.2f * u, paint);
+                        canvas.drawCircle(cx + 4.6f * u, cy + 5.2f * u, 2.2f * u, paint);
+                        break;
+                    case 18: // Writing tools (magic wand / pen + sparkle)
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.85f * u);
+                        canvas.drawLine(cx - 6.0f * u, cy + 5.6f * u, cx + 3.6f * u, cy - 4.0f * u, paint);
+                        paint.setStyle(Paint.Style.FILL);
+                        path.reset();
+                        path.moveTo(cx - 3.6f * u, cy - 6.6f * u);
+                        path.lineTo(cx - 2.6f * u, cy - 4.4f * u);
+                        path.lineTo(cx - 0.4f * u, cy - 3.4f * u);
+                        path.lineTo(cx - 2.6f * u, cy - 2.4f * u);
+                        path.lineTo(cx - 3.6f * u, cy - 0.2f * u);
+                        path.lineTo(cx - 4.6f * u, cy - 2.4f * u);
+                        path.lineTo(cx - 6.8f * u, cy - 3.4f * u);
+                        path.lineTo(cx - 4.6f * u, cy - 4.4f * u);
+                        path.close();
+                        canvas.drawPath(path, paint);
+                        break;
+                    case 19: // Keyboard (Support All Keyboards)
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.65f * u);
+                        oval.set(cx - 7.0f * u, cy - 4.8f * u, cx + 7.0f * u, cy + 4.8f * u);
+                        canvas.drawRoundRect(oval, 1.8f * u, 1.8f * u, paint);
+                        paint.setStyle(Paint.Style.FILL);
+                        for (int kc = -2; kc <= 2; kc++) {
+                            canvas.drawCircle(cx + kc * 2.3f * u, cy - 1.6f * u, 0.85f * u, paint);
+                        }
+                        oval.set(cx - 3.6f * u, cy + 1.2f * u, cx + 3.6f * u, cy + 2.6f * u);
+                        canvas.drawRoundRect(oval, 0.7f * u, 0.7f * u, paint);
+                        break;
+                    case 20: // Microphone (Voice Typing)
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.65f * u);
+                        oval.set(cx - 2.6f * u, cy - 6.8f * u, cx + 2.6f * u, cy + 1.4f * u);
+                        canvas.drawRoundRect(oval, 2.6f * u, 2.6f * u, paint);
+                        oval.set(cx - 5.2f * u, cy - 2.8f * u, cx + 5.2f * u, cy + 4.2f * u);
+                        canvas.drawArc(oval, 0f, 180f, false, paint);
+                        canvas.drawLine(cx, cy + 4.2f * u, cx, cy + 7.0f * u, paint);
+                        canvas.drawLine(cx - 2.8f * u, cy + 7.0f * u, cx + 2.8f * u, cy + 7.0f * u, paint);
+                        break;
+                    case 21: // Verbatim (quote & transcript lines)
+                        paint.setStyle(Paint.Style.FILL);
+                        canvas.drawCircle(cx - 4.8f * u, cy - 3.6f * u, 1.35f * u, paint);
+                        canvas.drawCircle(cx - 1.4f * u, cy - 3.6f * u, 1.35f * u, paint);
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.65f * u);
+                        canvas.drawLine(cx + 1.6f * u, cy - 3.6f * u, cx + 6.2f * u, cy - 3.6f * u, paint);
+                        canvas.drawLine(cx - 5.6f * u, cy + 0.6f * u, cx + 6.2f * u, cy + 0.6f * u, paint);
+                        canvas.drawLine(cx - 5.6f * u, cy + 4.6f * u, cx + 4.2f * u, cy + 4.6f * u, paint);
+                        break;
                     default: // Sparkle / Fallback
                         path.reset();
                         path.moveTo(cx, cy - 7.2f * u);
@@ -5121,12 +5490,29 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }
             }
         };
-        orb.setBackground(liquidGlass
-                ? GboardM3Helper.createLiquidGlassOrbDrawable(this, m3Pal)
-                : null);
+        if (nothingUi) {
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setColor(0xFF1F1F24);
+            badgeBg.setCornerRadius(dpF(12f));
+            badgeBg.setStroke(dp(1), 0xFF2C2C32);
+            orb.setBackground(badgeBg);
+        } else if (m3eClassic) {
+            if (additionalBadge) {
+                GradientDrawable sq = new GradientDrawable();
+                sq.setColor(GboardM3Helper.blendColor(m3Pal.surfaceAlt, m3Pal.accent, 0.14f));
+                sq.setCornerRadius(dpF(11f));
+                orb.setBackground(sq);
+            } else {
+                orb.setBackground(GboardM3Helper.createM3ETonalCircleDrawable(this, m3Pal));
+            }
+        } else {
+            orb.setBackground(liquidGlass
+                    ? GboardM3Helper.createLiquidGlassOrbDrawable(this, m3Pal)
+                    : null);
+        }
         orb.setElevation(0f);
-        int iconPx = liquidGlass ? dp(44) : dp(24);
-        int endMargin = liquidGlass ? dp(14) : dp(16);
+        int iconPx = additionalBadge ? dp(38) : ((liquidGlass || nothingUi || m3eClassic) ? dp(40) : dp(24));
+        int endMargin = (liquidGlass || nothingUi || m3eClassic) ? dp(14) : dp(16);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(iconPx, iconPx);
         lp.gravity = Gravity.CENTER_VERTICAL;
         lp.rightMargin = endMargin;
@@ -5151,7 +5537,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (lower.contains("check for update") || lower.contains("download")
                 || lower.contains("install update")) return 6;
         if (lower.contains("native liquid glass") || lower.contains("3d liquid glass")
-                || lower.contains("choose ui") || lower.contains("classic")) return 7;
+                || lower.contains("choose ui") || lower.contains("classic")
+                || lower.contains("rounded keys") || lower.contains("expressive look")) return 7;
         if (lower.contains("multi-density") || lower.contains("density")) return 8;
         if (lower.contains("package icon") || lower.contains("in-app feedback") || lower.contains("feedback")) return 9;
         if ("amoled".equals(lower) || lower.contains("amoled")) return 10;
@@ -5161,7 +5548,13 @@ public final class GboardPatchesSettingsActivity extends Activity
         if ("beta program".equals(lower) || lower.contains("testing mode")
                 || lower.contains("beta version testing")) return 14;
         if ("reset".equals(lower)) return 15;
-        if (lower.contains("additional") || lower.contains("new features (beta)")) return 16;
+        if (lower.contains("share gboard") || "share".equals(lower)) return 17;
+        if (lower.contains("writing tools")) return 18;
+        if (lower.contains("support all keyboards")) return 19;
+        if (lower.contains("advanced voice") || lower.contains("voice typing")) return 20;
+        if (lower.contains("verbatim")) return 21;
+        if (lower.contains("additional") || lower.contains("new features (beta)")
+                || lower.contains("rambler")) return 16;
         return 0;
     }
 
@@ -5185,12 +5578,33 @@ public final class GboardPatchesSettingsActivity extends Activity
     private void applySwitchTint(Switch switchView) {
         switchView.setThumbTintList(null);
         switchView.setTrackTintList(null);
+        switchView.setThumbTextPadding(0);
+        switchView.setShowText(false);
+        if (GboardM3Helper.isNothingUiEnabled(this)) {
+            switchView.setOnTouchListener(null);
+            switchView.setTrackDrawable(GboardM3Helper.createNothingSwitchTrackDrawable(this));
+            switchView.setThumbDrawable(GboardM3Helper.createNothingSwitchThumbDrawable(this));
+            switchView.setSwitchMinWidth(dp(52));
+            return;
+        }
         GboardM3Helper.Palette m3Pal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
+        if (GboardM3Helper.isGlassmorphismUiEnabled(this)) {
+            switchView.setOnTouchListener(null);
+            switchView.setTrackDrawable(GboardM3Helper.createGlassmorphismSwitchTrackDrawable(this, m3Pal));
+            switchView.setThumbDrawable(GboardM3Helper.createGlassmorphismSwitchThumbDrawable(this, m3Pal));
+            switchView.setSwitchMinWidth(dp(54));
+            return;
+        }
+        if (GboardM3Helper.isM3EClassicUiEnabled(this)) {
+            switchView.setOnTouchListener(null);
+            switchView.setTrackDrawable(GboardM3Helper.createM3ESwitchTrackDrawable(this, m3Pal));
+            switchView.setThumbDrawable(GboardM3Helper.createM3ESwitchThumbDrawable(this, m3Pal));
+            switchView.setSwitchMinWidth(dp(52));
+            return;
+        }
         switchView.setTrackDrawable(GboardM3Helper.createLiquidGlassSwitchTrackDrawable(this, m3Pal));
         switchView.setThumbDrawable(GboardM3Helper.createLiquidGlassSwitchThumbDrawable(this, m3Pal, false));
         switchView.setSwitchMinWidth(dp(58));
-        switchView.setThumbTextPadding(0);
-        switchView.setShowText(false);
         GboardM3Helper.attachGlisseSwitchTouchPhysics(switchView);
     }
 
@@ -5512,12 +5926,33 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private TextView buildSectionTitle(String text) {
         TextView titleView = new TextView(this);
-        titleView.setText(text);
-        titleView.setTextColor(palette.accent);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        titleView.setLetterSpacing(0.08f);
-        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        titleView.setAllCaps(true);
+        boolean nothingUi = GboardM3Helper.isNothingUiEnabled(this);
+        boolean m3eClassic = GboardM3Helper.isM3EClassicUiEnabled(this);
+        boolean m3eSentence = m3eClassic
+                && text != null
+                && !"ADDITIONAL".equalsIgnoreCase(text)
+                && !"ACTIONS".equalsIgnoreCase(text);
+        if (m3eSentence) {
+            String formatted = text;
+            if (text.length() > 1 && text.equals(text.toUpperCase(Locale.US))) {
+                String lower = text.toLowerCase(Locale.US);
+                formatted = Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
+                formatted = formatted.replace("gboard pro", "Gboard Pro").replace("Gboard pro", "Gboard Pro");
+            }
+            titleView.setText(formatted);
+            titleView.setAllCaps(false);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            titleView.setLetterSpacing(0.01f);
+            titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        } else {
+            titleView.setText(text);
+            titleView.setAllCaps(true);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            titleView.setLetterSpacing(0.08f);
+            Typeface dotTf = nothingUi ? GboardM3Helper.getNothingDotTypeface(this) : null;
+            titleView.setTypeface(dotTf != null ? dotTf : Typeface.create("sans-serif-medium", Typeface.BOLD));
+        }
+        titleView.setTextColor(nothingUi ? 0xFFD8D8DF : palette.accent);
         titleView.setGravity(Gravity.START);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             titleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -5677,10 +6112,22 @@ public final class GboardPatchesSettingsActivity extends Activity
             chevronView.setText("\u203a");
         }
         chevronView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        chevronView.setTextColor(palette.textSecondary);
-        chevronView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        chevronView.setTypeface(Typeface.DEFAULT_BOLD);
-        chevronView.setGravity(Gravity.CENTER_VERTICAL);
+        if (GboardM3Helper.isM3EClassicUiEnabled(this) && renderingAdditionalSection) {
+            GboardM3Helper.Palette cPal =
+                    m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
+            chevronView.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(28)));
+            chevronView.setBackground(GboardM3Helper.createM3ETonalCircleDrawable(this, cPal));
+            chevronView.setTextColor(palette.accent);
+            chevronView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            chevronView.setTypeface(Typeface.DEFAULT_BOLD);
+            chevronView.setGravity(Gravity.CENTER);
+            chevronView.setPadding(0, 0, 0, dp(2));
+        } else {
+            chevronView.setTextColor(palette.textSecondary);
+            chevronView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+            chevronView.setTypeface(Typeface.DEFAULT_BOLD);
+            chevronView.setGravity(Gravity.CENTER_VERTICAL);
+        }
         return chevronView;
     }
 
@@ -5690,16 +6137,20 @@ public final class GboardPatchesSettingsActivity extends Activity
             return null;
         }
         final boolean liquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        final boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
         TextView previewButton = new TextView(this);
         previewButton.setText(text(R.string.gboard_patches_preview_label));
-        previewButton.setTextColor(liquidGlass ? palette.textPrimary : palette.accent);
+        previewButton.setTextColor((liquidGlass || glassUi) ? palette.textPrimary : palette.accent);
         previewButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         previewButton.setTypeface(Typeface.DEFAULT_BOLD);
-        previewButton.setPadding(dp(liquidGlass ? 12 : 10), dp(6), dp(liquidGlass ? 12 : 10), dp(6));
+        previewButton.setPadding(dp((liquidGlass || glassUi) ? 12 : 10), dp(6), dp((liquidGlass || glassUi) ? 12 : 10), dp(6));
         previewButton.setBackground(liquidGlass
                 ? GboardM3Helper.createLiquidGlassPillButtonDrawable(
                         this, m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this))
-                : buildChipDrawable(palette.infoContainer, palette.surfaceStroke));
+                : (glassUi
+                        ? GboardM3Helper.createGlassmorphismClickablePillDrawable(
+                                this, m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this), 999)
+                        : buildChipDrawable(palette.infoContainer, palette.surfaceStroke)));
         previewButton.setOnClickListener(view ->
                 runSafely("show row preview", () -> showPreviewDialog(previewSpec)));
         previewButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -5786,12 +6237,15 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         final boolean liquidGlass = GboardM3Helper.isLiquidGlassUiEnabled(this);
+        final boolean glassUi = GboardM3Helper.isGlassmorphismUiEnabled(this);
         final GboardM3Helper.Palette resolvedPalette = m3Palette != null
                 ? m3Palette : GboardM3Helper.Palette.forContext(this);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(liquidGlass
                     ? GboardM3Helper.createLiquidGlassCardDrawable(this, resolvedPalette, 28, true)
-                    : buildCardDrawable(palette.surfaceAlt, palette.surfaceStroke, dp(28)));
+                    : (glassUi
+                            ? GboardM3Helper.createGlassmorphismCardDrawable(this, resolvedPalette, 28)
+                            : buildCardDrawable(palette.surfaceAlt, palette.surfaceStroke, dp(28))));
         }
         if (dialog.getListView() != null) {
             ListView listView = dialog.getListView();
@@ -6042,6 +6496,67 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
 
         static Palette forContext(Context context, Configuration configuration) {
+            if (context != null && GboardM3Helper.isNothingUiEnabled(context)) {
+                boolean amoled = GboardM3Helper.isAmoledBlackEnabled(context);
+                return new Palette(
+                        amoled ? 0xFF000000 : 0xFF121214,
+                        amoled ? 0xFF111113 : 0xFF1B1B1F,
+                        amoled ? 0xFF1A1A1D : 0xFF25252A,
+                        amoled ? 0xFF2C2C30 : 0xFF333339,
+                        0xFF2B1012,
+                        0xFF3F2D16,
+                        amoled ? 0xFF1A1A1D : 0xFF25252A,
+                        0xFFFFFFFF,
+                        0xFF9A9AA0,
+                        0x669A9AA0,
+                        0xFFE82226,
+                        0x33E82226);
+            }
+            boolean nightMode = (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES;
+            if (context != null && GboardM3Helper.isGlassmorphismUiEnabled(context)) {
+                int acc = nightMode ? 0xFF9BE800 : 0xFF4F8A10;
+                int accCont = nightMode ? 0xFF274210 : 0xFFD9F7A8;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    try {
+                        acc = context.getColor(nightMode
+                                ? android.R.color.system_accent1_200
+                                : android.R.color.system_accent1_600);
+                        accCont = context.getColor(nightMode
+                                ? android.R.color.system_accent1_800
+                                : android.R.color.system_accent1_100);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (nightMode) {
+                    return new Palette(
+                            0xFF101316,
+                            0x24FFFFFF,
+                            0x2EFFFFFF,
+                            0x44FFFFFF,
+                            accCont,
+                            0xFF443214,
+                            0x2EFFFFFF,
+                            0xFFF4F7F5,
+                            0xFFB7C2BC,
+                            0x66B7C2BC,
+                            acc,
+                            GboardM3Helper.blendAlpha(acc, 0.24f));
+                }
+                return new Palette(
+                        0xFFEAF0EC,
+                        0xA6FFFFFF,
+                        0x88FFFFFF,
+                        0xD4FFFFFF,
+                        accCont,
+                        0xFFFEF3C7,
+                        0x88FFFFFF,
+                        0xFF141B17,
+                        0xFF4F5D55,
+                        0x884F5D55,
+                        acc,
+                        GboardM3Helper.blendAlpha(acc, 0.20f));
+            }
             boolean liquidGlass = context != null && GboardM3Helper.isLiquidGlassUiEnabled(context);
             if (context != null && GboardM3Helper.isAmoledBlackEnabled(context)) {
                 if (!liquidGlass) {
@@ -6082,9 +6597,6 @@ public final class GboardPatchesSettingsActivity extends Activity
                         0xFFA8C7FA,
                         0x33A8C7FA);
             }
-
-            boolean nightMode = (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
 
             String selectedTheme = "default";
             if (context != null) {
@@ -6176,14 +6688,20 @@ public final class GboardPatchesSettingsActivity extends Activity
                     int neu900 = context.getColor(android.R.color.system_neutral1_900);
                     if (!liquidGlass) {
                         if (nightMode) {
+                            int winBg = GboardM3Helper.blendColor(
+                                    GboardM3Helper.blendColor(0xFF111311, neu900, 0.55f), acc800, 0.08f);
+                            int surf = GboardM3Helper.blendColor(
+                                    GboardM3Helper.blendColor(0xFF1B1F19, neu800, 0.50f), acc800, 0.16f);
+                            int surfAlt = GboardM3Helper.blendColor(
+                                    GboardM3Helper.blendColor(0xFF252B22, neu800, 0.40f), acc800, 0.22f);
                             return new Palette(
-                                    GboardM3Helper.blendColor(0xFF121316, neu900, 0.55f),
-                                    GboardM3Helper.blendColor(0xFF1E2025, neu800, 0.55f),
-                                    GboardM3Helper.blendColor(0xFF282B32, neu800, 0.35f),
-                                    0x1FFFFFFF,
+                                    winBg,
+                                    surf,
+                                    surfAlt,
+                                    GboardM3Helper.blendAlpha(acc200, 0.12f),
                                     acc800,
                                     0xFF3F2D16,
-                                    GboardM3Helper.blendColor(0xFF282B32, neu800, 0.35f),
+                                    surfAlt,
                                     GboardM3Helper.blendColor(0xFFE5E4E9, neu50, 0.55f),
                                     GboardM3Helper.blendColor(0xFFC4C6D0, neu100, 0.35f),
                                     0x66C4C6D0,

@@ -308,6 +308,38 @@ try {
     $prefixOnly = try { Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '34701506'; '' } catch { $_.Exception.Message }
     Assert-WalkApp ($prefixOnly -like '*build 34701506,*') 'A code that is only the start of a fixture code should not match it.'
 
+    # A device a retarget left on an older build is moved up in place, unless its own build goes back on after the walk.
+    $upgraded = Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '346817024' -AllowUpgrade
+    Assert-WalkApp ((Split-Path -Leaf $upgraded) -ceq 'messenger-585.0-347015065.apk') `
+        'A build older than every fixture should be moved up to the newest one when nothing goes back on it after.'
+    $newerBuildRefusal = try { Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '347999999' -AllowUpgrade; '' } catch { $_.Exception.Message }
+    Assert-WalkApp ($newerBuildRefusal -like '*build 347999999*') 'A build newer than every fixture should still be refused, since the install would downgrade it.'
+    $betweenRefusal = try { Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '347015000' -AllowUpgrade; '' } catch { $_.Exception.Message }
+    Assert-WalkApp ($betweenRefusal -like '*build 347015000*') 'A build between the fixtures is no retarget leftover, so it should still be refused.'
+    $walkConfig = [pscustomobject]@{ HushMessenger = [pscustomobject]@{
+        walk = [pscustomobject]@{ 'com.facebook.orca' = @('PHONE1', 'EMU1') }
+        restore = @('PHONE1')
+        models = [pscustomobject]@{ PHONE1 = 'SM-TEST'; EMU1 = 'sdk_test' }
+        threads = [pscustomobject]@{ PHONE1 = '100000000000001'; EMU1 = '100000000000002' }
+        keys = [pscustomobject]@{ default = [pscustomobject]@{ Keystore = 'walk.keystore'; KeyAlias = 'Morphe'; KeystorePassword = '' } }
+    } }
+    $walkLeases = Join-Path $work 'leases'
+    [void][IO.Directory]::CreateDirectory($walkLeases)
+    $walkFixtureCodes = @('347014974', '347015062', '347015065')
+    $leftBehind = Select-WalkDevice -Config $walkConfig -Package 'com.facebook.orca' -Attached @('PHONE1', 'EMU1') -LeaseDirectory $walkLeases `
+        -FixtureCodes $walkFixtureCodes -ReadInstalledCode { param($candidate, $model) '346817024' }
+    Assert-WalkApp ($leftBehind.Serial -ceq 'EMU1' -and -not $leftBehind.Restore) `
+        "A walk-list device with no restore choice on an older build should be walked, not passed over (got $($leftBehind.Serial))."
+    Assert-WalkApp (@($leftBehind.Skipped).Count -eq 1 -and $leftBehind.Skipped[0] -like 'PHONE1 has Messenger build 346817024*goes back on*') `
+        "A restore device on an older build should be passed over, saying why: $($leftBehind.Skipped -join ' | ')"
+    $aheadRefusal = try {
+        Select-WalkDevice -Config $walkConfig -Package 'com.facebook.orca' -Attached @('PHONE1', 'EMU1') -LeaseDirectory $walkLeases `
+            -FixtureCodes $walkFixtureCodes -ReadInstalledCode { param($candidate, $model) '347999999' } | Out-Null
+        ''
+    } catch { $_.Exception.Message }
+    Assert-WalkApp ($aheadRefusal -like 'No walk device is free*EMU1 has Messenger build 347999999*') `
+        "Devices on a build newer than the fixtures should all be passed over: $aheadRefusal"
+
     Write-Host "walk-app contracts passed ($checks checks)"
 } finally {
     $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())

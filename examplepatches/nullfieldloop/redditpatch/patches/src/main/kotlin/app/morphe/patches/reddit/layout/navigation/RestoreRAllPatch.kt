@@ -20,6 +20,12 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.reddit.AppCompatibility
 import app.morphe.patches.reddit.misc.extension.redditExtensionPatch
+import app.morphe.patches.reddit.shared.allClasses
+import app.morphe.patches.reddit.shared.mutable
+import app.morphe.patches.reddit.shared.params
+import app.morphe.patches.reddit.shared.setExtensionString
+import app.morphe.patches.reddit.shared.singleMethod
+import app.morphe.patches.reddit.shared.usesString
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import org.w3c.dom.Element
@@ -49,6 +55,12 @@ internal data class RestoreRAllTargets(
     val isTabShown: Method,
     val canBeLandingTab: Method,
     val tabUiModelInit: Method,
+    /** Presenter tab selection, `k(...)` in build 2649050 and `l(...)` in 2649001. */
+    val onTabSelected: Method,
+    /** Presenter tab list builder `(List<HomePagerScreenTab>)ArrayList`, `n` / `o`. */
+    val buildTabs: Method,
+    /** HomePagerScreen's select-tab-by-id `(String)V`, `Z5` / `Q5`; the extension calls it by name. */
+    val selectTabById: Method,
 )
 
 internal fun resolveRestoreRAllTargets(classes: Collection<ClassDef>): RestoreRAllTargets {
@@ -72,7 +84,38 @@ internal fun resolveRestoreRAllTargets(classes: Collection<ClassDef>): RestoreRA
             it.parameterTypes[3].toString() == "Lcom/reddit/feedslegacy/switcher/homepager/model/HomePagerScreenTab;"
     } ?: throw PatchException("Expected unique 5-arg constructor in $HOME_PAGER_TAB_UI_MODEL")
 
-    return RestoreRAllTargets(isTabShown, canBeLandingTab, tabUiModelInit)
+    val presenter = byType[HOME_PAGER_PRESENTER]
+        ?: throw PatchException("Missing HomePager presenter: $HOME_PAGER_PRESENTER")
+    val onTabSelected = presenter.methods.singleOrNull {
+        it.params.size == 4 && it.params[0] == HOME_PAGER_TAB_UI_MODEL && it.returnType == "V"
+    } ?: throw PatchException("Expected unique tab selection method (TabUiModel, ...)V in $HOME_PAGER_PRESENTER")
+    val buildTabs = presenter.methods.singleOrNull {
+        it.params == listOf("Ljava/util/List;") && it.returnType == "Ljava/util/ArrayList;"
+    } ?: throw PatchException("Expected unique tab list builder (List)ArrayList in $HOME_PAGER_PRESENTER")
+
+    val screen = byType[HOME_PAGER_SCREEN]
+        ?: throw PatchException("Missing HomePagerScreen: $HOME_PAGER_SCREEN")
+    val selectTabById = screen.methods.singleOrNull {
+        it.params == listOf("Ljava/lang/String;") && it.returnType == "V" && it.usesString("home")
+    } ?: throw PatchException("Expected unique select-tab (String)V using \"home\" in $HOME_PAGER_SCREEN")
+
+    return RestoreRAllTargets(isTabShown, canBeLandingTab, tabUiModelInit, onTabSelected, buildTabs, selectTabById)
+}
+
+internal const val BASE_SCREEN = "Lcom/reddit/screen/BaseScreen;"
+
+/**
+ * HomePagerScreen's onAttach(View) (U3 in 2649050, b4 in 2650001). BaseScreen's own onAttach is the (View)V method
+ * that traces "onAttach"; HomePagerScreen overrides it under the same name.
+ */
+internal fun resolveHomePagerOnAttach(classes: Collection<ClassDef>): Method {
+    val view = listOf("Landroid/view/View;")
+    val baseOnAttach = classes.singleMethod("BaseScreen onAttach(View)") { cls, m ->
+        cls.type == BASE_SCREEN && m.params == view && m.returnType == "V" && m.usesString("onAttach")
+    }
+    return classes.singleMethod("HomePagerScreen onAttach(View)") { cls, m ->
+        cls.type == HOME_PAGER_SCREEN && m.name == baseOnAttach.name && m.params == view && m.returnType == "V"
+    }
 }
 
 @Suppress("unused")
@@ -163,13 +206,8 @@ val restoreRAllPatch = patch(
         )
 
         // Route selection of the r/all tab to Reddit's internal deep-link handler for https://www.reddit.com/r/all.
-        val pagerPresenter = mutableClassDefBy(HOME_PAGER_PRESENTER)
-        val onTabSelected = pagerPresenter.methods.firstOrNull {
-            it.name == "k" &&
-                it.parameterTypes.size == 4 &&
-                it.parameterTypes[0].toString() == HOME_PAGER_TAB_UI_MODEL &&
-                it.returnType == "V"
-        } ?: throw PatchException("Could not find tab selection method k(...) in $HOME_PAGER_PRESENTER")
+        val targets = resolveRestoreRAllTargets(allClasses())
+        val onTabSelected = mutable(targets.onTabSelected)
 
         // p0 is the presenter (its view is the HomePagerScreen); p1 is the previous tab (nullable);
         // p2 is the newly selected tab.
@@ -186,11 +224,8 @@ val restoreRAllPatch = patch(
         )
 
         // Optional separate r/all tab next to Popular: let the helper augment the tab UI model list built by
-        // presenter.n(List<HomePagerScreenTab>): ArrayList<HomePagerScreenTabUiModel>.
-        val buildTabs = pagerPresenter.methods.firstOrNull {
-            it.name == "n" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;") &&
-                it.returnType == "Ljava/util/ArrayList;"
-        } ?: throw PatchException("Could not find tab list builder n(List) in $HOME_PAGER_PRESENTER")
+        // the presenter's (List<HomePagerScreenTab>): ArrayList<HomePagerScreenTabUiModel> builder.
+        val buildTabs = targets.buildTabs
         var hookedCalls = 0
         fun callsBuildTabs(m: Method) = m.implementation?.instructions?.any { insn ->
             ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
@@ -228,13 +263,11 @@ val restoreRAllPatch = patch(
         }
         if (hookedCalls == 0) throw PatchException("Could not find callers of tab list builder in $HOME_PAGER_PRESENTER")
 
+        // The extension switches Home tabs through HomePagerScreen's select-tab-by-id method by reflection.
+        setExtensionString(R_ALL_HELPER, "selectTabMethodName", targets.selectTabById.name)
+
         // Reopen r/all when Home re-attaches after closing a post that was opened from r/all.
-        // HomePagerScreen.U3(View) is onAttach (it calls the presenter's attach()).
-        val homePagerScreen = mutableClassDefBy(HOME_PAGER_SCREEN)
-        val onAttach = homePagerScreen.methods.firstOrNull {
-            it.name == "U3" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
-                it.returnType == "V"
-        } ?: throw PatchException("Could not find onAttach U3(View) in $HOME_PAGER_SCREEN")
+        val onAttach = mutable(resolveHomePagerOnAttach(allClasses()))
         onAttach.addInstructions(
             0,
             """

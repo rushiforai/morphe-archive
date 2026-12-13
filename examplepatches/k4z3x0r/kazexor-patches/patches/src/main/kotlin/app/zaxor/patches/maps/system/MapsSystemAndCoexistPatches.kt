@@ -37,7 +37,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val DEFAULT_CLONE_PKG = "com.google.android.apps.maps.x0r"
-private const val DEFAULT_APP_LABEL = "Maps X0R"
+private const val DEFAULT_APP_LABEL = "Maps Aurora"
 private val PKG_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 
 private fun Document.allElements(tag: String): List<Element> {
@@ -65,13 +65,13 @@ private val clonePackageOption = stringOption(
     key = "packageName",
     default = DEFAULT_CLONE_PKG,
     title = "Clone package name",
-    description = "Independent package name so Maps X0R installs cleanly beside preinstalled stock Google Maps.",
+    description = "Independent package name so Maps Aurora installs cleanly beside preinstalled stock Google Maps.",
     required = true,
 ) { it != null && PKG_REGEX.matches(it) && it != PACKAGE_NAME }
 
 @Suppress("unused")
 val mapsCleanRoomClonePackagePatch = patch(
-    name = "Maps X0R Side-by-Side Clone Package",
+    name = "Maps Side-by-Side Clone Package",
     description = "[3 Features] • 100% Clean-Room Coexistence Alongside Preinstalled System Google Maps (Essential on Pixel / Android 15–18) • Relocates Package, Authorities, Custom Permissions, Process Names, Activity-Aliases & Android 13–18 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION • Rewrites Matching Authority String Literals in DEX",
     default = true,
 ) {
@@ -85,9 +85,10 @@ val mapsCleanRoomClonePackagePatch = patch(
         ensureMapsLifecycleHooked()
         ensureMapsApiIdentityBridged()
         ensurePlayServicesSelfCheckBypassed()
+        MapsDynamiteCertificatesFix.ensureGoogleCertificatesDynamiteCrashGuarded()
         val newPkg = clonePackageOption.value?.trim().orEmpty().ifEmpty { DEFAULT_CLONE_PKG }
         if (!PKG_REGEX.matches(newPkg) || newPkg == PACKAGE_NAME) {
-            throw PatchException("Maps X0R Clone: invalid package name '$newPkg'")
+            throw PatchException("Maps Aurora Clone: invalid package name '$newPkg'")
         }
 
         val state = currentMapsState()
@@ -225,7 +226,7 @@ private val microgVariantOption = stringOption(
 
 @Suppress("unused")
 val mapsCleanRoomMicrogBridgePatch = patch(
-    name = "Maps X0R GmsCore / MicroG-RE Compatibility Bridge",
+    name = "Maps GmsCore / MicroG-RE Compatibility Bridge",
     description = "[6 Features] • Complete Clean-Room MicroG-RE / Morphe GmsCore Router (Account Type com.google, 60+ Verified Auth/Location/Places/Phenotype/Clearcut Services & Content URIs) • Injects SPOOFED_PACKAGE_NAME, Official Maps SHA-1 SPOOFED_PACKAGE_SIGNATURE & Scoped <queries> • Relaxes GoogleSignatureVerifier, GooglePlayServicesUtilLight & Phenotype FLAG_SYSTEM for Non-Root Sign-In • Supports Original MicroG Signature-Spoofing ROMs (Opt-in)",
     default = false,
 ) {
@@ -239,6 +240,7 @@ val mapsCleanRoomMicrogBridgePatch = patch(
         ensureMapsLifecycleHooked()
         ensureMapsApiIdentityBridged()
         ensurePlayServicesSelfCheckBypassed()
+        MapsDynamiteCertificatesFix.ensureGoogleCertificatesDynamiteCrashGuarded()
 
         val variant = microgVariantOption.value ?: "microg_re"
         val originalRomMode = variant == "original_microg"
@@ -262,7 +264,7 @@ val mapsCleanRoomMicrogBridgePatch = patch(
         document("AndroidManifest.xml").use { manifest ->
             val root = manifest.documentElement
             val application = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Maps X0R MicroG: missing <application> element.")
+                ?: throw PatchException("Maps Aurora MicroG: missing <application> element.")
 
             if (routeTable != null) {
                 for (el in manifest.allElements("*")) {
@@ -377,7 +379,7 @@ private val customAppNameOption = stringOption(
     key = "appName",
     default = DEFAULT_APP_LABEL,
     title = "Custom launcher name",
-    description = "Split-safe launcher and app-switcher display name for Maps X0R.",
+    description = "Split-safe launcher and app-switcher display name for Maps Aurora.",
     required = true,
 ) { !it.isNullOrBlank() }
 
@@ -401,8 +403,8 @@ private val customVectorIconOption = stringOption(
 
 @Suppress("unused")
 val mapsCustomBrandingVectorIconPatch = patch(
-    name = "Maps X0R Custom App Name & Vector Adaptive Icon Studio",
-    description = "[2 Features] • Split-Safe Custom Launcher Name (Default: Maps X0R) • 6 Original KazeXor Geometric VectorDrawable Adaptive Icons (Obsidian Compass, Emerald Route, Neon Pin, Cyber Radar, Midnight OLED, Classic Light — Opt-in)",
+    name = "Maps Custom App Name & Vector Adaptive Icon Studio",
+    description = "[2 Features] • Split-Safe Custom Launcher Name (Default: Maps Aurora) • 6 Original KazeXor Geometric VectorDrawable Adaptive Icons (Obsidian Compass, Emerald Route, Neon Pin, Cyber Radar, Midnight OLED, Classic Light — Opt-in)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -467,7 +469,7 @@ val mapsCustomBrandingVectorIconPatch = patch(
 
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Maps X0R Branding: missing <application> element.")
+                ?: throw PatchException("Maps Aurora Branding: missing <application> element.")
             application.setAttribute("android:label", "@string/zaxor_maps_custom_label")
             if (theme != null) {
                 application.setAttribute("android:icon", "@mipmap/zaxor_maps_launcher")
@@ -504,7 +506,7 @@ private val lockVersionCodeOption = stringOption(
 
 @Suppress("unused")
 val mapsVersionLockPatch = patch(
-    name = "Maps X0R Play Store Auto-Update Version Lock",
+    name = "Maps Play Store Auto-Update Version Lock",
     description = "[1 Feature] • Sets Manifest android:versionCode to Max Int (or Custom) to Block Unwanted Play Store / Aurora Store Overwrites (Opt-in)",
     default = false,
 ) {
@@ -529,7 +531,7 @@ val mapsVersionLockPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val mapsUserCaTrustPatch = patch(
-    name = "Maps X0R HTTPS Proxy & User CA Certificate Trust",
+    name = "Maps HTTPS Proxy & User CA Certificate Trust",
     description = "[1 Feature] • Configures Android network_security_config to Trust User-Installed CA Certificates for Local Debugging or Enterprise Proxies Without Root (Opt-in)",
     default = false,
 ) {
@@ -557,7 +559,7 @@ val mapsUserCaTrustPatch = patch(
         )
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Maps X0R User CA: missing <application> element.")
+                ?: throw PatchException("Maps Aurora User CA: missing <application> element.")
             application.setAttribute("android:networkSecurityConfig", "@xml/zaxor_maps_network_security_config")
         }
         markMapsPatched("trustUserCertsPatched")

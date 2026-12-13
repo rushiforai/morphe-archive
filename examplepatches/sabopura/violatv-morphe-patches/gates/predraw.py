@@ -86,8 +86,16 @@ def findings(root):
             for line, value in skipping(path.read_text(encoding='utf-8'))]
 
 
-def main():
-    found = findings(sys.argv[1])
+def main(argv=None):
+    argv = sys.argv if argv is None else argv
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    files = sorted(pathlib.Path(argv[1]).rglob('*.java'))
+    if not files:
+        print(f'predraw: no Java sources in {argv[1]}, so nothing was checked')
+        return 2
+    found = findings(argv[1])
     for problem in found:
         print('  MAY SKIP A FRAME', problem)
     print('predraw', 'FAIL' if found else 'PASS', len(found))

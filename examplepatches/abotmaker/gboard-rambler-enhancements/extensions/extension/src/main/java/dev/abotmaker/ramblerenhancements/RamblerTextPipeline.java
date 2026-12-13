@@ -235,7 +235,6 @@ public final class RamblerTextPipeline {
 
             RamblerLearnedFixesTracker.onDictationCommitted(
                     ctx,
-                    pcn,
                     editorInfo,
                     result.textBeforeLearnedFixes,
                     result.text,

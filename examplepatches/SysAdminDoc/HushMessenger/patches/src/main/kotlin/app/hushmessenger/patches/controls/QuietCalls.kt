@@ -134,7 +134,9 @@ private fun Instruction.chatLookup(): Int? {
 
 /**
  * The decision's ringtone-off branch: the one `if-nez` on the flag the skip block logs as ringtone_disabled, placed
- * before "Maybe start ringing" and landing between it and that log, past the vibration. The guard goes right after
+ * before "Maybe start ringing" and landing between it and that log, past the vibration. 589 puts the skip block ahead
+ * of the ringing: the branch goes forward to where the flags' answer is set to skip, at or before the log, and that
+ * answer then runs the log and skips the ringing. The guard goes right after
  * the branch, where only the branch's fall-through arrives, so it runs on every way in. Before both sits the one chat
  * lookup, which nothing jumps to, so the chat is known before the guard asks about it. Null when the method isn't the
  * decision or the shape changed.
@@ -147,8 +149,11 @@ internal fun Method.quietRing(): QuietRing? {
     val logged = only(RINGTONE_DISABLED) ?: return null
     if (only(NOTIFICATIONS_BLOCKED) == null) return null
     val flag = code.loggedFlag(logged) ?: return null
-    val branch = (0 until ring).filter { i ->
-        code[i].opcode == Opcode.IF_NEZ && (code[i] as OneRegisterInstruction).registerA == flag && code.branchTarget(i) in ring + 1..logged
+    // Up to 588 the skip block (and its log) sits past the ringing; 589 puts it ahead of "Maybe start ringing", so the
+    // branch lands before the log there and only has to go forward.
+    val lands = if (ring < logged) ring + 1..logged else 0..logged
+    val branch = (0 until minOf(ring, logged)).filter { i ->
+        code[i].opcode == Opcode.IF_NEZ && (code[i] as OneRegisterInstruction).registerA == flag && code.branchTarget(i).let { it > i && it in lands }
     }.singleOrNull() ?: return null
     val chat = code.indices.filter { code[it].chatLookup() != null }.singleOrNull() ?: return null
     val targets = jumpTargets()

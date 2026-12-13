@@ -73,11 +73,12 @@ private fun isTrackingApiPath(path: String): Boolean {
 internal val blockZaloTrackingEndpointsPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, zaloRemoteConfigPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.BLOCK_ZALO_TRACKING_ENDPOINTS, selfReportedHook = true)
+        registerRemoteConfigCapability(RemoteConfigCap.TRACKERS)
 
         // 1. ServiceMap URL lookup: return "" for pure telemetry/QoS/ad services.
         check(ServiceMapUrlFingerprint.matchAll(1..1).size == 1)

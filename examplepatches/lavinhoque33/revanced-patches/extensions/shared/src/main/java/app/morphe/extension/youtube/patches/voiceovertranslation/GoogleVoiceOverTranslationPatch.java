@@ -698,7 +698,7 @@ public class GoogleVoiceOverTranslationPatch {
                 // Later translation batches arrive asynchronously; swap the list in only
                 // while the same video is still playing. Timings and size are identical
                 // across updates, so lastSpokenIndex stays valid.
-                List<TranscriptSegment> fetched = TranscriptFetcher.fetch(
+                TranscriptFetcher.Transcript transcript = TranscriptFetcher.fetch(
                         videoId,
                         updated -> {
                             Utils.verifyOnMainThread();
@@ -723,6 +723,7 @@ public class GoogleVoiceOverTranslationPatch {
                             return loadGeneration != transcriptGeneration || !videoId.equals(currentVideoId)
                                     || VideoState.getCurrent() == VideoState.ENDED;
                         });
+                List<TranscriptSegment> fetched = transcript.segments;
 
                 Utils.runOnMainThread(() -> {
                     if (loadGeneration == transcriptGeneration && videoId.equals(currentVideoId) && loadLang.equals(resolveTargetLang())) {
@@ -732,7 +733,7 @@ public class GoogleVoiceOverTranslationPatch {
                         // batch-0 snapshot (fetched) if onUpdate never ran (single batch or
                         // no translation needed).
                         if (segments.isEmpty()) segments = fetched;
-                        if (announceOutcome) announceTranscriptOutcome(fetched, loadLang);
+                        if (announceOutcome) announceTranscriptOutcome(transcript, loadLang);
                         TtsPrefetcher.updateVideo(videoId, segments);
                         Logger.printDebug(() -> "Loaded: " + fetched.size() + " segments for :" + videoId);
                         checkStartupReady();
@@ -760,10 +761,10 @@ public class GoogleVoiceOverTranslationPatch {
         });
     }
     /** Explains why no translation request is made for a video the user asked to translate. */
-    private static void announceTranscriptOutcome(List<TranscriptSegment> fetched, String targetLang) {
-        if (fetched.isEmpty()) {
+    private static void announceTranscriptOutcome(TranscriptFetcher.Transcript transcript, String targetLang) {
+        if (transcript.isEmpty()) {
             Utils.showToastLong(str("morphe_vot_no_captions"));
-        } else if (!TranscriptFetcher.isSpokenLanguageDifferent(targetLang, TranscriptFetcher.lastSourceLang)) {
+        } else if (!transcript.needsTranslation(targetLang)) {
             Utils.showToastLong(str("morphe_vot_same_language"));
         }
     }

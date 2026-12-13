@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.maps.settings.mapsAuroraHubSuitePatch
 import app.zaxor.patches.maps.shared.MapsConstants.CATEGORY_COCKPIT
@@ -549,7 +550,7 @@ val mapsOledPowerSaverCockpitPatch = patch(
         val aaTemplateOnly = mapsAaTemplateOnlyOption.value == true
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Maps X0R OLED Power-Saver: missing <application> element.")
+                ?: throw PatchException("Maps Aurora OLED Power-Saver: missing <application> element.")
             val activities = application.getElementsByTagName("activity")
             var exists = false
             for (i in 0 until activities.length) {
@@ -565,7 +566,7 @@ val mapsOledPowerSaverCockpitPatch = patch(
                         "activity",
                         "android:name" to OLED_POWER_SAVER_ACTIVITY_NAME,
                         "android:exported" to "false",
-                        "android:label" to "Maps X0R OLED Power-Saver",
+                        "android:label" to "Maps Aurora OLED Power-Saver",
                         "android:theme" to "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen",
                         "android:configChanges" to "orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density",
                     ),
@@ -635,7 +636,7 @@ val mapsRegionOverrideProxyPatch = patch(
 @Suppress("unused")
 val mapsWindshieldHudQuickSheetSuitePatch = patch(
     name = "Windshield HUD Mirror Projection & Quick Cockpit Sheet",
-    description = "Pure-#000000 OLED horizontally mirrored windshield HUD (EMA speed, speed-limit color shift, compass, road grade %, 4 night palettes) + long-press X0R Quick Cockpit Sheet.",
+    description = "Pure-#000000 OLED horizontally mirrored windshield HUD (EMA speed, speed-limit color shift, compass, road grade %, 4 night palettes) + long-press Quick Cockpit Sheet.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -691,6 +692,13 @@ val mapsCleanShareLinksExpanderPatch = patch(
                     parameterTypes = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
                     returnType = "Landroid/content/Intent;",
                     staticBridge = "$RUNTIME_CLASS->interceptIntentPutExtraString(Landroid/content/Intent;Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/content/Intent;",
+                    methodName = "putExtra",
+                    parameterTypes = listOf("Ljava/lang/String;", "Ljava/lang/CharSequence;"),
+                    returnType = "Landroid/content/Intent;",
+                    staticBridge = "$RUNTIME_CLASS->interceptIntentPutExtraCharSequence(Landroid/content/Intent;Ljava/lang/String;Ljava/lang/CharSequence;)Landroid/content/Intent;",
                 ),
             ),
         )
@@ -769,17 +777,7 @@ val mapsVirtualGpsShieldSuitePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
-        MapsPatchKernel.redirectVirtualCalls(
-            listOf(
-                VirtualCallRedirect(
-                    ownerClass = "Landroid/location/LocationManager;",
-                    methodName = "getLastKnownLocation",
-                    parameterTypes = listOf("Ljava/lang/String;"),
-                    returnType = "Landroid/location/Location;",
-                    staticBridge = "$RUNTIME_CLASS->interceptLastKnownLocation(Landroid/location/LocationManager;Ljava/lang/String;)Landroid/location/Location;",
-                ),
-            ),
-        )
+        MapsPatchKernel.ensureMapsLocationManagerHooked()
         markMapsPatched("virtualLocationPatched")
     }
 }
@@ -1011,11 +1009,21 @@ val mapsAnyCarHostAndEvTelemetryPatch = patch(
                     }
                 }
                 if (!hasCarApp) {
+                    val autoDesc = resourceFile("res/xml/zaxor_automotive_app_desc.xml")
+                    autoDesc.parentFile?.mkdirs()
+                    autoDesc.writeText(
+                        """
+                        <?xml version="1.0" encoding="utf-8"?>
+                        <automotiveApp>
+                            <uses name="navigation" />
+                        </automotiveApp>
+                        """.trimIndent() + "\n",
+                    )
                     app.appendChild(
                         manifest.mapsEl(
                             "meta-data",
                             "android:name" to "com.google.android.gms.car.application",
-                            "android:resource" to "@xml/automotive_app_desc",
+                            "android:resource" to "@xml/zaxor_automotive_app_desc",
                         ),
                     )
                 }
@@ -1073,6 +1081,7 @@ val mapsLocationProviderSwitcherPatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
+        MapsPatchKernel.ensureMapsLocationManagerHooked()
         markMapsPatched("locationProviderPatched")
     }
 }

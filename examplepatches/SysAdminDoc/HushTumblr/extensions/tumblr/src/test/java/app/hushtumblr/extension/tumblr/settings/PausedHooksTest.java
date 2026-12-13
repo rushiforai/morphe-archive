@@ -116,7 +116,9 @@ import app.hushtumblr.extension.tumblr.ui.StoreButtons;
 import app.hushtumblr.extension.tumblr.ui.SideMenu;
 import app.hushtumblr.extension.tumblr.ui.MoreImages;
 import app.hushtumblr.extension.tumblr.ui.DarkControls;
+import app.hushtumblr.extension.tumblr.ui.DashboardTabs;
 import app.hushtumblr.extension.tumblr.ui.ReadableText;
+import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
 import app.hushtumblr.extension.tumblr.ui.TextSizeForTests;
 import app.hushtumblr.extension.tumblr.ui.VideoFit;
 import app.hushtumblr.extension.tumblr.ui.FeedVideoTap;
@@ -191,7 +193,41 @@ public class PausedHooksTest {
         ReleaseCheck.Stored.CHECKED_AT.savedValue();
         // A Tumblr start a day after the last try asks GitHub for the newest release.
         probes.put(Settings.CHECK_FOR_RELEASES, ReleaseCheckForTests::aStartAsksGitHub);
+        // A start leaves the HushTumblr shortcut off the launcher icon's menu.
+        probes.put(Settings.HIDE_LAUNCHER_SHORTCUT, PausedHooksTest::shortcutLeftOut);
+        // A person Tumblr adds to that menu doesn't get there.
+        probes.put(Settings.HIDE_PEOPLE_SHORTCUTS, PausedHooksTest::personLeftOut);
         return probes;
+    }
+
+    /** Whether a start's look at the launcher menu left the HushTumblr shortcut off it. */
+    private static boolean shortcutLeftOut() {
+        Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.pm.ShortcutManager manager = app.getSystemService(android.content.pm.ShortcutManager.class);
+        manager.removeAllDynamicShortcuts();
+        SettingsEntry.publishShortcutNow(app);
+        return !onTheMenu(manager, SettingsEntry.SHORTCUT_ID);
+    }
+
+    /** Whether one of Tumblr's people, added the way Tumblr adds them, was kept off the launcher menu. */
+    private static boolean personLeftOut() {
+        Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.pm.ShortcutManager manager = app.getSystemService(android.content.pm.ShortcutManager.class);
+        manager.removeAllDynamicShortcuts();
+        android.content.pm.ShortcutInfo person = new android.content.pm.ShortcutInfo.Builder(app, "pause-probe-person")
+                .setShortLabel("friend")
+                .setIntent(new android.content.Intent(android.content.Intent.ACTION_VIEW))
+                .setCategories(Collections.singleton(SettingsEntry.PERSON_CATEGORY))
+                .build();
+        SettingsEntry.addDynamicShortcuts(manager, Collections.singletonList(person));
+        return !onTheMenu(manager, "pause-probe-person");
+    }
+
+    private static boolean onTheMenu(android.content.pm.ShortcutManager manager, String id) {
+        for (android.content.pm.ShortcutInfo shortcut : manager.getDynamicShortcuts()) {
+            if (id.equals(shortcut.getId())) return true;
+        }
+        return false;
     }
 
     private static Map<BooleanSetting, List<Probe>> probes() {
@@ -380,11 +416,23 @@ public class PausedHooksTest {
         probes.put(Settings.MORE_IMAGES_PER_POST, Collections.singletonList(() -> MoreImages.imageBlocks(10) != 10));
         // An author's Keep reading cut and Tumblr's height cut both come off.
         probes.put(Settings.UNFOLD_LONG_TEXT, Arrays.asList(() -> !LongText.authorCut(true), () -> LongText.opened(false)));
-        // A related tag grows to fit its text, and a blog's search box gets a shade behind what's typed.
+        // A post's notes are told not to focus their reply box.
+        probes.put(Settings.NO_REPLY_KEYBOARD, Collections.singletonList(() -> !ReplyKeyboard.focus(1)));
+        // For you is left out of the dashboard's row of tabs.
+        probes.put(Settings.HIDE_FOR_YOU_TAB, Collections.singletonList(() -> DashboardTabs.hidden(new Object() {
+            @Override public String toString() {
+                return "Tab(id=stuff_for_you, title=For you, description=null, isHidden=false, isMoveable=false, "
+                        + "isHideable=false, timelineUri=/v2/tabs/for_you, searchTimelineUri=null, loggingId=stuff_for_you, "
+                        + "isNew=false, lab=null, isSponsored=false, isPinnable=false)";
+            }
+        }, 0)));
+        // A related tag grows to fit its text, a blog's search box gets a shade behind what's typed,
+        // and a count under a post gets an auto size that keeps it on one line.
         probes.put(Settings.FIX_HARD_TO_READ_TEXT, Arrays.asList(
                 () -> ReadableText.relatedTagHeight(new android.widget.TextView(context), 47) != 47,
                 () -> ReadableText.blogSearchBox(new android.graphics.drawable.GradientDrawable(), 0xFFFFFFFF, 0x33FFFFFF)
-                        != 0x33FFFFFF));
+                        != 0x33FFFFFF,
+                PausedHooksTest::countFitted));
         // Explore's search bar turns dark and loses its label, and a blog's Follow button turns dark.
         probes.put(Settings.DARK_SEARCH_BAR, Collections.singletonList(() -> searchBar(context, false)));
         probes.put(Settings.HIDE_SEARCH_BAR_LABEL, Collections.singletonList(() -> searchBar(context, true)));
@@ -414,6 +462,9 @@ public class PausedHooksTest {
     private static Set<BooleanSetting> probedSwitches(Map<BooleanSetting, List<Probe>> probes) {
         Set<BooleanSetting> covered = new HashSet<>(probes.keySet());
         covered.addAll(dependentSwitches());
+        // An option of Collapse long posts, which changes nothing alone. Its parent, both outcomes and
+        // the pause are held in LongPostsTest (withDontCountPhotosAPostIsCutForItsTextAlone).
+        covered.add(Settings.LONG_POSTS_SKIP_PHOTOS);
         return covered;
     }
 
@@ -448,6 +499,19 @@ public class PausedHooksTest {
         container.addView(controls);
         VideoLinks.bind(container, "https://va.media.tumblr.com/tumblr_probe.mp4");
         return VideoLinks.press(pressed -> false).onLongClick(controls);
+    }
+
+    /** A fresh count each time, so what the ring keeps from one probe never answers another. */
+    private static boolean countFitted() {
+        String count = new String(new char[] {'1', '2', ',', '3', '4', '5'});
+        ReadableText.engagementCount(count);
+        Object sizes = new Object() {
+            @SuppressWarnings("unused")
+            public Object a(long min, long max, long step) {
+                return max;
+            }
+        };
+        return ReadableText.countAutoSize(count, sizes, (1L << 32) | Float.floatToRawIntBits(14f)) != null;
     }
 
     private static boolean sharperPick() {

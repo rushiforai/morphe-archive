@@ -17,9 +17,18 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+    }
 }
 
 dependencies {
+    testImplementation(libs.junit.jupiter.api)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
+
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
     compileOnly("com.facebook.react:react-android:0.81.0")
     compileOnly("com.google.android.gms:play-services-tasks:18.2.0")

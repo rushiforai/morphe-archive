@@ -255,22 +255,46 @@ public class InboxFilterTest {
 
     @Test
     public void listClearancePreventsDockOverlapRecoversFromResetsAndRestoresWhenHidden() {
-        // Overlay mode (dock height 132px, gap 12px): adds 144px cleanly on first pass
+        // Overlay mode (dock height 132px, gap 12px): physical overlap = 412 - 280 = 132 + 12 = 144px
         int first = InboxFilter.computeRequiredListTopPadding(0, 0, 412, 280, 132, true, 12, true);
         assertEquals(144, first);
         // Second layout pass with appliedExtra=144 stays idempotent (no double-stacking)
         assertEquals(144, InboxFilter.computeRequiredListTopPadding(144, 144, 412, 280, 132, true, 12, true));
         // If Zalo resets paddingTop back to 0 while appliedExtra=144, clearance immediately recovers to 144
         assertEquals(144, InboxFilter.computeRequiredListTopPadding(0, 144, 412, 280, 132, true, 12, true));
-        // Preserves existing native top padding (20px) + 144px = 164px
-        assertEquals(164, InboxFilter.computeRequiredListTopPadding(20, 0, 412, 280, 132, true, 12, true));
-        assertEquals(164, InboxFilter.computeRequiredListTopPadding(164, 144, 412, 280, 132, true, 12, true));
+        // When native/Full-Bleed baseTop (145px) is already present, absolute clearance = max(baseTop, overlap + gap)
+        // — NEVER baseTop + overlap + gap (which double-counted 145px and left a ~52dp gap below the dock!)
+        assertEquals(144, InboxFilter.computeRequiredListTopPadding(20, 0, 412, 280, 132, true, 12, true));
+        assertEquals(144, InboxFilter.computeRequiredListTopPadding(144, 124, 412, 280, 132, true, 12, true));
+        assertEquals(276, InboxFilter.computeRequiredListTopPadding(145, 0, 493, 229, 132, true, 12, true));
         // Disabling the bar restores native top padding (20px)
-        assertEquals(20, InboxFilter.computeRequiredListTopPadding(164, 144, 412, 280, 132, true, 12, false));
+        assertEquals(20, InboxFilter.computeRequiredListTopPadding(144, 124, 412, 280, 132, true, 12, false));
+        // Overlay mode with ZERO physical overlap (dock sits above listView: dockBottom=280 <= listTop=280) -> baseTop (no gap!)
+        assertEquals(0, InboxFilter.computeRequiredListTopPadding(0, 0, 280, 280, 132, true, 12, true));
+        // Overlay mode before initial layout measurement (0, 0) uses max(baseTop, fallbackHeight + gap)
+        assertEquals(144, InboxFilter.computeRequiredListTopPadding(0, 0, 0, 0, 132, true, 12, true));
+        // Full-Bleed regression (#160): when listView starts at window y=0 (listTopInWindow == 0)
+        // and dockBottomInWindow == 480 (below StatusBar + SearchBar + FilterDock), top padding MUST
+        // be 480 + 12 = 492 in both overlay and in-place modes — never falling back to 144px or 0px!
+        assertEquals(492, InboxFilter.computeRequiredListTopPadding(0, 0, 480, 0, 132, true, 12, true));
+        assertEquals(492, InboxFilter.computeRequiredListTopPadding(0, 0, 480, 0, 132, false, 12, true));
+        assertEquals(492, InboxFilter.computeRequiredListTopPadding(492, 492, 480, 0, 132, true, 12, true));
 
         // In-place mode with real physical overlap (dockBottom=390 > listTop=280 -> overlap 110 + 12 gap = 122)
         assertEquals(122, InboxFilter.computeRequiredListTopPadding(0, 0, 390, 280, 108, false, 12, true));
         // In-place mode stacked cleanly above list (dockBottom=280 <= listTop=280) -> 0 extra padding
         assertEquals(0, InboxFilter.computeRequiredListTopPadding(0, 0, 280, 280, 108, false, 12, true));
+
+        // Full-Bleed in-place tabRow clearance ALWAYS preserves actionBar offset (Issue #109)
+        assertEquals(310, InboxFilter.resolveInPlaceFullBleedPadTop(0, 310));
+        assertEquals(322, InboxFilter.resolveInPlaceFullBleedPadTop(12, 310));
+        assertEquals(12, InboxFilter.resolveInPlaceFullBleedPadTop(12, 0));
+        assertEquals(12, InboxFilter.resolveInPlaceFullBleedPadTop(12, -40));
+
+        // Overlay dock MUST clear native ZdsTabBar (Ưu tiên / Khác) even when Full-Bleed is OFF (Issue #158)
+        assertEquals(126, InboxFilter.resolveOverlayDockTopMargin(true, 0, 120, 12, 6));
+        assertEquals(232, InboxFilter.resolveOverlayDockTopMargin(true, 100, 120, 12, 6));
+        assertEquals(0, InboxFilter.resolveOverlayDockTopMargin(true, 0, 0, 12, 6));
+        assertEquals(0, InboxFilter.resolveOverlayDockTopMargin(false, 100, 120, 12, 6));
     }
 }

@@ -54,7 +54,7 @@ private val clonePackageOption = stringOption(
     )
 private val cloneNameOption = stringOption(
         key = "appName",
-        default = "Zalo X0R",
+        default = "Zalo Aurora",
         title = "Clone app name",
         description = "Name displayed in the launcher and Android app settings.",
         required = true,
@@ -150,6 +150,7 @@ val clonePackagePatch = patch(
     default = false,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
+    category("Setup & Coexistence")
     dependsOn(nativeSignaturePatch, clonePackageResources)
     clonePackageOption()
     cloneNameOption()

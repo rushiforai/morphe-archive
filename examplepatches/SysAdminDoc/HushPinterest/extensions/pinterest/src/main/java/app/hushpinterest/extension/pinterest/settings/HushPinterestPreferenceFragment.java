@@ -65,6 +65,7 @@ import java.util.regex.Pattern;
 
 import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
 import app.hushpinterest.extension.pinterest.ads.SeenPins;
+import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Logger;
 import app.hushpinterest.extension.shared.Utils;
@@ -304,6 +305,12 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                                 + "or that come from an AI image site. It goes by their words, so some still show.")),
                             SettingsIcons.BLOCK));
                 }
+                // The grid cell's draw, touch and click hooks: no row where they didn't go in.
+                if (PatchFamily.Capability.BLUR_AI_PINS.installed()) {
+                    feed.addPreference(mark(toggle(context, Settings.BLUR_AI_PINS, L10n.t("Blur AI pins instead"),
+                            L10n.t("Pins the two switches above would take out stay in place, blurred, with the reason "
+                                + "on top. Tap one to see it until you restart Pinterest. Video pins still go.")), SettingsIcons.BLOCK));
+                }
                 // Pinterest's Gen AI interests cut AI pins where they're picked, before any list reaches the hook.
                 feed.addPreference(mark(pinterestAiSetting(context), SettingsIcons.OPENING));
                 // The pin's label getter has a hook of its own, so a build without it has no row for it (#48).
@@ -380,12 +387,30 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
             // A list rather than a switch, on Filter feed's hook: no row where that capability didn't go in.
             if (build.contains(PatchFamily.FILTER_FEED) && PatchFamily.Capability.FEED_MUTED_WORDS.installed()) {
                 feed.addPreference(mark(new MutedWordsPreference(context), SettingsIcons.BLOCK));
+                // Filter feed's grid cell hooks, the same ones Blur AI pins uses: no row where they didn't go in.
+                if (PatchFamily.Capability.BLUR_FILTERED_PINS.installed()) {
+                    feed.addPreference(mark(toggle(context, Settings.BLUR_MUTED_PINS, L10n.t("Blur muted pins instead"),
+                            L10n.t("Pins your muted words would take out stay in place, blurred, with the reason on top. "
+                                + "Tap one to see it until you restart Pinterest. Video pins still go.")), SettingsIcons.BLOCK));
+                }
             }
             // Its own hooks, on block results and the Blocked accounts list (#65): no rows where they didn't go in.
             if (build.contains(PatchFamily.FILTER_FEED) && PatchFamily.Capability.FEED_BLOCKED_PEOPLE.installed()) {
                 feed.addPreference(mark(toggle(context, Settings.HIDE_BLOCKED_PEOPLE,
                         L10n.t("Hide pins from people you've blocked"), blockedPeopleSummary()), SettingsIcons.BLOCK));
+                if (PatchFamily.Capability.BLUR_FILTERED_PINS.installed()) {
+                    feed.addPreference(mark(toggle(context, Settings.BLUR_BLOCKED_PINS, L10n.t("Blur blocked people's pins instead"),
+                            L10n.t("Pins from people you've blocked stay in place, blurred, with the reason on top. "
+                                + "Tap one to see it until you restart Pinterest. Video pins still go.")), SettingsIcons.BLOCK));
+                }
                 feed.addPreference(mark(forgetBlockedPeopleRow(context), SettingsIcons.DELETE));
+            }
+            // Its own hook, on the board's tab select: no row where it wasn't found.
+            if (build.contains(PatchFamily.FILTER_FEED) && PatchFamily.Capability.BOARDS_OPEN_ON_SAVES.installed()) {
+                feed.addPreference(mark(toggle(context, Settings.BOARDS_OPEN_ON_SAVES, L10n.t("Open boards on All saves"),
+                        L10n.t("Boards open on All saves even when Pinterest's \"Show recommendations first\" is on for them, so "
+                            + "its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your "
+                            + "account. The change shows the next time you open a board.")), SettingsIcons.BLOCK));
             }
             patchToggle(feed, context, build, PatchFamily.KEEP_HOME_FEED, Settings.KEEP_HOME_FEED,
                     L10n.t("Keep Home feed"), L10n.t("Home keeps the pins you were looking at when you come back to "
@@ -601,6 +626,9 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         SettingsIcons.BLOCK));
                 ui.addPreference(mark(new NavBadgeColorPreference(context), SettingsIcons.DARK_MODE));
             }
+            if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.LANDING_TAB.installed()) {
+                ui.addPreference(mark(new LandingTabPreference(context), SettingsIcons.SETTINGS));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_HEADER_BUTTONS, Settings.HIDE_HEADER_BUTTONS,
                     L10n.t("Hide header buttons"),
                     L10n.t("Hides the small icon buttons at the end of the top bar. Back, text buttons and account "
@@ -682,12 +710,18 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                             + "clear of the gesture bar. A change applies the next time Pinterest starts.")),
                         SettingsIcons.DARK_MODE));
             }
-            // The band behind the clock, cleared the same way, with the icons kept readable (#56).
+            // The band behind the clock, cleared the same way, with the icons kept readable, and an
+            // open pin scrolling up under it (#56). A build whose pin pages weren't found keeps pins
+            // below the status bar, and its row doesn't promise otherwise.
             if (build.contains(PatchFamily.AMOLED_BLACK) && PatchFamily.Capability.TRANSPARENT_STATUS_BAR.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.TRANSPARENT_STATUS_BAR, L10n.t("Transparent status bar"),
-                        L10n.t("Lets the page show through behind the status bar at the top of the screen, where the clock "
-                            + "sits. The clock and icons stay readable on light and dark pages. A change applies the next "
-                            + "time Pinterest starts.")),
+                        PatchFamily.Capability.PIN_UNDER_STATUS_BAR.installed()
+                            ? L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
+                                + "clock sits. An open pin scrolls up under it. The clock and icons stay readable on light "
+                                + "and dark pages. A change applies the next time Pinterest starts.")
+                            : L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
+                                + "clock sits. The clock and icons stay readable on light and dark pages. A change applies "
+                                + "the next time Pinterest starts.")),
                         SettingsIcons.DARK_MODE));
             }
             patchToggle(ui, context, build, PatchFamily.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_BACK,
@@ -795,8 +829,19 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
             if (build.contains(PatchFamily.SWIPE_TO_CLOSE_PINS) && PatchFamily.Capability.PIN_PAGE_ARROWS.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.PIN_PAGE_ARROWS, L10n.t("Arrows on pin pages"),
                         L10n.t("Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways "
-                            + "swipe would take you. Swiping works either way. The change shows on the next pin you "
-                            + "open.")), SettingsIcons.TOOLS));
+                            + "swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and "
+                            + "it stays there on every pin. The change shows on the next pin you open.")), SettingsIcons.TOOLS));
+                ui.addPreference(mark(toggle(context, Settings.PLAIN_ARROWS, L10n.t("Plain arrows"),
+                        L10n.t("Draws the arrows on pin pages without their dark circle, with a soft shadow so they still "
+                            + "show on a white picture.")), SettingsIcons.SETTINGS));
+                ui.addPreference(mark(putArrowsBackRow(context), SettingsIcons.SETTINGS));
+            }
+            // Its own hook in Pinterest's activity: a build where that wasn't found has no row.
+            if (build.contains(PatchFamily.SWIPE_TO_CLOSE_PINS) && PatchFamily.Capability.VOLUME_KEYS.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.VOLUME_KEYS_CHANGE_PINS, L10n.t("Volume buttons change pins"),
+                        L10n.t("On a pin you opened, and in View, volume down goes to the next pin and volume up to the "
+                            + "one before. While it's on, the volume buttons don't change the volume there, videos "
+                            + "included. Everywhere else they work as always.")), SettingsIcons.TOOLS));
             }
             patchToggle(ui, context, build, PatchFamily.FULL_SIZE_PROFILE_PHOTOS, Settings.FULL_SIZE_PROFILE_PHOTOS,
                     L10n.t("Full-size profile photos"),
@@ -988,6 +1033,13 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     L10n.t("Board order when saving"),
                     L10n.t("Lists your boards in the Save to sheet in the order your profile shows them, a custom order "
                         + "included, instead of A to Z. The change shows the next time you save a pin."), SettingsIcons.FEED);
+            // Its own hooks on the saves that skip the sheet: no row where those weren't found.
+            if (build.contains(PatchFamily.BOARD_ORDER_WHEN_SAVING) && PatchFamily.Capability.ALWAYS_ASK_FOR_BOARD.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.ALWAYS_ASK_FOR_BOARD, L10n.t("Always ask for a board"),
+                        L10n.t("A Save that Pinterest would send straight to your profile opens the Save to sheet instead, "
+                            + "so you pick the board. The sheet's own Profile row still saves to your profile. The change "
+                            + "shows the next time you save a pin.")), SettingsIcons.FEED));
+            }
         }
 
         // In every build: a patched Pinterest isn't verified for its own links, so Android opens them
@@ -1746,6 +1798,34 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         }
         return L10n.t("Hides the comments and comment photos shown under a pin. The comment box and the way into all "
             + "comments stay. The change shows the next time the screen updates.");
+    }
+
+    /**
+     * Put the arrows back (#48): a tap moves both pin page arrows back to the sides, on a pin page
+     * open behind settings too. Nothing opens, so the row goes without a chevron.
+     */
+    private static Preference putArrowsBackRow(Context context) {
+        Row row = new Row(context);
+        row.setKey("action_put_arrows_back");
+        row.setTitle(L10n.t("Put the arrows back"));
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setSummary(putArrowsBackSummary());
+        row.setOnPreferenceClickListener(tapped -> {
+            boolean moved = PinPageArrows.moved();
+            PinPageArrows.putBack();
+            tapped.setSummary(putArrowsBackSummary());
+            Utils.showToastLong(moved ? L10n.t("The arrows are back at the sides.")
+                    : L10n.t("The arrows are already at the sides."));
+            return true;
+        });
+        return row;
+    }
+
+    static String putArrowsBackSummary() {
+        return PinPageArrows.moved()
+                ? L10n.t("You moved an arrow. Tap to put both back at the sides of the pin.")
+                : L10n.t("Both arrows sit at the sides of the pin. Drag one on a pin page to move it.");
     }
 
     /**

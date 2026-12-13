@@ -17,7 +17,7 @@ object Constants {
         signatures = setOf("df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"),
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1B1F23,
-        targets = listOf(AppTarget(version = "1.287.0", versionCode = 958)),
+        targets = listOf(AppTarget(version = "1.287.0", versionCode = 958), AppTarget(version = "1.288.0", versionCode = 959)),
     )
 
     // The rows of the Fakh Patches pages, a page per section and a header per group, in this order. A row is a switch,
@@ -31,6 +31,13 @@ object Constants {
     val ICON_ONLY_BUTTONS = Feature(
         "fakh_icon_only_buttons", "Icon-only floating buttons", "Appearance", restart = false,
         description = "Floating buttons such as Comment show without their text.", group = "FAB",
+    )
+    val HIDE_AGENT_SESSION_BUTTON = Feature(
+        "fakh_hide_agent_session_button", "Hide Copilot button", "Appearance", restart = false, group = "FAB",
+    )
+    val SEARCH_DEFAULT = Feature(
+        "fakh_search_default", "Default search category", "Appearance", restart = false, group = "Home",
+        description = "Opens this category when you press Enter in search.",
     )
     val HOME_HEADER_TEXT = Feature("fakh_home_title", "Home header text", "Appearance", group = "Home")
     val START_PAGE = Feature("fakh_start_page", "Start page", "Appearance", restart = false, group = "Home")
@@ -98,6 +105,10 @@ object Constants {
         "fakh_find_on_page", "Add Find on page menu", "Repositories", restart = false,
         group = "Overview",
     )
+    val REPOSITORY_MENU = Feature(
+        "fakh_repository_menu", "Repository menu", "Repositories", restart = false,
+        group = "Overview",
+    )
     val PIN_IMPORTANT_BRANCHES = Feature(
         "fakh_pinned_branches", "Pin important branches", "Repositories", restart = false,
         description = "develop, main, master, and staging.",
@@ -124,6 +135,11 @@ object Constants {
     val OPEN_PULL_REQUEST_FROM_REVIEW = Feature(
         "fakh_open_pull_request_from_review", "Open pull request from review links", "Repositories", restart = false,
         description = "A review notification opens its pull request, not only the review.",
+        group = "Navigation",
+    )
+    val RELEASE_SWIPE = Feature(
+        "fakh_release_swipe", "Swipe between releases", "Repositories", restart = false,
+        description = "Swipe a release left or right to open the next or previous one in its list.",
         group = "Navigation",
     )
 

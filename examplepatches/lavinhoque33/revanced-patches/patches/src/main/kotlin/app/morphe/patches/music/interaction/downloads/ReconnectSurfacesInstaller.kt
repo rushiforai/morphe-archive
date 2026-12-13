@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Written by lavinhoque33, 2026-11-26.
  */
@@ -41,11 +42,12 @@ private const val TITLE_TEXT = "Lcom/google/android/libraries/youtube/common/ui/
  * read of [installWatchMetadata] already holds the song's own served response; this gives the player's own code that
  * response, so nothing is drawn or opened by the fork.
  *
- * The redesigned player (9.40.51 and 9.45.51, which share one shape) keeps the actions beside the title in a presenter
- * whose direct binder `f(videoId, response)` binds the pill. The engagement panels of a response are registered by a
- * controller from the same response; its single-panel method is filtered while a response is replayed, so that only
- * the panel the pill refers to is registered. The title answers with an optional command, which is empty for a local
- * song; its getter is wrapped to answer the command of the response while that response's song is the one playing.
+ * The redesigned player (9.40.51, 9.45.51 and 9.50.51, which share one shape) keeps the actions beside the title in a
+ * presenter whose direct binder `f(videoId, response)` (`g` in 9.50.51) binds the pill. The engagement panels of a
+ * response are registered by a controller from the same response; its single-panel method is filtered while a response
+ * is replayed, so that only the panel the pill refers to is registered. The title answers with an optional command,
+ * which is empty for a local song; its getter is wrapped to answer the command of the response while that response's
+ * song is the one playing.
  *
  * Older versions keep the legacy Lyrics and Related tabs of [installMetadataTabs], which serve them there.
  */
@@ -69,11 +71,13 @@ private fun BytecodePatchContext.installSurfaces(
     abi: SurfacesAbi, host: String, reply: String, proto: String, titleType: String,
 ) {
     val presenter = mutableClassDefBy(abi.presenter)
-    val bind = presenter.methods.single { it.name == "f" && it.parameterTypes == listOf(SURFACES_STRING, reply) }
+    val bind = presenter.methods.single {
+        it.name == abi.binder && it.parameterTypes == listOf(SURFACES_STRING, reply)
+    }
     val pill = presenter.methods.single { it.name == "d" && it.parameterTypes == listOf(abi.pillView, abi.action) }
 
     val controller = mutableClassDefBy(abi.controller)
-    val register = controller.methods.single { it.name == "q" && it.parameterTypes == listOf(reply) }
+    val register = controller.methods.single { it.name == abi.register && it.parameterTypes == listOf(reply) }
     val panel = controller.methods.single { it.name == abi.panelName && it.parameterTypes == abi.panelParameters }
     val panelFirst = panel.implementation!!.instructions.first()
     check(panelFirst.opcode == Opcode.INVOKE_STATIC &&
@@ -104,7 +108,7 @@ private fun BytecodePatchContext.installSurfaces(
     presenter.interfaces.add(PRESENTER)
     presenter.addDownloadsBridge("rvxBindLyrics", listOf(SURFACES_STRING, SURFACES_OBJECT), "V", 4, """
         check-cast p2, $reply
-        invoke-virtual {p0, p1, p2}, ${presenter.type}->f($SURFACES_STRING$reply)V
+        invoke-virtual {p0, p1, p2}, ${presenter.type}->${abi.binder}($SURFACES_STRING$reply)V
         return-void
     """)
     // The stock visibility observer calls f again with the actual Watch reply when the player opens.
@@ -124,7 +128,7 @@ private fun BytecodePatchContext.installSurfaces(
     controller.interfaces.add(CONTROLLER)
     controller.addDownloadsBridge("rvxRegisterPanels", listOf(SURFACES_OBJECT), "V", 3, """
         check-cast p1, $reply
-        invoke-virtual {p0, p1}, ${controller.type}->q($reply)V
+        invoke-virtual {p0, p1}, ${controller.type}->${abi.register}($reply)V
         return-void
     """)
     register.addInstructions(0, "invoke-static/range {p0 .. p0}, $SURFACES->controller($SURFACES_OBJECT)V")
@@ -170,21 +174,23 @@ private fun BytecodePatchContext.installSurfaces(
 
 /** Observe the actual direct and nested key lookups in the 9.45 controller, without changing stock dispatch. */
 private fun BytecodePatchContext.installPanelLookupTrace(abi: SurfacesAbi, controller: MutableClass) {
-    val lookupType = abi.lookupType ?: return
+    val trace = abi.trace ?: return
+    val lookupType = trace.registry
     val resolver = controller.methods.single {
-        it.name == "f" && it.parameterTypes == listOf(abi.command, "Lvof;", "Z", "Z") && it.returnType == "Lvoh;"
+        it.name == trace.resolver && it.parameterTypes == listOf(abi.command, trace.resolverState, "Z", "Z") &&
+            it.returnType == trace.resolverResult
     }
     val registry = mutableClassDefBy(lookupType)
     val watchController = registry.fields.single { it.name == "d" && it.type == controller.type }
     val lookup = registry.methods.single {
-        it.name == "a" && it.parameterTypes == listOf(SURFACES_STRING) && it.returnType == "Lvpa;"
+        it.name == "a" && it.parameterTypes == listOf(SURFACES_STRING) && it.returnType == trace.lookupResult
     }
     val positions = resolver.implementation!!.instructions.withIndex().filter {
         it.value.opcode == Opcode.INVOKE_VIRTUAL &&
             it.value.getReference<MethodReference>()?.toString() == lookup.toString()
     }
     check(positions.size == 3) { "unexpected native panel resolver" }
-    val trace = "$SURFACES->panelLookup($SURFACES_OBJECT$SURFACES_STRING${SURFACES_OBJECT}Z)V"
+    val traceCall = "$SURFACES->panelLookup($SURFACES_OBJECT$SURFACES_STRING${SURFACES_OBJECT}Z)V"
 
     // The third lookup is a different endpoint family, not either show-panel path.
     for ((branch, position) in positions.take(2).withIndex()) {
@@ -194,7 +200,7 @@ private fun BytecodePatchContext.installPanelLookupTrace(abi: SurfacesAbi, contr
             move-result-object v0
             const/4 v1, $branch
             iget-object p0, p0, $watchController
-            invoke-static {p0, p1, v0, v1}, $trace
+            invoke-static {p0, p1, v0, v1}, $traceCall
             return-object v0
         """)
         val call = position.value as FiveRegisterInstruction
@@ -234,7 +240,7 @@ private fun installRelatedGetter(
     title.interfaces.add(TITLE)
     title.addDownloadsBridge("rvxRefreshRelated", emptyList(), "V", 3, """
         invoke-virtual {p0}, $titleType->${abi.titleRefresh}()V
-        iget-object v0, p0, $titleType->r:$TITLE_TEXT
+        iget-object v0, p0, $titleType->${abi.titleText}:$TITLE_TEXT
         const/4 v1, 0x1
         invoke-virtual {v0, v1}, Landroid/view/View;->setClickable(Z)V
         return-void
@@ -251,15 +257,36 @@ private class SurfacesAbi(
     val panelId: String,
     val titleRefresh: String,
     val command: String,
-    val lookupType: String? = null,
+    val trace: PanelTraceAbi? = null,
+    val binder: String = "f",
+    val register: String = "q",
+    val titleText: String = "r",
+)
+
+/** The controller's panel resolver and the registry that it asks for each panel key. */
+private class PanelTraceAbi(
+    val registry: String,
+    val resolver: String,
+    val resolverState: String,
+    val resolverResult: String,
+    val lookupResult: String,
 )
 
 /** The redesigned player's presenter, panel controller and title, by version. Other versions are served by tabs. */
 private fun surfacesAbi(version: String): SurfacesAbi? = when (version) {
+    // The direct binder is `g`: 9.50 added a `f(String, Z)` before it. The title's related text is the second of three.
+    "9.50.51" -> SurfacesAbi(
+        "Ljpg;", "Ljpm;", "Lalih;", "Lvqv;", "x",
+        listOf("Lallf;", "Lamuo;", "Z", "Laknd;", "Z", "Laelu;"),
+        "Luak;->z(Lallf;)Ljava/lang/String;", "w", "Laknd;",
+        PanelTraceAbi("Lvqz;", "e", "Lvpz;", "Lvqb;", "Lvqx;"),
+        binder = "g", register = "p", titleText = "o",
+    )
     "9.45.51" -> SurfacesAbi(
         "Ljls;", "Ljlw;", "Lakya;", "Lvoy;", "y",
         listOf("Lalax;", "Lamjv;", "Z", "Lakda;", "Z", "Laedt;"),
-        "Lsza;->bx(Lalax;)Ljava/lang/String;", "y", "Lakda;", "Lvpc;",
+        "Lsza;->bx(Lalax;)Ljava/lang/String;", "y", "Lakda;",
+        PanelTraceAbi("Lvpc;", "f", "Lvof;", "Lvoh;", "Lvpa;"),
     )
     "9.40.51" -> SurfacesAbi(
         "Ljlw;", "Ljma;", "Lakmy;", "Lvki;", "x",

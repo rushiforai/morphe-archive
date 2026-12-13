@@ -377,7 +377,7 @@ public final class ChatEntityExtractor {
                 int icon = MessageMenuRegistry.resolveDrawableId(context, "zds_ic_search_line_24", "zds_ic_my_documents_line_24");
                 int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Trích xuất STK · SĐT · Link · Vận đơn (X0R)" : "Extract Bank · Phone · Links · Tracking (X0R)",
+                    vi ? "Trích xuất STK · SĐT · Link · Vận đơn (Aurora)" : "Extract Bank · Phone · Links · Tracking (Aurora)",
                     vi ? "Quét cục bộ tin nhắn để gom nhanh số tài khoản, SĐT, link và mã vận đơn"
                         : "Offline scan of local messages for bank accounts, phones, links & tracking codes", null));
             }

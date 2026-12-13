@@ -203,45 +203,81 @@ internal fun findMusicSessionClass(): String {
 }
 
 /**
- * Replace every write of [classType] -> [fieldName] : Z with [value].
- *
- * The value is written immediately before the original `iput-boolean`, so every existing
- * branch keeps its own write and can no longer overwrite the forced value. This is more
- * reliable than appending instructions before `return-void`, because a branch can jump
- * directly to that return instruction.
- *
- * @return The number of writes that were changed.
+ * The boolean field of this class that its `toString()` prints right after the literal [label],
+ * for example `", hasPlus="`. Data classes keep these literals although R8 renames their fields.
  */
-internal fun forceBooleanField(classType: String, fieldName: String, value: Boolean): Int {
-    val mutableClass = mutableClassDefBy(classType)
-    var changed = 0
+internal fun ClassDef.booleanFieldPrintedAfter(label: String): String {
+    val instructions = methods
+        .singleOrNull { it.name == "toString" && it.parameterTypes.isEmpty() }
+        ?.instructionsList()
+        .orEmpty()
+    val labelIndex = instructions.indexOfFirst { it.stringValue() == label }
+    if (labelIndex < 0) throw PatchException("$type.toString() does not print '$label'")
 
-    mutableClass.methods.toList().forEach { method ->
-        val implementation = method.implementation ?: return@forEach
-        val fieldWriteIndexes = implementation.instructions.mapIndexedNotNull { index, instruction ->
-            if (instruction.opcode != Opcode.IPUT_BOOLEAN) return@mapIndexedNotNull null
+    return instructions
+        .drop(labelIndex + 1)
+        .takeWhile { it.stringValue() == null }
+        .firstNotNullOfOrNull { it.fieldReference() }
+        ?.takeIf { it.definingClass == type && it.type == "Z" }
+        ?.name
+        ?: throw PatchException("$type.toString() does not print a boolean field after '$label'")
+}
 
-            val field = instruction.fieldReference() ?: return@mapIndexedNotNull null
+/**
+ * Make every method that writes [classType] -> [fieldName] : Z leave [value] in the field.
+ *
+ * The value is written once more before each `return-void`, where no other register is needed
+ * any more. Changing the value at the original write is not safe: R8 shares one zero register
+ * between the defaults of many fields, so they would change too. `return-void` itself is replaced,
+ * so a branch that jumps to it runs the forced write instead of skipping it.
+ */
+internal fun forceBooleanField(classType: String, fieldName: String, value: Boolean) {
+    var changed = false
 
-            index.takeIf {
-                field.definingClass == classType &&
-                    field.name == fieldName &&
-                    field.type == "Z"
-            }
+    mutableClassDefBy(classType).methods.toList().forEach { method ->
+        val instructions = method.instructionsList()
+        val writeIndexes = instructions.indices.filter { index ->
+            val field = instructions[index].fieldReference()
+            instructions[index].opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == classType && field.name == fieldName && field.type == "Z"
+        }
+        if (writeIndexes.isEmpty()) return@forEach
+
+        val lastWrite = instructions[writeIndexes.last()] as TwoRegisterInstruction
+        val valueRegister = lastWrite.registerA
+        val objectRegister = lastWrite.registerB
+        val returnIndexes = method.returnVoidIndexes()
+
+        // The register must still hold the object when the method returns.
+        val keepsObject = returnIndexes.isNotEmpty() && returnIndexes.all { returnIndex ->
+            returnIndex > writeIndexes.last() &&
+                (writeIndexes.first()..returnIndex).none { instructions[it].overwrites(objectRegister) }
+        }
+        if (!keepsObject) {
+            throw PatchException("Cannot force $classType->$fieldName:Z at the end of ${method.name}")
         }
 
-        fieldWriteIndexes.asReversed().forEach { index ->
-            val sourceRegister = (implementation.instructions[index] as TwoRegisterInstruction).registerA
-            method.addInstructions(index, booleanConstantInstruction(sourceRegister, if (value) 1 else 0))
-            changed++
+        returnIndexes.asReversed().forEach { index ->
+            method.replaceInstruction(index, "const/4 v$valueRegister, ${if (value) "0x1" else "0x0"}")
+            method.addInstructions(
+                index + 1,
+                """
+                    iput-boolean v$valueRegister, v$objectRegister, $classType->$fieldName:Z
+                    return-void
+                """,
+            )
         }
+        changed = true
     }
 
-    if (changed == 0) {
-        throw PatchException("No write of $classType->$fieldName:Z was found")
-    }
+    if (!changed) throw PatchException("No write of $classType->$fieldName:Z was found")
+}
 
-    return changed
+/** Whether this instruction writes [register], also as the second half of a wide value. */
+private fun Instruction.overwrites(register: Int): Boolean {
+    if (!opcode.setsRegister()) return false
+    val target = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return target == register || (opcode.setsWideRegister() && target + 1 == register)
 }
 
 /**
@@ -381,12 +417,6 @@ private fun findReplacement(value: String, replacements: Array<out StringReplace
         .filter { value.contains(it.from) }
         .maxByOrNull { it.from.length }
         ?.let { value.replace(it.from, it.to) }
-}
-
-private fun booleanConstantInstruction(register: Int, value: Int): String = when {
-    register < 16 -> "const/4 v$register, 0x${value.toString(16)}"
-    register < 256 -> "const/16 v$register, 0x${value.toString(16)}"
-    else -> throw PatchException("Register v$register is too large for a boolean constant")
 }
 
 private fun constantStringInstruction(register: Int, value: String): String =

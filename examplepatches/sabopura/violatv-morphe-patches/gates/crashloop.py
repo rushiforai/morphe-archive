@@ -47,16 +47,29 @@ def crash_mpp(out):
     return target
 
 
+def online(serial):
+    try:
+        return adb(serial, "get-state").strip() == "device"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def main(argv):
     if len(argv) != 4:
         sys.exit(__doc__)
     serial, apkm, out = argv[1], argv[2], pathlib.Path(argv[3])
     out.mkdir(parents=True, exist_ok=True)
+    if not online(serial):
+        print(f"R5: no device {serial}, so nothing was tried")
+        return 2
     os.environ["VIOLATV_MPP"] = str(crash_mpp(out))
     if patch.main(["patch.py", apkm, str(out / "crash"), "-e", CRASH]) != 0:
         sys.exit("patching the crash build failed")
     # Every applied feature but self-repair may be stopped.
     applied = len(smoke.ledger(out / "crash" / "patched.apk").get("applied", {})) - 1
+    if applied <= 0:
+        print("R5: patched app holds no ledger features, so nothing was tested")
+        return 2
     limit = CRASHES + math.ceil(math.log2(max(applied, 2))) + 1
     adb(serial, "uninstall", PACKAGE)
     if "Success" not in adb(serial, "install", out / "crash" / "patched.apk"):
@@ -68,8 +81,15 @@ def main(argv):
         for start in range(1, limit + 3):
             adb(serial, "logcat", "-c")
             adb(serial, "shell", "am", "start", "-n", f"{PACKAGE}/{PACKAGE}.core.LandingActivity")
-            time.sleep(SURVIVE)
-            chunk = adb(serial, "logcat", "-d", "-s", "ViolaTV:*", "AndroidRuntime:E")
+            # Break early once a crash already landed (crashing starts die in ~2 s instead of waiting 14 s);
+            # surviving starts still wait the full SURVIVE (14 s) past ViolaTV's 10 s mark.
+            deadline = time.time() + SURVIVE
+            chunk = ""
+            for _ in range(SURVIVE):
+                time.sleep(1)
+                chunk = adb(serial, "logcat", "-d", "-s", "ViolaTV:*", "AndroidRuntime:E")
+                if "FATAL EXCEPTION" in chunk or time.time() >= deadline:
+                    break
             # Up means: no crash in this start, and a Twitch screen past the start screen in front
             # (after a crash Android may start the process again, so a running process proves nothing).
             focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")

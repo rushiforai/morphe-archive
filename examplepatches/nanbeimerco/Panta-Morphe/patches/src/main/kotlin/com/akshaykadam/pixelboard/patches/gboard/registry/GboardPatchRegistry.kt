@@ -29,6 +29,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiW
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiInitPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiRefreshPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803SmartEditInitPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1883HandlerTagPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesSettingsPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.generated.GboardTargetAdmission
@@ -86,6 +87,7 @@ val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
         gboardAiWritingTools1803GenAiInitPatch,
         gboardAiWritingTools1803GenAiRefreshPatch,
         gboardAiWritingTools1803SmartEditInitPatch,
+        gboardAiWritingTools1883HandlerTagPatch,
     )
 }
 
@@ -131,7 +133,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     val signingCertificate = stringOption(
         key = SIGNING_CERTIFICATE_SHA256_OPTION,
         title = "Signing certificate SHA-256",
-        description = "SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10.",
+        description = "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
     ) { value ->
         isValidSigningCertificateSha256(value)
     }
@@ -153,14 +155,12 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
 }
 
 object GboardPublishedPatchCatalog {
-    val publishedRegistrations: Set<Patch<*>> = (
-        linkedSetOf<Patch<*>>(
-            gboardAdvancedVoiceTypingPatch,
-            gboardAiWritingToolsPatch,
-            gboardSignatureBypassPatch,
-            gboardPackageRenamePatch,
-        ) + pantaPublishedPatches
-    ).filterTo(linkedSetOf()) { patch -> patch.name != null }
+    val publishedRegistrations: Set<Patch<*>> = (linkedSetOf(
+        gboardAdvancedVoiceTypingPatch,
+        gboardAiWritingToolsPatch,
+        gboardSignatureBypassPatch,
+        gboardPackageRenamePatch,
+    ) + pantaPublishedPatches).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     @Suppress("DEPRECATION")
     fun publishedInventory(version: String): String {

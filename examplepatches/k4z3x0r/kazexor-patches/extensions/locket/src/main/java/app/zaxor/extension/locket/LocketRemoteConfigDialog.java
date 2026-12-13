@@ -73,6 +73,7 @@ final class LocketRemoteConfigDialog extends Dialog {
     private View sheetContainer;
     private LinearLayout listCard;
     private LinearLayout chipsRow;
+    private LinearLayout presetsRow;
     private TextView countSummary;
     private TextView resetAllBtn;
     private FilterMode activeFilter = FilterMode.ALL;
@@ -285,7 +286,63 @@ final class LocketRemoteConfigDialog extends Dialog {
         container.addView(chipScroll);
         renderFilterChips();
 
+        TextView presetHdr = new TextView(hostActivity);
+        presetHdr.setText(LocketI18n.tr("Cờ ẩn đã xác minh (1 chạm):", "Verified Hidden Lab Presets (1-tap):"));
+        presetHdr.setTextColor(LocketTheme.COLOR_WHITE_60);
+        presetHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        presetHdr.setTypeface(theme.fontSemibold);
+        presetHdr.setPadding(theme.dp(2), theme.dp(8), 0, theme.dp(4));
+        container.addView(presetHdr);
+
+        HorizontalScrollView presetScroll = new HorizontalScrollView(hostActivity);
+        presetScroll.setHorizontalScrollBarEnabled(false);
+        presetsRow = new LinearLayout(hostActivity);
+        presetsRow.setOrientation(LinearLayout.HORIZONTAL);
+        presetScroll.addView(presetsRow);
+        container.addView(presetScroll);
+        renderVerifiedPresets();
+
         return container;
+    }
+
+    private void renderVerifiedPresets() {
+        if (presetsRow == null) return;
+        presetsRow.removeAllViews();
+        java.util.Map<String, String> overrides = LocketRemoteConfigStore.getAllOverrides();
+        for (final String[] spec : LocketRemoteConfigStore.VERIFIED_LAB_PRESETS) {
+            final String key = spec[0];
+            final String targetVal = spec[1];
+            final String label = LocketI18n.tr(spec[2], spec[3]);
+            final boolean active = targetVal.equalsIgnoreCase(overrides.get(key));
+
+            TextView chip = new TextView(hostActivity);
+            chip.setText((active ? "✓ " : "+ ") + label);
+            chip.setTextColor(active ? LocketTheme.COLOR_SHEET_BG : LocketTheme.COLOR_WHITE);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            chip.setTypeface(active ? theme.fontBold : theme.fontMedium);
+            chip.setPadding(theme.dp(11), theme.dp(5), theme.dp(11), theme.dp(5));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(active ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_CARD_BG);
+            bg.setCornerRadius(theme.dp(14));
+            if (!active) {
+                bg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
+            }
+            chip.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = theme.dp(6);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                if (active) {
+                    LocketRemoteConfigStore.removeOverride(hostActivity, key);
+                } else {
+                    LocketRemoteConfigStore.setOverride(hostActivity, key, targetVal);
+                }
+                notifyChange();
+                reloadEntries();
+            });
+            presetsRow.addView(chip);
+        }
     }
 
     private void renderFilterChips() {
@@ -328,6 +385,7 @@ final class LocketRemoteConfigDialog extends Dialog {
                 ? (allEntries.size() + " khóa  •  " + modifiedCount + " đang ghi đè  •  Native tức thì / JS cần khởi động lại")
                 : (allEntries.size() + " keys  •  " + modifiedCount + " overridden  •  Native live / JS on restart"));
         resetAllBtn.setVisibility(modifiedCount > 0 ? View.VISIBLE : View.GONE);
+        renderVerifiedPresets();
         renderFilteredList();
     }
 

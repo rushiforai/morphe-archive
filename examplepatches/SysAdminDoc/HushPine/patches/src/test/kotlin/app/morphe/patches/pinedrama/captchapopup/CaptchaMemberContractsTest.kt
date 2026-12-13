@@ -73,6 +73,52 @@ class CaptchaMemberContractsTest {
     }
 
     @Test
+    fun `a callback whose onFail R8 renamed refuses the request through its one int method`() {
+        // PineDrama 48.2.3: the callback interface keeps onSuccess but its onFail is LIZ(I)V.
+        val callback = interfaceDef(
+            "Ltest/RenamedCallback;",
+            methods = listOf(
+                method("Ltest/RenamedCallback;", "LIZ", listOf("I"), "V"),
+                method("Ltest/RenamedCallback;", "onSuccess", listOf("I", "Lorg/json/JSONObject;"), "V"),
+            ),
+        )
+        val request = classDef(
+            "Ltest/Request;",
+            methods = listOf(
+                method("Ltest/Request;", "getActivity", emptyList(), ACTIVITY),
+                method("Ltest/Request;", "getServiceType", emptyList(), STRING),
+            ),
+        )
+        val all = resolver(callback, request)
+
+        assertSame(callback, requireRiskControlMembers(request.type, callback.type, all))
+        assertEquals("LIZ", callback.riskControlFailName(all))
+        assertEquals("invoke-interface", callback.instanceInvokeKind())
+    }
+
+    @Test
+    fun `a renamed callback with two int methods is refused rather than guessed at`() {
+        val callback = interfaceDef(
+            "Ltest/AmbiguousCallback;",
+            methods = listOf(
+                method("Ltest/AmbiguousCallback;", "LIZ", listOf("I"), "V"),
+                method("Ltest/AmbiguousCallback;", "LIZIZ", listOf("I"), "V"),
+            ),
+        )
+        val request = classDef(
+            "Ltest/Request;",
+            methods = listOf(
+                method("Ltest/Request;", "getActivity", emptyList(), ACTIVITY),
+                method("Ltest/Request;", "getServiceType", emptyList(), STRING),
+            ),
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            requireRiskControlMembers(request.type, callback.type, resolver(callback, request))
+        }
+    }
+
+    @Test
     fun `dismiss calls resolve through class and interface parents`() {
         val classBase = classDef(
             "Ltest/ClassDismissBase;",

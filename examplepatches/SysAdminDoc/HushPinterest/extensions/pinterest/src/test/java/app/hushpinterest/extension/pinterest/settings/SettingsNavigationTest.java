@@ -1333,6 +1333,8 @@ public class SettingsNavigationTest {
         summaryContains(Settings.HIDE_REFINE_SEARCH.key, "\"Refine your search\" lists of suggested searches", "pins close up", "next time results load");
         summaryContains(Settings.HIDE_BLOCKED_PEOPLE.key, "accounts you've blocked", "home feed, search and related pins",
                 "Open Blocked accounts in Pinterest's settings once", "Knows no blocked accounts yet.");
+        summaryContains(Settings.BOARDS_OPEN_ON_SAVES.key, "open on All saves", "\"Show recommendations first\"",
+                "one tap away", "nothing changes on your account", "next time you open a board");
         summaryContains(Settings.HIDE_SAVED_PINS.key, "out of your home feed", "Your boards still show them");
         summaryContains(Settings.BACK_LEAVES_HOME.key, "scrolled down Home", "Back leaves Pinterest",
                 "instead of jumping to the top");
@@ -1358,10 +1360,16 @@ public class SettingsNavigationTest {
         summaryContains(Settings.HIDE_PIN_DESCRIPTION.key, "title and description", "likes and comments bar stays", "posted date and image size");
         summaryContains(Settings.SHOW_IMAGE_SIZE.key, "width and height", "largest copy", "Videos show nothing");
         summaryContains(Settings.SWIPE_TO_CLOSE_PINS.key, "pulling it down", "Back and the back arrow", "next pin you open");
-        summaryContains(Settings.PIN_PAGE_ARROWS.key, "arrow buttons", "pins before and after it", "Swiping works either way", "next pin you open");
+        summaryContains(Settings.PIN_PAGE_ARROWS.key, "arrow buttons", "pins before and after it", "Swiping works either way",
+                "Drag an arrow", "next pin you open");
+        summaryContains(Settings.PLAIN_ARROWS.key, "without their dark circle", "soft shadow", "white picture");
+        summaryContains(Settings.VOLUME_KEYS_CHANGE_PINS.key, "in View", "volume down goes to the next pin",
+                "don't change the volume there", "work as always");
         summaryContains(Settings.FULL_SIZE_PROFILE_PHOTOS.key, "profile photo", "full size", "next profile you open");
         summaryContains(Settings.BEST_VIDEO_QUALITY.key, "largest size", "more data", "next video you open");
         summaryContains(Settings.BOARD_ORDER_WHEN_SAVING.key, "Save to sheet", "custom order", "A to Z");
+        summaryContains(Settings.ALWAYS_ASK_FOR_BOARD.key, "straight to your profile", "Save to sheet",
+                "Profile row", "next time you save a pin");
         summaryContains(Settings.LIKE_COMMENT_HISTORY.key, "pins you like", "comments you post", "stays on this phone");
         summaryContains(Settings.NO_PIN_VIDEO_AUTOPLAY.key, "tap play", "go back to", "next pin you open");
         summaryContains(Settings.START_PIN_VIDEOS_MUTED.key, "sound off", "speaker", "next pin you open");

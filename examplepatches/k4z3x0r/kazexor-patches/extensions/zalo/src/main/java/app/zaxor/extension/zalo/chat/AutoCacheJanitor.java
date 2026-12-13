@@ -238,8 +238,8 @@ public final class AutoCacheJanitor {
         box.addView(title);
 
         TextView desc = ZaloUi.text(activity,
-            vi ? "Chỉ quét thư mục bộ nhớ đệm tạm tái tạo được (cache). Tuyệt đối giữ nguyên tin nhắn, cơ sở dữ liệu, ảnh đã lưu và kho X0R."
-                : "Scans regenerable app cache folders only. Strictly preserves chats, databases, downloads, and X0R vaults.",
+            vi ? "Chỉ quét thư mục bộ nhớ đệm tạm tái tạo được (cache). Tuyệt đối giữ nguyên tin nhắn, cơ sở dữ liệu, ảnh đã lưu và kho Aurora."
+                : "Scans regenerable app cache folders only. Strictly preserves chats, databases, downloads, and Aurora vaults.",
             darkMode);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         desc.setTextColor(ZaloUi.secondaryText(darkMode));

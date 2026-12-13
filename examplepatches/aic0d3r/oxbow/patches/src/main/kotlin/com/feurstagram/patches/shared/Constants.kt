@@ -19,7 +19,7 @@ object Constants {
         appIconColor = 0xFC483C,
         // Pinned to the tested build; bump on each Instagram update after verifying patches.
         targets = listOf(
-            AppTarget(version = "456.1.0.56.78"),
+            AppTarget(version = "458.0.0.58.163"),
         ),
     )
 }

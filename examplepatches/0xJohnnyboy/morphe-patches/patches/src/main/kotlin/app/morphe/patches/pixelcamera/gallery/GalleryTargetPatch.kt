@@ -146,27 +146,46 @@ internal val galleryTargetPatch = bytecodePatch {
                 } == true
         }
         val preflightImpl = checkNotNull(preflight.implementation)
-        check(preflightImpl.registerCount == 9)
+        val firstParameterRegister = preflightImpl.registerCount - preflight.parameterTypes.size - 1
+        check(firstParameterRegister in 6..7) {
+            "Unsupported Photos preflight register layout: ${preflightImpl.registerCount} registers"
+        }
         val overlayCall = preflightImpl.instructions.indexOfFirst {
             (it as? ReferenceInstruction)?.reference?.toString() ==
                 "Landroid/view/Window;->setSharedElementsUseOverlay(Z)V"
         }
         check(overlayCall > 4)
         val afterPhotosChecks = preflightImpl.newLabelForIndex(overlayCall - 4)
-        // The common launch tail uses both callback IDs assigned by the stock Photos checks.
-        fun callbackId(register: Int, expected: Int): Int {
-            val assignment = preflightImpl.instructions.take(overlayCall - 4).single {
+        // The common launch tail uses callback IDs assigned before its shared entry point.
+        fun callbackId(register: Int): Int {
+            val assignment = preflightImpl.instructions.take(overlayCall - 4).lastOrNull {
                 (it.opcode == Opcode.CONST_4 || it.opcode == Opcode.CONST_16) &&
-                    (it as OneRegisterInstruction).registerA == register &&
-                    (it as NarrowLiteralInstruction).narrowLiteral == expected
-            }
+                    (it as OneRegisterInstruction).registerA == register
+            } ?: error("Could not find Photos callback ID in v$register")
             return (assignment as NarrowLiteralInstruction).narrowLiteral
         }
-        val failureCallback = callbackId(4, 8)
-        val cancellationCallback = callbackId(6, 7)
-        // Index 5 is the first instruction after the existing in-progress guard.
-        check(preflightImpl.instructions[4].opcode == Opcode.RETURN_VOID)
-        check(preflightImpl.instructions[5].opcode == Opcode.IGET_OBJECT)
+        val failureCallback = callbackId(4)
+        // Older builds initialize the Throwable callback in v6 before the shared tail.
+        // In 11.3.038, v6 is p0 and the callback ID is initialized in the tail itself.
+        val cancellationCallback = if (6 < firstParameterRegister) callbackId(6) else null
+
+        val preflightInstructions = preflightImpl.instructions
+        val guardIndex = preflightInstructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.IF_EQZ || instruction.opcode == Opcode.IF_NEZ
+        }
+        check(guardIndex > 0 && preflightInstructions[guardIndex - 1].opcode == Opcode.MOVE_RESULT) {
+            "Could not find the Photos preflight in-progress guard"
+        }
+        val preflightEntry = when (preflightInstructions[guardIndex].opcode) {
+            Opcode.IF_EQZ -> {
+                check(preflightInstructions[guardIndex + 1].opcode == Opcode.RETURN_VOID) {
+                    "Unexpected Photos preflight return guard"
+                }
+                guardIndex + 2
+            }
+            Opcode.IF_NEZ -> guardIndex + 1
+            else -> error("Unsupported Photos preflight guard")
+        }
         val bypass = """
             iget-object v0, p0, $context
             ${enabledAndUnlocked("immich_check_photos")}
@@ -176,24 +195,27 @@ internal val galleryTargetPatch = bytecodePatch {
             invoke-virtual {v1, v2}, Landroid/content/pm/PackageManager;->getLaunchIntentForPackage(Ljava/lang/String;)Landroid/content/Intent;
             move-result-object v1
             const/16 v4, $failureCallback
-            const/16 v6, $cancellationCallback
+            ${cancellationCallback?.let { "const/16 v6, $it" }.orEmpty()}
             nop
             :immich_check_photos
             nop
         """.trimIndent().toInstructions(preflight).toMutableList()
         bypass[bypass.lastIndex - 1] = BuilderInstruction21t(Opcode.IF_NEZ, 1, afterPhotosChecks)
-        bypass.forEachIndexed { index, instruction -> preflightImpl.addInstruction(5 + index, instruction) }
-        val originalPreflight = preflightImpl.newLabelForIndex(5 + bypass.size)
+        bypass.forEachIndexed { index, instruction -> preflightImpl.addInstruction(preflightEntry + index, instruction) }
+        val originalPreflight = preflightImpl.newLabelForIndex(preflightEntry + bypass.size)
+        if (preflightInstructions[guardIndex].opcode == Opcode.IF_EQZ) {
+            preflightImpl.replaceInstruction(guardIndex, BuilderInstruction21t(
+                Opcode.IF_EQZ,
+                (preflightInstructions[guardIndex] as OneRegisterInstruction).registerA,
+                preflightImpl.newLabelForIndex(preflightEntry)
+            ))
+        }
         bypass.dropLast(2).forEachIndexed { index, instruction ->
             if (instruction.opcode == Opcode.IF_EQZ || instruction.opcode == Opcode.IF_NEZ) {
-                preflightImpl.replaceInstruction(5 + index, BuilderInstruction21t(
+                preflightImpl.replaceInstruction(preflightEntry + index, BuilderInstruction21t(
                     instruction.opcode, (instruction as OneRegisterInstruction).registerA, originalPreflight
                 ))
             }
         }
-        // The original guard jumps to the stock preflight entry. Retarget it to the new entry.
-        preflightImpl.replaceInstruction(3, BuilderInstruction21t(
-            Opcode.IF_EQZ, 0, preflightImpl.newLabelForIndex(5)
-        ))
     }
 }

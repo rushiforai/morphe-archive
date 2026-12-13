@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/aic0d3r/oxbow/releases/latest"><img src="https://img.shields.io/github/v/release/aic0d3r/oxbow?color=2ea44f" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <a href="https://github.com/aic0d3r/oxbow/releases"><img src="https://img.shields.io/badge/works%20with-Instagram%20456.1.0.56.78-8a2be2" alt="Instagram 456.1.0.56.78"></a>
+  <a href="https://github.com/aic0d3r/oxbow/releases"><img src="https://img.shields.io/badge/works%20with-Instagram%20458.0.0.58.163-8a2be2" alt="Instagram 458.0.0.58.163"></a>
 </p>
 
 Open Instagram to answer a friend's DM or check their story without getting pulled into Reels. Oxbow is a free, open-source patched Android Instagram that turns off the home feed, Reels, Explore, and ads from the first launch. You keep messages, stories, search, and profiles, plus native media downloads, HD profile pictures, ghost mode, and tracker-free links.
@@ -185,10 +185,10 @@ Piko and HushGram work as toolkits where you pick patches and switch on what you
 | Ghost mode | No | Yes | Yes | **Yes** |
 | Tracker-free links | No | Yes | Yes | **Yes** |
 | Comments off | No | Yes | Yes | **Yes** |
-| Patch in Morphe Manager | No (APKs only) | Yes (`patches-3.11.1.mpp`) | Yes (patch source) | **Yes** (source + `.mpp` per release) |
-| Latest Instagram supported | 456.0 | 456.0 pre-release (452.1 stable) | 456.0 | **456.1** |
+| Patch in Morphe Manager | No (APKs only) | Yes (`patches-3.12.0.mpp`) | Yes (patch source) | **Yes** (source + `.mpp` per release) |
+| Latest Instagram supported | 458.0 | 456.0 | 457.0 | **458.0** |
 
-*Compared from each project's README, patch list, and releases in November 2026. Spot an error? [Open an issue](https://github.com/aic0d3r/oxbow/issues/new/choose).*
+*Compared from each project's README, patch list, and releases in December 2026. Spot an error? [Open an issue](https://github.com/aic0d3r/oxbow/issues/new/choose).*
 
 If Oxbow looks like the setup you wanted, a star on GitHub helps other people find it.
 

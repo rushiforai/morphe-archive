@@ -104,7 +104,6 @@ source,target
 %1$s: one of %3$s files didn't finish,%1$s: one of %3$s files didn't finish
 %1$s: one of %3$s files might not have finished,%1$s: one of %3$s files might not have finished
 "%2$s rules, but the limit is %1$s. Nothing changed.","%2$s rules, but the limit is %1$s. Nothing changed."
-(unsent),(unsent)
 1 comment or reply loaded,1 comment or reply loaded
 1 field overridden,1 field overridden
 1 field will be overridden when requested,1 field will be overridden when requested
@@ -128,7 +127,6 @@ A port is a whole number from 1 to 65535,A port is a whole number from 1 to 6553
 "A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.","A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out."
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.,A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.
 A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.
-AI Self,AI Self
 AI Tako,AI Tako
 AI chat,AI chat
 AI-generated posts,AI-generated posts
@@ -153,7 +151,6 @@ Added %1$s seen videos,Added %1$s seen videos
 Added %1$s seen videos.,Added %1$s seen videos.
 Added 1 seen video,Added 1 seen video
 Added 1 seen video.,Added 1 seen video.
-"Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.","Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest."
 "Adds PineDrama's translate button next to the comment count. One tap translates every comment, and another shows the originals again.","Adds PineDrama's translate button next to the comment count. One tap translates every comment, and another shows the originals again."
 "Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.","Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on."
 Ads,Ads
@@ -288,6 +285,7 @@ Choose what reaches your feed,Choose what reaches your feed
 Choose which bottom tabs stay visible.,Choose which bottom tabs stay visible.
 "Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.","Choose which feed tabs stay visible. If only For You is left, its tab name is hidden."
 Choose which rows and controls appear,Choose which rows and controls appear
+Clean full screen,Clean full screen
 Clean up shared links,Clean up shared links
 Clear,Clear
 Clear all,Clear all
@@ -298,7 +296,6 @@ Clear display,Clear display
 Clear display delay,Clear display delay
 Clear display isn't available for this video,Clear display isn't available for this video
 "Clear display you turn on stays on as you swipe to the next video. Off, each new video starts with its controls showing.","Clear display you turn on stays on as you swipe to the next video. Off, each new video starts with its controls showing."
-Clear kept messages,Clear kept messages
 Clear preset,Clear preset
 Clear search,Clear search
 Clear search history,Clear search history
@@ -742,6 +739,7 @@ Imported: %1$s. Pick another file to replace it.,Imported: %1$s. Pick another fi
 Importing new history ended Undo for the earlier clear. You can clear the imported history.,Importing new history ended Undo for the earlier clear. You can clear the imported history.
 Importing watch history,Importing watch history
 In a chat,In a chat
+"In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.","In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide."
 Inbox,Inbox
 Include diagnostic events,Include diagnostic events
 Included diagnostics,Included diagnostics
@@ -768,13 +766,11 @@ Keep the screen's refresh rate,Keep the screen's refresh rate
 "Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.","Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only."
 Keep this string to %1$s characters or fewer,Keep this string to %1$s characters or fewer
 Keep this structured value to %1$s KB or less,Keep this structured value to %1$s KB or less
-Keep unsent messages,Keep unsent messages
 Keep videos out of Watch history,Keep videos out of Watch history
 "Keep what you search for out of the search history PineDrama saves on this phone. Searches already there stay until you delete them, and PineDrama's servers may still keep their own record.","Keep what you search for out of the search history PineDrama saves on this phone. Searches already there stay until you delete them, and PineDrama's servers may still keep their own record."
 Keep your place in History and Favorites,Keep your place in History and Favorites
 "Keeps logging until you turn it off, even after a restart. PineDrama can feel slower while it's on.","Keeps logging until you turn it off, even after a restart. PineDrama can feel slower while it's on."
 Kept an interrupted change. Restart PineDrama to apply.,Kept an interrupted change. Restart PineDrama to apply.
-Kept so far: %1$d,Kept so far: %1$d
 "Kept to %1$s, the nearest value this row allows","Kept to %1$s, the nearest value this row allows"
 Kinds of post,Kinds of post
 LIVE,LIVE
@@ -856,7 +852,6 @@ Make sticker,Make sticker
 Making a video of the photos,Making a video of the photos
 Making your sticker,Making your sticker
 Manager,Manager
-Mark kept messages,Mark kept messages
 Mark saved videos,Mark saved videos
 Marked as not interested,Marked as not interested
 Match locale and timezone to country,Match locale and timezone to country
@@ -958,7 +953,6 @@ Not saved yet,Not saved yet
 Not seen,Not seen
 Not seen yet,Not seen yet
 "Nothing has been checked yet, so there's nothing to report.","Nothing has been checked yet, so there's nothing to report."
-Nothing has been kept,Nothing has been kept
 "Nothing has been looked up yet. Use the app for a moment, then come back.","Nothing has been looked up yet. Use the app for a moment, then come back."
 Nothing in this list matches,Nothing in this list matches
 Nothing is playing to seek,Nothing is playing to seek
@@ -1085,7 +1079,6 @@ PineDrama didn't accept the feedback. Try again later.,PineDrama didn't accept t
 "PineDrama gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.","PineDrama gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone."
 PineDrama gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.,PineDrama gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.
 "PineDrama hasn't loaded this setting yet. Open the part of the app that uses it, then come back.","PineDrama hasn't loaded this setting yet. Open the part of the app that uses it, then come back."
-PineDrama isn't ready. Open your Inbox first.,PineDrama isn't ready. Open your Inbox first.
 "PineDrama may have taken this message. Delivery isn't confirmed, so it won't be retried today.","PineDrama may have taken this message. Delivery isn't confirmed, so it won't be retried today."
 PineDrama opens a Share to sheet a few seconds after it saves a video. This stops it. The share button and the saved notice stay as they are.,PineDrama opens a Share to sheet a few seconds after it saves a video. This stops it. The share button and the saved notice stay as they are.
 PineDrama read it,PineDrama read it
@@ -1198,9 +1191,6 @@ Remove feed ads,Remove feed ads
 Remove the imported font,Remove the imported font
 Remove watermark,Remove watermark
 Removed %1$s,Removed %1$s
-Removed: %1$d,Removed: %1$d
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.,Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.
-Removing the kept messages,Removing the kept messages
 "Reopen HushPine settings, then choose the file","Reopen HushPine settings, then choose the file"
 Replace values when PineDrama asks for them,Replace values when PineDrama asks for them
 Replay in the background,Replay in the background
@@ -1476,7 +1466,6 @@ Skipped a creator pattern that's too long: %1$s,Skipped a creator pattern that's
 Skipping videos with %1$s,Skipping videos with %1$s
 Sleep timer off,Sleep timer off
 Slide to change the hold speed,Slide to change the hold speed
-"Some are still there. Open your Inbox, then try again.","Some are still there. Open your Inbox, then try again."
 Some of these notes are in English.,Some of these notes are in English.
 Some recording files remain. Try deleting them again.,Some recording files remain. Try deleting them again.
 Something is missing from %1$s. Tap for the whole report.,Something is missing from %1$s. Tap for the whole report.
@@ -1809,7 +1798,6 @@ Undo last restore or reset,Undo last restore or reset
 Undoing the last change,Undoing the last change
 Unknown resolution,Unknown resolution
 Unpersonalized feed videos,Unpersonalized feed videos
-Unsent messages,Unsent messages
 "Up to %1$d speeds from %2$s to %3$s, separated by commas. Example: 0.5, 1, 1.5, 2, 2.5, 3. Leave empty for PineDrama's list. Restart PineDrama to apply this.","Up to %1$d speeds from %2$s to %3$s, separated by commas. Example: 0.5, 1, 1.5, 2, 2.5, 3. Leave empty for PineDrama's list. Restart PineDrama to apply this."
 "Use PineDrama's own hold, pull down and release gesture to keep playing at the hold speed, 2x unless Playback sets another.","Use PineDrama's own hold, pull down and release gesture to keep playing at the hold speed, 2x unless Playback sets another."
 Use Save report for this large report,Use Save report for this large report
@@ -1873,7 +1861,6 @@ What's new,What's new
 "When PineDrama starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from PineDrama's next start.","When PineDrama starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from PineDrama's next start."
 "When a video ends in full screen, stay on it instead of moving to the next one. Swiping still moves on.","When a video ends in full screen, stay on it instead of moving to the next one. Swiping still moves on."
 "When a video ends while PineDrama plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.","When a video ends while PineDrama plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it."
-"When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.","When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed."
 "When the budget runs out, the video on screen plays to its end before the hold starts, and you can't swipe to another video meanwhile. If the fade already dimmed the feed, the hold starts right away. Needs a hold. It waits %1$d minutes at most.","When the budget runs out, the video on screen plays to its end before the hold starts, and you can't swipe to another video meanwhile. If the fade already dimmed the feed, the hold starts right away. Needs a hold. It waits %1$d minutes at most."
 "When the video without the watermark can't be fetched, save PineDrama's own watermarked copy instead and say so. It's the size PineDrama's own save uses, so it may be smaller than the quality you picked.","When the video without the watermark can't be fetched, save PineDrama's own watermarked copy instead and say so. It's the size PineDrama's own save uses, so it may be smaller than the quality you picked."
 When to send,When to send

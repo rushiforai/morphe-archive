@@ -6,18 +6,21 @@ import java.io.IOException;
 import java.net.URI;
 
 /**
- * Network content blocking, invoked from Instagram's TigonServiceLayer just
- * after each request URI is materialised. Throwing an IOException there makes
- * Instagram treat the request as a network failure and the surface stays empty.
- *
- * Toggleable blocks are gated on {@link Config}; analytics and commerce
- * endpoints are always blocked.
+ * Content policy and parse-level filtering. Content requests stay on Instagram's
+ * native transport and are redacted by {@link ResponseFilter} once responses arrive;
+ * only telemetry, ghost story-seen, comment lists and endless-scroll chaining cancel
+ * before sending.
  */
 public final class Block {
 
     private Block() {}
 
-    /** Account/user recommendation surfaces ("Suggested for you", chaining, ...). */
+    /**
+     * Account/user recommendation surfaces ("Suggested for you", chaining, ...).
+     * {@code /discover/surface_with_su/} is deliberately absent: the same response
+     * carries a profile's mutual followers, and its "Mutual" tab never loads once
+     * the suggestions in it are emptied.
+     */
     private static final String[] SUGGESTED = {
             "/discover/ayml/",
             "/discover/sectioned_ayml/",
@@ -26,7 +29,6 @@ public final class Block {
             "/discover/suggested_businesses/",
             "/discover/recs_from_friends_suggestions/",
             "/discover/recs_from_friends_user_info/",
-            "/discover/surface_with_su/",
             "/discover/fetch_suggestion_details/",
             "/discover/account_discovery/",
             "/discover/reshare_suggestions/",
@@ -79,6 +81,9 @@ public final class Block {
     /** Ad-delivery surfaces injected into feed, stories, profile, DMs, explore, commerce. */
     private static final String[] ADS = {
             "/api/v1/ads/",
+            // Story ads, injected between the stories of the people you follow. No
+            // trailing slash: the family has a "_www" sibling.
+            "/feed/injected_reels_media",
             "/feed/async_ads_ranking/",
             "/feed/contextual_multi_ads/",
             "/feed/shop_everything_feed_of_ads",
@@ -94,61 +99,125 @@ public final class Block {
             "/commerce/product_collections/ads_collection_page/",
     };
 
-    /** Main hook: throw if this request should be blocked. */
-    public static void throwIfBlocked(URI uri) throws IOException {
+    /**
+     * Analytics sinks cancelled before sending. Login, two-factor, integrity and
+     * security checks, uploads, configuration and content requests keep going.
+     */
+    private static final String[] TELEMETRY = {
+            "/pigeon_nest",
+            "/logging_client_events",
+            "/launcher/mobileconfiglogging/",
+            "/news/log/",
+            "/fbevents.js",
+    };
+
+    static boolean isTelemetry(String path) {
+        return path != null && containsAny(path, TELEMETRY);
+    }
+
+    /** The request listing a media's comments (not the caption+comments stream). */
+    static boolean isCommentList(String path) {
+        return path != null && path.contains("/api/v1/media/") && path.endsWith("/comments/")
+                && !path.endsWith("/stream_comments/");
+    }
+
+    /** The caption and comments of a media, loaded together by the reel caption sheet (#211). */
+    static boolean isCommentStream(String path) {
+        return path != null && path.contains("/api/v1/media/") && path.endsWith("/stream_comments/");
+    }
+
+    /**
+     * Called by Instagram's network layer as each request starts. Content requests
+     * pass through and are filtered once their response arrives; only telemetry,
+     * ghost story-seen, comment lists and endless-scroll chaining cancel here.
+     */
+    public static void onRequest(URI uri) throws IOException {
         if (uri == null) return;
         String path = uri.getPath();
         if (path == null) return;
 
-        // Debug builds only (see DebugBridge): logs every path Instagram asks for,
-        // which is how a surface that started arriving over a new endpoint gets
-        // found. Always false in a release build.
-        if (DebugBridge.isNetworkTraceEnabled()) Log.i("FeurNet", path);
-
-        // --- Toggleable content blocks ---
-        if (Config.isFeedBlocked() && path.contains("/feed/timeline/")) throw blocked();
-        if (Config.isStoriesBlocked() && path.contains("/feed/reels_tray")) throw blocked();
-        if (Config.isExploreBlocked() && path.contains("/discover/topical_explore")) throw blocked();
-        if (Config.isReelsBlocked()
-                && (path.contains("/clips/home/")
-                || path.contains("/clips/discover")
-                || path.contains("/clips/get_blend_medias/"))) {
-            throw blocked();
-        }
-        if (Config.isSuggestedBlocked() && containsAny(path, SUGGESTED)) throw blocked();
-        if (Config.isAdsBlocked() && containsAny(path, ADS)) throw blocked();
-
-        // --- Oxbow ---
-        // Story views are reported here (v2); a blocked report is dropped, not retried.
-        if (Config.isStorySeenHidden() && path.contains("/api/v2/media/seen/")) throw blocked();
-        if (Config.isCommentsBlocked() && path.contains("/api/v1/media/")
-                && (path.contains("/comments/") || path.contains("/stream_comments/"))) {
-            throw blocked();
-        }
-        // "More like this" feeds under a search/explore result, and creators' Inspiration reels:
-        // the tapped post still opens (it is already cached), nothing endless comes after it.
-        if (Config.isEndlessScrollBlocked()
+        boolean telemetry = isTelemetry(path);
+        boolean storySeen = !telemetry && Config.isStorySeenHidden()
+                && path.contains("/api/v2/media/seen/")
+                && !Config.consumeStorySeenPermit();
+        boolean comments = Config.isCommentsBlocked() && isCommentList(path);
+        boolean chaining = Config.isEndlessScrollBlocked()
                 && (path.contains("/discover/chaining_experience_feed/")
                 || path.contains("/clips/creation_inspiration_clips_on_chaining/")
-                || path.contains("/business/account/get_content_inspiration_medias/"))) {
-            throw blocked();
+                || path.contains("/business/account/get_content_inspiration_medias/"));
+
+        if (DebugBridge.isNetworkTraceEnabled()) {
+            Log.i("FeurNet", (telemetry || storySeen || comments || chaining ? "cancel " : "request ")
+                    + uri.getHost() + " " + path);
         }
 
-        // --- Always-blocked analytics / commerce ---
-        // No trailing slash: the family has a "_www" sibling
-        // (/feed/injected_reels_media_www/) that a slash-terminated match misses.
-        if (path.contains("/feed/injected_reels_media")
-                || path.contains("/logging/")
-                || path.contains("/async_ads_privacy/")
-                || path.contains("/async_critical_notices/")
-                || isMediaSeen(path)
-                || path.contains("/api/v1/fbupload/")
-                || path.contains("/api/v1/stats/")
-                || path.contains("/api/v1/commerce/")
-                || path.contains("/api/v1/shopping/")
-                || path.contains("/api/v1/sellable_items/")) {
-            throw blocked();
+        if (telemetry || storySeen || comments || chaining) throw blocked();
+        if (isOpenedReel(uri)) openedReelStarted(uri);
+    }
+
+    // --- A reel opened on its own (a link, a share in a story or a DM, #184) ---
+
+    private static final long OPENED_REEL_WAIT_MS = 2500L;
+    private static final long OPENED_REEL_STALE_MS = 6000L;
+    private static final java.util.Map<URI, Long> OPENED_REELS = new java.util.HashMap<>();
+
+    static boolean isOpenedReel(URI uri) {
+        String path = uri.getPath();
+        String query = uri.getRawQuery();
+        return path != null && path.contains("/clips/items/") && query != null && query.contains("clips_media_ids");
+    }
+
+    static boolean isReelChaining(URI uri) {
+        return uri != null && uri.getPath() != null && uri.getPath().contains("/clips/discover/stream/");
+    }
+
+    private static void openedReelStarted(URI uri) {
+        synchronized (OPENED_REELS) {
+            OPENED_REELS.put(uri, System.currentTimeMillis());
         }
+    }
+
+    static void openedReelDone(URI uri) {
+        synchronized (OPENED_REELS) {
+            if (OPENED_REELS.remove(uri) != null) OPENED_REELS.notifyAll();
+        }
+    }
+
+    /** Wait (bounded) until no opened-reel request is in flight. */
+    static void awaitOpenedReels() {
+        long deadline = System.currentTimeMillis() + OPENED_REEL_WAIT_MS;
+        synchronized (OPENED_REELS) {
+            while (true) {
+                long now = System.currentTimeMillis();
+                java.util.Iterator<Long> started = OPENED_REELS.values().iterator();
+                while (started.hasNext()) {
+                    if (now - started.next() > OPENED_REEL_STALE_MS) started.remove();
+                }
+                if (OPENED_REELS.isEmpty() || now >= deadline) return;
+                try {
+                    OPENED_REELS.wait(deadline - now);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Only content delivery is filtered; logging, seen, uploads and security are untouched. */
+    static boolean hidesResponse(URI uri) {
+        if (uri == null || uri.getHost() == null || uri.getPath() == null) return false;
+        String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+        if (!host.equals("instagram.com") && !host.endsWith(".instagram.com")) return false;
+        String path = uri.getPath();
+        return (Config.isFeedBlocked() && path.contains("/feed/timeline/"))
+                || (Config.isStoriesBlocked() && path.contains("/feed/reels_tray"))
+                || (Config.isExploreBlocked() && path.contains("/discover/topical_explore"))
+                || (Config.isReelsBlocked() && (path.contains("/clips/home/")
+                    || path.contains("/clips/discover") || path.contains("/clips/get_blend_medias/")))
+                || (Config.isSuggestedBlocked() && containsAny(path, SUGGESTED))
+                || (Config.isAdsBlocked() && containsAny(path, ADS))
+                || (Config.isCommentsBlocked() && isCommentStream(path));
     }
 
     /**
@@ -160,7 +229,8 @@ public final class Block {
         if (key == null) return null;
         // A new unit starts: whatever media it wraps is parsed right after this.
         MEDIA_IS_AD.get()[0] = false;
-        boolean drop = (Config.isAdsBlocked() && equalsAny(key, AD_FEED_UNITS))
+        boolean drop = Config.isFeedBlocked()
+                || (Config.isAdsBlocked() && equalsAny(key, AD_FEED_UNITS))
                 || (Config.isSuggestedBlocked() && equalsAny(key, SUGGESTED_FEED_UNITS))
                 || (Config.isMetaAiBlocked() && equalsAny(key, META_AI_FEED_UNITS));
         // Debug builds only (see DebugBridge): shows every unit type the timeline
@@ -277,7 +347,9 @@ public final class Block {
      * the tray response itself, so the network block cannot catch them.
      */
     public static Object filterTrayEntry(Object entry) {
-        if (entry == null || !Config.isSuggestedBlocked()) return entry;
+        if (entry == null) return null;
+        if (Config.isStoriesBlocked()) return null;
+        if (!Config.isSuggestedBlocked()) return entry;
         try {
             String getter = trayEntryTypeGetter();
             if (getter.isEmpty()) return entry;
@@ -299,10 +371,6 @@ public final class Block {
             if (option.equals(value)) return true;
         }
         return false;
-    }
-
-    private static boolean isMediaSeen(String path) {
-        return path.contains("/api/v1/media/") && path.contains("/seen");
     }
 
     private static boolean containsAny(String path, String[] needles) {

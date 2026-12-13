@@ -131,18 +131,29 @@ internal object EpaperDetailSubsIntroFragmentFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;")
 )
 
-internal object EpaperEditionFetchNetworkFingerprint : Fingerprint(
+internal object EpaperEditionFetchConstructorFingerprint : Fingerprint(
     definingClass = "Lnr3;",
-    name = "fetchFromNetwork",
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Lu82;")
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Lpr3;",
+        "I",
+        "Ljava/lang/String;",
+        "Z",
+        "I"
+    )
 )
 
-internal object EpaperResponseHandlerFingerprint : Fingerprint(
-    definingClass = "Lxr3;",
-    name = "g",
+internal object EpaperResponseModelConstructorFingerprint : Fingerprint(
+    definingClass = "Lzq2;",
+    name = "<init>",
     returnType = "V",
-    parameters = listOf("Lzq2;", "Z")
+    parameters = listOf(
+        "I",
+        "Ljava/lang/String;",
+        "Ljava/util/List;",
+        "Z"
+    )
 )
 
 // ─── Fingerprints: Blocker Prompts & News Detail API ──────────────────────────
@@ -265,4 +276,18 @@ internal object SubscriptionStatusEmitFingerprint : Fingerprint(
     name = "emit",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Lu82;")
+)
+
+internal object LoginFlowControllerOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;")
+)
+
+internal object LoginFlowControllerOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;",
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;")
 )

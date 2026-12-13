@@ -489,4 +489,30 @@ public class ChatHeadActionTest {
             app.zaxor.extension.zalo.settings.SettingsBackup.isBackupableKey(
                 app.zaxor.extension.zalo.settings.ZaxorPrefs.USE_LEGACY_MINI_CHAT));
     }
+
+    @Test
+    public void autoExpandIncomingBubbleRespectsSdkPermissionsAndPrivacy() {
+        assertFalse(ChatHeadAction.DEFAULT_AUTO_EXPAND_INCOMING_BUBBLES);
+        assertTrue(ChatHeadAction.shouldAutoExpandIncomingBubble(
+            36, true, false, true, true, true, false, false));
+        assertFalse("API 29 must not auto-expand",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(29, true, false, true, true, true, false, false));
+        assertFalse("Disabled pref must not auto-expand",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, false, false, true, true, true, false, false));
+        assertFalse("Master pause must bypass auto-expand",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, true, true, true, true, false, false));
+        assertFalse("OS notifications disabled must be respected",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, false, false, true, true, false, false));
+        assertFalse("OS bubbles disabled must be respected",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, false, true, false, true, false, false));
+        assertFalse("Notification without BubbleMetadata must stay untouched",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, false, true, true, false, false, false));
+        assertFalse("Exempt call/ongoing notifications must not auto-expand",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, false, true, true, true, true, false));
+        assertFalse("Stealth/locked chats must never auto-expand bubbles",
+            ChatHeadAction.shouldAutoExpandIncomingBubble(36, true, false, true, true, true, false, true));
+        assertTrue("AUTO_EXPAND_INCOMING_BUBBLES must be portable in SettingsBackup",
+            app.zaxor.extension.zalo.settings.SettingsBackup.isBackupableKey(
+                app.zaxor.extension.zalo.settings.ZaxorPrefs.AUTO_EXPAND_INCOMING_BUBBLES));
+    }
 }

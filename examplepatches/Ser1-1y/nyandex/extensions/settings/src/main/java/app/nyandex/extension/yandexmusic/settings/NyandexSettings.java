@@ -54,6 +54,8 @@ public final class NyandexSettings {
     static final String FCENSOR_CLASS = "app.nyandex.extension.yandexmusic.fcensor.Fcensor";
     static final String FCENSOR_ENABLED_KEY = "fcensor_enabled";
     static final String FCENSOR_BADGE_KEY = "fcensor_badge";
+    /** The F_ckCensor button of the bottom bar, off by default. */
+    static final String FCENSOR_TAB_KEY = "fcensor_tab";
 
     /**
      * Bottom bar tabs, by the name of the app's tab enum constant, in bar order.

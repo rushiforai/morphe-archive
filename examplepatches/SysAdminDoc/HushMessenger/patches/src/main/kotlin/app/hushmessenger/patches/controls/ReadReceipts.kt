@@ -188,8 +188,9 @@ internal class ReadFlow(method: Method) {
 /**
  * Where the dispatcher's pieces sit in the supported body, and the registers they live in. The event, composer and
  * account are copied out of p11, p4 and p0 near the top. The thread's null default comes next (its if-eqz, getter and
- * result follow it), and the null path copies that default into the thread's register. Just before the dispatch the
- * composer is staged into the first of its six registers, the account into the second, and the first String into the fifth.
+ * result follow it), and the null path copies that default into the thread's register before going back to the
+ * instruction after the result. Just before the dispatch the composer is staged into the first of its six registers and
+ * the account into the second, and one of the six moves before the dispatch stages the first String into the fifth.
  */
 internal class ReplyReadShape(
     /** The exact body sizes the seam is known at, and the frame size. */
@@ -201,13 +202,14 @@ internal class ReplyReadShape(
 )
 
 /**
- * Messenger 588's dispatcher, 540 instructions in a 42-register frame. Its thread stays in v2 past the dispatch, so the
- * hook hands the account and the thread on straight after it. 587 staged the account over its thread (v12) just
- * before the dispatch, so its hook had to park the thread in p13 first.
+ * Messenger 590's dispatcher, `LX/9zt;->A01`, 440 instructions in a 39-register frame. Its thread lands in v8, but the
+ * Meta AI path reuses v8 for a String before the dispatch, so the hook parks the thread in p7's register (the thread
+ * provider, never read again after its getter) right after the getter's result, and hands it on after the dispatch.
+ * 589's had 537 in 42 and kept its thread in v2 past the dispatch; 587 staged the account over its thread (v12).
  */
-internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(540), registers = 42, event = 4, eventReg = 5, composer = 10, composerReg = 26,
-    session = 20, sessionReg = 4, nullThread = 27, nullReg = 18, threadReg = 2, absent = 158, dispatch = 347, dispatchStart = 12, stage = 5,
-    stringReg = 23)
+internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(440), registers = 39, event = 4, eventReg = 3, composer = 10, composerReg = 23,
+    session = 20, sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 85, dispatch = 266, dispatchStart = 12, stage = 3,
+    stringReg = 22)
 
 internal val REPLY_READ_SHAPES = listOf(REPLY_READ_SHAPE)
 
@@ -215,11 +217,15 @@ internal val REPLY_READ_SHAPES = listOf(REPLY_READ_SHAPE)
 private fun MutableMethod.replyReadShape(size: Int) =
     REPLY_READ_SHAPES.singleOrNull { size in it.sizes && implementation?.registerCount == it.registers }
 
+/** Where the reply hook goes: the dispatch, and a low register nothing reads after it, to hand the parked thread on in. */
+internal class ReplyReadSeam(val dispatch: Int, val scratch: Int)
+
 /**
- * The exact staging seam. The account and the thread are both still in their own registers when the dispatch returns,
- * and only the dispatch leads to the instruction after it.
+ * The exact staging seam. The account is still in its own register when the dispatch returns, the thread provider's
+ * register is read only by its own null check and getter (so it can hold the thread from the getter's result on), and
+ * only the dispatch leads to the instruction after it.
  */
-internal fun MutableMethod.validateReplyRead(): Int {
+internal fun MutableMethod.validateReplyRead(): ReplyReadSeam {
     readRequire(isReplyReadDispatch())
     val flow = ReadFlow(this)
     val c = flow.code
@@ -233,7 +239,8 @@ internal fun MutableMethod.validateReplyRead(): Int {
     val first = shape.dispatchStart
     // Insertion can extend a try ending at the old next instruction over the new throwing callback.
     readRequire((staged - 3..d + 1).none { flow.protected(it) }, "unprotected send seam")
-    readRequire(thread <= 15 && account <= 15 && thread != account, "thread and account registers")
+    val provider = parameterRegister(7)
+    readRequire(account <= 15 && thread != account && thread != provider, "thread and account registers")
     // A copy is a copy at whatever width its registers need.
     val copies = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
     fun move(i: Int, a: Int, b: Int) = c[i].opcode in copies && (c[i] as? TwoRegisterInstruction)?.let { it.registerA == a && it.registerB == b } == true
@@ -248,14 +255,17 @@ internal fun MutableMethod.validateReplyRead(): Int {
         flow.definitionsAt(d, account) == setOf(shape.session) && flow.definitionsAt(d, shape.composerReg) == setOf(shape.composer) &&
         flow.definitionsAt(d, shape.eventReg) == setOf(shape.event))
     val zero = c[n]
-    readRequire(flow.definitionsAt(d, thread) == setOf(n + 3, absent) && flow.definitionsAt(absent, shape.nullReg) == setOf(n) &&
+    // The thread is parked in the provider's register as it joins the null path, and nothing touches that register again.
+    readRequire(flow.definitionsAt(n + 4, thread) == setOf(n + 3, absent) && flow.definitionsAt(d, provider) == setOf(-1) &&
+        flow.deadAt(n + 3, provider) && flow.deadAt(absent, provider), "parked thread")
+    readRequire(flow.definitionsAt(absent, shape.nullReg) == setOf(n) &&
         move(absent, thread, shape.nullReg) && (zero.opcode == Opcode.CONST_4 || zero.opcode == Opcode.CONST_16) &&
         (zero as OneRegisterInstruction).registerA == shape.nullReg && (zero as NarrowLiteralInstruction).narrowLiteral == 0 &&
         c[n + 1].opcode == Opcode.IF_EQZ && (c[n + 1] as OneRegisterInstruction).registerA == parameterRegister(7) && c.branchTarget(n + 1) == absent)
     readRequire(c.indices.none { i -> i != n + 1 && flow.successors(i).contains(absent) } && jumpTargets().none { it in n..n + 3 } &&
         !flow.reaches(0, absent, setOf(n)))
     readRequire(move(staged, first, shape.composerReg) && move(staged + 1, first + 1, account) &&
-        (staged + 2 until d).count { move(it, first + 4, shape.stringReg) } == 1)
+        (d - 6 until d).count { move(it, first + 4, shape.stringReg) } == 1)
     val dispatch = c[d].readRef() as? MethodReference
     readRequire(c[d].opcode == Opcode.INVOKE_INTERFACE_RANGE && c[d].readArgs() == (first..first + 5).toList() &&
         dispatch?.definingClass == parameterTypes[4].toString() && dispatch.returnType == "V" && dispatch.parameterTypes.size == 5 &&
@@ -264,13 +274,24 @@ internal fun MutableMethod.validateReplyRead(): Int {
     // Messenger's own branches may land on the composer's staging, never past it.
     readRequire(jumpTargets().none { it in staged + 1..d + 1 } && listOf(shape.event, shape.composer, shape.session).none { flow.reaches(0, d, setOf(it)) } &&
         !flow.reaches(0, staged, setOf(n + 3, absent)))
-    return d
+    val scratch = (0..15).firstOrNull { it != account && flow.deadAt(d + 1, it) }
+    readRequire(scratch != null, "free register after the dispatch")
+    return ReplyReadSeam(d, scratch!!)
 }
 
+/**
+ * Parks the thread in the provider's register right after the getter's result (the null path's jump lands past it,
+ * where that register already holds null), then hands the account and the parked thread on after the dispatch.
+ */
 internal fun MutableMethod.injectReplyRead() {
-    val dispatch = validateReplyRead()
+    val seam = validateReplyRead()
     val shape = replyReadShape(readCode().size)!!
-    addInstructions(dispatch + 1, "invoke-static {v${shape.sessionReg}, v${shape.threadReg}}, $SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V")
+    val provider = parameterRegister(7)
+    addInstructions(seam.dispatch + 1, """
+        move-object/from16 v${seam.scratch}, v$provider
+        invoke-static {v${shape.sessionReg}, v${seam.scratch}}, $SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V
+    """.trimIndent())
+    addInstructions(shape.nullThread + 4, "move-object/from16 v$provider, v${shape.threadReg}")
 }
 
 internal const val DELIVERY_RECEIPT = "delivery_receipt"

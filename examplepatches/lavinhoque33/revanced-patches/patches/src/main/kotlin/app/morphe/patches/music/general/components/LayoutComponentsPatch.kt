@@ -12,6 +12,7 @@
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -133,16 +134,18 @@ val layoutComponentsPatch = bytecodePatch(
             ) ?: throw PatchException("Failed to find setVisibility method")
         }
 
-        // hide floating cast banner
-        playerOverlayChipFingerprint.methodOrThrow().apply {
-            val targetIndex =
-                indexOfFirstLiteralInstructionOrThrow(playerOverlayChip) + 2
-            val targetRegister = getInstruction<OneRegisterInstruction>(targetIndex).registerA
+        // hide floating cast banner, which was removed together with its resource in 9.50
+        if (playerOverlayChip != -1L) {
+            playerOverlayChipFingerprint.methodOrThrow().apply {
+                val targetIndex =
+                    indexOfFirstLiteralInstructionOrThrow(playerOverlayChip) + 2
+                val targetRegister = getInstruction<OneRegisterInstruction>(targetIndex).registerA
 
-            addInstruction(
-                targetIndex + 1,
-                "invoke-static {v$targetRegister}, $GENERAL_CLASS_DESCRIPTOR->hideCastButton(Landroid/view/View;)V"
-            )
+                addInstruction(
+                    targetIndex + 1,
+                    "invoke-static {v$targetRegister}, $GENERAL_CLASS_DESCRIPTOR->hideCastButton(Landroid/view/View;)V"
+                )
+            }
         }
 
         // endregion

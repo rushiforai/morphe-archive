@@ -10,7 +10,9 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -72,6 +74,9 @@ public class PinPageArrowsTest {
 
     @After public void tearDown() {
         Settings.PIN_PAGE_ARROWS.resetToDefault();
+        Settings.PLAIN_ARROWS.resetToDefault();
+        PinPageArrows.PREVIOUS_SPOT.resetToDefault();
+        PinPageArrows.NEXT_SPOT.resetToDefault();
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
         HookStatus.snapshotAndClear();
@@ -103,6 +108,134 @@ public class PinPageArrowsTest {
 
     private static ArrowMark arrow(ViewGroup holder, int at) {
         return (ArrowMark) holder.getChildAt(at);
+    }
+
+    /** Lays the holder out, lets the arrows see it, and lays out where they went. */
+    private void relay() {
+        lay();
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        lay();
+    }
+
+    /** A finger on [view], raw screen spots, the way a drag reaches the arrow. */
+    private static void touch(View view, int action, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(now, now, action, x, y, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    private static void drag(View view, float across, float down) {
+        touch(view, MotionEvent.ACTION_DOWN, 100, 100);
+        touch(view, MotionEvent.ACTION_MOVE, 100 + across / 2, 100 + down / 2);
+        touch(view, MotionEvent.ACTION_MOVE, 100 + across, 100 + down);
+        touch(view, MotionEvent.ACTION_UP, 100 + across, 100 + down);
+    }
+
+    @Test
+    public void aDraggedArrowStaysWhereItWasLetGoAndDoesNotPage() {
+        LockablePager pager = opened(holder, 3);
+        lay();
+        ArrowMark next = arrow(holder, 2);
+        int side = next.getWidth(), left = next.getLeft(), top = next.getTop();
+        assertTrue("laid out at its side first", side > 0 && left > 300);
+
+        drag(next, -168, 200);
+        assertEquals("a drag never pages", 0, pager.getCurrentItem());
+        assertEquals(PinPageArrows.spot((left - 168 + side / 2f) / 400, (top + 200 + side / 2f) / 800),
+                PinPageArrows.NEXT_SPOT.get());
+        assertEquals("", PinPageArrows.PREVIOUS_SPOT.get());
+        assertTrue(counted("pin page arrow dragged"));
+
+        lay();
+        assertEquals(0f, next.getTranslationX(), 0f);
+        assertEquals(left - 168, next.getLeft());
+        assertEquals(top + 200, next.getTop());
+        assertTrue("the moved arrow still pages", next.performClick());
+        assertEquals(1, pager.getCurrentItem());
+    }
+
+    @Test
+    public void aTouchThatBarelyMovesIsStillATap() {
+        LockablePager pager = opened(holder, 3);
+        lay();
+        ArrowMark next = arrow(holder, 2);
+        drag(next, 2, 1);
+        assertEquals(1, pager.getCurrentItem());
+        assertEquals("a tap moves nothing", "", PinPageArrows.NEXT_SPOT.get());
+    }
+
+    @Test
+    public void aDragStopsAtTheEdges() {
+        opened(holder, 3);
+        lay();
+        ArrowMark next = arrow(holder, 2);
+        drag(next, 5000, -5000);
+        lay();
+        assertEquals(400, next.getRight());
+        assertEquals(0, next.getTop());
+    }
+
+    @Test
+    public void theNextPinPageOpensWithTheArrowsWhereTheyWereLeft() {
+        PinPageArrows.PREVIOUS_SPOT.save("0.2500,0.1000");
+        opened(holder, 3);
+        next(holder, 1);
+        relay();
+        ArrowMark back = arrow(holder, 1);
+        assertEquals(Gravity.LEFT | Gravity.TOP, ((FrameLayout.LayoutParams) back.getLayoutParams()).gravity);
+        int side = back.getWidth();
+        assertEquals(Math.round(100 - side / 2f), back.getLeft());
+        assertEquals(Math.round(80 - side / 2f), back.getTop());
+        ArrowMark next = arrow(holder, 2);
+        assertEquals("the other keeps its own side", Gravity.CENTER_VERTICAL | Gravity.END,
+                ((FrameLayout.LayoutParams) next.getLayoutParams()).gravity);
+
+        PinPageArrows.putBack();
+        lay();
+        assertEquals("", PinPageArrows.PREVIOUS_SPOT.get());
+        assertEquals("back at its side on the open page", Gravity.CENTER_VERTICAL | Gravity.START,
+                ((FrameLayout.LayoutParams) back.getLayoutParams()).gravity);
+    }
+
+    /** The first pin hides the previous arrow; a page later it shows, so its spot can be checked. */
+    private static void next(ViewGroup holder, int times) {
+        for (int i = 0; i < times; i++) arrow(holder, 2).performClick();
+    }
+
+    @Test
+    public void plainArrowsLoseTheirCircleAndGetItBack() {
+        opened(holder, 3);
+        assertFalse(arrow(holder, 1).plain());
+        Settings.PLAIN_ARROWS.save(true);
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertTrue(arrow(holder, 1).plain());
+        assertTrue(arrow(holder, 2).plain());
+        Settings.PLAIN_ARROWS.save(false);
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertFalse(arrow(holder, 2).plain());
+
+        Settings.PLAIN_ARROWS.save(true);
+        holder.removeAllViews();
+        settle();
+        opened(holder, 3);
+        assertTrue("a new pin page opens plain", arrow(holder, 2).plain());
+    }
+
+    @Test
+    public void aSavedSpotThatIsNotOneMeansTheArrowsOwnSide() {
+        assertNull(PinPageArrows.spot(""));
+        assertNull(PinPageArrows.spot("half,way"));
+        assertNull(PinPageArrows.spot("1.5,0.2"));
+        assertNull(PinPageArrows.spot("0.5"));
+        assertArrayEquals(new float[] {0.5f, 0.25f}, PinPageArrows.spot("0.5000,0.2500"), 0f);
+        assertEquals("0.5000,0.2500", PinPageArrows.spot(0.5f, 0.25f));
+
+        PinPageArrows.NEXT_SPOT.save("half,way");
+        opened(holder, 3);
+        relay();
+        assertEquals(Gravity.CENTER_VERTICAL | Gravity.END,
+                ((FrameLayout.LayoutParams) arrow(holder, 2).getLayoutParams()).gravity);
     }
 
     @Test

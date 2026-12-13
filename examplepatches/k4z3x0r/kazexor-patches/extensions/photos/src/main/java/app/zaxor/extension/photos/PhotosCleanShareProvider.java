@@ -114,7 +114,7 @@ public final class PhotosCleanShareProvider extends ContentProvider {
                 Uri scrubbed = scrubUriToCleanProvider(ctx, orig);
                 if (scrubbed == null) return false;
                 intent.putExtra(Intent.EXTRA_STREAM, scrubbed);
-                intent.setClipData(ClipData.newRawUri("Photos X0R Clean Photo", scrubbed));
+                intent.setClipData(ClipData.newRawUri("Photos Aurora Clean Photo", scrubbed));
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 PhotosHooks.recordHit("auto_scrub_exif_share");
                 return true;
@@ -146,7 +146,7 @@ public final class PhotosCleanShareProvider extends ContentProvider {
             for (Uri u : updated) {
                 if (u == null) continue;
                 if (clip == null) {
-                    clip = ClipData.newRawUri("Photos X0R Clean Photos", u);
+                    clip = ClipData.newRawUri("Photos Aurora Clean Photos", u);
                 } else {
                     clip.addItem(new ClipData.Item(u));
                 }

@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.nyandex.patches.yandexmusic.misc.fcensor.addFcensorTab
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
 import app.nyandex.patches.yandexmusic.util.fieldReference
 import app.nyandex.patches.yandexmusic.util.hasStringConstant
@@ -45,7 +46,8 @@ private val SET_TYPES = setOf(
 
 val hideBottomBarTabsPatch = patch(
     name = "Скрыть вкладки нижней панели",
-    description = "Добавляет настройки скрытия нижних панелей в параметры Nyandex.",
+    description = "Добавляет настройки скрытия нижних панелей в параметры Nyandex. Вместе с патчем F_ckCensor " +
+        "там же можно включить вкладку со всеми удалёнными и изменёнными песнями.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
     category("Кастомизация")
@@ -56,23 +58,26 @@ val hideBottomBarTabsPatch = patch(
         // The settings page shows the tab switches only when this patch is applied.
         enableSettingsSection("bottomTabsAvailable")
 
+        addFcensorTab()
         hookBottomBar()
     }
 }
 
-/**
- * The bottom bar view (`bwk.w()` in 2026.11.2) collects the tabs to show into a
- * `LinkedHashSet` of the tab enum (`v64`), one `add` per tab with its conditions, and then turns
- * the set into tab items. Right after the last `add`, the set is handed to the extension, which
- * removes the tabs hidden on the Nyandex settings page.
- */
-private fun hookBottomBar() {
-    val tabEnum = classDefByStrings("MY_MUSIC").singleOrNull { candidate ->
-        candidate.superclass == "Ljava/lang/Enum;" &&
-            TAB_NAMES.all { name -> candidate.hasStringConstant(name) }
-    } ?: throw PatchException("Bottom tab enum was not found")
-    val tabType = tabEnum.type
+/** The app's bottom tab enum. */
+internal fun findBottomTabEnum(): ClassDef = classDefByStrings("MY_MUSIC").singleOrNull { candidate ->
+    candidate.superclass == "Ljava/lang/Enum;" && TAB_NAMES.all { name -> candidate.hasStringConstant(name) }
+} ?: throw PatchException("Bottom tab enum was not found")
 
+/** The bar's method that collects its tabs, and the place right after the last tab is added. */
+internal data class BottomBar(
+    val owner: ClassDef,
+    val collect: MutableMethod,
+    val adds: Int,
+    val setRegister: Int,
+    val insertAt: Int,
+)
+
+internal fun findBottomBar(tabType: String): BottomBar {
     // The bar method has no string of its own, so every class is scanned for the add pattern.
     val candidates = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEach { classDef ->
@@ -89,12 +94,23 @@ private fun hookBottomBar() {
     val method = mutableMethodOf(ownerClass.type, ownerMethod)
     val adds = method.tabAdds(tabType)
     val lastAdd = adds.last()
-    val setRegister = (method.implementation!!.instructions.elementAt(lastAdd) as FiveRegisterInstruction).registerC
+    val instructions = method.implementation!!.instructions.toList()
+    val setRegister = (instructions[lastAdd] as FiveRegisterInstruction).registerC
 
     // Insert after the add (and its move-result, if the boolean result is kept).
-    val instructions = method.implementation!!.instructions.toList()
     var insertAt = lastAdd + 1
     if (instructions.getOrNull(insertAt)?.opcode == Opcode.MOVE_RESULT) insertAt++
+    return BottomBar(ownerClass, method, adds.size, setRegister, insertAt)
+}
+
+/**
+ * The bottom bar view (`bwk.w()` in 2026.11.2) collects the tabs to show into a
+ * `LinkedHashSet` of the tab enum (`v64`), one `add` per tab with its conditions, and then turns
+ * the set into tab items. Right after the last `add`, the set is handed to the extension, which
+ * removes the tabs hidden on the Nyandex settings page.
+ */
+private fun hookBottomBar() {
+    val (ownerClass, method, adds, setRegister, insertAt) = findBottomBar(findBottomTabEnum().type)
 
     // The bar registers itself with the extension on every collect (p0 is the bar), so the settings
     // page can make it collect again. The range form reaches p0 even when it is a high register.
@@ -105,7 +121,7 @@ private fun hookBottomBar() {
             invoke-static/range {p0 .. p0}, $BOTTOM_TABS_HOOK->register(Landroid/view/View;)V
         """.trimIndent(),
     )
-    logger.info("Hooked bottom bar tabs in ${ownerClass.type}.${method.name} (${adds.size} tab adds)")
+    logger.info("Hooked bottom bar tabs in ${ownerClass.type}.${method.name} ($adds tab adds)")
 
     addRefreshMethod(ownerClass.type, method)
     addTouchOverride(ownerClass.type)

@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-23.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -68,6 +69,7 @@ import app.morphe.patches.music.utils.settings.settingsPatch
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.music.video.information.onCreateHook
 import app.morphe.patches.music.video.information.ModernPlaybackSpeedFingerprint
+import app.morphe.patches.music.video.information.PlaybackSpeedResetFingerprint
 import app.morphe.patches.music.video.information.videoInformationPatch
 import app.morphe.patches.shared.FIXED_RESOLUTION_STRING
 import app.morphe.patches.shared.customspeed.customPlaybackSpeedPatch
@@ -170,7 +172,9 @@ val videoPlaybackPatch = bytecodePatch(
         } else {
             val parentClassDef = playbackSpeedParentFingerprint.second.classDefOrNull
                 ?: throw PatchException("Failed to resolve ${playbackSpeedParentFingerprint.first}")
-            ModernPlaybackSpeedFingerprint.matchOrNull(parentClassDef)?.method?.apply {
+            // YouTube Music 9.50 moved the speed reset out of the parent class into its own handler.
+            (ModernPlaybackSpeedFingerprint.matchOrNull(parentClassDef)
+                ?: PlaybackSpeedResetFingerprint.matchOrNull())?.method?.apply {
                 val invokeIndex = indexOfFirstInstructionOrThrow {
                     val reference = getReference<MethodReference>()
                     opcode == Opcode.INVOKE_VIRTUAL &&

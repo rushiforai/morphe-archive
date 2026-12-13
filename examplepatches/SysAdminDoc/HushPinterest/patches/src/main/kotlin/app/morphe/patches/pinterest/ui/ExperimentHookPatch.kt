@@ -39,8 +39,8 @@ internal const val TRANSPARENT_NAV_EXPERIMENT = "hfp_global_nav_transparent_navb
 
 /**
  * Pinterest's one lookup of an experiment's group, the only method naming [EXPERIMENT_ACTIVATED]:
- * an instance `(String, mode, Z)String` through 14.45.0 (`du0/z.f`), `(String, mode)String` on
- * 14.46.0 (`jng.f`), which dropped the flag. Every experiment check reaches it with the
+ * an instance `(String, mode, Z)String` through 14.45.0 (`du0/z.f`) and again on 14.47.0 (`zug.f`),
+ * `(String, mode)String` on 14.46.0 (`jng.f`), which dropped the flag. Every experiment check reaches it with the
  * experiment's name first. Nothing is changed here.
  */
 internal fun BytecodePatchContext.experimentGroupLookup(): Method {

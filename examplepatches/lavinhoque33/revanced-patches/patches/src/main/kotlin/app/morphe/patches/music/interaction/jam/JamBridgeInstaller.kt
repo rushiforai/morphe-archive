@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-12.
+ * Modified by lavin33, 2026-12-04
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the fork's patcher 1.15 helpers; the queue
  * command is only serialised for Jam while Jam queue sharing is on.
@@ -17,7 +18,9 @@ import app.morphe.util.numberOfParameterRegisters
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.util.cloneMutable
 import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.toPublicAccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val BRIDGE = "Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge;"
@@ -218,6 +221,8 @@ private fun BytecodePatchContext.installDisplayAccess(
         """
     )
     if (property == "DisplayedList") {
+        // 9.49+ declares the handler private, and the manager reads it from another class.
+        makeFieldPublic(display.handler)
         manager.addBridge(
             "patch_jamViewThread",
             listOf("Ljava/lang/Runnable;"),
@@ -561,3 +566,10 @@ internal fun BytecodePatchContext.installQueueConstructorCapture(
 }
 
 private fun MethodReference.parameters(): List<String> = parameterTypes.map { it.toString() }
+
+private fun BytecodePatchContext.makeFieldPublic(reference: FieldReference) {
+    val field = mutableClassDefBy(reference.definingClass).fields.single {
+        it.name == reference.name && it.type == reference.type
+    }
+    field.accessFlags = field.accessFlags.toPublicAccessFlags()
+}

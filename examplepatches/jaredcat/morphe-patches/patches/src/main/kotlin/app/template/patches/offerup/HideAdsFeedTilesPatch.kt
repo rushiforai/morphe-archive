@@ -1,7 +1,8 @@
 package app.template.patches.offerup
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.COMPATIBILITY_OFFERUP
 import java.security.MessageDigest
 
@@ -20,12 +21,12 @@ import java.security.MessageDigest
  * `OUGoogleAd`, custom-native, Premium bar, ItemDetail ads). Does not unlock
  * Premium IAP. Signatures are unique prefixes in OfferUp 2026.38.0.
  */
-internal val hideAdsFeedTilesPatch = rawResourcePatch {
+internal val hideAdsFeedTilesPatch = patch {
     compatibleWith(COMPATIBILITY_OFFERUP)
 
     execute {
         val bundlePath = "assets/index.android.bundle"
-        val bundle = get(bundlePath)
+        val bundle = resourceFile(bundlePath)
         if (!bundle.exists()) {
             throw PatchException(
                 "$bundlePath missing. Use merged/base APKs that include the Hermes bundle.",

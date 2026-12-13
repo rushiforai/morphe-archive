@@ -26,10 +26,10 @@ private const val GAMES_CALL_MODEL = "Lcom/facebook/rsys/call/gen/CallModel;"
 private const val GAMES_CAPABILITY = 0x71L
 
 /** The two MobileConfig flags the gate reads before a call may show games, by their fixed parameter ids. */
-private val GAMES_FLAGS = setOf(0x8101ee000114c7L, 0x8101ee000c14c8L)
+private val GAMES_FLAGS = setOf(0x8101ed0001147bL, 0x8101ed000c147cL)
 
 /**
- * The games gate, as every 588 build writes it:
+ * The games gate, as 589 writes it:
  *
  *     sget-object v0, CallModel->CONVERTER
  *     invoke-virtual {v1, v0}, Holder->get(Converter)Object       (the current call's model)
@@ -37,7 +37,7 @@ private val GAMES_FLAGS = setOf(0x8101ee000114c7L, 0x8101ee000c14c8L)
  *     const/16 v0, 0x71
  *     invoke-static {v1, v0}, Caps->has(CallModel, I)Z
  *     ...
- *     const-wide v0, 0x8101ee000114c7    (and 0x8101ee000c14c8 on the other branch)
+ *     const-wide v0, 0x8101ed000114b7    (and 0x8101ed000c14b8 on the other branch)
  *
  * An instance method with no parameters that answers yes or no, reading the call model's converter, asking the model
  * for capability 0x71 and reading both flags. Its sibling on the same class (the games disclaimer) reads neither flag.

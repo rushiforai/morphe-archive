@@ -12,10 +12,12 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.MotionEvent;
@@ -79,6 +81,8 @@ public class LiquidGlassView extends FrameLayout {
     private float pointerY;
     private boolean pointerDown;
     private ValueAnimator pressSpring;
+    private float specularSheenShift;
+    private ValueAnimator sheenReturnAnim;
 
     private PrismOpticsRenderer prismRenderer;
     private FrostedGlassSurface frostedSurface;
@@ -88,7 +92,13 @@ public class LiquidGlassView extends FrameLayout {
     private final RectF boundsScratch = new RectF();
     private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fallbackDomePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fallbackSheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final GradientDrawable clipBackdrop = new GradientDrawable();
+    private int cachedFallbackW;
+    private int cachedFallbackH;
+    private float cachedFallbackSheen = Float.NaN;
+    private boolean cachedFallbackDark;
 
     private final ViewTreeObserver.OnPreDrawListener dirtyTracker = () -> {
         View src = resolveBackdropView();
@@ -106,6 +116,8 @@ public class LiquidGlassView extends FrameLayout {
         blurRadiusPx = 8f * density;
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(Math.max(1f, density * 0.5f));
+        fallbackSheenPaint.setStyle(Paint.Style.STROKE);
+        fallbackSheenPaint.setStrokeWidth(Math.max(1.25f, density * 0.85f));
 
         clipBackdrop.setColor(Color.TRANSPARENT);
         setBackground(clipBackdrop);
@@ -219,6 +231,47 @@ public class LiquidGlassView extends FrameLayout {
         invalidate();
     }
 
+    /**
+     * Pure key-light direction vector for the crystal bevel rim, sweeping smoothly around the
+     * canonical 30-degree diagonal key light in response to scroll momentum ({@code sheenShift in [-1, 1]}).
+     */
+    public static float[] computeKeyLightVector(float sheenShift) {
+        float clamped = Math.max(-1f, Math.min(1f, sheenShift));
+        if (Math.abs(clamped) < 0.005f) {
+            return new float[] { KEY_LIGHT_DIR_X, KEY_LIGHT_DIR_Y };
+        }
+        double rad = Math.toRadians(30.0 + clamped * 28.0);
+        return new float[] { (float) Math.cos(rad), (float) Math.sin(rad) };
+    }
+
+    /**
+     * Nudges the crystal bevel specular highlight along the rim as content scrolls underneath,
+     * then glides smoothly back to the resting key-light angle across ALL Android versions (API 26+).
+     * On API 33+ this drives the AGSL {@code uKeyLight} uniform; on API 26–32 it sweeps the
+     * lightweight Canvas crystal rim sheen (zero allocations when stationary).
+     */
+    public void nudgeSpecularSheen(float normalizedDelta) {
+        if (getVisibility() != VISIBLE || !isAttachedToWindow()) return;
+        float target = Math.max(-1f, Math.min(1f, specularSheenShift * 0.65f + normalizedDelta * 0.55f));
+        if (Math.abs(target - specularSheenShift) < 0.02f && Math.abs(target) < 0.02f) return;
+        specularSheenShift = target;
+        invalidate();
+        if (sheenReturnAnim != null) sheenReturnAnim.cancel();
+        ValueAnimator anim = ValueAnimator.ofFloat(specularSheenShift, 0f);
+        anim.setDuration(260L);
+        anim.setInterpolator(new DecelerateInterpolator(1.6f));
+        anim.addUpdateListener(a -> {
+            float next = (Float) a.getAnimatedValue();
+            if (Math.abs(next) < 0.015f) next = 0f;
+            if (Math.abs(next - specularSheenShift) >= 0.015f || next == 0f) {
+                specularSheenShift = next;
+                invalidate();
+            }
+        });
+        sheenReturnAnim = anim;
+        anim.start();
+    }
+
     public void setTouchObserver(OnTouchListener observer) {
         gestureObservers.clear();
         if (observer != null) gestureObservers.add(observer);
@@ -329,10 +382,12 @@ public class LiquidGlassView extends FrameLayout {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && renderFrostedPass(canvas)) {
             paintSolidTint(canvas, glassOverlayArgb);
+            paintCrystalSheenFallback(canvas, isDarkSurfaceTint(glassOverlayArgb));
             paintHairlineBorder(canvas);
             return;
         }
         paintSolidTint(canvas, fallbackFillArgb);
+        paintCrystalSheenFallback(canvas, isDarkSurfaceTint(fallbackFillArgb));
         paintHairlineBorder(canvas);
     }
 
@@ -365,8 +420,10 @@ public class LiquidGlassView extends FrameLayout {
         }
         frame.falloffPow = snapStep(refractExponent, 100f);
         frame.cauchySplit = cauchyDispersion;
-        frame.keyLightX = KEY_LIGHT_DIR_X;
-        frame.keyLightY = KEY_LIGHT_DIR_Y;
+        float snappedSheen = snapStep(specularSheenShift, 50f);
+        float[] keyLight = computeKeyLightVector(snappedSheen);
+        frame.keyLightX = keyLight[0];
+        frame.keyLightY = keyLight[1];
         frame.rimStrength = rimIntensity;
         frame.tintArgb = glassOverlayArgb;
         frame.vibrancy = vibrancyPct / 100f;
@@ -392,6 +449,75 @@ public class LiquidGlassView extends FrameLayout {
         if (Color.alpha(argb) == 0) return;
         surfacePaint.setColor(argb);
         canvas.drawPath(capsulePath, surfacePaint);
+    }
+
+    /** Pure luminance check classifying whether a glass surface tint is dark-mode or light-mode. */
+    public static boolean isDarkSurfaceTint(int argb) {
+        int r = (argb >>> 16) & 0xFF;
+        int g = (argb >>> 8) & 0xFF;
+        int b = argb & 0xFF;
+        return (r * 2126 + g * 7152 + b * 722) < 1280000;
+    }
+
+    /**
+     * Pure gradient endpoints {@code [x0, y0, x1, y1]} for the API 26–32 Canvas specular rim sheen,
+     * sweeping smoothly along the capsule in response to {@code sheenShift in [-1, 1]}.
+     */
+    public static float[] computeFallbackSheenEndpoints(float width, float height, float sheenShift) {
+        float[] dir = computeKeyLightVector(sheenShift);
+        float cx = width * 0.5f;
+        float cy = height * 0.5f;
+        float rx = width * 0.5f;
+        float ry = height * 0.5f;
+        return new float[] {
+            cx - dir[0] * rx, cy - dir[1] * ry,
+            cx + dir[0] * rx, cy + dir[1] * ry
+        };
+    }
+
+    /**
+     * API 26–32 Crystal Glass polish pass (top optical dome crescent + scroll-swept specular bevel rim)
+     * so Android 8–12L devices share the same modern fluid glass aesthetic as API 33+ AGSL.
+     */
+    private void paintCrystalSheenFallback(Canvas canvas, boolean darkSurface) {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0 || rimIntensity <= 0.01f) return;
+        float snappedSheen = snapStep(specularSheenShift, 50f);
+        if (w != cachedFallbackW || h != cachedFallbackH
+                || snappedSheen != cachedFallbackSheen || darkSurface != cachedFallbackDark) {
+            cachedFallbackW = w;
+            cachedFallbackH = h;
+            cachedFallbackSheen = snappedSheen;
+            cachedFallbackDark = darkSurface;
+
+            fallbackDomePaint.setShader(new LinearGradient(
+                0f, 0f, 0f, h * 0.28f,
+                darkSurface ? new int[] { 0x1AFFFFFF, 0x05FFFFFF, 0x00FFFFFF }
+                            : new int[] { 0x36FFFFFF, 0x10FFFFFF, 0x00FFFFFF },
+                new float[] { 0f, 0.45f, 1f },
+                Shader.TileMode.CLAMP));
+
+            float[] pts = computeFallbackSheenEndpoints(w, h, snappedSheen);
+            int[] rimColors = darkSurface
+                ? new int[] { 0x66FFFFFF, 0x26D0ECFF, 0x0EFFFFFF, 0x22B4D8FF, 0x52FFFFFF }
+                : new int[] { 0xD8FFFFFF, 0x6CE0F4FF, 0x1E80B0E0, 0x5CE0F2FF, 0xC4FFFFFF };
+            fallbackSheenPaint.setShader(new LinearGradient(
+                pts[0], pts[1], pts[2], pts[3],
+                rimColors,
+                new float[] { 0f, 0.24f, 0.50f, 0.76f, 1f },
+                Shader.TileMode.CLAMP));
+        }
+
+        int save = canvas.save();
+        canvas.clipPath(capsulePath);
+        canvas.drawRect(0f, 0f, w, h * 0.28f, fallbackDomePaint);
+        canvas.restoreToCount(save);
+
+        float halfStroke = fallbackSheenPaint.getStrokeWidth() * 0.5f;
+        boundsScratch.set(halfStroke, halfStroke, w - halfStroke, h - halfStroke);
+        float r = Math.max(0f, clampedCornerRadius() - halfStroke);
+        canvas.drawRoundRect(boundsScratch, r, r, fallbackSheenPaint);
     }
 
     private void paintHairlineBorder(Canvas canvas) {
@@ -483,6 +609,9 @@ public class LiquidGlassView extends FrameLayout {
         boundObserver = null;
         if (pressSpring != null) pressSpring.cancel();
         pressSpring = null;
+        if (sheenReturnAnim != null) sheenReturnAnim.cancel();
+        sheenReturnAnim = null;
+        specularSheenShift = 0f;
         pressAmount = 0f;
         pointerDown = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && prismRenderer != null) {

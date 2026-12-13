@@ -45,50 +45,25 @@ class NativeBubblesTest {
             assertEquals("$SETTINGS->forceChatHeads()Z", (c[0] as ReferenceInstruction).reference.toString())
             assertEquals(5, c.branchTarget(2))
             assertEquals(profile.bubbleCapabilityGetter, (c[16] as ReferenceInstruction).reference.toString())
-            assertEquals(BUBBLE_ROLLOUT, (c[24] as WideLiteralInstruction).wideLiteral)
-            assertEquals(profile.bubbleRolloutGetter, (c[26] as ReferenceInstruction).reference.toString())
-            assertEquals("$SETTINGS->nativeBubbleRollout(Z)Z", (c[28] as ReferenceInstruction).reference.toString())
-            assertEquals(listOf(31, 31), listOf(c.branchTarget(9), c.branchTarget(18)))
-            assertSame(oldMode[23], c[30])
+            assertEquals(BUBBLE_ROLLOUT, (c[25] as WideLiteralInstruction).wideLiteral)
+            assertEquals(profile.bubbleRolloutGetter, (c[27] as ReferenceInstruction).reference.toString())
+            assertEquals("$SETTINGS->nativeBubbleRollout(Z)Z", (c[29] as ReferenceInstruction).reference.toString())
+            assertEquals(listOf(32, 32), listOf(c.branchTarget(9), c.branchTarget(18)))
             assertSame(oldMode[24], c[31])
-            assertEquals(2, (c[31] as OneRegisterInstruction).registerA)
-            assertEquals(oldMode, c.drop(5).take(23) + c.drop(30))
+            assertSame(oldMode[25], c[32])
+            assertEquals(2, (c[32] as OneRegisterInstruction).registerA)
+            assertEquals(oldMode, c.drop(5).take(24) + c.drop(31))
             assertEquals(1L, (capability.implementation!!.instructions.first() as WideLiteralInstruction).wideLiteral)
         }
     }
 
-    @Test fun familyBsInlinedEligibilityFollowsTheBubblesSwitchAndKeepsTheAccountCheck() {
-        val eligibility = bubbleEligibilityMethod()
-        val mode = inlinedBubbleModeMethod()
-        val capability = nativeBubbleRoutesMethod()
-        val oldMode = mode.implementation!!.instructions.toList()
-        assertEquals(listOf(mode.hookId()), mirroredControls(listOf(fixtureClass(mode.definingClass, listOf(mode))))
-            .getValue("bubble_mode").map { it.hookId() })
-        injectNativeBubbles(eligibility, mode, capability, true)
-
-        val c = mode.implementation!!.instructions.toList()
-        assertEquals("$SETTINGS->forceChatHeads()Z", (c[0] as ReferenceInstruction).reference.toString())
-        assertEquals(5, c.branchTarget(2))
-        // Picking Android bubbles skips the copied SDK and low-memory checks, as A00's own switch does in 348.
-        assertEquals("$SETTINGS->enableBubbles()Z", (c[7] as ReferenceInstruction).reference.toString())
-        assertEquals(21, c.branchTarget(9))
-        assertSame(oldMode[13], c[21])
-        assertEquals(activeProfile.bubbleCapabilityGetter, (c[27] as ReferenceInstruction).reference.toString())
-        assertEquals(BUBBLE_ROLLOUT, (c[37] as WideLiteralInstruction).wideLiteral)
-        assertEquals("$SETTINGS->nativeBubbleRollout(Z)Z", (c[41] as ReferenceInstruction).reference.toString())
-        // Every false branch still lands on return v2, the stock false.
-        assertEquals(listOf(44, 44, 44), listOf(c.branchTarget(12), c.branchTarget(20), c.branchTarget(29)))
-        assertEquals(2, (c[44] as OneRegisterInstruction).registerA)
-        assertEquals(oldMode, c.drop(5).take(2) + c.drop(10).take(31) + c.drop(43))
-    }
-
-    @Test fun familyBsInlinedEligibilityIsRefusedWhenItsChecksOrHolderMove() {
-        rejected(mode = inlinedBubbleModeMethod(sdk = 0x1d))
-        rejected(mode = inlinedBubbleModeMethod(holderOwner = "LX/Other;"))
-        rejected(mode = inlinedBubbleModeMethod().apply {
-            replaceInstruction(26, "invoke-static {v0}, LX/2w1;->A02(I)LX/5cX;")
-        })
-        rejected(mode = inlinedBubbleModeMethod().apply { replaceInstruction(34, "return v0") })
+    /** 589 read each holder through two fields with no null check, and 590 null-checks the value it just fetched. */
+    @Test fun aTwoFieldHolderFetchOrANullCheckOfAnotherValueIsRefused() {
+        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(4, "iget-object v0, v0, LX/13Z;->A00:LX/13Y;") })
+        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(6, "invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(15, "iget-object v0, v0, LX/13Z;->A00:LX/13Y;") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(8, "invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(17, "invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
     }
 
     private fun rejected(eligibility: MutableMethod = bubbleEligibilityMethod(), mode: MutableMethod = nativeBubbleModeMethod(),
@@ -104,10 +79,10 @@ class NativeBubblesTest {
             10 to "const/16 v0, 0x1b",
             11 to "invoke-virtual {v1, p1, v0}, LX/1hy;->A04(${BUBBLE_SESSION}I)Z",
             11 to "invoke-virtual {v1, p1, v2}, ${SYNTHETIC_PROFILE.bubbleCapabilityGetter}",
-            19 to "const-wide v0, ${BUBBLE_ROLLOUT + 1}L",
-            21 to "invoke-interface {v2, v0, v1}, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->Wrong(J)Z",
-            23 to "return v2",
-            24 to "return v0",
+            20 to "const-wide v0, ${BUBBLE_ROLLOUT + 1}L",
+            22 to "invoke-interface {v2, v0, v1}, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->Wrong(J)Z",
+            24 to "return v2",
+            25 to "return v0",
         )) rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(at, instruction) })
         rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(1, "const/16 v0, 0x1d") })
         rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(14, "return v1") })
@@ -124,11 +99,11 @@ class NativeBubblesTest {
         fun found(vararg methods: MutableMethod) = mirroredControls(listOf(fixtureClass(mode.definingClass, methods.toList())))
         assertEquals(listOf(mode.hookId()), found(mode).getValue("bubble_mode").map { it.hookId() })
         assertTrue(found(nativeBubbleModeMethod().apply {
-            replaceInstruction(19, "const-wide v0, ${BUBBLE_ROLLOUT + 1}L")
+            replaceInstruction(20, "const-wide v0, ${BUBBLE_ROLLOUT + 1}L")
         }).getValue("bubble_mode").isEmpty())
         // 585's and 582's numbers for the same read are refused, even with every other instruction in place.
         for (number in listOf(36312002867630111L, 36312020047499274L)) {
-            val old = nativeBubbleModeMethod().apply { replaceInstruction(19, "const-wide v0, ${number}L") }
+            val old = nativeBubbleModeMethod().apply { replaceInstruction(20, "const-wide v0, ${number}L") }
             assertTrue(found(old).getValue("bubble_mode").isEmpty(), "$number")
             assertFailsWith<PatchException>("$number") { old.validateNativeBubbleMode() }
         }
@@ -141,9 +116,9 @@ class NativeBubblesTest {
     }
 
     @Test fun olderReleasesRolloutSpecifiersAreRefused() {
-        // Older releases' numbers for the same rollout read.
-        for (older in listOf(36312032932401152L, 36312028637433857L)) {
-            val mode = nativeBubbleModeMethod().apply { replaceInstruction(19, "const-wide v0, ${older}L") }
+        // Older releases' numbers for the same rollout read, 589's and 588's included.
+        for (older in listOf(36311955622989941L, 36311959917957240L, 36312032932401152L, 36312028637433857L)) {
+            val mode = nativeBubbleModeMethod().apply { replaceInstruction(20, "const-wide v0, ${older}L") }
             assertTrue(mirroredControls(listOf(fixtureClass(mode.definingClass, listOf(mode)))).getValue("bubble_mode").isEmpty())
             rejected(mode = mode)
         }
@@ -436,6 +411,35 @@ class NativeBubblesTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value))), gate))
         // The helper has to be in the app; a call alone names nothing.
         assertNull(mirroredBubbleRoutes(routes().filter { it.type != "Lfixture/Key;" }, gate))
+    }
+
+    @Test fun a589ShortcutHelperMayReadItsPrefixOutOfAStringPool() {
+        val gate = SYNTHETIC_PROFILE.hooks.getValue("bubble_mode").single()
+        val pool = "Lfixture/Pool;->A00(I)Ljava/lang/String;"
+        fun pooled(key: String = "0x51", answer: String = "thread_shortcut_", poolFlags: Int = AccessFlags.STATIC.value) =
+            routes(changed = shortcutKey, from = "const-string v0, \"thread_shortcut_\"",
+                to = "const/16 v0, $key\ninvoke-static {v0}, $pool\nmove-result-object v0") +
+                fixtureClass("Lfixture/Pool;", listOf(fixtureMethod(pool, """
+                    packed-switch p0, :keys
+                    const-string v0, ""
+                    return-object v0
+                    :other
+                    const-string v0, "other_"
+                    return-object v0
+                    :prefix
+                    const-string v0, "$answer"
+                    return-object v0
+                    :keys
+                    .packed-switch 0x50
+                        :other
+                        :prefix
+                    .end packed-switch
+                """.trimIndent(), 2, AccessFlags.PUBLIC.value or poolFlags)))
+        assertNotNull(mirroredBubbleRoutes(pooled(), gate))
+        // The key picks another string, the pool answers another prefix, or the lookup isn't a static pool.
+        assertNull(mirroredBubbleRoutes(pooled(key = "0x50"), gate))
+        assertNull(mirroredBubbleRoutes(pooled(answer = "thread_"), gate))
+        assertNull(mirroredBubbleRoutes(pooled(poolFlags = 0), gate))
     }
 
     @Test fun aStaticGateHelperCountsOnlyWhenItReturnsTheGateForThePassedSession() {

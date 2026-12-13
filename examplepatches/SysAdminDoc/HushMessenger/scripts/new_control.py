@@ -423,12 +423,15 @@ class {camel}Test {{
         step(action)
     if problems:
         raise Missing("\n".join(problems))
+    # The target's fixture folder and hook total share its version, ExpectedTotals' HOOKS_<version>.
+    hooks = re.search(r"\bconst val HOOKS_(\d+)\b", tree.read(f"{TESTS_DIR}/ExpectedTotals.kt"))
+    target = hooks.group(1) if hooks else "<target>"
     return [
         f"find{camel}, validate{camel} and inject{camel} in {CONTROLS_DIR}/{camel}.kt, and the extension behavior behind Settings.{lower}()",
         f"{lower} in {family}, the mirror the patch tests compare with find{camel} (and CompatReport.NEEDS_A_LOCAL if the inject takes a scratch register)",
         f"{lower}Fixture in {TESTS_DIR}/{camel}Test.kt with the stock method's shape, then the tests that refuse a changed shape",
-        f"java scripts/CompatReport.java --record-control {key} fixtures/588 to write the hook ids into the records and ControlProfiles.kt,"
-        f" then raise ExpectedTotals.HOOKS_588 by the hooks it found per build",
+        f"java scripts/CompatReport.java --record-control {key} fixtures/{target} to write the hook ids into the records and ControlProfiles.kt,"
+        f" then raise ExpectedTotals.HOOKS_{target} by the hooks it found per build",
         f"the {len(LOCALES)} translations left empty in {L10N_DIR}/{{{','.join(LOCALES)}}}.tsv",
         "a CHANGELOG bullet under ## Unreleased, then :patches:generatePatchCatalog in the same commit",
     ]

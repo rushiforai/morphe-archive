@@ -346,7 +346,7 @@ public final class ContactNotes {
                     ? firstLineSnippet(existing.text, 64)
                     : (vi ? "Lưu STK, sinh nhật, ghi nhớ bí mật (chỉ trên máy bạn)" : "Save bank info, reminders (on-device only)");
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Ghi chú riêng tư (X0R)" : "Private note (X0R)", sub, null));
+                    vi ? "Ghi chú riêng tư (Aurora)" : "Private note (Aurora)", sub, null));
             }
 
             @Override

@@ -25,6 +25,11 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.LeadingMarginSpan;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.util.Log;
 import android.view.Gravity;
@@ -521,10 +526,15 @@ public final class UpdateChecker implements Runnable {
 
     // --- "What's new" after an update -------------------------------------------
 
+    private static final long STAR_PROMPT_DELAY_MS = 4L * 24L * 60L * 60L * 1000L;
+    private static final String STAR_PITCH =
+            "Oxbow is free and built in my spare time. A star on GitHub helps keep it going.";
+
     /**
      * Show the release notes of the version that is running, once, the first time
      * the app starts after it changed. A fresh install shows nothing — there is no
-     * "new" to report — it just records where it started from.
+     * "new" to report — it just records where it started from. On a normal launch
+     * four days later, shows a one-time star prompt if the user has not starred yet.
      *
      * Deliberately not gated on the automatic-update-check toggle: that toggle is
      * about being nagged to update, not about being told what an update did.
@@ -537,14 +547,73 @@ public final class UpdateChecker implements Runnable {
         // Patch-only releases keep Instagram's version, so the patch bundle is part of
         // "what changed" too: without it those updates would never show the card.
         final String key = installed + "+" + BuildConfig.BUNDLE_VERSION;
+        long now = System.currentTimeMillis();
+        long firstSeen = Config.getFirstSeenAt();
+        if (firstSeen == 0L) {
+            Config.setFirstSeenAt(now);
+            firstSeen = now;
+        }
         String seen = Config.getLastSeenVersion();
         if (seen == null) {
             Config.setLastSeenVersion(key);
             return;
         }
-        if (seen.equals(key)) return;
+        if (seen.equals(key)) {
+            if (shouldShowStarPrompt(Config.hasStarredRepo(), Config.wasStarPromptShown(), firstSeen, now)) {
+                Config.markStarPromptShown();
+                new Handler(Looper.getMainLooper()).post(() -> showStarPrompt(context));
+            }
+            return;
+        }
         new Thread(() -> loadNotes(context, "v" + installed.replace('.', '-'), installed, key),
                 "feurstagram-whatsnew").start();
+    }
+
+    static boolean shouldShowStarPrompt(boolean starred, boolean shown, long firstSeenAt, long nowMs) {
+        return !starred && !shown && firstSeenAt > 0L && nowMs - firstSeenAt >= STAR_PROMPT_DELAY_MS;
+    }
+
+    static void showStarPrompt(Context context) {
+        try {
+            Dialog dialog = new Dialog(context);
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+            FrameLayout frame = Settings.cardFrame(context);
+            LinearLayout card = Settings.addCard(context, frame);
+
+            TextView title = new TextView(context);
+            title.setText("Enjoying Oxbow?");
+            Settings.titleLarge(title);
+            card.addView(title);
+
+            TextView body = new TextView(context);
+            body.setText(STAR_PITCH);
+            Settings.body(body);
+            card.addView(body, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 8));
+
+            Button star = Settings.makeButton(context, "\u2605 Star on GitHub",
+                    Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            star.setOnClickListener(v -> {
+                Config.markRepoStarred();
+                dialog.dismiss();
+                Settings.openUrl(context, Settings.REPO_URL);
+            });
+            card.addView(star, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 20));
+
+            Button later = Settings.makeButton(context, "Not now",
+                    0, Settings.ON_SURFACE_VARIANT, false);
+            later.setOnClickListener(v -> dialog.dismiss());
+            card.addView(later, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 6));
+
+            dialog.setContentView(frame);
+            dialog.setCanceledOnTouchOutside(true);
+            Settings.styleWindow(dialog, 0, 0.6f);
+            dialog.show();
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -619,19 +688,40 @@ public final class UpdateChecker implements Runnable {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 8));
             Settings.boundToFrame(frame, card, scroll);
 
-            Button star = Settings.makeButton(context, "Star on GitHub",
-                    Settings.SURFACE_CONTAINER_HIGH, Settings.ON_SURFACE, true);
-            star.setOnClickListener(v -> {
-                dialog.dismiss();
-                Settings.openUrl(context, Settings.REPO_URL);
-            });
-            card.addView(star, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 20));
+            if (!Config.hasStarredRepo()) {
+                View divider = new View(context);
+                divider.setBackgroundColor(Settings.OUTLINE_VARIANT);
+                card.addView(divider, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                        Settings.dp(context, 1), 16));
 
-            Button done = Settings.makeButton(context, "Got it", Settings.PRIMARY, Settings.ON_PRIMARY, true);
-            done.setOnClickListener(v -> dialog.dismiss());
-            card.addView(done, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 10));
+                TextView pitch = new TextView(context);
+                pitch.setText(STAR_PITCH);
+                Settings.body(pitch);
+                card.addView(pitch, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 12));
+
+                Button star = Settings.makeButton(context, "\u2605 Star on GitHub",
+                        Settings.PRIMARY, Settings.ON_PRIMARY, true);
+                star.setOnClickListener(v -> {
+                    Config.markRepoStarred();
+                    dialog.dismiss();
+                    Settings.openUrl(context, Settings.REPO_URL);
+                });
+                card.addView(star, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 16));
+
+                Button later = Settings.makeButton(context, "Not now",
+                        0, Settings.ON_SURFACE_VARIANT, false);
+                later.setOnClickListener(v -> dialog.dismiss());
+                card.addView(later, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 6));
+            } else {
+                Button done = Settings.makeButton(context, "Got it",
+                        Settings.PRIMARY, Settings.ON_PRIMARY, true);
+                done.setOnClickListener(v -> dialog.dismiss());
+                card.addView(done, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 20));
+            }
 
             dialog.setContentView(frame);
             dialog.setCanceledOnTouchOutside(true);
@@ -739,30 +829,60 @@ public final class UpdateChecker implements Runnable {
             boolean heading = line.startsWith("#");
             while (line.startsWith("#")) line = line.substring(1);
             line = line.trim();
-            if (line.startsWith("- ") || line.startsWith("* ")) {
-                line = "•  " + line.substring(2);
-            }
-            line = stripInline(line);
-            if (line.isEmpty()) continue;
+            boolean bullet = !heading && (line.startsWith("- ") || line.startsWith("* "));
+            if (bullet) line = line.substring(2).trim();
+            String cleaned = stripInline(line, heading);
+            if (cleaned.isEmpty()) continue;
 
             TextView view = new TextView(context);
-            view.setText(line);
             view.setTextSize(TypedValue.COMPLEX_UNIT_SP, heading ? 16f : 14f);
             view.setTextColor(heading ? Settings.ON_SURFACE : Settings.ON_SURFACE_VARIANT);
             view.setLineSpacing(0f, 1.15f);
             if (heading) {
                 view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 view.setLetterSpacing(-0.01f);
+                view.setText(cleaned);
+            } else {
+                view.setText(formatInline(cleaned, bullet,
+                        bullet ? Math.round(view.getPaint().measureText("\u2022  ")) : 0));
             }
-            view.setPadding(0, Settings.dp(context, heading ? 16 : 6), 0, 0);
+            view.setPadding(0, Settings.dp(context, heading ? 16 : (bullet ? 10 : 6)), 0, 0);
             parent.addView(view);
         }
     }
 
+    /** Turn paired {@code **bold**} into bright bold spans and add a hanging indent for bullets. */
+    private static CharSequence formatInline(String text, boolean bullet, int indentPx) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        if (bullet) sb.append("\u2022  ");
+        int i = 0;
+        while (i < text.length()) {
+            if (i + 1 < text.length() && text.charAt(i) == '*' && text.charAt(i + 1) == '*') {
+                int close = text.indexOf("**", i + 2);
+                if (close > i + 2) {
+                    int start = sb.length();
+                    sb.append(text, i + 2, close);
+                    int end = sb.length();
+                    sb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    sb.setSpan(new ForegroundColorSpan(Settings.ON_SURFACE), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    i = close + 2;
+                    continue;
+                }
+                i += 2; // stray unmatched "**"
+                continue;
+            }
+            sb.append(text.charAt(i++));
+        }
+        if (bullet && indentPx > 0) {
+            sb.setSpan(new LeadingMarginSpan.Standard(0, indentPx), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
     /** Drop the inline Markdown syntax that would otherwise show up as noise. */
-    static String stripInline(String line) {
-        String out = line.replace("**", "").replace("`", "")
-                .replaceAll("(?<![\\w*])\\*(\\S(?:.*?\\S)?)\\*(?![\\w*])", "$1");
+    static String stripInline(String line, boolean stripBold) {
+        String out = (stripBold ? line.replace("**", "") : line).replace("`", "")
+                .replaceAll("(?<![\\w*])\\*(?!\\*)(\\S(?:.*?\\S)?)(?<!\\*)\\*(?![\\w*])", "$1");
         // [label](url) -> label
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < out.length(); i++) {

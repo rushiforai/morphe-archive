@@ -316,6 +316,16 @@ public class MarkReadButtonTest {
         assertNull(MarkReadButton.addTo(null, session, thread, new Object()));
     }
 
+    @Test public void theNewerBarsListComesBackWithOrWithoutTheChatHandedOver() {
+        List<Object> buttons = Collections.unmodifiableList(Arrays.asList(new Button("audio_call_button"), new DetailsButton()));
+        on(true, true);
+        MarkReadButton.enter(session, thread, new Object());
+        assertSame(buttons, MarkReadButton.addTo(buttons));
+        // The handover is used once; a list that comes back without one still goes through untouched.
+        assertSame(buttons, MarkReadButton.addTo(buttons));
+        assertNull(MarkReadButton.addTo(null));
+    }
+
     /** Messenger's read handler as the patch leaves it: Hide read receipts asks first, then the stock job runs. */
     static final class SeenHandler {
         static final List<String> sent = new ArrayList<>();

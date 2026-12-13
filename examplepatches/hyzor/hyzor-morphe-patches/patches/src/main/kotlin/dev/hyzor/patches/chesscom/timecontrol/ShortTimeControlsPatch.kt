@@ -94,9 +94,9 @@ val shortTimeControlsPatch = patch(
         }
 
         // The custom time row: the shared stepper (i) and the minutes row (b) in gamesetup.
-        // The composable file was renamed g -> i in 4.10.27 and i -> f in 4.10.33 (same
-        // methods, same shapes; 4.10.33 gave the name i to a composable class of its own).
-        val gamesetup = mutableClassDefBy("Lcom/chess/features/gamesetup/compose/f;")
+        // The composable file was renamed g -> i in 4.10.27, i -> f in 4.10.33 and f -> j in
+        // 4.10.36 (same methods, same shapes; each release gave the old name to a class of its own).
+        val gamesetup = mutableClassDefBy("Lcom/chess/features/gamesetup/compose/j;")
         // 1) The slider range: 0..max -> sliderMin()..max for the minutes stepper (max 120).
         val stepper = gamesetup.methods.single {
             it.name == "i" && it.returnType == "V" && it.parameterTypes.size == 7

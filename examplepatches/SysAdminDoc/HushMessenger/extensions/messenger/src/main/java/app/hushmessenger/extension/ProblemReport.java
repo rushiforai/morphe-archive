@@ -62,7 +62,7 @@ final class ProblemReport {
     static final Pattern ORIGINAL =Pattern.compile("([0-9][0-9A-Za-z.]{0,31})\\|([1-9][0-9]{0,9})\\|([0-9A-Za-z]{1,16})");
 
     /**
-     * "588.1.0.66.98 (347617503, base mapping)": the build the patch started from, which Android's own version code
+     * "590.0.0.61.199 (348023504, base mapping)": the build the patch started from, which Android's own version code
      * stops saying once Spoof package version is in. "unknown" for a build patched before the patch wrote it down or a
      * value that doesn't parse, never a guess from the installed version.
      */

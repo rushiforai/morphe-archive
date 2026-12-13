@@ -345,26 +345,45 @@ public class GboardAppUpdatesActivity extends Activity {
             @Override
             public void run() {
                 try {
-                    URL url = new URL(GITHUB_API_URL);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setRequestProperty("User-Agent", "Gboard-Pro-Android-App");
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-
-                    int responseCode = conn.getResponseCode();
-                    if (responseCode == 200) {
-                        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder response = new StringBuilder();
-                        String line;
-                        while ((line = in.readLine()) != null) {
-                            response.append(line);
-                        }
-                        in.close();
-
-                        parseReleaseResponse(response.toString(), userInitiated);
+                    com.smartworldarafath.gboardpro.extension.updater.ReleaseInfo info =
+                            com.smartworldarafath.gboardpro.extension.updater.GboardProUpdateManager
+                                    .fetchLatestReleaseWithFallback();
+                    if (info != null) {
+                        latestVersionTag = info.getVersion().replace("v", "").trim();
+                        latestReleaseName = info.getTitle();
+                        latestReleaseBody = info.getChangelog();
+                        downloadApkUrl = info.getApkDownloadUrl();
+                        final boolean hasUpdate = isVersionNewer(latestVersionTag, CURRENT_VERSION);
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                isChecking = false;
+                                actionButton.setEnabled(true);
+                                if (hasUpdate) {
+                                    statusTitle.setText("New Update Available: v" + latestVersionTag);
+                                    statusDescription.setText("A newer stable version of Gboard Pro is ready for installation. Tap below to download and install.");
+                                    versionBadge.setText("Update Available");
+                                    versionBadge.setTextColor(0xFFFFFFFF);
+                                    versionBadge.setBackground(GboardM3Helper.createCardDrawable(0xFFE64A19, Color.TRANSPARENT, GboardM3Helper.dp(GboardAppUpdatesActivity.this, 10)));
+                                    if (!latestReleaseBody.isEmpty()) {
+                                        releaseNotesText.setText(latestReleaseBody.trim());
+                                        releaseNotesCard.setVisibility(View.VISIBLE);
+                                    }
+                                    actionButtonLabel.setText("Download & Install Update");
+                                } else {
+                                    statusTitle.setText("Gboard Pro is up to date");
+                                    statusDescription.setText("You are currently running the latest official version (v" + CURRENT_VERSION + "). Check back later for upcoming releases!");
+                                    versionBadge.setText("Latest Version");
+                                    releaseNotesCard.setVisibility(View.GONE);
+                                    actionButtonLabel.setText("Check Again");
+                                    if (userInitiated) {
+                                        Toast.makeText(GboardAppUpdatesActivity.this, "Gboard Pro is up to date!", Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                            }
+                        });
                     } else {
-                        onCheckFailed("Server response code: " + responseCode, userInitiated);
+                        onCheckFailed("No release found", userInitiated);
                     }
                 } catch (final Throwable e) {
                     onCheckFailed(e.getMessage() != null ? e.getMessage() : "Network connection failed", userInitiated);

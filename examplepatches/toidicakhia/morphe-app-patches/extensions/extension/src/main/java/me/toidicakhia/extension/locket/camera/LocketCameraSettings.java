@@ -10,14 +10,14 @@ import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Adjusts Locket's resolved device camera settings ({@code DeviceCameraSettings}
- * in 2.2.0) before the camera pipeline consumes them.
+ * in 2.2.3) before the camera pipeline consumes them.
  *
  * <p>The settings object is an R8-flattened data class with thirteen fields
  * (a..m). This helper reads them reflectively, applies the Extra switches
  * that map onto individual fields, and constructs a replacement instance.
  * When nothing changes, the original instance is returned untouched.
  *
- * <p>Field map (2.2.0): a=videoResolution, b=videoAspect, c=previewWidth,
+ * <p>Field map (2.2.3): a=videoResolution, b=videoAspect, c=previewWidth,
  * d=previewHeight, e=videoOutputSize, f=recordingBitrate, g=photoResolution,
  * h=photoPriority (SPEED/BALANCED/QUALITY), i=preferStill, j=videoExposure,
  * k=shutterSound (REGIONAL/ON/OFF), l=standaloneUltrawide, m=overrideLabel.

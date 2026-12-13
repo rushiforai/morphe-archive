@@ -38,11 +38,12 @@ private object ZCloudRemindSheetFingerprint : Fingerprint(
 internal val hideZCloudPromptsPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, zaloRemoteConfigPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.HIDE_ZCLOUD_PROMPTS)
+        registerRemoteConfigCapability(RemoteConfigCap.ZCLOUD)
 
         check(ZCloudTabMeRedDotFingerprint.matchAll(1..1).size == 1)
         val redDotMethod = ZCloudTabMeRedDotFingerprint.method

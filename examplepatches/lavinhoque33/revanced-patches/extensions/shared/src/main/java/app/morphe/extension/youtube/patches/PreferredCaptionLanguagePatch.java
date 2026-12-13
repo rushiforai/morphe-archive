@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3566
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -187,8 +189,9 @@ public class PreferredCaptionLanguagePatch {
                         return recordProgrammaticSelection(track);
                     }
 
-                    if (nativeTrack == null) {
-                        // Native language track (video audio is in target language).
+                    if (nativeTrack == null && !isMachineTranslated(track)) {
+                        // Native language track (video audio is in target language). A track that YouTube
+                        // translated by machine, such as an auto dubbed language, says nothing about the audio.
                         nativeTrack = track;
                     }
                 }
@@ -242,6 +245,15 @@ public class PreferredCaptionLanguagePatch {
     public static CaptionTrackInterface onSetSubtitleTrack(SubtitleManagerInterface subtitleManager,
                                                            @Nullable CaptionTrackInterface track,
                                                            @Nullable Enum<?> selectType) {
+        CaptionTrackInterface selected = selectSubtitleTrack(subtitleManager, track, selectType);
+        CaptionTimingPatch.selectTrack(selected == null ? null : selected.patch_getVssId());
+        return selected;
+    }
+
+    @Nullable
+    private static CaptionTrackInterface selectSubtitleTrack(SubtitleManagerInterface subtitleManager,
+                                                              @Nullable CaptionTrackInterface track,
+                                                              @Nullable Enum<?> selectType) {
         try {
             final boolean interactionAllowed = userInteractionAllowed.get();
             final boolean userSelection = interactionAllowed && selectType != null
@@ -450,6 +462,11 @@ public class PreferredCaptionLanguagePatch {
         return !tag.isEmpty() && !"und".equalsIgnoreCase(tag)
                 ? tag
                 : appLocale.getLanguage();
+    }
+
+    private static boolean isMachineTranslated(CaptionTrackInterface track) {
+        return track instanceof AutoTranslateCaptionsPatch.CaptionTrackInterface autoTrack
+                && AutoTranslateCaptionsPatch.isMachineTranslatedTrack(autoTrack);
     }
 
     private static boolean isExplicitlyDisabled(@Nullable CaptionTrackInterface track) {

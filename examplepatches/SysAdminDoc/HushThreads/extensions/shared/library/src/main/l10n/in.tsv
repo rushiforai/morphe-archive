@@ -271,6 +271,20 @@ Smallest	Terkecil
 Video file name	Nama file video
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Video diberi nama %1$s. Foto selalu diberi nama %2$s diikuti tanggal dan waktu.
 Videos go to %1$s and photos to %2$s.	Video disimpan ke %1$s dan foto ke %2$s.
+Save the author with a video	Simpan pengunggah bersama video
+Save the post's text with a video	Simpan teks postingan bersama video
+Saving a video also writes the poster's username into a text file.	Saat menyimpan video, nama pengguna pengunggahnya juga ditulis ke file teks.
+Saving a video also writes the post's text and caption into a text file.	Saat menyimpan video, teks dan keterangan postingan juga ditulis ke file teks.
+The text file goes to %1$s and takes the video's name.	File teks disimpan ke %1$s dan memakai nama video.
+Save replies with a video	Simpan balasan bersama video
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	Saat menyimpan video, balasan yang sudah dimuat Threads juga ditulis ke file teks. Buka postingan sebelum menyimpannya agar balasannya dimuat.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	Memerlukan %1$s, yang tidak ada di build ini. Patch lagi dengan memilihnya untuk menyimpan balasan.
+Maximum replies	Balasan maksimum
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	File teks memuat paling banyak %1$s dari balasan yang sudah dimuat Threads, sesuai urutan Threads.
+Reply depth	Kedalaman balasan
+Replies to the post only	Hanya balasan untuk postingan
+Only replies to the post go in the text file.	Hanya balasan untuk postingan yang masuk ke file teks.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	Balasan untuk postingan, dan balasan di bawahnya sampai level %1$s. Balasan untuk sebuah balasan hanya ada jika kamu membukanya di Threads.
 Version code raised	Kode versi dinaikkan
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	Nomor versi diatur setinggi yang diizinkan Android, jadi Google Play tidak akan menawarkan pembaruan Meta untuk menimpa build ini. Threads tetap melihat versi aslinya. Untuk kembali ke Threads asli, copot pemasangan yang ini dulu, yang menghapus data Threads di ponsel ini. Build HushThreads berikutnya juga butuh Change version code, atau tidak bisa dipasang menimpa yang ini.
 the raised version code	kode versi yang dinaikkan
@@ -421,6 +435,9 @@ Hide interest prompts	Sembunyikan pertanyaan minat
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Menghapus kartu yang menanyakan apakah Anda tertarik dengan postingan, atau apakah hasil pencarian relevan. Tidak ada yang dijawab atas nama Anda.
 Hide the Activity badge	Sembunyikan lencana Aktivitas
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Menghapus titik merah atau angka dari tab Aktivitas, jadi balasan dan suka baru tidak menampilkan lencana. Pesan tetap memiliki lencananya. Mulai ulang Threads untuk melihat perubahannya.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	Sembunyikan ajakan notifikasi
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads berhenti memintamu mengaktifkan notifikasi, di Aktivitas dan di pesanmu. Pengaturan notifikasimu tetap seperti semula.
 Floating tab bar	Bilah tab mengambang
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	Bilah tab mengambang di atas feed Anda sebagai bilah bulat yang tembus pandang, dengan tab yang sedang Anda buka disorot. Bilah ini menghilang saat Anda menggulir ke bawah dan kembali saat Anda menggulir ke atas. Mulai ulang Threads untuk melihat perubahannya.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

@@ -11,26 +11,44 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.variablenine.archive.core.Log;
 import app.variablenine.archive.merge.Cursor;
 
 /**
  * Asks the Arctic Shift archive what a person posted or commented.
  *
- * <p>Arctic Shift is a free service run by a volunteer. It is asked as little as
- * possible: one request per page that is shown, a second one only when something about
- * the posts that comments are under is missing, never in a loop, and not at all for a
- * while after it said it is busy. Which posts the second one asks about depends on
- * what the archive's own records lack, and on nothing about the person who is looking.
- * How far down a list the archive is asked is another matter: where nothing it returned
- * for a page can be shown to that person, it is asked for older things, a few times at
- * the most.</p>
+ * <p>Arctic Shift is a free service run by a volunteer, and a busy one. Asked on
+ * 2026-12-12 the way this class asks it, it turned about every second question away
+ * within a second or so, with status 422 and the words "Timeout. Maybe slow down a
+ * bit": whatever the account, however many things were asked for and however far
+ * apart the questions were, in runs of up to twenty seconds. The same question asked
+ * again was answered, as a rule at the second try, now and then at the fourth. Its
+ * own description says as much: "Sometimes the database needs to warm up, so if you
+ * try again a second time, it might work."</p>
+ *
+ * <p>So a question that is turned away like that is asked again, a little later each
+ * time, and eight times at the most: see {@link Search}. Everything else stays as
+ * sparing as it can be: one search per page that is shown, a second question only
+ * when something about the posts that comments are under is missing, the same search
+ * never by two pages at once, and none at all for a while after the archive left
+ * three searches in a row without an answer. Which posts the second question asks
+ * about depends on what the archive's own records lack, and on nothing about the
+ * person who is looking. How far down a list the archive is asked is another matter:
+ * where nothing it returned for a page can be shown to that person, it is asked for
+ * older things, a few times at the most.</p>
  *
  * <p>The requests go out over the platform's own connection, never through the Reddit
  * app's network stack. That stack adds the signed-in person's Reddit token and device
@@ -48,28 +66,71 @@ public final class ArcticShift {
 
     /**
      * Things asked for at once, the most the archive hands out with a fixed number. Fewer
-     * would mean more requests for the same list, and requests are what the archive
-     * counts. A hundred comments are about 200 kB, sent packed as 25 kB.
+     * would mean more requests for the same list, and asking for fewer did not make the
+     * archive answer more often when that was tried. A hundred comments were up to half
+     * a megabyte, a hundred posts up to one.
      */
     public static final int LIMIT = 100;
+    /** Asked for instead when a hundred things were more than is taken in at once. */
+    private static final int FEWER = 25;
 
-    private static final int CONNECT_TIMEOUT_MS = 3_000;
-    private static final int READ_TIMEOUT_MS = 5_000;
-    /** A page of LIMIT things is a few hundred kB. Far more than that is not an answer to our question. */
+    /** An answer took 1.7 to 3.5 seconds when this was written, over a fast line. */
+    private static final int CONNECT_TIMEOUT_MS = 4_000;
+    private static final int READ_TIMEOUT_MS = 8_000;
+    /** A page of LIMIT things is up to about a megabyte. Far more than that is not taken in. */
     private static final int MAX_BYTES = 4 * 1024 * 1024;
 
     /**
-     * After this many failures in a row the archive is left alone for a while, and for
-     * twice as long after every further failure. Until then every profile that is opened
-     * waits for an archive that does not answer. An answer that did not come in the time
-     * a page could wait for it is a failure too: see {@link #tooSlow}.
+     * How long a search waits after each try that the archive was too busy for, before
+     * it asks again. One more try than there are waits. Tried against the archive with
+     * these waits, six searches of which five were turned away at first were all
+     * answered, after 2.5 to 7.5 seconds.
      */
-    private static final int FAILURES_BEFORE_PAUSE = 2;
-    private static final long PAUSE_MS = 60_000;
-    private static final long LONGEST_PAUSE_MS = 10 * 60_000;
+    private static final long[] AGAIN_AFTER_MS = {500, 1_000, 2_000, 3_000, 4_000, 4_000, 4_000};
+    /** Tests wait less. */
+    static volatile long[] againAfterMs = AGAIN_AFTER_MS;
+    /**
+     * Tries of one search that may end otherwise than with the archive saying it is
+     * busy: it cannot be reached, something on its side broke, or it asked for a rest.
+     * Asking on and on helps less there, and costs a person on a bad connection more.
+     */
+    private static final int TRIES_OF_OTHER_KINDS = 3;
+    /** No search begins another try after this long, whatever it has been waiting for. */
+    private static final long LONGEST_SEARCH_MS = 45_000;
+    static volatile long longestSearchMs = LONGEST_SEARCH_MS;
+    /**
+     * When the archive says "not now, come back in so many seconds", a search waits that
+     * long, up to this, and asks again. The alternative is a list that ends early.
+     */
+    private static final long PATIENCE_MS = 30_000;
+
+    /** How long an answer is kept that came when no page was waiting for it any more. */
+    private static final long KEEP_MS = 3 * 60_000;
+    static volatile long keepMs = KEEP_MS;
+    /** How many such answers are kept at the most. One can be a megabyte of text. */
+    private static final int KEPT = 4;
+
+    /** The waits between the tries of the small question about posts. */
+    private static final long[] LOOKUP_AGAIN_AFTER_MS = {400, 800};
+    static volatile long[] lookupAgainAfterMs = LOOKUP_AGAIN_AFTER_MS;
+
+    /**
+     * After this many searches in a row that ended without an answer the archive is left
+     * alone for a while, and for twice as long after every further one. Each of them has
+     * asked up to eight times by then, so this is an archive that is down or cannot be
+     * reached, and until it is back no page waits for it.
+     */
+    private static final int FAILURES_BEFORE_PAUSE = 3;
+    private static final long PAUSE_MS = 30_000;
+    private static final long LONGEST_PAUSE_MS = 5 * 60_000;
+    /** The longest rest the archive is given when it asks for one. */
+    private static final long LONGEST_REST_MS = 10 * 60_000;
 
     /** The archive takes up to 500 ids at once. */
     private static final int MOST_IDS = 400;
+
+    /** No time at all: nothing is being waited for. */
+    private static final long NEVER = Long.MIN_VALUE;
 
     /** What the archive has about a post that a comment is under. */
     public static final class About {
@@ -100,8 +161,15 @@ public final class ArcticShift {
     };
 
     private static final Object LOCK = new Object();
+    // With LOCK held.
+    /** Searches in a row that ended without an answer. */
     private static int failures;
-    private static long pausedUntil;
+    /** Until when the archive is left alone because it did not answer. */
+    private static long pausedUntil = NEVER;
+    /** Until when the archive asked to be left alone. */
+    private static long restUntil = NEVER;
+    /** Goes up when tests start over: what was on its way before that tells nothing about the archive of now. */
+    private static int generation;
 
     private ArcticShift() {
     }
@@ -113,17 +181,22 @@ public final class ArcticShift {
         public final boolean more;
 
         Page(List<Thing> things, boolean more) {
-            this.things = things;
+            this.things = Collections.unmodifiableList(things);
             this.more = more;
         }
     }
 
     /** A request that can be given up from another thread. */
     public static final class Call {
+        private final int generation;
         private volatile HttpURLConnection connection;
         private volatile boolean cancelled;
-        /** Counted as a failure already. Read and written with {@link #LOCK} held. */
-        private boolean counted;
+
+        public Call() {
+            synchronized (LOCK) {
+                generation = ArcticShift.generation;
+            }
+        }
 
         public void cancel() {
             cancelled = true;
@@ -138,28 +211,281 @@ public final class ArcticShift {
         }
     }
 
-    /** @return false while the archive is being left alone after failures or a "slow down" */
-    public static boolean available() {
-        synchronized (LOCK) {
-            return now() >= pausedUntil;
+    /** Why a search ended without an answer. */
+    public enum Trouble {
+        /** The archive said it is too busy, every time it was asked. */
+        BUSY,
+        /** Something on the archive's side is broken. */
+        DOWN,
+        /** No connection to the archive, or no answer over it in time. */
+        UNREACHABLE,
+        /** The archive turned the question down as one it does not take. */
+        REFUSED,
+        /** The archive answered something that is not a list, or far too much. */
+        UNREADABLE,
+        /** The archive asked to be left alone for longer than a search waits. */
+        RESTING,
+        /** The archive is being left alone after searches without an answer. */
+        PAUSED,
+        /** Nobody wants the answer any more, or the search could not be run. */
+        GIVEN_UP
+    }
+
+    /** Told when a search is over that somebody was promised word about. */
+    public interface Late {
+        void over(Search search);
+    }
+
+    /**
+     * Searches that are on their way, and answers that came when no page was waiting for
+     * them any more. What a {@link Search} keeps about how far it is, is read and written
+     * with this held.
+     */
+    private static final Map<String, Search> SEARCHES = new LinkedHashMap<>();
+
+    /**
+     * One question to the archive about a person's things, asked until it is answered or
+     * there is no point in asking on.
+     *
+     * <p>The archive turns many questions away at first and answers them a moment later,
+     * so the question is asked again after a miss, with a longer wait each time. A page
+     * waits for the answer as long as it can. If it cannot wait any longer, the search
+     * goes on without it for a while: the answer is kept then, the person is told that
+     * it has come, and the page takes it when it is loaded again. A second page that
+     * wants the same answer while the search is on its way waits for the same search.</p>
+     */
+    public static final class Search {
+        private final String key;
+        private final boolean posts;
+        private final String author;
+        private final long notNewerThan;
+        private final long startedMs = now();
+        private final Call call = new Call();
+        private final CountDownLatch over = new CountDownLatch(1);
+        private final AtomicBoolean claimed = new AtomicBoolean();
+
+        // With SEARCHES held.
+        /** Pages that wait for the answer now. */
+        private int waiting;
+        /** Somebody was told that word would follow. */
+        private Late late;
+        private boolean done;
+        private Page page;
+        private Trouble trouble;
+        private int tries;
+        private long keptUntilMs;
+
+        private Search(String key, boolean posts, String author, long notNewerThan) {
+            this.key = key;
+            this.posts = posts;
+            this.author = author;
+            this.notNewerThan = notNewerThan;
         }
+
+        /** A search that is over before it began: the archive is not asked now. */
+        private static Search notAsked(Trouble why) {
+            Search search = new Search(null, false, null, Cursor.NEWEST);
+            search.claimed.set(true);
+            search.done = true;
+            search.trouble = why;
+            search.over.countDown();
+            return search;
+        }
+
+        /** @return true for the one caller that is to {@link #run} the search, on a thread that may wait */
+        public boolean claim() {
+            return claimed.compareAndSet(false, true);
+        }
+
+        public boolean isDone() {
+            synchronized (SEARCHES) {
+                return done;
+            }
+        }
+
+        /** @return the archive's answer. Null: there is none, or none yet. */
+        public Page page() {
+            synchronized (SEARCHES) {
+                return page;
+            }
+        }
+
+        /** @return why the search ended without an answer. Null: it has not, or not yet. */
+        public Trouble trouble() {
+            synchronized (SEARCHES) {
+                return trouble;
+            }
+        }
+
+        /** @return how often the archive was asked */
+        public int tries() {
+            synchronized (SEARCHES) {
+                return tries;
+            }
+        }
+
+        /** Waits for the search to be over, for this long at the most. */
+        public void await(long nanos) throws InterruptedException {
+            over.await(nanos, TimeUnit.NANOSECONDS);
+        }
+
+        /**
+         * A page that waited does not wait any longer: it has its answer, or the app gave
+         * the page up. A search that nobody waits for and nobody was promised word about
+         * is given up.
+         */
+        public void leave() {
+            synchronized (SEARCHES) {
+                waiting--;
+                if (done || waiting > 0 || late != null) return;
+                call.cancel();
+                // Whoever wants the same answer from now on starts anew.
+                if (key != null && SEARCHES.get(key) == this) SEARCHES.remove(key);
+            }
+        }
+
+        /**
+         * A page that waited cannot wait any longer, and tells the person that word will
+         * follow. The search goes on.
+         *
+         * @return false if the search is over this very moment: then nothing is promised,
+         *         and what it ended with is there to be read
+         */
+        public boolean leaveLate(Late then) {
+            synchronized (SEARCHES) {
+                waiting--;
+                if (done) return false;
+                late = then;
+                return true;
+            }
+        }
+
+        /** The search cannot be run: no thread is free for it. */
+        public void abandon() {
+            finish(null, Trouble.GIVEN_UP, 0);
+        }
+
+        /** Asks until there is an answer or no point in asking on. Never throws. */
+        public void run() {
+            Page got = null;
+            Trouble why = Trouble.GIVEN_UP;
+            int asked = 0;
+            try {
+                long[] waits = againAfterMs;
+                int limit = LIMIT;
+                int otherKinds = 0;
+                while (!call.cancelled) {
+                    long nowMs = now();
+                    long spent = nowMs - startedMs;
+                    if (asked > waits.length || spent > longestSearchMs) break;
+                    long rest;
+                    synchronized (LOCK) {
+                        if (left(pausedUntil, nowMs) > 0) {
+                            why = Trouble.PAUSED;
+                            break;
+                        }
+                        rest = left(restUntil, nowMs);
+                    }
+                    if (rest > 0) {
+                        why = Trouble.RESTING;
+                        if (rest > PATIENCE_MS || spent + rest > longestSearchMs) break;
+                        sleep(call, rest + 250);
+                        continue;
+                    }
+
+                    asked++;
+                    // How long to wait before the next try. Negative: there is none.
+                    long wait;
+                    try {
+                        got = once(call, posts, author, notNewerThan, limit);
+                        break;
+                    } catch (Rest e) {
+                        // The archive said for how long. The top of the loop waits, if that is not too long.
+                        why = Trouble.RESTING;
+                        wait = ++otherKinds < TRIES_OF_OTHER_KINDS ? 0 : -1;
+                    } catch (Busy e) {
+                        why = Trouble.BUSY;
+                        wait = asked <= waits.length ? waits[asked - 1] : -1;
+                    } catch (TooLarge e) {
+                        why = Trouble.UNREADABLE;
+                        wait = limit == FEWER ? -1 : 0;
+                        limit = FEWER;
+                    } catch (Refused e) {
+                        why = Trouble.REFUSED;
+                        wait = -1;
+                    } catch (Unreadable e) {
+                        why = Trouble.UNREADABLE;
+                        wait = -1;
+                    } catch (IOException e) {
+                        why = e instanceof Down ? Trouble.DOWN : Trouble.UNREACHABLE;
+                        wait = ++otherKinds < TRIES_OF_OTHER_KINDS && asked <= waits.length ? waits[asked - 1] : -1;
+                    }
+                    if (wait < 0 || call.cancelled) break;
+                    sleep(call, wait);
+                }
+                if (got == null && call.cancelled) why = Trouble.GIVEN_UP;
+            } catch (InterruptedException e) {
+                why = Trouble.GIVEN_UP;
+            } catch (Throwable t) {
+                Log.w("search", t);
+                why = Trouble.UNREADABLE;
+            }
+            try {
+                if (got != null) {
+                    succeeded(call);
+                } else if (why != Trouble.GIVEN_UP && why != Trouble.PAUSED && why != Trouble.RESTING) {
+                    // A rest the archive asked for is no failure of its: it said when to come back.
+                    failed(call);
+                }
+            } finally {
+                finish(got, why, asked);
+            }
+        }
+
+        private void finish(Page got, Trouble why, int asked) {
+            Late tell;
+            synchronized (SEARCHES) {
+                if (done) return;
+                done = true;
+                page = got;
+                trouble = got == null ? why : null;
+                tries = asked;
+                // A page that waits now shows the answer, or says why there is none. The
+                // word that was promised to an earlier one would say the same once more,
+                // and "refresh" of a list that is just being filled.
+                tell = waiting > 0 ? null : late;
+                late = null;
+                if (key != null && SEARCHES.get(key) == this) {
+                    // An answer nobody is waiting for is kept for the page that asks next.
+                    if (got != null && waiting <= 0 && keepMs > 0) {
+                        keptUntilMs = now() + keepMs;
+                        makeRoom();
+                    } else {
+                        SEARCHES.remove(key);
+                    }
+                }
+            }
+            over.countDown();
+            if (tell == null || !current(call)) return;
+            try {
+                tell.over(this);
+            } catch (Throwable ignored) {
+                // Word that cannot be given is not worth more than that.
+            }
+        }
+    }
+
+    /** @return false while the archive is being left alone, after failures or because it asked for it */
+    public static boolean available() {
+        return pauseLeft() <= 0;
     }
 
     /** @return for how many more milliseconds the archive is being left alone, 0 if it is not */
     public static long pauseLeft() {
         synchronized (LOCK) {
-            return Math.max(0, pausedUntil - now());
+            long nowMs = now();
+            return Math.max(0, Math.max(left(pausedUntil, nowMs), left(restUntil, nowMs)));
         }
-    }
-
-    /**
-     * Whoever asked could not wait any longer for the answer. To the page that waited,
-     * an archive that answers too late is one that does not answer, and it is left alone
-     * after as many of these as after any other failure. Not for a request that was
-     * given up because the app no longer wants the page.
-     */
-    public static void tooSlow(Call call) {
-        failed(call);
     }
 
     /** Whether a name can be a Reddit user name. Nothing else is ever put into an address. */
@@ -174,18 +500,64 @@ public final class ArcticShift {
     }
 
     /**
-     * The newest things of a person, newest first.
+     * The search for a person's things, for a page that waits for it from now on. It is
+     * a new one, or one that is on its way for another page, or one whose answer came
+     * when no page was waiting any more, or one that is over before it began because the
+     * archive is not asked now.
+     *
+     * <p>Whoever gets a search that {@link Search#claim} says is theirs has to run it,
+     * and whoever gets a search has to leave it again, once.</p>
      *
      * @param notNewerThan only things made in this second or earlier; {@link Cursor#NEWEST} for no bound
-     * @throws IOException when the archive cannot be reached, is busy, or answers something else than a list
      */
-    public static Page search(Call call, boolean posts, String author, long notNewerThan) throws IOException {
-        if (!isUserName(author)) throw new IOException("name");
-        if (!available()) throw new IOException("paused");
+    public static Search search(boolean posts, String author, long notNewerThan) {
+        if (!isUserName(author)) return Search.notAsked(Trouble.GIVEN_UP);
+        String key = (posts ? "p:" : "c:") + author.toLowerCase(Locale.ROOT) + ":" + notNewerThan;
+        synchronized (SEARCHES) {
+            long nowMs = now();
+            for (Iterator<Search> all = SEARCHES.values().iterator(); all.hasNext(); ) {
+                Search kept = all.next();
+                if (kept.done && kept.keptUntilMs - nowMs <= 0) all.remove();
+            }
+            Search search = SEARCHES.get(key);
+            if (search != null) {
+                // A kept answer is taken once.
+                if (search.done) SEARCHES.remove(key);
+                search.waiting++;
+                return search;
+            }
+            synchronized (LOCK) {
+                if (left(pausedUntil, nowMs) > 0) return Search.notAsked(Trouble.PAUSED);
+                // A shorter rest than that is waited out by the search itself.
+                if (left(restUntil, nowMs) > PATIENCE_MS) return Search.notAsked(Trouble.RESTING);
+            }
+            search = new Search(key, posts, author, notNewerThan);
+            search.waiting = 1;
+            SEARCHES.put(key, search);
+            return search;
+        }
+    }
 
+    /** With SEARCHES held: of the answers that nobody came back for, the oldest make room for the newest. */
+    private static void makeRoom() {
+        int kept = 0;
+        for (Search search : SEARCHES.values()) {
+            if (search.done) kept++;
+        }
+        for (Iterator<Search> all = SEARCHES.values().iterator(); kept > KEPT && all.hasNext(); ) {
+            if (all.next().done) {
+                all.remove();
+                kept--;
+            }
+        }
+    }
+
+    /** One try of a search. */
+    private static Page once(Call call, boolean posts, String author, long notNewerThan, int limit)
+            throws IOException {
         StringBuilder url = new StringBuilder(base).append("/api/").append(posts ? "posts" : "comments")
                 .append("/search?author=").append(URLEncoder.encode(author, "UTF-8"))
-                .append("&sort=desc&limit=").append(LIMIT);
+                .append("&sort=desc&limit=").append(limit);
         // The archive's "before" leaves the named second out (tried on 2026-12-09), so the
         // second after is named. Should that ever change, whoever merges drops the surplus.
         if (notNewerThan != Cursor.NEWEST) url.append("&before=").append(notNewerThan + 1);
@@ -198,12 +570,14 @@ public final class ArcticShift {
             // Asked for one person's things, and nothing else is ever put on that person's profile.
             if (thing != null && author.equalsIgnoreCase(thing.author)) things.add(thing);
         }
-        return new Page(things, data.length() >= LIMIT);
+        return new Page(things, data.length() >= limit);
     }
 
     /**
      * The posts that comments are under, for comments that the archive stored without
-     * the title of their post or without its mark.
+     * the title of their post or without its mark. A small question, which the archive
+     * answered each time it was tried; should it be too busy for it, it is asked twice
+     * more.
      *
      * @return what the archive has, by post id; posts it does not have are left out
      */
@@ -231,7 +605,25 @@ public final class ArcticShift {
             url.append(id);
             first = false;
         }
-        JSONArray data = list(call, url.toString());
+        JSONArray data = null;
+        long[] waits = lookupAgainAfterMs;
+        for (int asked = 1; data == null; asked++) {
+            try {
+                data = list(call, url.toString());
+            } catch (IOException e) {
+                boolean again = (e instanceof Busy || e instanceof Down) && asked <= waits.length && !call.cancelled;
+                if (!again) throw e;
+                try {
+                    sleep(call, waits[asked - 1]);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                if (call.cancelled) throw e;
+            }
+        }
+        // An archive that answers is not one to be left alone.
+        succeeded(call);
         Map<String, About> found = new HashMap<>();
         for (int i = 0; i < data.length(); i++) {
             JSONObject o = data.optJSONObject(i);
@@ -250,25 +642,35 @@ public final class ArcticShift {
         return out;
     }
 
+    /** @throws IOException of one of the kinds below, or the network's own */
     private static JSONArray list(Call call, String url) throws IOException {
+        String text = get(call, url);
+        JSONObject root;
         try {
-            String text = get(call, url);
-            JSONObject root = new JSONObject(text);
-            JSONArray data = root.optJSONArray("data");
-            // A busy archive answers {"data":null,"error":"Timeout. Maybe slow down a bit"},
-            // with status 422, which does not get this far. This is for the same text sent as a success.
-            if (data == null) throw new IOException("no list");
-            succeeded();
-            return data;
-        } catch (Busy e) {
-            throw e;
-        } catch (IOException e) {
-            if (!call.cancelled) failed(call);
-            throw e;
+            root = new JSONObject(text);
         } catch (Exception e) {
-            if (!call.cancelled) failed(call);
-            throw new IOException("unreadable");
+            throw new Unreadable();
         }
+        JSONArray data = root.optJSONArray("data");
+        if (data != null) return data;
+        // A busy archive says so with status 422, which does not get this far. This is for
+        // the same words sent as a success.
+        Object error = root.opt("error");
+        if (error instanceof String && saysBusy((String) error)) throw new Busy();
+        throw new Unreadable();
+    }
+
+    /**
+     * Whether these are the words of an archive that cannot answer right now. On
+     * 2026-12-12 they were "Timeout. Maybe slow down a bit", with status 422; a question
+     * it does not take, such as a number that is none, got status 400 and other words.
+     *
+     * @param words what the archive said. Null: that could not be read.
+     */
+    private static boolean saysBusy(String words) {
+        if (words == null) return true;
+        String said = words.toLowerCase(Locale.ROOT);
+        return said.contains("timeout") || said.contains("timed out") || said.contains("slow down");
     }
 
     private static String get(Call call, String url) throws IOException {
@@ -286,24 +688,28 @@ public final class ArcticShift {
 
             int status = connection.getResponseCode();
             if (status == 429) {
-                // "Seconds until reset", says the archive's documentation.
+                // "Seconds until reset", says the archive's documentation. The archive names
+                // that number with every answer; it means "come back then" with this status only.
                 long seconds = 60;
                 try {
                     seconds = Long.parseLong(connection.getHeaderField("X-RateLimit-Reset").trim());
                 } catch (Exception ignored) {
                     // No usable header: a minute.
                 }
-                pause(Math.max(1_000, Math.min(LONGEST_PAUSE_MS, seconds * 1_000)));
-                throw new Busy();
+                seconds = Math.max(1, Math.min(LONGEST_REST_MS / 1_000, seconds));
+                if (!call.cancelled) rest(call, seconds * 1_000);
+                throw new Rest();
             }
-            if (status != 200) throw new IOException("status");
+            if (status == 408 || (status == 422 && saysBusy(words(connection)))) throw new Busy();
+            if (status >= 500) throw new Down();
+            if (status != 200) throw new Refused();
 
             try (InputStream in = connection.getInputStream()) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream(64 * 1024);
                 byte[] chunk = new byte[16 * 1024];
                 int n;
                 while ((n = in.read(chunk)) != -1) {
-                    if (bytes.size() + n > MAX_BYTES) throw new IOException("too large");
+                    if (bytes.size() + n > MAX_BYTES) throw new TooLarge();
                     bytes.write(chunk, 0, n);
                 }
                 return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
@@ -314,47 +720,144 @@ public final class ArcticShift {
         }
     }
 
-    private static void succeeded() {
-        synchronized (LOCK) {
-            failures = 0;
+    /** @return the beginning of what came with an error. Null: that could not be read. */
+    private static String words(HttpURLConnection connection) {
+        try (InputStream in = connection.getErrorStream()) {
+            if (in == null) return null;
+            byte[] some = new byte[2_048];
+            int have = 0;
+            int n;
+            while (have < some.length && (n = in.read(some, have, some.length - have)) != -1) have += n;
+            return new String(some, 0, have, StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
         }
     }
 
-    /** Counts a request as a failure, once, whoever notices it first. */
+    /** Waits, and stops waiting when the call is given up. */
+    private static void sleep(Call call, long ms) throws InterruptedException {
+        long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ms);
+        while (!call.cancelled) {
+            long left = until - System.nanoTime();
+            if (left <= 0) return;
+            TimeUnit.NANOSECONDS.sleep(Math.min(left, TimeUnit.MILLISECONDS.toNanos(100)));
+        }
+    }
+
+    /** @return whether a call was made since tests last started over. In the app: always. */
+    private static boolean current(Call call) {
+        synchronized (LOCK) {
+            return call.generation == generation;
+        }
+    }
+
+    /** The archive answered. */
+    private static void succeeded(Call call) {
+        synchronized (LOCK) {
+            if (call.generation != generation) return;
+            failures = 0;
+            pausedUntil = NEVER;
+        }
+    }
+
+    /** A search ended without an answer, and not because it was given up. */
     private static void failed(Call call) {
         synchronized (LOCK) {
-            if (call.counted) return;
-            call.counted = true;
+            if (call.generation != generation) return;
             failures++;
             if (failures < FAILURES_BEFORE_PAUSE) return;
             int doublings = Math.min(failures - FAILURES_BEFORE_PAUSE, 10);
-            long pause = Math.min(LONGEST_PAUSE_MS, PAUSE_MS << doublings);
-            pausedUntil = Math.max(pausedUntil, now() + pause);
+            long until = now() + Math.min(LONGEST_PAUSE_MS, PAUSE_MS << doublings);
+            if (pausedUntil == NEVER || until - pausedUntil > 0) pausedUntil = until;
         }
     }
 
     /** The archive said how long to stay away. */
-    private static void pause(long ms) {
+    private static void rest(Call call, long ms) {
         synchronized (LOCK) {
-            pausedUntil = Math.max(pausedUntil, now() + ms);
+            if (call.generation != generation) return;
+            long until = now() + ms;
+            if (restUntil == NEVER || until - restUntil > 0) restUntil = until;
         }
     }
 
-    /** The archive asked for fewer requests. It said for how long, which is not a failure to count. */
+    /** @return how many milliseconds are left until a moment, 0 or less if it has passed or there is none */
+    private static long left(long until, long nowMs) {
+        return until == NEVER ? 0 : until - nowMs;
+    }
+
+    /** The archive asked for fewer requests, and said for how long. */
+    private static final class Rest extends IOException {
+        Rest() {
+            super("rest");
+        }
+    }
+
+    /** The archive said it cannot answer this now. */
     private static final class Busy extends IOException {
         Busy() {
             super("busy");
         }
     }
 
-    /** For tests: forget failures and pauses. */
+    /** Something broke on the archive's side. */
+    private static final class Down extends IOException {
+        Down() {
+            super("down");
+        }
+    }
+
+    /** The archive does not take the question. */
+    private static final class Refused extends IOException {
+        Refused() {
+            super("refused");
+        }
+    }
+
+    /** Not a list. */
+    private static final class Unreadable extends IOException {
+        Unreadable() {
+            super("unreadable");
+        }
+    }
+
+    /** More than is taken in at once. */
+    private static final class TooLarge extends IOException {
+        TooLarge() {
+            super("too large");
+        }
+    }
+
+    /** For tests: forget failures, rests, searches and what was kept, and wait as long as in the app again. */
     static void reset() {
+        synchronized (SEARCHES) {
+            for (Search search : SEARCHES.values()) {
+                // Whatever is still on its way ends without a word to anybody.
+                search.late = null;
+                search.call.cancel();
+            }
+            SEARCHES.clear();
+        }
         synchronized (LOCK) {
+            generation++;
             failures = 0;
-            pausedUntil = 0;
+            pausedUntil = NEVER;
+            restUntil = NEVER;
         }
         synchronized (POSTS) {
             POSTS.clear();
+        }
+        againAfterMs = AGAIN_AFTER_MS;
+        lookupAgainAfterMs = LOOKUP_AGAIN_AFTER_MS;
+        longestSearchMs = LONGEST_SEARCH_MS;
+        keepMs = KEEP_MS;
+    }
+
+    /** For tests: the time for which the archive is left alone is over. How often it failed is not forgotten. */
+    static void pauseOver() {
+        synchronized (LOCK) {
+            pausedUntil = NEVER;
+            restUntil = NEVER;
         }
     }
 

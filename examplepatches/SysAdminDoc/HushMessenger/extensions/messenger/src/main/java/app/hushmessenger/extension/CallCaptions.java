@@ -47,6 +47,10 @@ public final class CallCaptions {
     static final String SHOWN_LANGUAGE = "call_captions_shown_language";
     /** The shown language that keeps captions in the language they're spoken. */
     static final String UNTRANSLATED = "untranslated";
+    /** The heard language that has the recognizer tell which of the phone's languages they speak (#311). */
+    static final String DETECT = "detect";
+    /** The recognizer's languages on the phone when Detect the language was picked, comma-separated. */
+    static final String DETECT_LANGUAGES = "call_captions_detect_languages";
     /** How loud their voice stays while a caption is read aloud. */
     static final float DUCKED = 0.25f;
     /** The box goes away this long after the last thing it heard. */
@@ -123,6 +127,11 @@ public final class CallCaptions {
     private static Translating translating;
     /** Whether this call's captions are meant to be translated, so the voice only reads what's in its language. */
     private static boolean translated;
+    /**
+     * The language the recognizer hears this call in, which can change when it detects the language (#311), the one
+     * captions show in or null when they stay as spoken, and the voice's language.
+     */
+    private static String spoken, showing, voiceIn;
     private static Lines lines;
     private static Activity top;
     private static TextView box;
@@ -146,8 +155,33 @@ public final class CallCaptions {
         return now;
     }
 
+    /** The language a call starts listening in. With Detect the language, the phone's own when it's one of them. */
     static String heardLanguage() {
-        return language(HEARD_LANGUAGE);
+        if (!DETECT.equals(saved(HEARD_LANGUAGE))) return language(HEARD_LANGUAGE);
+        List<String> languages = detectLanguages();
+        String phone = Locale.getDefault().toLanguageTag();
+        for (String language : languages) if (sameLanguage(language, phone)) return language;
+        return languages.isEmpty() ? phone : languages.get(0);
+    }
+
+    /** Whether calls have the recognizer tell the language (#311), which Android 14 added. One language has nothing to tell. */
+    static boolean detecting() {
+        return Build.VERSION.SDK_INT >= 34 && DETECT.equals(saved(HEARD_LANGUAGE)) && detectLanguages().size() > 1;
+    }
+
+    static List<String> detectLanguages() {
+        List<String> languages = new ArrayList<>();
+        String saved = saved(DETECT_LANGUAGES);
+        if (saved == null) return languages;
+        for (String language : saved.split(",")) {
+            if (!language.trim().isEmpty() && !languages.contains(language.trim())) languages.add(language.trim());
+        }
+        return languages;
+    }
+
+    private static String saved(String key) {
+        SharedPreferences prefs = Settings.preferences;
+        return prefs == null ? null : prefs.getString(key, null);
     }
 
     /** The language captions show in, which is the one they're spoken in when they aren't translated. */
@@ -230,18 +264,43 @@ public final class CallCaptions {
         feed = made;
         made.start();
         String heard = heardLanguage(), shown = shownLanguage();
-        translated = !sameLanguage(heard, shown);
+        spoken = heard;
+        showing = untranslated() ? null : shown;
+        voiceIn = shown;
         SharedPreferences prefs = Settings.preferences;
         if (prefs != null && prefs.getBoolean(SPEAK, false)) voice = phone.voice(context, shown, prefs.getBoolean(DUCK, false));
-        if (translated) phone.translator(context, heard, shown, translator -> {
-            if (feed != made) {
+        translateFrom(context, made, heard);
+        listening = phone.listen(context, made, heard);
+    }
+
+    /** Gets a translator from [from] into the shown language, when they differ. */
+    private static void translateFrom(Context context, Feed made, String from) {
+        translated = showing != null && !sameLanguage(from, showing);
+        if (translated) parts().translator(context, from, showing, translator -> {
+            if (feed != made || !from.equals(spoken)) {
                 if (translator != null) translator.close();
                 return;
             }
             translating = translator;
             if (translator == null) note("call_captions_untranslated");
         });
-        listening = phone.listen(context, made, heard);
+    }
+
+    /**
+     * The recognizer switched to [language] partway through the call (#311). Lines from here are translated from it, or
+     * shown and read as they are when it's the language captions show in.
+     */
+    static void spokenIn(String language) {
+        Feed made = feed;
+        if (made == null || spoken == null || language == null || language.isEmpty() || sameLanguage(language, spoken)) return;
+        android.util.Log.i("HushMessenger", "call_captions: the recognizer switched to " + language);
+        spoken = language;
+        Translating was = translating;
+        translating = null;
+        if (was != null) was.close();
+        Context context = Settings.appContext;
+        if (context == null) translated = showing != null && !sameLanguage(language, showing);
+        else translateFrom(context, made, language);
     }
 
     private static void end() {
@@ -254,6 +313,7 @@ public final class CallCaptions {
         Translating translator = translating;
         translating = null;
         translated = false;
+        spoken = showing = voiceIn = null;
         if (translator != null) translator.close();
         Speaking speaking = voice;
         voice = null;
@@ -307,8 +367,8 @@ public final class CallCaptions {
         if (line == null) return;
         Translating translator = translating;
         if (translator == null) {
-            // Without its translation, a line isn't in the voice's language.
-            if (!translated) speak(line.text);
+            // Without its translation, a line isn't in the voice's language, and a detected one may not be either.
+            if (!translated && (spoken == null || voiceIn == null || sameLanguage(spoken, voiceIn))) speak(line.text);
             return;
         }
         translator.translate(line.text, into -> {

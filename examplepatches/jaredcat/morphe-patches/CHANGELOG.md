@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/jaredcat/morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* support Lumenate 7.4.0, Expand 2.5.0, and ASL Bloom 1.36.92 ([198fe1f](https://github.com/jaredcat/morphe-patches/commit/198fe1f8fdccf1a2c41b64a5d1017ba39c3bf4b1))
+
 ## [1.3.0](https://github.com/jaredcat/morphe-patches/compare/v1.2.0...v1.3.0) (2026-09-24)
 
 ### ✨ New Features

@@ -35,9 +35,9 @@ private const val SETTINGS_COMBINE =
     "Lcom/chess/features/settings/puzzles/PuzzlesSettingsViewModel\$special\$\$inlined\$combine\$1\$1\$1;"
 // The Classic puzzle layout: the state the rating box reads, its rating graph and the
 // graph's points. The constructor parameter lists identify them, not the short names.
-private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/n0\$a;"
-private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/q;"
-private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/r;"
+private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/r0\$a;"
+private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/u;"
+private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/v;"
 private const val PUZZLES_TAB = "Lcom/chess/features/puzzles/home/ui/HomePuzzlePathRootContentKt;"
 private const val BUTTON_SIZE = "Lcom/chess/palette/core/style/ButtonSize;"
 private const val MENU_LISTENER = "Lcom/chess/palette/components/menu/a;"
@@ -50,16 +50,16 @@ private const val SOLUTION = "Lcom/chess/features/puzzles/db/model/l;"
 private const val RATING = "Lchesscom/puzzles/v1/Rating;"
 private const val API_EXCEPTION = "Lcom/chess/net/errors/ApiException;"
 private const val TACTICS_PROBLEM = "Lcom/chess/net/model/TacticsProblem;"
-private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/s\$m0;"
+private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/r\$m0;"
 private const val PUZZLE_SETTINGS = "Lcom/chess/features/puzzles/rated/api/PuzzleSettings;"
-private const val PATH_STATS = "Lcom/chess/features/path/ui/t2;"
+private const val PATH_STATS = "Lcom/chess/features/path/ui/b3;"
 private const val RATING_STATS = "Lcom/chess/features/puzzles/db/model/n;"
-private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/s\$r0;"
+private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/r\$r0;"
 private const val VIEW_MODEL = "Lcom/chess/features/puzzles/rated/RatedPuzzlesGameViewModel;"
 private const val PUZZLE_SERVICE = "Lcom/chess/features/puzzles/api/h;"
-private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/f0;"
-private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/j0;"
-private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/i0;"
+private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/d0;"
+private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/h0;"
+private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/g0;"
 private const val UNIT = "sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;\nreturn-object v0"
 private const val NOTHING = "const/4 v0, 0x0\nreturn-object v0"
 
@@ -149,9 +149,12 @@ val lichessPuzzlesPatch = patch(
                     it.parameterTypes[1] == "Lcom/chess/navigationinterface/NavigationDirections;"
             }
         } ?: throw PatchException("Solve Puzzles' navigation was not found")
+        // 4.10.36's PuzzlesGame directions take (mode, skipTrainFreeview) with a synthetic
+        // (mode, mask) constructor, so the mode is the first parameter rather than the only one.
         val directions = solveCode.firstNotNullOfOrNull { instruction ->
             instruction.methodReference?.takeIf {
-                instruction.opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(MODE)
+                instruction.opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" &&
+                    it.parameterTypes.firstOrNull()?.toString() == MODE
             }?.definingClass
         } ?: throw PatchException("Solve Puzzles' screen was not found")
         // The click is handled in Java: the listener's router and activity are found with their
@@ -387,10 +390,24 @@ val lichessPuzzlesPatch = patch(
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Scoring puzzle "
         }
         // "Scoring puzzle " + solution.problemId() + " exceeded ...": the id is read just before.
-        val problemId = scoreCode.take(logged.coerceAtLeast(0)).lastOrNull { instruction ->
+        // 4.10.36 reads it through the solution's getter instead of the field directly, so resolve
+        // the getter to the field it reads and pass that field on as before.
+        val problemIdField = scoreCode.take(logged.coerceAtLeast(0)).lastOrNull { instruction ->
             instruction.fieldReference?.let { it.definingClass == SOLUTION && it.type == "J" } == true
-        }?.takeIf { logged >= 0 } ?: throw PatchException("The solution's problem id was not found")
-        name("problemIdField", problemId.fieldReference!!.name)
+        }?.fieldReference?.name ?: scoreCode.take(logged.coerceAtLeast(0)).lastOrNull { instruction ->
+            instruction.methodReference?.let { reference ->
+                reference.definingClass == SOLUTION && reference.returnType == "J" &&
+                    reference.parameterTypes.isEmpty()
+            } == true
+        }?.methodReference?.let { getter ->
+            mutableClassDefBy(SOLUTION).methods.single {
+                it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == "J"
+            }.implementation!!.instructions.firstNotNullOfOrNull { instruction ->
+                instruction.fieldReference?.takeIf { it.type == "J" }?.name
+            }
+        }
+        if (logged < 0 || problemIdField == null) throw PatchException("The solution's problem id was not found")
+        name("problemIdField", problemIdField)
         score.addInstructionsWithLabels(
             0,
             """

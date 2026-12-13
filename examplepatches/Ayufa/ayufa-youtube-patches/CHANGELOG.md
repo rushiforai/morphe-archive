@@ -1,3 +1,25 @@
+## [1.2.0](https://github.com/Ayufa/ayufa-youtube-patches/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+### ✨ New Features
+
+* target YouTube 21.35.448 following upstream Morphe 2.5.0 ([ebf3783](https://github.com/Ayufa/ayufa-youtube-patches/commit/ebf3783310a88d830454c03f351f000a29549116))
+
+### 🐛 Bug Fixes
+
+* add built-in workaround for resumed-from-history playback freeze ([51bb3bc](https://github.com/Ayufa/ayufa-youtube-patches/commit/51bb3bc998d7ea03993b098d00bed4c07283f5e1))
+
+## [1.2.0-dev.1](https://github.com/Ayufa/ayufa-youtube-patches/compare/v1.1.1-dev.1...v1.2.0-dev.1) (2026-12-04)
+
+### ✨ New Features
+
+* target YouTube 21.35.448 following upstream Morphe 2.5.0 ([ebf3783](https://github.com/Ayufa/ayufa-youtube-patches/commit/ebf3783310a88d830454c03f351f000a29549116))
+
+## [1.1.1-dev.1](https://github.com/Ayufa/ayufa-youtube-patches/compare/v1.1.0...v1.1.1-dev.1) (2026-11-17)
+
+### 🐛 Bug Fixes
+
+* add built-in workaround for resumed-from-history playback freeze ([51bb3bc](https://github.com/Ayufa/ayufa-youtube-patches/commit/51bb3bc998d7ea03993b098d00bed4c07283f5e1))
+
 ## [1.1.0](https://github.com/Ayufa/ayufa-youtube-patches/compare/v1.0.0...v1.1.0) (2026-11-06)
 
 ### ✨ New Features

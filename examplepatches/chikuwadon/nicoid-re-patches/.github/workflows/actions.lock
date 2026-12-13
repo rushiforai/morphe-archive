@@ -6,22 +6,26 @@ workflows:
     '.github/workflows/codeql-advanced.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
-        - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
-        - 'gradle/actions@8da46b539cd8fe6ab27ca75128919a18d757604c'
+        - 'github/codeql-action@819595899d1cfe1cc8699600736abce75d59edb3'
+        - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
     '.github/workflows/dependency-submission.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
-        - 'gradle/actions@8da46b539cd8fe6ab27ca75128919a18d757604c'
+        - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
     '.github/workflows/private-build.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+    '.github/workflows/publish-v2.4.7.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8'
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+    '.github/workflows/republish-v2.4.6.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/repair-v2.1.1-mpp.yml':
         - 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8'
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -71,13 +75,13 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934':
-        ref: 'v4.39.5'
-        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+    'github/codeql-action@819595899d1cfe1cc8699600736abce75d59edb3':
+        ref: 'v4.39.6'
+        commit: 'sha1-819595899d1cfe1cc8699600736abce75d59edb3'
         owner_id: 9919
         repo_id: 259445878
-    'gradle/actions@8da46b539cd8fe6ab27ca75128919a18d757604c':
-        ref: 'v6.4.1'
-        commit: 'sha1-8da46b539cd8fe6ab27ca75128919a18d757604c'
+    'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb':
+        ref: 'v6.5.0'
+        commit: 'sha1-e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         owner_id: 124156
         repo_id: 743626948

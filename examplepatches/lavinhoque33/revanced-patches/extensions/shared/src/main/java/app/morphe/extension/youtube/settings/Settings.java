@@ -54,6 +54,7 @@ import app.morphe.extension.shared.patches.spoof.SpoofStreamingDataPatch.HideAud
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.utils.StringRef;
+import app.morphe.extension.youtube.patches.CaptionTimingPatch;
 import app.morphe.extension.youtube.patches.CaptionTimingPolicy;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.DeepLAvailability;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationProvider;
@@ -138,6 +139,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting CAPTION_SCALE = new IntegerSetting("morphe_caption_scale", 100, true);
     public static final IntegerSetting CAPTION_TIMING_OFFSET =
             new IntegerSetting("morphe_caption_timing_offset", 0, true);
+    public static final BooleanSetting CAPTION_TIMING_APPLY_ALL = new BooleanSetting(
+            "morphe_caption_timing_apply_all", FALSE, true, new CaptionTimingPatch.ApplyToAllAvailability());
 
     // Live chat translation
     public static final int LIVE_CHAT_TRANSLATE_MAX_LENGTH_NO_LIMIT = 500;
@@ -627,6 +630,21 @@ public class Settings extends SharedYouTubeSettings {
 
     public static final IntegerSetting NAVIGATION_BAR_GLASS_BOTTOM_SPACING = new IntegerSetting(
             "morphe_navigation_bar_glass_bottom_spacing", 10, true, new SliderConfig(0, 96, 2, "dp"),
+            parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR),
+                    new GlassNavigationBar.GlassAvailability()));
+
+    public static final BooleanSetting NAVIGATION_BAR_GLASS_ROUND = new BooleanSetting(
+            "morphe_navigation_bar_glass_round", TRUE, true,
+            parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR),
+                    new GlassNavigationBar.GlassAvailability()));
+
+    public static final BooleanSetting NAVIGATION_BAR_GLASS_EDGE = new BooleanSetting(
+            "morphe_navigation_bar_glass_edge", TRUE, true,
+            parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR),
+                    new GlassNavigationBar.GlassAvailability()));
+
+    public static final IntegerSetting NAVIGATION_BAR_GLASS_BOTTOM_MARGIN = new IntegerSetting(
+            "morphe_navigation_bar_glass_bottom_margin", 0, true, new SliderConfig(0, 48, 1, "dp"),
             parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR),
                     new GlassNavigationBar.GlassAvailability()));
 

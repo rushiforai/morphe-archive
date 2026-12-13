@@ -320,7 +320,7 @@ final class LocketBackupDialog extends Dialog {
             share.putExtra(Intent.EXTRA_SUBJECT, LocketBackupManager.DEFAULT_FILENAME);
             share.putExtra(Intent.EXTRA_TEXT, json);
             try {
-                hostActivity.startActivity(Intent.createChooser(share, LocketI18n.tr("Chia sẻ bản sao lưu Locket X0R", "Share Locket Patches backup")));
+                hostActivity.startActivity(Intent.createChooser(share, LocketI18n.tr("Chia sẻ bản sao lưu Locket Aurora", "Share Locket Patches backup")));
             } catch (RuntimeException ex) {
                 LocketPatchesLogger.warn("Backup", "Share backup failed: " + ex.getMessage());
                 toast(LocketI18n.tr("Không có ứng dụng hỗ trợ chia sẻ bản sao lưu", "No app available to share backup"));
@@ -441,7 +441,7 @@ final class LocketBackupDialog extends Dialog {
             msg.append(LocketI18n.tr("\n\nPhiên bản bản vá nguồn: v", "\n\nSource bundle: v")).append(plan.bundleVersion);
         }
         msg.append(LocketI18n.tr(
-                "\n\nCác công tắc và tùy chọn Locket X0R hiện tại sẽ được thay thế.",
+                "\n\nCác công tắc và tùy chọn Locket Aurora hiện tại sẽ được thay thế.",
                 "\n\nExisting Locket Patches toggles and options will be replaced."
         ));
         new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)

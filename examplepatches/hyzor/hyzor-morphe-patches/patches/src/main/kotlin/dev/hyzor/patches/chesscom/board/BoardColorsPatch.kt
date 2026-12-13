@@ -13,6 +13,8 @@ import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import dev.hyzor.patches.chesscom.shared.returnString
 import dev.hyzor.patches.chesscom.shared.toBinaryName
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val BOARD_COLORS = "${Constants.EXTENSION_PACKAGE}/board/BoardColors;"
 
@@ -46,16 +48,21 @@ internal object ThemeSettingsOnCreateFingerprint : Fingerprint(
 
 /**
  * A board tile on that screen: the Compose click callback, which stores the choice in the screen's
- * state and then saves it. It is the only method in the app that takes a board and returns void,
- * and while Board colors replaces every board it must do nothing — a tile that still took the
- * choice would leave the user with a selection that does not draw.
+ * state and then saves it. 4.10.36 wraps the board in a themes/m0\$b item (the Pieces tile takes
+ * the same erased type), so the onBoardSelected work inside the method is what tells the board
+ * callback from the pieces one. While Board colors replaces every board it must do nothing — a
+ * tile that still took the choice would leave the user with a selection that does not draw.
  */
 internal object BoardThemeClickFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Lcom/chess/themes/c;"),
-    custom = { _, classDef ->
+    parameters = listOf("Lcom/chess/themes/m0\$b;"),
+    custom = { method, classDef ->
         classDef.superclass == "Lkotlin/jvm/internal/FunctionReferenceImpl;" &&
-            classDef.type.startsWith("Lcom/chess/features/more/themes/settings/ThemeSettingsScreenKt$")
+            classDef.type.startsWith("Lcom/chess/features/more/themes/settings/ThemeSettingsScreenKt$") &&
+            method.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                    ?.contains("onBoardSelected") == true
+            } == true
     },
 )
 
@@ -113,7 +120,7 @@ val boardColorsPatch = patch(
         // ...and its board tiles do nothing, rather than taking a choice the board will not show.
         val boardTile = mutableClassDefBy(BoardThemeClickFingerprint.originalClassDef).methods.single {
             it.returnType == "V" &&
-                it.parameterTypes.map { type -> type.toString() } == listOf("Lcom/chess/themes/c;")
+                it.parameterTypes.map { type -> type.toString() } == listOf("Lcom/chess/themes/m0\$b;")
         }
         boardTile.addInstructionsWithLabels(
             0,

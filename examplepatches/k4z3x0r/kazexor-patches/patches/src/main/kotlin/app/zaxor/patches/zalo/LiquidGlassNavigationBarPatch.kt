@@ -18,13 +18,16 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Resource IDs in this APK are sget reads of non-final R fields on obfuscated R classes, so the
 // fingerprints match the R field name (stable) instead of resourceLiteral.
@@ -99,6 +102,15 @@ private object MainTabCreateViewFingerprint : Fingerprint(
         methodCall(definingClass = "Lcom/zing/zalo/ui/maintab/widget/CustomMainTab;", name = "setViewPager"),
         fieldAccess(opcode = Opcode.SGET, name = "maintab_tip_container", type = "I"),
     ),
+)
+
+/** MessagesView.n7()I: returns the measured height of the native Ưu tiên / Khác label tab bar. */
+private object MessagesViewChatLabelHeightFingerprint : Fingerprint(
+    definingClass = ZALO_MESSAGES_VIEW,
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = emptyList(),
+    strings = listOf("getChatLabelTabHeight = "),
 )
 
 internal val liquidGlassNavigationBarPatch = patch {
@@ -191,6 +203,67 @@ internal val liquidGlassNavigationBarPatch = patch {
             check(root < 16)
             method.addInstruction(returnIndex, "invoke-static {v$root}, $LIQUID_GLASS_NAV->wrap(Landroid/view/View;)V")
             registerHooks(PatchId.LIQUID_GLASS_NAVIGATION_BAR, method)
+        }
+
+        // 4. MessagesView top-padding guard (Issue #115): Zalo's native label-tab show/hide helpers
+        //    (J7/E7, structurally matched as ()V methods calling getChatLabelTabHeight() + setPadding)
+        //    otherwise slam recycler_view_msgList.paddingTop back to headerHeight or 0 on Ưu tiên/Khác
+        //    switches and ChatView exits, wiping Full-Bleed / InboxFilter top clearance for 1+ frames.
+        MessagesViewChatLabelHeightFingerprint.methodOrNull?.let { heightMethod ->
+            val messagesClass = mutableClassDefBy(ZALO_MESSAGES_VIEW)
+            messagesClass.methods.filter { m ->
+                m.returnType == "V" &&
+                    m.parameterTypes.isEmpty() &&
+                    AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+                    AccessFlags.FINAL.isSet(m.accessFlags) &&
+                    m.implementation != null
+            }.forEach { m ->
+                val insns = m.implementation!!.instructions
+                val callsHeight = insns.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass == ZALO_MESSAGES_VIEW &&
+                        ref.name == heightMethod.name && ref.returnType == "I" && ref.parameterTypes.isEmpty()
+                }
+                if (!callsHeight) return@forEach
+                val setPadIdx = insns.indexOfLast { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass == "Landroid/view/View;" &&
+                        ref.name == "setPadding" && ref.parameterTypes == listOf("I", "I", "I", "I")
+                }
+                if (setPadIdx < 0) return@forEach
+                val setPad = insns[setPadIdx] as? FiveRegisterInstruction ?: return@forEach
+                val listReg = setPad.registerC
+                val topReg = setPad.registerE
+                if (listReg >= 16 || topReg >= 16) return@forEach
+
+                // If the method guards setPadding behind `if (list.getPaddingTop() != topReg)` (J7),
+                // resolve topReg BEFORE getPaddingTop() so both the no-op equality check and setPadding
+                // use the Full-Bleed-aware top padding (zero redundant setPadding calls & zero flicker).
+                val getPadTopIdx = insns.indices.lastOrNull { idx ->
+                    idx < setPadIdx && run {
+                        val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null && ref.definingClass == "Landroid/view/View;" && ref.name == "getPaddingTop"
+                    }
+                }
+                val hookIndex: Int
+                val hookListReg: Int
+                if (getPadTopIdx != null && getPadTopIdx >= 0) {
+                    val getPadTop = insns[getPadTopIdx] as? FiveRegisterInstruction
+                    hookIndex = if (getPadTop != null && getPadTop.registerC < 16) getPadTopIdx else setPadIdx
+                    hookListReg = if (getPadTop != null && getPadTop.registerC < 16) getPadTop.registerC else listReg
+                } else {
+                    hookIndex = setPadIdx
+                    hookListReg = listReg
+                }
+                m.addInstructions(
+                    hookIndex,
+                    """
+                        invoke-static {v$hookListReg, v$topReg}, $LIQUID_GLASS_NAV->resolveMessagesListPaddingTop(Landroid/view/View;I)I
+                        move-result v$topReg
+                    """.trimIndent(),
+                )
+                registerHooks(PatchId.LIQUID_GLASS_NAVIGATION_BAR, m)
+            }
         }
 
         attachZaxorSettings("attachLiquidGlassNav")

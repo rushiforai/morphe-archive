@@ -31,7 +31,7 @@ class ControlDiscoveryTest {
     )
 
     private fun completeFixture(): List<MutableClass> {
-        val methods = syntheticHooks.filter { it.key !in setOf("unsent_indicator", "delta_unsent", "ai_sticker_cell", "ai_sticker_grid", "screenshot_viewers", COMMUNITY_INBOX, EMOJI_DRAWER, INBOX_SEARCH_BAR, LONGER_NOTES, EMOJI_SEARCH, TAB_BADGES, FACEBOOK_BADGE, FACEBOOK_PROFILE_HEADER, TAB_CONFIG, TAB_MENU_FLAG, TAB_LABELS, TAB_ICONS, AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, XHE_AUDIO, XHE_TRANSCODE, DISAPPEARING_SWIPE, RECENT_MEDIA, INSTANTS_BUTTON, SAVE_VOICE, SAVE_VOICE_MENU, MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE, GALLERY_TEMP_FILE, ANALYTICS_UPLOADS, ATTRIBUTION_UPLOADS, AD_EVENTS, DWELL_TRACKING, MQTT_TELEMETRY, LINK_PLAYER, PINNED_CHATS, PIN_ROWS, PIN_ASK, PIN_DROP, PIN_FULL, PIN_LIST, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP, CHAT_MENU_ITEMS, PROFILE_MENU_ITEMS, PROFILE_MENU_CALL, NEARBY_SCANS, WIFI_IDENTITY, PHONE_ID_SYNC, PASSKEY_LOGIN, RECOVERY_CODE_ROW, SEARCH_SECTIONS, SEARCH_ITEMS, AI_CHAT_OPEN, STORY_CREATE_TILE, PINNED_BAR, OPEN_CHAT_SOUND, OWN_CHAT_SOUNDS, REACTION_READ, STORY_HOLD, CHAT_PREVIEW, CHAT_PREVIEW_SIZE, INBOX_TYPING, MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT, MEDIA_CAPTION_RESULT, MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND, LANDSCAPE_LOCK, LANDSCAPE_MEDIA, BLOCKED_LIST_PICTURES, RESTRICTED_NOTIFY, SHARE_STORY, SHARE_STORY_TARGET, FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY, TAB_SWIPE, FLOATING_PILL, AVATAR_SHAPE, STORY_RING, QUIET_CALL_RING, QUIET_CALL_NOTIFICATION, QUIET_MODE, MARK_READ_BAR, HIDE_CALL_BAR, MARK_READ_CLICK, TEXT_STYLE, MESSAGE_LOG, MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK, UNSENT_CLEAR, QUIET_LOG_CHECK, QUIET_LOG_DROP, MESSAGE_LOG_MEDIA, AUTO_REPLY, SYSTEM_CAMERA, EXTERNAL_GALLERY, INSTANT_GALLERY, SPECIAL_CONTACTS, MENU_BLUR, GALLERY_TO_CHAT, PASTE_PHOTO, SECURE_CHAT, INVISIBLE_BUTTONS, IOS_BARS, REFRESH_RATE, STORY_ROW_SIZE, HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, CAR_MESSAGES, CAR_EXTENSION_GATE, LOCAL_CHAT_SEARCH, LOCAL_READ, CALL_RECORDING, HOME_HEADER, CHAT_HEAD_VIDEO, GROOT_TEXTURE, CALL_BUTTON_BUILT, HIDE_CALL_LISTS, VIEW_ONCE_ANYWHERE, APPEAR_OFFLINE, AVAILABILITY_SETTING, CHAT_BAR_PLUS, CHAT_BAR_PLUS_MENU, MARK_READ_LOCALLY, UNREAD_BADGE, CONFIRM_STRANGERS, REMOVE_CONTACT, UNSEND_MORE, SELECT_ALL_STATE, SELECT_ALL_BAR, SELECT_ALL_CLICK, HIDE_CALL_GAMES, BUBBLE_KEYBOARD, MESSAGE_LOG_LOOKUP, MESSAGE_LOG_PREFETCH) + CUSTOM_FONT_HOOKS }.flatMap { (key, ids) ->
+        val methods = syntheticHooks.filter { it.key !in setOf("unsent_indicator", "delta_unsent", "ai_sticker_cell", "ai_sticker_grid", "screenshot_viewers", COMMUNITY_INBOX, EMOJI_DRAWER, INBOX_SEARCH_BAR, LONGER_NOTES, EMOJI_SEARCH, TAB_BADGES, FACEBOOK_BADGE, FACEBOOK_PROFILE_HEADER, TAB_CONFIG, TAB_MENU_FLAG, TAB_LABELS, TAB_ICONS, AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, XHE_AUDIO, XHE_TRANSCODE, DISAPPEARING_SWIPE, RECENT_MEDIA, INSTANTS_BUTTON, SAVE_VOICE, SAVE_VOICE_MENU, MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE, GALLERY_TEMP_FILE, ANALYTICS_UPLOADS, ATTRIBUTION_UPLOADS, AD_EVENTS, DWELL_TRACKING, MQTT_TELEMETRY, LINK_PLAYER, PINNED_CHATS, PIN_ROWS, PIN_ASK, PIN_DROP, PIN_FULL, PIN_LIST, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP, CHAT_MENU_ITEMS, PROFILE_MENU_ITEMS, PROFILE_MENU_CALL, NEARBY_SCANS, WIFI_IDENTITY, PHONE_ID_SYNC, PASSKEY_LOGIN, RECOVERY_CODE_ROW, SECURE_STORAGE_ROWS, SEARCH_SECTIONS, SEARCH_ITEMS, AI_CHAT_OPEN, STORY_CREATE_TILE, PINNED_BAR, OPEN_CHAT_SOUND, OWN_CHAT_SOUNDS, REACTION_READ, STORY_HOLD, CHAT_PREVIEW, CHAT_PREVIEW_SIZE, INBOX_TYPING, MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT, MEDIA_CAPTION_RESULT, MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND, LANDSCAPE_LOCK, LANDSCAPE_MEDIA, BLOCKED_LIST_PICTURES, RESTRICTED_NOTIFY, SHARE_STORY, SHARE_STORY_TARGET, FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY, TAB_SWIPE, FLOATING_PILL, AVATAR_SHAPE, STORY_RING, QUIET_CALL_RING, QUIET_CALL_NOTIFICATION, QUIET_MODE, MARK_READ_BAR, HIDE_CALL_BAR, MARK_READ_CLICK, TEXT_STYLE, MESSAGE_LOG, MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK, UNSENT_CLEAR, QUIET_LOG_CHECK, QUIET_LOG_DROP, MESSAGE_LOG_MEDIA, AUTO_REPLY, SYSTEM_CAMERA, EXTERNAL_GALLERY, INSTANT_GALLERY, SPECIAL_CONTACTS, MENU_BLUR, GALLERY_TO_CHAT, PASTE_PHOTO, SECURE_CHAT, INVISIBLE_BUTTONS, IOS_BARS, REFRESH_RATE, STORY_ROW_SIZE, HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, CAR_MESSAGES, CAR_EXTENSION_GATE, LOCAL_CHAT_SEARCH, LOCAL_READ, CALL_RECORDING, HOME_HEADER, CHAT_HEAD_VIDEO, GROOT_TEXTURE, CALL_BUTTON_BUILT, HIDE_CALL_LISTS, VIEW_ONCE_ANYWHERE, APPEAR_OFFLINE, AVAILABILITY_SETTING, CHAT_BAR_PLUS, CHAT_BAR_PLUS_MENU, MARK_READ_LOCALLY, UNREAD_BADGE, CONFIRM_STRANGERS, REMOVE_CONTACT, UNSEND_MORE, SELECT_ALL_STATE, SELECT_ALL_BAR, SELECT_ALL_CLICK, HIDE_CALL_GAMES, BUBBLE_KEYBOARD, MESSAGE_LOG_LOOKUP, MESSAGE_LOG_PREFETCH) + CUSTOM_FONT_HOOKS }.flatMap { (key, ids) ->
             // The recording sites come with their own classes, screenRecordingFixture's.
             ids.filter { it !in SYNTHETIC_RECORDING_SITES }.map { id ->
                 if (key == "people_jewel") return@map peopleJewelMethod()
@@ -121,7 +121,6 @@ class ControlDiscoveryTest {
             val extra = when (type) {
                 "LX/Txc;" -> listOf(fixtureMethod("LX/Txc;->CH7(Landroid/view/ViewGroup;I)LX/4jw;",
                     "new-instance v0, LX/TxV;\nconst/4 v0, 0x0\nreturn-object v0"))
-                "LX/JZ6;" -> listOf(peopleTabFetchMethod())
                 // The chat fragment also takes the result a pasted photo goes in as.
                 "LX/1hl;" -> listOf(pasteResultMethod())
                 else -> emptyList()
@@ -131,8 +130,8 @@ class ControlDiscoveryTest {
         } + listOf(fixtureClass(IMMUTABLE_LIST, listOf(
             fixtureMethod("$IMMUTABLE_LIST->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST",
                 "const/4 v0, 0x0\nreturn-object v0", flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
-        )), peopleJewelKeyHolder(), storyCardKeyHolder(), debugDumperFixture(), messageWrapperFixture(type = "LX/K1Y;"), searchFieldFixture()) +
-            aiStickerCellFixture(grid = true) + galleryTempFileFixture() + communityInboxFixture().filter { it.type != IMMUTABLE_LIST } + emojiDrawerFixture() + searchIconFixture() + emojiSearchFixture() + tabBadgesFixture() + tabConfigFixture() + menuTabFlagFixture() + tabLabelsFixture() + tabIconsFixture() + aiMentionsFixture() + searchBarFixture() + searchScreenFixture() + profileHeaderFixture() + aiMentionRowsFixture() + aiSummaryFixture() + shareCopyFixture() + disappearingSwipeFixture() + recentMediaFixture() + instantsButtonFixture() + saveVoiceMenuFixture().filter { it.type != MESSAGE } + messageActionsFixture() + analyticsUploadFixture() + attributionUploadFixture() + adEventsFixture() + dwellTrackingFixture() + mqttClientFixture() + linkPlayerFixture(browserCheck = false) + pinnedChatLimitFixture() + pinnedChatsFixture() + hiddenChatsMenuFixture() + nearbyScansFixture() + phoneIdFixture() + passkeyLoginFixture() + storyHoldFixture() + chatPreviewFixture() + chatPreviewSizeFixture() + inboxTypingFixture() + mediaCaptionFixture() + mediaCaptionDirectFixture() + mediaCaptionChipFixture() + landscapeFixture() + blockedListPicturesFixture() + restrictedNotifyFixture() + shareStoryFixture() + shareTargetFixture() + tabBarFixture() + tabSwipeFixture() + floatingPillFixture() + avatarShapeFixture() + quietCallsFixture() + quietModeFixture() + carMessagesFixture() + localChatSearchFixture() + localReadFixture() + callRecordingFixture() + homeHeaderFixture() + markReadFixture(immutableList = false) + textFieldFixture() + messageLogFixture() + encryptedTranslatorFixture() + lookupFetcherFixture() + mediaPrefetcherFixture() + quietSenderFixture() + messageLogButtonFixture() + readReceiptsFixture() + systemCameraFixture() + galleryToChatFixture() + pastePhotoFixture() + instantGalleryFixture() + specialContactsFixture() + appearOfflineFixture() + menuBlurFixture() + chatHeadVideoFixture() + screenRecordingFixture() + grootTextureFixture() + callButtonBuiltFixture() + callButtonListsFixture(immutableList = false) + viewOnceAnywhereFixture() + profileMenuItemsFixture() + recoveryCodeRowFixture() + longerNotesFixture() + refreshRateFixture() + reactionFixture() + searchSectionsFixture(source = false) + storyTrayFixture() + openChatSoundFixture() + ownChatSoundsFixture() + markReadLocallyFixture() + unreadBadgeFixture() + confirmStrangersFixture() + removeContactFixture() + selectAllFixture() + unsendMoreFixture() + chatBarMenuFixture() + callGamesFixture() + bubbleKeyboardFixture() + customFontFixture() +
+        )), fixtureClass(PEOPLE_TAB_LOAD_MORE, listOf(peopleTabLoadMoreInit())), peopleJewelKeyHolder(), storyCardKeyHolder(), rowNamesFixture(), messageWrapperFixture(type = "LX/K1Y;"), searchFieldFixture()) +
+            aiStickerCellFixture(grid = true) + galleryTempFileFixture() + communityInboxFixture().filter { it.type != IMMUTABLE_LIST } + emojiDrawerFixture() + searchIconFixture() + emojiSearchFixture() + tabBadgesFixture() + tabConfigFixture() + menuTabFlagFixture() + tabLabelsFixture() + tabIconsFixture() + aiMentionsFixture() + searchBarFixture() + searchScreenFixture() + profileHeaderFixture() + aiMentionRowsFixture() + aiSummaryFixture() + shareCopyFixture() + disappearingSwipeFixture() + recentMediaFixture() + instantsButtonFixture() + saveVoiceMenuFixture().filter { it.type != MESSAGE } + messageActionsFixture() + analyticsUploadFixture() + attributionUploadFixture() + adEventsFixture() + dwellTrackingFixture() + mqttClientFixture() + linkPlayerFixture(browserCheck = false) + pinnedChatLimitFixture() + pinnedChatsFixture() + hiddenChatsMenuFixture() + nearbyScansFixture() + phoneIdFixture() + passkeyLoginFixture() + storyHoldFixture() + chatPreviewFixture() + chatPreviewSizeFixture() + inboxTypingFixture() + mediaCaptionFixture() + mediaCaptionDirectFixture() + mediaCaptionChipFixture() + landscapeFixture() + blockedListPicturesFixture() + restrictedNotifyFixture() + shareStoryFixture() + shareTargetFixture() + tabBarFixture() + tabSwipeFixture() + floatingPillFixture() + avatarShapeFixture() + quietCallsFixture() + quietModeFixture() + carMessagesFixture() + localChatSearchFixture() + localReadFixture() + callRecordingFixture() + homeHeaderFixture() + markReadFixture(immutableList = false) + textFieldFixture() + messageLogFixture() + encryptedTranslatorFixture() + lookupFetcherFixture() + mediaPrefetcherFixture() + quietSenderFixture() + messageLogButtonFixture() + readReceiptsFixture() + systemCameraFixture() + galleryToChatFixture() + pastePhotoFixture() + instantGalleryFixture() + specialContactsFixture() + appearOfflineFixture() + menuBlurFixture() + chatHeadVideoFixture() + screenRecordingFixture() + grootTextureFixture() + callButtonBuiltFixture() + callButtonListsFixture(immutableList = false) + viewOnceAnywhereFixture() + profileMenuItemsFixture() + recoveryCodeRowFixture() + secureStorageRowsFixture() + longerNotesFixture() + refreshRateFixture() + reactionFixture() + searchSectionsFixture(source = false) + storyTrayFixture() + openChatSoundFixture() + ownChatSoundsFixture() + markReadLocallyFixture() + unreadBadgeFixture() + confirmStrangersFixture() + removeContactFixture() + selectAllFixture() + unsendMoreFixture() + chatBarMenuFixture() + callGamesFixture() + bubbleKeyboardFixture() + customFontFixture() +
             syntheticHooks.getValue("screenshot_viewers").map { screenshotViewerFixture(it) }
                 .groupBy { it.definingClass }.map { (type, group) -> fixtureClass(type, group) })
         .let { classes ->
@@ -191,29 +190,43 @@ class ControlDiscoveryTest {
         for (key in syntheticHooks.keys) validateControls(found, setOf(key))
     }
 
+    /**
+     * Names the row getters the way 590's CQL rows do, one column each (590 dropped the debug writer 589 named them by).
+     * It's built on a cursor rather than a result set, so it takes no hooks itself and the profile keeps its one wrapper.
+     */
+    private fun rowNamesFixture() = cqlRowFixture(type = "Lfixture/RowNames;", init = "Landroid/database/Cursor;")
+
     /** #172: encrypted chats' CQL row classes take both unsent hooks next to the list wrapper's. */
     @Test fun encryptedChatRowsGetTheUnsentHooksNextToTheListWrapper() {
         val wrapper = messageWrapperFixture(type = "LX/K1Y;", otidGetter = "CA3", stampGetters = true)
-        fun unsent(dumper: MutableClass, vararg rows: MutableClass) = mirroredControls(listOf(dumper, wrapper) + rows)
+        fun unsent(vararg rows: MutableClass) = mirroredControls(listOf(wrapper) + rows)
             .filterKeys { it == "unsent_indicator" || it == "delta_unsent" }.mapValues { (_, found) -> found.map { it.hookId() }.sorted() }
-        val withOtid = debugDumperFixture(otidGetter = "CA2", stampGetters = true)
-        assertEquals(mapOf(
+        val both = mapOf(
             "delta_unsent" to listOf("LX/K1Y;->Btd(I)Z", "Lfixture/CqlRow;->Btd(I)Z"),
             "unsent_indicator" to listOf("LX/K1Y;->BWo(I)Ljava/lang/String;", "Lfixture/CqlRow;->BWo(I)Ljava/lang/String;"),
-        ), unsent(withOtid, cqlRowFixture()))
+        )
+        assertEquals(both, unsent(cqlRowFixture()))
+        // 589's Redex inlined four row classes' constructors where the rows are made, so they have none of their own.
+        assertEquals(both, unsent(cqlRowFixture(init = null)))
+        // 590's LX/jp6;, LX/jp7; and LX/jp8; ask their CQL base for the flag, so they don't name it but still take the hooks.
+        assertEquals(both, unsent(rowNamesFixture(), cqlRowFixture(unsentHelper = "Lfixture/CqlBase;->A1Q(Lfixture/CqlBase;I)Z")))
         val wrapperOnly = mapOf(
             "delta_unsent" to listOf("LX/K1Y;->Btd(I)Z"),
             "unsent_indicator" to listOf("LX/K1Y;->BWo(I)Ljava/lang/String;"),
         )
         for ((name, rows) in listOf(
-            "no threading id getter" to unsent(withOtid, cqlRowFixture(otidGetter = null)),
-            "another row interface" to unsent(withOtid, cqlRowFixture(interfaceType = "Lfixture/OtherRow;")),
-            "not built on a result set" to unsent(withOtid, cqlRowFixture(init = "Landroid/database/Cursor;")),
-            "a debug writer without the threading id" to unsent(debugDumperFixture(stampGetters = true), cqlRowFixture()),
+            "no threading id getter" to unsent(rowNamesFixture(), cqlRowFixture(otidGetter = null)),
+            "not built on a result set" to unsent(rowNamesFixture(), cqlRowFixture(init = "Landroid/database/Cursor;")),
             // The text hook's helper also reads the row's time, sender and content type (#172 on 587).
-            "no time, sender or type getters" to unsent(withOtid, cqlRowFixture(stampGetters = false)),
-            "a debug writer without the time" to unsent(debugDumperFixture(otidGetter = "CA2"), cqlRowFixture()),
+            "no time, sender or type getters" to unsent(rowNamesFixture(), cqlRowFixture(stampGetters = false)),
         )) assertEquals(wrapperOnly, rows, name)
+        // The rows have to agree on the interface and the names, or none are named and neither hook is found.
+        val none = mapOf("delta_unsent" to emptyList<String>(), "unsent_indicator" to emptyList())
+        for ((name, rows) in listOf(
+            "no row reads every column" to unsent(cqlRowFixture(otidGetter = null)),
+            "another row interface" to unsent(rowNamesFixture(), cqlRowFixture(interfaceType = "Lfixture/OtherRow;")),
+            "another name for the text" to unsent(rowNamesFixture(), cqlRowFixture(textGetter = "BWp")),
+        )) assertEquals(none, rows, name)
     }
 
     @Test fun theStoryRingHookIsOnlyThePreviewConstructorThatTakesTheCard() {
@@ -265,13 +278,11 @@ class ControlDiscoveryTest {
         }
     }
 
-    @Test fun peopleTabHandlerIsFoundOnlyThroughItsFetchCoroutine() {
+    @Test fun peopleTabHandlerIsFoundOnlyThroughItsLoadMoreErrorHandler() {
         val fixture = completeFixture()
         validateControls(mirroredControls(fixture), setOf("people_tab"))
-        val withoutFetch = fixture.map { cls ->
-            if (cls.type != "LX/JZ6;") cls else fixtureClass(cls.type, cls.methods.filter { it.name != "A03" })
-        }
-        assertTrue(mirroredControls(withoutFetch).getValue("people_tab").isEmpty())
+        val withoutErrorHandler = fixture.filter { it.type != PEOPLE_TAB_LOAD_MORE }
+        assertTrue(mirroredControls(withoutErrorHandler).getValue("people_tab").isEmpty())
     }
 
     @Test fun screenshotHooksNeedTheCaptureInterfaceAndTheSecureFlag() {

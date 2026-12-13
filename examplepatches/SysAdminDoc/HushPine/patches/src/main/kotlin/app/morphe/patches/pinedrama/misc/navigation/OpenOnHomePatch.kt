@@ -101,7 +101,7 @@ internal class WrappedLandingTab(val getter: MutableMethod, val kept: MutableMet
  * lazy holder inside a `synchronized` block, and one of its returns sat right after the
  * `monitor-exit` but still inside the block's catch-all range. A call added there could throw into
  * the handler, which exits the lock a second time, so ART failed the method's lock verification and
- * ran it slower. 48.0.4's default has no lock, and wrapping leaves PineDrama's code exactly as it
+ * ran it slower. 48.2.3's default has no lock, and wrapping leaves PineDrama's code exactly as it
  * ships on either shape.
  */
 internal fun BytecodePatchContext.wrapLandingTabDefault(): WrappedLandingTab {

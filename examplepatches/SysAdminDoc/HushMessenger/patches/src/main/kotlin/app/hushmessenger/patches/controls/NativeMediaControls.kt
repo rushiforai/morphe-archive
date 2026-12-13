@@ -15,28 +15,25 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val EPHEMERAL_VIEWER = "Lcom/facebook/messaging/media/ephemeralmedia/viewer/EphemeralMediaViewerFragment;"
 internal const val QUICKSNAP_VIEWER = "Lcom/facebook/messaging/quicksnap/consumption/viewer/MsgrQuicksnapViewerFragment;"
-/** "Generate AI stickers" in Messenger 588's string pack (0x7f140566 in 587). Each release renumbers it. */
-internal const val GENERATE_AI_LABEL = 0x7f14056e
+/** "Generate AI stickers" in Messenger 590's string pack (0x7f14055c in 589). Each release renumbers it. */
+internal const val GENERATE_AI_LABEL = 0x7f14054c
 /**
- * "Generate" in 588's string pack (0x7f141c62 in 587): the same cell when an account gets more than one sticker maker.
+ * "Generate" in 590's string pack on 348023523, 348023594 and 348023597 (0x7f141c8c in 589): the same cell when an
+ * account gets more than one sticker maker.
  * Its tap opens a menu of custom, AI and music stickers, so it fronts the AI maker too.
  */
-internal const val GENERATE_MENU_LABEL = 0x7f141c71
-/** "Generate" in 588's armv7 string pack, two resources past arm64's, as in 587. */
-internal const val GENERATE_MENU_LABEL_ARMV7 = 0x7f141c73
-/** The viewer's onCreateDialog override, A1N in 588's arm64 builds (A1L in 587, A1K in 586). */
-internal const val EPHEMERAL_DIALOG = "A1N"
+internal const val GENERATE_MENU_LABEL = 0x7f141cad
+/** "Generate" in 590's 348023504 string pack, three resources past the other builds' (589's armv7 pack was two past). */
+internal const val GENERATE_MENU_LABEL_504 = 0x7f141cb0
 /**
- * The same override in 588's four armv7 builds, with the same body. Older releases used other names for this body, so
- * the name is what keeps their viewers out.
+ * The viewer's onCreateDialog override, A1Z in 590 (589 named it A1O, 588 A1N on arm64 and A1L on armv7, 587 A1L,
+ * 586 A1K). Older releases used other names for this body, so the name is what keeps their viewers out.
  */
-internal const val EPHEMERAL_DIALOG_FAMILY_B = "A1L"
-internal val EPHEMERAL_DIALOGS = setOf(EPHEMERAL_DIALOG, EPHEMERAL_DIALOG_FAMILY_B)
-/** The Quicksnap viewer's onCreateView frame in 586, 587 and 588's arm64 builds. */
-internal const val QUICKSNAP_REGISTERS = 39
-/** One register more in 587's and 588's armv7 builds (586's had 38). */
-internal const val QUICKSNAP_REGISTERS_ARMV7 = 40
-internal val QUICKSNAP_FRAMES = setOf(QUICKSNAP_REGISTERS, QUICKSNAP_REGISTERS_ARMV7)
+internal const val EPHEMERAL_DIALOG = "A1Z"
+internal val EPHEMERAL_DIALOGS = setOf(EPHEMERAL_DIALOG)
+/** The Quicksnap viewer's onCreateView frame in 590 and 589 (588's arm64 builds had 39, its armv7 ones 40). */
+internal const val QUICKSNAP_REGISTERS = 40
+internal val QUICKSNAP_FRAMES = setOf(QUICKSNAP_REGISTERS)
 private const val WINDOW = "Landroid/view/Window;"
 private const val SET_FLAGS = "$WINDOW->setFlags(II)V"
 private const val ADD_FLAGS = "$WINDOW->addFlags(I)V"
@@ -84,8 +81,9 @@ private fun mediaFailure(method: Method): Nothing = throw PatchException("Messen
 /**
  * 588's Quicksnap viewer no longer flags its window itself: onCreateView hands its dialog's window to a helper with yes,
  * and the helper adds the flag for yes and clears it for no. The helper's id when the viewer has no window flag call of
- * its own and makes that one call, on the window `Dialog.getWindow()` gave it and a yes every path sets, or null. A
- * missing dialog's tail hands it a null window instead, which the helper checks before anything else.
+ * its own and makes that one call, on the window `Dialog.getWindow()` gave it (590: a static helper given the viewer)
+ * and a yes every path sets, or null. A missing dialog's tail hands it a null window instead, which the helper checks
+ * before anything else.
  */
 internal fun Method.quicksnapSecureHelper(): String? {
     val code = mediaCode()
@@ -102,8 +100,21 @@ internal fun Method.quicksnapSecureHelper(): String? {
     val yeses = runCatching { flow.definitionsAt(call, args[3]) }.getOrNull() ?: return null
     fun dialogWindow(at: Int) = at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
         code[at - 1].mediaRef() == "Landroid/app/Dialog;->getWindow()$WINDOW"
+    // The viewer itself: this, read where the call is or through the one copy the body made of it (590 copies it to v5).
+    val viewer = parameterRegister(0)
+    fun holdsViewer(at: Int, register: Int): Boolean {
+        val defs = runCatching { flow.definitionsAt(at, register) }.getOrNull() ?: return false
+        if (register == viewer) return defs == setOf(-1)
+        val copy = defs.singleOrNull()?.takeIf { it >= 0 } ?: return false
+        return code[copy].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+            (code[copy] as TwoRegisterInstruction).registerB == viewer && runCatching { flow.definitionsAt(copy, viewer) }.getOrNull() == setOf(-1)
+    }
+    // 590 asks a static helper for it instead (QHC.A0C: the fragment's dialog's window, or null without a dialog).
+    fun helperWindow(at: Int) = at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 1].opcode == Opcode.INVOKE_STATIC &&
+        ((code[at - 1] as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.returnType == WINDOW && it.parameterTypes.size == 1 } == true &&
+        code[at - 1].mediaArgs().singleOrNull()?.let { holdsViewer(at - 1, it) } == true
     fun noWindow(at: Int) = at >= 0 && code[at].opcode == Opcode.CONST_4 && (code[at] as NarrowLiteralInstruction).narrowLiteral == 0
-    if (windows.none(::dialogWindow) || windows.any { !dialogWindow(it) && !noWindow(it) }) return null
+    if (windows.none { dialogWindow(it) || helperWindow(it) } || windows.any { !dialogWindow(it) && !helperWindow(it) && !noWindow(it) }) return null
     if (yeses.isEmpty() || yeses.any { it < 0 || code[it].opcode != Opcode.CONST_4 || (code[it] as NarrowLiteralInstruction).narrowLiteral != 1 }) return null
     return code[call].mediaRef()
 }
@@ -169,14 +180,15 @@ internal fun Method.screenshotViewerSites(): List<Int> {
                 literal(8, 0) && call(9, SET_FLAGS, listOf(1, 0, 0))
         }
         definingClass == EPHEMERAL_VIEWER && name == "onResume" && parameterTypes.isEmpty() && returnType == "V" -> {
-            sites = listOf(14, 21); allowedJumps = setOf(15); jumpSources = setOf(10, 13)
-            tries.isEmpty() && implementation!!.registerCount == 5 && code.size == 46 && result(8, "Landroid/app/Activity;", 0) && literal(9, 1) &&
-                nullCheck(10, 0, 15) && window(11, "Landroid/app/Activity;", 0, 0, 15) && call(14, SET_FLAGS, listOf(0, 1, 1)) &&
-                op(15, Opcode.INVOKE_VIRTUAL) && code[15].mediaArgs() == listOf(4) &&
-                ((code[15] as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == "Landroid/app/Dialog;" &&
-                op(16, Opcode.MOVE_RESULT_OBJECT) && reg(16) == 0 && nullCheck(17, 0, 22) &&
-                window(18, "Landroid/app/Dialog;", 0, 0, 22) && call(21, SET_FLAGS, listOf(0, 1, 1)) &&
-                (10..21).none { code[it].writes(1) }
+            // 590 casts the activity holder once more than 589 did, so each piece sits one later (47 instructions, 589 had 46).
+            sites = listOf(15, 22); allowedJumps = setOf(16); jumpSources = setOf(11, 14)
+            tries.isEmpty() && implementation!!.registerCount == 5 && code.size == 47 && result(9, "Landroid/app/Activity;", 0) && literal(10, 1) &&
+                nullCheck(11, 0, 16) && window(12, "Landroid/app/Activity;", 0, 0, 16) && call(15, SET_FLAGS, listOf(0, 1, 1)) &&
+                op(16, Opcode.INVOKE_VIRTUAL) && code[16].mediaArgs() == listOf(4) &&
+                ((code[16] as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == "Landroid/app/Dialog;" &&
+                op(17, Opcode.MOVE_RESULT_OBJECT) && reg(17) == 0 && nullCheck(18, 0, 23) &&
+                window(19, "Landroid/app/Dialog;", 0, 0, 23) && call(22, SET_FLAGS, listOf(0, 1, 1)) &&
+                (11..22).none { code[it].writes(1) }
         }
         definingClass == QUICKSNAP_VIEWER && name == "onCreateView" &&
             parameterTypes.map { it.toString() } == listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;") &&
@@ -238,7 +250,7 @@ internal data class AiCell(
 }
 
 /**
- * What tells the cell apart in each of 588's build families: the AI label it shows, how many renders offer that label,
+ * What tells the cell apart in each of 590's builds: the AI label it shows, how many renders offer that label,
  * how many instructions and registers its own render has, its Generate menu label and how many renders offer that.
  * Four renders offer the AI label and one the menu label. Every build names the cell and its types differently, so
  * discovery reads those off the class whose numbers match.
@@ -248,12 +260,19 @@ internal data class AiCellShape(
 )
 internal val aiCellShapes = listOf(
     AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE, GENERATE_MENU_LABEL, AI_MENU_SOURCES),
-    // 588's armv7 builds: their own Generate label, and a render two instructions shorter (one call fewer for the tint).
-    AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE_ARMV7, GENERATE_MENU_LABEL_ARMV7, AI_MENU_SOURCES),
+    // 590's 348023504: its own Generate label, the same render.
+    AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE, GENERATE_MENU_LABEL_504, AI_MENU_SOURCES),
 )
-internal const val AI_CELL_SIZE = 107
-internal const val AI_CELL_SIZE_ARMV7 = 105
-internal const val AI_CELL_REGISTERS = 24
+/** 590's cell render: 124 instructions in 33 registers (589's had 107 in 24). */
+internal const val AI_CELL_SIZE = 124
+internal const val AI_CELL_REGISTERS = 33
+/**
+ * The cell constructor's parameters, the label resource last (590 added a float and an Integer; 589 took 11). Its body
+ * is the two null checks, the super call, the label store fourth among the field stores, and the return.
+ */
+internal const val AI_CELL_PARAMETERS = 13
+/** The cell's label resource field: A01 in 590, where A00 is a new float (589 kept the label in A00). */
+internal const val AI_CELL_LABEL_FIELD = "A01"
 internal const val AI_CELL_SOURCES = 4
 internal const val AI_MENU_SOURCES = 1
 
@@ -261,8 +280,8 @@ internal const val AI_MENU_SOURCES = 1
 internal var aiStickerCells: List<AiCell> = emptyList()
 
 /**
- * This is a single icon/click prefix cell, not the result grid. A00 is its label resource. The cell is the one class of
- * its name whose constructor stores its last argument as that label, whose render overrides the abstract render of the
+ * This is a single icon/click prefix cell, not the result grid. [AI_CELL_LABEL_FIELD] is its label resource. The cell is
+ * the one class of its name whose constructor stores its last argument as that label, whose render overrides the abstract render of the
  * Litho base it extends, and whose labels and render size match one of [aiCellShapes].
  */
 internal fun discoverAiCells(classes: Iterable<ClassDef>): List<Pair<AiCell, Method>> {
@@ -271,15 +290,17 @@ internal fun discoverAiCells(classes: Iterable<ClassDef>): List<Pair<AiCell, Met
     val renders = all.flatMap { it.methods }.filter { it.name == "render" }
     val found = mutableListOf<Pair<AiCell, Method>>()
     for (cls in all) {
-        if (cls.fields.count { it.name == "A00" && it.type == "I" && !AccessFlags.STATIC.isSet(it.accessFlags) } != 1) continue
-        val ctor = cls.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == 11 &&
+        if (cls.fields.count { it.name == AI_CELL_LABEL_FIELD && it.type == "I" && !AccessFlags.STATIC.isSet(it.accessFlags) } != 1) continue
+        val ctor = cls.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == AI_CELL_PARAMETERS &&
             it.parameterTypes.first().toString() == FB_USER_SESSION && it.parameterTypes.last().toString() == "I" &&
-            it.parameterTypes.slice(7..8).map { p -> p.toString() } == List(2) { "Lkotlin/jvm/functions/Function0;" } } ?: continue
+            it.parameterTypes.slice(8..9).map { p -> p.toString() } == List(2) { "Lkotlin/jvm/functions/Function0;" } } ?: continue
         val body = ctor.mediaCode()
         val store = body.getOrNull(5) as? TwoRegisterInstruction
-        if (AccessFlags.STATIC.isSet(ctor.accessFlags) || ctor.implementation?.registerCount != 12 || body.size != 15 ||
-            body[5].opcode != Opcode.IPUT || store?.registerA != 11 || store.registerB != 0 || body[5].mediaRef() != "${cls.type}->A00:I" ||
-            body.count { it.mediaRef() == "${cls.type}->A00:I" } != 1 || body.take(5).any { it.writes(0) || it.writes(11) } ||
+        val label = "${cls.type}->$AI_CELL_LABEL_FIELD:I"
+        val last = AI_CELL_PARAMETERS
+        if (AccessFlags.STATIC.isSet(ctor.accessFlags) || ctor.implementation?.registerCount != last + 1 || body.size != AI_CELL_PARAMETERS + 4 ||
+            body[5].opcode != Opcode.IPUT || store?.registerA != last || store.registerB != 0 || body[5].mediaRef() != label ||
+            body.count { it.mediaRef() == label } != 1 || body.take(5).any { it.writes(0) || it.writes(last) } ||
             body.any { it is OffsetInstruction } || ctor.implementation!!.tryBlocks.isNotEmpty()) continue
         if (byType.getValue(cls.type).size != 1) continue
         val render = cls.methods.singleOrNull { it.name == "render" } ?: continue
@@ -336,7 +357,7 @@ internal fun MutableMethod.injectAiStickerCell() {
     val cell = validateAiStickerCell()
     addInstructionsWithLabels(0, """
         move-object/from16 v0, p0
-        iget v0, v0, $definingClass->A00:I
+        iget v0, v0, $definingClass->$AI_CELL_LABEL_FIELD:I
         const v1, 0x${cell.label.toString(16)}
         if-eq v0, v1, :ai_cell
         const v1, 0x${cell.menu.toString(16)}
@@ -373,7 +394,7 @@ private fun List<Instruction>.feedsAiCell(at: Int, cell: AiCell): Boolean {
         if (instruction.opcode in GOTOS) { i = branchTarget(i).takeIf { it >= 0 } ?: return false; return@repeat }
         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         if (instruction.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && ref?.definingClass == cell.type && ref.name == "<init>")
-            return ref.parameterTypes.size == 11 && ref.parameterTypes.last().toString() == "I" && instruction.mediaArgs().lastOrNull() == register
+            return ref.parameterTypes.size == AI_CELL_PARAMETERS && ref.parameterTypes.last().toString() == "I" && instruction.mediaArgs().lastOrNull() == register
         if (instruction is OffsetInstruction || instruction.writes(register) || instruction.opcode in EXITS) return false
         i++
     }

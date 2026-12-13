@@ -94,7 +94,7 @@ public final class AccentColorPage {
         LinearLayout group = ZaloUi.linkedRows(list, context, darkMode);
         Runnable[] update = { null };
         String switchLabel = vietnamese ? "Tùy chỉnh màu chủ đạo" : "Custom accent color";
-        View switchRow = ZaloUi.toggleRow(group, context, switchLabel, "edit", isEnabled(prefs), darkMode,
+        View switchRow = ZaloUi.toggleRow(group, context, switchLabel, "palette", isEnabled(prefs), darkMode,
             (button, checked) -> {
                 if (isEnabled(prefs) == checked) return;
                 prefs.edit().putBoolean(NezumiPrefs.ACCENT_ENABLED, checked).apply();

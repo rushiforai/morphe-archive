@@ -43,13 +43,25 @@ public final class NotificationRulesPage {
             NotificationRules.RuleSet rules = NotificationRules.load(context);
 
             addRuleSection(list, context, darkMode, vietnamese,
+                vietnamese ? "Radar từ khóa khẩn cấp (vượt tắt chuông)" : "Urgent Keyword Radar (breaks quiet/muted)",
+                vietnamese ? "Phát chuông cảnh báo khẩn riêng ngay khi tin nhắn chứa từ khóa này (VD: lương, họp, gấp, stk) — vượt cả lịch yên lặng"
+                    : "Fires a dedicated high-priority alert when a message contains these keywords — breaks through quiet hours",
+                rules.radarKeywords,
+                updated -> {
+                    NotificationRules.save(context, new NotificationRules.RuleSet(
+                        rules.blockKeywords, rules.allowKeywords, rules.blockSenders, rules.allowSenders, updated));
+                    if (onChanged != null) onChanged.run();
+                    rebuild[0].run();
+                });
+
+            addRuleSection(list, context, darkMode, vietnamese,
                 vietnamese ? "Chặn theo từ khóa" : "Block keywords",
                 vietnamese ? "Ẩn thông báo nếu tiêu đề/nội dung chứa từ khóa này"
                     : "Block notifications containing these keywords",
                 rules.blockKeywords,
                 updated -> {
                     NotificationRules.save(context, new NotificationRules.RuleSet(
-                        updated, rules.allowKeywords, rules.blockSenders, rules.allowSenders));
+                        updated, rules.allowKeywords, rules.blockSenders, rules.allowSenders, rules.radarKeywords));
                     if (onChanged != null) onChanged.run();
                     rebuild[0].run();
                 });
@@ -61,7 +73,7 @@ public final class NotificationRulesPage {
                 rules.allowKeywords,
                 updated -> {
                     NotificationRules.save(context, new NotificationRules.RuleSet(
-                        rules.blockKeywords, updated, rules.blockSenders, rules.allowSenders));
+                        rules.blockKeywords, updated, rules.blockSenders, rules.allowSenders, rules.radarKeywords));
                     if (onChanged != null) onChanged.run();
                     rebuild[0].run();
                 });
@@ -73,7 +85,7 @@ public final class NotificationRulesPage {
                 rules.blockSenders,
                 updated -> {
                     NotificationRules.save(context, new NotificationRules.RuleSet(
-                        rules.blockKeywords, rules.allowKeywords, updated, rules.allowSenders));
+                        rules.blockKeywords, rules.allowKeywords, updated, rules.allowSenders, rules.radarKeywords));
                     if (onChanged != null) onChanged.run();
                     rebuild[0].run();
                 });
@@ -85,7 +97,7 @@ public final class NotificationRulesPage {
                 rules.allowSenders,
                 updated -> {
                     NotificationRules.save(context, new NotificationRules.RuleSet(
-                        rules.blockKeywords, rules.allowKeywords, rules.blockSenders, updated));
+                        rules.blockKeywords, rules.allowKeywords, rules.blockSenders, updated, rules.radarKeywords));
                     if (onChanged != null) onChanged.run();
                     rebuild[0].run();
                 });
@@ -162,6 +174,7 @@ public final class NotificationRulesPage {
             EditText input = new EditText(context);
             input.setSingleLine(true);
             input.setHint(vietnamese ? "Nhập từ khóa hoặc tên..." : "Enter keyword or sender name...");
+            ZaloUi.styleDialogEditText(input, context, darkMode);
             int p = ZaloUi.px(context, 18);
             LinearLayout wrap = new LinearLayout(context);
             wrap.setPadding(p, ZaloUi.px(context, 8), p, 0);

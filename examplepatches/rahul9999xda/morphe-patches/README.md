@@ -47,7 +47,7 @@ Releases and test builds are produced through the repository's configured build 
 <!-- PATCHES_START -->
 ## 🩹 Patches list
 
-> [v1.20.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.20.0) · `main` · **19 patches total**
+> [v1.21.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.21.0) · `main` · **19 patches total**
 
 
 <details>
@@ -55,7 +55,7 @@ Releases and test builds are produced through the repository's configured build 
 
 🎯 **Supported versions:**
 
-`13.4.0`  |  `13.4.1`  |  `13.4.2`  |  `13.4.3`  |  `13.4.4`
+`13.4.6`
 
 ---
 
@@ -64,20 +64,20 @@ Releases and test builds are produced through the repository's configured build 
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
 | **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
-| **Bypass channel restrictions** | Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels. |
+| **Bypass channel restrictions** | Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
 | **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
-| **Disable auto-update** | Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion. |
-| **Disable channel switching** | Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation. |
-| **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
+| **Disable auto-update** | Disables Telegram 13.4.6 update requests, update availability and proxy sponsor-channel insertion. |
+| **Disable channel switching** | Disables the pull-down gesture that switches to another unread channel. |
+| **Disable telemetry and analytics** | Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.4.6 does not bundle either SDK. |
 | **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
 | **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
-| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.4, 13.4.3 and supported legacy builds. |
+| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch. |
 | **Morphe background automation connection** | Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support. |
-| **Morphe Settings** | Adds the Morphe Settings entry while preserving the legacy startup hooks. |
+| **Morphe Settings** | Adds the native Morphe Settings row and installs the Telegram 13.4.6 automation runtime. |
 | **Prefer in-app login codes** | Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements. |
-| **Remove ads** | Removes sponsored messages and video ads. |
-| **Unlock Premium** | Unlocks the local Premium entitlement gates and supported legacy Premium conveniences. |
+| **Remove ads** | Removes sponsored messages and video ads in Telegram 13.4.6. |
+| **Unlock Premium** | Unlocks Telegram 13.4.6 local Premium entitlement gates and available Premium conveniences. |
 | **Use registered Telegram API credentials** | Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods. |
 | **Voice to music** | Plays voice notes through the music-player path while preserving Raise-to-Listen. |
 
@@ -88,7 +88,7 @@ Releases and test builds are produced through the repository's configured build 
 
 🎯 **Supported versions:**
 
-`13.4.0`  |  `13.4.1`  |  `13.4.2`  |  `13.4.3`  |  `13.4.4`
+`13.4.6`
 
 ---
 
@@ -97,20 +97,20 @@ Releases and test builds are produced through the repository's configured build 
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
 | **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
-| **Bypass channel restrictions** | Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels. |
+| **Bypass channel restrictions** | Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
 | **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
-| **Disable auto-update** | Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion. |
-| **Disable channel switching** | Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation. |
-| **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
+| **Disable auto-update** | Disables Telegram 13.4.6 update requests, update availability and proxy sponsor-channel insertion. |
+| **Disable channel switching** | Disables the pull-down gesture that switches to another unread channel. |
+| **Disable telemetry and analytics** | Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.4.6 does not bundle either SDK. |
 | **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
 | **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
-| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.4, 13.4.3 and supported legacy builds. |
+| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch. |
 | **Morphe background automation connection** | Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support. |
-| **Morphe Settings** | Adds the Morphe Settings entry while preserving the legacy startup hooks. |
+| **Morphe Settings** | Adds the native Morphe Settings row and installs the Telegram 13.4.6 automation runtime. |
 | **Prefer in-app login codes** | Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements. |
-| **Remove ads** | Removes sponsored messages and video ads. |
-| **Unlock Premium** | Unlocks the local Premium entitlement gates and supported legacy Premium conveniences. |
+| **Remove ads** | Removes sponsored messages and video ads in Telegram 13.4.6. |
+| **Unlock Premium** | Unlocks Telegram 13.4.6 local Premium entitlement gates and available Premium conveniences. |
 | **Use registered Telegram API credentials** | Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods. |
 | **Voice to music** | Plays voice notes through the music-player path while preserving Raise-to-Listen. |
 

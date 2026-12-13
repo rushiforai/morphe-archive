@@ -55,6 +55,75 @@ class Settling(unittest.TestCase):
         finally:
             tour.OFFSCREEN_WAIT = wait
 
+    def test_a_transient_zero_sized_violatv_view_is_read_again_and_a_stuck_one_still_fails(self):
+        # Loading-state DanmakuButton can report 0x0 on one frame before layout settles; a truly stuck 0x0 still fails.
+        zero = tree(ROOT, view(1, "io.github.sabopura.violatv.danmaku.DanmakuButton", x=10, y=10, w=0, h=0))
+        sized = tree(ROOT, view(1, "io.github.sabopura.violatv.danmaku.DanmakuButton", x=10, y=10, w=126, h=126))
+        first = check.layout_problems(zero, "stream.portrait", 420, width)
+        self.assertEqual(["zero"], [p["kind"] for p in first])
+
+        def fake(reading):
+            return types.SimpleNamespace(views=lambda shot: reading.pop(0), d=types.SimpleNamespace(density=420), measure=width)
+
+        wait = tour.OFFSCREEN_WAIT
+        tour.OFFSCREEN_WAIT = 0
+        try:
+            shot = pathlib.Path("010-stream.portrait.png")
+            self.assertEqual([], tour.Tour.settled(fake([sized]), first, "stream.portrait", shot, []))
+            stays = tour.Tour.settled(fake([zero, zero, zero]), first, "stream.portrait", shot, [])
+            self.assertEqual(["zero"], [p["kind"] for p in stays])
+        finally:
+            tour.OFFSCREEN_WAIT = wait
+
+
+class FindPlayer(unittest.TestCase):
+    @staticmethod
+    def node(rid="", cls="android.view.View", desc="", bounds=(0, 0, 1080, 608)):
+        return {"id": rid, "class": cls, "text": "", "desc": desc, "bounds": bounds}
+
+    def test_native_player_is_found_first(self):
+        nodes = [self.node(rid="player_background", bounds=(0, 63, 1080, 670)),
+                 self.node(rid="rn_theatre_container", bounds=(0, 0, 1080, 2400))]
+        self.assertEqual("player_background", tour.find_player(nodes)["id"])
+
+    def test_rn_theatre_player_finds_controls_texture_or_fallback(self):
+        rn = self.node(rid="rn_theatre_container", bounds=(0, 63, 1080, 2400))
+        controls = self.node(desc="Show player controls", bounds=(0, 63, 1080, 670))
+        self.assertEqual((0, 63, 1080, 670), tour.find_player([rn, controls])["bounds"])
+        tex = self.node(cls="android.view.TextureView", bounds=(0, 63, 1080, 670))
+        self.assertEqual((0, 63, 1080, 670), tour.find_player([rn, tex])["bounds"])
+        # Fallback to 16:9 top band when neither controls nor TextureView is exposed.
+        fb = tour.find_player([rn])
+        self.assertEqual((0, 63, 1080, 63 + round(1080 * 9 / 16)), fb["bounds"])
+
+    def test_stream_chat_scroll_ignores_offscreen_chat_items_above_player(self):
+        from unittest import mock
+        swipes = []
+
+        class FakeDevice:
+            def height(self):
+                return 2400
+
+            def shell(self, *args):
+                if args[:2] == ("input", "swipe"):
+                    swipes.append(args)
+                return ""
+
+        t = mock.Mock()
+        t.d = FakeDevice()
+        t.player = (0, 140, 1080, 740)
+        t.args = mock.Mock(long=False)
+        t.language = "en"
+        t.open_stream.return_value = True
+        t.show_controls.return_value = False
+        t.ui.return_value = [
+            {"id": "chat_message_item", "bounds": (0, 200, 1080, 260)},
+            {"id": "chat_message_item", "bounds": (0, 1150, 1080, 1210)},
+        ]
+        tour.stream(t)
+        self.assertEqual(1, len(swipes))
+        self.assertGreater(swipes[0][3], t.player[3] + 100)
+
 
 if __name__ == "__main__":
     unittest.main()

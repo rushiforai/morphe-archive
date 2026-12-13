@@ -30,6 +30,11 @@ internal object Constants {
                 versionCode = 31320600,
                 minSdk = 32,
             ),
+            AppTarget(
+                version = "132.9",
+                versionCode = 31320900,
+                minSdk = 26,
+            ),
         ),
     )
 }

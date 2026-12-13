@@ -34,7 +34,7 @@ private object MessagesListPaddingFingerprint : Fingerprint(
 @Suppress("unused")
 val modernUiPatch = patch(
     name = "Modern UI",
-    description = "Modern reskin of Zalo's UI. Main screen: flat theme header (optional liquid glass), " +
+    description = "Modern reskin of Zalo's UI. Main screen: flat theme header, " +
         "the Zalo wordmark and a search bar that folds away while the list scrolls. " +
         "Chat screen: rounded message bubbles that join along a run, an accent fill with white text for " +
         "sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, " +
@@ -75,7 +75,7 @@ val modernUiPatch = patch(
 
 /**
  * Zalo re-pads the Messages list to the label tab height on every tab update (each list rebuild while
- * Conversation folders keeps the label tabs on). That dropped the header's extra top padding for a
+ * Conversation labels keeps the label tabs on). That dropped the header's extra top padding for a
  * frame, and the list jumped up and back. The padding now goes through the header, which keeps its share.
  */
 private fun hookMessagesListPadding() {

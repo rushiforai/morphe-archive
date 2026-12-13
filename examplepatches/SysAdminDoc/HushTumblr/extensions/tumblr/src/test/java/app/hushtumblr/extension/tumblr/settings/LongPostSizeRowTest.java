@@ -6,10 +6,15 @@
 package app.hushtumblr.extension.tumblr.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.preference.Preference;
+import android.widget.ListView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -20,11 +25,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.List;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
 import app.hushtumblr.extension.shared.Utils;
@@ -42,6 +46,7 @@ public class LongPostSizeRowTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.capabilitiesForTests = null;
         TextSettings.LONG_POST_SIZE.resetToDefault();
+        ShadowAlertDialog.reset();
     }
 
     @After
@@ -51,51 +56,66 @@ public class LongPostSizeRowTest {
         PatchFamily.inBuildForTests = null;
     }
 
-    /** Each tap saves the next length at once and the row names it, back to the shortest after the longest. */
+    /**
+     * #28: one tap opens every length with the saved one marked, and a pick saves that length. It
+     * used to take a tap for each step round the list.
+     */
     @Test
-    public void eachTapSavesTheNextLengthAndTheRowNamesIt() throws Exception {
+    public void aTapListsEveryLengthAndAPickSavesIt() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
             assertEquals("About a screen. Tap to change.", String.valueOf(row.getSummary()));
             SettingsL10nTest.openPageOf(page, ROW);
-            String[] saved = {"80", "5", "10", "20", "40"};
-            String[] summaries = {"About two screens. Tap to change.", "About 5 lines. Tap to change.",
-                    "About 10 lines. Tap to change.", "About half a screen. Tap to change.",
-                    "About a screen. Tap to change."};
-            for (int tap = 0; tap < saved.length; tap++) {
-                row.getOnPreferenceClickListener().onPreferenceClick(row);
-                settle();
-                assertEquals(saved[tap], TextSettings.LONG_POST_SIZE.persistedValue());
-                assertEquals(summaries[tap], String.valueOf(page.findPreference(ROW).getSummary()));
-                assertNull(SettingsFeedbackTest.message(row));
+
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            settle();
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the tap opened no list", list);
+            assertTrue(list.isShowing());
+            assertEquals("opening the list saves nothing", "40", TextSettings.LONG_POST_SIZE.persistedValue());
+            ListView choices = list.getListView();
+            String[] lengths = {"About 5 lines", "About 10 lines", "About half a screen", "About a screen", "About two screens"};
+            assertEquals(lengths.length, choices.getCount());
+            for (int at = 0; at < lengths.length; at++) {
+                assertEquals(lengths[at], String.valueOf(choices.getAdapter().getItem(at)));
             }
+            assertEquals("the saved length is the marked one", 3, choices.getCheckedItemPosition());
+
+            choices.performItemClick(null, 1, 1);
+            settle();
+            assertFalse("a pick closes the list", list.isShowing());
+            assertEquals("10", TextSettings.LONG_POST_SIZE.persistedValue());
+            assertEquals("About 10 lines. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            assertNull(SettingsFeedbackTest.message(row));
+
+            // The next time the list opens, the new length is the marked one.
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            settle();
+            AlertDialog again = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(again != list && again.isShowing());
+            assertEquals(1, again.getListView().getCheckedItemPosition());
+            again.dismiss();
         }
     }
 
-    /**
-     * A tap made before the last one's save is done still moves one length further. Both saves wait
-     * on the worker until both taps are in, so neither tap sees the other's length.
-     */
+    /** Cancel closes the list and leaves the saved length alone. */
     @Test
-    public void twoQuickTapsMoveTwoLengths() throws Exception {
+    public void cancelKeepsTheSavedLength() throws Exception {
+        TextSettings.LONG_POST_SIZE.save("80");
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
-            List<Runnable> queued = new ArrayList<>();
-            HushTumblrPreferenceFragment.editWorkerForTests = queued::add;
-            try {
-                row.getOnPreferenceClickListener().onPreferenceClick(row);
-                row.getOnPreferenceClickListener().onPreferenceClick(row);
-                assertEquals("both saves wait for the worker", 2, queued.size());
-                assertEquals("nothing is saved before the worker runs", "40", TextSettings.LONG_POST_SIZE.persistedValue());
-            } finally {
-                HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
-            }
-            for (Runnable save : queued) save.run();
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
             settle();
-            assertEquals("5", TextSettings.LONG_POST_SIZE.persistedValue());
-            assertEquals("About 5 lines. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull(list);
+            assertEquals(4, list.getListView().getCheckedItemPosition());
+            list.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            settle();
+            assertFalse(list.isShowing());
+            assertEquals("80", TextSettings.LONG_POST_SIZE.persistedValue());
+            assertEquals("About two screens. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
         }
     }
 
@@ -103,13 +123,18 @@ public class LongPostSizeRowTest {
     @Test
     public void aLengthTheRowNeverOffersReadsAsAScreen() throws Exception {
         TextSettings.LONG_POST_SIZE.save("13");
+        assertEquals(3, HushTumblrPreferenceFragment.choiceOf(TextSettings.LONG_POST_SIZES, "13", TextSettings.LONG_POST_SIZE.defaultValue));
+        assertEquals(0, HushTumblrPreferenceFragment.choiceOf(TextSettings.LONG_POST_SIZES, "5", TextSettings.LONG_POST_SIZE.defaultValue));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
             assertEquals("About a screen. Tap to change.", String.valueOf(row.getSummary()));
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             settle();
-            assertEquals("the tap moves on from about a screen", "80", TextSettings.LONG_POST_SIZE.persistedValue());
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull(list);
+            assertEquals("about a screen is the marked one", 3, list.getListView().getCheckedItemPosition());
+            list.dismiss();
         }
     }
 

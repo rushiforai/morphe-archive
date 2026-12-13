@@ -52,14 +52,14 @@ private val settingsLanguageOption = stringOption(
         "English" to "en",
     ),
     title = "Default settings language",
-    description = "Initial language for the Netflix X0R in-app settings hub (switchable live anytime).",
+    description = "Initial language for the Netflix Aurora in-app settings hub (switchable live anytime).",
     required = true,
 ) { it in setOf("auto", "vi", "tr", "en") }
 
 @Suppress("unused")
 val netflixSettingsMenuPatch = patch(
-    name = "Aurora X0R v5.1 Settings Hub",
-    description = "Injects the Aurora X0R v5.1 Spatial Glass Settings Hub (222+ languages, 1-Tap Scenarios, Safe Mode, Hook Health & .kxprof Backup).",
+    name = "Netflix Aurora Settings Hub",
+    description = "Injects the Aurora v5.1 Spatial Glass Settings Hub (222+ languages, 1-Tap Scenarios, Safe Mode, Hook Health & .kxprof Backup).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_NETFLIX)
@@ -82,7 +82,7 @@ val netflixSettingsMenuPatch = patch(
                         "activity",
                         "android:name" to SETTINGS_ACTIVITY_NAME,
                         "android:exported" to "true",
-                        "android:label" to "Netflix X0R",
+                        "android:label" to "Netflix Aurora",
                         "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
                         children = listOf(
                             manifest.el(
@@ -107,7 +107,7 @@ val netflixSettingsMenuPatch = patch(
                         "activity",
                         "android:name" to SUBTITLE_PICKER_ACTIVITY,
                         "android:exported" to "false",
-                        "android:label" to "Netflix X0R Subtitles",
+                        "android:label" to "Netflix Aurora Subtitles",
                         "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
                     ),
                 )

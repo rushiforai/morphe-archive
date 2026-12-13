@@ -94,6 +94,7 @@ internal enum class RamblerFeature {
     CURSOR_EDITING,
     APP_CONTEXT,
     PRODUCTIVITY_TOOLS,
+    WRITING_TOOLS,
 }
 
 internal class RamblerPatchRunState {
@@ -118,6 +119,7 @@ internal class RamblerPatchRunState {
     var spacebarTriggerTargets: SpacebarTriggerTargets? = null
     var voiceSettingsVisibilityTargets: VoiceSettingsVisibilityTargets? = null
     var appStartupTargets: AppStartupTargets? = null
+    var writingToolsTargets: WritingToolsTargets? = null
     var agenticCtorHooked: Boolean = false
 }
 
@@ -150,7 +152,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 it == RamblerFeature.PERSONAL_DICTIONARY ||
                 it == RamblerFeature.CURSOR_EDITING ||
                 it == RamblerFeature.APP_CONTEXT ||
-                it == RamblerFeature.PRODUCTIVITY_TOOLS
+                it == RamblerFeature.PRODUCTIVITY_TOOLS ||
+                it == RamblerFeature.WRITING_TOOLS
         }
 
         if (needsFlags) {
@@ -188,7 +191,8 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             RamblerFeature.PERSONAL_DICTIONARY in state.selectedFeatures ||
             RamblerFeature.CURSOR_EDITING in state.selectedFeatures ||
             RamblerFeature.APP_CONTEXT in state.selectedFeatures ||
-            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
+            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
+            RamblerFeature.WRITING_TOOLS in state.selectedFeatures
         if (needsPrefs) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -259,6 +263,10 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                     installCollapsedWidgetThemeHook(collapsedThemeTargets)
                 }
             }
+        }
+
+        if (RamblerFeature.WRITING_TOOLS in state.selectedFeatures) {
+            state.writingToolsTargets = installWritingToolsHooks(this)
         }
 
         val prefLaunch = RamblerDynamicResolver.resolvePreferenceLaunchTargets(this)
@@ -1104,6 +1112,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_PRODUCTIVITY_TOOLS", RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures)
     putBool("FEATURE_MINIMIZE_KEYBOARD_BUTTON", state.minimizeKeyboardButtonHooked)
     putBool("FEATURE_ROTATION_GRACE", state.rotationGraceHooked)
+    putBool("FEATURE_WRITING_TOOLS", RamblerFeature.WRITING_TOOLS in state.selectedFeatures)
 
     // Flag bindings (resolved or 18.5.4 defaults)
     val flags = state.flagTargets
@@ -1218,6 +1227,43 @@ internal fun rewriteDynamicConfigClinitOnClass(
     val wt = state.collapsedWidgetThemeTargets
     putStr("STYLED_INFLATER_BG_COLOR_METHOD", wt?.styledInflaterBgColorMethod ?: "a")
     putStr("STYLED_INFLATER_FG_COLOR_METHOD", wt?.styledInflaterFgColorMethod ?: "d")
+
+    // Writing Tools V2 ("AI Write") submit method & main-panel bindings
+    val writingTools = state.writingToolsTargets
+    val wtMain = writingTools?.mainPanelBindings ?: WritingToolsMainPanelBindings()
+    putStr("WRITING_TOOLS_SUBMIT_PROMPT_METHOD", writingTools?.submitPromptMethodName ?: "m")
+    putStr("WRITING_TOOLS_IMMUTABLE_LIST_COPY_METHOD", wtMain.immutableListCopyMethod)
+    putStr("WRITING_TOOLS_CHIP_ICON_METHOD", wtMain.chipIconMethod)
+    putStr("WRITING_TOOLS_ADAPTER_CALLBACK_FIELD", wtMain.adapterCallbackField)
+    putStr("WRITING_TOOLS_MAIN_DELIVER_METHOD", wtMain.mainDeliverMethod)
+    putStr("WRITING_TOOLS_MAIN_ERROR_METHOD", wtMain.mainErrorMethod)
+    putStr("WRITING_TOOLS_MAIN_STATE_METHOD", wtMain.mainStateMethod)
+    putStr("WRITING_TOOLS_MAIN_MODE_FIELD", wtMain.mainModeField)
+    putStr("WRITING_TOOLS_MAIN_TRIGGER_FIELD", wtMain.mainTriggerField)
+    putStr("WRITING_TOOLS_MAIN_REQUEST_CTRL_FIELD", wtMain.mainRequestCtrlField)
+    putStr("WRITING_TOOLS_MAIN_REQUEST_CANCEL_METHOD", wtMain.mainRequestCancelMethod)
+    putStr("WRITING_TOOLS_MAIN_HANDLER_METHOD", wtMain.mainHandlerMethod)
+    putStr("WRITING_TOOLS_MAIN_ADAPTER_FIELD", wtMain.mainAdapterField)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_FIELD", wtMain.mainDelegateField)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_BEFORE_METHOD", wtMain.mainDelegateBeforeMethod)
+    putStr("WRITING_TOOLS_MAIN_DELEGATE_AFTER_METHOD", wtMain.mainDelegateAfterMethod)
+    putStr("WRITING_TOOLS_PROMPT_CLONE_METHOD", wtMain.promptCloneMethod)
+    putStr("WRITING_TOOLS_PROMPT_SETTER_METHOD", wtMain.promptSetterMethod)
+    putStr("WRITING_TOOLS_PROMPT_BUILD_METHOD", wtMain.promptBuildMethod)
+    putStr("WRITING_TOOLS_PROMPT_FETCH_METHOD", wtMain.promptFetchMethod)
+
+    // Writing Tools V2 BYOK async response bridge bindings
+    val wtByok = writingTools?.byokBindings ?: WritingToolsByokBindings()
+    putStr("WRITING_TOOLS_BYOK_EXECUTOR_FIELD", wtByok.executorField)
+    putStr("WRITING_TOOLS_BYOK_EXECUTOR_SCHEDULE_METHOD", wtByok.executorScheduleMethod)
+    putStr("WRITING_TOOLS_BYOK_MSG_TEXT_METHOD", wtByok.messageTextMethod)
+    putStr("WRITING_TOOLS_BYOK_RESPONSE_CLASS", wtByok.responseClass)
+    putStr("WRITING_TOOLS_BYOK_RESPONSE_EMPTY_BUILDER_METHOD", wtByok.responseEmptyBuilderMethod)
+    putStr("WRITING_TOOLS_BYOK_BUILDER_TEXT_METHOD", wtByok.builderTextMethod)
+    putStr("WRITING_TOOLS_BYOK_BUILDER_ERROR_METHOD", wtByok.builderErrorMethod)
+    putStr("WRITING_TOOLS_BYOK_BUILDER_BUILD_METHOD", wtByok.builderBuildMethod)
+    putStr("WRITING_TOOLS_BYOK_LIST_CLASS", wtByok.listClass)
+    putStr("WRITING_TOOLS_BYOK_LIST_OF_METHOD", wtByok.listOfMethod)
 
     sb.appendLine("return-void")
     clinit.addInstructions(0, sb.toString().trimIndent())
@@ -1454,6 +1500,10 @@ internal val ramblerProductivityToolsResourcePatch = ramblerFeatureSelectionReso
     RamblerFeature.PRODUCTIVITY_TOOLS,
     "Expose Hands-free voice actions, Snippets, Find/Replace, History, Auto retry, and Backup inside Gboard's Rambler voice typing screen.",
 )
+internal val ramblerWritingToolsResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.WRITING_TOOLS,
+    "Expose AI Write (Writing Tools V2) prompt fix and saved custom instructions manager.",
+)
 
 internal const val DRAWABLE_ICON_HUB = "@drawable/ic_rambler_enh_hub"
 internal const val DRAWABLE_ICON_GITHUB = "@drawable/ic_rambler_enh_github"
@@ -1653,6 +1703,8 @@ internal fun registerSettingsActivity(manifestDoc: Document) {
     activity.setAndroidAttr("exported", "false")
     activity.setAndroidAttr("theme", "@android:style/Theme.DeviceDefault.Settings")
     activity.setAndroidAttr("label", "@string/rambler_enhancements_entry_title")
+    // Keep the focused sandbox editor attached when its window is resized by rotation.
+    activity.setAndroidAttr("configChanges", "orientation|screenSize")
 
     val filter = activity.childElements("intent-filter").firstOrNull { f ->
         f.childElements("action").any { it.androidAttr("name") == OPEN_SETTINGS_ACTION }

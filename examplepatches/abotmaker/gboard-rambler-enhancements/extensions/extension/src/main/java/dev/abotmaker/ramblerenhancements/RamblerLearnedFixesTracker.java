@@ -9,7 +9,6 @@ import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Toast;
 
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -423,7 +422,6 @@ public final class RamblerLearnedFixesTracker {
     private static final Object TRACKER_LOCK = new Object();
     private static volatile Clock activeClock = SYSTEM_CLOCK;
     private static volatile ToastNotifier toastNotifier = SYSTEM_TOAST;
-    private static volatile WeakReference<Object> activePcnRef;
     private static volatile SurroundingText latestAppInputContextSnapshot;
     private static volatile String activeFieldKey;
     private static Tracker liveTracker;
@@ -460,7 +458,6 @@ public final class RamblerLearnedFixesTracker {
         synchronized (TRACKER_LOCK) {
             cancelPollLocked();
             liveTracker = null;
-            activePcnRef = null;
             latestAppInputContextSnapshot = null;
             activeFieldKey = null;
             activeClock = SYSTEM_CLOCK;
@@ -518,7 +515,6 @@ public final class RamblerLearnedFixesTracker {
      */
     public static void onDictationCommitted(
             Context context,
-            Object pcn,
             EditorInfo editorInfo,
             String heardBeforeFixes,
             String committedText,
@@ -536,7 +532,6 @@ public final class RamblerLearnedFixesTracker {
                 return;
             }
             synchronized (TRACKER_LOCK) {
-                activePcnRef = pcn == null ? null : new WeakReference<Object>(pcn);
                 activeFieldKey = fieldKeyOf(editorInfo);
                 latestAppInputContextSnapshot = null;
                 Tracker tracker = ensureTrackerLocked();
@@ -637,14 +632,14 @@ public final class RamblerLearnedFixesTracker {
                 if (ctx != null && !RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx)) {
                     return;
                 }
-                String reason = extractReasonName(appInputContext);
-                if ("DELETE".equals(reason)) {
+                SurroundingText snapshot = extractSurroundingFromPdg(appInputContext);
+                if (snapshot == null || (snapshot.before == null && snapshot.after == null)) {
+                    return;
+                }
+                if ("DELETE".equals(extractReasonName(appInputContext))) {
                     liveTracker.keyboardRemoved();
                 }
-                SurroundingText snap = extractSurroundingFromPdg(appInputContext);
-                if (snap != null) {
-                    latestAppInputContextSnapshot = snap;
-                }
+                latestAppInputContextSnapshot = snapshot;
                 liveTracker.observe();
                 if (!liveTracker.isTracking()) {
                     cancelPollLocked();
@@ -686,19 +681,9 @@ public final class RamblerLearnedFixesTracker {
         if (liveTracker != null) {
             return liveTracker;
         }
-        TextTarget target = new TextTarget() {
-            @Override
-            public SurroundingText readSurrounding(int reach) {
-                Object pcn = activePcnRef == null ? null : activePcnRef.get();
-                if (pcn != null) {
-                    SurroundingText live = readSurroundingFromPcn(pcn, reach);
-                    if (live != null) {
-                        return live;
-                    }
-                }
-                return latestAppInputContextSnapshot;
-            }
-        };
+        // The input-context callback already supplies text. A second read can block the IME
+        // thread waiting for the host editor while Android is dispatching a touch.
+        TextTarget target = reach -> latestAppInputContextSnapshot;
         EditListener listener = new EditListener() {
             @Override
             public void onEditSettled(RamblerLearnedFixes.DictationEdit edit) {

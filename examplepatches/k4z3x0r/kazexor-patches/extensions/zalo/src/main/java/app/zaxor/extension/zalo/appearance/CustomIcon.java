@@ -44,17 +44,18 @@ public final class CustomIcon {
 
     static final int ORIGINAL = 0;
 
-    static final int CUSTOM = 9;
+    static final int CUSTOM = 11;
 
-    static final int DISGUISE_NOTES = 10;
-    static final int DISGUISE_CALCULATOR = 11;
-    static final int DISGUISE_CALENDAR = 12;
-    static final int DISGUISE_CUSTOM = 13;
+    static final int DISGUISE_NOTES = 12;
+    static final int DISGUISE_CALCULATOR = 13;
+    static final int DISGUISE_CALENDAR = 14;
+    static final int DISGUISE_CUSTOM = 15;
 
     /** Preference values and resource-name keys, in display order. */
     static final String[] KEYS = {
         "original", "nature", "glitch", "pixel",
         "amoled", "cyberpunk", "gold", "minimal", "stealth",
+        "black_classic", "black_inverted",
         "custom",
         "disguise_notes", "disguise_calculator", "disguise_calendar", "disguise_custom",
     };
@@ -63,6 +64,7 @@ public final class CustomIcon {
     private static final String[] ALIASES = {
         "Original", "Nature", "Glitch", "Pixel",
         "Amoled", "Cyberpunk", "Gold", "Minimal", "Stealth",
+        "BlackClassic", "BlackInverted",
         "Custom",
         "DisguiseNotes", "DisguiseCalculator", "DisguiseCalendar", "DisguiseCustom",
     };
@@ -71,6 +73,7 @@ public final class CustomIcon {
     private static final String[] NOTIF_KEYS = {
         "", "nature", "glitch", "pixel",
         "amoled", "cyberpunk", "gold", "minimal", "stealth",
+        "black_classic", "black_inverted",
         "custom",
         "stealth", "minimal", "amoled", "stealth",
     };
@@ -78,6 +81,7 @@ public final class CustomIcon {
     static final String[] NAMES = {
         "Original", "Nature", "Glitch", "Pixel",
         "AMOLED Black", "Cyberpunk Neon", "Gold VIP", "Minimal White", "Stealth Notes",
+        "Black Classic", "Black Inverted",
         "Custom",
         "Disguise: Notes (app name)", "Disguise: Calculator (app name)",
         "Disguise: Calendar (app name)", "Disguise: Alternate Name",
@@ -86,6 +90,7 @@ public final class CustomIcon {
     private static final String[] NAMES_VI = {
         "Mặc định", "Thiên nhiên", "Nhiễu sóng", "Điểm ảnh",
         "Đen AMOLED", "Cyberpunk Neon", "Vàng VIP", "Tối giản Trắng", "Ngụy trang Ghi chú",
+        "Đen Trắng (Black)", "Trắng Đen (Noir)",
         "Tùy chỉnh",
         "Ngụy trang tên: Notes", "Ngụy trang tên: Calculator",
         "Ngụy trang tên: Calendar", "Ngụy trang tên riêng",
@@ -105,6 +110,7 @@ public final class CustomIcon {
     private static final int[] ACCENTS = {
         0xFF0068FF, 0xFF5AA032, 0xFF003078, 0xFF0068FF,
         0xFF00B8D4, 0xFFE91E63, 0xFFD4AF37, 0xFF1F2937, 0xFF475569,
+        0xFF18181B, 0xFF27272A,
         0xFF0068FF,
         0xFF475569, 0xFF1F2937, 0xFF00B8D4, 0xFF475569,
     };

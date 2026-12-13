@@ -115,9 +115,30 @@ internal fun shareTargetFixture(list: MutableMethod = chatList(), toggle: Mutabl
 
 private fun Method.code() = implementation!!.instructions.toList()
 
+/** 590's row ids come out of a string table (`LX/8Uu;->A00(I)`): 0x5a0 is another row's, 0x5a1 Your story's. */
+private const val ROW_IDS = "LX/8Uu;->A00(I)Ljava/lang/String;"
+private fun rowIdTable() = fixtureClass("LX/8Uu;", listOf(fixtureMethod(ROW_IDS, """
+    packed-switch p0, :keys
+    const-string v0, ""
+    return-object v0
+    :other
+    const-string v0, "ADD_TO_GROUP_ID"
+    return-object v0
+    :story
+    const-string v0, "$STORY_ROW_ID"
+    return-object v0
+    :keys
+    .packed-switch 0x5a0
+        :other
+        :story
+    .end packed-switch
+""".trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+private fun tableRowId(key: Int) = "const/16 v0, $key\ninvoke-static {v0}, $ROW_IDS\nmove-result-object v0\nreturn-object v0"
+
 class ShareStoryTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
+        activeStringTables = emptyMap()
     }
 
     private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(SHARE_STORY).map { it.hookId() }.toSet()
@@ -128,9 +149,18 @@ class ShareStoryTest {
         validateControls(mirroredControls(shareStoryFixture()), setOf(SHARE_STORY))
     }
 
+    @Test fun aRowWhoseIdComesFromAStringTableIsTheStoryRow() {
+        assertEquals(setOf(SYNTHETIC_HOISTED_STORY, SYNTHETIC_UNHOISTED_STORY), found(shareStoryFixture(row = rowClass(tableRowId(0x5a1))) + rowIdTable()))
+        assertEquals(ROW, shareStoryRow)
+        validateControls(mirroredControls(shareStoryFixture(row = rowClass(tableRowId(0x5a1))) + rowIdTable()), setOf(SHARE_STORY))
+        // Another row's key, or no table to read it in, leaves no story row.
+        assertEquals(emptySet(), found(shareStoryFixture(row = rowClass(tableRowId(0x5a0))) + rowIdTable()))
+        assertEquals(emptySet(), found(shareStoryFixture(row = rowClass(tableRowId(0x5a1)))))
+    }
+
     @Test fun eachFamilyMapsItsOwnSection() {
         val hoisted = "$HOISTED_SHARE_LOADER->A01()V"
-        assertEquals(setOf("LX/PU3;->A9m()V", hoisted), BASE_PROFILE.hooks.getValue(SHARE_STORY))
+        assertEquals(setOf("LX/UqY;->A9z()V", hoisted), BASE_PROFILE.hooks.getValue(SHARE_STORY))
     }
 
     // The switch promises that only Your story leaves the list. A row we can't tie to the story, or a gate that could
@@ -220,8 +250,7 @@ class ShareStoryTest {
     @Test fun theChatListsYourStoryShareTargetToggleIsFound() {
         assertEquals(setOf(SYNTHETIC_STORY_TARGET), target(shareTargetFixture()))
         validateControls(mirroredControls(shareTargetFixture()), setOf(SHARE_STORY_TARGET))
-        assertEquals(setOf("LX/7dm;->onActivityCreated(Landroid/os/Bundle;)V"), PROFILE_347617503.hooks.getValue(SHARE_STORY_TARGET))
-        assertEquals(setOf("LX/7gm;->onActivityCreated(Landroid/os/Bundle;)V"), PROFILE_347617497.hooks.getValue(SHARE_STORY_TARGET))
+        assertEquals(setOf("LX/6dq;->onActivityCreated(Landroid/os/Bundle;)V"), PROFILE_348023504.hooks.getValue(SHARE_STORY_TARGET))
     }
 
     // Only Messenger's own answer for Your story may change. A call we can't tie to that activity and to a toggle that
@@ -298,6 +327,8 @@ class ShareStoryTest {
             activeProfile = controlProfileFor(code)
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            // 590 looks the row's id up in a string table, which findControls reads before it asks the finder.
+            activeStringTables = redexStringTables(classes)
             val hooks = findShareStory(classes)
             assertEquals(activeProfile.hooks.getValue(SHARE_STORY), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(SHARE_STORY to hooks), setOf(SHARE_STORY))

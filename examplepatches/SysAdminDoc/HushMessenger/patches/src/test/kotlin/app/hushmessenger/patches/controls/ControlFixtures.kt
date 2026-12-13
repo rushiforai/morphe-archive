@@ -97,15 +97,15 @@ internal fun originalBuildMethod(body: String = "const-string v0, \"\"\nreturn-o
 internal fun nativeBubbleRoutesMethod(body: String = "const/4 v0, 0x0\nreturn v0") =
     fixtureMethod(NATIVE_BUBBLE_ROUTES, body, 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
-/** Native A00/A01 bodies from build 346013440, with the profile's mapped references. */
+/** Native A00/A01 bodies from build 348023523 (590), with the profile's mapped references. */
 internal fun bubbleEligibilityMethod(body: String? = null) = fixtureMethod(activeProfile.hooks.getValue("bubbles").single(), body ?: """
     sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
     const/16 v0, 0x1e
     if-lt v1, v0, :not_eligible
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A02:LX/17Z;
-    iget-object v0, v0, LX/17Z;->A00:LX/0LV;
-    invoke-interface {v0}, LX/0LV;->get()Ljava/lang/Object;
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A02:LX/13Z;
+    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
     move-result-object v0
+    invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V
     check-cast v0, Landroid/app/ActivityManager;
     invoke-virtual {v0}, Landroid/app/ActivityManager;->isLowRamDevice()Z
     move-result v0
@@ -123,61 +123,21 @@ internal fun nativeBubbleModeMethod(body: String? = null) = fixtureMethod(active
     invoke-virtual {p0}, ${activeProfile.hooks.getValue("bubbles").single()}
     move-result v0
     if-eqz v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A01:LX/17Z;
-    iget-object v0, v0, LX/17Z;->A00:LX/0LV;
-    invoke-interface {v0}, LX/0LV;->get()Ljava/lang/Object;
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A01:LX/13Z;
+    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
     move-result-object v1
+    invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V
     check-cast v1, ${activeProfile.bubbleCapabilityGetter.substringBefore("->")}
     const/16 v0, 0x1c
     invoke-virtual {v1, p1, v0}, ${activeProfile.bubbleCapabilityGetter}
     move-result v0
     if-eqz v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A03:LX/17Z;
-    iget-object v0, v0, LX/17Z;->A00:LX/0LV;
-    invoke-interface {v0}, LX/0LV;->get()Ljava/lang/Object;
-    invoke-static {}, LX/1Aa;->A0A()LX/5V6;
-    move-result-object v2
-    const-wide v0, ${BUBBLE_ROLLOUT}L
-    check-cast v2, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;
-    invoke-interface {v2, v0, v1}, ${activeProfile.bubbleRolloutGetter}
-    move-result v0
-    return v0
-    :not_native
-    return v2
-""".trimIndent(), 5)
-
-/** Build 347215273's A01: A00's checks copied in where 348 calls it, and the config fetched by number. */
-internal fun inlinedBubbleModeMethod(sdk: Int = 0x1e, holderOwner: String = activeProfile.hooks.getValue("bubbles").single().substringBefore("->")) =
-    fixtureMethod(activeProfile.hooks.getValue("bubble_mode").single(), """
-    const/4 v2, 0x0
-    invoke-static {p1, v2}, LX/98P;->A0m(Ljava/lang/Object;I)V
-    sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-    const/16 v0, $sdk
-    if-lt v1, v0, :not_native
-    iget-object v0, p0, $holderOwner->A02:LX/2wA;
-    iget-object v0, v0, LX/2wA;->A00:LX/0LD;
-    invoke-interface {v0}, LX/0LD;->get()Ljava/lang/Object;
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A03:LX/13Z;
+    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
     move-result-object v0
-    check-cast v0, Landroid/app/ActivityManager;
-    invoke-virtual {v0}, Landroid/app/ActivityManager;->isLowRamDevice()Z
-    move-result v0
-    if-nez v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A01:LX/2wA;
-    iget-object v0, v0, LX/2wA;->A00:LX/0LD;
-    invoke-interface {v0}, LX/0LD;->get()Ljava/lang/Object;
-    move-result-object v1
-    check-cast v1, ${activeProfile.bubbleCapabilityGetter.substringBefore("->")}
-    const/16 v0, 0x1c
-    invoke-virtual {v1, p1, v0}, ${activeProfile.bubbleCapabilityGetter}
-    move-result v0
-    if-eqz v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A03:LX/2wA;
-    iget-object v0, v0, LX/2wA;->A00:LX/0LD;
-    invoke-interface {v0}, LX/0LD;->get()Ljava/lang/Object;
-    const v0, 0x241a1
-    invoke-static {v0}, LX/2w1;->A02(I)Ljava/lang/Object;
+    invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V
+    invoke-static {}, LX/1DP;->A08()LX/cIZ;
     move-result-object v2
-    check-cast v2, LX/5cX;
     const-wide v0, ${BUBBLE_ROLLOUT}L
     check-cast v2, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;
     invoke-interface {v2, v0, v1}, ${activeProfile.bubbleRolloutGetter}
@@ -306,19 +266,25 @@ internal fun inboxRefreshClasses() = listOf(inboxSupplierClass(), inboxObserverC
 internal const val PEOPLE_JEWEL_HOOK = "LX/HAR;->A01(LX/3nt;LX/HAR;)Z"
 internal const val PEOPLE_TAB_HOOK = "LX/JZ6;->A01(LX/JZ6;)V"
 
-/** The People tab handler's publish step as 346013440 has it: list and filter map to the listener it loads first. */
+/** The People tab handler's publish step as 348023523 has it: list and filter map paired and set on the tab state's flow. */
 internal fun peopleTabMethod(
-    listener: String = "LX/JZ6;->A09:LX/KIH;",
-    call: String = "LX/KIH;->CbW(${IMMUTABLE_LIST}Ljava/util/Map;)V",
-    listenerRegister: String = "v2",
+    state: String = "LX/JZ6;->A08:LX/QIc;",
+    list: String = "LX/JZ6;->A09:$IMMUTABLE_LIST",
+    pair: String = "LX/030;->A00(Ljava/lang/Object;Ljava/lang/Object;)LX/030;",
+    setRegister: String = "v1",
     flags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
 ) = fixtureMethod(PEOPLE_TAB_HOOK, """
-    iget-object v2, v3, $listener
-    iget-object v1, v3, LX/JZ6;->A00:$IMMUTABLE_LIST
-    iget-object v0, v3, LX/JZ6;->A0A:Ljava/util/concurrent/ConcurrentHashMap;
-    invoke-static {v0}, LX/01Q;->A0A(Ljava/util/Map;)Ljava/util/Map;
+    iget-object v1, v3, $state
+    iget-object v2, v3, $list
+    iget-object v0, v3, LX/JZ6;->A0C:Ljava/util/concurrent/ConcurrentHashMap;
+    invoke-static {v0}, LX/4Vm;->A0E(Ljava/util/Map;)Ljava/util/Map;
     move-result-object v0
-    invoke-interface {$listenerRegister, v1, v0}, $call
+    invoke-static {v2}, LX/ZGV;->A10(Ljava/lang/Object;)V
+    invoke-static {v0}, LX/ZGV;->A11(Ljava/lang/Object;)V
+    iget-object v1, v1, LX/QIc;->A0C:LX/Bwq;
+    invoke-static {v2, v0}, $pair
+    move-result-object v0
+    invoke-static {$setRegister, v0}, LX/BiH;->A1X(Ljava/lang/Object;Ljava/lang/Object;)V
     return-void
 """.trimIndent(), registers = 4, flags = flags)
 
@@ -345,8 +311,8 @@ internal fun peopleSearchMethod(
     return-object v0
 """.trimIndent(), registers = 6, flags = flags)
 
-/** The handler's fetch, the one place its obfuscated class names the unobfuscated coroutine. */
-internal fun peopleTabFetchMethod() = fixtureMethod("LX/JZ6;->A03()V", "new-instance v0, $PEOPLE_TAB_FETCH\nreturn-void", registers = 2)
+/** The load-more error handler's constructor, the one place the unobfuscated code names the handler's class. */
+internal fun peopleTabLoadMoreInit() = fixtureMethod("$PEOPLE_TAB_LOAD_MORE-><init>(LX/2MU;LX/JZ6;)V", "return-void", registers = 3)
 
 internal const val STORY_VIEWER = "Lcom/facebook/messaging/montage/viewer/MontageViewerFragment;"
 internal const val PEOPLE_STORY_HOOK = "$STORY_VIEWER->A0Y($STORY_VIEWER)V"
@@ -380,7 +346,7 @@ internal fun peopleStoryMethod(
 internal fun peopleJewelMethod(
     key: String = "LX/JTx;->A01:LX/1BL;",
     resultRegister: String = "v0",
-    serverFlag: String = "72344141371096311L",
+    serverFlag: String = "72344098421423677L",
     serverTarget: String = ":shown",
     flags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
     inlinedReset: Boolean = false,
@@ -441,53 +407,6 @@ internal fun storyCardKeyHolder() = fixtureClass("LX/JVI;", listOf(fixtureMethod
 /** The row's time, sender, content type and subtype as 587's message row interface and its list wrapper name them. */
 internal val ROW_STAMP_GETTERS = listOf(Triple("CsH", "CsI", "J"), Triple("CcZ", "Cca", "J"), Triple("BxQ", "BxR", "I"),
     Triple("BxO", "BxP", "I"))
-
-internal fun debugDumperFixture(
-    textGetter: String = "BWn",
-    idGetter: String = "B9c",
-    unsentGetter: String = "Btc",
-    itemType: String = "Lfixture/KKn;",
-    otidGetter: String? = null,
-    stampGetters: Boolean = false,
-): MutableClass {
-    // 587 writes the offline threading id between the message id and the text.
-    val otid = otidGetter?.let { """
-        invoke-interface {p1}, $itemType->$it()Ljava/lang/String;
-        move-result-object v0
-        if-eqz v0, :skip_otid
-        const-string v0, "offline_threading_id="
-        invoke-static {v0, v1, v2}, Lfixture/Helper;->A1V(Ljava/lang/String;Ljava/lang/String;Ljava/util/AbstractCollection;)V
-        :skip_otid
-    """.trimIndent().prependIndent("        ").trimStart() }.orEmpty()
-    // Each read before its label, the way 587's writer has them.
-    val labels = listOf("timestamp_ms=", "sender_id=", "message_content_type=", "message_content_subtype=")
-    val stamps = if (!stampGetters) "" else ROW_STAMP_GETTERS.zip(labels).joinToString("\n") { (getter, label) -> """
-        invoke-interface {p1}, $itemType->${getter.first}()${getter.third}
-        const-string v0, "$label"
-    """.trimIndent() }.prependIndent("        ").trimStart()
-    val method = fixtureMethod("Lfixture/Dumper;->A02(Lfixture/MessageRow;)Ljava/lang/String;", """
-        invoke-interface {p1}, $itemType->$unsentGetter()Z
-        move-result v0
-        const-string v0, "is_unsent="
-        invoke-static {v0, v1, v2}, Lfixture/Helper;->A09(Ljava/lang/String;Ljava/util/AbstractCollection;Z)V
-        invoke-interface {p1}, $itemType->$idGetter()Ljava/lang/String;
-        move-result-object v0
-        if-eqz v0, :skip_id
-        const-string v0, "message_id="
-        invoke-static {v0, v1, v2}, Lfixture/Helper;->A1V(Ljava/lang/String;Ljava/lang/String;Ljava/util/AbstractCollection;)V
-        :skip_id
-        $otid
-        $stamps
-        invoke-interface {p1}, $itemType->$textGetter()Ljava/lang/String;
-        move-result-object v0
-        if-eqz v0, :skip_text
-        const-string v0, "text="
-        invoke-static {v0, v1, v2}, Lfixture/Helper;->A1V(Ljava/lang/String;Ljava/lang/String;Ljava/util/AbstractCollection;)V
-        :skip_text
-        return-object v1
-    """.trimIndent(), registers = 4)
-    return fixtureClass("Lfixture/Dumper;", listOf(method))
-}
 
 internal fun messageWrapperFixture(
     type: String = "Lfixture/MessageWrapper;",
@@ -578,8 +497,11 @@ internal fun cqlRowFixture(
     idGetter: String = "B9d",
     unsentGetter: String = "Btd",
     otidGetter: String? = "CA3",
-    init: String = "Lcom/facebook/msys/mci/CQLResultSet;",
+    /** The constructor's parameter, or null for none, as 589's Redex left the row it inlined the constructor of. */
+    init: String? = "Lcom/facebook/msys/mci/CQLResultSet;",
     stampGetters: Boolean = true,
+    /** A static helper of the CQL base that reads the flag for the row, the way 590's LX/jp6; asks LX/jis;->A1Q. */
+    unsentHelper: String? = null,
 ): MutableClass {
     // Columns and reads as 587's 5hn serves them.
     val stampReads = mapOf("CsI" to ("0x4a" to "getLong(II)J"), "Cca" to ("0x44" to "getLong(II)J"), "BxR" to ("0x52" to "getInteger(II)I"),
@@ -589,13 +511,20 @@ internal fun cqlRowFixture(
         fixtureMethod("$type->$name(I)$ret", cqlGetterBody(type, column, read), registers = 4)
     }
     val methods = stamps + listOfNotNull(
-        fixtureMethod("$type-><init>($init)V", """
-            invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-            return-void
-        """.trimIndent(), registers = 2, flags = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value),
+        init?.let {
+            fixtureMethod("$type-><init>($it)V", """
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+                return-void
+            """.trimIndent(), registers = 2, flags = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value)
+        },
         fixtureMethod("$type->$textGetter(I)Ljava/lang/String;", cqlGetterBody(type, "0x46"), registers = 4),
         fixtureMethod("$type->$idGetter(I)Ljava/lang/String;", cqlGetterBody(type, "0x13"), registers = 4),
-        fixtureMethod("$type->$unsentGetter(I)Z", cqlGetterBody(type, "0xe", "getBoolean(II)Z"), registers = 4),
+        if (unsentHelper == null) fixtureMethod("$type->$unsentGetter(I)Z", cqlGetterBody(type, "0xe", "getBoolean(II)Z"), registers = 4)
+        else fixtureMethod("$type->$unsentGetter(I)Z", """
+            invoke-static {p0, p1}, $unsentHelper
+            move-result v0
+            return v0
+        """.trimIndent(), registers = 3),
         otidGetter?.let { fixtureMethod("$type->$it(I)Ljava/lang/String;", cqlGetterBody(type, "0x22"), registers = 4) },
     )
     val fields = listOf(ImmutableField(type, "resultSet", "Lcom/facebook/msys/mci/CQLResultSet;", 0, null, null, null))

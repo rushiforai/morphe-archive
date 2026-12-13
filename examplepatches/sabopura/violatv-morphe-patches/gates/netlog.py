@@ -77,6 +77,8 @@ def tls_server_name(payload):
             kind, length = struct.unpack_from(">HH", payload, offset)
             if kind == 0:  # server_name
                 name_length = struct.unpack_from(">H", payload, offset + 7)[0]
+                if offset + 9 + name_length > len(payload):
+                    return None
                 return payload[offset + 9:offset + 9 + name_length].decode("ascii", "replace").lower()
             offset += 4 + length
     except (struct.error, IndexError):

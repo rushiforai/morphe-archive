@@ -50,7 +50,7 @@ jobs:
       - name: Verify patched Java 25 runtime
         run: python3 .github/scripts/verify-java25-cspu.py
       - name: Restore verified Gradle dependency cache
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
           cache-read-only: true
@@ -62,7 +62,7 @@ jobs:
           sed -i 's/^retries=.*/retries=2/' gradle/wrapper/gradle-wrapper.properties
           printf '\nsystemProp.org.gradle.internal.http.connectionTimeout=180000\nsystemProp.org.gradle.internal.http.socketTimeout=180000\n' >> gradle.properties
       - name: Initialize CodeQL Java/Kotlin
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: java-kotlin
           build-mode: manual
@@ -216,8 +216,36 @@ jobs:
             python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
             # Smali payloads require separate bytecode security and reference audits.
           else
-            ./gradlew clean :patches:buildAndroid :patches:generatePatchesList --no-daemon --no-build-cache --rerun-tasks
+            # Retry the same pinned registry miss as in the earlier source route.
+            # Keep the full clean build, and propagate all other failures.
+            set -o pipefail
+            gradle_log="$RUNNER_TEMP/codeql-canonical.log"
+            build=(./gradlew clean :patches:buildAndroid :patches:generatePatchesList --no-daemon --no-build-cache --rerun-tasks)
+            if "${build[@]}" 2>&1 | tee "$gradle_log"; then
+              :
+            else
+              result=$?
+              if ! grep -Fq "Plugin [id: 'app.morphe.patches', version: '2.1.2'] was not found" "$gradle_log"; then
+                exit "$result"
+              fi
+              sleep 10
+              "${build[@]}" --refresh-dependencies
+            fi
           fi
+      - name: Trace development settings, video menu, and WebView helpers
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          set -euo pipefail
+          android="$RUNNER_TEMP/dev-settings-android.jar"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 180 \
+            https://repo.maven.apache.org/maven2/org/robolectric/android-all/9-robolectric-4913185-2/android-all-9-robolectric-4913185-2.jar \
+            -o "$android"
+          echo "cf4aed5e458deb48ddc0ca92fc25156e6f478d9d5c1d948cdd1817a67ee11b32  $android" | sha256sum -c -
+          dir=porting/revisions/v2.4.6-dev.9
+          mkdir -p "$RUNNER_TEMP/dev-settings-codeql"
+          javac --release 8 -cp "$android" -d "$RUNNER_TEMP/dev-settings-codeql" \
+            "$dir/SettingsValueStyle246.java" "$dir/UploaderMenu277.java" "$dir/RuntimeSymbols.java" \
+            "$dir/../v2.4.6-dev.10/WebViewSecurityPolicy.java"
       - name: Verify XXE and URL denial-of-service security regressions
         shell: bash
         run: |
@@ -231,7 +259,7 @@ jobs:
             porting/tests/CodeqlSecurityTest.java
           java -cp /tmp/nicoid-codeql-security-tests:/tmp/nicoid-codeql-orgjson.jar e.e.a.CodeqlSecurityTest
       - name: Analyze CodeQL Java/Kotlin
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           upload-database: false
 
@@ -248,10 +276,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
       - name: Analyze CodeQL
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           upload-database: false

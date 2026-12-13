@@ -1,3 +1,23 @@
+## 3.9.0 (2026-12-13)
+
+### New Features
+- **Cricbuzz:** Cricbuzz 16.12.00 is supported.
+- **Truecaller:** Hide the bottom bar's tabs, plain caller announcement, stop contact upload.
+- Copy and save the diagnostic report in every app.
+- The Loki screen lists the new Truecaller and Cricbuzz switches.
+
+### Fixes
+- **ChatGPT:** Temporary chats by default finds the new-chat builder in every build.
+- **LinkedIn:** Expand posts and Anonymous profile viewing keep working on 4.1.1283.
+- The Loki screen follows the app's own light or dark theme.
+
+### Updated App Support
+- **ChatGPT:** ChatGPT 1.2026.342 is supported, replacing 1.2026.328.
+- **Google Photos:** Google Photos 8.4.0.1038368332 is supported, next to 8.2.1.1030356022.
+- **LinkedIn:** LinkedIn 4.1.1283 is supported, replacing 4.1.1276.
+
+**83 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.8.1 (2026-12-06)
 
 ### Fixes

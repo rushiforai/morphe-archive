@@ -101,8 +101,10 @@ class OwnedShareActionAnchorsTest {
             val call = code[0].getReference<MethodReference>()!!
             val registers = code[0] as RegisterRangeInstruction
             assertEquals(OWNED_SHARE_ACTIONS, call.definingClass)
-            assertEquals(listOf("Ljava/lang/Object;", "Landroid/content/Context;", "Ljava/lang/Object;"),
-                call.parameterTypes.map(CharSequence::toString))
+            // The extension's click takes the action, then the click's own two arguments in their order.
+            assertEquals(listOf("Ljava/lang/Object;") + original.parameterTypes.map {
+                if (it.toString() == "Landroid/content/Context;") "Landroid/content/Context;" else "Ljava/lang/Object;"
+            }, call.parameterTypes.map(CharSequence::toString))
             assertEquals(3, registers.registerCount)
             assertEquals(click.implementation!!.registerCount - 3, registers.startRegister)
             assertEquals(Opcode.RETURN_VOID, code[3].opcode)
@@ -219,7 +221,7 @@ class OwnedShareActionAnchorsTest {
             assertEquals(5, (code[6] as TwoRegisterInstruction).registerA)
             assertEquals(total - 2, (code[6] as TwoRegisterInstruction).registerB)
             val constructor = code.single { it.opcode == Opcode.INVOKE_DIRECT_RANGE }
-            assertEquals(7, (constructor as RegisterRangeInstruction).registerCount)
+            assertEquals(found.constructor.parameterTypes.size + 1, (constructor as RegisterRangeInstruction).registerCount)
             assertEquals(found.action.type, constructor.getReference<MethodReference>()!!.definingClass)
             assertEquals("<init>", constructor.getReference<MethodReference>()!!.name)
             assertEquals(found.constructor.parameterTypes.map(CharSequence::toString),

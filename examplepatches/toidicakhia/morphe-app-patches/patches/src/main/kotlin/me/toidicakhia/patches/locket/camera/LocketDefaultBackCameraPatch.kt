@@ -12,7 +12,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Adds a "Default to back camera" switch to Locket Extra. The switch defaults
- * to the rear lens. In 2.2.0 the camera controller carries the facing as a
+ * to the rear lens. In 2.2.3 the camera controller carries the facing as a
  * boolean (`frontFacing`); the first controller created after launch starts
  * on the back camera while the switch is active. Every later camera state
  * update records the facing the user selected, so a controller re-created by

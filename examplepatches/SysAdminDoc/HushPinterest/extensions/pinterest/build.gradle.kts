@@ -187,7 +187,7 @@ android {
     namespace = "app.hushpinterest.extension.pinterest"
 
     defaultConfig {
-        // Pinterest 14.46.0 declares API 29, and the settings manifest patch holds the patched APK to at least this floor.
+        // Pinterest 14.47.0 declares API 29, and the settings manifest patch holds the patched APK to at least this floor.
         minSdk = 29
     }
 

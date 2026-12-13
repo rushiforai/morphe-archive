@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.interaction.sharesheet.SHARE_BUILDER_ACTIONS
 import app.morphe.patches.pinedrama.interaction.sharesheet.ShareSnapshotFingerprint
+import app.morphe.patches.pinedrama.shared.STORY_API_CLASS
 import app.morphe.takes
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -50,7 +51,7 @@ class StoryShareSaveAnchorsTest {
 
     @Test
     fun `the save action fingerprint takes one public constructor on every declared build`() {
-        Fixtures.forEachDeclared { apk ->
+        forEachDeclaredWithStories { apk ->
             val version = Fixtures.versionOf(apk)
             val shaped = mutableListOf<String>()
             val taken = mutableListOf<String>()
@@ -72,7 +73,7 @@ class StoryShareSaveAnchorsTest {
 
     @Test
     fun `the panel reaches the hooked enable check and click through the action interface`() {
-        Fixtures.forEachDeclared { apk ->
+        forEachDeclaredWithStories { apk ->
             val version = Fixtures.versionOf(apk)
             val found = find(apk)
             val enable = found.action.methods.filter { it.isEnableCheck() }
@@ -101,7 +102,7 @@ class StoryShareSaveAnchorsTest {
 
     @Test
     fun `the hooks go first in the enable check and the click, with registers that fit`() {
-        Fixtures.forEachDeclared { apk ->
+        forEachDeclaredWithStories { apk ->
             val version = Fixtures.versionOf(apk)
             val found = find(apk)
 
@@ -137,7 +138,7 @@ class StoryShareSaveAnchorsTest {
 
     @Test
     fun `the snapshot keeps one package and one actions row, final once its constructor returns`() {
-        Fixtures.forEachDeclared { apk ->
+        forEachDeclaredWithStories { apk ->
             val version = Fixtures.versionOf(apk)
             val found = find(apk)
             val fields = found.snapshotConstructor.snapshotActionFields(found.snapshot)
@@ -194,7 +195,7 @@ class StoryShareSaveAnchorsTest {
 
     @Test
     fun `the row is handed to the extension and stored back before every return of the snapshot`() {
-        Fixtures.forEachDeclared { apk ->
+        forEachDeclaredWithStories { apk ->
             val version = Fixtures.versionOf(apk)
             val found = find(apk)
             val fields = found.snapshotConstructor.snapshotActionFields(found.snapshot)
@@ -320,6 +321,18 @@ class StoryShareSaveAnchorsTest {
         }
         assertTrue("none of ${action!!.type}'s interfaces are in the app", interfaces.isNotEmpty())
         return Found(action!!, constructor!!, interfaces.values.toList(), snapshot!!, snapshotConstructor!!)
+    }
+
+    /**
+     * The declared builds that have stories. PineDrama 48.2.3 dropped them again, as 47.5.3 did:
+     * its dex has no story service, Advanced downloads leaves the story save out there
+     * (`shipsStories`), and R8 reshaped the unused save action's click (its package now comes
+     * first), so nothing here holds on it.
+     */
+    private fun forEachDeclaredWithStories(check: (File) -> Unit) = Fixtures.forEachDeclared { apk ->
+        var stories = false
+        walkClasses(apk) { if (it.type == STORY_API_CLASS) stories = true }
+        if (stories) check(apk)
     }
 
     /** Every method of one build, walked once and never held (the dex has millions). */

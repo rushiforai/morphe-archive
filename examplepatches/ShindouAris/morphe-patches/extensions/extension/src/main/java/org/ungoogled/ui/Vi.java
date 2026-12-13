@@ -143,7 +143,10 @@ public final class Vi {
         p("Open the phone to let Maps read WYN alerts", "Mở điện thoại để cho phép Maps đọc cảnh báo WYN");
         p("Speed limit on phone", "Biển giới hạn trên điện thoại");
         p("Show on phone map", "Hiện trên bản đồ điện thoại");
+        p("Open %s", "Mở %s");
+        p("Could not open the alert source", "Không thể mở ứng dụng nguồn cảnh báo");
         p("Upcoming alerts", "Cảnh báo phía trước");
+        p(" min", " phút");
         p("Alert size", "Cỡ cảnh báo");
         p("Auto-fit speedometer", "Tự thu nhỏ ô tốc độ");
         p("Shrinks the speedometer when there is less room", "Thu nhỏ ô tốc độ khi vùng hiển thị thiếu chỗ");
@@ -177,7 +180,11 @@ public final class Vi {
         p("Speed dial beside the sign", "Đồng hồ tốc độ cạnh biển báo");
         p("Small speed badge on the sign", "Huy hiệu tốc độ nhỏ trên biển báo");
         p("Signs only", "Chỉ biển báo");
+        p("Left", "Bên trái");
+        p("Right", "Bên phải");
         p("Left edge", "Sát mép trái");
+        p("Right edge", "Sát mép phải");
+        p("Alert position", "Vị trí cảnh báo");
         p("Top right", "Góc trên bên phải");
         p("Top left", "Góc trên bên trái");
         p("Bottom left", "Góc dưới bên trái");

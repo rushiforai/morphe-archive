@@ -13,7 +13,6 @@ import app.morphe.patches.reddit.ad.FEED_AD_CONVERTER_B
 import app.morphe.patches.reddit.ad.resolveHideAdsTargets
 import app.morphe.patches.reddit.misc.incognito.ACCOUNT_PICKER_VM
 import app.morphe.patches.reddit.misc.incognito.INCOGNITO_EXIT_USECASE
-import app.morphe.patches.reddit.misc.incognito.INCOGNITO_SESSION_STATE
 import app.morphe.patches.reddit.misc.incognito.resolveIncognitoForegroundCheck
 import app.morphe.patches.reddit.misc.incognito.resolvePersistentIncognitoTargets
 import app.morphe.patches.reddit.misc.tracking.SHARE_LINK_FACTORY
@@ -52,7 +51,10 @@ class PrivacyPatchTargetsTest {
                 SHARE_LINK_FACTORY,
                 listOf(syntheticMethod(SHARE_LINK_FACTORY, "c", listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"), "Ljava/lang/Object;")),
             ),
-            syntheticClass(ACCOUNT_PICKER_VM, listOf(syntheticMethod(ACCOUNT_PICKER_VM, "O", listOf(ACCOUNT_PICKER_VM, "Z"), "Ll6r;"))),
+            syntheticClass(ACCOUNT_PICKER_VM, listOf(syntheticMethod(
+                ACCOUNT_PICKER_VM, "O", listOf(ACCOUNT_PICKER_VM, "Z"), "Ll6r;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            ))),
             syntheticClass(INCOGNITO_EXIT_USECASE, listOf(syntheticMethod(INCOGNITO_EXIT_USECASE, "a", emptyList(), "V"))),
         )
 
@@ -85,17 +87,23 @@ class PrivacyPatchTargetsTest {
         assertEquals(INCOGNITO_EXIT_USECASE, incognitoTargets.exitMethod.definingClass)
 
         val foregroundCheck = resolveIncognitoForegroundCheck(stockClasses)
-        assertEquals(INCOGNITO_SESSION_STATE, foregroundCheck.definingClass)
+        assertEquals("Lo6r;", foregroundCheck.definingClass)
         assertEquals("d", foregroundCheck.name)
     }
 
-    private fun syntheticMethod(owner: String, name: String, params: List<String>, returnType: String) =
+    private fun syntheticMethod(
+        owner: String,
+        name: String,
+        params: List<String>,
+        returnType: String,
+        accessFlags: Int = AccessFlags.PUBLIC.value,
+    ) =
         ImmutableMethod(
             owner,
             name,
             params.map { ImmutableMethodParameter(it, null, null) },
             returnType,
-            AccessFlags.PUBLIC.value,
+            accessFlags,
             null,
             null,
             null,

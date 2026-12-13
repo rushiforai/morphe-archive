@@ -1,29 +1,35 @@
 package app.template.patches.telegram.premium
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.AndroidUtilitiesGetCertFingerprintFingerprint
-import app.template.patches.telegram.SafetyNetCheckFingerprint
-import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
-import app.template.patches.telegram.Telegram1344SafetyNetCheckAndroidFingerprint
-import app.template.patches.telegram.Telegram1344SafetyNetCheckWebFingerprint
-import app.template.patches.telegram.Telegram1344ConnectionManagerCertificateFingerprint
-import app.template.patches.telegram.Telegram1342SafetyNetCheckAndroidFingerprint
-import app.template.patches.telegram.Telegram1342SafetyNetCheckWebFingerprint
-import app.template.patches.telegram.Telegram1341SafetyNetCheckAndroidFingerprint
-import app.template.patches.telegram.Telegram1341SafetyNetCheckWebFingerprint
+import app.template.patches.telegram.Telegram1346ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+private val telegram1346SafetyNetCheckAndroidFingerprint = Fingerprint(
+    definingClass = "Lnd6;", name = "u1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lhp9;",
+    ),
+)
+private val telegram1346SafetyNetCheckWebFingerprint = Fingerprint(
+    definingClass = "Lsd6;", name = "r1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lfq9;",
+    ),
+)
 
 // SHA-256 of the original signing certificate (X.509 DER) for each package variant.
 // Computed as: SHA-256(CertificateFactory("X509").generateCertificate(pkcs7Stream).encoded)
@@ -44,7 +50,7 @@ private val CERT_HASHES = mapOf(
 
 private var detectedPackageName = ""
 
-private val readPackageNamePatch = app.morphe.patcher.patch.resourcePatch(default = false) {
+private val readPackageNamePatch = app.morphe.patcher.patch.patch(default = false) {
     execute {
         document("AndroidManifest.xml").use { doc ->
             detectedPackageName = (doc.getElementsByTagName("manifest").item(0)
@@ -54,66 +60,56 @@ private val readPackageNamePatch = app.morphe.patcher.patch.resourcePatch(defaul
 }
 
 @Suppress("unused")
-val telegramBypassIntegrityPatch = bytecodePatch(
+val telegramBypassIntegrityPatch = patch(
     name = "Bypass integrity check",
     description = "Spoofs certificate fingerprint and SafetyNet results so login works on patched APK.",
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
+    )
     dependsOn(telegramSpoofDependency(), readPackageNamePatch)
 
     execute {
         val certHash = CERT_HASHES[detectedPackageName]
             ?: error("No cert hash for package '$detectedPackageName'")
 
-        // Return the original certificate SHA-256 where the APK exposes a local helper.
-        // Telegram/Web 13.2.2 no longer contains that named helper or a call-site to it;
-        // their SafetyNet JSONObject checks below remain independently patchable.
-        val certMethod = AndroidUtilitiesGetCertFingerprintFingerprint.methodOrNull
-        val currentR8CertificateMethod = Telegram1344ConnectionManagerCertificateFingerprint.methodOrNull
-            ?: TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull
-        if (certMethod != null) {
-            certMethod.addInstructions(0, """
-                const-string v0, "$certHash"
-                return-object v0
-            """)
-        } else if (currentR8CertificateMethod != null) {
-            // Telegram/Web 13.4.1 computes the certificate hash inline through Utilities.f([B).
-            // Replace only the exact SHA-256 call and preserve the constructor's TLS setup.
-            val method = currentR8CertificateMethod
-            val instructions = method.implementation!!.instructions
-            val certificateCallIndexes = instructions.mapIndexedNotNull { index, instruction ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                index.takeIf {
-                    reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
-                        reference.name == "f" && reference.parameterTypes == listOf("[B") &&
-                        reference.returnType == "Ljava/lang/String;"
-                }
-            }
-            require(certificateCallIndexes.size == 1) {
-                "Expected one Telegram/Web Utilities.f([B)String certificate call, found ${certificateCallIndexes.size}"
-            }
-            val index = certificateCallIndexes.single()
-            require(instructions.elementAt(index + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
-                "Telegram/Web certificate helper result is not move-result-object"
-            }
-            val resultRegister = (instructions.elementAt(index + 1) as OneRegisterInstruction).registerA
-            require(resultRegister in 0..255) { "Certificate result register v$resultRegister cannot be encoded by const-string" }
-            method.replaceInstruction(index, "const-string v$resultRegister, \"$certHash\"")
-            method.replaceInstruction(index + 1, "nop")
-        } else {
-            error("Certificate fingerprint method not found for supported Telegram package '$detectedPackageName'")
+        // 13.4.6 computes the certificate hash inline in ConnectionsManager.<init>(I).
+        // Replace only the exact SHA-256 helper result and preserve TLS construction.
+        val certificateMethod = requireNotNull(Telegram1346ConnectionManagerCertificateFingerprint.methodOrNull) {
+            "Missing Telegram 13.4.6 ConnectionsManager certificate hash call"
         }
+        val certificateInstructions = requireNotNull(certificateMethod.implementation) {
+            "Telegram 13.4.6 ConnectionsManager constructor has no implementation"
+        }.instructions.toList()
+        val certificateCallIndexes = certificateInstructions.mapIndexedNotNull { index, instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            index.takeIf {
+                reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                    reference.name == "f" && reference.parameterTypes == listOf("[B") &&
+                    reference.returnType == "Ljava/lang/String;"
+            }
+        }
+        require(certificateCallIndexes.size == 1) {
+            "Expected one Telegram 13.4.6 Utilities.f([B)String certificate call, found ${certificateCallIndexes.size}"
+        }
+        val certificateIndex = certificateCallIndexes.single()
+        require(certificateInstructions.getOrNull(certificateIndex + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT) {
+            "Telegram 13.4.6 certificate hash result is not move-result-object"
+        }
+        val certificateRegister = (certificateInstructions[certificateIndex + 1] as OneRegisterInstruction).registerA
+        require(certificateRegister in 0..255) {
+            "Certificate result register v$certificateRegister cannot be encoded by const-string"
+        }
+        certificateMethod.replaceInstruction(certificateIndex, "const-string v$certificateRegister, \"$certHash\"")
+        certificateMethod.replaceInstruction(certificateIndex + 1, "nop")
 
-        // Current Android/Web callbacks are explicitly identified; retain the generic
-        // Telegram fingerprint as a legacy fallback.
         val safetyNetCheckMethod = requireNotNull(
-            Telegram1344SafetyNetCheckAndroidFingerprint.methodOrNull
-                ?: Telegram1344SafetyNetCheckWebFingerprint.methodOrNull
-                ?: Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
-                ?: Telegram1342SafetyNetCheckWebFingerprint.methodOrNull
-                ?: Telegram1341SafetyNetCheckAndroidFingerprint.methodOrNull
-                ?: SafetyNetCheckFingerprint.methodOrNull
-        ) { "Missing attestation callback with basicIntegrity/ctsProfileMatch parsing" }
+            telegram1346SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: telegram1346SafetyNetCheckWebFingerprint.methodOrNull
+        ) {
+            "Missing Telegram 13.4.6 attestation callback with basicIntegrity/ctsProfileMatch parsing"
+        }
 
         // Force only the boolean results of JSONObject.optBoolean("basicIntegrity")
         // and optBoolean("ctsProfileMatch") to true. Do not match diagnostic strings:

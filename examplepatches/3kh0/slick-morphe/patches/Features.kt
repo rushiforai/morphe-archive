@@ -141,12 +141,20 @@ val appearance =
                     }.one()
                 addInstructions(i + 1, wrap("v${x.reg}", "Appearance;->headerTitle(Ljava/lang/String;)Ljava/lang/String;"))
             }
-            method("Lslack/kit/usertheme/SlackThemeKt\$\$ExternalSyntheticLambda2;", "invoke").run {
-                val palettes = setOf("SKColorSetDark", "SKColorSetTrueDark", "SKColorSetHighContrastDark")
-                indexed { x ->
-                    val f = x.field
-                    x.opcode == Opcode.SGET_OBJECT && f?.definingClass == "Lslack/kit/usertheme/SKColorSetKt;" && f.name in palettes
-                }.also { check(it.size == 3) }.reversed().forEach { (i, x) ->
+            val palettes = setOf("SKColorSetDark", "SKColorSetTrueDark", "SKColorSetHighContrastDark")
+
+            fun isPalette(x: Instruction): Boolean {
+                val f = x.field
+                return x.opcode == Opcode.SGET_OBJECT && f?.definingClass == "Lslack/kit/usertheme/SKColorSetKt;" && f.name in palettes
+            }
+            findMethod("invoke") { m ->
+                m.implementation
+                    ?.instructions
+                    ?.filter(::isPalette)
+                    ?.map { it.field!!.name }
+                    ?.toSet() == palettes
+            }.run {
+                indexed(::isPalette).also { check(it.size == 3) }.reversed().forEach { (i, x) ->
                     addInstructions(i + 1, wrap("v${x.reg}", "Appearance;->core$OBJ", "Lslack/kit/usertheme/SKColorSet;"))
                 }
             }
@@ -163,14 +171,15 @@ val pronouns =
     slackPatch("Show pronouns", "Show pronouns beside message timestamps.", "pronouns") {
         execute {
             // R8 merged the user-header renderer into this coroutine. Hook only its header branch.
-            method("Lslack/reactorsview/ReactorsViewDataProviderImpl\$invoke\$2;", "invokeSuspend").run {
+            fun isBadge(x: Instruction) =
+                x.opcode == Opcode.IGET_OBJECT &&
+                    x.field?.definingClass == "Lslack/messagerendering/impl/binders/HeaderBindingMetadata;" &&
+                    x.field?.name == "guestBadgeVerified"
+            findMethod("invokeSuspend") { m ->
+                m.implementation?.instructions?.any(::isBadge) == true
+            }.run {
                 check(parameterTypes == listOf("Ljava/lang/Object;") && returnType == "Ljava/lang/Object;")
-                val (end, badge) =
-                    indexed {
-                        it.opcode == Opcode.IGET_OBJECT &&
-                            it.field?.definingClass == "Lslack/messagerendering/impl/binders/HeaderBindingMetadata;" &&
-                            it.field?.name == "guestBadgeVerified"
-                    }.one()
+                val (end, badge) = indexed(::isBadge).one()
                 val start = code.take(end).indexOfLast { it.opcode == Opcode.CHECK_CAST && it.cast == "Lslack/messagerendering/impl/binders/HeaderBindingMetadata;" }
                 check(start >= 0)
                 val binding = code[start].reg
@@ -197,6 +206,28 @@ val messageLogger =
     slackPatch("Message logger", "Keep deleted messages and edit history visible.", "message_logger", "log") {
         dependsOn(archiveHooks)
         execute {
+            // InlineHistory calls these optimized Kotlin helpers reflectively.
+            fun copyParameters(type: String) =
+                classDefBy(type)
+                    .methods
+                    .single {
+                        it.name == "copy\$default" && it.returnType == type && it.accessFlags and 0x9 == 0x9
+                    }.parameterTypes
+                    .map { it.toString() }
+
+            val message = copyParameters("Lslack/model/Message;")
+            check(
+                message.size in 30..31 && message[1] == "Ljava/lang/String;" &&
+                    message[26] == "Ljava/lang/Boolean;" && message.drop(27).all { it == "I" },
+            ) { "Message timestamp copy layout changed" }
+            val row = copyParameters("Lslack/messagerendering/model/MessageViewModel;")
+            check(row.size == 12 && row[5] == "Z" && row.takeLast(3) == listOf("Z", "Z", "I")) {
+                "Message grouping copy layout changed"
+            }
+            check(classDefBy("Lkotlin/Lazy;").methods.any { it.name == "getValue" && it.parameterTypes.isEmpty() }) {
+                "History lazy accessor changed"
+            }
+
             val stateMethod =
                 findMethod("stateFromTs") {
                     it.parameterTypes == listOf("Lslack/model/Message;") &&
@@ -287,8 +318,16 @@ val whoReacted =
                 check(code[i + 1].opcode == Opcode.RETURN_VOID)
                 addInstructions(i + 1, call("p0", "Reactors;->bind(Ljava/lang/Object;)V"))
             }
-            method("Lslack/corelib/repository/member/UserRepositoryImpl;", "<init>").run {
-                addInstructions(code.indexOfLast { it.opcode == Opcode.RETURN_VOID }, call("p0", "Reactors;->repository(Ljava/lang/Object;)V"))
+            val dao = "Lslack/persistence/users/UserDao;"
+            check(
+                classDefBy(dao).methods.any {
+                    it.name == "blockingGetUser\$default" &&
+                        it.parameterTypes == listOf(dao, "Ljava/lang/String;", "Ljava/lang/String;") &&
+                        it.returnType == "Lslack/model/PersistedUserObj;"
+                },
+            ) { "Local reaction user lookup changed" }
+            method("Lslack/persistence/users/UserDaoImpl;", "<init>").run {
+                addInstructions(code.indexOfLast { it.opcode == Opcode.RETURN_VOID }, call("p0", "Reactors;->store(Ljava/lang/Object;)V"))
             }
         }
     }

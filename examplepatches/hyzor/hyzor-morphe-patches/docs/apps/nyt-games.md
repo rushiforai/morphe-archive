@@ -1,6 +1,6 @@
 # NYT Games
 
-Package `com.nytimes.crossword`, supported target `6.51.0` (versionCode `6428514`, APKM).
+Package `com.nytimes.crossword`, supported target `6.52.0` (versionCode `6428639`, APKM).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/nytgames/`](../../patches/src/main/kotlin/dev/hyzor/patches/nytgames/).
 
 | Patch | Default | What it does |
@@ -16,32 +16,57 @@ method was identified.
 
 ## Port notes
 
-### 6.50.0 → 6.51.0
+### 6.51.0 → 6.52.0
 
-Nothing moved. `SubauthEntitlementClientImpl` kept its name and every one-letter getter:
+The subscription and theme hooks did not move. `SubauthEntitlementClientImpl` kept its name
+and every one-letter getter:
 
-| Role | 6.48.0 | 6.50.0 | 6.51.0 |
-|---|---|---|---|
-| `isSubscribedForGames` | `P()` | `P()` | `P()` |
-| `isSubscribedAndLinked` | `E()` | `D()` | `D()` |
-| `isSubscribedViaGooglePlay` | `K()` | `J()` | `J()` |
-| `hasUnlinkedSubscription` | `R()` | `R()` | `R()` |
+| Role | 6.48.0 | 6.50.0 | 6.51.0 | 6.52.0 |
+|---|---|---|---|---|
+| `isSubscribedForGames` | `P()` | `P()` | `P()` | `P()` |
+| `isSubscribedAndLinked` | `E()` | `D()` | `D()` | `D()` |
+| `isSubscribedViaGooglePlay` | `K()` | `J()` | `J()` | `J()` |
+| `hasUnlinkedSubscription` | `R()` | `R()` | `R()` | `R()` |
 
 `P()` is still exactly one `iget-boolean` of `NYTUserState.f` followed by `return` (15 code
-units), and it is still the only `iget-boolean` in the class — the `IGET_BOOLEAN` fingerprint
-filter does not drift onto the other getters. The `k()` any-entitlement helper is still
-there; nothing uses it.
+units), and it is still the only `iget-boolean` in `SubauthEntitlementClientImpl` — the
+`IGET_BOOLEAN` fingerprint filter does not drift onto the other getters. The `k()`
+any-entitlement helper is still there; nothing uses it.
 
 `ExtendedColorsKt.<clinit>` still builds both palettes from `const-wide` literals, and
-`0xFF2A2A2A` and `0xFF121212` each occur exactly once, so the patch rewrites two constants.
-`res/values-night/colors.xml` keeps the same names and values, and `res/values-night/styles.xml`
-still has the `AppTheme` block the patch appends its `windowBackground`/`navigationBarColor`
-items to. The `#424242` and `#363636` palette entries are still left grey on purpose.
+`0xFF2A2A2A` and `0xFF121212` each occur exactly once as `const-wide` in `<clinit>` (the
+other jadx sightings are register reuse), so the patch rewrites two constants.
+`res/values-night/colors.xml` and `res/values/colors.xml` keep the same names and values,
+and `res/values-night/styles.xml` still has the `AppTheme` block the patch appends its
+`windowBackground`/`navigationBarColor` items to. The `#424242` and `#363636` palette
+entries are still left grey on purpose. The APK still declares `minSdkVersion 29`.
 
-One compatibility change: the target now declares `minSdk = 29`. Morphe Desktop 2.5.0 rejects
-a target whose `minSdk` is below the APK's (a missing one is treated as below), and 6.51.0
-declares `minSdkVersion 29`. Without it the apply still completes, but prints an `ERROR` line
-about the target and every device below Android 10 is offered a build it cannot install.
+The one hook that moved is Datadog's initializer, and it changed shape rather than name:
+
+| | 6.51.0 | 6.52.0 |
+|---|---|---|
+| `Datadog.b` | `(Landroid/app/Application;Lcom/datadog/android/core/configuration/Configuration;)V` | `(Lcom/nytimes/games/core/ReleaseAppCrosswordApplication;Lcom/datadog/android/core/configuration/Configuration;)Lcom/datadog/android/api/SdkCore;` |
+
+In 6.52.0 the method returns the `SdkCore` it creates (or the existing one, or `null` when
+the site hash fails), and R8 narrowed the first parameter from `Application` to the app's
+own `ReleaseAppCrosswordApplication` subclass. Its sole caller,
+`DatadogModuleKt.c(ReleaseAppCrosswordApplication)`, now null-checks the result
+(`move-result-object`, `if-nez`) and skips the rest of setup on null — the branch the SDK's
+own hash-failure `return null` already exercised. So the hook becomes `returnEarlyNull()`
+instead of `returnEarlyVoid()`; the effect is unchanged (the SDK core is never created and
+every later `Datadog.a(name)` resolves to the no-op core). The other four tracking hooks
+(Crashlytics' `DataCollectionArbiter`, AppsFlyer's `AFb1tSDK.init`/`start`/`getAppsFlyerUID`)
+kept their signatures, and the manifest half needed no change: all five tracking
+permissions and every provider/service/receiver the patch disables are still declared
+(`SessionLifecycleService` is still absent and still best-effort).
+
+### 6.50.0 → 6.51.0
+
+Nothing moved (see the table above). One compatibility change: the target now declares
+`minSdk = 29`. Morphe Desktop 2.5.0 rejects a target whose `minSdk` is below the APK's (a
+missing one is treated as below), and 6.51.0 declares `minSdkVersion 29`. Without it the
+apply still completes, but prints an `ERROR` line about the target and every device below
+Android 10 is offered a build it cannot install.
 
 ### Earlier ports
 
@@ -84,7 +109,7 @@ the app then tries to load a profile for a session that does not exist — that 
 | AMOLED Black | `ExtendedColorsKt.<clinit>` | Each `const-wide` holding `0xFF2A2A2A` or `0xFF121212` becomes `0xFF000000`. |
 | AMOLED Black (resources) | `res/values-night/colors.xml`, `res/values/colors.xml` | Page/sheet/toolbar/`wordlePrimary` and the `*AlwaysDark` colours become `#ff000000`. |
 | AMOLED Black (theme) | `res/values-night/styles.xml` | `AppTheme` gets `android:windowBackground` and `android:navigationBarColor` = `#ff000000`. |
-| Disable tracking | `Datadog.b(Application, Configuration)V` | `Datadog.initialize` returns before the SDK core exists; RUM, logs and the OkHttp tracing interceptor resolve to the SDK's no-op core. |
+| Disable tracking | `Datadog.b(ReleaseAppCrosswordApplication, Configuration)SdkCore` | `Datadog.initialize` returns `null` before the SDK core exists (its caller `DatadogModuleKt.c` null-checks and skips setup); RUM, logs and the OkHttp tracing interceptor resolve to the SDK's no-op core. |
 | Disable tracking | `DataCollectionArbiter.isAutomaticDataCollectionEnabled()Z` | Crashlytics' upload gate is forced to `false`. |
 | Disable tracking | `AFb1tSDK.init(...)`, `start(Context)`, `getAppsFlyerUID(Context)` | AppsFlyer is never initialised, no session is sent, and the ID the app stores in ET2 is empty. |
 | Disable tracking (manifest) | `AndroidManifest.xml` | Firebase flags pinned off; AD_ID/`ACCESS_ADSERVICES_*`/install-referrer permissions removed; GMA and Datadog auto-init providers, the analytics services/receiver and the install-referrer receiver disabled. |
@@ -94,13 +119,13 @@ depends on, so it never appears in the patch list.
 
 ## Third-party tracking
 
-6.51.0 ships six third-party SDKs. `Disable tracking` removes the collection from five of
+6.52.0 ships six third-party SDKs. `Disable tracking` removes the collection from five of
 them and leaves the ones the app needs to function:
 
 | SDK | Role in this app | Patch treatment |
 |---|---|---|
 | AppsFlyer | Install/session attribution. `CrosswordApplication.onCreate` inlines `subscribeForDeepLink` → `init` → `getAppsFlyerUID` → `start`, then sends the AppsFlyer ID to ET2 as `appsflyer-id`. | `init` returns null, `start(Context)` is a no-op, `getAppsFlyerUID` returns null. |
-| Datadog | RUM, logs and an OkHttp tracing interceptor (`DatadogModule`, `DatadogGamesWebViewTracker`). | `Datadog.initialize` returns early; the SDK's own no-op core is all the app ever sees. |
+| Datadog | RUM, logs and an OkHttp tracing interceptor (`DatadogModule`, `DatadogGamesWebViewTracker`). | `Datadog.initialize` returns `null` (6.52.0 returns the `SdkCore`; the caller null-checks it and skips setup); the SDK's own no-op core is all the app ever sees. |
 | Google Analytics for Firebase | Automatic `first_open`/`session_start`/screen events. `FirebaseAnalytics.logEvent` has no call site in the app. | Manifest flags (`firebase_analytics_collection_deactivated`, `google_analytics_adid/ssaid_collection_enabled`) plus the measurement service/receiver disabled. |
 | Firebase Crashlytics | Crash reports. `onCreate` forces `setCrashlyticsCollectionEnabled(true)` on every start. | `DataCollectionArbiter.isAutomaticDataCollectionEnabled()` returns `false`, so reports and IDs are never collected or uploaded. |
 | Firebase Performance / Sessions | Trace and session collection. | `firebase_performance_collection_*` and `firebase_sessions_enabled` pinned off. |
@@ -134,21 +159,106 @@ whichever choice is made.
 
 ## First-run onboarding
 
-Cold start opens the onboarding/consent screens (captured in
-`screenshots/6.51.0__stock_*.png`) and ends on the Games home; no account is needed for the
-home, the puzzle screens, or the Me page, which renders anonymously ("Ready to unveil your
-stats and badges?").
+Clean-install tap path on 6.52.0 (transcribed 2026-12-12; screenshots in
+`screenshots/6.52.0__stock_*.png` / `6.52.0__patched_*.png`):
+
+1. Stock only: the **Welcome! Let's play.** sheet ("Subscribe now for 75% off" / **Log in** /
+   **Play without an account**, plus a Close ✕). Tap **Play without an account** (or ✕). The
+   patched build does not show this sheet — it cold-starts straight onto the home behind the
+   terms dialog, because the upsell is gated on the subscription bit the patch forces.
+2. **We've updated our terms.** dialog → **Continue**.
+3. Fides privacy dialog ("Manage privacy preferences", "We and our 336 vendors…") → **Reject
+   all** (or Accept all / Manage Preferences). The patch does not suppress this dialog; the
+   SDKs stay silent whichever choice is made.
+4. A **Year In Games 2026** sheet may appear over the home — dismiss with Back.
+5. Lands on the Games home (Play tab). **Me** (bottom right) → gear icon (top right) opens
+   Settings. No account is needed for the home, the puzzle screens, or the Me page, which
+   renders anonymously ("Ready to unveil your stats and badges?").
 
 Sign-in is only needed for the stats and archive checks, and it is started from **Me** — the
 patched build does not sign in on the user's behalf. Cold start with a session already
 established goes straight to the home screen.
 
-FILL: the onboarding screens' titles and the consent dialog's buttons were captured as
-screenshots but not written down; the next clean install should transcribe them here.
-
 ## On-device verification
 
-### 6.51.0
+### 6.52.0
+
+Verified on the **API 36 x86_64 emulator** (`sdk_gphone64_x86_64`, ARM translation via
+`libndk_translation`, so the arm64-v8a split runs) on 2026-12-12, first anonymous (no
+account) on a clean install, then signed in to a free NYT account on the same patched
+install. Stock 6.52.0 (`install-multiple` of base + arm64 + en + xxhdpi splits) was walked
+first, then replaced by the patched build on the same emulator.
+
+Build and apply:
+
+- bundle `patches-1.22.2.mpp` built from this branch (JDK 21), applied with **Morphe CLI
+  v2.6.3** (patcher 2.8.2);
+- `--validate`, `--exclusive` for the three patches; all seven fingerprints matched exactly
+  once and `5 of 41,228 classes` were made mutable, plus `3` decoded resource files;
+- output signed with the project key
+  (`07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`, verified with
+  `apksigner`).
+- Static read-back of the patched DEX: `Datadog.b(...)SdkCore` begins `const/4 v0, 0` +
+  `return-object v0`; `SubauthEntitlementClientImpl.P()` begins `const/4 v0, 1` + `return`;
+  `ExtendedColorsKt.<clinit>` holds two `0xff000000` `const-wide`s and no `0xff2a2a2a` /
+  `0xff121212`; `aapt2 dump badging` lists none of the five tracking permissions.
+
+| Surface | Stock 6.52.0 | Patched 6.52.0 |
+|---|---|---|
+| Cold start | Welcome upsell sheet over home | home directly (no Welcome sheet), terms dialog on top |
+| Me → Settings header | `NOT SUBSCRIBED`, **Subscribe** row | `NYT GAMES SUBSCRIBER`, no Subscribe row |
+| Play home | “Sale: Offer Won’t Last” banner, “Subscribe to Games” card | no sale banner, no Subscribe card |
+| Bonus puzzles card | “Start solving for free” | “NEW PUZZLES AVAILABLE” |
+| Bonus sheet | (not opened on stock) | “December Week 2” list; *Wordle in 1* detail shows a **Play** button |
+| Crossword archive | (not opened on stock) | Dec 2026 calendar opens, no paywall |
+| Me page (anonymous) | “Ready to unveil your stats and badges?” | same (the patch does not sign in) |
+
+AMOLED Black, dark theme (`Settings → Dark Mode → Dark`, sampled from the screenshots with
+ImageMagick): the Dark Mode screen background at (540,1200) is `#000000` (`srgba(0,0,0,1)`)
+on patched, and the Play home top background is `#000000`. The stock 6.52.0 dark surfaces
+were not sampled; the 6.51.0 record below has the stock `#2A2A2A` → patched `#000000` A/B
+for the same palette, and the patched DEX read-back above shows the two greys rewritten.
+
+Tracking (`Disable tracking` applied, same patched install):
+
+- `adb shell dumpsys package com.nytimes.crossword` lists none of `AD_ID`,
+  `ACCESS_ADSERVICES_*` or `BIND_GET_INSTALL_REFERRER_SERVICE` (stock lists all of them,
+  granted).
+- `logcat` shows `FA: App measurement deactivated via the manifest`; there are **zero**
+  `AppsFlyer` or `Datadog` lines. (The `FA: Event not sent since app measurement is
+  disabled` line seen on 6.51.0 did not appear in this capture; the deactivated line and the
+  absent permissions are the recorded evidence here.)
+- The Mini crossword game screen loads (timer `00:00`, intro sheet) with no
+  `FATAL EXCEPTION`, and the `crash` logcat buffer stays empty — the patched
+  `Datadog.initialize` returning `null` is exercised on every cold start through
+  `DatadogModuleKt.c` without breaking startup or gameplay.
+
+Signed in to a free account on the same patched install (later on 2026-12-12; account
+details not recorded):
+
+- the home greets with “Welcome back.” and the signed-in `0/4 PLAYED` card, with no sale
+  banner;
+- the Me page renders the stats and badges (“Hi, puzzle pro. Check out your
+  achievements.”, Spelling Bee counts) and does **not** show the “Oops, something went
+  wrong” profile error that forcing the signed-in and linked bits causes — `P()` is still
+  the only bit the patch changes;
+- Me → Settings reads `NYT GAMES SUBSCRIBER` above the account, with no Subscribe row and
+  no Log In row;
+- the bonus *Wordle in 1* detail still shows its **Play** button and the Crossword archive
+  still opens the Dec 2026 calendar;
+- `logcat` for the signed-in session still shows `FA: App measurement deactivated via the
+  manifest` and zero `AppsFlyer`/`Datadog` lines, with no `FATAL EXCEPTION`.
+
+Screenshots: `screenshots/6.52.0__stock_*.png`, `6.52.0__patched_*.png` and
+`6.52.0__signedin_*.png` in `.tmp/nyt_games/6.52.0/` (welcome, terms, consent, home, Me,
+Settings, dark-mode, bonus, archive, Mini game, and the signed-in Me/Settings/bonus/archive
+captures).
+
+**What was not exercised:** the Play purchase/restore flow, one-time Game Packs, pushes,
+the stock archive/bonus paywalls on 6.52.0 (stock was only walked to Me → Settings), and the
+WebView games' own dark theme (the web app's colours are outside the APK).
+
+### 6.51.0 (previous target)
 
 Verified on a physical **Pixel 9, Android 17 (API 37), arm64-v8a, 1080x2424**, on
 2026-12-01, first with an **anonymous** install and later the same day signed in to a **free**

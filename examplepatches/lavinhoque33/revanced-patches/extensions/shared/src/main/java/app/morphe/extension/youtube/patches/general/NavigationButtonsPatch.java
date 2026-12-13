@@ -14,6 +14,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.general;
@@ -705,7 +706,7 @@ public final class NavigationButtonsPatch {
     }
 
     public static int getNavigationBarPadding(View navigationBar, int bottom) {
-        return GlassNavigationBar.getFloatingRoom(navigationBar, bottom);
+        return GlassNavigationBar.getPaddingRoom(navigationBar, bottom);
     }
 
     public static void setNavigationBarBlurTint(Paint tint) {

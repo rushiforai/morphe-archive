@@ -16,14 +16,22 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.tumblr.lookup.fieldRef
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.methodRef
+import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -32,25 +40,27 @@ import org.junit.experimental.categories.Category
 
 /**
  * #24: a related tag's fixed height and the box's tint on both blog search screens each go through
- * the extension on their way to where Tumblr stores them, and nothing else moves.
+ * the extension on their way to where Tumblr stores them, each count under a post is handed to the
+ * extension before it's drawn and `BasicText` asks the extension for its auto size, and nothing else
+ * moves.
  */
 @Category(FixtureTests::class)
 class FixHardToReadTextFixtureTest {
-    private val flags = listOf("fixHardToReadText", "readableText")
+    private val flags = listOf("fixHardToReadText", "readableText", "readableCounts")
 
-    private fun context(build: java.io.File) =
-        PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, setOf(TAG_CAROUSEL, BLOG_SEARCH, BLOG_SEARCH_TYPING)).values)
+    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + slice(build))
 
-    /** The method's own steps, leaving out the ones at [added]. */
+    /** The method's own steps, leaving out the ones at [added]. A goto an insert widened is still a goto. */
     private fun opcodes(method: Method, added: Set<Int> = emptySet()): List<Opcode> =
         method.instructionList().filterIndexed { at, _ -> at !in added }.map { it.opcode }.filter { it != Opcode.NOP }
+            .map { if (it == Opcode.GOTO_16 || it == Opcode.GOTO_32) Opcode.GOTO else it }
 
     private fun Instruction.hands(hook: String, registers: List<Int>): Boolean {
         if (opcode != Opcode.INVOKE_STATIC) return false
         val called = methodRef() ?: return false
         if ("${called.definingClass}->${called.name}(${called.parameterTypes.joinToString("")})${called.returnType}" != hook) return false
         val call = this as FiveRegisterInstruction
-        return listOf(call.registerC, call.registerD, call.registerE).take(call.registerCount) == registers
+        return listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount) == registers
     }
 
     private fun Instruction.takesTheAnswer(register: Int): Boolean =
@@ -121,8 +131,126 @@ class FixHardToReadTextFixtureTest {
         }
     }
 
-    private fun assertFlags(context: BytecodePatchContext, expected: Int) {
-        for (flag in flags) assertEquals(flag, expected, (context.mutableClassDefBy(SETTINGS_STATUS).methods.single {
+    @Test fun `a count under a post goes to the extension and BasicText asks it for an auto size, and nothing else moves`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val plan = context.resolveReadableCounts()
+            val count = plan.count
+            val text = plan.text
+            val drawn = count.method.instructionList()[count.at].methodRef()
+            val sized = text.method.instructionList()[text.at].methodRef()
+            val countSteps = opcodes(count.method)
+            val textSteps = opcodes(text.method)
+
+            fixHardToReadTextPatch.execute(context)
+
+            val counted = count.method.instructionList()
+            assertTrue("${build.name}: the count's text goes to the extension",
+                counted[count.at].hands(ENGAGEMENT_COUNT_HOOK, listOf(count.count)))
+            assertEquals("${build.name}: then Material's Text draws it", drawn, counted[count.at + 1].methodRef())
+            assertEquals("${build.name}: the count's text is what that Text draws first",
+                count.count, (counted[count.at + 1] as RegisterRangeInstruction).startRegister)
+            assertEquals("${build.name}: the count keeps every step of its own", countSteps, opcodes(count.method, setOf(count.at)))
+
+            val asked = text.method.instructionList()
+            val companion = asked[text.at]
+            assertEquals(Opcode.SGET_OBJECT, companion.opcode)
+            assertEquals("${build.name}: the auto size maker is the interface's companion",
+                "${text.companion}->${text.companionField}", companion.fieldRef()?.let { "${it.definingClass}->${it.name}" })
+            assertEquals(text.sizes, (companion as OneRegisterInstruction).registerA)
+            val fontSize = asked[text.at + 1] as FiveRegisterInstruction
+            assertEquals(Opcode.INVOKE_VIRTUAL, fontSize.opcode)
+            assertEquals("${build.name}: the font size comes from BasicText's own style",
+                listOf(text.fontSize, "v${text.style}"),
+                listOf(fontSize.methodRef()!!.let { "${it.definingClass}->${it.name}()${it.returnType}" }, "v${fontSize.registerC}"))
+            assertEquals(1, fontSize.registerCount)
+            assertEquals(Opcode.MOVE_RESULT_WIDE, asked[text.at + 2].opcode)
+            assertEquals(text.size, (asked[text.at + 2] as OneRegisterInstruction).registerA)
+            assertTrue("${build.name}: the hook takes the text, the maker and the font size",
+                asked[text.at + 3].hands(COUNT_AUTO_SIZE_HOOK, listOf(text.text, text.sizes, text.size, text.size + 1)))
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, asked[text.at + 4].opcode)
+            assertEquals(text.sizes, (asked[text.at + 4] as OneRegisterInstruction).registerA)
+            val skip = asked[text.at + 5]
+            assertEquals(Opcode.IF_EQZ, skip.opcode)
+            assertEquals(text.sizes, (skip as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: no answer goes straight to Tumblr's call",
+                text.at + 10, (skip as BuilderOffsetInstruction).target.location.index)
+            assertEquals(Opcode.CHECK_CAST, asked[text.at + 6].opcode)
+            assertEquals(text.autoSizeType, ((asked[text.at + 6] as ReferenceInstruction).reference as TypeReference).type)
+            val handed = asked[text.at + 7] as TwoRegisterInstruction
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, handed.opcode)
+            assertEquals("${build.name}: the answer is the auto size", listOf(text.autoSize, text.sizes), listOf(handed.registerA, handed.registerB))
+            for ((offset, register) in listOf(8 to text.softWrap, 9 to text.defaults)) {
+                val cleared = asked[text.at + offset]
+                assertEquals(Opcode.CONST_16, cleared.opcode)
+                assertEquals(register, (cleared as OneRegisterInstruction).registerA)
+                assertEquals(0, (cleared as NarrowLiteralInstruction).narrowLiteral)
+            }
+            val call = asked[text.at + 10]
+            assertEquals("${build.name}: Tumblr's call follows", sized, call.methodRef())
+            val range = (call as RegisterRangeInstruction).let { it.startRegister until it.startRegister + it.registerCount }
+            assertEquals("${build.name}: the text starts the call", text.text, range.first)
+            assertTrue("${build.name}: the call takes the style, soft wrap, auto size and defaults it was handed",
+                listOf(text.style, text.softWrap, text.autoSize, text.defaults).all { it in range } && text.defaults == range.last)
+            assertEquals("${build.name}: BasicText keeps every step of its own",
+                textSteps, opcodes(text.method, (text.at until text.at + 10).toSet()))
+            assertFlags(context, 1)
+        }
+    }
+
+    @Test fun `a BasicText that defaults more than the auto size keeps counts wrapping and still fixes the rest`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val plan = context.resolveReadableCounts()
+            val text = plan.text
+            val steps = text.method.instructionList()
+            val mask = (text.at - 1 downTo 0).first { writesRegister(steps[it], text.defaults) }
+            val stock = (steps[mask] as NarrowLiteralInstruction).narrowLiteral
+            // Another default beside the auto size: clearing the whole mask would drop it, so the counts stay as Tumblr has them.
+            text.method.replaceInstruction(mask, "const/16 v${text.defaults}, ${stock or 1}")
+            val countSteps = opcodes(plan.count.method)
+            val textSteps = opcodes(text.method)
+
+            fixHardToReadTextPatch.execute(context)
+
+            assertEquals("${build.name}: the count was edited", countSteps, opcodes(plan.count.method))
+            assertEquals("${build.name}: BasicText was edited", textSteps, opcodes(text.method))
+            assertFlags(context, mapOf("fixHardToReadText" to 1, "readableText" to 1, "readableCounts" to 0))
+        }
+    }
+
+    private fun assertFlags(context: BytecodePatchContext, expected: Int) = assertFlags(context, flags.associateWith { expected })
+
+    private fun assertFlags(context: BytecodePatchContext, expected: Map<String, Int>) {
+        for ((flag, value) in expected) assertEquals(flag, value, (context.mutableClassDefBy(SETTINGS_STATUS).methods.single {
             it.name == flag }.instructionList().first() as NarrowLiteralInstruction).narrowLiteral)
+    }
+
+    private companion object {
+        private val slices = HashMap<String, List<ClassDef>>()
+
+        private val notes = listOf(
+            "$FOOTER_CONTROLS$ENGAGEMENT_COUNT (", MATERIAL_TEXT_NOTE, BASIC_TEXT_NOTE, STEP_BASED_NOTE, AUTO_SIZE_FONT_NOTE,
+        )
+
+        /**
+         * The classes the patch reads: the tag row and both search screens by name, the functions
+         * carrying the count's, `Text`'s, `BasicText`'s and the auto size's notes, and the auto size
+         * interface and its companion, which carry no text. The step-based auto size names the
+         * interface, and the interface's initializer names the companion. Read once per build.
+         */
+        fun slice(build: File): List<ClassDef> = slices.getOrPut(build.path) {
+            val noted = FixtureDex.classesWhere(build, { true }) { method ->
+                method.strings().any { text -> notes.any { text.startsWith(it) } }
+            }
+            val interfaces = FixtureDex.classes(build, noted
+                .filter { owner -> owner.methods.any { method -> method.strings().any { it.startsWith(STEP_BASED_NOTE) } } }
+                .flatMap { it.interfaces }.toSet())
+            val companions = FixtureDex.classes(build, interfaces.values
+                .flatMap { it.methods }.filter { it.name == "<clinit>" }
+                .flatMap { it.instructionList() }.mapNotNull { it.fieldRef()?.type }.toSet())
+            val views = FixtureDex.classes(build, setOf(TAG_CAROUSEL, BLOG_SEARCH, BLOG_SEARCH_TYPING))
+            (noted + interfaces.values + companions.values + views.values).distinctBy { it.type }
+        }
     }
 }

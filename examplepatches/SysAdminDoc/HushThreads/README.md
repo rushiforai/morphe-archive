@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Threads-458.0.0.54.164-000000" alt="Threads 458.0.0.54.164">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@ HushThreads is a Morphe patch bundle for Android that takes the ads out of Threa
 
 Sponsored posts and suggested-account cards leave your feed before Threads shows them. Shared links lose their tracking tags, and a short `/share/` link becomes the post's own link. Web links open in your browser instead of Threads' own, with its click tracker skipped. You can also save photos and videos, keep your place in the feed, stop autoplay and make dark mode pure black.
 
-The latest release is [v0.0.20](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20), with 39 patches. It's for Threads 458.0.0.54.164 on all ten APKMirror variants. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.20](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20), with 40 patches. It's for Threads 458.0.0.54.164 on all ten APKMirror variants. What changed in each version is in the [changelog](CHANGELOG.md).
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads) | [Download a release](https://github.com/SysAdminDoc/HushThreads/releases/latest) | [Browse the patches](#patches)
 
@@ -32,7 +32,7 @@ HushThreads only comes from this repo, github.com/SysAdminDoc/HushThreads, and y
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
 2. Add HushThreads as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads
 3. Get Threads 458.0.0.54.164 (`com.instagram.barcelona`) for any architecture and screen density in the [table below](#supported-threads-build), on Android 9 or newer. If you're on an older Threads, update it to 458 before you patch.
 4. Uninstall the stock Threads. A patched Threads can't install over Meta's signed copy. If you'd rather keep it, add `Change package name` (and `Change app name`, so you can tell them apart) and the patched one installs beside it as a second app with its own sign-in.
@@ -40,7 +40,7 @@ HushThreads only comes from this repo, github.com/SysAdminDoc/HushThreads, and y
 
 To add one of those six, turn on **Settings → Advanced → Expert mode** in Manager before you pick the file. If you saved your own selection in Expert mode before, Manager may keep using it, so look over the list once.
 
-HushThreads patches Threads 458 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72 and v0.0.19 the last for 457.0.0.57.74. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
+v0.0.20 patches Threads 458 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72 and v0.0.19 the last for 457.0.0.57.74. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
 
 In 2027 Android developer verification reaches every certified phone (it started on 2026-09-30 in Brazil, Indonesia, Singapore and Thailand), and a patched Threads signed with your own key counts as an app from an unverified developer. You can still install it over ADB, or through Android's advanced install flow, which is a one-time setting with a one-day wait.
 
@@ -59,7 +59,7 @@ In 2027 Android developer verification reaches every certified phone (it started
 | 458.0.0.54.164 | 512814883 (arm64-v8a, 160-480dpi) | Android 9 |
 | 458.0.0.54.164 | 512814884 (x86, 480dpi) | Android 9 |
 
-Release checks run on these stock bundles:
+Release checks run on these stock bundles. Not sure which one you downloaded? From a checkout of this repo, run `python scripts/identify-apkm.py path/to/download.apkm`. It prints the build's name when the file's SHA-256 matches one below, and tells you when it matches none.
 
 ```text
 f730bd9dc22f66399a04c6637b5041e943fc1f6825304d30f567672a96b7ec04  threads-458.0.0.54.164-512814857.apkm
@@ -84,7 +84,7 @@ On a new phone, import the key before you patch anything. Reinstalling Manager o
 
 ## Patches
 
-HushThreads has 39 patches. Morphe Manager's default selection has all but six: `Change app name`, `Change package name`, `Change version code`, `Custom launcher icon`, `Remove share targets` and `Trust user-added certificates`. Those six change Threads when you patch and have no switch to undo them. The first two make a second app you install beside Threads, with its own sign-in. Most of the others have a switch in HushThreads settings, and each row below says where it is and how it starts.
+HushThreads has 40 patches. Morphe Manager's default selection has all but six: `Change app name`, `Change package name`, `Change version code`, `Custom launcher icon`, `Remove share targets` and `Trust user-added certificates`. Those six change Threads when you patch and have no switch to undo them. The first two make a second app you install beside Threads, with its own sign-in. Most of the others have a switch in HushThreads settings, and each row below says where it is and how it starts.
 
 | Patch | What it does |
 |---|---|
@@ -107,6 +107,7 @@ HushThreads has 39 patches. Morphe Manager's default selection has all but six: 
 | `Hide ads` | Removes sponsored posts from your feed and from under the posts you open before Threads shows them, so they leave no gap. On by default. Turn it off in HushThreads settings > Feed. |
 | `Hide ghost post bubbles` | Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. The pictures and the ghost posts themselves stay. Good for a calmer look. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Hide interest prompts` | Takes away the "Interested in this post?" card under posts, and "Is this relevant to your search?" in search. Nothing is answered for you, the buttons just aren't there. On by default. Turn it off in HushThreads settings > Feed. |
+| `Hide notification prompts` | Keeps Threads from asking you to turn on notifications, like the "Your notifications are off" card in Activity and the prompts in your messages after you share a post. Your notification settings don't change. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Hide post buttons` | Takes the like, reply, repost, share and save buttons off posts and replies, each on its own switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button starts out showing. Pick the ones to hide in HushThreads settings > Posts. |
 | `Hide suggested users` | Removes the cards that suggest accounts to follow, in your feed and on profiles, the Follow suggestions row in Search and the suggested threads under a post you open. Normal posts and reposts stay, and so do a post's replies and the rest of a profile or Search. Good if you only want posts in your feed. On by default. Its three switches are in HushThreads settings > Feed. |
 | `Hide the Activity badge` | Takes the red dot or number off the Activity (heart) tab, so new replies and likes don't nag you every time you open Threads. Messages keep their badge, and Activity still lists everything when you open it. Starts off. Turn it on in HushThreads settings > Appearance. |
@@ -123,7 +124,7 @@ HushThreads has 39 patches. Morphe Manager's default selection has all but six: 
 | `Restore screens on re-signed builds` | Fixes Threads screens that fail on a patched app because they check who signed it. Also lets Threads share sign-in with an Instagram signed with this build's key, and makes the share sheet's tiles open patched Meta apps. Works as soon as you patch it in, with no switch. |
 | `Sanitize sharing links` | Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. On by default. Turn it off in HushThreads settings > Privacy. |
 | `Spoof SIM region` | Threads sees a SIM and network from a country you pick, with one of that country's real carriers, instead of your own. Meta can still go by your connection and your account. Starts off. Turn it on in HushThreads settings > Privacy. |
-| `Save photos and videos` | Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads. |
+| `Save photos and videos` | Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Separate switches in Downloads, off at first, can also write the poster, the post's text and the replies Threads already loaded to a text file in Documents with each saved video. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads. |
 | `Show exact post times` | Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. A second switch keeps 3h or 2d next to it for posts from the past week. Good if you want to know exactly when something was posted. Both start off. Turn them on in HushThreads settings > Posts. |
 | `Strip photo location and camera data` | Photos you post go up without the GPS location and camera details saved in them, such as the phone's model and when the photo was taken. Threads uploads a copy of each JPEG without them, still turned the right way up, and the picture itself doesn't change. Videos and other files go up as they are. Starts off. Turn it on in HushThreads settings > Privacy. |
 | `Trust user-added certificates` | Lets Threads accept security certificates you installed yourself, such as for a work network or a debugging proxy. Meta's own checks stay, so a proxy can't read most traffic. It isn't selected by default. Works as soon as you patch it in, with no switch. |

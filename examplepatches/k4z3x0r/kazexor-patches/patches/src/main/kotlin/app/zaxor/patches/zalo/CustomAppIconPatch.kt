@@ -50,6 +50,8 @@ private val bundledPresets = listOf(
     "gold" to "Gold",
     "minimal" to "Minimal",
     "stealth" to "Stealth",
+    "black_classic" to "BlackClassic",
+    "black_inverted" to "BlackInverted",
 )
 private val bundledLayers = listOf("background", "foreground", "monochrome")
 
@@ -96,7 +98,7 @@ private val alternateAppNameOption = stringOption(
     key = "alternateAppName",
     default = null,
     title = "Disguise alias: alternate app name",
-    description = "Optional custom disguise launcher name (e.g. \"Work Notes\") switchable live inside X0R Settings without re-patching.",
+    description = "Optional custom disguise launcher name (e.g. \"Work Notes\") switchable live inside Aurora Settings without re-patching.",
     required = false,
 )
 
@@ -158,10 +160,11 @@ private class CustomImages(
 @Suppress("unused")
 val customAppIconPatch = patch(
     name = "Adaptive Launcher Icon Studio",
-    description = "[13+ Presets] • 9 Adaptive Icons + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
+    description = "[15+ Presets] • 11 Adaptive Icons (incl. Black Classic & Black Inverted) + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
+    category("Appearance")
     dependsOn(nativeSignaturePatch)
     extendWith(ZALO_EXTENSION_FILE)
     customForegroundOption()

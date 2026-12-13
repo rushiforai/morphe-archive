@@ -388,6 +388,9 @@ final class SettingsNavigation extends BaseAdapter {
             }
         });
         rebuild();
+        // The dialog reads the page's chips and route from the page, so the page holds this before
+        // the first showPage. A category page made again otherwise came back without its chips.
+        page.navigation = this;
         host.showPage(title(), route.isEmpty(), query, null);
         if (state != null) {
             restorePlace(state.getInt("position"), state.getInt("offset"),

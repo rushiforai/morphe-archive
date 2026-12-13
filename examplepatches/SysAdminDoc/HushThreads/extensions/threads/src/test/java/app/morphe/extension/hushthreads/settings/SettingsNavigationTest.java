@@ -1250,6 +1250,24 @@ public class SettingsNavigationTest {
         assertFalse(contains(Settings.EXACT_POST_TIMES.key));
     }
 
+    /** A saved video's text file switches are found by what they write and by where the file goes. */
+    @Test public void searchFindsTheTextFileSwitches() {
+        EditText search = findSearch(dialog.getView());
+        search.setText("text file");
+        assertTrue(contains(Settings.SAVE_POST_AUTHOR.key));
+        assertTrue(contains(Settings.SAVE_POST_TEXT.key));
+        assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
+        search.setText("Documents");
+        assertTrue(contains(Settings.SAVE_POST_AUTHOR.key));
+        assertTrue(contains(Settings.SAVE_POST_TEXT.key));
+        assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
+        assertFalse(contains(Settings.SAVE_MEDIA.key));
+        search.setText("replies Threads has already loaded");
+        assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
+        assertTrue(contains(app.morphe.extension.hushthreads.download.SaveSettings.REPLY_LIMIT.key));
+        assertFalse(contains(Settings.SAVE_POST_TEXT.key));
+    }
+
     /**
      * On the S22 with TalkBack, typing a search said only "Edit box": the list changed without a
      * word. The count now sits in a polite live region, written once the typing settles.

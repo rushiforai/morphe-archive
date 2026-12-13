@@ -50,6 +50,79 @@ public final class MapsViewDeclutterAndZoomEngine {
             new WeakHashMap<Activity, ViewTreeObserver.OnGlobalLayoutListener>();
     private static WeakReference<Activity> lastActivity = new WeakReference<Activity>(null);
 
+    // Speed-Adaptive Auto-Zoom & 3D Tilt state (FR-MAP-02)
+    public static final int SPEED_BAND_UNKNOWN = 0;
+    public static final int SPEED_BAND_CITY = 1;
+    public static final int SPEED_BAND_HIGHWAY = 2;
+    private static final long AUTO_ZOOM_COOLDOWN_MS = 12_000L;
+    private static volatile int currentSpeedBand = SPEED_BAND_UNKNOWN;
+    private static volatile long lastAutoZoomElapsedMs = 0L;
+
+    public enum SpeedAutoZoomAction {
+        NONE,
+        ZOOM_IN_AND_TILT_3D,
+        ZOOM_OUT_AND_FLATTEN
+    }
+
+    /** Pure-JVM state transition with hysteresis (+8 km/h) and cooldown (12s) for unit tests & GPS fixes. */
+    public static SpeedAutoZoomAction evaluateSpeedAutoZoom(
+            float speedKmh, int cityMaxKmh, long nowElapsedMs) {
+        if (speedKmh < 8f) return SpeedAutoZoomAction.NONE;
+        if (lastAutoZoomElapsedMs > 0L && (nowElapsedMs - lastAutoZoomElapsedMs) < AUTO_ZOOM_COOLDOWN_MS) {
+            return SpeedAutoZoomAction.NONE;
+        }
+        int cityLimit = Math.max(20, Math.min(80, cityMaxKmh));
+        int highwayLimit = cityLimit + 30; // e.g. 50 km/h city -> 80 km/h highway
+        if (speedKmh <= cityLimit && currentSpeedBand != SPEED_BAND_CITY) {
+            currentSpeedBand = SPEED_BAND_CITY;
+            lastAutoZoomElapsedMs = nowElapsedMs;
+            return SpeedAutoZoomAction.ZOOM_IN_AND_TILT_3D;
+        }
+        if (speedKmh >= highwayLimit && currentSpeedBand != SPEED_BAND_HIGHWAY) {
+            currentSpeedBand = SPEED_BAND_HIGHWAY;
+            lastAutoZoomElapsedMs = nowElapsedMs;
+            return SpeedAutoZoomAction.ZOOM_OUT_AND_FLATTEN;
+        }
+        return SpeedAutoZoomAction.NONE;
+    }
+
+    static void resetSpeedAutoZoomForTests() {
+        currentSpeedBand = SPEED_BAND_UNKNOWN;
+        lastAutoZoomElapsedMs = 0L;
+    }
+
+    /** Called by MapsLiveHud on live GPS fix updates (FR-MAP-02). */
+    public static void onLocationFix(final Activity activity, android.location.Location loc) {
+        if (activity == null || loc == null || !loc.hasSpeed()) return;
+        if (ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.navZoomControlsPatched()
+                || !ZaxorMapsPrefs.SPEED_AUTO_ZOOM_TILT) {
+            return;
+        }
+        float kmh = Math.max(0f, loc.getSpeed() * 3.6f);
+        final SpeedAutoZoomAction action = evaluateSpeedAutoZoom(
+                kmh, ZaxorMapsPrefs.SPEED_AUTO_ZOOM_CITY_KMH, SystemClock.elapsedRealtime());
+        if (action == SpeedAutoZoomAction.NONE) return;
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (action == SpeedAutoZoomAction.ZOOM_IN_AND_TILT_3D) {
+                    performSyntheticPinch(activity, true);
+                    MAIN.postDelayed(new Runnable() {
+                        @Override public void run() { performSyntheticTilt(activity, true); }
+                    }, 220L);
+                    ZaxorMapsPrefs.recordHit("zoom.speed_auto_city");
+                } else if (action == SpeedAutoZoomAction.ZOOM_OUT_AND_FLATTEN) {
+                    performSyntheticPinch(activity, false);
+                    MAIN.postDelayed(new Runnable() {
+                        @Override public void run() { performSyntheticTilt(activity, false); }
+                    }, 220L);
+                    ZaxorMapsPrefs.recordHit("zoom.speed_auto_highway");
+                }
+            }
+        });
+    }
+
     private MapsViewDeclutterAndZoomEngine() {}
 
     public static void onActivityResume(Activity activity) {
@@ -64,9 +137,12 @@ public final class MapsViewDeclutterAndZoomEngine {
         } else {
             removeZoomOverlay(activity);
         }
-        if (ZaxorMapsPrefs.declutterUiPatched()
+        boolean declutterNeeded = (ZaxorMapsPrefs.declutterUiPatched()
                 && (ZaxorMapsPrefs.HIDE_ADS_CLUTTER || ZaxorMapsPrefs.HIDE_SIGNIN_PROMPTS
-                        || ZaxorMapsPrefs.TRIM_ACCOUNT_MENU || MapsMapUiTweaks.shouldDisableSurveys())) {
+                        || ZaxorMapsPrefs.TRIM_ACCOUNT_MENU))
+                || MapsMapUiTweaks.shouldDisableSurveys()
+                || MapsUpdateGuard.shouldBlockUpdates();
+        if (declutterNeeded) {
             installLayoutDeclutter(activity);
             runDeclutterPass(activity);
         }
@@ -115,7 +191,11 @@ public final class MapsViewDeclutterAndZoomEngine {
      */
     public static int runDeclutterPass(Activity activity) {
         if (activity == null || ZaxorMapsPrefs.isMasterPaused()) return 0;
-        if (!ZaxorMapsPrefs.declutterUiPatched()) return 0;
+        if (!ZaxorMapsPrefs.declutterUiPatched()
+                && !ZaxorMapsPrefs.disableSurveysPatched()
+                && !ZaxorMapsPrefs.updateBypassPatched()) {
+            return 0;
+        }
         View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
         if (decor == null) return 0;
         int hidden = scanAndDeclutter(decor, 0);
@@ -156,14 +236,14 @@ public final class MapsViewDeclutterAndZoomEngine {
 
     static boolean shouldHideSemanticText(String lower) {
         if (lower == null || lower.isEmpty()) return false;
-        if (ZaxorMapsPrefs.HIDE_ADS_CLUTTER) {
+        if (ZaxorMapsPrefs.declutterUiPatched() && ZaxorMapsPrefs.HIDE_ADS_CLUTTER) {
             if ("sponsored".equals(lower) || "ad".equals(lower) || "quảng cáo".equals(lower)
                     || "được tài trợ".equals(lower) || lower.contains("ask maps")
                     || lower.contains("try ask maps")) {
                 return true;
             }
         }
-        if (ZaxorMapsPrefs.HIDE_SIGNIN_PROMPTS) {
+        if (ZaxorMapsPrefs.declutterUiPatched() && ZaxorMapsPrefs.HIDE_SIGNIN_PROMPTS) {
             if (lower.equals("sign in") || lower.equals("đăng nhập")
                     || lower.contains("sign in to google")
                     || lower.contains("đăng nhập vào google")
@@ -172,7 +252,7 @@ public final class MapsViewDeclutterAndZoomEngine {
                 return true;
             }
         }
-        if (ZaxorMapsPrefs.TRIM_ACCOUNT_MENU) {
+        if (ZaxorMapsPrefs.declutterUiPatched() && ZaxorMapsPrefs.TRIM_ACCOUNT_MENU) {
             if (lower.contains("manage your google account")
                     || lower.contains("quản lý tài khoản google")
                     || lower.contains("your data in maps")
@@ -186,6 +266,14 @@ public final class MapsViewDeclutterAndZoomEngine {
                     || lower.contains("shake to send feedback")
                     || lower.contains("đánh giá chuyến đi")
                     || lower.contains("lắc để gửi phản hồi")) {
+                return true;
+            }
+        }
+        if (MapsUpdateGuard.shouldBlockUpdates()) {
+            if (lower.contains("update google maps")
+                    || lower.contains("new version of google maps")
+                    || lower.contains("cập nhật google maps")
+                    || lower.contains("phiên bản mới của maps")) {
                 return true;
             }
         }
@@ -262,8 +350,48 @@ public final class MapsViewDeclutterAndZoomEngine {
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+            lp.gravity = Gravity.END | Gravity.TOP;
             lp.rightMargin = dp(activity, 14);
+            int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+            int savedPct = Math.max(18, Math.min(82, ZaxorMapsPrefs.ZOOM_CLUSTER_Y_PCT));
+            lp.topMargin = Math.max(dp(activity, 120), Math.round(screenH * (savedPct / 100f)) - dp(activity, 50));
+
+            // Drag handle so users on any screen ratio can slide +/- vertically out of the middle (MAP-02 polish).
+            TextView grip = new TextView(activity);
+            grip.setText("≡");
+            grip.setTextColor(0x99FFFFFF);
+            grip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            grip.setGravity(Gravity.CENTER);
+            grip.setPadding(0, dp(activity, 2), 0, dp(activity, 2));
+            grip.setOnTouchListener(new View.OnTouchListener() {
+                private float downRawY;
+                private int startTop;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent ev) {
+                    FrameLayout.LayoutParams curLp = (FrameLayout.LayoutParams) cluster.getLayoutParams();
+                    int h = root.getHeight() > 0 ? root.getHeight() : screenH;
+                    switch (ev.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downRawY = ev.getRawY();
+                            startTop = curLp.topMargin;
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            int next = Math.max(dp(activity, 96),
+                                    Math.min(h - dp(activity, 170), startTop + Math.round(ev.getRawY() - downRawY)));
+                            curLp.topMargin = next;
+                            cluster.setLayoutParams(curLp);
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            int pct = Math.max(18, Math.min(82, Math.round(((curLp.topMargin + dp(activity, 50)) * 100f) / Math.max(1, h))));
+                            ZaxorMapsPrefs.setInt(activity, ZaxorMapsPrefs.KEY_ZOOM_CLUSTER_Y_PCT, pct);
+                            return true;
+                        default:
+                            return false;
+                    }
+                }
+            });
+            cluster.addView(grip, 0, new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 20)));
             root.addView(cluster, lp);
         } catch (Throwable ignored) {}
     }
@@ -333,6 +461,50 @@ public final class MapsViewDeclutterAndZoomEngine {
             }, s * 16L);
         }
         ZaxorMapsPrefs.recordHit(zoomIn ? "zoom.in" : "zoom.out");
+    }
+
+    /**
+     * Synthesizes a smooth 2-finger parallel vertical drag gesture (Google Maps standard 3D tilt gesture)
+     * so city-speed auto-tilt works across all Maps versions without touching obfuscated camera APIs.
+     */
+    public static void performSyntheticTilt(final Activity activity, final boolean tilt3d) {
+        if (activity == null || activity.getWindow() == null) return;
+        final View decor = activity.getWindow().getDecorView();
+        final float cx = decor.getWidth() * 0.5f;
+        final float cy = decor.getHeight() * 0.52f;
+        if (cx <= 0f || cy <= 0f) return;
+
+        final float halfGapX = dp(activity, 48);
+        final float travelY = dp(activity, tilt3d ? -68 : 68); // 2-finger slide up = tilt 3D, slide down = flatten
+        final int steps = 7;
+        final long baseTime = SystemClock.uptimeMillis();
+
+        dispatchTwoFingerEvent(decor, baseTime, baseTime, MotionEvent.ACTION_DOWN,
+                cx - halfGapX, cy, cx + halfGapX, cy, 1);
+        dispatchTwoFingerEvent(decor, baseTime, baseTime + 10,
+                MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                cx - halfGapX, cy, cx + halfGapX, cy, 2);
+
+        for (int s = 1; s <= steps; s++) {
+            final int step = s;
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    float y = cy + travelY * (step / (float) steps);
+                    long now = baseTime + 15L + step * 16L;
+                    dispatchTwoFingerEvent(decor, baseTime, now, MotionEvent.ACTION_MOVE,
+                            cx - halfGapX, y, cx + halfGapX, y, 2);
+                    if (step == steps) {
+                        dispatchTwoFingerEvent(decor, baseTime, now + 8L,
+                                MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                                cx - halfGapX, y, cx + halfGapX, y, 2);
+                        dispatchTwoFingerEvent(decor, baseTime, now + 14L,
+                                MotionEvent.ACTION_UP, cx - halfGapX, y, cx + halfGapX, y, 1);
+                    }
+                }
+            }, s * 16L);
+        }
+        ZaxorMapsPrefs.recordHit(tilt3d ? "zoom.tilt_3d" : "zoom.tilt_flat");
     }
 
     private static void dispatchTwoFingerEvent(

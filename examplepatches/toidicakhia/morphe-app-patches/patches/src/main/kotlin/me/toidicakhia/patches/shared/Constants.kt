@@ -36,18 +36,22 @@ object Constants {
         )
     )
 
-    // HTTP Sniffer 3.0.6-ad_mob (version code 181), distributed as an APKCube/APKM
-    // bundle with a base APK plus arm64-v8a and density splits (Android 10+).
-    // All Unlock VIP fingerprints were verified against this exact build.
+    // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
+    // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
+    // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
+    // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
+    // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
+    // fingerprints were verified against this exact build (base APK SHA-256
+    // 0d8cacdbf5b74663c5377c7147006b478dcc9471c3162035ab31d787eaece74e).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
         name = "HTTP Sniffer",
         packageName = "com.anetcapture.mock",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "3.0.6-ad_mob",
-                versionCode = 181,
+                version = "3.1.1-ad_mob",
+                versionCode = 186,
                 minSdk = 29
             )
         )
@@ -90,7 +94,30 @@ object Constants {
         )
     )
 
-    // VTVGo 12.12.01 (version code 260941), distributed as XAPK/APKM bundles with
+    // Universal Copy 7.2.3 distributed as an APKM bundle (APKMirror,
+    // Android 12L+) with a base APK plus
+    // arch/density/locale splits. This build carries version code 110 instead
+    // of the XAPK's 111, but the signing certificate is unchanged and every
+    // fingerprint was verified against its base APK (SHA-256
+    // 6f715dfe5119a3a9f24c1fb0813dc5078360e8b61c83ee439945eef1dabc3dcc).
+    val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
+        name = "Universal Copy",
+        packageName = "com.camel.corp.universalcopy",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4B5CBA,
+        signatures = setOf(
+            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.2.3",
+                versionCode = 110,
+                minSdk = 32
+            )
+        )
+    )
+
+    // VTVGo 12.12.10 (version code 260946), distributed as XAPK/APKM bundles with
     // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
@@ -102,24 +129,28 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.01",
-                versionCode = 260941,
+                version = "12.12.10",
+                versionCode = 260946,
                 minSdk = 32
             )
         )
     )
 
-    // Locket Widget 2.2.0 (version code 661), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits. APKMirror publishes two
-    // Android variants of this build: Android 12L+ (API 32, 120-480dpi) and
-    // Android 8.1+ (API 27, 480-640dpi). The two base APKs carry identical DEX
-    // code and resource IDs (only the manifest minSdk and density resources
-    // differ) and the signing certificate is unchanged, so a single target
-    // covers both: every fingerprint was verified against both APKM bundles
-    // (…_4arch_6dpi_…_a1a060f369a8fd62f97e3536e317437f… and
-    // …_4arch_2dpi_…_d384d5cc708aaf0f27dc998964e63439…). This is a native
-    // Kotlin/Compose rewrite of the app: no React Native/Hermes bundle ships
-    // in the APK any more.
+    // Locket Widget 2.2.3 (version code 671), distributed as an APKM bundle
+    // with a base APK plus ABI/locale/density splits. APKMirror publishes
+    // three variants of this build: universal Android 12L+ (API 32,
+    // 120-480dpi), universal Android 8.1+ (API 27, 480-640dpi) and arm64-v8a
+    // Android 10+ (API 29, 480-640dpi). All three base APKs carry byte-identical
+    // DEX code (verified by MD5: classes.dex
+    // 26f55a62ecfa41d9c90432f7d120bc23, classes2.dex
+    // f149f828fb0014bac52d85da4d337acd, classes3.dex
+    // 39fe483a4e9c5f5aaa69f598fe7d8bc2); only the manifest minSdk and density
+    // resources differ, and the signing certificate is unchanged, so a single
+    // target covers all of them: every fingerprint was verified against all
+    // three APKM bundles
+    // (…_4arch_6dpi_…_23ec46ea80d74f392e0759dcf7ab6f02…,
+    // …_4arch_2dpi_…_c2691f395cfd5cad161eb346790cd4fa… and
+    // …_1arch_2dpi_…_92c9dc06900c32743cafa23f46935d48…).
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",
@@ -130,8 +161,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.2.0",
-                versionCode = 661,
+                version = "2.2.3",
+                versionCode = 671,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )
@@ -171,6 +202,48 @@ object Constants {
                 version = "1.33.0",
                 versionCode = 70,
                 minSdk = 32
+            )
+        )
+    )
+
+    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
+    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // (Android 12+). It ships the VM-based PairIP variant, whose signature
+    // check expects this signing certificate.
+    val CALC991_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 32
+            )
+        )
+    )
+
+    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
+    // dex code and signing certificate are identical to the XAPK build; only
+    // the native library split and the base manifest minSdk (24) differ.
+    val CALC991_APKS_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 24
             )
         )
     )

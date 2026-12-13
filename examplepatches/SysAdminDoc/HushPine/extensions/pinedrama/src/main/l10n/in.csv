@@ -1413,7 +1413,6 @@ Save comments to Favorites,Simpan komentar ke Favorit
 Comment sort and dislike styles,Urutan komentar dan gaya tidak suka
 "Message bubble colors, Inbox archive and sharing to more chats","Warna gelembung pesan, arsip Kotak Masuk, dan berbagi ke lebih banyak chat"
 Visual search,Pencarian visual
-AI Self,AI Self
 Long-press menu on every post,Menu tekan lama di setiap postingan
 PineDrama's hold to speed up,Tahan untuk mempercepat dari PineDrama
 PineDrama's background play and Auto scroll,Putar di latar belakang dan gulir otomatis dari PineDrama
@@ -1908,20 +1907,8 @@ Hide CAPTCHA popups,Sembunyikan popup CAPTCHA
 "Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.","Lewati teka-teki yang ditampilkan PineDrama saat kamu hanya menjelajah. Teka-teki tepat setelah kamu menyukai, mengikuti, atau berkomentar tetap muncul, begitu juga pemeriksaan masuk, SMS, dan dua langkah. Jika ada yang berhenti berfungsi, matikan ini."
 Hide CAPTCHA popups in HushPine skips these,Sembunyikan popup CAPTCHA di HushPine melewati ini
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.,Macet? Matikan Sembunyikan popup CAPTCHA.
-Unsent messages,Pesan yang ditarik
-Keep unsent messages,Simpan pesan yang ditarik
-"When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.","Saat seseorang menarik pesan, pesan itu tetap ada di obrolanmu dan tidak hilang. Pesan yang kamu tarik sendiri tetap dihapus."
-Kept so far: %1$d,Disimpan sejauh ini: %1$d
-Mark kept messages,Tandai pesan yang disimpan
-"Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.","Menambahkan (ditarik) setelah teks pesan yang disimpan, agar kamu bisa membedakannya dari yang lain."
-(unsent),(ditarik)
-Clear kept messages,Hapus pesan yang disimpan
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.,Menghapus semua pesan yang disimpan. Setiap obrolan menampilkan pemberitahuan biasa dari PineDrama bahwa sebuah pesan telah ditarik.
-Nothing has been kept,Belum ada yang disimpan
-Removing the kept messages,Menghapus pesan yang disimpan
-Removed: %1$d,Dihapus: %1$d
-"Some are still there. Open your Inbox, then try again.","Sebagian masih ada. Buka Kotak Masuk, lalu coba lagi."
-PineDrama isn't ready. Open your Inbox first.,PineDrama belum siap. Buka Kotak Masuk dulu.
 TikTok can see this. Using it might get your account banned.,TikTok bisa melihat ini. Memakainya bisa membuat akunmu diblokir.
 Hide the share prompt after a like,Sembunyikan ajakan berbagi setelah suka
 Stop the bubble that asks you to share a video with friends after you like it.,Menghentikan gelembung yang meminta kamu berbagi video dengan teman setelah menyukainya.
+Clean full screen,Layar penuh bersih
+"In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.","Saat layar penuh, menyembunyikan hitung mundur ke video berikutnya dan judul di atas setiap episode baru. Dalam Tampilan bersih, bilah bawah hanya muncul setelah video diketuk, dan bilah status serta navigasi Android disembunyikan."

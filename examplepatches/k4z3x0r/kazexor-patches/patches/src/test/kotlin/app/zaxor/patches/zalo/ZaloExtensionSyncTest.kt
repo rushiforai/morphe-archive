@@ -182,7 +182,7 @@ class ZaloExtensionSyncTest {
                 }
             }
         }
-        assertTrue(totalNamed == 60, "Expected 60 modular Zalo Studio & Feature patches (55 default ON, 5 opt-in OFF), found $totalNamed")
+        assertTrue(totalNamed == 61, "Expected 61 modular Zalo Studio & Feature patches (56 default ON, 5 opt-in OFF), found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,
             "Zalo default=false patches drifted! Expected $allowedOptInVars, found $foundOff",
@@ -233,6 +233,21 @@ class ZaloExtensionSyncTest {
                 videoPatch.contains("->onUseProgram(I)V") &&
                 videoPatch.contains("->onReleaseShader(Ljava/lang/Object;)V"),
             "EnhanceVideoCallsPatch must wire per-GlShader EGLContext-safe beauty hooks (#104/#105)",
+        )
+
+        val rcPatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloRemoteConfigPatch.kt").readText()
+        for (forbiddenPin in listOf("Lvpl;", "Llrl;", "Lmql;", "Lavj;")) {
+            assertFalse(rcPatch.contains(forbiddenPin), "Hardcoded R8 descriptor '$forbiddenPin' found in ZaloRemoteConfigPatch.kt")
+        }
+        assertTrue(
+            rcPatch.contains("->filterInt(Ljava/lang/String;I)I") &&
+                rcPatch.contains("->filterMqlInt(Ljava/lang/String;I)I") &&
+                rcPatch.contains("->filterBool(Ljava/lang/String;Z)Z") &&
+                rcPatch.contains("->filterLong(Ljava/lang/String;J)J") &&
+                rcPatch.contains("->filterJson(Ljava/lang/String;Lorg/json/JSONObject;)Lorg/json/JSONObject;") &&
+                rcPatch.contains("->filterLegacyBool(Ljava/lang/String;Z)Z") &&
+                rcPatch.contains("->filterLegacyInt(Ljava/lang/String;I)I"),
+            "ZaloRemoteConfigPatch must bind all 7 central Remote Config & Legacy Prefs DEX bridges",
         )
     }
 

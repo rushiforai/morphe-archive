@@ -28,7 +28,6 @@ import java.util.List;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.navigation.LiquidGlassNav;
-import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
@@ -57,7 +56,6 @@ final class ModernHeaderScreen implements ViewTreeObserver.OnGlobalLayoutListene
     private final ViewGroup frame;
     final ViewGroup bar;
     final View pager;
-    private final boolean glass;
     private final boolean dark;
     final int pillRow;
     private final int searchButtonId;
@@ -81,11 +79,10 @@ final class ModernHeaderScreen implements ViewTreeObserver.OnGlobalLayoutListene
     /** Page padding and overlay lifting. */
     final HeaderPages pages = new HeaderPages(this);
 
-    ModernHeaderScreen(ViewGroup frame, ViewGroup bar, View pager, boolean glass) {
+    ModernHeaderScreen(ViewGroup frame, ViewGroup bar, View pager) {
         this.frame = frame;
         this.bar = bar;
         this.pager = pager;
-        this.glass = glass;
         Context themed = bar.getContext();
         dark = ZaloUi.isDarkMode(themed);
         pillRow = LiquidGlassNav.dp(frame, PILL_ROW_DP);
@@ -98,7 +95,7 @@ final class ModernHeaderScreen implements ViewTreeObserver.OnGlobalLayoutListene
     void install() {
         Context context = bar.getContext();
         int index = frame.indexOfChild(bar);
-        background = glass ? glassBackground(context) : flatBackground(context);
+        background = flatBackground(context);
         FrameLayout.LayoutParams backgroundParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP);
         searchRow = searchRow(context);
@@ -133,20 +130,6 @@ final class ModernHeaderScreen implements ViewTreeObserver.OnGlobalLayoutListene
     private View flatBackground(Context context) {
         FrameLayout view = new FrameLayout(context);
         view.setBackgroundColor(surfaceColor(context, dark));
-        addDivider(view, context);
-        return view;
-    }
-
-    private View glassBackground(Context context) {
-        LiquidGlassView view = new LiquidGlassView(context);
-        view.setElevation(0f);
-        view.setCornerRadius(0f);
-        view.setBackdropSource(pager);
-        view.setBackdropBaseColor(LiquidGlassNav.baseColor(frame, context));
-        view.setDynamicBackground(true);
-        LiquidGlassNav.applyLook(view, context, LiquidGlassNav.GlassConfig.fromPrefs(context), dark);
-        // The whole header is not a button.
-        view.setPressEffect(false);
         addDivider(view, context);
         return view;
     }

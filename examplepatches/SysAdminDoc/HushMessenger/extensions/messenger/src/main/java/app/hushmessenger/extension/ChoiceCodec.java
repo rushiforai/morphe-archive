@@ -94,6 +94,7 @@ final class ChoiceCodec {
         bools(CallRecordings.CHAT_PREFIX, CallRecording.KEY),
         text(CallCaptions.HEARD_LANGUAGE, CallCaptions.KEY),
         text(CallCaptions.SHOWN_LANGUAGE, CallCaptions.KEY),
+        text(CallCaptions.DETECT_LANGUAGES, CallCaptions.KEY),
         text(ThemeFile.KEY, MaterialYouTheme.KEY),
         text(MaterialYouTheme.STYLE_KEY, MaterialYouTheme.KEY),
         bool("material_you_black", MaterialYouTheme.KEY),

@@ -446,8 +446,8 @@ public final class ZaloRecalledVaultStore {
     public static String renderPlainText(List<Entry> entries, boolean vietnamese) {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         StringBuilder sb = new StringBuilder(Math.max(256, entries == null ? 256 : entries.size() * 80));
-        sb.append(vietnamese ? "=== Zalo X0R — Kho tin nh\u1eafn \u0111\u00e3 thu h\u1ed3i ===\n"
-            : "=== Zalo X0R — Recalled Message Vault ===\n");
+        sb.append(vietnamese ? "=== Zalo Aurora — Kho tin nh\u1eafn \u0111\u00e3 thu h\u1ed3i ===\n"
+            : "=== Zalo Aurora — Recalled Message Vault ===\n");
         sb.append(vietnamese ? "Xu\u1ea5t l\u00fac: " : "Exported: ").append(fmt.format(new Date())).append('\n');
         sb.append(vietnamese ? "T\u1ed5ng s\u1ed1 m\u1ee5c: " : "Entries: ")
             .append(entries == null ? 0 : entries.size()).append("\n\n");

@@ -100,6 +100,7 @@ val unlockCodecsAndHdrPatch = patch(
             "isHdr10Enabled" to "shouldEnableHdr10",
             "isDolbyVisionEnabled" to "shouldEnableDolbyVision",
             "isAV1Hdr10PlusEnabled" to "shouldEnableAv1Hdr10Plus",
+            "shouldDisablePip" to "shouldDisablePip",
         )
 
         var patchedCount = 0

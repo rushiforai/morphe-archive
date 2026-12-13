@@ -1,3 +1,15 @@
+## [4.9.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0...v4.9.1) (2026-12-12)
+
+### Bug Fixes
+
+* a stitched playlist never goes backwards: a poll holding only segments the player has, older than its newest, gives the last playlist again (Mor 2.2.2) ([df7a8ec](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/df7a8ec898982fe2c143b0b841372d0de57805a3))
+
+## [4.9.1-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0...v4.9.1-dev.1) (2026-12-12)
+
+### Bug Fixes
+
+* a stitched playlist never goes backwards: a poll holding only segments the player has, older than its newest, gives the last playlist again (Mor 2.2.2) ([df7a8ec](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/df7a8ec898982fe2c143b0b841372d0de57805a3))
+
 ## [4.9.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.8.0...v4.9.0) (2026-12-10)
 
 ### Bug Fixes

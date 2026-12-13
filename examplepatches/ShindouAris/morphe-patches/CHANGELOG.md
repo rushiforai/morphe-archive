@@ -1,3 +1,19 @@
+## [1.16.0](https://github.com/ShindouAris/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-13)
+
+### ✨ New Features
+
+* **maps:** rework V1 alerts and make phone overlays draggable ([d111cd2](https://github.com/ShindouAris/morphe-patches/commit/d111cd2e03a692a314cbf43e678d9a3d824a43d4))
+
+### 🐛 Bug Fixes
+
+* **maps:** refine Android Auto alert placement ([c1c5823](https://github.com/ShindouAris/morphe-patches/commit/c1c58231232536767de577a5a2446509b2aa9ed1))
+
+## [1.15.0](https://github.com/ShindouAris/morphe-patches/compare/v1.14.1...v1.15.0) (2026-12-13)
+
+### ✨ New Features
+
+* **maps:** improve phone speed overlay and alert positioning ([a801b34](https://github.com/ShindouAris/morphe-patches/commit/a801b3428d3ae6bacb6efd8377d689b81f6ded68))
+
 ## [1.14.1](https://github.com/ShindouAris/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-12)
 
 ### 🐛 Bug Fixes

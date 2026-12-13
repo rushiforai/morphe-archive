@@ -1,0 +1,67 @@
+title: "idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Before you post, please read the [pinned post](https://github.com/semicoloncolonel/tv-stream-patches/discussions/categories/ideas), which lists what is out of scope.
+
+        If someone has already posted your idea, upvote it with the arrow on the first post instead of starting a new one. Votes on one post are how I see what people want most. A comment that says only "+1" does not count as a vote.
+
+        This category is for Android TV apps. For a phone app or patch, use the [phone patch source's discussions](https://github.com/semicoloncolonel/mobile-enhancement-patches/discussions). To report a problem with a patch that already exists, [open an issue](https://github.com/semicoloncolonel/tv-stream-patches/issues/new/choose) instead.
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you post
+      options:
+        - label: "I searched the [ideas](https://github.com/semicoloncolonel/tv-stream-patches/discussions/categories/ideas) and the [open and closed issues](https://github.com/semicoloncolonel/tv-stream-patches/issues?q=is%3Aissue) and did not find this idea."
+          required: true
+        - label: "I read the pinned post, and this idea is not out of scope."
+          required: true
+        - label: "I searched the [Morphe patches site](https://morphe-patches.software/) and no other patch source already does this."
+          required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of idea
+      options:
+        - A new app
+        - A new patch for an app that is already supported
+        - Support for the Android TV build of a supported app
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App name
+      placeholder: "Pluto TV"
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Play Store link
+      description: The link includes the package name, such as `tv.pluto.android`, which is how I find the right app.
+      placeholder: "https://play.google.com/store/apps/details?id=..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The version you have installed, from the app's page in Android Settings.
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What the patch should do
+      description: For example, which ads, prompts, or tracking to remove. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Links, other projects that patch this app, or anything else that could help.

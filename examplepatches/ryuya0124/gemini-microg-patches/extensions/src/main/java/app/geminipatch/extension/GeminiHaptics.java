@@ -1,6 +1,9 @@
 package app.geminipatch.extension;
 
 import android.content.Context;
+import android.content.ComponentName;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
@@ -39,7 +42,43 @@ import java.util.List;
 public final class GeminiHaptics {
     private static final String GEMINI = "geminipatch_haptic_feedback";
     private static final String GOOGLE = "geminipatch_google_haptic_feedback";
-    private static final String[] SETTINGS = { GEMINI, GOOGLE };
+    private static final String HIDE_ICON = "geminipatch_hide_google_icon";
+    private static final String[] SETTINGS = { GEMINI, GOOGLE, HIDE_ICON };
+
+    // Only the clone's launcher alias can be changed. Never disable its target activity.
+    private static ComponentName launcher(Context context) {
+        if (!"com.google.android.googlequicksearchbox.morphe".equals(context.getPackageName())) return null;
+        ComponentName alias = new ComponentName(context, "app.geminipatch.extension.GoogleLauncher");
+        try {
+            ActivityInfo info = context.getPackageManager().getActivityInfo(alias, PackageManager.MATCH_DISABLED_COMPONENTS);
+            if ("com.google.android.apps.search.googleapp.activity.GoogleAppActivity".equals(info.targetActivity))
+                return alias;
+        } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {}
+        return null;
+    }
+
+    private static boolean iconHidden(Context context) {
+        ComponentName alias = launcher(context);
+        try {
+            return alias != null && context.getPackageManager().getComponentEnabledSetting(alias)
+                    == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+        } catch (RuntimeException ignored) { return false; }
+    }
+
+    private static boolean setIconHidden(Context context, boolean hidden) {
+        ComponentName alias = launcher(context);
+        if (alias == null) return false;
+        try {
+            context.getPackageManager().setComponentEnabledSetting(alias,
+                    hidden ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                            : PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP);
+            return iconHidden(context) == hidden;
+        } catch (RuntimeException unavailable) {
+            Log.w("GeminiPatch", "Cannot change Google launcher visibility", unavailable);
+            return false;
+        }
+    }
     private static volatile Context application;
 
     private GeminiHaptics() {}
@@ -76,11 +115,12 @@ public final class GeminiHaptics {
             List<?> rows = composeList ? (List<?>) readField(screen.getClass(), member[4]).get(screen) : null;
 
             for (String key : SETTINGS) {
+            if (HIDE_ICON.equals(key) && launcher(context) == null) continue;
                 if (composeList ? containsKey(rows, keyField, key) : find.invoke(screen, key) != null) continue;
                 Object toggle = constructor.newInstance(context, null);
                 setKey.invoke(toggle, key);
                 setTitle.invoke(toggle, title(context, key));
-                setIcon.invoke(toggle, vibrationIcon(context));
+                setIcon.invoke(toggle, settingIcon(context, key));
                 persistent.setBoolean(toggle, false);
                 checked.invoke(toggle, isEnabled(context, key));
                 listener.set(toggle, Proxy.newProxyInstance(loader, new Class<?>[] { listener.getType() },
@@ -88,7 +128,7 @@ public final class GeminiHaptics {
                 add.invoke(screen, toggle);
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.w("GeminiPatch", "Cannot add the vibration setting to Gemini settings", e);
+            Log.w("GeminiPatch", "Cannot add Gemini settings", e);
         }
     }
 
@@ -143,22 +183,23 @@ public final class GeminiHaptics {
         float density = context.getResources().getDisplayMetrics().density;
         int horizontalPadding = Math.round(16 * density);
         for (String key : SETTINGS) {
+            if (HIDE_ICON.equals(key) && launcher(context) == null) continue;
             Switch toggle = new Switch(context);
             toggle.setText(title(context, key));
-            toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(vibrationIcon(context), null, null, null);
+            toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(settingIcon(context, key), null, null, null);
             toggle.setCompoundDrawablePadding(Math.round(12 * density));
             toggle.setChecked(isEnabled(context, key));
             toggle.setMinHeight(Math.round(48 * density));
             toggle.setPaddingRelative(horizontalPadding, 0, horizontalPadding, 0);
             ToggleBinding binding = new ToggleBinding(toggle, horizontalPadding, key);
             toggle.setOnCheckedChangeListener(binding);
-            if (GOOGLE.equals(key)) layout.setOnApplyWindowInsetsListener(binding);
+            layout.setOnApplyWindowInsetsListener(binding);
             layout.addView(toggle, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         return layout;
     }
 
-    private static Drawable vibrationIcon(Context context) {
+    private static Drawable settingIcon(Context context, String key) {
         Resources resources = context.getResources();
         int size = Math.round(24 * resources.getDisplayMetrics().density);
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -180,6 +221,19 @@ public final class GeminiHaptics {
 
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(size / 24f, size / 24f);
+        if (HIDE_ICON.equals(key)) {
+            stroke.setStrokeWidth(1.8f);
+            for (int left : new int[]{4, 14}) {
+                for (int top : new int[]{4, 14})
+                    canvas.drawRoundRect(left, top, left + 6, top + 6, 1.5f, 1.5f, stroke);
+            }
+            Paint clear = new Paint(stroke);
+            clear.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+            clear.setStrokeWidth(5);
+            canvas.drawLine(3, 3, 21, 21, clear);
+            canvas.drawLine(3, 3, 21, 21, stroke);
+            return new BitmapDrawable(resources, bitmap);
+        }
         canvas.drawRoundRect(7, 3, 17, 21, 2, 2, stroke);
 
         // Phone outline and mirrored vibration lines from the design proposed in Issue #8.
@@ -247,6 +301,21 @@ public final class GeminiHaptics {
 
     public static void setApplicationContext(Context context) {
         application = context;
+        // Called by the Application constructor before attachBaseContext. Wait until
+        // binding finishes. Initialize once per install, never overwrite a user choice.
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override public void run() {
+                try {
+                    ComponentName alias = launcher(context);
+                    if (alias != null && context.getPackageManager().getComponentEnabledSetting(alias)
+                            == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
+                        setIconHidden(context, false);
+                    }
+                } catch (RuntimeException e) {
+                    Log.w("GeminiPatch", "Cannot initialize Google launcher", e);
+                }
+            }
+        });
     }
 
     public static void performVibration(Vibrator vibrator, VibrationEffect effect) {
@@ -267,6 +336,7 @@ public final class GeminiHaptics {
     }
 
     private static boolean isEnabled(Context context, String key) {
+        if (HIDE_ICON.equals(key)) return iconHidden(context);
         try (FileInputStream input = context.openFileInput(key + ".state")) {
             int state = input.read();
             if (state == 0 || state == 1) return state == 1;
@@ -279,6 +349,7 @@ public final class GeminiHaptics {
     }
 
     private static boolean saveEnabled(Context context, String key, boolean enabled) {
+        if (HIDE_ICON.equals(key)) return setIconHidden(context, enabled);
         File temporary = null;
         try {
             File destination = context.getFileStreamPath(key + ".state");
@@ -304,11 +375,11 @@ public final class GeminiHaptics {
     }
 
     private static String title(Context context, String key) {
-        if (GOOGLE.equals(key)) return isJapanese(context) ? "Googleアプリの振動" : "Google app vibration";
-        return isJapanese(context) ? "Geminiの振動" : "Gemini vibration";
-    }
-
-    private static boolean isJapanese(Context context) {
-        return "ja".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        if (HIDE_ICON.equals(key)) return new HapticText(context).hideIcon;
+        boolean google = GOOGLE.equals(key);
+        String language = context.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        if ("ja".equals(language)) return google ? "Googleアプリの振動" : "Geminiの振動";
+        if ("en".equals(language)) return google ? "Google app vibration" : "Gemini vibration";
+        return (google ? "Google · " : "Gemini · ") + new HapticText(context).vibration;
     }
 }

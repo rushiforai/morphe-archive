@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -85,6 +86,49 @@ private val SWITCHING_ACCEPT_BODY = """
     .end packed-switch
 """.trimIndent()
 
+/** 589's merged Consumer: the case field its accept reads first, the Object it holds, and the other lambda's call. */
+private const val CONSUMER_CASE = "$RECORDING_CONSUMER->\$t:I"
+private const val CONSUMER_HELD = "$RECORDING_CONSUMER->A00:Ljava/lang/Object;"
+private const val MERGED_OTHER_CALL = "LX/0RF;->A1N(Ljava/lang/Object;Ljava/lang/Object;)V"
+
+/** The other lambda's case, as 589's LX/Bxw; has it: the held object and the value go to a static, and the case returns. */
+private fun mergedOtherCase(extra: String = "") = listOf(
+    extra,
+    "iget-object v0, p0, $CONSUMER_HELD",
+    "invoke-static {v0, p1}, $MERGED_OTHER_CALL",
+    ":done",
+    "return-void",
+).filter { it.isNotEmpty() }.joinToString("\n")
+
+/** The detector's case cut down: the value is a Number, the held object is the detector, and its branches share the other case's return. */
+private fun mergedDetectorCase(extra: String = "", held: String = RECORDING_DETECTOR) = listOf(
+    "check-cast p1, Ljava/lang/Number;",
+    "iget-object v1, p0, $CONSUMER_HELD",
+    "check-cast v1, $held",
+    extra,
+    "invoke-virtual {v1}, $RECORDING_DETECTOR->A05()Z",
+    "move-result v0",
+    "if-eqz v0, :done",
+    "invoke-virtual {v1}, $RECORDING_DETECTOR->A06()V",
+    "goto :done",
+).filter { it.isNotEmpty() }.joinToString("\n")
+
+/** 589's accept: `$t` picks the case. By default a zero jumps to the detector's case, which comes second. */
+private fun mergedAcceptBody(
+    branch: String = "if-eqz v0, :second",
+    detectorFirst: Boolean = false,
+    other: String = mergedOtherCase(),
+    detector: String = mergedDetectorCase(),
+    read: String = "iget v0, p0, $CONSUMER_CASE",
+) = listOf(read, branch, if (detectorFirst) detector else other, ":second", if (detectorFirst) other else detector).joinToString("\n")
+
+private fun mergedRecordingFixture(
+    body: String = mergedAcceptBody(),
+    fields: List<String> = listOf("I", "Ljava/lang/Object;"),
+    names: List<String> = listOf("\$t", "A00"),
+) = screenRecordingFixture(accept = fixtureMethod(SYNTHETIC_RECORDING_CONSUMER, body, registers = 4),
+    consumerFields = fields, consumerFieldNames = names)
+
 private fun recordingRegistration(detector: String) = fixtureMethod("$detector->A04()V", """
     const/4 v0, 0x0
     invoke-interface {v0, v0, v0}, $ADD_SCREEN_RECORDING_CALLBACK
@@ -101,6 +145,7 @@ internal fun screenRecordingFixture(
     sheet: Method = fixtureMethod(SYNTHETIC_INSTANTS_SHEET_LOCK, sheetLockBody(), registers = 4),
     accept: Method = fixtureMethod(SYNTHETIC_RECORDING_CONSUMER, ACCEPT_BODY, registers = 3),
     consumerFields: List<String> = listOf(RECORDING_DETECTOR),
+    consumerFieldNames: List<String> = consumerFields.indices.map { "A0$it" },
     consumerInterfaces: List<String> = listOf(JAVA_CONSUMER),
     consumers: Int = 1,
     detectors: List<String> = listOf(RECORDING_DETECTOR),
@@ -109,7 +154,7 @@ internal fun screenRecordingFixture(
         val type = if (i == 0) RECORDING_CONSUMER else "LX/0RC$i;"
         val method = if (i == 0) accept else fixtureMethod(accept.hookId().replace(RECORDING_CONSUMER, type), ACCEPT_BODY, registers = 3)
         fixtureClass(type, listOf(method), interfaces = consumerInterfaces,
-            extraFields = consumerFields.mapIndexed { at, field -> instanceField(type, "A0$at", field) })
+            extraFields = consumerFields.mapIndexed { at, field -> instanceField(type, consumerFieldNames[at], field) })
     }
     return listOf(
         fixtureClass(observer.definingClass, listOf(observer), superclass = "Landroid/database/ContentObserver;"),
@@ -132,6 +177,36 @@ private fun assertSwitchFirst(before: List<Instruction>, after: List<Instruction
     assertEquals(4, (after[2] as BuilderOffsetInstruction).target.location.index, label)
     assertEquals(Opcode.RETURN_VOID, after[3].opcode, label)
     assertStockKept(before, after.drop(4), label)
+}
+
+/** Where each branch of a body lands, read before the hook goes in (a builder branch's target follows the code). */
+private fun List<Instruction>.recordingLandings(): Map<Int, Int> = indices
+    .filter { this[it] is OffsetInstruction && this[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA) }
+    .associateWith { branchTarget(it) }
+
+/**
+ * The switch sits where the detector's case starts: the branch that picked the case lands on it, its skip lands on the
+ * case's own first instruction, every other branch lands where it did, and nothing stock changes.
+ */
+private fun assertSwitchAtCase(before: List<Instruction>, landings: Map<Int, Int>, after: List<Instruction>, entry: RecordingEntry, label: String) {
+    val at = entry.at
+    fun moved(index: Int) = if (index < at) index else index + 4
+    assertEquals(before.size + 4, after.size, label)
+    assertEquals(Opcode.INVOKE_STATIC, after[at].opcode, label)
+    assertEquals("$SETTINGS->allowScreenshot()Z", (after[at] as ReferenceInstruction).reference.toString(), label)
+    assertEquals(Opcode.MOVE_RESULT, after[at + 1].opcode, label)
+    assertEquals(entry.selector, (after[at + 1] as OneRegisterInstruction).registerA, label)
+    assertEquals(Opcode.IF_EQZ, after[at + 2].opcode, label)
+    assertEquals(entry.selector, (after[at + 2] as OneRegisterInstruction).registerA, label)
+    assertEquals(at + 4, (after[at + 2] as BuilderOffsetInstruction).target.location.index, label)
+    assertEquals(Opcode.RETURN_VOID, after[at + 3].opcode, label)
+    assertEquals(before[at].opcode, after[at + 4].opcode, label)
+    assertEquals((before[at] as? ReferenceInstruction)?.reference?.toString(), (after[at + 4] as? ReferenceInstruction)?.reference?.toString(), label)
+    for ((from, to) in landings) {
+        val lands = (after[moved(from)] as BuilderOffsetInstruction).target.location.index
+        assertEquals(if (to == at) at else moved(to), lands, "$label: branch $from")
+    }
+    assertStockKept(before.filterIndexed { i, _ -> i != at }, after.filterIndexed { i, _ -> i !in at..at + 4 }, label)
 }
 
 class ScreenRecordingTest {
@@ -185,6 +260,47 @@ class ScreenRecordingTest {
         }
     }
 
+    @Test fun findsTheMergedRecordingConsumerWhicheverWayItsZeroCaseIsReached() {
+        assertEquals(SYNTHETIC_RECORDING_SITES, found(mergedRecordingFixture()))
+        assertEquals(SYNTHETIC_RECORDING_SITES, found(mergedRecordingFixture(mergedAcceptBody("if-nez v0, :second", detectorFirst = true))))
+    }
+
+    @Test fun mergedLookalikesAreNotFound() {
+        val cases = listOf(
+            "detector in the case a non-zero takes" to mergedRecordingFixture(mergedAcceptBody(detectorFirst = true)),
+            "detector jumped to on non-zero" to mergedRecordingFixture(mergedAcceptBody("if-nez v0, :second")),
+            "case read into another register than the branch's" to mergedRecordingFixture(mergedAcceptBody("if-eqz v1, :second")),
+            "case read off the value" to mergedRecordingFixture(mergedAcceptBody(read = "iget v0, p1, $CONSUMER_CASE")),
+            "case field under another name" to mergedRecordingFixture(names = listOf("A01", "A00")),
+            "a third field" to mergedRecordingFixture(fields = listOf("I", "Ljava/lang/Object;", "I"), names = listOf("\$t", "A00", "A01")),
+            "held object cast to two classes" to mergedRecordingFixture(mergedAcceptBody(
+                detector = mergedDetectorCase("iget-object v0, p0, $CONSUMER_HELD\ncheck-cast v0, $OTHER_DETECTOR"))),
+            "detector cast outside its case" to mergedRecordingFixture(mergedAcceptBody(
+                other = mergedOtherCase("iget-object v1, p0, $CONSUMER_HELD\ncheck-cast v1, $RECORDING_DETECTOR"))),
+            "another branch lands on the case" to mergedRecordingFixture(mergedAcceptBody(other = mergedOtherCase("if-eqz p1, :second"))),
+            "held object of another class" to mergedRecordingFixture(mergedAcceptBody(
+                detector = mergedDetectorCase(held = OTHER_DETECTOR))),
+        )
+        for ((label, fixture) in cases) assertEquals(SYNTHETIC_RECORDING_SITES - SYNTHETIC_RECORDING_CONSUMER, found(fixture), label)
+    }
+
+    @Test fun theMergedConsumerAsksWhereItsDetectorCaseStarts() {
+        val layouts = listOf(
+            Triple("zero case jumped to", mergedAcceptBody(), 5),
+            Triple("zero case falling through", mergedAcceptBody("if-nez v0, :second", detectorFirst = true), 2),
+        )
+        for ((label, body, at) in layouts) {
+            val site = findScreenRecordingSites(mergedRecordingFixture(body)).single { it.hookId() == SYNTHETIC_RECORDING_CONSUMER }
+            val entry = site.recordingDetectorEntry()!!
+            assertEquals(listOf<Any>(at, 0, RECORDING_DETECTOR), listOf(entry.at, entry.selector, entry.detector), label)
+            val method = MutableMethod(site)
+            val before = method.recordingCode()
+            val landings = before.recordingLandings()
+            injectControl("allow_screenshot", mapOf("allow_screenshot" to listOf(method)))
+            assertSwitchAtCase(before, landings, method.recordingCode(), entry, label)
+        }
+    }
+
     @Test fun everySupportedBuildHooksItsFourRecordingSites() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
@@ -211,8 +327,12 @@ class ScreenRecordingTest {
             for (site in sites) {
                 val method = MutableMethod(site)
                 val before = method.recordingCode()
+                val landings = before.recordingLandings()
+                val entry = site.recordingDetectorEntry()
+                assertEquals(site.isMergedRecordingAccept(), entry != null, "$code ${site.hookId()}")
                 injectControl("allow_screenshot", mapOf("allow_screenshot" to listOf(method)))
-                assertSwitchFirst(before, method.recordingCode(), "$code ${site.hookId()}")
+                if (entry == null) assertSwitchFirst(before, method.recordingCode(), "$code ${site.hookId()}")
+                else assertSwitchAtCase(before, landings, method.recordingCode(), entry, "$code ${site.hookId()}")
             }
         }
     }

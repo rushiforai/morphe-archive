@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0-dev.1** (`dev`) · **45 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.0.0-dev.1** (`dev`) · **46 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,10 +20,11 @@
 | **Chat heads instead of Android bubbles** | Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer. |
 | **Chat reaction picker** | Allow the enabled chat reaction UI without a matching subscription package. |
 | **Clone package** | Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
-| **Conversation folders** | Adds a liquid glass tab bar to the top of Messages: All, Focused, Other, Unread, Personal, Groups and your own folders. Long-press a conversation to add it to folders. Configurable in Nezumi Settings. |
+| **Conversation labels** | Unlocks Zalo's built-in conversation labels (Thẻ phân loại): show, assign, manage and filter by label, synced with Zalo Web/PC. Adds a liquid glass tab bar to the top of Messages: All, Other, Unread, Personal, Groups and one tab per label (long-press a label tab to edit it, + creates a label). Tabs are arranged, and the bar switched off, in Nezumi Settings. |
 | **Custom accent color** | Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. Applied after restarting Zalo. |
 | **Custom app icon and name** | Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional alternate app name can be switched there too; when one is supplied, App info, notifications and the share sheet always show it. Text inside Zalo is not changed.<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +3 more</sub> |
 | **Custom font** | Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts. |
+| **Custom gallery picker** | Always shows the gallery button in the chat picker and lets it open any installed gallery or file app instead of Google Photos; the picked files join the picker's selection to review and send. Asks which app on first use; long-press the button to change it. A default app can be set in the patch options.<br><sub>Options: Default gallery app</sub> |
 | **Custom sounds** | Choose custom notification and incoming-call sounds in Nezumi's Settings. |
 | **Customize navigation tabs** | Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts. |
 | **Export chat history** | Adds an Export chat row to chat info that saves the messages and photos stored on this device as a ZIP file with a chat-style HTML page. |
@@ -42,7 +43,7 @@
 | **Lock chats** | Lock individual chats behind your fingerprint or screen lock. Locked chats open only after you authenticate, and stay open until you leave the app or turn the screen off (optionally a few minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting. |
 | **Message input lines** | Adds a setting to change how many lines the chat message input shows before scrolling. |
-| **Modern UI** | Modern reskin of Zalo's UI. Main screen: flat theme header (optional liquid glass), the Zalo wordmark and a search bar that folds away while the list scrolls. Chat screen: rounded message bubbles that join along a run, an accent fill with white text for sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, the sender name above the first one, restyled reply cards and bubbleless stickers, message times that appear under a text bubble when it is tapped, the status of the last sent message and plain date separators. Each part can be switched off in Nezumi Settings. |
+| **Modern UI** | Modern reskin of Zalo's UI. Main screen: flat theme header, the Zalo wordmark and a search bar that folds away while the list scrolls. Chat screen: rounded message bubbles that join along a run, an accent fill with white text for sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, the sender name above the first one, restyled reply cards and bubbleless stickers, message times that appear under a text bubble when it is tapped, the status of the last sent message and plain date separators. Each part can be switched off in Nezumi Settings. |
 | **Mute @All notifications** | Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options. |
 | **Native signature fix** | Allow Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Notification keyword filter** | Hides notifications whose content contains one of your keywords. Messages that mention you are still notified. Keywords are set in Nezumi Settings. |

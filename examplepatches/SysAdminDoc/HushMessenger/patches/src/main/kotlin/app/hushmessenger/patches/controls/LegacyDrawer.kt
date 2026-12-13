@@ -358,15 +358,22 @@ internal fun prepareLegacyDrawer(
             ?: drawerChanged("settings icon construction changed")
         val iconCtor = iconCode[iconBuild].drawerRef() as? MethodReference ?: drawerChanged("settings icon constructor changed")
         val iconArgs = iconCode[iconBuild].drawerArgs()
+        // 589 gives the icon a third, nullable Integer, which the factory loads as a zero before anything else.
+        val padded = iconCtor.drawerParams().size == 3
+        val from = if (padded) 1 else 0
+        if (padded && (iconCode[0].opcode != Opcode.CONST_4 || (iconCode[0] as NarrowLiteralInstruction).narrowLiteral != 0 ||
+                iconCtor.drawerParams()[2] != "Ljava/lang/Integer;" || iconArgs.size != 4 ||
+                iconArgs[3] != (iconCode[0] as OneRegisterInstruction).registerA || iconArgs.toSet().size != 4))
+            drawerChanged("settings icon is not freshly constructed")
         // 584.1's second arm64 family keeps the factory on the icon's parent type (G7K.A00 returns a new G7P).
         if (!models.subtype(icon.returnType, icon.definingClass) || iconCtor.definingClass != icon.returnType || iconCtor.name != "<init>" ||
-            iconCtor.drawerParams().size != 2 || iconCtor.drawerParams()[0] != glyph.type || iconArgs.size != 3 ||
+            iconCtor.drawerParams().size != 2 + from || iconCtor.drawerParams()[0] != glyph.type || iconArgs.size != 3 + from ||
             iconArgs[1] != iconFactory.implementation!!.registerCount - 1 ||
-            iconCode.size != 4 || iconCode[0].opcode != Opcode.SGET_OBJECT || iconCode[1].opcode != Opcode.NEW_INSTANCE ||
-            iconCode[1].drawerRef().toString() != icon.returnType || (iconCode[1] as OneRegisterInstruction).registerA != iconArgs[0] ||
-            iconCode[3].opcode != Opcode.RETURN_OBJECT || (iconCode[3] as OneRegisterInstruction).registerA != iconArgs[0] ||
-            (iconCode[0] as OneRegisterInstruction).registerA != iconArgs[2]) drawerChanged("settings icon is not freshly constructed")
-        val color = iconCode[0].drawerRef() as? FieldReference ?: drawerChanged("settings icon color changed")
+            iconCode.size != 4 + from || iconCode[from].opcode != Opcode.SGET_OBJECT || iconCode[from + 1].opcode != Opcode.NEW_INSTANCE ||
+            iconCode[from + 1].drawerRef().toString() != icon.returnType || (iconCode[from + 1] as OneRegisterInstruction).registerA != iconArgs[0] ||
+            iconCode[from + 3].opcode != Opcode.RETURN_OBJECT || (iconCode[from + 3] as OneRegisterInstruction).registerA != iconArgs[0] ||
+            (iconCode[from] as OneRegisterInstruction).registerA != iconArgs[2]) drawerChanged("settings icon is not freshly constructed")
+        val color = iconCode[from].drawerRef() as? FieldReference ?: drawerChanged("settings icon color changed")
         if (!models.subtype(color.type, iconCtor.drawerParams()[1])) drawerChanged("settings icon color type changed")
         models.field(color, true)
         iconType = icon.returnType
@@ -375,7 +382,7 @@ internal fun prepareLegacyDrawer(
         settingsGlyph = glyph
         iconSetup = "sget-object v3, $settingsGlyph\ninvoke-static {v3}, $icon\nmove-result-object v3"
     }
-    models.constructor(iconType, iconCtorParams, listOf("A00", "A01"), setOf(0, 1), public = iconCtorPublic)
+    models.constructor(iconType, iconCtorParams, listOf("A00", "A01", "A02").take(iconCtorParams.size), setOf(0, 1), public = iconCtorPublic)
     // Obfuscated glyph names move between versions; the enum's own name for the Settings gear doesn't.
     if (models.enumName(settingsGlyph) != "SETTINGS") drawerChanged("settings glyph is not the Settings gear")
     models.field(settingsGlyph, true)
@@ -416,7 +423,8 @@ internal fun prepareLegacyDrawer(
     val kind = sectionCode[kindAt].drawerRef() as? FieldReference ?: drawerChanged("native section kind changed")
     val state = sectionCode[stateAt].drawerRef() as? FieldReference ?: drawerChanged("native section state changed")
     if (sectionCode[kindAt].opcode != Opcode.SGET_OBJECT || sectionCode[stateAt].opcode != Opcode.SGET_OBJECT ||
-        kind.name != "A1P" || state.name != "A01" || kind.type != INTEGER || state.type != INTEGER ||
+        // 590 names the settings section's kind A1M (589 named it A1P).
+        kind.name != "A1M" || state.name != "A01" || kind.type != INTEGER || state.type != INTEGER ||
         kind.definingClass != state.definingClass) drawerChanged("native section constants changed")
     models.field(kind, true); models.field(state, true)
     // Stock passes its own section model as the first argument, where this one-row section passes null, and the other

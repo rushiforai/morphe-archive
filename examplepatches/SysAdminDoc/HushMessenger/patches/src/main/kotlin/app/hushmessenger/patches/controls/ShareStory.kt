@@ -56,11 +56,13 @@ private fun Instruction.reads(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-/** A class whose instance getId() is nothing but the literal ADD_TO_STORY_ID. */
+/** A class whose instance getId() is nothing but ADD_TO_STORY_ID: the literal, or (590) its string table lookup. */
 internal fun ClassDef.isStoryRow() = methods.any { method ->
     method.name == "getId" && method.returnType == "Ljava/lang/String;" && method.parameterTypes.isEmpty() &&
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.code().let {
-            it.size == 2 && it[0].opcode == Opcode.CONST_STRING && it[0].string() == STORY_ROW_ID && it[1].opcode == Opcode.RETURN_OBJECT
+            (it.size == 2 && it[0].opcode == Opcode.CONST_STRING && it[0].string() == STORY_ROW_ID && it[1].opcode == Opcode.RETURN_OBJECT) ||
+                (it.size == 4 && it.tableLookupAt(1, activeStringTables) == STORY_ROW_ID && it[2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    it[3].opcode == Opcode.RETURN_OBJECT && (it[2] as OneRegisterInstruction).registerA == (it[3] as OneRegisterInstruction).registerA)
         }
 }
 

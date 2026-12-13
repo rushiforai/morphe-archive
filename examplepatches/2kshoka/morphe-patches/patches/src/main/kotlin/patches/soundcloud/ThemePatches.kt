@@ -48,6 +48,7 @@ val amoledPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(INTERFACE)
     dependsOn(originalInput, amoledBottomBarPatch)
 
     execute {

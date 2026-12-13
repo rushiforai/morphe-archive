@@ -25,11 +25,13 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val INTERESTED_PATCH = "Three-dot menu items"
 
@@ -59,7 +61,7 @@ internal const val INTERESTED_KEY = "interested"
 internal const val INTERESTED = "$OPTION->INTERESTED:$OPTION"
 internal const val NOT_INTERESTED = "$OPTION->NOT_INTERESTED:$OPTION"
 private const val POST_VIEW = "Landroid/view/View;"
-private const val POST_MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.POST_MEDIA: String get() = modelMedia
 
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -88,13 +90,14 @@ private fun readsInterested(method: Method) =
  * Where [method] tests whether you follow a reel's account right before adding Interested (457's
  * three-dot list 0Ckr.A06 and the sheet 0Ckr.A0B, which takes the press's point): Object.equals, its
  * move-result, an if-nez on it landing on the read of Not interested, and the read of Interested
- * right after. Answers each such if-nez's index.
+ * right after. 458's sheet (0AEb.A0C on 386421780) reads the menu's option remapper (one
+ * iget-object) between the test and that read, so one such read may come first. Answers each such
+ * if-nez's index.
  */
 internal fun followTestsIn(method: Method): List<Int> {
     val code = method.code()
     val candidates = (2 until code.size - 1).filter { at ->
-        code[at].opcode == Opcode.IF_NEZ && code[at + 1].opcode == Opcode.SGET_OBJECT &&
-            code[at + 1].reference()?.toString() == INTERESTED
+        code[at].opcode == Opcode.IF_NEZ && readsInterestedAfter(code, at)
     }
     if (candidates.isEmpty()) return emptyList()
     val flow = try {
@@ -113,6 +116,13 @@ internal fun followTestsIn(method: Method): List<Int> {
             asked?.name == "equals" && asked.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") &&
             lands?.opcode == Opcode.SGET_OBJECT && lands.reference()?.toString() == NOT_INTERESTED
     }
+}
+
+/** Whether the instruction after [at], or the one after a single iget-object there, reads [INTERESTED]. */
+private fun readsInterestedAfter(code: List<Instruction>, at: Int): Boolean {
+    val next = if (code.getOrNull(at + 1)?.opcode == Opcode.IGET_OBJECT) at + 2 else at + 1
+    val read = code.getOrNull(next) ?: return false
+    return read.opcode == Opcode.SGET_OBJECT && read.reference()?.toString() == INTERESTED
 }
 
 /**
@@ -163,21 +173,29 @@ private fun Method.branchTargets(): Set<Int> = try {
 
 /**
  * Finds every hook before anything changes. The reel menus are the methods testing whether you
- * follow the account right before adding Interested ([followTestsIn]), once each; 457 has two, the
+ * follow the account right before adding Interested ([followTestsIn]), once each; 457 and 458 have two, the
  * three-dot list and the sheet a press on a reel opens, and each gets its own hook. The post menu's flags are
  * made by the one static method answering the class of [interestedFlag] that writes a parameter of
- * its own to it, and the one method loading [POST_SHEET] for a view and a post calls that maker once;
+ * its own to it, and the one method opening [POST_SHEET] for a view and a post calls that maker once;
  * the hook goes in front of that call, on that parameter's register.
+ *
+ * Up to 457 the opener loads the sheet's name itself. 458 moved the half of it that builds the sheet
+ * into a static helper taking more than the view and the post (03z9.A05, called from 02Rb.FGe on
+ * 386421780), so there the opener is the one method handed a view and a post first that calls the
+ * method loading the name.
  */
 internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering(INTERESTED_PATCH) {
     val flag = interestedFlag()
     val reels = mutableListOf<Method>()
     val makers = mutableListOf<Pair<Method, Int>>()
+    val forPost = listOf(POST_VIEW, POST_MEDIA)
+    val menus = mutableListOf<Method>()
     classDefForEach { classDef ->
         for (method in classDef.methods.map(Method::readOnly)) {
             if (method.implementation == null) continue
             if (readsInterested(method) && followTestsIn(method).size == 1) reels += method
             writtenParameter(method, flag)?.let { makers += method to it }
+            if (method.takes().take(2) == forPost) menus += method
         }
     }
     if (reels.isEmpty()) refuse("expected a reel menu testing whether you follow the account right before adding Interested, found 0")
@@ -191,8 +209,9 @@ internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering
     }
 
     val (maker, index) = makers.one("static method making ${flag.definingClass}, a post menu's flags, from its parameters")
-    val opener = classesLoadingString(POST_SHEET).flatMap { it.methods }
-        .filter { loadsString(it, POST_SHEET) && it.takes().take(2) == listOf(POST_VIEW, POST_MEDIA) }
+    val sheets = classesLoadingString(POST_SHEET).flatMap { it.methods }.filter { loadsString(it, POST_SHEET) }.map { it.text() }.toSet()
+    val opener = menus.filter { it.text() in sheets }
+        .ifEmpty { menus.filter { menu -> menu.code().any { call -> (call.reference() as? MethodReference)?.let { it.toString() in sheets } == true } } }
         .one("method opening $POST_SHEET for a view and a post")
     val code = opener.code()
     val calls = code.indices.filter { at ->

@@ -3863,3 +3863,51 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	Estos ajustes están bloqueados. Toca para desbloquearlos con tu PIN.
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Desbloquear los ajustes de HushGram
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	Recorrer las historias deslizando
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	Te permite deslizar por la parte inferior de las historias de alguien para pasar de una a otra, como ya ocurre en las historias destacadas. Aparece a partir de la próxima historia que abras.
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	Me gusta en el menú del perfil
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Añade Me gusta en la parte superior de la pantalla que abren las tres líneas de tu perfil. Abre las publicaciones y los reels que te gustaron, la misma pantalla que muestra Tu actividad.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	Me gusta
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	No se pudo abrir Me gusta.
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	Toca un reel compartido para pausar
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Un toque en un reel compartido en una historia pausa la historia en lugar de abrir el reel, y otro toque la sigue reproduciendo. Ver reel completo sigue abriendo el reel.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Portada y detalles de destacadas
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	En una destacada, mantén pulsado el botón de descarga para ver Ver la portada, que abre su portada a pantalla completa para guardarla, y líneas con cuántas historias tiene y cuándo se creó. Solo muestra lo que Instagram ya envió.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Ver la portada
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Historias: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Creada: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Historia más reciente: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	Restablecer todos los ajustes
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Devuelve cada ajuste a como viene HushGram. Los bloqueos, la pausa, las fuentes y las imágenes se quedan como están, y también los perfiles guardados.
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	Todos los ajustes ya tienen sus valores predeterminados.
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	Todos los ajustes volvieron a sus valores predeterminados.
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	%1$d ajustes que el archivo no incluye volvieron a sus valores predeterminados.
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	Mantener a las personas tras una búsqueda
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	Cuando buscas en el menú para compartir, sus personas se quedan hasta que lo cierras, así las que marcaste no desaparecen al borrarse la búsqueda.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Ajustes que Meta puede ver
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	Cada interruptor con el ! rojo en una sola lista, cada uno con la categoría en la que está.
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	Espacio sobre la barra de pestañas

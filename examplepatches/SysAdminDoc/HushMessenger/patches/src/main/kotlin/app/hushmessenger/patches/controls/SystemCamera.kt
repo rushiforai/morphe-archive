@@ -111,15 +111,17 @@ private fun MethodReference.isLauncherCall() = returnType == "Z" && parameterTyp
 
 /**
  * A capture event owns its fresh per-launch extras. Messenger 586's two composer event dispatchers cast the event to
- * [ACTIVATE_CAMERA] and hand it to one static helper, which takes it first and makes exactly one launcher call; an
- * instance handler that casts the event and makes that call itself matches too. Editor events share the launcher, but
- * never carry the capture event, so they don't match. The launcher interface comes back for the match against the chat
- * camera factory's.
+ * [ACTIVATE_CAMERA] and hand it to one static helper, which takes it (first in 586, second after the capabilities in
+ * 590) and makes exactly one launcher call; an instance handler that casts the event and makes that call itself matches
+ * too. Editor events share the launcher, but never carry the capture event, so they don't match. The launcher interface
+ * comes back for the match against the chat camera factory's.
  */
 internal fun Method.captureLauncherType(): String? {
     if (returnType != "V") return null
     val code = implementation?.instructions ?: return null
-    val carries = if (AccessFlags.STATIC.isSet(accessFlags)) parameterTypes.firstOrNull()?.toString() == ACTIVATE_CAMERA
+    val carries = if (AccessFlags.STATIC.isSet(accessFlags)) parameterTypes.map { it.toString() }.let { types ->
+            types.firstOrNull() == ACTIVATE_CAMERA || (types.getOrNull(0) == CAPABILITIES && types.getOrNull(1) == ACTIVATE_CAMERA)
+        }
         else code.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as? TypeReference)?.type == ACTIVATE_CAMERA }
     if (!carries) return null
     return code.filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.methodRef()?.takeIf { ref -> ref.isLauncherCall() } }

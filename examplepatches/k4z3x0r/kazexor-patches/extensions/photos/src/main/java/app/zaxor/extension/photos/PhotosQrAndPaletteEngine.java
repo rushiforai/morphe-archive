@@ -1498,8 +1498,8 @@ public final class PhotosQrAndPaletteEngine {
         brand.setTextSize(22f);
         brand.setTypeface(Typeface.SANS_SERIF);
         String cap = (label != null && !label.trim().isEmpty())
-                ? (label.trim() + "  •  Photos X0R Palette")
-                : "Photos X0R Offline 6-Color Palette";
+                ? (label.trim() + "  •  Photos Aurora Palette")
+                : "Photos Aurora Offline 6-Color Palette";
         c.drawText(cap, pad, outH - pad * 0.45f, brand);
         return out;
     }
@@ -1696,7 +1696,7 @@ public final class PhotosQrAndPaletteEngine {
 
         PhotosAuroraModal.showCustomView(activity,
                 PhotosI18n.t("QR / VietQR & Palette", "Kết quả QR / VietQR & Màu"),
-                displayName != null ? displayName : "Photos X0R",
+                displayName != null ? displayName : "Photos Aurora",
                 body,
                 primaryLbl, () -> {
                     primaryAct.run();
@@ -1785,7 +1785,7 @@ public final class PhotosQrAndPaletteEngine {
         try {
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Photos X0R", text));
+                cm.setPrimaryClip(ClipData.newPlainText("Photos Aurora", text));
                 Toast.makeText(activity,
                         PhotosI18n.t("Copied: " + text, "Đã chép: " + text),
                         Toast.LENGTH_SHORT).show();

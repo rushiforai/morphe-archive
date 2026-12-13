@@ -1,3 +1,24 @@
+## [2.30.0](https://github.com/amfakh/fakh-patches/compare/v2.29.1...v2.30.0) (2026-12-13)
+
+### New Features
+
+* **GitHub:** add Show/Hide Repository menu ([3988b54](https://github.com/amfakh/fakh-patches/commit/3988b546c6e80c1272e500d7ccdb3b32e37164b4))
+* **GitHub:** add Swipe between releases ([e58762c](https://github.com/amfakh/fakh-patches/commit/e58762cb8c706a4be7e1947ff3501ebd7a95136b)), closes [#43](https://github.com/amfakh/fakh-patches/issues/43)
+* **GitHub:** add Hide Copilot button in home ([3ccc83c](https://github.com/amfakh/fakh-patches/commit/3ccc83c61d022fd6548708355dbb782f44f08f9d))
+* **GitHub:** add Default search category to change what Enter opens while searching ([3ccc83c](https://github.com/amfakh/fakh-patches/commit/3ccc83c61d022fd6548708355dbb782f44f08f9d))
+
+### Bug Fixes
+
+* **GitHub:** lift the Copilot chat input above the glass navigation bar ([09c5dc7](https://github.com/amfakh/fakh-patches/commit/09c5dc7d6a9e2dcae248cd67e8d7232695ee6865))
+* **GitHub:** Delete branches works on every version ([3988b54](https://github.com/amfakh/fakh-patches/commit/3988b546c6e80c1272e500d7ccdb3b32e37164b4))
+
+### Updated App Support
+
+* **GitHub:** add support for `1.288.0` ([3ccc83c](https://github.com/amfakh/fakh-patches/commit/3ccc83c61d022fd6548708355dbb782f44f08f9d))
+* **LinkedIn:** add support for `4.1.1283` ([f106a9d](https://github.com/amfakh/fakh-patches/commit/f106a9dc4c25f6af972525b83275d2c882939f5f))
+* **Smart Life:** add support for `7.14.0` ([f106a9d](https://github.com/amfakh/fakh-patches/commit/f106a9dc4c25f6af972525b83275d2c882939f5f))
+* **Warung Life:** add support for `1.4.2` ([f704ce0](https://github.com/amfakh/fakh-patches/commit/f704ce02be444342f868bf972c15d6014557dea4))
+
 ## [2.29.1](https://github.com/amfakh/fakh-patches/compare/v2.29.0...v2.29.1) (2026-12-12)
 
 ### Bug Fixes

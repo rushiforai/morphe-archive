@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.utils.fix.padding
@@ -15,6 +17,7 @@ import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_21_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_26_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_07_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_46_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -54,8 +57,23 @@ internal val fixPagePaddingPatch = bytecodePatch(
         // the page and the navigation bar to the top of the keyboard, so the navigation bar is moved above
         // the keyboard. The keyboard height is replaced with no margin (0), so the navigation bar stays
         // at the bottom behind the keyboard, except while the legacy miniplayer is shown.
-        if (is_20_21_or_greater) {
+        if (is_21_46_or_greater) {
             PageBottomMarginFingerprint.let {
+                it.method.apply {
+                    val heightIndex = it.instructionMatches.last().index
+                    val heightRegister = getInstruction<OneRegisterInstruction>(heightIndex).registerA
+
+                    addInstructions(
+                        heightIndex + 1,
+                        """
+                            invoke-static { v$heightRegister }, $EXTENSION_CLASS->getKeyboardMargin(I)I
+                            move-result v$heightRegister
+                        """
+                    )
+                }
+            }
+        } else if (is_20_21_or_greater) {
+            PageBottomMarginLegacyFingerprint.let {
                 it.method.apply {
                     val insetIndex = it.instructionMatches.last().index
                     val marginRegister = getInstruction<TwoRegisterInstruction>(insetIndex).registerA

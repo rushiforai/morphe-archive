@@ -3,8 +3,6 @@ package app.morphe.patches.music.layout.miniplayer.m3navigation
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patches.music.misc.playservice.is_9_39_or_greater
 import app.morphe.patches.music.misc.playservice.versionCheckPatch
 import app.morphe.util.insertLiteralOverride
@@ -13,10 +11,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/music/patches/miniplayer/M3NavigationFilter;"
 
-private const val ADD_ON_PREFERENCES_FILE_PATH = "morphe_addon_prefs.xml"
-private const val M3_PREFERENCE_KEY = "morphe_settings_music_screen_4_player_m3_redesign"
-private const val M3_PREFERENCE_TAG =
-    "app.morphe.extension.music.patches.miniplayer.M3NavigationPreference"
+private const val AUTO_HIDE_ENTRIES_ARRAY = "morphe_music_m3_auto_hide_mode_entries"
+private const val AUTO_HIDE_VALUES_ARRAY = "morphe_music_m3_auto_hide_mode_entry_values"
 
 @Suppress("unused")
 val m3NavigationPatch = patch(
@@ -38,31 +34,152 @@ val m3NavigationPatch = patch(
             }
         }
 
-        val addOnFile = resourceFile(ADD_ON_PREFERENCES_FILE_PATH)
-        if (!addOnFile.exists()) {
-            addOnFile.writeText(
-                """
-                <?xml version="1.0" encoding="utf-8"?>
-                <morphe-add-on-preferences xmlns:android="http://schemas.android.com/apk/res/android">
-                </morphe-add-on-preferences>
-                """.trimIndent()
-            )
-        }
+        registerMusicStringArrays(
+            entriesName = AUTO_HIDE_ENTRIES_ARRAY,
+            entries = listOf(
+                "Both (Navigation bar and Search)",
+                "Search button only",
+                "Navigation bar only",
+                "Off (Do not auto-hide)"
+            ),
+            valuesName = AUTO_HIDE_VALUES_ARRAY,
+            values = listOf("BOTH", "SEARCH_ONLY", "NAV_ONLY", "OFF")
+        )
 
-        resourceXml(ADD_ON_PREFERENCES_FILE_PATH).use { xml ->
-            xml.root.appendChild("screen") {
-                setAttribute("after", "morphe_navigation_screen")
-                setAttribute("key", "morphe_settings_group_app")
-                appendChild(M3_PREFERENCE_TAG) {
-                    setAttribute("android:key", M3_PREFERENCE_KEY)
-                    setAttribute("android:title", "M3 Redesign addon")
-                    setAttribute("android:selectable", "true")
-                }
+        registerMusicAddonScreen(
+            targetScreenKey = "morphe_appearance_screen",
+            screenKey = "morphe_music_m3_navigation_screen",
+            title = "M3 Redesign addon",
+            summary = "Material 3 Expressive miniplayer, navigation bar, search button, and Now Playing glow"
+        ) {
+            appendMusicCategory("morphe_music_m3_cat_general", "General") {
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_enabled",
+                    title = "Enable M3 Redesign addon",
+                    summary = "Enable the Material 3 Expressive floating miniplayer, navigation bar, and Now Playing redesign"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_dynamic_color",
+                    title = "Dynamic album color",
+                    summary = "Tint the miniplayer, navigation bar, and search button from the active track artwork"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_wide_split_layout",
+                    title = "Wide split layout",
+                    summary = "Place the floating navigation bar and miniplayer side by side on wide screens and tablets"
+                )
+                appendMusicList(
+                    key = "morphe_music_m3_navigation_auto_hide_mode",
+                    title = "Auto-hide on scroll",
+                    entriesArray = AUTO_HIDE_ENTRIES_ARRAY,
+                    entryValuesArray = AUTO_HIDE_VALUES_ARRAY
+                )
+            }
+
+            appendMusicCategory("morphe_music_m3_cat_miniplayer", "Miniplayer & Now Playing") {
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_show_album_art",
+                    title = "Miniplayer album art",
+                    summary = "Show rounded track artwork inside the floating miniplayer capsule"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_mini_art_radius_dp",
+                    title = "Album art corner radius",
+                    summary = "Corner radius of the miniplayer album artwork"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_show_wave_seekbar",
+                    title = "Wavy miniplayer seekbar",
+                    summary = "Show an animated Material 3 wave progress indicator on the miniplayer"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_ambient_mode",
+                    title = "Now Playing ambient glow",
+                    summary = "Render a soft album-art-driven ambient glow behind the expanded Now Playing screen"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_ambient_intensity_pct",
+                    title = "Ambient glow intensity",
+                    summary = "Strength of the Now Playing ambient color glow"
+                )
+            }
+
+            appendMusicCategory("morphe_music_m3_cat_navbar", "Navigation bar") {
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_replace_lib_action",
+                    title = "Replace Library tab with playlist action",
+                    summary = "Turn the Library tab into a quick New Playlist action while viewing Library"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_hide_playlist_fab",
+                    title = "Hide floating playlist button",
+                    summary = "Hide the default floating New Playlist button on the Library screen"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_bar_height_dp",
+                    title = "Navigation bar height",
+                    summary = "Height of the floating navigation bar capsule"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_max_wide_width_dp",
+                    title = "Max wide navigation bar width",
+                    summary = "Maximum width of the navigation bar on landscape and tablet layouts"
+                )
+                appendMusicDualSlider(
+                    key = "morphe_music_m3_navigation_bar_outer_roundness_pct",
+                    title = "Navigation bar corner roundness"
+                )
+                appendMusicDualSlider(
+                    key = "morphe_music_m3_navigation_bar_opacity_pct",
+                    title = "Navigation bar opacity & blur"
+                )
+            }
+
+            appendMusicCategory("morphe_music_m3_cat_search", "Search button") {
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_rotate_search",
+                    title = "Rotate wavy search button",
+                    summary = "Continuously rotate the wavy scalloped search button"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_m3_navigation_invert_search",
+                    title = "Invert search button colors",
+                    summary = "Use high-contrast inverted palette colors for the wavy search button"
+                )
+                appendMusicDualSlider(
+                    key = "morphe_music_m3_navigation_search_opacity_pct",
+                    title = "Search button opacity & blur"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_search_scale_pct",
+                    title = "Search button scale",
+                    summary = "Size multiplier of the floating search button relative to the bar height"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_search_lobe_permille",
+                    title = "Search button wave depth",
+                    summary = "Depth of the wavy scalloped lobes around the search button"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_m3_navigation_search_rotation_sec",
+                    title = "Search button rotation period",
+                    summary = "Duration of one full rotation of the wavy search button"
+                )
+            }
+
+            appendMusicCategory("morphe_music_m3_cat_reset", "Reset") {
+                appendMusicResetPreference(
+                    key = "morphe_music_m3_navigation_reset",
+                    title = "Reset M3 Redesign settings",
+                    summary = "Restore all M3 Redesign addon options to their default values"
+                )
             }
         }
     }
 
     finalize {
+        hookMusicPreferenceFragmentIfNeeded()
+
         M3WatchWhileLayoutOnMeasureFingerprint.let {
             it.clearMatch()
             it.method.apply {

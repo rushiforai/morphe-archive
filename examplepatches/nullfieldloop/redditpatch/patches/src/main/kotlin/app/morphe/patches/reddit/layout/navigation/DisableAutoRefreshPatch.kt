@@ -8,9 +8,12 @@ package app.morphe.patches.reddit.layout.navigation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.reddit.AppCompatibility
+import app.morphe.patches.reddit.shared.allClasses
+import app.morphe.patches.reddit.shared.mutable
+import app.morphe.patches.reddit.shared.params
+import app.morphe.patches.reddit.shared.usesString
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -27,9 +30,10 @@ internal fun resolveDisableAutoRefreshTargets(classes: Collection<ClassDef>): Di
 
     val presenter = byType[HOME_PAGER_PRESENTER]
         ?: throw PatchException("Missing HomePager presenter: $HOME_PAGER_PRESENTER")
+    // i(Z)V in build 2649050, j(Z)V in 2649001: the only (Z)V method of the presenter that uses "home".
     val homePagerAutoRefresh = presenter.methods.singleOrNull {
-        it.name == "i" && it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
-    } ?: throw PatchException("Expected unique i(Z)V in $HOME_PAGER_PRESENTER")
+        it.params == listOf("Z") && it.returnType == "V" && it.usesString("home")
+    } ?: throw PatchException("Expected unique (Z)V auto-refresh method using \"home\" in $HOME_PAGER_PRESENTER")
 
     val backExit = byType[BACK_EXIT_VARIANT]
         ?: throw PatchException("Missing BottomNavBackExitVariant: $BACK_EXIT_VARIANT")
@@ -51,17 +55,9 @@ val disableAutoRefreshPatch = patch(
     compatibleWith(AppCompatibility.Reddit)
 
     execute {
-        val presenter = mutableClassDefBy(HOME_PAGER_PRESENTER)
-        val refreshMethod = presenter.methods.firstOrNull {
-            it.name == "i" && it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
-        } ?: throw PatchException("Could not find i(Z)V in $HOME_PAGER_PRESENTER")
-        refreshMethod.addInstructions(0, "return-void")
-
-        val backExit = mutableClassDefBy(BACK_EXIT_VARIANT)
-        val backExitMethod = backExit.methods.firstOrNull {
-            it.name == "valueOf" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
-        } ?: throw PatchException("Could not find valueOf(String) in $BACK_EXIT_VARIANT")
-        backExitMethod.addInstructions(
+        val targets = resolveDisableAutoRefreshTargets(allClasses())
+        mutable(targets.homePagerAutoRefresh).addInstructions(0, "return-void")
+        mutable(targets.backExitValueOf).addInstructions(
             0,
             """
                 sget-object v0, $BACK_EXIT_VARIANT->CONTROL:$BACK_EXIT_VARIANT

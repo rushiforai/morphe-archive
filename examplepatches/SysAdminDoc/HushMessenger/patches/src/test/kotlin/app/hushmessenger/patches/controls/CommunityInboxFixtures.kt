@@ -25,7 +25,7 @@ internal fun communityStub(id: String, body: String = "const/4 v0, 0x0\nreturn v
 /**
  * Wiring for 583's closure: the session capture in slot 2, an $onThreadInViewport capture before the trailing flag,
  * a session-gated block before the second read, that read into v15 at [secondRead], and a 13-argument sink that takes
- * the list in that register, as 588 does. A supported build's profile gets the IDs its record in scripts/profiles holds, not the
+ * the list in that register, as 589 does. A supported build's profile gets the IDs its record in scripts/profiles holds, not the
  * compiled profile being checked. A profile with no record behind it (the synthetic mapping, or a test's copy of a
  * recorded profile) uses its own line. The
  * community check asks the key's own channel test, then compares the key type with the announcement channel, as 585
@@ -40,7 +40,7 @@ internal fun communityStub(id: String, body: String = "const/4 v0, 0x0\nreturn v
  * builds 583 and 584's split form with made-up key method IDs.
  */
 internal fun communityInboxFixture(anyBody: String? = null, channelBody: String? = null, inlineCheck: Boolean = false,
-    secondRead: Int = 63): List<MutableClass> {
+    secondRead: Int = 60): List<MutableClass> {
     val code = controlProfiles.entries.firstOrNull { it.value === activeProfile }?.key
     val record = code?.let { Files.readAllLines(Path.of("../scripts/profiles/$it.txt")) }
     val ids = (record?.single { it.startsWith("nativeCommunityInbox ") }?.substringAfter(' ') ?: activeProfile.nativeCommunityInbox).split('|')
@@ -137,11 +137,11 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         9 to "iput-object v8, v1, $prefix", 18 to "return-void")), 17)
     val invokeId = record?.single { it.startsWith("hook community_inbox ") }?.substringAfter("hook community_inbox ")
         ?: activeProfile.hooks.getValue(COMMUNITY_INBOX).single()
-    // 588's layout: 84 instructions, the second read at 63 straight into v15 (the sink's tenth argument, an ImmutableList), the
-    // viewport callback into v1 at 69, the data key into v0 at 70, their moves at 74 and 75, the sink at 76. 587 read the
-    // list into v1 and aliased it for a twelfth argument. 586 read the search icon flag through a two-instruction getter
-    // call, so its read sat three earlier at 60. A [secondRead] off 63 moves the whole tail with it.
-    val shift = secondRead - 63
+    // 589's layout: 81 instructions, the second read at 60 straight into v15 (the sink's tenth argument, an ImmutableList), the
+    // viewport callback into v1 at 66, the data key into v0 at 67, their moves at 71 and 72, the sink at 73. 588 asked the
+    // search icon flag inline, so its read sat three later at 63; 587 read the list into v1 and aliased it for a twelfth
+    // argument. A [secondRead] off 60 moves the whole tail with it, family B's too.
+    val shift = secondRead - 60
     // Family B's layout: 98 instructions, the second read into v2 at 76, the viewport callback into v1 at 83, the data key
     // into v0 at 84, the list, callback and key aliases at 87 to 89, the sink at 90, and the section builder live in v3.
     val invoke = if (familyB) fixtureMethod(invokeId, sparse(98 + shift, mapOf(
@@ -157,18 +157,18 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         91 + shift to "move-result-object v0", 92 + shift to "invoke-virtual {v3, v0}, LX/Builder;->add(LX/Section;)V",
         93 + shift to "return-object v3", 94 + shift to ":empty\nconst/4 v6, 0x1", 95 + shift to "goto :end", 97 + shift to "goto :end",
         48 to ":end\nnop")), 22)
-    else fixtureMethod(invokeId, sparse(84 + shift, mapOf(
+    else fixtureMethod(invokeId, sparse(81 + shift, mapOf(
         5 to "iget-object v0, v4, $closure->\$inboxUnitItems:$IMMUTABLE_LIST",
         6 to "invoke-virtual {v0}, Ljava/util/AbstractCollection;->isEmpty()Z",
         8 to "if-nez v0, :empty", 27 to "iget-object v1, v4, $closure->\$threadTypeFilter:$scope",
         32 to "const-string v0, \"searchBarSection\"",
         secondRead to "iget-object v15, v4, $closure->\$inboxUnitItems:$IMMUTABLE_LIST",
-        69 + shift to "iget-object v1, v4, $closure->\$onThreadInViewport:Lkotlin/jvm/functions/Function1;",
-        70 + shift to "iget-object v0, v4, $closure->\$dataInstanceKey:Ljava/lang/String;",
-        74 + shift to "move-object/from16 v18, v1", 75 + shift to "move-object/from16 v16, v0",
-        76 + shift to "invoke-static/range {v6 .. v18}, LX/Section;->build(LX/Session;LX/Scope;LX/Observer;LX/Binder;LX/Header;LX/Footer;LX/Loading;LX/Theme;LX/Publisher;${IMMUTABLE_LIST}Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)LX/Section;",
-        77 + shift to "move-result-object v0", 78 + shift to "invoke-virtual {v2, v0}, LX/Builder;->add(LX/Section;)V",
-        79 + shift to "return-object v2", 82 + shift to ":empty\nconst/4 v3, 0x0", 83 + shift to "goto :end",
+        66 + shift to "iget-object v1, v4, $closure->\$onThreadInViewport:Lkotlin/jvm/functions/Function1;",
+        67 + shift to "iget-object v0, v4, $closure->\$dataInstanceKey:Ljava/lang/String;",
+        71 + shift to "move-object/from16 v18, v1", 72 + shift to "move-object/from16 v16, v0",
+        73 + shift to "invoke-static/range {v6 .. v18}, LX/Section;->build(LX/Session;LX/Scope;LX/Observer;LX/Binder;LX/Header;LX/Footer;LX/Loading;LX/Theme;LX/Publisher;${IMMUTABLE_LIST}Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)LX/Section;",
+        74 + shift to "move-result-object v0", 75 + shift to "invoke-virtual {v2, v0}, LX/Builder;->add(LX/Section;)V",
+        76 + shift to "return-object v2", 79 + shift to ":empty\nconst/4 v3, 0x0", 80 + shift to "goto :end",
         48 to ":end\nnop")), 21)
     // Family B asks the key's type against both community types inline, then the subscribed flag.
     val joined = if (familyB && !inlineCheck) fixtureMethod(joinedId, """
@@ -262,7 +262,7 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
     val callbackCtor = fixtureMethod("$callbackType-><init>($main)V", "iput-object p1, p0, ${path[0]}\ninvoke-direct {p0}, Ljava/lang/Object;-><init>()V\nreturn-void", 2)
     val configFolderGetter = fixtureMethod(folderGetter, """
         iget-object v1, p0, $CONFIG->keys:Ljava/util/Set;
-        const-string v0, "folderName"
+        const-string/jumbo v0, "folderName"
         invoke-interface {v1, v0}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
         move-result v0
         if-eqz v0, :default

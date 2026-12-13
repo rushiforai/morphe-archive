@@ -340,13 +340,18 @@ public final class LocketPatchesLogger {
         if (currentMode == LogMode.OFF) {
             return "";
         }
-        StringBuilder sb = new StringBuilder();
-        synchronized (RING_LOCK) {
-            for (String line : RING) {
-                sb.append(line).append('\n');
+        // Prefer the persistent log file so post-crash bug reports opened in a fresh process
+        // still include the uncaught exception stack trace from the previous crashed session (#155).
+        String raw = readPersistentLog().trim();
+        if (raw.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            synchronized (RING_LOCK) {
+                for (String line : RING) {
+                    sb.append(line).append('\n');
+                }
             }
+            raw = sb.toString().trim();
         }
-        String raw = sb.toString().trim();
         if (raw.isEmpty()) {
             return "";
         }

@@ -87,6 +87,8 @@ public final class LocketZoomPicker {
         /** Lens the last ratio belongs to, so a flip starts a fresh cycle. */
         boolean hasFacing;
         boolean lastFrontFacing;
+        /** Ratio currently shown on the trigger; NaN when none shown yet. */
+        float shownRatio = Float.NaN;
 
         PickerViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -178,7 +180,13 @@ public final class LocketZoomPicker {
             if (Float.isNaN(current)) {
                 if (trigger.getText().length() == 0) {
                     trigger.setText(formatRatio(1.0f));
+                    shownRatio = 1.0f;
                 }
+                return;
+            }
+            // The poll runs 5x/s; skip the string formatting while the
+            // settled ratio has not moved.
+            if (current == shownRatio) {
                 return;
             }
             if (!Float.isNaN(lastAppliedRatio)
@@ -194,6 +202,7 @@ public final class LocketZoomPicker {
             String text = formatRatio(current);
             if (!text.contentEquals(trigger.getText())) {
                 trigger.setText(text);
+                shownRatio = current;
             }
         }
 
@@ -263,7 +272,15 @@ public final class LocketZoomPicker {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        View host = LocketCameraControls.findPreviewHost(decor);
+        // Fast path: the container's parent is the preview host once
+        // embedded. Reuse it while attached instead of walking the decor
+        // tree on every 200 ms poll (same optimization as the mic button).
+        View parent = views.container.getParent() instanceof View
+                ? (View) views.container.getParent() : null;
+        View host = parent != null && parent.isAttachedToWindow()
+                && parent.getWidth() > 0 && parent.getHeight() > 0
+                ? parent
+                : LocketCameraControls.findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(views.container);
         } else {
@@ -283,7 +300,10 @@ public final class LocketZoomPicker {
                 LocketCameraControls.setControlsVisible(true);
             }
             boolean show = LocketCameraControls.isControlsVisible();
-            views.container.setVisibility(show ? View.VISIBLE : View.GONE);
+            int wantVisibility = show ? View.VISIBLE : View.GONE;
+            if (views.container.getVisibility() != wantVisibility) {
+                views.container.setVisibility(wantVisibility);
+            }
             if (show) {
                 // Sit below the mic button while in video mode.
                 float density = activity.getResources().getDisplayMetrics().density;

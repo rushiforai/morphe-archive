@@ -1,5 +1,6 @@
 package app.morphe.patches.shared.drc
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchBuilder
@@ -12,8 +13,11 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.fingerprint.injectLiteralInstructionBooleanCall
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.fingerprint.methodOrNull
+import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -109,15 +113,20 @@ fun drcAudioPatch(
             if (method == null) {
                 printWarn("\"Disable DRC audio\" is not supported in this version. Use YouTube versions up to 21.39 or YouTube Music versions up to 9.40.")
             } else {
-                method.addInstructionsWithLabels(
-                    3,
+                // The arguments are copied to low registers first, with a copy of the receiver in 21.49+.
+                // The first argument is checked right after, so the patch goes in front of that check.
+                val argumentCheckIndex = method.indexOfFirstInstructionOrThrow(Opcode.IF_NEZ)
+                val argumentRegister = method.getInstruction<OneRegisterInstruction>(argumentCheckIndex).registerA
+
+                val nullIfDisabled = "$EXTENSION_CLASS_DESCRIPTOR->" +
+                    "disableDrcAudioArgument(Ljava/lang/Object;)Ljava/lang/Object;"
+
+                method.addInstructions(
+                    argumentCheckIndex,
                     """
-                    invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->disableDrcAudio()Z
-                    move-result v0
-                    if-eqz v0, :patch_drc_skip
-                    const/4 v1, 0x0
-                    :patch_drc_skip
-                    nop
+                    invoke-static { v$argumentRegister }, $nullIfDisabled
+                    move-result-object v$argumentRegister
+                    check-cast v$argumentRegister, ${method.parameterTypes.first()}
                     """,
                 )
             }

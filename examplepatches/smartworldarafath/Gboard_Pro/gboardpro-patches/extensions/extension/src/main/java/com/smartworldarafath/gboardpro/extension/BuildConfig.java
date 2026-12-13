@@ -1,5 +1,5 @@
 package com.smartworldarafath.gboardpro.extension;
 
 public final class BuildConfig {
-    public static final String PATCH_VERSION = "2.3.5 (Beta 4.0)";
+    public static final String PATCH_VERSION = "2.4.0 (Beta 5.0)";
 }

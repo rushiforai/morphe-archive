@@ -8,12 +8,17 @@ package app.morphe.patches.reddit.layout.clutter
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.reddit.AppCompatibility
 import app.morphe.patches.reddit.misc.extension.redditExtensionPatch
+import app.morphe.patches.reddit.shared.allClasses
+import app.morphe.patches.reddit.shared.insns
+import app.morphe.patches.reddit.shared.mutable
+import app.morphe.patches.reddit.shared.params
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val RECENTLY_VISITED_PRESENTER = "Lcom/reddit/screens/drawer/community/recentlyvisited/a;"
 internal const val COMMUNITY_DRAWER_RECENT_DELEGATE = "Lcom/reddit/screens/drawer/community/f;"
@@ -24,15 +29,22 @@ internal const val SETTINGS_CLASS = "Lapp/morphe/extension/reddit/RedditPatchSet
 internal data class HideClutterTargets(
     val recentlyVisitedLoad: Method,
     val drawerRecentRefresh: Method,
+    val buildGamesSection: Method,
 )
+
+internal const val LOAD_RECENTLY_VISITED_LAMBDA =
+    "Lcom/reddit/screens/drawer/community/recentlyvisited/RecentlyVisitedPresenter\$loadRecentlyVisited\$1;"
 
 internal fun resolveHideClutterTargets(classes: Collection<ClassDef>): HideClutterTargets {
     val byType = classes.associateBy { it.type }
 
+    // The ()V method that starts the loadRecentlyVisited coroutine.
     val rvPresenter = byType[RECENTLY_VISITED_PRESENTER]
         ?: throw PatchException("Missing RecentlyVisited presenter: $RECENTLY_VISITED_PRESENTER")
-    val recentlyVisitedLoad = rvPresenter.methods.singleOrNull {
-        it.name == "O" && it.parameterTypes.isEmpty() && it.returnType == "V"
+    val recentlyVisitedLoad = rvPresenter.methods.singleOrNull { m ->
+        m.parameterTypes.isEmpty() && m.returnType == "V" && m.insns.any {
+            it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == LOAD_RECENTLY_VISITED_LAMBDA
+        }
     } ?: throw PatchException("Expected unique RecentlyVisited load method in $RECENTLY_VISITED_PRESENTER")
 
     val drawerDelegate = byType[COMMUNITY_DRAWER_RECENT_DELEGATE]
@@ -41,7 +53,14 @@ internal fun resolveHideClutterTargets(classes: Collection<ClassDef>): HideClutt
         it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "V"
     } ?: throw PatchException("Expected unique drawer recent refresh method in $COMMUNITY_DRAWER_RECENT_DELEGATE")
 
-    return HideClutterTargets(recentlyVisitedLoad, drawerRecentRefresh)
+    // (ListBuilder, boolean)V only adds the "Games on Reddit" drawer section: V in 2649050, U in 2650001.
+    val drawerPresenter = byType[COMMUNITY_DRAWER_PRESENTER]
+        ?: throw PatchException("Missing community drawer presenter: $COMMUNITY_DRAWER_PRESENTER")
+    val buildGamesSection = drawerPresenter.methods.singleOrNull {
+        it.params == listOf("Lkotlin/collections/builders/ListBuilder;", "Z") && it.returnType == "V"
+    } ?: throw PatchException("Expected unique drawer Games section builder (ListBuilder, Z)V in $COMMUNITY_DRAWER_PRESENTER")
+
+    return HideClutterTargets(recentlyVisitedLoad, drawerRecentRefresh, buildGamesSection)
 }
 
 @Suppress("unused")
@@ -64,28 +83,12 @@ val hideClutterPatch = patch(
             nop
         """.trimIndent()
 
-        val rvPresenter = mutableClassDefBy(RECENTLY_VISITED_PRESENTER)
-        val rvMethod = rvPresenter.methods.firstOrNull {
-            it.name == "O" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("Could not find RecentlyVisited load method in $RECENTLY_VISITED_PRESENTER")
-        rvMethod.addInstructions(0, guardReturnVoid)
+        val targets = resolveHideClutterTargets(allClasses())
+        mutable(targets.recentlyVisitedLoad).addInstructions(0, guardReturnVoid)
+        mutable(targets.drawerRecentRefresh).addInstructions(0, guardReturnVoid)
 
-        val drawerDelegate = mutableClassDefBy(COMMUNITY_DRAWER_RECENT_DELEGATE)
-        val drawerMethod = drawerDelegate.methods.firstOrNull {
-            it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("Could not find drawer recent refresh method in $COMMUNITY_DRAWER_RECENT_DELEGATE")
-        drawerMethod.addInstructions(0, guardReturnVoid)
-
-        val drawerPresenter = mutableClassDefBy(COMMUNITY_DRAWER_PRESENTER)
-        val buildGamesSection = drawerPresenter.methods.firstOrNull {
-            it.name == "V" &&
-                it.parameterTypes.size == 2 &&
-                it.parameterTypes[0].toString() == "Lkotlin/collections/builders/ListBuilder;" &&
-                it.returnType == "V"
-        } ?: throw PatchException("Could not find drawer Games section builder V(ListBuilder, Z)V in $COMMUNITY_DRAWER_PRESENTER")
-
-        // V(ListBuilder, boolean) exclusively populates the "Games on Reddit" drawer section;
+        // The Games section builder exclusively populates the "Games on Reddit" drawer section;
         // returning immediately when Hide drawer clutter is enabled skips adding it safely.
-        buildGamesSection.addInstructions(0, guardReturnVoid)
+        mutable(targets.buildGamesSection).addInstructions(0, guardReturnVoid)
     }
 }

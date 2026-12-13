@@ -741,7 +741,7 @@ public final class LocketI18n {
             case SHOW_EMAIL_LOGIN:
                 return "Ghim cấu hình đăng nhập ưu tiên Email để Remote Config không thể ép màn hình chỉ còn đăng nhập SĐT";
             case CUSTOM_APP_FONT:
-                return "Thay toàn bộ kiểu chữ React Native & X0R bằng 6 phông dựng sẵn hoặc nạp file phông .ttf/.otf yêu thích của bạn";
+                return "Thay toàn bộ kiểu chữ React Native & Aurora bằng 6 phông dựng sẵn hoặc nạp file phông .ttf/.otf yêu thích của bạn";
             case CUSTOM_GOLD_COLOR:
                 return "Đổi màu vàng Gold mặc định sang Hồng Neon, Cyber Cyan, Lavender, Chanh Neon... (áp tức thì cho VIP Glow & tùy chọn khi vá)";
             case PRIVACY_EXIF_SCRUBBER:
@@ -1381,7 +1381,7 @@ public final class LocketI18n {
             case CUSTOM_FONT_WEIGHT_BOLD:
                 return "Tăng độ đậm nét cho phông tùy chỉnh giúp đọc rõ ràng hơn ngoài trời";
             case GOLD_ACCENT_COLOR:
-                return "Chọn tông màu điểm nhấn cho viền VIP Widget Glow & bảng điều khiển Locket X0R (và màu Gold khi vá APK)";
+                return "Chọn tông màu điểm nhấn cho viền VIP Widget Glow & bảng điều khiển Locket Aurora (và màu Gold khi vá APK)";
             case SCRUB_EXIF_CAMERA_MODEL:
                 return "Ngoài việc luôn xóa tọa độ GPS, tùy chọn này xóa thêm tên điện thoại, hãng sản xuất & phần mềm chụp trong EXIF";
             case ZOOM_PICKER_STOPS:

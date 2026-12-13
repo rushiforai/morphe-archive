@@ -13,14 +13,14 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 /**
- * The direct-message mapper (`l45.d`) stamps a message as deleted when the
+ * The direct-message mapper (`p45.d`) stamps a message as deleted when the
  * server record's `deleted_moment` flag is true: the UI model gets the
  * deleted flag and drops the thumbnail, so the chat shows the blurred
  * "unsent" card instead of the text. Comparing the flag against
  * `Boolean.FALSE` instead never matches, so the cached text and thumbnail
  * stay attached to the message.
  *
- * <p>Group messages arrive as ledger commands applied by `so6`: its
+ * <p>Group messages arrive as ledger commands applied by `ep6`: its
  * `messageDeleted` branch loads the stored message, stamps `deletedAt`
  * and writes it back (or creates a tombstone). Zeroing the branch's
  * `instanceof` result skips that update entirely, so the cached group
@@ -82,7 +82,7 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
                 (applierBody[index] as? ReferenceInstruction)
                     ?.reference
                     ?.toString()
-                    ?.contains("Lph6;") == true
+                    ?.contains("Lbi6;") == true
         }
         if (deletedSites.size != 1) {
             throw PatchException(

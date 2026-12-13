@@ -353,6 +353,71 @@ public class CallCaptionsTest {
         assertEquals(Collections.singletonList("Cheers"), phone.said);
     }
 
+    /** #311: the recognizer switches to the language it heard, and captions are translated from that one from then on. */
+    @Test public void aDetectedLanguageIsTranslatedFromAndTheVoiceOnlyReadsItsOwn() {
+        on(CallCaptions.KEY);
+        on(CallCaptions.SPEAK);
+        choose(CallCaptions.DETECT_LANGUAGES, "en-US,es-ES");
+        choose(CallCaptions.HEARD_LANGUAGE, CallCaptions.DETECT);
+        choose(CallCaptions.SHOWN_LANGUAGE, "en-US");
+        callStarts();
+        assertEquals("The phone's language first", "en-US", phone.listenedFor);
+        assertNull(phone.translatedTo);
+        CallCaptions.finished("Hello");
+        assertEquals(Collections.singletonList("Hello"), phone.said);
+
+        CallCaptions.spokenIn("es-ES");
+        assertEquals("es-ES", phone.translatedFrom);
+        assertEquals("en-US", phone.translatedTo);
+        CallCaptions.finished("Hola");
+        assertEquals("Hello\n[en-US] Hola", shown());
+        assertEquals(Arrays.asList("Hello", "[en-US] Hola"), phone.said);
+
+        CallCaptions.spokenIn("en-GB");
+        assertTrue("Back in the shown language, the translator goes", phone.translatorClosed);
+        CallCaptions.finished("Cheers");
+        assertEquals(Arrays.asList("Hello", "[en-US] Hola", "Cheers"), phone.said);
+        callEnds();
+
+        // Kept as spoken, a line in the other language is shown and never read in the wrong voice.
+        choose(CallCaptions.SHOWN_LANGUAGE, CallCaptions.UNTRANSLATED);
+        phone.said.clear();
+        phone.translatedFrom = null;
+        callStarts();
+        assertEquals("en-US", phone.voiceFor);
+        CallCaptions.spokenIn("es-ES");
+        assertNull("Nothing's translated", phone.translatedFrom);
+        CallCaptions.finished("Hola");
+        assertEquals("Hola", shown());
+        assertTrue(phone.said.isEmpty());
+    }
+
+    @Test public void detectTheLanguageIsOfferedWhenThePhoneHasTwoAndSavesThem() {
+        on(CallCaptions.KEY);
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = page.get().getWindow().getDecorView();
+            Button heard = root.findViewWithTag("call_captions_heard");
+            heard.performClick();
+            idle();
+            Dialog sheet = ShadowDialog.getLatestDialog();
+            TextView detect = sheet.getWindow().getDecorView().findViewWithTag("call_captions_language_" + CallCaptions.DETECT);
+            assertEquals(new SettingsText(page.get()).get("call_captions_detect"), detect.getText().toString());
+            detect.performClick();
+            idle();
+            assertEquals(CallCaptions.DETECT, Settings.preferences.getString(CallCaptions.HEARD_LANGUAGE, null));
+            assertEquals("en-US,es-ES", Settings.preferences.getString(CallCaptions.DETECT_LANGUAGES, null));
+            assertTrue(CallCaptions.detecting());
+            assertFalse(sheet.isShowing());
+            assertEquals(new SettingsText(page.get()).get("call_captions_heard", "English, Spanish"), heard.getText().toString());
+
+            phone.installed = Collections.singletonList("en-US");
+            heard.performClick();
+            idle();
+            assertNull("One language has nothing to tell apart",
+                ShadowDialog.getLatestDialog().getWindow().getDecorView().findViewWithTag("call_captions_language_" + CallCaptions.DETECT));
+        }
+    }
+
     @Test public void theirVoiceIsOnlyLoweredWhileACaptionIsReadAndThatsOn() {
         on(CallCaptions.KEY);
         on(CallCaptions.SPEAK);

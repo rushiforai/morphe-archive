@@ -45,8 +45,9 @@ private fun Method.pOf(index: Int): Int =
 
 // ShareUtil's intent builder: every "share to app" path ends here with the text in a Bundle.
 // Returned Integer on 455 (it became a suspend result), so the return type is left open.
+// 458 moved EXCLUDE_COMPONENTS into the shared string table, while SEND / image/jpeg / text/plain stay literals.
 internal object ShareIntentBundleFingerprint : Fingerprint(
-    strings = listOf("android.intent.extra.EXCLUDE_COMPONENTS", "image/jpeg"),
+    strings = listOf("android.intent.action.SEND", "image/jpeg", "text/plain"),
     custom = { method, _ -> method.parameterTypes.any { it.toString() == "Landroid/os/Bundle;" } },
 )
 

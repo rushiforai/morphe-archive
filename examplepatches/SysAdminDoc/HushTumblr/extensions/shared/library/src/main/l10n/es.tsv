@@ -261,7 +261,8 @@ Couldn't save the size. Try again.	No se pudo guardar el tamaño. Inténtalo de 
 More images per post	Más imágenes por publicación
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Te deja añadir hasta 30 imágenes a una publicación, como en la web de Tumblr, en vez de 10.
 Fix hard-to-read text	Corregir texto difícil de leer
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Ajusta las etiquetas relacionadas bajo un tema en tendencia con tamaños de texto más grandes, donde Tumblr las corta por la mitad, y pone un fondo en el cuadro donde escribes al buscar en un blog para que las palabras se vean sobre una cabecera clara.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Ajusta las etiquetas relacionadas bajo un tema en tendencia con tamaños de texto más grandes, donde Tumblr las corta por la mitad, y mantiene los números bajo una publicación en una sola línea, un poco más pequeños si no hay espacio, para que sus últimas cifras no pasen a una segunda línea. También pone un fondo en el cuadro donde escribes al buscar en un blog para que las palabras se vean sobre una cabecera clara.
 Dark search bar and Follow button	Barra de búsqueda y botón Seguir oscuros
 Dark search bar	Barra de búsqueda oscura
 Turns the white search bar on Explore dark.	Vuelve oscura la barra de búsqueda blanca de Explorar.
@@ -546,6 +547,8 @@ Couldn't save the video	No se pudo guardar el video
 ad networks at launch	las redes de anuncios al abrir
 Explore's sponsored header	el encabezado patrocinado de Explorar
 long reblog trail entries	las entradas largas de la cadena de reblogs
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	los números bajo una publicación
 opening a cut post in place	la apertura en su sitio de publicaciones recortadas
 LiveRamp at launch	LiveRamp al abrir
 Crashlytics at launch	Crashlytics al abrir
@@ -630,3 +633,13 @@ Coffee Ko-fi donate	Café Ko-fi donar
 Tumblr can see this.	Tumblr puede ver esto.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Imagen: %1$s, %2$s y luego %3$s
+Don't count photos	No contar las fotos
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Cuando se acortan las publicaciones largas, las fotos no cuentan para la longitud, así que una publicación solo se corta por su texto.
+Open replies without the keyboard	Abrir las respuestas sin el teclado
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Abre las respuestas de una publicación sin mostrar el teclado. Toca el cuadro de respuesta cuando quieras escribir.
+Hide the For you tab	Ocultar la pestaña A tu medida
+Takes For you out of the tabs at the top of your dashboard.	Quita A tu medida de las pestañas de la parte superior del Panel.
+Hide the HushTumblr shortcut	Ocultar el acceso directo de HushTumblr
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Quita la configuración de HushTumblr del menú que se abre al mantener pulsado el icono de Tumblr. El logotipo de Tumblr, la pestaña Inicio y la configuración de Tumblr siguen abriendo esta pantalla.
+Hide people shortcuts	Ocultar los accesos directos de personas
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Quita las personas que añade Tumblr del menú que se abre al mantener pulsado el icono de Tumblr. También dejan de aparecer en las sugerencias del menú de compartir.

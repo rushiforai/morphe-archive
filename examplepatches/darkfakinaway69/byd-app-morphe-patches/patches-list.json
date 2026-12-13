@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.23",
+  "version": "1.0.0",
   "patches": [
     {
       "name": "Android 10 support",
@@ -190,64 +190,6 @@
       "options": []
     },
     {
-      "name": "Disable Recents",
-      "description": "Removes the Recents row (recently added and opened files) from the Browse screen of Files by Google.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.nbu.files",
-          "name": "Files by Google",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#1A73E8",
-          "signatures": [
-            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable Safe folder",
-      "description": "Removes Safe folder from Files by Google: its card in Browse's Collections, its row in Settings and the \"Move to Safe folder\", \"Move out of Safe folder\" and \"Show/Hide Safe folder\" menu entries. Files already in Safe folder stay there, untouched.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.nbu.files",
-          "name": "Files by Google",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#1A73E8",
-          "signatures": [
-            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Display size",
       "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
       "default": true,
@@ -385,35 +327,6 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Lets Files by Google run without Google Play services, using MicroG-RE (app.revanced.android.gms) instead. MicroG-RE must be installed.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.nbu.files",
-          "name": "Files by Google",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#1A73E8",
-          "signatures": [
-            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "MicroG-RE support",
       "description": "Lets Google Maps Automotive run without Google Play services, using MicroG-RE (app.revanced.android.gms) for sign-in, location and traffic. The app becomes app.morphe.android.apps.maps by default, so it installs next to stock Maps (Package name option). MicroG-RE must be installed.",
       "default": true,
       "category": null,
@@ -515,7 +428,7 @@
     },
     {
       "name": "Patch log",
-      "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"log\" icon for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
+      "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -539,103 +452,9 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "com.google.android.apps.nbu.files",
-          "name": "Files by Google",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#1A73E8",
-          "signatures": [
-            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.spotify.musia",
-          "name": "Spotify (BYD Multi Patcher)",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.1.82.2161",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
-    },
-    {
-      "name": "Rename Spotify",
-      "description": "Renames Spotify to app.morphe.spotify.music (as Morphe renames YouTube Music), so it installs next to the original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing and the BYD Destroyer Assistant find it either way.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.musia",
-          "name": "Spotify (BYD Multi Patcher)",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.1.82.2161",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "packageName",
-          "title": "Package name",
-          "description": "Renamed (app.morphe.spotify.music, the default, the way Morphe renames YouTube Music): installs next to the original Spotify. Original (com.spotify.musia): replaces it; uninstall the original Spotify first, as the signature differs.",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "app.morphe.spotify.music",
-          "values": {
-            "app.morphe.spotify.music (renamed, default)": "app.morphe.spotify.music",
-            "com.spotify.musia (original)": "com.spotify.musia"
-          }
-        },
-        {
-          "key": "appName",
-          "title": "App name",
-          "description": "The name under the app's icon. The default keeps Spotify's own name; another name tells the patched Spotify apart from the original one when both are installed.",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "Spotify",
-          "values": {
-            "Spotify (original, default)": "Spotify",
-            "Spotify Morphe": "Spotify Morphe"
-          }
-        }
-      ]
     },
     {
       "name": "Saved Home and Work",
@@ -660,35 +479,6 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "USB drives",
-      "description": "Shows USB drives in Files by Google on Android 10 and 11 (such as BYD head units), not only on Android 12 and newer.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.nbu.files",
-          "name": "Files by Google",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#1A73E8",
-          "signatures": [
-            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
               "description": null
             }
           ]

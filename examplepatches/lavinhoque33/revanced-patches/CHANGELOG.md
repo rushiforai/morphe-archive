@@ -2,6 +2,55 @@
 
 ### Features
 
+* **Experimental app versions:** Add YouTube 21.49.128 and YouTube Music 9.50.51. The recommended
+  versions remain YouTube 21.39.525 and YouTube Music 9.40.51.
+  On Music 9.50.51, the thick seekbar and seekbar position options are unavailable.
+* **YouTube – Custom branding:** On 21.49.128, choose Fur, Watercolor, Classic or Retro TV under
+  **App icon** when patching. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+
+### Bug Fixes
+
+* **YouTube – Seekbar:** **Smooth seekbar** now also moves the Shorts progress bar between its once-a-second
+  updates. It stops with the Short when you pause, follows a drag, a seek and the loop. On YouTube 20.05 the
+  pause of the player cannot be found, so the Shorts progress bar stays as the app draws it (stepping once a
+  second) and a warning is printed while patching. Regular videos are smoothed on every supported version.
+  ([#172](https://github.com/lavinhoque33/revanced-patches/issues/172))
+
+## [1.67.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.66.0...v1.67.0) (2026-12-12)
+
+### Features
+
+* **YouTube – Glass navigation bar:** Raise the bar by up to 48 dp with **Glass navigation bar bottom
+  margin**. Turn off **Glass navigation bar edge** to hide the rim and inner line without losing the shadow.
+  Turn off **Round glass navigation bar** for squarer corners. The size preview reflects your choices.
+  The defaults keep the original appearance.
+  ([#167](https://github.com/lavinhoque33/revanced-patches/issues/167),
+  [#168](https://github.com/lavinhoque33/revanced-patches/issues/168))
+
+### Bug Fixes
+
+* **YouTube – Voice Over Translation:** When a video has automatically dubbed audio, the translator no
+  longer mistakes captions generated for the dub for the original language and skips translation.
+  ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Captions:** Stable blocks keep the line breaks in uploaded captions. On YouTube 20.21 and newer,
+  **Caption timing offset** leaves uploaded captions at their original times by default. Turn on **Apply timing
+  offset to all captions** to shift them too. Earlier versions still shift all captions.
+  Seeking while paused now shows the same caption as playback at that position.
+  ([#170](https://github.com/lavinhoque33/revanced-patches/issues/170))
+* **YouTube – Captions:** Stable caption blocks prefer to end at a sentence boundary when there is time to read
+  both sentences. Line wrapping also recognizes common Korean sentence endings without punctuation.
+  ([#163](https://github.com/lavinhoque33/revanced-patches/issues/163))
+* **YouTube – Hide watched videos:** On a channel's Videos tab, **Unwatched** now filters multi-column grids as
+  well as lists. Videos below your chosen watched percentage stay visible. The remaining cards fill the gaps.
+  ([#171](https://github.com/lavinhoque33/revanced-patches/issues/171))
+* **YouTube 20.05 – Feed filters:** Fixed filtering by duration, keywords and Premium badges on older video
+  cards. **Hide Members only videos** now closes gaps in the channel grid. Keywords also filter comment text.
+  Shorts inside shelves, Premium badges in search results and comment author names are not covered on this version.
+
+## [1.66.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.65.0...v1.66.0) (2026-12-12)
+
+### Features
+
 * **YouTube – Captions:** When a stable or bilingual caption needs two lines, it now prefers to start the
   second line at a new sentence. If the sentences do not fit, it looks for a natural pause instead.
   ([#163](https://github.com/lavinhoque33/revanced-patches/issues/163))
@@ -17,6 +66,11 @@
 * **YouTube – Captions:** **Caption timing offset** now lets you show captions up to 5 seconds earlier instead
   of 2. The full range is −5000 to +2000 ms in steps of 100 ms. Your saved offset stays the same.
   ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Translations:** Added six Japanese strings for notification controls, search and the local
+  queue. Translation by riolove1. ([#161](https://github.com/lavinhoque33/revanced-patches/pull/161))
+* **YouTube – Translations:** Added 93 Turkish strings for Shorts buttons, the hold gesture, watched video
+  filtering, captions, voice-over translation and resuming playback. Translation by BlackDamage-Plugin.
+  ([#166](https://github.com/lavinhoque33/revanced-patches/pull/166))
 
 ### Bug Fixes
 

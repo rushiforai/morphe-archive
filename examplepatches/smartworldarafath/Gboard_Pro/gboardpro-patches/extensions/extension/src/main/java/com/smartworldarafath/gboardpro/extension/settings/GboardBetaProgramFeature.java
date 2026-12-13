@@ -297,8 +297,14 @@ public final class GboardBetaProgramFeature implements GboardPatchesSettingsCont
                     apkActionBtn.setEnabled(false);
                     apkActionBtn.setAlpha(0.6f);
                 } else if (info == null) {
-                    apkHeadline.setText("No beta version testing is active");
-                    apkSubtext.setText("Currently there is no beta testing APK published. When a new beta APK is uploaded for testing, it will appear here for download.");
+                    if (st == GboardBetaManager.DownloadState.ERROR
+                            && !TextUtils.isEmpty(betaManager.getLastError())) {
+                        apkHeadline.setText("Unable to check beta testing build");
+                        apkSubtext.setText(betaManager.getLastError());
+                    } else {
+                        apkHeadline.setText("No beta version testing is active");
+                        apkSubtext.setText("Currently there is no beta testing APK published. When a new beta APK is uploaded for testing, it will appear here for download.");
+                    }
                     progressGroup.setVisibility(View.GONE);
                     apkActionBtn.setText("Check for Beta APK");
                     apkActionBtn.setEnabled(true);

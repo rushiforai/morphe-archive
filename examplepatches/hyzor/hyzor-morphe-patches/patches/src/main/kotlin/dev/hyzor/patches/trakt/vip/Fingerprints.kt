@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.31.0.
+ * re-resolved for 3.32.0.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -19,20 +19,22 @@ import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
  * from parsed data (`User.Companion.a(am6)` maps the API model through it; 3.28.0 called it
  * `UserKt.a(User.Companion, i86)`).
  *
- * 3.31.0 keeps the 3.26.1 field layout for `a`…`n`:
+ * 3.32.0's field layout, as spelled out by `User.toString()`:
  *
  *   `a=Ids`, `b..f=Strings`, `g=isPrivate(Z)`, `h=isVip(Z)`, `i=isVipEp(Z)`,
- *   `j=isVipOg(Z)`, `k=isDirector(Z)`, `l=Images`, `m=Streamings`, `n=Settings`,
- *   `o=VipVeteran`
+ *   `j=isVipOg(Z)`, `k=vipYears(Integer)`, `l=isDirector(Z)`, `m=Images`,
+ *   `n=Streamings`, `o=Settings`, `p=VipVeteran`
  *
  * The parameter list is the anchor (the class name is kept by `@Serializable`), so a model
  * reshuffle fails the fingerprint rather than forcing the wrong boolean. `isVip` is the 8th
  * parameter, `p8`; the patch overwrites the register immediately before the `iput-boolean`
  * into `h`, so it never touches the `isVipEp`/`isVipOg`/`isDirector` flags.
  *
- * 3.31.0 appended `o` (`VipVeteran`, the Pro/Veteran/Elite/Legend badge model and its
- * validity window), which added one trailing parameter to both constructors. It does not move
- * `h`: the store the patch rewrites is unchanged, only the argument list grew.
+ * 3.32.0 inserted `k` (`vipYears`) between `j` and `l`, adding one `Integer` parameter to
+ * both constructors and pushing every later field one letter on (`isDirector` is `l`, the
+ * `VipVeteran` is `p`). It does not move `h`: the store the patch rewrites is unchanged
+ * (still the fifth boolean parameter, still stored from `v8` in the primary constructor),
+ * only the argument list grew after it.
  */
 object UserConstructorFingerprint : Fingerprint(
     definingClass = USER,
@@ -45,7 +47,9 @@ object UserConstructorFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "Z", "Z", "Z", "Z", "Z",
+        "Z", "Z", "Z", "Z",
+        "Ljava/lang/Integer;",
+        "Z",
         "Ltv/trakt/trakt/common/model/User\$Images;",
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",
@@ -85,7 +89,9 @@ object UserSerializerConstructorFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "Z", "Z", "Z", "Z", "Z",
+        "Z", "Z", "Z", "Z",
+        "Ljava/lang/Integer;",
+        "Z",
         "Ltv/trakt/trakt/common/model/User\$Images;",
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",

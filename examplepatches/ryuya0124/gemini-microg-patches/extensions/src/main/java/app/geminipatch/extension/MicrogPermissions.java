@@ -12,7 +12,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.PermissionInfo;
 import android.os.Bundle;
 import java.util.ArrayList;
-import java.util.Locale;
 
 /** Runtime code merged into Google; no dependency on the patcher's runtime. */
 public final class MicrogPermissions {
@@ -46,6 +45,7 @@ public final class MicrogPermissions {
 
     public static void onCreate(Activity activity) {
         MicrogUpdates.check(activity, TAG);
+        AccountRefresh.install(activity);
         if (activity.isFinishing() || activity.isDestroyed()
                 || missingPermissions(activity).length == 0
                 || activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(DECIDED, false)) return;
@@ -73,7 +73,8 @@ public final class MicrogPermissions {
             String message;
             String next;
             String later;
-            switch (Locale.getDefault().getLanguage()) {
+            String language = getActivity().getResources().getConfiguration().getLocales().get(0).getLanguage();
+            switch (language) {
                 case "ja":
                     title = "Geminiのアカウントへのアクセス";
                     message = "microGでGoogleアカウントを使うために、次の画面で権限を確認します。「連絡先」や「不明な操作」と表示される場合がありますが、この設定で求めるのはアカウントへのアクセスです。後で許可する場合は、Androidのアプリ情報から権限を変更できます。";
@@ -91,6 +92,13 @@ public final class MicrogPermissions {
                     message = "The next screens ask for access to your Google account through microG. Android may call these permissions Contacts and an unknown action. This setup requests account access. You can choose Not now and change permissions later in Android app info.";
                     next = "Continue";
                     later = "Not now";
+            }
+            if (!"ja".equals(language) && !"ko".equals(language) && !"en".equals(language)) {
+                AccountText labels = new AccountText(getActivity());
+                title = "Gemini · microG";
+                message = labels.access;
+                next = getActivity().getString(android.R.string.ok);
+                later = labels.later;
             }
             return new AlertDialog.Builder(getActivity())
                     .setTitle(title)

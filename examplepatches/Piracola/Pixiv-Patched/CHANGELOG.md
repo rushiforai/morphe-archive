@@ -1,3 +1,9 @@
+## [1.9.2](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.1...v1.9.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **downloader:** save animated works by deriving their frame archive from the still ([d6d1136](https://github.com/Piracola/Pixiv-Patched/commit/d6d11366608a171403ddf6bb675438e90bb64098))
+
 ## [1.9.1](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.0...v1.9.1) (2026-12-12)
 
 ### 🐛 Bug Fixes

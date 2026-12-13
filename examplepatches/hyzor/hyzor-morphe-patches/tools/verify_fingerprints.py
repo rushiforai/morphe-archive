@@ -43,7 +43,7 @@ MARKERS = {
 
 # App -> (class descriptor, method name) -> (return type, required, patch, description)
 TARGETS = {
-    # 1Weather 13.2.0:
+    # 1Weather:
     #   The R8 pass renames every CommonPrefManager / EntitlementsPrefManager getter to a
     #   one-letter id (they move with the release); the Kotlin fingerprints anchor on the
     #   "isPremiumUser" / "user_plan" literals instead, so the names below are the current
@@ -105,33 +105,36 @@ TARGETS = {
         ("Lcom/oneweather/common/others/AppsFlyerSdk;", "g"):
             ("V", True, "Disable tracking", "the wrapper that starts AppsFlyer with its conversion listener"),
     },
-    # Calm 7.6.1:
-    #   Subscription.getValid()Z is the root entitlement flag. 6.102 also had
-    #   SubscriptionRefreshResponse, but 7.6.1 removed it and refreshSubscription() parses
-    #   the getMe user straight into Subscription.
-    #   UserRepository and ProgramRepository moved from com.calm.android.core.data.repositories
-    #   to com.calm.android.data.repository in 7.x.
+    # Calm:
+    #   Subscription.getValid()Z is still the root entitlement flag; 7.7.2 mostly reads it
+    #   through the obfuscated repository (Lz3f;->u()).
+    #   7.7.2 R8-renamed both repositories: UserRepository is now Lz3f; (B()Z is the former
+    #   isSubscribed() delegation; the second 7.6.1 helper getHasValidSubscription() is gone)
+    #   and ProgramRepository is Lsza; (I(Guide)Z is the former isGuideInFreeAccessLimit).
+    #   The former isFreeAccessSessionLocked(String, Z)Single has no successor method: the
+    #   player view model calls Lsza;->I first and only then counts free sessions.
     #   The Home/Sleep/Discover "Special Offer" is a BannerPromo whose PackItem URL is
-    #   calm://upsell?context=special_offer; onBindView hides only that variant, leaving the
-    #   subscriber-only Bedtime Reminder BannerPromo visible.
+    #   calm://upsell?context=special_offer; Lzp0;->w hides only that variant at bind time,
+    #   leaving the subscriber-only Bedtime Reminder BannerPromo visible.
     "Calm": {
         ("Lcom/calm/android/data/subscription/Subscription;", "getValid"):
             ("Z", True, "Unlock Premium", "root entitlement flag; player, home tabs, upsell"),
-        ("Lcom/calm/android/data/repository/UserRepository;", "isSubscribed"):
-            ("Z", True, "Unlock Premium", "repository helper used by free-access and pack builders"),
-        ("Lcom/calm/android/data/repository/UserRepository;", "getHasValidSubscription"):
-            ("Z", True, "Unlock Premium", "second repository helper"),
-        ("Lcom/calm/android/data/repository/ProgramRepository;", "isGuideInFreeAccessLimit"):
-            ("Z", True, "Unlock Premium", "free-session gate"),
-        ("Lcom/calm/android/data/repository/ProgramRepository;", "isFreeAccessSessionLocked"):
-            ("Lio/reactivex/Single;", True, "Unlock Premium", "session lock; emits Single.just(false)"),
-        ("Lcom/calm/android/packs/viewholders/BannerPromoViewHolder;", "onBindView"):
-            ("V", True, "Unlock Premium", "hides upsell BannerPromo cards by their calm://upsell URL"),
+        ("Lz3f;", "B"):
+            ("Z", True, "Unlock Premium", "UserRepository.isSubscribed successor; u().getValid() delegation"),
+        ("Lsza;", "I"):
+            ("Z", True, "Unlock Premium", "free-session gate; isGuideInFreeAccessLimit successor"),
+        ("Lzp0;", "w"):
+            ("V", True, "Unlock Premium", "BannerPromo bind successor; hides calm://upsell cards"),
         ("Lcom/calm/android/data/packs/PackItem;", "isUnlocked"):
             ("Z", True, "Unlock Premium", "server-set card lock flag"),
         ("Lcom/calm/android/data/packs/ActionData;", "isLocked"):
             ("Z", True, "Unlock Premium", "per-tap lock flag"),
     },
+    # Sleep as Android:
+    #   All nine anchors unchanged from 20261125. TrialFilter, PreferencesUtils and
+    #   FirebaseAnalytics decompile identical to 20261125; FirebaseAnalyticsManager
+    #   differs only by MonetizationSegmentation06 -> 07 and the event build number.
+    #   Invoke counts across all dexes are unchanged (isTrial 71, hasUnlock 5).
     "Sleep as Android": {
         ("Lcom/urbandroid/sleep/TrialFilter;", "isTrial"):
             ("Z", True, "Enable Premium", "the paywall; 64 external call sites and isTrialExpired()"),
@@ -152,7 +155,7 @@ TARGETS = {
         ("Lcom/google/firebase/analytics/FirebaseAnalytics;", "setAnalyticsCollectionEnabled"):
             ("V", True, "Disable tracking", "SDK collection switch; no-op keeps the manifest default off"),
     },
-    # SnoreLab 2.34.0.8791:
+    # SnoreLab:
     #   kub.<init>(ZZZZZZL…;L…;Z)V
     #                     SnoreLabPremiumStatus, the merged premium status the UI reads (303
     #                     references, most of them field reads). 2.34.0 removed the
@@ -185,7 +188,7 @@ TARGETS = {
         ("Lund;", "<init>"):
             ("V", True, "Disable tracking", "user-data model; Third Party Tracking forced off"),
     },
-    # NYT Games 6.51.0:
+    # NYT Games:
     #   SubauthEntitlementClientImpl  the subauth bridge; class is not obfuscated but all of
     #                                 its members are one letter. P() = isSubscribedForGames,
     #                                 D() = isSubscribedAndLinked, J() = isSubscribedViaGooglePlay,
@@ -198,9 +201,13 @@ TARGETS = {
             ("Z", True, "Unlock Subscription", "isSubscribedForGames; only iget-boolean of NYTUserState.f"),
         ("Lcom/nytimes/games/designsystem/theme/ExtendedColorsKt;", "<clinit>"):
             ("V", True, "AMOLED Black", "static light/dark palette; dark greys rewritten to #000000"),
-        # Disable tracking (6.51.0 third-party SDKs):
-        #   Datadog.b(Application, Configuration)V   R8-renamed Datadog.initialize; starts RUM,
+        # Disable tracking (third-party SDKs):
+        #   Datadog.b(ReleaseAppCrosswordApplication, Configuration)SdkCore
+        #                                            R8-renamed Datadog.initialize; starts RUM,
         #                                            logs and the OkHttp tracing interceptor.
+        #                                            6.51.0 was b(Application, Configuration)V;
+        #                                            6.52.0 narrowed the parameter to the app's
+        #                                            Application subclass and returns the core.
         #   DataCollectionArbiter.isAutomaticDataCollectionEnabled()Z
         #                                            Crashlytics' upload gate; the app forces the
         #                                            collection flag to true in onCreate.
@@ -210,7 +217,7 @@ TARGETS = {
         #   AFb1tSDK.start(Context)V                 the session that sends attribution events.
         #   AFb1tSDK.getAppsFlyerUID(Context)String  the ID the app stores in its ET2 analytics.
         ("Lcom/datadog/android/Datadog;", "b"):
-            ("V", True, "Disable tracking", "Datadog.initialize; RUM/logs/tracing are no-ops without it"),
+            ("Lcom/datadog/android/api/SdkCore;", True, "Disable tracking", "Datadog.initialize; RUM/logs/tracing are no-ops without it"),
         ("Lcom/google/firebase/crashlytics/internal/common/DataCollectionArbiter;", "isAutomaticDataCollectionEnabled"):
             ("Z", True, "Disable tracking", "Crashlytics upload gate; app force-enables collection"),
         ("Lcom/appsflyer/internal/AFb1tSDK;", "init"):
@@ -220,46 +227,48 @@ TARGETS = {
         ("Lcom/appsflyer/internal/AFb1tSDK;", "getAppsFlyerUID"):
             ("Ljava/lang/String;", True, "Disable tracking", "AppsFlyer device ID read by CrosswordApplication"),
     },
-    # Nova Launcher 9.0.5 (versionName "90500 (9.0.5)"):
-    #   sw.a1.b()                    the static "is Prime or Prime APK" gate; the patch
+    # Nova Launcher:
+    #   tz.l1.b()                    the static "is Prime or Prime APK" gate; the patch
     #                                replaces its body with return true
-    #   a10.o2.a(SharedPreferences)  derives Prime (a10.o2.h) from the persisted "1" value;
+    #   g40.h2.a(SharedPreferences)  derives Prime (g40.h2.h) from the persisted "1" value;
     #                                the patch overwrites the getInt() result with 0x200
-    #   wx.u0.w(Context)             subscription-on-record check, which also gates the
+    #   x00.v0.x(Context)            subscription-on-record check, which also gates the
     #                                licence revocation path; the patch returns true. 9.0.1
     #                                split 8.9.7's xx.b0.w() in two and every later release
-    #                                keeps that split (9.0.5: w() is the subscription check,
-    #                                x() additionally requires the Plus tier).
-    #   db.t.k0(Context)             "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
-    #                                predicate, so Disable telemetry forces it to true and
-    #                                db.t.r() applies the app's declined state (GA4,
-    #                                Crashlytics, Amplitude, the reporting flag).
-    #   tx.b.b(Context, Z, Ltx/a;)   the Amplitude initialiser; forced to return early.
-    #   i10.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
+    #                                keeps that split (9.0.7: x() is the subscription check,
+    #                                y() additionally requires the Plus tier).
+    #   g40.x2.k0(Context)           "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
+    #                                predicate and 9.0.7 factored the positive form into
+    #                                g40.x2.l() (optIn && !k0), so Disable telemetry forces
+    #                                k0 to true and g40.x2.m() applies the declined state
+    #                                (GA4, Crashlytics, Amplitude, the reporting flag).
+    #   u00.c.b(Context, Z, Lu00/b;, Z)
+    #                                the Amplitude initialiser; forced to return early.
+    #   o40.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
     #                                function, in classes5.dex); returns Boolean.TRUE so the
     #                                worker deletes the local batch instead of retrying.
-    #   yw.c.a()Lyw/l;               the ad-mediation config fetch (classes4.dex); returns null.
+    #   zz.c.a()Lzz/m;               the ad-mediation config fetch (classes3.dex); returns null.
     # The class and method names are obfuscated and change with every release. They are pinned
     # here only as a fast exact-name pre-check; the fingerprints themselves match instruction
     # shapes (field access, literal sequence, string + opcode) or a unique string literal, so
     # re-resolve these anchors when bumping the supported version.
     "Nova Launcher": {
-        ("Lsw/a1;", "b"):
+        ("Ltz/l1;", "b"):
             ("Z", True, "Enable Prime", "static isPrime gate"),
-        ("La10/o2;", "a"):
+        ("Lg40/h2;", "a"):
             ("V", True, "Enable Prime", "prime state initialiser"),
-        ("Lwx/u0;", "w"):
+        ("Lx00/v0;", "x"):
             ("Z", True, "Enable Prime", "subscription-on-record check"),
-        ("Ldb/t;", "k0"):
+        ("Lg40/x2;", "k0"):
             ("Z", True, "Disable telemetry", "consent-not-granted predicate, forced true"),
-        ("Ltx/b;", "b"):
+        ("Lu00/c;", "b"):
             ("V", True, "Disable telemetry", "Amplitude initialiser, early return"),
-        ("Li10/b;", "a"):
+        ("Lo40/b;", "a"):
             ("Ljava/lang/Object;", True, "Disable telemetry", "Novalytics raw upload, returns TRUE"),
-        ("Lyw/c;", "a"):
-            ("Lyw/l;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
+        ("Lzz/c;", "a"):
+            ("Lzz/m;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
     },
-    # Duolingo 6.107.4:
+    # Duolingo:
     #   Most Duolingo fingerprints are structural (toString literals, field-usage shapes,
     #   opcode windows) and are validated by building and applying the bundle, not by method
     #   names here. The rows below are the pinned class/method anchors: the login request
@@ -277,7 +286,7 @@ TARGETS = {
         ("Lcom/duolingo/data/session/state/RampupTimerState$Tick;", "<init>"):
             ("V", True, "Unlimited RampUp time", "per-second tick state"),
     },
-    # FolderSync 4.17.0:
+    # FolderSync:
     #   VersionFeaturesConfig(...ZZZ)   the data class holding isPaidVersion, webhooksAllowed
     #                                   and automationAllowed; every premium consumer reads
     #                                   them and the billing flow rebuilds the config, so the
@@ -312,7 +321,7 @@ TARGETS = {
         ("Ldk/tacit/foldersync/ui/screens/settings/SettingsViewModel;", "e"):
             ("Ljava/util/ArrayList;", True, "Disable tracking", "Privacy settings list"),
     },
-    # Projectivy Launcher 4.74:
+    # Projectivy Launcher:
     #   PTApplication.<init>   seeds the Boolean StateFlow with Boolean.TRUE ("locked");
     #                          the patch swaps that one constant for FALSE
     #   PTApplication.d(Z)     the only later writer (billing + startup re-check); the patch
@@ -327,7 +336,7 @@ TARGETS = {
         ("Lcom/spocky/projengmenu/PTApplication;", "d"):
             ("V", True, "Unlock Premium", "licence re-check writer"),
     },
-    # Solid Explorer 3.7.0b:
+    # Solid Explorer:
     #   lc4.<init>(LicenseState, String, Long, Long, String, int)V
     #                          LicenseDetails R8-renamed into the default package (its
     #                          toString still prints "LicenseDetails(...)"); the immutable
@@ -360,13 +369,13 @@ TARGETS = {
         ("Lpl/solidexplorer/SEApp;", "p"):
             ("V", True, "Disable telemetry", "analytics/Crashlytics switch forced off"),
     },
-    # nzb360 25.4:
+    # nzb360:
     #   NZB360LicenseHelper    the singleton that owns both licence states: the All Access
     #                          flag and the per-service status list. isUnlocked(Service, Z)
     #                          combines them, and the two isLocked overloads are its inverted
     #                          delegating wrappers (153 call sites). The patch replaces all
     #                          five boolean bodies, so the exact names are pinned here as the
-    #                          fast pre-check; they are not obfuscated in 25.4.
+    #                          fast pre-check; they are not obfuscated in 25.5.
     #   Contract$UIState       the upgrade-center view state; isSubscribed() picks the paywall
     #                          vs the "already subscribed" UI.
     #   UpgradeCenterKt        SubscriptionSection seeds the plan toggle with "Monthly".
@@ -375,7 +384,7 @@ TARGETS = {
     #                          from the "Crash logs and analytics" toggle. Disable tracking
     #                          forces its boolean to false.
     #   FirebaseAnalytics.logEvent(String, Bundle)V
-    #                          R8 renames the SDK method too (`a` in 25.4). The patch matches
+    #                          R8 renames the SDK method too (`a` in 25.5). The patch matches
     #                          class + shape, not the letter, so a MISS on the name below only
     #                          means the letter moved; the argument list still has to resolve.
     #   SettingsSectionsViewModel.reload
@@ -399,43 +408,45 @@ TARGETS = {
         ("Lcom/kevinforeman/nzb360/settings/common/SettingsSectionsViewModel;", "reload"):
             ("V", True, "Disable tracking", "settings map; analytics toggle forced off"),
     },
-    # Trakt 3.31.0:
-    #   User.<init>              the public 15-arg primary constructor; the app's API model is
+    # Trakt:
+    #   User.<init>              the public 16-arg primary constructor; the app's API model is
     #                            mapped to User through it (User.Companion.a / UserKt.a)
     #   User.<init>(I, ...)      the synthetic Kotlinx-serialization constructor used when a
     #                            User is decoded from JSON (cached sessions, list responses).
     #                            Since 3.28.0 it stores the fields itself instead of delegating to the
     #                            primary constructor, so both are patched.
-    #   nak.e(MainActivity, String)Z
+    #   mrk.g(MainActivity, String)Z
     #                            the AuthTab capability check; `Fix sign-in` forces it to false
     #                            so the OAuth flow uses a regular Custom Tab and the app's
     #                            https://app.trakt.tv/callback/app/trakt filter receives the code.
-    # 3.31.0 appended `o: VipVeteran` to the model, so both constructor argument lists carry one
-    # extra trailing parameter; `User.h` (isVip) and the store the patch rewrites did not move.
+    # 3.32.0 inserted `k: vipYears` (Integer) between `j` and `l` in the model, so both
+    # constructor argument lists carry ZZZZ, Integer, Z; `User.h` (isVip) and the store the
+    # patch rewrites did not move.
     # `User.h` (isVip) is obfuscated; REQUIRED_PARAMS pins both exact argument lists.
     #   FirebaseAnalytics.logEvent(String, Bundle)V
-    #                            R8 renames the SDK method too (`a` in 3.31.0). The patch
+    #                            R8 renames the SDK method too (`a` in 3.32.0). The patch
     #                            matches class + shape, not the letter, so a MISS on the name
     #                            below only means the letter moved; the argument list still has
     #                            to resolve.
-    #   m13.p()Z                 Crashlytics' isCollectionEnabled(). The app force-enables
+    #   c23.p()Z                 Crashlytics' isCollectionEnabled(). The app force-enables
     #                            collection in TraktApplication.onCreate, so the patch hooks the
     #                            SDK gate instead of the manifest flag alone.
     "Trakt": {
         ("Ltv/trakt/trakt/common/model/User;", "<init>"):
             ("V", True, "Unlock VIP", "public + serializer constructors; isVip store into User.h"),
-        ("Lnak;", "e"):
+        ("Lmrk;", "g"):
             ("Z", True, "Fix sign-in", "AuthTab support check; forced to false so the flow uses a Custom Tab"),
         ("Lcom/google/firebase/analytics/FirebaseAnalytics;", "a"):
             ("V", True, "Disable tracking", "logEvent(String, Bundle); one no-op covers every tracker"),
-        ("Lm13;", "p"):
+        ("Lc23;", "p"):
             ("Z", True, "Disable tracking", "Crashlytics isCollectionEnabled; the app force-enables collection"),
     },
-    # Sparkle TV 2.4.0:
+    # Sparkle TV:
     #   `LibUtils` is the JNI wrapper; its method names are pinned by the native library and
-    #   were identical in 2.3.1 and 2.4.0. The gatekeeper and the sync distributor live in
-    #   obfuscated classes (`kh/x` and `MainActivity.K`), so the patch finds them by shape and
-    #   this check cannot pin them — re-resolve those against a new build with the patch itself.
+    #   were identical in 2.3.1, 2.4.0 and 2.4.1. The gatekeeper and the sync distributor live in
+    #   obfuscated classes (`kh/y` and `MainActivity.I` in 2.4.1; `kh/x` and `MainActivity.K` in
+    #   2.4.0), so the patch finds them by shape and this check cannot pin them — re-resolve
+    #   those against a new build with the patch itself.
     "Sparkle TV": {
         ("Lse/hedekonsult/sparkle/MainActivity;", "onCreate"):
             ("V", True, "Enable Plus", "startup_time seed for the native anti-tamper traps"),
@@ -473,7 +484,7 @@ TARGETS = {
         ("Li9/d0;", "a"):
             ("Z", True, "Disable tracking", "Crashlytics collection gate, forced false"),
     },
-    # Chess.com 4.10.33:
+    # Chess.com:
     #   Only the anchors the patches name by class and method are listed; the rest are `custom`
     #   predicates (class shape, parameter types, string literals) that this script cannot
     #   evaluate, so the authoritative check for this app stays a `--validate` apply.
@@ -619,15 +630,11 @@ REQUIRED_PARAMS = {
     },
     "Calm": {
         ("Lcom/calm/android/data/subscription/Subscription;", "getValid"): [[]],
-        ("Lcom/calm/android/data/repository/UserRepository;", "isSubscribed"): [[]],
-        ("Lcom/calm/android/data/repository/UserRepository;", "getHasValidSubscription"): [[]],
-        ("Lcom/calm/android/data/repository/ProgramRepository;", "isGuideInFreeAccessLimit"): [
+        ("Lz3f;", "B"): [[]],
+        ("Lsza;", "I"): [
             ["Lcom/calm/android/data/Guide;"],
         ],
-        ("Lcom/calm/android/data/repository/ProgramRepository;", "isFreeAccessSessionLocked"): [
-            ["Ljava/lang/String;", "Z"],
-        ],
-        ("Lcom/calm/android/packs/viewholders/BannerPromoViewHolder;", "onBindView"): [
+        ("Lzp0;", "w"): [
             ["Lcom/calm/android/data/packs/PackCell;"],
         ],
         ("Lcom/calm/android/data/packs/PackItem;", "isUnlocked"): [[]],
@@ -694,7 +701,10 @@ REQUIRED_PARAMS = {
         ("Lcom/nytimes/games/integrations/subauth/library/SubauthEntitlementClientImpl;", "P"): [[]],
         ("Lcom/nytimes/games/designsystem/theme/ExtendedColorsKt;", "<clinit>"): [[]],
         ("Lcom/datadog/android/Datadog;", "b"): [
-            ["Landroid/app/Application;", "Lcom/datadog/android/core/configuration/Configuration;"],
+            [
+                "Lcom/nytimes/games/core/ReleaseAppCrosswordApplication;",
+                "Lcom/datadog/android/core/configuration/Configuration;",
+            ],
         ],
         ("Lcom/google/firebase/crashlytics/internal/common/DataCollectionArbiter;", "isAutomaticDataCollectionEnabled"): [
             [],
@@ -729,13 +739,13 @@ REQUIRED_PARAMS = {
         ],
     },
     "Nova Launcher": {
-        ("Lsw/a1;", "b"): [[]],
-        ("La10/o2;", "a"): [["Landroid/content/SharedPreferences;"]],
-        ("Lwx/u0;", "w"): [["Landroid/content/Context;"]],
-        ("Ldb/t;", "k0"): [["Landroid/content/Context;"]],
-        ("Ltx/b;", "b"): [["Landroid/content/Context;", "Z", "L"]],
-        ("Li10/b;", "a"): [["J", "J", "[B", "L"]],
-        ("Lyw/c;", "a"): [[]],
+        ("Ltz/l1;", "b"): [[]],
+        ("Lg40/h2;", "a"): [["Landroid/content/SharedPreferences;"]],
+        ("Lx00/v0;", "x"): [["Landroid/content/Context;"]],
+        ("Lg40/x2;", "k0"): [["Landroid/content/Context;"]],
+        ("Lu00/c;", "b"): [["Landroid/content/Context;", "Z", "L", "Z"]],
+        ("Lo40/b;", "a"): [["J", "J", "[B", "L"]],
+        ("Lzz/c;", "a"): [[]],
     },
     "Duolingo": {
         ("Lcom/duolingo/data/signuplogin/LoginRequest$EmailLoginRequest;", "<init>"): [
@@ -844,13 +854,13 @@ REQUIRED_PARAMS = {
         ("Li9/d0;", "a"): [[]],
     },
     "Trakt": {
-        ("Lnak;", "e"): [
+        ("Lmrk;", "g"): [
             ["Ltv/trakt/trakt/MainActivity;", "Ljava/lang/String;"],
         ],
         ("Lcom/google/firebase/analytics/FirebaseAnalytics;", "a"): [
             ["Ljava/lang/String;", "Landroid/os/Bundle;"],
         ],
-        ("Lm13;", "p"): [
+        ("Lc23;", "p"): [
             [],
         ],
         ("Ltv/trakt/trakt/common/model/User;", "<init>"): [
@@ -861,7 +871,9 @@ REQUIRED_PARAMS = {
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
-                "Z", "Z", "Z", "Z", "Z",
+                "Z", "Z", "Z", "Z",
+                "Ljava/lang/Integer;",
+                "Z",
                 "Ltv/trakt/trakt/common/model/User$Images;",
                 "Ltv/trakt/trakt/common/model/User$Streamings;",
                 "Ltv/trakt/trakt/common/model/User$Settings;",
@@ -875,7 +887,9 @@ REQUIRED_PARAMS = {
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
-                "Z", "Z", "Z", "Z", "Z",
+                "Z", "Z", "Z", "Z",
+                "Ljava/lang/Integer;",
+                "Z",
                 "Ltv/trakt/trakt/common/model/User$Images;",
                 "Ltv/trakt/trakt/common/model/User$Streamings;",
                 "Ltv/trakt/trakt/common/model/User$Settings;",
@@ -890,20 +904,20 @@ REQUIRED_PARAMS = {
 # only anchor is a string literal: an obfuscated class or method name would not survive an update,
 # so the name tables above cannot check them.
 STRINGS = {
-    # 1Weather 13.2.0: the two CommonPrefManager premium fingerprints anchor only on these
+    # 1Weather: the two CommonPrefManager premium fingerprints anchor only on these
     # literals (the getters are R8-renamed), so the string table is the fast pre-check for
     # them.
     "1Weather": {
         "isPremiumUser": "Unlock Premium: CommonPrefManager premium flag anchor",
         "user_plan": "Unlock Premium: EntitlementsPrefManager stored-plan anchor",
     },
-    # SnoreLab 2.34.0.8791: the premium-status fingerprint finds the class through its
+    # SnoreLab: the premium-status fingerprint finds the class through its
     # `toString()` literal because the obfuscated class name changes with every build.
     "SnoreLab": {
         "SnoreLabPremiumStatus(subscriptionPremium=":
             "Enable Premium: SnoreLabPremiumStatus class anchor",
     },
-    # Projectivy Launcher 4.74: the tracking fingerprints anchor only on these literals (the
+    # Projectivy Launcher: the tracking fingerprints anchor only on these literals (the
     # obfuscated class and method names move with every build), so the string table is the
     # fast pre-check for them.
     "Projectivy Launcher": {
@@ -922,7 +936,7 @@ STRINGS = {
         "mobile_https_auth_callback_enabled_2":
             "Fix sign-in: Remote Config key read by the auth coroutine",
         "androidx.browser.auth.category.AuthTab":
-            "Fix sign-in: AuthTab capability check (nak.e) querying the browser filter",
+            "Fix sign-in: AuthTab capability check (mrk.g) querying the browser filter",
     },
     "Nova Launcher": {
         "695bd40ef9ffbd57cae4c31d645e4a3d":

@@ -36,6 +36,11 @@ public final class OwnedShareActions {
                 || ShareMakeSticker.click(action, context, sharePackage);
     }
 
+    /** PineDrama 48.2.3's Report click takes the share package first and the screen second. */
+    public static boolean click(Object action, Object sharePackage, Context context) {
+        return click(action, context, sharePackage);
+    }
+
     /**
      * The key a native action binder looks up in its framed-icon list, read for that test alone.
      * PineDrama draws its themed circle and icon only for a key on the list and a bare drawable for

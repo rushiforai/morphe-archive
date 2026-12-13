@@ -160,7 +160,7 @@ public final class NetflixWatchlistNotes {
         List<NoteEntry> items = list();
         if (items.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
-        sb.append("Netflix X0R Watchlist Notes (").append(items.size()).append(")\n");
+        sb.append("Netflix Aurora Watchlist Notes (").append(items.size()).append(")\n");
         for (NoteEntry e : items) {
             sb.append("- [").append(formatStars(e.rating)).append("] ").append(e.title);
             if (!e.note.isEmpty()) {
@@ -323,7 +323,7 @@ public final class NetflixWatchlistNotes {
                     if (txt.isEmpty()) return;
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
-                        ClipData clip = ClipData.newPlainText("Netflix X0R Notes", txt);
+                        ClipData clip = ClipData.newPlainText("Netflix Aurora Notes", txt);
                         if (Build.VERSION.SDK_INT >= 24) {
                             PersistableBundle extras = new PersistableBundle();
                             extras.putBoolean("android.content.extra.IS_SENSITIVE", true);

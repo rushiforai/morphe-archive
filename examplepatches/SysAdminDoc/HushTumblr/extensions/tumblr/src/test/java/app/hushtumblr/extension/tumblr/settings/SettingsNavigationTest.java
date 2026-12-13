@@ -402,6 +402,21 @@ public class SettingsNavigationTest {
         assertEquals(failed, SettingsFeedbackTest.message(privacy));
     }
 
+    /**
+     * A category page that comes back after the screen is made again (a text size change, a turn,
+     * dark mode) keeps its chips. The page's navigation asked the dialog for them before the page
+     * held it, so they stayed hidden.
+     */
+    @Test public void aCategoryPageMadeAgainKeepsItsChips() {
+        page.navigation.navigate("Interface");
+        layout(dialog.getView());
+        assertTrue("no chips on a category page", dialog.getView().findViewWithTag(SettingsDialog.CHIPS).isShown());
+        recreate();
+        layout(dialog.getView());
+        assertEquals("Interface", page.navigation.route());
+        assertTrue("the chips didn't come back", dialog.getView().findViewWithTag(SettingsDialog.CHIPS).isShown());
+    }
+
     /** A Resume from home answers for the pause too, so a page's pause line drops what the last one said. */
     @Test public void aResumeFromHomeClearsWhatAPagesPauseLineLastSaid() {
         BaseSettings.PAUSED.save(true);
@@ -1447,12 +1462,16 @@ public class SettingsNavigationTest {
             }
             BooleanSetting dark = Settings.DARK_BACKGROUND;
             BooleanSetting wallpaper = Settings.DARK_BACKGROUND_WALLPAPER;
-            // Reset to defaults is the page's last row, under Hide blog header images, which sits
-            // under Match my wallpaper.
-            assertEquals("the page doesn't end on Hide blog header images: " + titles(),
-                    list().getCount() - 2, position(Settings.HIDE_BLOG_HEADER_IMAGES.key));
+            // Reset to defaults is the page's last row, under the launcher menu's two switches, which
+            // come last in every build. Above them are Hide blog header images and Match my wallpaper.
+            assertEquals("the page doesn't end on Hide people shortcuts: " + titles(),
+                    list().getCount() - 2, position(Settings.HIDE_PEOPLE_SHORTCUTS.key));
+            assertEquals("Hide the HushTumblr shortcut isn't right above Hide people shortcuts: " + titles(),
+                    list().getCount() - 3, position(Settings.HIDE_LAUNCHER_SHORTCUT.key));
+            assertEquals("Hide blog header images isn't right above the launcher menu's switches: " + titles(),
+                    list().getCount() - 4, position(Settings.HIDE_BLOG_HEADER_IMAGES.key));
             assertEquals("Match my wallpaper isn't right above Hide blog header images: " + titles(),
-                    list().getCount() - 3, position(wallpaper.key));
+                    list().getCount() - 5, position(wallpaper.key));
             assertEquals("the list isn't at its end", list().getCount() - 1, list().getLastVisiblePosition());
             for (BooleanSetting setting : new BooleanSetting[] {dark, wallpaper, wallpaper, wallpaper, dark, dark, wallpaper, dark}) {
                 boolean was = setting.savedValue();

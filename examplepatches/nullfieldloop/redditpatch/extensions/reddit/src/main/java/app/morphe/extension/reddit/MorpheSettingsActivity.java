@@ -7,6 +7,7 @@
 package app.morphe.extension.reddit;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -27,13 +28,14 @@ public class MorpheSettingsActivity extends Activity {
         void set(boolean value);
     }
 
-    private void addSwitch(LinearLayout root, int pad, String label, boolean checked, Setter setter) {
+    private Switch addSwitch(LinearLayout root, int pad, String label, boolean checked, Setter setter) {
         Switch sw = new Switch(this);
         sw.setText(label);
         sw.setChecked(checked);
         sw.setPadding(0, pad / 2, 0, pad / 2);
         sw.setOnCheckedChangeListener((b, isChecked) -> setter.set(isChecked));
         root.addView(sw);
+        return sw;
     }
 
     @Override
@@ -54,6 +56,25 @@ public class MorpheSettingsActivity extends Activity {
         header.setTextSize(20f);
         header.setTypeface(null, Typeface.BOLD);
         root.addView(header);
+
+        if (MorpheDefaults.isMorpheInstalled()) {
+            Switch homeTabs = addSwitch(root, pad, "Home feed tabs (Morphe, restart to apply)",
+                MorpheDefaults.isHomeFeedTabsEnabled(this), enabled -> MorpheDefaults.setHomeFeedTabsEnabled(this, enabled));
+            Button applyBtn = new Button(this);
+            applyBtn.setAllCaps(false);
+            applyBtn.setText("Apply recommended Morphe settings");
+            applyBtn.setOnClickListener(v -> {
+                MorpheDefaults.applyRecommended(this);
+                homeTabs.setChecked(MorpheDefaults.isHomeFeedTabsEnabled(this));
+                new AlertDialog.Builder(this)
+                    .setTitle("Recommended settings applied")
+                    .setMessage("Restart Reddit now so they take effect?")
+                    .setPositiveButton("Restart", (d, w) -> MorpheDefaults.restartApp(this))
+                    .setNegativeButton("Later", (d, w) -> recreate())
+                    .show();
+            });
+            root.addView(applyBtn);
+        }
 
         Switch incognitoSwitch = new Switch(this);
         incognitoSwitch.setText("Persistent Anonymous (Incognito) browsing");
@@ -143,16 +164,52 @@ public class MorpheSettingsActivity extends Activity {
             RAllFeedHelper.setReturnToRAllEnabled(isChecked)
         );
         root.addView(returnSwitch);
+        addSwitch(root, pad, "r/all in the sidebar", RAllFeedHelper.isSidebarRowEnabled(),
+            RAllFeedHelper::setSidebarRowEnabled);
         addSwitch(root, pad, "Open user profiles inside r/all", RAllFeedHelper.isProfilesInsideEnabled(),
             RAllFeedHelper::setProfilesInsideEnabled);
-        addSwitch(root, pad, "Show images & GIFs in comments and text posts", RAllFeedHelper.isInlineMediaEnabled(),
-            RAllFeedHelper::setInlineMediaEnabled);
+        addSwitch(root, pad, "Video sound in r/all", RAllFeedHelper.isVideoSoundEnabled(),
+            RAllFeedHelper::setVideoSoundEnabled);
+        addSwitch(root, pad, "Speaker button applies to all videos", RAllFeedHelper.isVideoSoundStickyEnabled(),
+            RAllFeedHelper::setVideoSoundStickyEnabled);
+        addSwitch(root, pad, "Mark posts read when opening their media", RAllFeedHelper.isMarkReadOnMediaEnabled(),
+            RAllFeedHelper::setMarkReadOnMediaEnabled);
+        Button mediaBtn = new Button(this);
+        mediaBtn.setAllCaps(false);
+        mediaBtn.setText(MediaSourcesEditor.TITLE + ": " + MediaSourcesEditor.summary());
+        mediaBtn.setOnClickListener(v -> MediaSourcesEditor.show(this,
+            () -> mediaBtn.setText(MediaSourcesEditor.TITLE + ": " + MediaSourcesEditor.summary())));
+        root.addView(mediaBtn);
         addSwitch(root, pad, "Autoplay GIFs in r/all", RAllFeedHelper.isGifAutoplayEnabled(),
             RAllFeedHelper::setGifAutoplayEnabled);
         addSwitch(root, pad, "\"Forward to r/all\" bar on the home screen", RAllFeedHelper.isForwardBarEnabled(),
             RAllFeedHelper::setForwardBarEnabled);
         addSwitch(root, pad, "Hide forward buttons when scrolling", RAllFeedHelper.isHideForwardOnScrollEnabled(),
             RAllFeedHelper::setHideForwardOnScrollEnabled);
+        addSwitch(root, pad, "Filter subreddits in r/all", RAllFeedHelper.isSubredditFilterEnabled(),
+            RAllFeedHelper::setSubredditFilterEnabled);
+        addSwitch(root, pad, "Filter subreddits in Home and Popular", RAllFeedHelper.isMainFeedSubredditFilterEnabled(),
+            RAllFeedHelper::setMainFeedSubredditFilterEnabled);
+        Button filterBtn = new Button(this);
+        filterBtn.setAllCaps(false);
+        filterBtn.setText("Filtered subreddits: " + SubredditFilterEditor.summary());
+        filterBtn.setOnClickListener(v -> SubredditFilterEditor.show(this,
+            () -> filterBtn.setText("Filtered subreddits: " + SubredditFilterEditor.summary())));
+        root.addView(filterBtn);
+        addSwitch(root, pad, "Dim read posts in r/all", RAllFeedHelper.isDimReadEnabled(),
+            RAllFeedHelper::setDimReadEnabled);
+        addSwitch(root, pad, "Hide read posts in r/all", RAllFeedHelper.isHideReadEnabled(),
+            RAllFeedHelper::setHideReadEnabled);
+        addSwitch(root, pad, "Next-comment button in r/all comments", RAllFeedHelper.isCommentNavEnabled(),
+            RAllFeedHelper::setCommentNavEnabled);
+        Button clearReadBtn = new Button(this);
+        clearReadBtn.setAllCaps(false);
+        clearReadBtn.setText("Clear r/all read history");
+        clearReadBtn.setOnClickListener(v -> {
+            RAllFeedHelper.clearReadPosts();
+            Toast.makeText(this, "Read history cleared", Toast.LENGTH_SHORT).show();
+        });
+        root.addView(clearReadBtn);
         Button distanceBtn = new Button(this);
         distanceBtn.setAllCaps(false);
         distanceBtn.setText("Scroll distance before they hide: "

@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 
@@ -37,10 +38,6 @@ import app.template.extension.zalo.ui.ZaloUi;
  * subtitle white at moments of its own (the subtitle colour setter, typing chips ending), so while the header is
  * active a pre-draw check puts the colours back; buttons are tinted on each layout pass. The header lets go by
  * itself when something else replaces its background (Ub's post-feed or grey paths).
- *
- * <p>Liquid glass (pref {@code modern_ui_header_glass}) is not applied to the chat header yet: the glass view of
- * the main header samples the pager behind it, and the chat list does not scroll behind its bar.
- * TODO: share {@code LiquidGlassNav} with a backdrop of the chat list once the list scrolls under the header.
  */
 public final class ModernChatHeader {
     private ModernChatHeader() { }
@@ -133,12 +130,20 @@ public final class ModernChatHeader {
         private final int titleId;
         private final int subtitleId;
         private final int middleId;
+        private final int pickerId;
+        private final int pickerFragmentId;
+        private WeakReference<View> pickerBar;
+        private boolean pickerCovers;
+        private final int[] pickerLoc = new int[2];
+        private final int[] barLoc = new int[2];
 
         Header(ViewGroup bar) {
             this.bar = bar;
             titleId = id("actionbar_txtTitle");
             subtitleId = id("actionbar_txtSubTitle");
             middleId = id("actionbar_middle_container");
+            pickerId = id("zalo_action_bar");
+            pickerFragmentId = id("quick_picker_fragment");
         }
 
         void activate(ModernChat.Look look, String conversationId) {
@@ -190,7 +195,37 @@ public final class ModernChatHeader {
                 holderOutline = holder.getOutlineProvider();
             }
             holder.setOutlineProvider(ViewOutlineProvider.BOUNDS);
-            holder.setElevation(dp(HEADER_ELEVATION_DP));
+            holder.setElevation(pickerCovers ? holderElevation : dp(HEADER_ELEVATION_DP));
+        }
+
+        /**
+         * The raised holder draws above every lower-elevation sibling, including the compose panel, so a quick
+         * picker dragged to full screen (its own action bar at the top) ended up under the chat header. While
+         * the picker's action bar reaches into the header's area, the holder drops back to its stock elevation.
+         */
+        private void syncPickerOverlap() {
+            if (raisedHolder == null) return;
+            boolean covers = pickerCoversHeader();
+            if (covers == pickerCovers) return;
+            pickerCovers = covers;
+            raisedHolder.setElevation(covers ? holderElevation : dp(HEADER_ELEVATION_DP));
+        }
+
+        private boolean pickerCoversHeader() {
+            View picker = pickerBar != null ? pickerBar.get() : null;
+            if (picker == null || !picker.isAttachedToWindow()) {
+                if (pickerId == 0 || pickerFragmentId == 0) return false;
+                // zalo_action_bar is shared by many screens: look only inside the quick picker.
+                View fragment = bar.getRootView().findViewById(pickerFragmentId);
+                picker = fragment == null ? null : fragment.findViewById(pickerId);
+                pickerBar = picker == null ? null : new WeakReference<>(picker);
+                if (picker == null) return false;
+            }
+            if (!picker.isShown() || picker.getHeight() == 0) return false;
+            picker.getLocationOnScreen(pickerLoc);
+            bar.getLocationOnScreen(barLoc);
+            return pickerLoc[1] < barLoc[1] + bar.getHeight()
+                    && pickerLoc[1] + picker.getHeight() > barLoc[1];
         }
 
         private void lowerHolder() {
@@ -198,6 +233,7 @@ public final class ModernChatHeader {
             raisedHolder.setElevation(holderElevation);
             raisedHolder.setOutlineProvider(holderOutline);
             raisedHolder = null;
+            pickerCovers = false;
         }
 
         private Drawable flatBackground(ModernChat.Look look) {
@@ -254,7 +290,10 @@ public final class ModernChatHeader {
         @Override
         public boolean onPreDraw() {
             try {
-                if (stillMine()) sync();
+                if (stillMine()) {
+                    sync();
+                    syncPickerOverlap();
+                }
             } catch (RuntimeException | LinkageError failure) {
                 NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chat header colours failed", failure);
             }
@@ -267,6 +306,7 @@ public final class ModernChatHeader {
                 if (!stillMine()) return;
                 tintButtons(bar);
                 placeAvatar();
+                syncPickerOverlap();
             } catch (RuntimeException | LinkageError failure) {
                 NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chat header layout sync failed", failure);
             }

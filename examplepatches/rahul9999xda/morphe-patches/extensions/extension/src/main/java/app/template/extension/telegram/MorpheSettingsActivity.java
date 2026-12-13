@@ -556,212 +556,79 @@ public final class MorpheSettingsActivity extends Activity {
     }
 
     /**
-     * Android/Web 13.2.2 keep the loaded dialog objects in MessagesController.R,
-     * an R8-renamed LongSparseArray implementation (La0/h: m() = size, n(i) = valueAt).
-     * The controller's y:ArrayList is NOT the dialog collection: DEX shows it is a
-     * separate pending/migration list. Reading y caused the picker to show only a
-     * narrow subset of chats and misrepresent their types.
+     * Telegram 13.4.6 stores loaded dialogs in MessagesController.w,
+     * a SparseArray of folder dialog lists. Read every folder, including
+     * archived and custom folders; do not fall back to unrelated lists.
      */
     private static ArrayList<Object> readDialogObjects(Object controller, Class<?> dialogBase) throws Exception {
-        // Telegram 13.4.4 Android/Web changed MessagesController.R from the
-        // LongSparseArray dialog store used by 13.4.3 into a ConcurrentHashMap.
-        // The actual loaded dialogs are grouped by folder in MessagesController.w,
-        // a SparseArray< ArrayList<TLRPC.Dialog> >. Read every folder so archived
-        // and custom-folder chats remain selectable as well as the main inbox.
         Field folderMapField = findField(controller.getClass(), "w");
-        if (folderMapField != null) {
-            folderMapField.setAccessible(true);
-            Object folderMap = folderMapField.get(controller);
-            if (folderMap != null) {
-                java.lang.reflect.Method size = findMethod(folderMap.getClass(), "size");
-                java.lang.reflect.Method valueAt = findMethod(folderMap.getClass(), "valueAt", int.class);
-                if (size != null && valueAt != null) {
-                    size.setAccessible(true);
-                    valueAt.setAccessible(true);
-                    int folderCount = ((Number) size.invoke(folderMap)).intValue();
-                    ArrayList<Object> dialogs = new ArrayList<>();
-                    for (int folder = 0; folder < folderCount; folder++) {
-                        Object folderDialogs = valueAt.invoke(folderMap, folder);
-                        if (!(folderDialogs instanceof Iterable)) continue;
-                        for (Object value : (Iterable<?>) folderDialogs) {
-                            if (dialogBase.isInstance(value)) dialogs.add(value);
-                        }
-                    }
-                    if (!dialogs.isEmpty()) return dialogs;
-                }
-            }
+        if (folderMapField == null) {
+            throw new NoSuchFieldException("Telegram 13.4.6 MessagesController.w");
         }
+        folderMapField.setAccessible(true);
+        Object folderMap = folderMapField.get(controller);
+        if (folderMap == null) return new ArrayList<>();
 
-        // Telegram 13.4.3: d87.R / k87.R are bd6/gd6 (m() / n(int)).
-        // Telegram 13.2.2: controller.R is La0/h (m() / n(int)).
-        String[][] mapShapes = {
-                {"R", "m", "n"},
-        };
-        for (String[] shape : mapShapes) {
-            Field mapField = findField(controller.getClass(), shape[0]);
-            if (mapField == null) continue;
-            mapField.setAccessible(true);
-            Object map = mapField.get(controller);
-            if (map == null) continue;
-            java.lang.reflect.Method size = findMethod(map.getClass(), shape[1]);
-            java.lang.reflect.Method valueAt = findMethod(map.getClass(), shape[2], int.class);
-            if (size == null || valueAt == null) continue;
-            size.setAccessible(true);
-            valueAt.setAccessible(true);
-            int count = ((Number) size.invoke(map)).intValue();
-            ArrayList<Object> dialogs = new ArrayList<>(Math.max(0, count));
-            for (int i = 0; i < count; i++) {
-                Object value = valueAt.invoke(map, i);
+        java.lang.reflect.Method size = findMethod(folderMap.getClass(), "size");
+        java.lang.reflect.Method valueAt = findMethod(folderMap.getClass(), "valueAt", int.class);
+        if (size == null || valueAt == null) {
+            throw new NoSuchMethodException("Telegram 13.4.6 dialogsByFolder SparseArray.size/valueAt");
+        }
+        size.setAccessible(true);
+        valueAt.setAccessible(true);
+        int folderCount = ((Number) size.invoke(folderMap)).intValue();
+        ArrayList<Object> dialogs = new ArrayList<>();
+        for (int folder = 0; folder < folderCount; folder++) {
+            Object folderDialogs = valueAt.invoke(folderMap, folder);
+            if (!(folderDialogs instanceof Iterable)) continue;
+            for (Object value : (Iterable<?>) folderDialogs) {
                 if (dialogBase.isInstance(value)) dialogs.add(value);
             }
-            if (!dialogs.isEmpty()) return dialogs;
         }
-
-        // Named legacy Telegram exposes an ArrayList<Dialog> named dialogs.
-        Field legacyField = findField(controller.getClass(), "dialogs");
-        if (legacyField != null) {
-            legacyField.setAccessible(true);
-            Object value = legacyField.get(controller);
-            if (value instanceof java.util.List) {
-                ArrayList<Object> dialogs = new ArrayList<>();
-                for (Object item : (java.util.List<?>) value) {
-                    if (dialogBase.isInstance(item)) dialogs.add(item);
-                }
-                if (!dialogs.isEmpty()) return dialogs;
-            }
-        }
-        throw new IllegalStateException("The loaded Telegram dialog map could not be resolved; refusing to use a non-dialog list");
+        return dialogs;
     }
 
-    /** Reads the actual dialog list from the verified Telegram 13.2.2 controller. */
+    /** Reads the selected account's native Telegram 13.4.6 dialog collection. */
     private List<ChatChoice> readTelegramDialogs() throws Exception {
         ClassLoader cl = getClassLoader();
-        final int account;
-        try {
-            int selectedAccount;
-            // Telegram 13.4.4 Android uses UserConfig.a4c; Web uses e5c.
-            // Telegram 13.4.3 Android/Web use b4c/e5c. All expose static t0:I.
-            try {
-                Class<?> config = Class.forName("a4c", false, cl);
-                Field selected = findField(config, "t0");
-                if (selected == null) throw new NoSuchFieldException("a4c.t0");
-                selected.setAccessible(true);
-                selectedAccount = selected.getInt(null);
-            } catch (Throwable notAndroid1344) {
-                try {
-                    Class<?> config = Class.forName("b4c", false, cl);
-                    Field selected = findField(config, "t0");
-                    if (selected == null) throw new NoSuchFieldException("b4c.t0");
-                    selected.setAccessible(true);
-                    selectedAccount = selected.getInt(null);
-                } catch (Throwable notAndroid1343) {
-                    try {
-                        Class<?> config = Class.forName("e5c", false, cl);
-                        Field selected = findField(config, "t0");
-                        if (selected == null) throw new NoSuchFieldException("e5c.t0");
-                        selected.setAccessible(true);
-                        selectedAccount = selected.getInt(null);
-                    } catch (Throwable notWeb1343) {
-                    // Telegram 13.3.1 moved the selected-account slot into y10/a20.
-                    try {
-                        Class<?> config = Class.forName("org.telegram.messenger.y10", false, cl);
-                        Field selected = findField(config, "t0");
-                        if (selected == null) throw new NoSuchFieldException("y10.t0");
-                        selected.setAccessible(true);
-                        selectedAccount = selected.getInt(null);
-                    } catch (Throwable notAndroid1331) {
-                        try {
-                            Class<?> config = Class.forName("org.telegram.messenger.a20", false, cl);
-                            Field selected = findField(config, "t0");
-                            if (selected == null) throw new NoSuchFieldException("a20.t0");
-                            selected.setAccessible(true);
-                            selectedAccount = selected.getInt(null);
-                        } catch (Throwable notWeb1331) {
-                            try {
-                                // Telegram Android/Web 13.2.2 legacy profile.
-                                Class<?> config = Class.forName("org.telegram.messenger.d20", false, cl);
-                                Field selected = findField(config, "t0");
-                                if (selected == null) throw new NoSuchFieldException("d20.t0");
-                                selected.setAccessible(true);
-                                selectedAccount = selected.getInt(null);
-                            } catch (Throwable notAndroidWeb) {
-                                throw new IllegalStateException("No supported Telegram account profile was found", notAndroidWeb);
-                            }
-                        }
-                    }
-                }
-            }
-            }
-            account = selectedAccount;
-            if (account < 0 || account >= 4) {
-                throw new IllegalStateException("Selected Telegram account slot is out of range: " + account);
-            }
-        } catch (Throwable unavailable) {
-            throw new IllegalStateException("Could not resolve the active Telegram account", unavailable);
+        boolean web = "org.telegram.messenger.web".equals(getPackageName());
+        String userConfigName = web ? "e7c" : "a6c";
+        String messagesControllerName = web ? "d97" : "x87";
+
+        Class<?> userConfigClass = Class.forName(userConfigName, false, cl);
+        Field selectedAccountField = findField(userConfigClass, "t0");
+        if (selectedAccountField == null || !java.lang.reflect.Modifier.isStatic(selectedAccountField.getModifiers())) {
+            throw new NoSuchFieldException("Telegram 13.4.6 " + userConfigName + ".t0 selectedAccount");
+        }
+        selectedAccountField.setAccessible(true);
+        int account = selectedAccountField.getInt(null);
+        if (account < 0 || account >= 4) {
+            throw new IllegalStateException("Selected Telegram account slot is out of range: " + account);
         }
 
-        String[] controllerNames = {
-                "e87", // Telegram Android 13.4.4 build 74071 (default package)
-                "l87", // Telegram Web 13.4.4 build 74079 (default package)
-                "d87", // Telegram Android 13.4.3 build 74031 (default package)
-                "k87", // Telegram Web 13.4.3 build 74039 (default package)
-                "org.telegram.messenger.tp", // Telegram Android 13.3.1 build 73461
-                "org.telegram.messenger.pp", // Telegram Web 13.3.1 build 73469
-                "org.telegram.messenger.wp", // Telegram Android 13.2.2 build 73031
-                "org.telegram.messenger.sp", // Telegram Web 13.2.2 build 73039
-                "org.telegram.messenger.MessagesController" // named legacy fallback
-        };
-        Class<?> controllerClass = null;
-        Object controller = null;
-        Throwable lastError = null;
-        for (String name : controllerNames) {
-            try {
-                Class<?> candidate = Class.forName(name, false, cl);
-                String getterName = name.endsWith("MessagesController") ? "getInstance"
-                        : (name.endsWith("tp") || name.endsWith("pp") ? "u1" : "s1");
-                java.lang.reflect.Method getter = findMethod(candidate, getterName, int.class);
-                if (getter == null) throw new NoSuchMethodException(name + "." + getterName + "(int)");
-                getter.setAccessible(true);
-                Object instance = getter.invoke(null, account);
-                if (instance != null) {
-                    controllerClass = candidate;
-                    controller = instance;
-                    break;
-                }
-            } catch (Throwable error) { lastError = error; }
+        Class<?> controllerClass = Class.forName(messagesControllerName, false, cl);
+        java.lang.reflect.Method getInstance = findMethod(controllerClass, "s1", int.class);
+        if (getInstance == null || !java.lang.reflect.Modifier.isStatic(getInstance.getModifiers())) {
+            throw new NoSuchMethodException("Telegram 13.4.6 " + messagesControllerName + ".s1(int)");
         }
+        getInstance.setAccessible(true);
+        Object controller = getInstance.invoke(null, account);
         if (controller == null) {
-            throw new IllegalStateException("Telegram MessagesController could not be resolved", lastError);
+            throw new IllegalStateException("Telegram 13.4.6 MessagesController.s1(" + account + ") returned null");
         }
 
         Class<?> dialogBase = Class.forName("org.telegram.tgnet.TLRPC$Dialog", false, cl);
         Field idField = findField(dialogBase, "id");
         Field peerField = findField(dialogBase, "peer");
         if (idField == null || peerField == null) {
-            throw new IllegalStateException("Telegram Dialog id/peer fields could not be resolved");
+            throw new NoSuchFieldException("Telegram 13.4.6 Dialog.id/peer");
         }
         idField.setAccessible(true);
         peerField.setAccessible(true);
-        boolean legacyController = controllerClass.getName().endsWith("MessagesController");
-        boolean current1331 = controllerClass.getName().endsWith(".tp")
-                || controllerClass.getName().endsWith(".pp");
-        // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87;
-        // 13.4.4 uses Le87/Ll87. Both versions resolve X1(Long):User and
-        // M0(Long):Chat. The similarly named a2() is an unrelated account accessor.
-        boolean current1343 = "d87".equals(controllerClass.getName())
-                || "k87".equals(controllerClass.getName());
-        boolean current1344 = "e87".equals(controllerClass.getName())
-                || "l87".equals(controllerClass.getName());
-        java.lang.reflect.Method getUser = findMethod(controllerClass,
-                legacyController ? "getUser"
-                        : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2")), Long.class);
-        // Telegram 13.3.1's O0(Long) and 13.4.3/13.4.4's M0(Long) are the
-        // actual MessagesController.getChat lookups. Keep older profile mappings isolated.
-        java.lang.reflect.Method getChat = findMethod(controllerClass,
-                legacyController ? "getChat" : (current1331 ? "O0" : "M0"),
-                Long.class);
+        java.lang.reflect.Method getUser = findMethod(controllerClass, "X1", Long.class);
+        java.lang.reflect.Method getChat = findMethod(controllerClass, "M0", Long.class);
         if (getUser == null || getChat == null) {
-            throw new IllegalStateException("Telegram user/chat lookup methods could not be resolved");
+            throw new NoSuchMethodException("Telegram 13.4.6 MessagesController X1(Long)/M0(Long)");
         }
         getUser.setAccessible(true);
         getChat.setAccessible(true);
@@ -781,10 +648,8 @@ public final class MorpheSettingsActivity extends Activity {
                 long channelId = readLongField(peer, "channel_id");
                 long absoluteDialogId = id == Long.MIN_VALUE ? 0L : Math.abs(id);
 
-                // Telegram 13.2.x can expose a null/obfuscated Peer on dialogs which
-                // were restored from cache. Dialog.id remains authoritative: users use
-                // positive IDs; groups/channels use negative IDs. Resolve the actual
-                // User/Chat object before falling back to a generic label.
+                // Dialog.id remains authoritative if a cached Peer is temporarily absent:
+                // positive IDs are users; negative IDs are groups or channels.
                 if (userId == 0 && "user".equals(peerKind)) userId = absoluteDialogId;
                 if (chatId == 0 && "group".equals(peerKind)) chatId = absoluteDialogId;
                 if (channelId == 0 && "channel".equals(peerKind)) channelId = absoluteDialogId;

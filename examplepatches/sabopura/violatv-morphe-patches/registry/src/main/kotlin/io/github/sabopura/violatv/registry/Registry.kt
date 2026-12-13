@@ -769,28 +769,32 @@ object Registry {
         title = Text("Fly chat across the video (danmaku)", "チャットを映像の上に流す（弾幕）"),
         does = Text(
             "Sends live chat messages, and a video's chat replay as it plays, flying across the player from right to left, " +
-                "as on Niconico. Emotes fly as their images once those have loaded. While the player's controls show, " +
-                "the messages fade so the buttons stay easy to see. It can keep a strip of the picture clear: the top, " +
-                "where scores and titles often are, the bottom, where subtitles are, or both.",
+                "as on Niconico. Emotes fly as their images once those have loaded. You can pick the text color (very dark " +
+                "colors switch to a white outline to stay readable), filter to text only or emotes and emojis only, and " +
+                "keep a strip of the picture clear: the top, where scores and titles often are, the bottom, where subtitles " +
+                "are, or both. While the player's controls show, the messages fade so the buttons stay easy to see.",
             "ライブのチャットの発言と、動画のチャットリプレイの発言（再生に合わせて）を、ニコニコ動画のように" +
                 "プレイヤーの上で右から左へ流します。エモートは、画像を読み込んだあとは画像で流します。" +
-                "プレイヤーの操作が出ている間は、ボタンが見やすいように薄くします。映像の帯をよけて流すこともできます" +
-                "（スコアや題名が多い上の帯、字幕の出る下の帯、その両方）。",
+                "文字の色（暗い色では読みやすさを保つため自動で白縁取りになります）や、流す発言の絞り込み（文字だけ・エモートと絵文字だけ）、" +
+                "映像の帯をよけて流す範囲（スコアや題名が多い上の帯、字幕の出る下の帯、その両方）を選べます。" +
+                "プレイヤーの操作が出ている間は、ボタンが見やすいように薄くします。",
         ),
         doesNot = Text(
             "Messages that \"Hide and highlight messages\" (Chat) hides don't fly: to keep words out of danmaku, list them there. " +
+                "Highlighted messages stay purple even with a custom text color. " +
                 "After a seek, older messages don't fly all at once; " +
                 "animated emotes fly still. The strips kept clear are set places (the top 15% or the bottom 25% of the " +
                 "picture): it doesn't look at the video, so a face camera in a corner isn't avoided. The picture is taken " +
                 "as 16:9 in the middle of the player, so for a vertical stream or a picture zoomed to fill the screen the " +
                 "strips are near, not exact. Where not even one line fits between the strips, no messages fly.",
             "「発言を隠す・目立たせる」（チャット）で隠す発言は流しません。弾幕に流したくない言葉は、そこに書きます。" +
+                "目立たせた発言は、文字の色を変えても紫のまま流れます。" +
                 "シークしたときに、前の発言をまとめて流すことは" +
                 "しません。動くエモートは止まった絵で流します。よける帯は決まった場所（映像の上の 15% か下の 25%）で、" +
                 "映像の中身は見ないので、隅の顔のワイプなどはよけません。映像はプレイヤーの真ん中の 16:9 と見て計るので、" +
                 "縦の配信や、画面いっぱいに広げた映像では、帯の位置はおおよそです。帯の間に 1 行も入らないときは流しません。",
         ),
-        searchTerms = Text("Danmaku, Niconico, flying comments", "弾幕、ニコニコ、コメント"),
+        searchTerms = Text("Danmaku, Niconico, flying comments, color, emoji filter", "弾幕、ニコニコ、コメント、文字の色、絵文字フィルター"),
         destinations = listOf(
             Destination("static-cdn.jtvnw.net", Text("The images of Twitch's emotes in the messages that fly", "流す発言の中の Twitch のエモートの画像")),
             Destination("cdn.betterttv.net", Text("The images of BetterTTV emotes in the messages that fly", "流す発言の中の BetterTTV のエモートの画像")),
@@ -815,6 +819,20 @@ object Registry {
                 "normal",
             ),
             Choice(
+                "danmaku.chat.color", Text("Text color", "文字の色"),
+                listOf(
+                    Option("white", Text("White", "白")),
+                    Option("yellow", Text("Yellow", "黄")),
+                    Option("cyan", Text("Cyan", "水色")),
+                    Option("green", Text("Green", "緑")),
+                    Option("pink", Text("Pink", "ピンク")),
+                    Option("orange", Text("Orange", "オレンジ")),
+                    Option("black", Text("Black (white outline)", "黒（白縁取り）")),
+                    Option("custom", Text("Custom hex color", "好きな色（#RRGGBB）")),
+                ),
+                "white",
+            ),
+            Choice(
                 "danmaku.chat.opacity", Text("Opacity", "濃さ"),
                 listOf(Option("50", Text("50%", "50%")), Option("75", Text("75%", "75%")), Option("100", Text("100%", "100%"))),
                 "100",
@@ -833,6 +851,22 @@ object Registry {
                     Option("both", Text("The top and the bottom", "上と下の帯")),
                 ),
                 "none",
+            ),
+            Choice(
+                "danmaku.chat.filter", Text("Filter messages", "流す発言"),
+                listOf(
+                    Option("all", Text("All messages", "すべて")),
+                    Option("text_only", Text("Text only (strip emotes and emojis)", "文字だけ（エモート・絵文字を除く）")),
+                    Option("emoji_only", Text("Emotes and emojis only", "エモート・絵文字だけ")),
+                ),
+                "all",
+            ),
+        ),
+        lists = listOf(
+            WordList(
+                "danmaku.chat.color_hex", Text("Custom color", "好きな色のコード"),
+                Text("Hex color such as #FFE066 or #181818", "#FFE066 や #181818 のような 6 桁の色コード"),
+                onlyWhen = When("danmaku.chat.color", "custom"),
             ),
         ),
     )
@@ -856,6 +890,94 @@ object Registry {
         defaultOn = true,
         restart = Restart.NONE,
         onMismatch = Mismatch.SKIP,
+    )
+
+    val danmakuTranslate = Feature(
+        id = "danmaku.translate",
+        group = Group.DANMAKU,
+        title = Text("Translate danmaku automatically", "弾幕を自動で訳す"),
+        does = Text(
+            "Translates foreign-language messages in danmaku before they fly across the video, in live chat and in a video's " +
+                "chat replay. Custom emotes stay alongside the translated text. You can pick the display format (translation " +
+                "only, original then translation, or translation then original), the target language, languages to skip, and " +
+                "the translation service: Google Translate (default, no account), this phone (Android 12+), DeepL with your " +
+                "own key, or MyMemory.",
+            "ライブのチャットと動画のチャットリプレイで、別の言語の発言を訳してから弾幕として流します。エモートは訳文の横に残ります。" +
+                "表示形式（訳文だけ・原文の後ろに訳文・訳文の後ろに原文）、訳す先の言語、訳さない言語、訳し方（既定の Google 翻訳・" +
+                "この端末・DeepL・MyMemory）を選べます。",
+        ),
+        doesNot = Text(
+            "It only runs while \"Fly chat across the video (danmaku)\" is on. Messages with no letters (only emotes, emojis, " +
+                "numbers or links), or in the target or skipped languages, fly as they are without being sent. If a service " +
+                "fails or hits its rate limit, the original message still flies. Each distinct text is kept in memory until " +
+                "the app closes.",
+            "「チャットを映像の上に流す（弾幕）」がオンのときだけ動きます。文字のない発言（エモート・絵文字・数字・リンクだけ）や、" +
+                "訳す先・訳さない言語の発言は送らずそのまま流します。翻訳に失敗したときや上限に達したときも、元の発言をそのまま流します。" +
+                "同じ文は一度だけ訳し、アプリを閉じるまで覚えます。",
+        ),
+        searchTerms = Text("Danmaku translation, Niconico comments translate, DeepL, Google Translate", "弾幕翻訳、自動翻訳、ニコニココメント翻訳、DeepL、Google翻訳"),
+        destinations = listOf(
+            Destination("translate.googleapis.com", Text("The words of a danmaku message to translate, when you pick Google Translate", "訳す弾幕の発言の言葉（Google 翻訳を選んだとき）")),
+            Destination("api.mymemory.translated.net", Text("The words of a danmaku message to translate, when you pick MyMemory", "訳す弾幕の発言の言葉（MyMemory を選んだとき）")),
+            Destination("api-free.deepl.com", Text("The words of a danmaku message to translate, with your DeepL API Free key, when you pick DeepL", "訳す弾幕の発言の言葉と、DeepL API Free のキー（DeepL を選んだとき）")),
+            Destination("api.deepl.com", Text("The same, when your DeepL key is a paid (Pro) one", "同じもの（DeepL のキーが有料の Pro のとき）")),
+        ),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        choices = listOf(
+            Choice(
+                "danmaku.translate.style", Text("Display format", "表示形式"),
+                listOf(
+                    Option("replace", Text("Translation only", "訳文だけ")),
+                    Option("original_first", Text("Original + translation", "原文（訳文）")),
+                    Option("translated_first", Text("Translation + original", "（訳文）原文")),
+                ),
+                "replace",
+            ),
+            Choice(
+                "danmaku.translate.language", Text("Translate into", "訳す先の言語"),
+                listOf(
+                    Option("device", Text("Phone language", "端末の言語")),
+                    Option("ja", Text("Japanese", "日本語")),
+                    Option("en", Text("English", "英語")),
+                    Option("ko", Text("Korean", "韓国語")),
+                    Option("zh-Hans", Text("Chinese (Simplified)", "中国語（簡体字）")),
+                    Option("zh-Hant", Text("Chinese (Traditional)", "中国語（繁体字）")),
+                    Option("es", Text("Spanish", "スペイン語")),
+                    Option("fr", Text("French", "フランス語")),
+                    Option("de", Text("German", "ドイツ語")),
+                    Option("pt", Text("Portuguese", "ポルトガル語")),
+                    Option("ru", Text("Russian", "ロシア語")),
+                    Option("id", Text("Indonesian", "インドネシア語")),
+                    Option("th", Text("Thai", "タイ語")),
+                    Option("vi", Text("Vietnamese", "ベトナム語")),
+                ),
+                "device",
+            ),
+            Choice(
+                "danmaku.translate.service", Text("Translate with", "訳し方"),
+                listOf(
+                    Option("google", Text("Google Translate (online, no account)", "Google 翻訳（外部、アカウント不要）")),
+                    Option("device", Text("This phone (nothing is sent)", "この端末（何も送らない）")),
+                    Option("deepl", Text("DeepL (online, your key)", "DeepL（外部、自分のキー）")),
+                    Option("mymemory", Text("MyMemory (online, no key)", "MyMemory（外部、キー不要）")),
+                ),
+                "google",
+            ),
+        ),
+        lists = listOf(
+            WordList(
+                "danmaku.translate.exclude", Text("Languages to skip", "訳さない言語"),
+                Text("Language codes such as en, ko, zh-TW (one per line or comma-separated)", "en、ko、zh-TW などの言語コード（改行かカンマ区切り）"),
+            ),
+            WordList(
+                "danmaku.translate.deepl_key", Text("DeepL API key", "DeepL の API キー"),
+                Text("Your key from DeepL; if left empty, Chat translate's key is used", "DeepL のキー（空欄ならチャット翻訳のキーを使います）"),
+                onlyWhen = When("danmaku.translate.service", "deepl"),
+            ),
+        ),
     )
 
     val thirdPartyEmotes = Feature(
@@ -1939,6 +2061,26 @@ object Registry {
         defaultOn = false,
         restart = Restart.NONE,
         onMismatch = Mismatch.SKIP,
+    )
+
+    val ignoreCutout = Feature(
+        id = "playback.ignore_cutout",
+        group = Group.PLAYBACK,
+        title = Text("Use the camera cutout area in landscape", "横向きでカメラの切り欠きまで使う"),
+        does = Text(
+            "Removes the black bar beside the camera cutout in landscape streams, including when chat sits next to the video, without cropping the picture.",
+            "横向きの配信で、カメラの切り欠きの横に入る黒い帯をなくします。チャットを横に並べているときも効き、映像の上下は切りません。",
+        ),
+        doesNot = Text(
+            "Upright, in picture in picture and in split screen, Twitch's own cutout margin stays. Buttons or chat near the camera hole can sit under it.",
+            "縦向き、ピクチャーインピクチャー、分割画面では元のままです。カメラの穴の近くにあるボタンやチャットの一部が穴に重なることがあります。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        searchTerms = Text("camera hole, notch, punch hole, black bar", "カメラホール、ノッチ、パンチホール、黒い帯"),
     )
 
     val fillScreen = Feature(
@@ -3261,7 +3403,7 @@ object Registry {
     )
 
     val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
-        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
+        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */

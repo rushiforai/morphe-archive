@@ -6,6 +6,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patches.google.common.editManifest
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
@@ -23,12 +25,43 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
 private const val VELVET_APPLICATION = "Lcom/google/android/apps/gsa/binaries/velvet/app/VelvetMultiprocessRoot_Application;"
 private const val WAVEFORM_ARGS = "(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V"
 
+// Preserve the original SearchActivity for explicit intents and CATEGORY_INFO.
+// A switchable shortcut belongs to a dedicated alias, separate from the Gemini launcher.
+private val googleLauncherAlias = rawResourcePatch {
+    execute {
+        editManifest { doc ->
+            val search = doc.elements("activity-alias").single {
+                it.android("name") == "com.google.android.googlequicksearchbox.SearchActivity"
+            }
+            val target = search.android("targetActivity")
+            check(target == "com.google.android.apps.search.googleapp.activity.GoogleAppActivity")
+            val main = search.children("intent-filter").single { filter ->
+                filter.children("action").any { it.android("name") == "android.intent.action.MAIN" }
+            }
+            main.children("category").single { it.android("name") == "android.intent.category.LAUNCHER" }.remove()
+            doc.elements("application").single().addChild("activity-alias").apply {
+                setAndroid("name", "app.geminipatch.extension.GoogleLauncher")
+                setAndroid("targetActivity", target)
+                setAndroid("label", "Google (Morphe)")
+                setAndroidBoolean("exported", true)
+                setAndroidBoolean("enabled", false)
+                addChild("intent-filter").apply {
+                    addChild("action").setAndroid("name", "android.intent.action.MAIN")
+                    addChild("category").setAndroid("name", "android.intent.category.LAUNCHER")
+                }
+            }
+        }
+    }
+}
+
+
 val geminiHapticsPatch = bytecodePatch(
     name = "Gemini haptic feedback setting",
-    description = "Adds separate vibration switches for Gemini and the Google app, including Search and Lens.",
+    description = "Adds vibration controls and an optional switch in Gemini settings to hide the Google (Morphe) launcher icon.",
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_HAPTICS))
+    dependsOn(googleLauncherAlias)
     extendWith(java.util.function.Supplier {
         checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/gemini-haptics.bin"))
     })

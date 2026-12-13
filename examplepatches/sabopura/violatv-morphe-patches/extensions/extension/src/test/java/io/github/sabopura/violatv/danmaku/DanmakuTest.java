@@ -896,4 +896,69 @@ public class DanmakuTest {
         assertNull(Danmaku.emoteId("emote"));
         assertEquals(-1, Danmaku.emoteStart("emote"));
     }
+
+    @Test
+    public void customColorOutlineContrastAndFilterWorkInDanmaku() throws ReflectiveOperationException {
+        // Presets and custom hex parsing.
+        assertEquals(Layer.WHITE, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "yellow");
+        assertEquals(0xFFFFE066, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "cyan");
+        assertEquals(0xFF66E8FF, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "green");
+        assertEquals(0xFF7CFF8A, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "pink");
+        assertEquals(0xFFFF8AD8, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "orange");
+        assertEquals(0xFFFFA84C, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "black");
+        assertEquals(Layer.BLACK, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "custom");
+        assertEquals(Layer.WHITE, Layer.textColor());
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_DANMAKU_CHAT_COLOR_HEX, "#123456");
+        assertEquals(0xFF123456, Layer.textColor());
+        assertEquals(0xFF112233, Layer.parseHex("123"));
+        assertEquals(0xFF334455, Layer.parseHex("#80334455"));
+        assertEquals(Layer.WHITE, Layer.parseHex(null));
+        assertEquals(Layer.WHITE, Layer.parseHex("#12"));
+        assertEquals(Layer.WHITE, Layer.parseHex("#ZZZZZZ"));
+
+        // Perceived luminance switches dark colors to white outline, bright colors to black outline.
+        assertEquals(Layer.BLACK, Layer.outlineColor(Layer.WHITE));
+        assertEquals(Layer.BLACK, Layer.outlineColor(Layer.PURPLE));
+        assertEquals(Layer.BLACK, Layer.outlineColor(0xFFFFE066));
+        assertEquals(Layer.WHITE, Layer.outlineColor(Layer.BLACK));
+        assertEquals(Layer.WHITE, Layer.outlineColor(0xFF000040));
+
+        // Comment filter drops emoji-only messages in text_only mode and translates when danmaku.translate is on.
+        Danmaku.player(player, container);
+        assertNull(current().appContext());
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.TEXT_ONLY);
+        deliver(new Message("a", "TextToken(text=😂🔥)"));
+        assertTrue(flights(current()).isEmpty());
+
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.ALL);
+        io.github.sabopura.violatv.core.Switches.set(Features.DANMAKU_TRANSLATE, true);
+        DanmakuTranslate.worker = Runnable::run;
+        DanmakuTranslate.main = Runnable::run;
+        DanmakuTranslate.online = ctx -> true;
+        DanmakuTranslate.detector = (ctx, text) -> new String[] {"en", "classifier"};
+        DanmakuTranslate.phoneLang = () -> "ja";
+        DanmakuTranslate.backend = (ctx, text, from, target, service, key) ->
+                new io.github.sabopura.violatv.chat.Translators.Answer(io.github.sabopura.violatv.chat.Translators.DONE, "ナイス", "en");
+        DanmakuTranslate.CACHE.clear();
+        synchronized (DanmakuTranslate.PACE_LOCK) {
+            DanmakuTranslate.nextRequestAt = 0;
+            DanmakuTranslate.retryAfter = 0;
+        }
+        deliver(new Message("a", "TextToken(text=nice play)"));
+        assertEquals(1, flights(current()).size());
+        assertEquals("ナイス", flights(current()).get(0).texts[0]);
+        DanmakuTranslate.worker = DanmakuTranslate.OWN;
+        DanmakuTranslate.detector = io.github.sabopura.violatv.chat.Translators::detect;
+        DanmakuTranslate.phoneLang = io.github.sabopura.violatv.chat.Translators::phoneLanguage;
+        DanmakuTranslate.backend = DanmakuTranslate::callProvider;
+        DanmakuTranslate.main = work -> new android.os.Handler(android.os.Looper.getMainLooper()).post(work);
+        DanmakuTranslate.CACHE.clear();
+    }
 }

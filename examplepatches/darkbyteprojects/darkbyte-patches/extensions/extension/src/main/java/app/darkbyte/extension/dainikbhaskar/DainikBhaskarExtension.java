@@ -280,6 +280,73 @@ public final class DainikBhaskarExtension {
         injectApiToggleButton(toolbarObj);
     }
 
+    private static volatile String sCurrentLoginSource = null;
+
+    public static void setCurrentLoginSource(Object flowDeepLinkData) {
+        if (flowDeepLinkData == null) {
+            sCurrentLoginSource = null;
+            return;
+        }
+        sCurrentLoginSource = getStringField(flowDeepLinkData, "a");
+    }
+
+    public static boolean isCurrentLoginSourceAllowed() {
+        String source = sCurrentLoginSource;
+        if (source == null) {
+            return false;
+        }
+        String lower = source.trim().toLowerCase();
+        if ("profile section".equals(lower)) {
+            return true;
+        }
+        if (lower.contains("e-paper") || lower.contains("epaper")) {
+            return true;
+        }
+        if (lower.contains("coupon") || lower.contains("subscription") || lower.contains("offer") || lower.contains("membership") || lower.contains("reward")) {
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean shouldAllowLogin(Object loginDeepLinkData) {
+        if (loginDeepLinkData == null) {
+            return false;
+        }
+        String source = getStringField(loginDeepLinkData, "a");
+        if (source == null) {
+            return false;
+        }
+        String lower = source.trim().toLowerCase();
+        if ("profile section".equals(lower)) {
+            return true;
+        }
+        if (lower.contains("e-paper") || lower.contains("epaper")) {
+            return true;
+        }
+        return false;
+    }
+
+    public static void handleLoginScreenCreated(Object loginDeepLinkData, final Object skipButtonObj) {
+        if (shouldAllowLogin(loginDeepLinkData)) {
+            return;
+        }
+        if (!(skipButtonObj instanceof View)) {
+            return;
+        }
+        final View skipBtn = (View) skipButtonObj;
+        skipBtn.setVisibility(View.VISIBLE);
+        skipBtn.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    skipBtn.setVisibility(View.VISIBLE);
+                    skipBtn.performClick();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
     public static void onSubscriptionFragmentReady(Object fragment) {
         if (fragment == null) return;
         try {

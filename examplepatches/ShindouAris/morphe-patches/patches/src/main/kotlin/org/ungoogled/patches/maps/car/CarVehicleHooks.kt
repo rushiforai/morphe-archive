@@ -109,6 +109,9 @@ private fun BytecodePatchContext.addSettingsRows(owner: String, name: String, bu
             invoke-static {$title}, $CAR_DISPLAY_PREF->createRow(Z)Ljava/lang/Object;
             move-result-object $title
             invoke-virtual {$action, $title}, Lbwpw;->i(Ljava/lang/Object;)V
+            invoke-static {}, $CAR_DISPLAY_PREF->createAlertPositionRow()Ljava/lang/Object;
+            move-result-object $title
+            invoke-virtual {$action, $title}, Lbwpw;->i(Ljava/lang/Object;)V
             invoke-virtual {$action, v$builder}, Lbwpw;->k(Ljava/lang/Iterable;)V
             invoke-virtual {$action}, Lbwpw;->h()Lcom/google/common/collect/ImmutableList;
         """,

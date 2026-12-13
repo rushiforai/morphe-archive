@@ -128,7 +128,7 @@ internal fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isMod
 /**
  * Where a list the reader opened from a grid becomes the list PineDrama's profile model plays: a
  * collection, or another grid handing its loaded videos to the video page (X.0OfL.LJIIL on 47.1.4,
- * called through X.0OfJ from the collection click and one other grid). It copies the grid's list
+ * called through X.0Fdl from the collection click and one other grid). It copies the grid's list
  * into the model's FeedItemList with setItems, then writes the paging on it. That FeedItemList
  * carries no profile uid and no profile parse saw it, so its getItems read ran the main feed's
  * rules (#135). R8 names the class and method; the shape and the maxCursor write name it.
@@ -315,25 +315,32 @@ internal fun Method.countColdStartFeedItemListStores(): Int =
 
 /**
  * The golden hit-cache method: one of the cold start's five stores, the cold start itself being a
- * method of its own (47.0.3's golden method ran it, with three of four stores).
+ * method of its own (47.0.3's golden method ran it, with three of four stores). On 48.2.3 R8 merged
+ * the golden step, the offline step and the cold start into one method (`LX/08P1.LJI()Z`) that holds
+ * all five stores, so this and the offline fingerprint both take it.
  */
 internal object ColdStartGoldenCacheFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     parameters = emptyList(),
     strings = listOf("processGoldenVideoHitCache hitCache , time cost "),
-    custom = { method, _ -> method.countColdStartFeedItemListStores() in 1..4 },
+    custom = { method, _ -> method.countColdStartFeedItemListStores() in 1..COLD_START_STORES },
 )
 
 /** The call descriptor of a cold-start cache method, as an invoke site names it. */
 internal fun Method.coldStartCall(): String =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
+/** Whether one method holds both cache steps and runs the cold start itself, as on 48.2.3. */
+internal fun coldStartMerged(golden: Method, offline: Method): Boolean = golden.coldStartCall() == offline.coldStartCall()
+
 /**
  * The methods that call both the golden and the offline cache method, those two aside: the cold
  * start's orchestrator (X/04iE.LJI on 47.1.3). [calls] lists each candidate's static call targets.
+ * None where the two steps are one method that runs the cold start itself.
  */
 internal fun <M : Method> coldStartOrchestrators(golden: Method, offline: Method, calls: Map<M, Set<String>>): List<M> {
+    if (coldStartMerged(golden, offline)) return emptyList()
     val wanted = setOf(golden.coldStartCall(), offline.coldStartCall())
     return calls.filter { (method, targets) ->
         targets.containsAll(wanted) && method.coldStartCall() !in wanted
@@ -348,7 +355,7 @@ internal object ColdStartOfflineCacheFingerprint : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
     strings = listOf("processOfflineVideoHitCache error"),
-    custom = { method, _ -> method.countColdStartFeedItemListStores() in 1..4 },
+    custom = { method, _ -> method.countColdStartFeedItemListStores() in 1..COLD_START_STORES },
 )
 
 /** Names PineDrama's cache-result data class without depending on its R8 descriptor. */
@@ -633,11 +640,11 @@ internal const val DYNAMIC_PATCH_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/discove
 internal const val LYNX_SSR_INFO_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/search/pages/result/topsearch/core/model/LynxSSRInfo;"
 
 /**
- * The Top results list's own Lynx card holder binding a card's data into its row (LX/0J8X;->P5
+ * The Top results list's own Lynx card holder binding a card's data into its row (LX/0FhG;->P5
  * on 47.0.3, called by the results adapter's bind). The Short Drama block is bound here: TikTok
  * builds it from a streamed chunk's patches and slots it into the adapter, past the result list
  * [SearchResultRequestIdFingerprint] filters. Named by the real types among its ten parameters:
- * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.0.4
+ * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.2.3
  * added an eleventh, a boolean at the end.
  */
 internal object SearchLynxHolderBindFingerprint : Fingerprint(
@@ -820,19 +827,6 @@ internal object TakoAskBarTriggerBindFingerprint : Fingerprint(
  */
 internal object TakoFeedTriggerBindFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/tikbot/TakoTrigger;",
-    returnType = "V",
-    parameters = listOf("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"),
-    custom = { method, _ ->
-        !com.android.tools.smali.dexlib2.AccessFlags.ABSTRACT.isSet(method.accessFlags)
-    },
-)
-
-/**
- * The roof variant of the feed-level Tako trigger, which sits above the normal trigger and
- * covers the same slot from the "roof" layout position. Same (VideoItemParams)V pattern.
- */
-internal object TakoFeedTriggerRoofBindFingerprint : Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/feed/assem/tikbot/TakoTriggerRoof;",
     returnType = "V",
     parameters = listOf("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"),
     custom = { method, _ ->

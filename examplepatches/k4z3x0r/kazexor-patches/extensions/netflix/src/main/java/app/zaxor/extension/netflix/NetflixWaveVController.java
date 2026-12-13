@@ -515,7 +515,7 @@ public final class NetflixWaveVController {
         try {
             SharedPreferences sp = resolveWatchNotesPrefs();
             if (sp != null) {
-                sp.edit().remove(KEY_WATCH_NOTES_JSON).commit();
+                sp.edit().remove(KEY_WATCH_NOTES_JSON).apply();
             }
         } catch (Throwable ignored) {
         }
@@ -607,7 +607,7 @@ public final class NetflixWaveVController {
                 Button copyBtn = new Button(activity);
                 copyBtn.setText(NetflixI18n.t("Sao chép", "Copy"));
                 copyBtn.setOnClickListener(v -> {
-                    copySensitive(activity, "Netflix X0R Watch Note", header + "\n" + n.noteText);
+                    copySensitive(activity, "Netflix Aurora Watch Note", header + "\n" + n.noteText);
                     Toast.makeText(activity,
                             NetflixI18n.t("Đã sao chép ghi chú.", "Copied watch note."),
                             Toast.LENGTH_SHORT).show();
@@ -657,7 +657,7 @@ public final class NetflixWaveVController {
                 .setNeutralButton(NetflixI18n.t("Xuất JSON", "Export JSON"), (d, w) -> {
                     String json = exportWatchNotesJson(loadWatchNotes());
                     if (json.isEmpty()) return;
-                    copySensitive(activity, "Netflix X0R Watch Notes JSON", json);
+                    copySensitive(activity, "Netflix Aurora Watch Notes JSON", json);
                     Toast.makeText(activity,
                             NetflixI18n.t("Đã sao chép JSON ghi chú.", "Copied watch notes JSON."),
                             Toast.LENGTH_SHORT).show();

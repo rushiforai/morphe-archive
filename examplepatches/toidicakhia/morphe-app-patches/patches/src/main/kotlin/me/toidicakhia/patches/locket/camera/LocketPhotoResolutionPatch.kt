@@ -10,7 +10,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Caps Locket's default camera photo output at 1440x1920 instead of the
- * sensor's full resolution. In 2.2.0 the resolved photo resolution comes
+ * sensor's full resolution. In 2.2.3 the resolved photo resolution comes
  * from the native camera config; the shared camera-settings helper lowers
  * anything above the 1920x1440 landscape equivalent, avoiding the
  * full-resolution intermediate bitmap. An explicit smaller config resolution

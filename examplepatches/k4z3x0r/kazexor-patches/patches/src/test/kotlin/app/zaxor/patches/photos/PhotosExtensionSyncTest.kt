@@ -108,7 +108,6 @@ class PhotosExtensionSyncTest {
     )
 
     private val optInPatches = setOf(
-        photosGmsCoreSupportPatch,
         photosChangePackageNamePatch,
         photosCustomAppNameAndIconsPatch,
         photosDisablePlayAutoUpdatesPatch,
@@ -135,7 +134,7 @@ class PhotosExtensionSyncTest {
             PhotosConstants.CATEGORY_PRIVACY,
             PhotosConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(36, allPatches.size, "Expected 36 modular Google Photos Studio & Feature patches (32 default ON + 4 opt-in OFF).")
+        assertEquals(36, allPatches.size, "Expected 36 modular Google Photos Studio & Feature patches (33 default ON + 3 opt-in OFF).")
         assertEquals(36, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
 
         for (patch in allPatches) {
@@ -161,7 +160,7 @@ class PhotosExtensionSyncTest {
     }
 
     @Test
-    fun `Kotlin PhotosFeatureId stays 1-to-1 with Java PhotosPatchFeature across all 43 features`() {
+    fun `Kotlin PhotosFeatureId stays 1-to-1 with Java PhotosPatchFeature across all 44 features`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/photos")
         val extRoot = File(repoRoot, "extensions/photos/src/main/java/app/zaxor/extension/photos")
@@ -172,7 +171,7 @@ class PhotosExtensionSyncTest {
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(43, javaFeatureIds.size, "Expected 43 enum entries in PhotosPatchFeature.java.")
+        assertEquals(44, javaFeatureIds.size, "Expected 44 enum entries in PhotosPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             // Clean, AI, Promos & Navigation (7)
@@ -223,6 +222,7 @@ class PhotosExtensionSyncTest {
             PhotosFeatureId.CHANGE_PACKAGE_NAME,
             PhotosFeatureId.CUSTOM_APP_NAME,
             PhotosFeatureId.DISABLE_PLAY_AUTO_UPDATES,
+            PhotosFeatureId.PHENOTYPE_FLAG_LAB,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin PhotosFeatureId must match Java PhotosPatchFeature 1:1.")
 
@@ -231,7 +231,7 @@ class PhotosExtensionSyncTest {
             .joinToString("\n") { it.readText() }
         val markRegex = Regex("""markPhotosFeatureApplied\(PhotosFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(43, markedConsts.size, "All 43 feature IDs must be marked via markPhotosFeatureApplied(...).")
+        assertEquals(44, markedConsts.size, "All 44 feature IDs must be marked via markPhotosFeatureApplied(...).")
     }
 
     @Test
@@ -262,10 +262,39 @@ class PhotosExtensionSyncTest {
             "app.revanced.android.gms.auth.service.START",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.auth.service.START"),
         )
+        assertEquals(
+            "app.revanced.android.gms.accounts.ACCOUNT_SERVICE",
+            PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.accounts.ACCOUNT_SERVICE"),
+        )
+        assertEquals(
+            "app.revanced.android.gms.auth.account.authapi.START",
+            PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.auth.account.authapi.START"),
+        )
+        assertEquals(
+            "app.revanced.android.gsf",
+            PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gsf"),
+        )
+        assertEquals(
+            "content://app.revanced.android.gms.common.appdoctor/fixes",
+            PhotosPatchKernel.MicroGRouteTable.mapDexString("content://com.google.android.gms.common.appdoctor/fixes"),
+        )
+        val morpheTable = PhotosPatchKernel.MicroGRouteTable(PhotosPatchKernel.MicroGRouteTable.MORPHE_VENDOR_NAMESPACE)
+        assertEquals("app.morphe", morpheTable.mapDexString("com.google"))
+        assertEquals("app.morphe.android.gms", morpheTable.mapDexString("com.google.android.gms"))
+        assertEquals("app.morphe.android.gms.auth.accounts", morpheTable.mapDexString("com.google.android.gms.auth.accounts"))
+        assertEquals(null, PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.auth.GetToken"))
         assertEquals(null, PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.phenotype.internal.IPhenotypeService"))
         assertEquals(null, PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.phenotype.UPDATE"))
         assertEquals(null, PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.phenotype.registration.binarypb:"))
         assertEquals(null, PhotosPatchKernel.MicroGRouteTable.mapDexString("https://photos.google.com"))
+
+        // Non-root Photos default: GmsCore / MicroG-RE support must default ON & Clone must depend on it (#120)
+        assertTrue(photosGmsCoreSupportPatch.default, "GmsCore / MicroG-RE support must default ON for non-root Photos sign-in (#120).")
+        assertEquals("microg_re", photosGmsCoreSupportPatch.options["microgVariant"].default)
+        assertTrue(
+            photosChangePackageNamePatch.dependencies.contains(photosGmsCoreSupportPatch),
+            "Install beside stock Photos (Clone) must depend on GmsCore / MicroG-RE support (#120).",
+        )
 
         // Internal KazeXor namespaces excluded from both PackageManager & Build hooks
         assertTrue(PhotosPatchKernel.isInternalKazeXorClass("Lapp/zaxor/extension/photos/PhotosHooks;"))

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-07.
  */
@@ -59,6 +60,8 @@ private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
 private const val CAPTURE_HOLDER = "$AUDIO_FIRST->captureHolder(Ljava/lang/Object;)V"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val MAX_SETTER_INSTRUCTIONS = 6
+private const val TOGGLE_VIEW =
+    "Lcom/google/android/apps/youtube/music/player/audiovideoswitcher/ui/AudioVideoSwitcherToggleView;"
 
 /** The five-value audio/video mode enum, found by the names of its constants. */
 private val audioVideoModeEnumFingerprint = Fingerprint(
@@ -86,9 +89,9 @@ private fun Method.callsOneObjectSubject(): Boolean {
  *  - the holder's setter is routed through the extension, which turns an armed `OMV_PREFERRED` into
  *    `ATV_PREFERRED` and never touches the user-triggered values. It also records the mode for the swap.
  *
- * Resolved by shape, in 9.40.51 / 9.15.51 / 8.30.54 order: enum `Lhzo` / `Lnuu` / `Lngq`; holder `Lgdh` / `Lnuv` /
- * `Lngr`; setter `q` / `e` / `e`. Everything is resolved before anything is changed, and an unfamiliar version only
- * warns: no audio-first start, and the swap then declines in every mode it cannot read.
+ * Resolved by shape, in 9.50.51 / 9.40.51 / 9.15.51 / 8.30.54 order: enum `Liaj` / `Lhzo` / `Lnuu` / `Lngq`; holder
+ * `Lhwc` / `Lgdh` / `Lnuv` / `Lngr`; setter `e` / `q` / `e` / `e`. Everything is resolved before anything is changed,
+ * and an unfamiliar version only warns: no audio-first start, and the swap then declines in every mode it cannot read.
  */
 internal fun BytecodePatchContext.installAudioFirst() {
     audioFirstResolved = false
@@ -204,6 +207,18 @@ private fun pillItemListenerFingerprint(itemType: String) = Fingerprint(
 )
 
 /**
+ * The toggle's view in 9.50.51, where the queue item listener is gone: the class that holds the toggle view and the
+ * press owner in one field each, and builds the toggle's click listener.
+ */
+private fun pillViewFingerprint(ownerType: String) = Fingerprint(
+    name = "<init>",
+    custom = { _, owner ->
+        owner.fields.count { it.type == ownerType && !AccessFlags.STATIC.isSet(it.accessFlags) } == 1 &&
+            owner.fields.count { it.type == TOGGLE_VIEW && !AccessFlags.STATIC.isSet(it.accessFlags) } == 1
+    },
+)
+
+/**
  * The next songs of an album are queue items that hold only the music video's renderer, so in the audio mode Next
  * requested the video's id, which has no stream copy. The item keeps that renderer and a copy rebuilt around the song's
  * id, and shows the one the mode asks for, so the Song/Video pill still reaches the video: the item reports itself to
@@ -212,9 +227,9 @@ private fun pillItemListenerFingerprint(itemType: String) = Fingerprint(
  * on every mode change. The renderer class gets one bridge, `rvxWithBytes`, which parses a renderer from bytes the way
  * the tap command's bridge does.
  *
- * Resolved by shape, 9.40.51 / 9.15.51 / 8.30.54: item `Lhxp` / `Lnox` / `Lnas`, renderer `Laopp` / `Lbxxg` / `Lbsez`,
- * replacing method `u` / `u` / `t`, toggle view `Lhvv` / `Lnkv` / `Lmxb`. Kept apart: if any part is missing
- * only this selection is, with a warning.
+ * Resolved by shape, 9.50.51 / 9.40.51 / 9.15.51 / 8.30.54: item `Lhyf` / `Lhxp` / `Lnox` / `Lnas`, renderer `Lapmt` /
+ * `Laopp` / `Lbxxg` / `Lbsez`, replacing method `u` / `u` / `u` / `t`, toggle view `Lhwk` / `Lhvv` / `Lnkv` / `Lmxb`.
+ * Kept apart: if any part is missing only this selection is, with a warning.
  */
 private fun BytecodePatchContext.installQueueItemRetarget() {
     try {
@@ -231,15 +246,18 @@ private fun BytecodePatchContext.installQueueItemRetarget() {
                 it.parameterTypes.map(CharSequence::toString) == listOf(rendererType)
         }
         val rendererField = item.fields.single { it.type == rendererType && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        val pill = pillItemListenerFingerprint(itemType).matchSingle()
+        // Up to 9.45 the toggle's view listens to the queue items itself; 9.50 moved that to its press owner.
+        val listener = pillItemListenerFingerprint(itemType).matchAll(0..1).singleOrNull()
+        val pillView = listener?.classDef?.type
+            ?: pillViewFingerprint(pillPressFingerprint.matchSingle().classDef.type).matchSingle().classDef.type
 
         // The queue items, the pill and the queue start work together: a song renderer on an item the pill cannot
         // reach the video from, or a queue that cannot start at the tapped row, is worse than none. Everything is
         // resolved before anything is changed.
-        val installPill = preparePillClick(item, pill.method.name, pill.classDef.type)
+        val installPill = preparePillClick(item, listener?.method?.name, pillView)
         val installStart = prepareQueueStart(itemType)
         val installPosition = preparePillStartPosition()
-        val installAvailability = preparePillAvailability(pill.classDef.type)
+        val installAvailability = preparePillAvailability(pillView)
         val installToggleGate = preparePillToggleGate()
 
         val renderer = mutableClassDefBy(rendererType)
@@ -281,7 +299,7 @@ private fun BytecodePatchContext.installQueueItemRetarget() {
         }
 
         printInfo("AudioFirst: queue item tracking $itemType, renderer $rendererType, replacer ${replacer.name}, " +
-            "toggle view ${pill.classDef.type}")
+            "toggle view $pillView")
 
         printInfo(installPill())
         printInfo(installStart())
@@ -377,11 +395,11 @@ private fun BytecodePatchContext.preparePillStartPosition(): (() -> String)? {
  *
  * Added to the toggle's view: `rvxBright` (the look method, lit) and `rvxShown` (its flag), which the click hook of
  * [preparePillClick] uses to light a dim pill before the listener's own check. Resolved by shape, in the view class:
- * the look method is the one `(Z)V` that sets the view's alpha and stores a boolean of its own; the state methods
- * are the `()V` methods that call one of the methods that call the look method (the older one calls the look method
- * itself, the current one only through them). `Lhvv.j` with `Lhvv.e` and `Lhvv.f` (9.40.51), `Lnkv.j` / `Lnkv.e`
- * (9.15.51), `Lmxb.h` / `Lmxb.e` (8.30.54). Optional: a version where it is not found keeps the app's own pill, and
- * the rest installs.
+ * the look method is the one `(Z)V` that sets the view's alpha and stores a boolean of its own; the state methods are
+ * the `()V` methods that call one of the methods that call the look method (the older one calls the look method
+ * itself, the current one only through them, 9.50.51 only the one that calls it). `Lhvv.j` with `Lhvv.e` and `Lhvv.f`
+ * (9.40.51), `Lnkv.j` / `Lnkv.e` (9.15.51), `Lmxb.h` / `Lmxb.e` (8.30.54), `Lhwk.d` / `Lhwk.c` (9.50.51). Optional: a
+ * version where it is not found keeps the app's own pill, and the rest installs.
  */
 private fun BytecodePatchContext.preparePillAvailability(viewType: String): (() -> String)? {
     try {
@@ -401,10 +419,11 @@ private fun BytecodePatchContext.preparePillAvailability(viewType: String): (() 
             parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
 
         val callers = methods.filter { it !== look && it.callsOwn().any { call -> call.isMethod(look) } }
+        // 9.50.51 keeps one state method, which the app's observers call from outside the view: the caller itself.
         val states = methods.filter { method ->
             method.parameterTypes.isEmpty() && method.returnType == "V" &&
                 method.callsOwn().any { call -> callers.any { call.isMethod(it) } }
-        }
+        }.ifEmpty { callers.filter { it.parameterTypes.isEmpty() && it.returnType == "V" } }
         check(states.isNotEmpty()) { "pill availability: no state method" }
 
         val call = if (AccessFlags.PRIVATE.isSet(look.accessFlags)) "invoke-direct" else "invoke-virtual"
@@ -502,13 +521,16 @@ private val pillPressFingerprint = Fingerprint(
  * one the owner's one-argument calls of that kind take; the item gives the endpoint in a field of its watch
  * reference, the object its hash code is made of.
  *
- * Resolved by shape: listener `Lhvs.onClick` case 0 (9.40.51) / `Lnkd.onClick` (9.15.51) / `Lmwl.onClick` (8.30.54),
- * the one that calls the owner's press method `Lhvr.d` / `Lnjz.e` / `Lmwg.d`. The hook goes right after the listener
- * has its view, in the register that holds it, with a scratch register the listener overwrites before it reads it.
- * Resolved with the queue items and the queue start, see [installQueueItemRetarget]: all or none.
+ * Resolved by shape: listener `Lhwj.onClick` case 0 (9.50.51) / `Lhvs.onClick` case 0 (9.40.51) / `Lnkd.onClick`
+ * (9.15.51) / `Lmwl.onClick` (8.30.54), the one that calls the owner's press method `Lhwi.c` / `Lhvr.d` / `Lnjz.e` /
+ * `Lmwg.d`. In 9.50.51 the view no longer listens to the queue items: the owner answers `queue.item(flag)` itself in
+ * `Lhwi.e`, so the current item is read through a bridge of the owner and the view only forwards to it. The hook goes
+ * right after the listener has its view, in the register that holds it, with a scratch register the listener
+ * overwrites before it reads it. Resolved with the queue items and the queue start, see [installQueueItemRetarget]:
+ * all or none.
  */
 private fun BytecodePatchContext.preparePillClick(
-    item: ClassDef, listenerName: String, viewType: String,
+    item: ClassDef, listenerName: String?, viewType: String,
 ): () -> String {
     val press = pillPressFingerprint.matchSingle()
     val owner = mutableClassDefBy(press.classDef.type)
@@ -564,7 +586,7 @@ private fun BytecodePatchContext.preparePillClick(
     // The view: where the listener has it, its owner field, and how the view asks the queue for the current item.
     val click = pillClickHook(owner.type, press.method.name, viewType)
     val ownerField = view.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == owner.type }
-    val current = currentItemCall(view, viewType, listenerName)
+    val current = listenerName?.let { currentItemCall(view, viewType, it) } ?: ownerCurrentItemCall(owner)
     val clickMethod = mutableClassDefBy(click.classType).findMutableMethodOf(click.method)
     val clickTarget = clickMethod.getInstruction(click.index)
     val ownerConstructors = owner.methods.filter { it.name == "<init>" }.takeIf { it.size == 1 }.orEmpty()
@@ -594,15 +616,25 @@ private fun BytecodePatchContext.preparePillClick(
             iget-object v0, p0, $viewType->${ownerField.name}:${owner.type}
             return-object v0
         """)
-        view.addDownloadsBridge("rvxCurrentItem", emptyList(), OBJECT, 4, """
-            iget-object v0, p0, $viewType->${current.queueField.name}:${current.queueField.type}
-            iget-object v1, p0, $viewType->${current.flagField.name}:${current.flagField.type}
-            invoke-virtual {v1}, ${current.flag}
+        // The queue and the flag sit in the view (up to 9.45) or in the owner, which keeps them private (9.50).
+        val holder = if (listenerName != null) view else owner
+        holder.addDownloadsBridge("rvxCurrentItem", emptyList(), OBJECT, 4, """
+            iget-object v0, p0, ${holder.type}->${current.queueField.name}:${current.queueField.type}
+            iget-object v1, p0, ${holder.type}->${current.flagField.name}:${current.flagField.type}
+            ${current.flagOpcode} {v1}, ${current.flag}
             move-result v1
-            invoke-virtual {v0, v1}, ${current.item}
+            ${current.itemOpcode} {v0, v1}, ${current.item}
             move-result-object v0
             return-object v0
         """)
+        if (listenerName == null) {
+            view.addDownloadsBridge("rvxCurrentItem", emptyList(), OBJECT, 2, """
+                iget-object v0, p0, $viewType->${ownerField.name}:${owner.type}
+                invoke-virtual {v0}, ${owner.type}->rvxCurrentItem()$OBJECT
+                move-result-object v0
+                return-object v0
+            """)
+        }
 
         clickMethod.addInstructionsWithLabels(click.index, """
             invoke-static {${click.view}}, $ON_PILL_CLICK
@@ -698,6 +730,8 @@ private class CurrentItemCall(
     val flagField: FieldReference,
     val flag: String,
     val item: String,
+    val flagOpcode: String = "invoke-virtual",
+    val itemOpcode: String = "invoke-virtual",
 )
 
 private fun BytecodePatchContext.pillClickHook(
@@ -798,9 +832,47 @@ private fun currentItemCall(view: ClassDef, viewType: String, itemListenerName: 
         val flagFields = instanceFields.filter { it.type == flag.definingClass }
         if (queueFields.size != 1 || flagFields.size != 1) continue
 
-        return CurrentItemCall(queueFields.single(), flagFields.single(), flag.toString(), item.toString())
+        return CurrentItemCall(queueFields.single(), flagFields.single(), flag.toString(), item.toString(),
+            flagCall.opcode.smaliInvoke(), itemCall.opcode.smaliInvoke())
     }
     error("the view does not read the current item before its item listener")
+}
+
+private fun Opcode.smaliInvoke() = if (this == Opcode.INVOKE_INTERFACE) "invoke-interface" else "invoke-virtual"
+
+/**
+ * 9.50.51: the owner answers whether the queue's current item has a counterpart as `queue.item(flag) instanceof ...`
+ * and returns it, in one `()Z` method: the flag call, its result, the item call, its result and the type test.
+ */
+private fun ownerCurrentItemCall(owner: ClassDef): CurrentItemCall {
+    for (method in owner.methods) {
+        if (AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.isNotEmpty() ||
+            method.returnType != "Z") continue
+
+        val instructions = method.implementation?.instructions?.toList() ?: continue
+        for (index in 4 until instructions.size) {
+            if (instructions[index].opcode != Opcode.INSTANCE_OF ||
+                instructions[index - 1].opcode != Opcode.MOVE_RESULT_OBJECT) continue
+
+            val itemCall = instructions[index - 2]
+            val flagCall = instructions[index - 4]
+            val item = itemCall.getReference<MethodReference>() ?: continue
+            val flag = flagCall.getReference<MethodReference>() ?: continue
+            if (itemCall.opcode != Opcode.INVOKE_VIRTUAL && itemCall.opcode != Opcode.INVOKE_INTERFACE) continue
+            if (flagCall.opcode != Opcode.INVOKE_VIRTUAL && flagCall.opcode != Opcode.INVOKE_INTERFACE) continue
+            if (item.parameterTypes.map(CharSequence::toString) != listOf("Z") || item.returnType == "V") continue
+            if (flag.parameterTypes.isNotEmpty() || flag.returnType != "Z") continue
+
+            val instanceFields = owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+            val queueFields = instanceFields.filter { it.type == item.definingClass }
+            val flagFields = instanceFields.filter { it.type == flag.definingClass }
+            if (queueFields.size != 1 || flagFields.size != 1) continue
+
+            return CurrentItemCall(queueFields.single(), flagFields.single(), flag.toString(), item.toString(),
+                flagCall.opcode.smaliInvoke(), itemCall.opcode.smaliInvoke())
+        }
+    }
+    error("the owner does not read the current item")
 }
 
 /**

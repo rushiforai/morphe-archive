@@ -56,6 +56,19 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TAP_TO_PLAY_FEED_VIDEOS = new BooleanSetting("hushtumblr_tap_to_play_feed_videos", FALSE);
     public static final BooleanSetting SHARPER_IMAGES = new BooleanSetting("hushtumblr_sharper_images", FALSE);
     public static final BooleanSetting COLLAPSE_LONG_POSTS = new BooleanSetting("hushtumblr_collapse_long_posts", FALSE);
+    /**
+     * An option of {@link #COLLAPSE_LONG_POSTS} (#28): photos stop counting toward the length, so a
+     * post is cut for its text alone ({@link app.hushtumblr.extension.tumblr.timeline.LongPosts}).
+     * Read with each post, so it needs no restart.
+     */
+    public static final BooleanSetting LONG_POSTS_SKIP_PHOTOS =
+            new BooleanSetting("hushtumblr_long_posts_skip_photos", FALSE);
+    /**
+     * A post's replies open without the keyboard (#28): the reply box takes the focus only when it's
+     * tapped ({@link app.hushtumblr.extension.tumblr.ui.ReplyKeyboard}). Read as each notes screen
+     * opens, so it needs no restart.
+     */
+    public static final BooleanSetting NO_REPLY_KEYBOARD = new BooleanSetting("hushtumblr_no_reply_keyboard", FALSE);
     /** Unfold long text (#24). Read as each post, description and caption is bound, so it needs no restart. */
     public static final BooleanSetting UNFOLD_LONG_TEXT = new BooleanSetting("hushtumblr_unfold_long_text", FALSE);
     public static final BooleanSetting SHOW_POST_TIMESTAMPS = new BooleanSetting("hushtumblr_show_post_timestamps", FALSE);
@@ -468,6 +481,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_blog_header_images", FALSE);
 
     /**
+     * The dashboard's row of tabs leaves out For you (#30), the way it leaves out a tab hidden in
+     * Tumblr's own tab settings ({@link app.hushtumblr.extension.tumblr.ui.DashboardTabs}). The row
+     * is built from Tumblr's saved tabs as the dashboard starts, so a change shows after a restart.
+     */
+    public static final BooleanSetting HIDE_FOR_YOU_TAB =
+            new BooleanSetting("hushtumblr_hide_for_you_tab", FALSE, true);
+
+    /**
      * The bottom bar doesn't show the Explore tab's button; the tab itself stays in Tumblr's list
      * ({@link app.hushtumblr.extension.tumblr.ui.BottomBarTabs}). Off to start.
      */
@@ -507,4 +528,21 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting CHECK_FOR_RELEASES =
             new BooleanSetting("hushtumblr_check_releases", FALSE);
+
+    /**
+     * The menu a long press on Tumblr's launcher icon opens leaves out the HushTumblr shortcut
+     * (#28). The logo, the Home tab and the row in Tumblr's settings still open the screen. The
+     * settings entry's own, like the release check. Paused it answers off, so a paused Tumblr
+     * gets the shortcut back ({@link SettingsEntry}).
+     */
+    public static final BooleanSetting HIDE_LAUNCHER_SHORTCUT =
+            new BooleanSetting("hushtumblr_hide_launcher_shortcut", FALSE);
+
+    /**
+     * The same menu leaves out the people Tumblr adds from your messages (#28), which are also the
+     * people Android's share sheet suggests for Tumblr. The settings entry's own
+     * ({@link SettingsEntry}).
+     */
+    public static final BooleanSetting HIDE_PEOPLE_SHORTCUTS =
+            new BooleanSetting("hushtumblr_hide_people_shortcuts", FALSE);
 }

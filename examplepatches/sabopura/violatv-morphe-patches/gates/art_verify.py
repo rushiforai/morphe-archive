@@ -11,6 +11,7 @@ Exit code 1 when the patched input is worse, and 2 when nothing could be verifie
 not a verdict, so a gate that expects a rejection does not count it as one. The verdict is also written to
 <out-dir>/art_verify.json.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -118,6 +119,8 @@ def compare(original_log, patched_log, original_status=None, patched_status=None
     worse_classes = []
     if original_status is not None:
         a, b = dict(STATUS.findall(original_status)), dict(STATUS.findall(patched_status))
+        if not a or not b:
+            setup_failed(f"oatdump listed {len(a)} original and {len(b)} patched classes, so nothing was verified")
         worse_classes = sorted((c, a.get(c, "new"), s) for c, s in b.items()
                                if RANK.get(s, 9) > RANK.get(a.get(c, "Verified"), 9))
         print(f"classes: original {len(a)}, patched {len(b)}, worse {len(worse_classes)}")
@@ -129,16 +132,46 @@ def compare(original_log, patched_log, original_status=None, patched_status=None
             "worseClasses": [list(x) for x in worse_classes]}
 
 
+def verify_original_cached(serial, original, out, cache_dir):
+    """Reuses original dex2oat log + oatdump status keyed by sha256(original) + device ABI when [cache_dir] is given."""
+    if not cache_dir:
+        return verify_on_device(serial, original, "original", out)
+    abi = adb(serial, "shell", "getprop ro.product.cpu.abi").strip()
+    if abi not in ISAS:
+        setup_failed(f"original: no device to verify on ({abi[:200]})")
+    digest = hashlib.sha256(pathlib.Path(original).read_bytes()).hexdigest()[:16]
+    cache = pathlib.Path(cache_dir)
+    cache.mkdir(parents=True, exist_ok=True)
+    log_file, status_file = cache / f"{digest}-{abi}.log", cache / f"{digest}-{abi}.status.txt"
+    if log_file.is_file() and status_file.is_file() and status_file.stat().st_size > 0:
+        log = log_file.read_text(encoding="utf-8", errors="replace")
+        status = status_file.read_text(encoding="utf-8", errors="replace")
+        (out / "original.log").write_text(log, encoding="utf-8")
+        (out / "original.status.txt").write_text(status, encoding="utf-8")
+        print(f"original: reused cached verification ({digest}-{abi})")
+        return log, status
+    log, status = verify_on_device(serial, original, "original", out)
+    log_file.write_text(log, encoding="utf-8")
+    status_file.write_text(status, encoding="utf-8")
+    return log, status
+
+
 def main(argv):
     if len(argv) == 4 and argv[1] == "logs":
         read = lambda p: pathlib.Path(p).read_text(encoding="utf-8-sig", errors="replace")
         return 0 if compare(read(argv[2]), read(argv[3]))["passed"] else 1
-    if len(argv) != 5:
+    args = list(argv[1:])
+    cache_dir = None
+    if "--original-cache" in args:
+        i = args.index("--original-cache")
+        cache_dir = args[i + 1]
+        del args[i:i + 2]
+    if len(args) != 4:
         setup_failed(__doc__)
-    serial, original, patched, out = argv[1:]
+    serial, original, patched, out = args
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    original_log, original_status = verify_on_device(serial, original, "original", out)
+    original_log, original_status = verify_original_cached(serial, original, out, cache_dir) if cache_dir else verify_on_device(serial, original, "original", out)
     patched_log, patched_status = verify_on_device(serial, patched, "patched", out)
     verdict = compare(original_log, patched_log, original_status, patched_status)
     if verdict["newSoft"] and not verdict["newHard"] and not verdict["worseClasses"]:

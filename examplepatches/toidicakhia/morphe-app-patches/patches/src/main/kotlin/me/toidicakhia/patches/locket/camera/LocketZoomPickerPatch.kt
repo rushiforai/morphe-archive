@@ -25,7 +25,7 @@ private const val CAMERA_CONTROLS =
  * mode). The button drives the CameraX zoom controller captured by the
  * Clamp camera zoom patch, and hides and shows together with Locket's
  * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`zj1.a`).
+ * state (`ck1.a`).
  */
 @Suppress("unused")
 val locketZoomPickerPatch = bytecodePatch(

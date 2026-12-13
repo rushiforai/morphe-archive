@@ -97,5 +97,57 @@ threads-feature saveMedia
 # Filter comments hands the reply list the opened post's parser reads to its own filter, once,
 # before Threads parses it, and the four reads the patch writes into the extension answer
 # Threads' own getters: the reply's posts, a post's media, a media's text and its caption.
+# The parser also hands over its answer at its first instruction, from the answer's own
+# parameter register, and the two id reads (a reply thread's getId(), the answer's thread
+# then getId()) key the replies a saved video's text file lists.
 threads-feature filterComments
 threads-feature settingsRow
+
+# A rule that starts with "with <feature>" holds only for a build with that feature in it, since
+# the patch writes its hook only when a build selects it. DexDiff asks it once the feature's own
+# check has found the feature on, and holds a build that leaves the feature out to the host as
+# Threads shipped it instead. A bundle from before such a feature had a status is read as leaving it out.
+# Disable video looping asks first thing in the video player's setLooping about the flag it was
+# handed and puts the answer back in that flag's register; nothing else in the host asks.
+with disableVideoLooping start-call Lapp/morphe/extension/hushthreads/feed/VideoLooping;->loop(Z)Z in instance (Z)V holding HeroServicePlayer.setLooping "Set Looping"
+threads-feature disableVideoLooping
+# Fix notification setup crash sends the one getBroadcast in Firebase's legacy push sign-up to its
+# stand-in, in its place and on its registers, and changes nothing else there.
+with fixPushRegistration sole-call Lapp/morphe/extension/hushthreads/misc/PushRegistration;->immutableBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent; replacing Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent; holding com.google.example.invalidpackage
+threads-feature fixPushRegistration
+# Don't save recent searches asks first thing in the method that sends a tapped search to the
+# server, and returns on a no. The recent searches cache's add and the messages search's add hold
+# no string to pick them by, so the feature's own check holds those two to the same question.
+with dontSaveRecentSearches start-call Lapp/morphe/extension/hushthreads/search/RecentSearches;->keep()Z in (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I*)V holding fbsearch/register_recent_search_click/
+threads-feature dontSaveRecentSearches
+# Strip photo location and camera data asks for the path to upload first thing in both uploaders,
+# and asks first thing in the camera details reader, answering an empty map on a yes. The Exif
+# reader hands each of its two coordinates to the extension right before it stores it, which the
+# feature's own check holds, since no rule here counts a call twice.
+with stripPhotoMetadata start-call Lapp/morphe/extension/hushthreads/misc/PhotoMetadata;->uploadPath(Ljava/lang/String;)Ljava/lang/String; holding "media file path null"
+with stripPhotoMetadata start-call Lapp/morphe/extension/hushthreads/misc/PhotoMetadata;->uploadPath(Ljava/lang/String;)Ljava/lang/String; holding image_upload_provenance_serialization_failed
+with stripPhotoMetadata start-call Lapp/morphe/extension/hushthreads/misc/PhotoMetadata;->skipsCameraData()Z in static (Ljava/lang/String;*)Ljava/util/HashMap; holding "Failed to read exif for shared photo"
+threads-feature stripPhotoMetadata
+# Hold to repost asks first thing in the repost button's hold, which also logs a quote, and returns
+# when the extension takes the hold. The stubs it fills call what it found: the repost menu's
+# factory, the post's reposted flag, the model's repost and the handler's tap.
+with holdToRepost start-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;ZZ)Z in instance (L*Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding quote
+with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->repostMenuModel(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; outside Lapp/morphe/extension/
+with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->reposted(Ljava/lang/Object;)Ljava/lang/Boolean; outside Lapp/morphe/extension/
+with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->repostWith(Ljava/lang/Object;)V outside Lapp/morphe/extension/
+with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->openMenu(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Z)V outside Lapp/morphe/extension/
+threads-feature holdToRepost
+# Hide notification prompts (in the default selection) asks once in each place Threads decides on a
+# "Turn on notifications" prompt: Activity's check, the one method reading the notification
+# permission and picking "footer", at its branch on the prompt pacer's answer, and the pacing
+# filter of the promotions, the one method holding its logged name, at its return. Nothing else in
+# Threads may call either question.
+with hideNotificationPrompts once-call Lapp/morphe/extension/hushthreads/notifications/NotificationPrompts;->activity(I)Z in instance (*)V holding android.permission.POST_NOTIFICATIONS footer
+with hideNotificationPrompts once-call Lapp/morphe/extension/hushthreads/notifications/NotificationPrompts;->promotion(I)Z in instance (*)Z holding ThreadsReachabilityGlobalPacingFilter
+threads-feature hideNotificationPrompts
+# Filter comments hands the opened post's replies answer to the extension first thing in the
+# replies parser, for a saved video's text file, and the reply list the parser reads to its own
+# filter, once. The parser is the one static method taking the answer that logs as
+# BarcelonaRepliesParser. The feature's own check holds the rest of Threads to no other call.
+with filterComments start-call Lapp/morphe/extension/hushthreads/comments/CommentFilter;->captureResponse(Ljava/lang/Object;)V in static (Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;*)* holding BarcelonaRepliesParser
+with filterComments once-call Lapp/morphe/extension/hushthreads/comments/CommentFilter;->filter(Ljava/util/List;)Ljava/util/List; in static (Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;*)* holding BarcelonaRepliesParser

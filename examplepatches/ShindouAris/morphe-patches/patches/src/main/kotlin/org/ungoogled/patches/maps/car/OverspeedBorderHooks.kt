@@ -39,6 +39,28 @@ internal fun BytecodePatchContext.bridgeCarDisplayPreference() {
             """)
         },
     )
+    preference.methods.add(
+        ImmutableMethod(
+            CAR_DISPLAY_PREF, "createAlertPositionRow", emptyList(), "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(6),
+        ).toMutable().apply {
+            addInstructions(0, """
+                new-instance v0, Luar;
+                invoke-static {}, $CAR_DISPLAY_PREF->alertPositionTitle()Ljava/lang/CharSequence;
+                move-result-object v1
+                invoke-static {}, $CAR_DISPLAY_PREF->openAlertPositionSettings()Ljava/lang/Runnable;
+                move-result-object v2
+                const/4 v3, 0x0
+                const/4 v4, 0x0
+                const/4 v5, 0x0
+                invoke-direct/range {v0 .. v5}, Luar;-><init>(Ljava/lang/CharSequence;Ljava/lang/Runnable;Ljava/lang/CharSequence;Lbhoc;Lbxyl;)V
+                new-instance v1, Lcqsc;
+                const/4 v2, 0x3
+                invoke-direct {v1, v2, v0}, Lcqsc;-><init>(ILbhhr;)V
+                return-object v1
+            """)
+        },
+    )
 }
 
 internal fun BytecodePatchContext.bridgeOverspeedBorder() {

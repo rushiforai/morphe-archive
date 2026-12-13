@@ -28,7 +28,7 @@ final class HeaderPages {
     /** Padded view -> {original top padding, applied top padding}. */
     private final Map<View, int[]> padded = new WeakHashMap<>();
     private final Map<View, Integer> kinds = new WeakHashMap<>();
-    /** Overlays pinned to the page top (folders bar, Timeline tabs) -> {original top margin, page kind}. */
+    /** Overlays pinned to the page top (label tab bar, Timeline tabs) -> {original top margin, page kind}. */
     private final Map<View, int[]> lifted = new WeakHashMap<>();
     /** Overlays that already carry the pre-draw listener of {@link #pinInPlace}. */
     private final Map<View, Boolean> pinned = new WeakHashMap<>();
@@ -106,7 +106,7 @@ final class HeaderPages {
 
     /**
      * Overlays pinned to the page top on the way from the scroller up to the page (Conversation
-     * folders' bar, Timeline's tab strip) move down with the header, by top margin so the app's
+     * labels' bar, Timeline's tab strip) move down with the header, by top margin so the app's
      * own translation animations still apply; a pull-to-refresh spinner moves by translation.
      */
     private void liftSiblings(View scroller, View page, int pageTop, int maxHeight, int kind) {
@@ -134,7 +134,7 @@ final class HeaderPages {
     }
 
     /**
-     * Zalo slides the Conversation folders bar up while the list scrolls (MessagesView.R6), which
+     * Zalo slides the Conversation labels bar up while the list scrolls (MessagesView.R6), which
      * now hides it behind the header; it stays put instead. Its animator keeps
      * running, so the offset is undone right before every draw.
      */

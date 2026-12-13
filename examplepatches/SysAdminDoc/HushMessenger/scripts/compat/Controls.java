@@ -55,6 +55,33 @@ import static compat.Drawer.*;
 /** findControls: every control's hooks, found the way the patches find them. */
 final class Controls {
 
+    /** A CQL result-set column a message row getter reads: column number, reader, return type. */
+    record MessageColumn(int column, String reader, String returns) {}
+
+    /** Text, message id, unsent, offline threading id, time, sender, content type and subtype, as 589 and 590 number them. */
+    static final List<MessageColumn> MESSAGE_COLUMNS = List.of(
+        new MessageColumn(70, "getString", "Ljava/lang/String;"), new MessageColumn(19, "getString", "Ljava/lang/String;"),
+        new MessageColumn(14, "getBoolean", "Z"), new MessageColumn(34, "getString", "Ljava/lang/String;"),
+        new MessageColumn(74, "getLong", "J"), new MessageColumn(68, "getLong", "J"),
+        new MessageColumn(82, "getInteger", "I"), new MessageColumn(83, "getInteger", "I"));
+
+    /** An instance getter that returns one column of a CQL row. Mirrors readsColumn in ControlHooks.kt. */
+    static boolean readsColumn(Method m, MessageColumn column) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !column.returns().equals(m.getReturnType())) return false;
+        var params = m.getParameterTypes();
+        if (params.size() != 1 || !"I".contentEquals(params.get(0)) || m.getImplementation() == null) return false;
+        var code = new ArrayList<Instruction>();
+        m.getImplementation().getInstructions().forEach(code::add);
+        if (code.size() > 9) return false; // the id getter's null check and throw
+        boolean literal = false, reader = false;
+        for (var i : code) {
+            if (i instanceof NarrowLiteralInstruction lit && lit.getNarrowLiteral() == column.column()) literal = true;
+            if (i.getOpcode() == Opcode.INVOKE_INTERFACE && ((ReferenceInstruction) i).getReference() instanceof MethodReference mr &&
+                "Lcom/facebook/msys/mci/CQLResultSet;".equals(mr.getDefiningClass()) && column.reader().equals(mr.getName())) reader = true;
+        }
+        return literal && reader;
+    }
+
     static Map<String, List<Method>> findControls(List<ClassDef> classes) {
         var found = new LinkedHashMap<String, List<Method>>();
         for (var key : CONTROL_KEYS) found.put(key, new ArrayList<>());
@@ -111,6 +138,7 @@ final class Controls {
         found.get("phone_id_sync").addAll(phoneIdSync(classes));
         found.get("passkey_login").addAll(passkeyLogin(classes));
         found.get("recovery_code_row").addAll(recoveryCodeRow(classes));
+        found.get("secure_storage_rows").addAll(secureStorageRows(classes));
         found.get("search_sections").addAll(searchSections(classes));
         found.get("search_items").addAll(searchItems(classes));
         found.get("ai_chat_open").addAll(aiChatOpen(classes));
@@ -122,8 +150,8 @@ final class Controls {
         found.get("media_caption").addAll(mediaCaption(classes));
         found.get("media_caption_editor").addAll(mediaCaptionEditor(classes, found.get("media_caption")));
         found.get("media_caption_chat").addAll(mediaCaptionChat(classes, found.get("media_caption_editor")));
-        found.get("media_caption_direct").addAll(mediaCaptionDirect(classes));
-        found.get("media_caption_result").addAll(mediaCaptionResult(classes, found.get("media_caption_editor")));
+        found.get("media_caption_direct").addAll(mediaCaptionDirect(classes, stringTables));
+        found.get("media_caption_result").addAll(mediaCaptionResult(classes, found.get("media_caption_editor"), stringTables));
         found.get("media_caption_chip").addAll(mediaCaptionChip(classes));
         found.get("media_caption_chip_send").addAll(mediaCaptionChipSend(classes, found.get("media_caption_chip")));
         found.get("chat_preview").addAll(chatPreview(classes));
@@ -169,7 +197,7 @@ final class Controls {
         found.get("auto_reply").addAll(messageLogHooks(classes));
         found.get("unsent_recall").addAll(unsentRecall(classes));
         found.get("unsent_clear").addAll(unsentClear(classes));
-        found.get("message_log_media").addAll(messageLogMedia(classes));
+        found.get("message_log_media").addAll(messageLogMedia(classes, stringTables));
         found.get("message_log_lookup").addAll(messageLogLookup(classes));
         found.get("message_log_prefetch").addAll(messageLogPrefetch(classes));
         found.get("quiet_log_check").addAll(quietLogCheck(classes));
@@ -234,6 +262,16 @@ final class Controls {
             }
         }
 
+        // The People tab suggestion handler: the last thing the load-more error handler's constructor takes
+        var peopleTabHandlers = new HashSet<String>();
+        for (var cls : classes) {
+            if (!PEOPLE_TAB_LOAD_MORE.equals(cls.getType())) continue;
+            for (var m : cls.getMethods()) {
+                var p = m.getParameterTypes();
+                if ("<init>".equals(m.getName()) && !p.isEmpty()) peopleTabHandlers.add(p.get(p.size() - 1).toString());
+            }
+        }
+
         // The static field a class initializer stores the story card's last-shown date key in
         var storyCardKeys = new HashSet<String>();
         for (var cls : classes) {
@@ -253,78 +291,35 @@ final class Controls {
 
         String msgTextGetterName = "", msgIdGetterName = "", msgIsUnsentGetterName = "", msgOtidGetterName = "", msgRowInterface = "";
         String msgTimestampGetterName = "", msgSenderGetterName = "", msgContentTypeGetterName = "", msgContentSubtypeGetterName = "";
-        String rawText = "", rawId = "", rawUnsent = "", rawOtid = "", rawTimestamp = "", rawSender = "", rawContentType = "";
-        String rawContentSubtype = "";
-        outer:
+        // The message row getters, named by the CQL columns the row classes read (590 dropped the row's debug string that
+        // named them through 589). Every row class must agree on the interface and the names. Mirrors ControlHooks.kt.
+        var messageRows = new LinkedHashSet<List<String>>();
         for (var cls : classes) {
-            for (var m : cls.getMethods()) {
-                var mImpl = m.getImplementation();
-                if (mImpl == null) continue;
-                var mCode = new ArrayList<Instruction>();
-                for (var i : mImpl.getInstructions()) mCode.add(i);
-                boolean hasText = false, hasMsgId = false, hasUnsent = false;
-                for (var i : mCode) {
-                    if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference sr) {
-                        if ("text=".equals(sr.getString())) hasText = true;
-                        if ("message_id=".equals(sr.getString())) hasMsgId = true;
-                        if ("is_unsent=".equals(sr.getString())) hasUnsent = true;
-                    }
-                }
-                if (!hasText || !hasMsgId || !hasUnsent) continue;
-                MethodReference lastRef = null;
-                for (var i : mCode) {
-                    if (!(i instanceof ReferenceInstruction ri)) continue;
-                    var ref = ri.getReference();
-                    if (i.getOpcode() == Opcode.INVOKE_INTERFACE && ref instanceof MethodReference mr) {
-                        lastRef = mr;
-                    } else if (ref instanceof StringReference sr && lastRef != null) {
-                        switch (sr.getString()) {
-                            case "text=" -> { if ("Ljava/lang/String;".equals(lastRef.getReturnType())) { rawText = lastRef.getName(); lastRef = null; } }
-                            case "offline_threading_id=" -> { if ("Ljava/lang/String;".equals(lastRef.getReturnType())) { rawOtid = lastRef.getName(); lastRef = null; } }
-                            case "message_id=" -> { if ("Ljava/lang/String;".equals(lastRef.getReturnType())) { rawId = lastRef.getName(); lastRef = null; } }
-                            case "is_unsent=" -> { if ("Z".equals(lastRef.getReturnType())) { rawUnsent = lastRef.getName(); lastRef = null; } }
-                            case "timestamp_ms=" -> { if ("J".equals(lastRef.getReturnType())) { rawTimestamp = lastRef.getName(); lastRef = null; } }
-                            case "sender_id=" -> { if ("J".equals(lastRef.getReturnType())) { rawSender = lastRef.getName(); lastRef = null; } }
-                            case "message_content_type=" -> { if ("I".equals(lastRef.getReturnType())) { rawContentType = lastRef.getName(); lastRef = null; } }
-                            case "message_content_subtype=" -> { if ("I".equals(lastRef.getReturnType())) { rawContentSubtype = lastRef.getName(); lastRef = null; } }
-                        }
-                    }
-                }
-                break outer;
+            if (cls.getInterfaces().size() != 1) continue;
+            boolean readsText = false;
+            for (var m : cls.getMethods()) if (readsColumn(m, MESSAGE_COLUMNS.get(0))) { readsText = true; break; }
+            if (!readsText) continue;
+            var names = new ArrayList<String>();
+            names.add(cls.getInterfaces().get(0));
+            for (var column : MESSAGE_COLUMNS) {
+                var hits = new ArrayList<String>();
+                for (var m : cls.getMethods()) if (readsColumn(m, column)) hits.add(m.getName());
+                if (hits.size() != 1) { names = null; break; }
+                names.add(hits.get(0));
             }
+            if (names != null) messageRows.add(names);
         }
-
-        if (!rawText.isEmpty()) {
-            msgTextGetterName = rawText;
-            msgIdGetterName = rawId;
-            msgIsUnsentGetterName = rawUnsent;
-            msgOtidGetterName = rawOtid;
-            for (var wCls : classes) {
-                if (!AccessFlags.ABSTRACT.isSet(wCls.getAccessFlags())) continue;
-                if (wCls.getInterfaces().size() != 1) continue;
-                long instFields = 0; String fieldType = null;
-                for (var f : wCls.getFields()) {
-                    if (!AccessFlags.STATIC.isSet(f.getAccessFlags())) { instFields++; fieldType = f.getType(); }
-                }
-                if (instFields != 1 || !"Ljava/util/List;".equals(fieldType)) continue;
-                boolean hasGetCount = false;
-                for (var wm : wCls.getMethods()) {
-                    if ("getCount".equals(wm.getName()) && "I".equals(wm.getReturnType()) && wm.getParameterTypes().isEmpty()) {
-                        hasGetCount = true; break;
-                    }
-                }
-                if (!hasGetCount) continue;
-                msgTextGetterName = resolveWrapper(wCls, rawText, "Ljava/lang/String;");
-                msgIdGetterName = resolveWrapper(wCls, rawId, "Ljava/lang/String;");
-                msgIsUnsentGetterName = resolveWrapper(wCls, rawUnsent, "Z");
-                if (!rawOtid.isEmpty()) msgOtidGetterName = resolveWrapper(wCls, rawOtid, "Ljava/lang/String;");
-                if (!rawTimestamp.isEmpty()) msgTimestampGetterName = resolveWrapper(wCls, rawTimestamp, "J");
-                if (!rawSender.isEmpty()) msgSenderGetterName = resolveWrapper(wCls, rawSender, "J");
-                if (!rawContentType.isEmpty()) msgContentTypeGetterName = resolveWrapper(wCls, rawContentType, "I");
-                if (!rawContentSubtype.isEmpty()) msgContentSubtypeGetterName = resolveWrapper(wCls, rawContentSubtype, "I");
-                msgRowInterface = wCls.getInterfaces().get(0);
-                break;
-            }
+        if (messageRows.size() == 1) {
+            var names = messageRows.iterator().next();
+            msgRowInterface = names.get(0);
+            msgTextGetterName = names.get(1);
+            msgIdGetterName = names.get(2);
+            msgIsUnsentGetterName = names.get(3);
+            msgOtidGetterName = names.get(4);
+            msgTimestampGetterName = names.get(5);
+            msgSenderGetterName = names.get(6);
+            msgContentTypeGetterName = names.get(7);
+            msgContentSubtypeGetterName = names.get(8);
         }
         var cqlRowGetters = List.of(Map.entry(msgOtidGetterName, "Ljava/lang/String;"), Map.entry(msgTimestampGetterName, "J"),
             Map.entry(msgSenderGetterName, "J"), Map.entry(msgContentTypeGetterName, "I"), Map.entry(msgContentSubtypeGetterName, "I"));
@@ -449,7 +444,8 @@ final class Controls {
                         strings.contains("InstagramLinkLauncher") && strings.contains("com.instagram.android");
                     boolean bloksOpen = !isStatic && paramTypes.size() == 3 && "Landroid/content/Context;".equals(paramTypes.get(0)) &&
                         paramTypes.get(1).startsWith("L") && "Ljava/lang/Integer;".equals(paramTypes.get(2)) &&
-                        strings.contains(BLOKS_OPEN_URL_ACTION) && bloksLinkLaunchStart(method) >= 0;
+                        (strings.contains(BLOKS_OPEN_URL_ACTION) || tableStrings(instructions, stringTables).contains(BLOKS_OPEN_URL_ACTION)) &&
+                        bloksLinkLaunchStart(method) >= 0; // 590 loads the action's name from a string table
                     if (chatOpen || launch || instagramLaunch || bloksOpen) found.get("link_player").add(method);
                 }
 
@@ -484,7 +480,8 @@ final class Controls {
 
                 // keep_unsent: the instance (Intent, session, String, Map) revoke handler
                 if ("V".equals(method.getReturnType()) && !isStatic && paramTypes.equals(REVOKE_HANDLER) &&
-                    strings.stream().anyMatch(s -> s.contains("ACTION_REVOKE_MESSAGE"))) {
+                    (strings.stream().anyMatch(s -> s.contains("ACTION_REVOKE_MESSAGE")) ||
+                        tableStrings(instructions, stringTables).stream().anyMatch(s -> s.contains("ACTION_REVOKE_MESSAGE")))) {
                     found.get("keep_unsent").add(method);
                 }
 
@@ -622,9 +619,13 @@ final class Controls {
                     found.get("anonymous_stories").add(method);
                 }
 
-                // save_stories: the story viewer's More options menu, which adds Save to your own story's menu
-                if ("onClick".equals(method.getName()) && "V".equals(method.getReturnType()) &&
-                    paramTypes.equals(List.of("Landroid/view/View;")) && strings.contains("toolbar_click_menu_button")) {
+                // save_stories: the story viewer's More options menu, which adds Save to your own story's menu. 589 moves the
+                // button's body into a static (owner, View, int) method its onClick hands the tap to; 347826144's takes
+                // (View, owner, int).
+                if ("V".equals(method.getReturnType()) && strings.contains("toolbar_click_menu_button") &&
+                    (isStatic ? (paramTypes.equals(List.of(cls.getType(), "Landroid/view/View;", "I")) ||
+                            paramTypes.equals(List.of("Landroid/view/View;", cls.getType(), "I")))
+                        : "onClick".equals(method.getName()) && paramTypes.equals(List.of("Landroid/view/View;")))) {
                     found.get("save_stories").add(method);
                 }
 
@@ -676,11 +677,11 @@ final class Controls {
                     found.get("growth_active_status").add(method);
                 }
 
-                // people_tab: the People tab suggestion handler handing its list and filter map to the tab
+                // people_tab: the People tab suggestion handler pairing its list and filter map for the tab's state
                 if ("V".equals(method.getReturnType()) && isStatic && paramTypes.equals(List.of(cls.getType())) &&
-                    refs.stream().anyMatch(r -> r instanceof MethodReference mr && "V".equals(mr.getReturnType()) &&
-                        mr.getParameterTypes().stream().map(CharSequence::toString).toList().equals(List.of(IMMUTABLE_LIST, "Ljava/util/Map;"))) &&
-                    classReferencesType(cls, PEOPLE_TAB_FETCH)) {
+                    peopleTabHandlers.contains(cls.getType()) &&
+                    refs.stream().anyMatch(r -> r instanceof FieldReference fr && cls.getType().equals(fr.getDefiningClass()) &&
+                        IMMUTABLE_LIST.equals(fr.getType()))) {
                     found.get("people_tab").add(method);
                 }
 
@@ -706,8 +707,8 @@ final class Controls {
                 }
 
                 // avatar_tabs: the sticker keyboard's tab list, filled inline in a composer factory method that
-                // copies it into a builder once and returns the built list.
-                if (IMMUTABLE_LIST.equals(method.getReturnType()) && keyboardTabCopy(method) &&
+                // copies it into a builder once (returning the built list through 589; 590's is a void setup).
+                if ((IMMUTABLE_LIST.equals(method.getReturnType()) || "V".equals(method.getReturnType())) && keyboardTabCopy(method) &&
                     "Lcom/facebook/messaging/msys/thread/composer/configuration/xapp/BaseXappComposerConfigurationFactory;".equals(cls.getType()) &&
                     refs.stream().anyMatch(r -> r.toString().startsWith(
                         "Lcom/facebook/xapp/messaging/composer/avatar/composertab/event/ActivateAvatarSticker;->")) &&

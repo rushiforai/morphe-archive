@@ -13,6 +13,10 @@ import app.nyandex.patches.yandexmusic.misc.account.isolatePassportAccountPatch
 import app.nyandex.patches.yandexmusic.misc.billing.disablePlayBillingPatch
 import app.nyandex.patches.yandexmusic.misc.entitlement.unlockYandexPlusPatch
 import app.nyandex.patches.yandexmusic.misc.fcensor.FCENSOR_EXTENSION
+import app.nyandex.patches.yandexmusic.misc.fcensor.ADD_TAB
+import app.nyandex.patches.yandexmusic.misc.fcensor.FCENSOR_TAB
+import app.nyandex.patches.yandexmusic.misc.fcensor.TAB_AVAILABLE
+import app.nyandex.patches.yandexmusic.misc.fcensor.TAB_LISTENER
 import app.nyandex.patches.yandexmusic.misc.fcensor.fcensorPatch
 import app.nyandex.patches.yandexmusic.misc.haptics.HAPTICS_HOOK
 import app.nyandex.patches.yandexmusic.misc.haptics.hapticFeedbackPatch
@@ -35,10 +39,12 @@ import com.android.tools.smali.dexlib2.iface.Annotation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.DexFile
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -133,7 +139,7 @@ private val TRACKING_HEADERS = listOf(
 
 private data class Entitlement(val classType: String, val fieldName: String, val value: Int)
 
-private val ENTITLEMENTS = listOf(
+private val ENTITLEMENTS_2026_11 = listOf(
     Entitlement("Lcom/yandex/passport/data/network/d4;", "b", 1),
     Entitlement("Lcom/yandex/passport/internal/database/b;", "c", 0),
     Entitlement("Lcom/yandex/passport/internal/database/b;", "d", 1),
@@ -147,6 +153,22 @@ private val ENTITLEMENTS = listOf(
     Entitlement("Lcom/yandex/passport/internal/ui/bouncer/model/m2;", "h", 1),
     Entitlement("Lcom/yandex/passport/internal/ui/bouncer/roundabout/items/h0;", "g", 1),
     Entitlement("Lcom/yandex/passport/internal/ui/bouncer/roundabout/items/i0;", "i", 1),
+)
+
+private val ENTITLEMENTS_2026_12_1 = listOf(
+    Entitlement("Lcom/yandex/passport/data/network/GetChildrenInfoRequest\$Member;", "b", 1),
+    Entitlement("Lcom/yandex/passport/internal/database/b;", "c", 0),
+    Entitlement("Lcom/yandex/passport/internal/database/b;", "d", 1),
+    Entitlement("Lcom/yandex/passport/common/core/UserInfo;", "p", 1),
+    Entitlement("Lcom/yandex/passport/common/core/UserInfo;", "q", 1),
+    Entitlement("Lcom/yandex/passport/common/core/UserInfo;", "x", 0),
+    Entitlement("Lcom/yandex/passport/data/models/UserInfoData;", "q", 1),
+    Entitlement("Lcom/yandex/passport/data/models/UserInfoData;", "r", 1),
+    Entitlement("Lcom/yandex/passport/data/models/UserInfoData;", "y", 0),
+    Entitlement("Lcom/yandex/passport/internal/account/PassportAccountImpl;", "o", 1),
+    Entitlement("Lcom/yandex/passport/roundabout/model/b;", "h", 1),
+    Entitlement("Lcom/yandex/passport/roundabout/ui/items/f0;", "g", 1),
+    Entitlement("Lcom/yandex/passport/roundabout/ui/items/g0;", "i", 1),
 )
 
 /** Same shape match as the patch: R8 renames the session DTO between builds. */
@@ -263,20 +285,23 @@ class YandexMusicPatchApplyTest {
         verifyShareLinks(dexFiles)
         verifySettingsAndTabs(dexFiles, output)
         verifyHaptics(dexFiles)
+        verifyFcensorTab(dexFiles)
         verifyHidePromo(dexFiles)
         verifyMonetTheme(output)
         verifyWaveButtonColors(dexFiles)
         verifyThemeLogoColor(dexFiles, output)
-        verifyEntitlements(dexFiles)
+        verifyEntitlements(dexFiles, loadDexFiles(apk))
         verifyBranchTargets(dexFiles)
     }
 
-    private fun verifyEntitlements(dexFiles: List<DexFile>) {
-        val sessionClass = dexFiles.asSequence()
-            .flatMap { it.classes.asSequence() }
+    private fun verifyEntitlements(dexFiles: List<DexFile>, stockDexFiles: List<DexFile>) {
+        val allClasses = dexFiles.asSequence().flatMap { it.classes.asSequence() }
+        val sessionClass = allClasses
             .firstOrNull(::isMusicSessionClass)
             ?.type
             ?: throw AssertionError("Music session DTO was not found")
+        val is2026_12_1 = allClasses.any { it.type == "Lcom/yandex/passport/data/models/UserInfoData;" }
+        val entitlements = if (is2026_12_1) ENTITLEMENTS_2026_12_1 else ENTITLEMENTS_2026_11
 
         val expected = (
             listOf(
@@ -284,44 +309,93 @@ class YandexMusicPatchApplyTest {
                 Entitlement(sessionClass, "f", 0),
                 Entitlement(sessionClass, "g", 1),
                 Entitlement(sessionClass, "h", 1),
-            ) + ENTITLEMENTS
+            ) + entitlements
         ).associate { (it.classType to it.fieldName) to it.value }
-        val writes = mutableMapOf<Pair<String, String>, MutableList<Boolean>>()
+        val forced = mutableSetOf<Pair<String, String>>()
+        val owners = expected.keys.map { it.first }.toSet()
+        val stockClasses = stockDexFiles.flatMap { it.classes }.filter { it.type in owners }.associateBy { it.type }
 
-        dexFiles.forEach { dex ->
-            dex.classes.forEach { classDef ->
-                classDef.methods.forEach { method ->
-                    val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-                    instructions.forEachIndexed { index, instruction ->
-                        if (instruction.opcode != Opcode.IPUT_BOOLEAN) return@forEachIndexed
-                        val field = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
-                            ?: return@forEachIndexed
-                        val key = field.definingClass to field.name
-                        val value = expected[key] ?: return@forEachIndexed
-
-                        val valueRegister = (instruction as TwoRegisterInstruction).registerA
-                        val previous = instructions.getOrNull(index - 1)
-                        val forced = previous?.opcode == Opcode.CONST_4 &&
-                            (previous as OneRegisterInstruction).registerA == valueRegister &&
-                            (previous as NarrowLiteralInstruction).narrowLiteral == value
-                        writes.getOrPut(key) { mutableListOf() }.add(forced)
-                    }
+        dexFiles.flatMap { it.classes }.forEach { classDef ->
+            classDef.methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                fun expectedWrite(index: Int): Pair<String, String>? {
+                    val instruction = instructions.getOrNull(index) ?: return null
+                    if (instruction.opcode != Opcode.IPUT_BOOLEAN) return null
+                    val field = (instruction as ReferenceInstruction).reference as FieldReference
+                    return (field.definingClass to field.name).takeIf { it in expected }
                 }
+
+                val written = instructions.indices.mapNotNull(::expectedWrite).toSet()
+                if (written.isEmpty()) return@forEach
+
+                val where = "${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})"
+                val branchTargets = branchTargetIndexes(instructions)
+                val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
+                assertTrue(returns.isNotEmpty(), "$where never returns")
+
+                // Every return must follow a block of "const/4, iput-boolean" pairs that covers all
+                // flags of the method. Registers are dead there, so no other field can change.
+                val added = mutableSetOf<Int>()
+                returns.forEach { returnIndex ->
+                    val values = mutableMapOf<Pair<String, String>, Int>()
+                    var start = returnIndex
+                    while (start >= 2) {
+                        val key = expectedWrite(start - 1)?.takeIf { it !in values } ?: break
+                        val constant = instructions[start - 2]
+                        if (constant.opcode != Opcode.CONST_4) break
+                        val register = (instructions[start - 1] as TwoRegisterInstruction).registerA
+                        if ((constant as OneRegisterInstruction).registerA != register) break
+                        values[key] = (constant as NarrowLiteralInstruction).narrowLiteral
+                        start -= 2
+                    }
+                    assertEquals(
+                        written.associateWith { expected.getValue(it) },
+                        values,
+                        "Flags are not forced before the return at $returnIndex of $where",
+                    )
+                    assertTrue(
+                        branchTargets.none { it in (start + 1)..returnIndex },
+                        "A branch skips the forced flags of $where",
+                    )
+
+                    added += start until returnIndex
+                }
+
+                // The rest is stock code: its registers are shared with the defaults of other fields.
+                val stock = stockClasses.getValue(classDef.type).methods.single {
+                    it.name == method.name &&
+                        it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+                }
+                assertEquals(
+                    stock.implementation!!.instructions.map(::describe),
+                    instructions.filterIndexed { index, _ -> index !in added }.map(::describe),
+                    "The stock code of $where changed",
+                )
+                forced += written
             }
         }
 
-        ENTITLEMENTS.forEach { entitlement ->
-            val key = entitlement.classType to entitlement.fieldName
-            val fieldWrites = writes[key]
-            assertTrue(
-                !fieldWrites.isNullOrEmpty(),
-                "No write found for ${entitlement.classType}->${entitlement.fieldName}",
-            )
-            assertTrue(
-                fieldWrites.all { it },
-                "Not every write of ${entitlement.classType}->${entitlement.fieldName} was forced",
-            )
-        }
+        assertEquals(expected.keys, forced, "Some flags are never written")
+    }
+
+    /** Opcode, registers and literal, without the width variants that the DEX writer may pick itself. */
+    private fun describe(instruction: Instruction): String = listOfNotNull(
+        instruction.opcode.name.substringBefore("/jumbo").let { if (it.startsWith("goto")) "goto" else it },
+        (instruction as? OneRegisterInstruction)?.registerA,
+        (instruction as? TwoRegisterInstruction)?.registerB,
+        (instruction as? WideLiteralInstruction)?.wideLiteral,
+    ).joinToString(" ")
+
+    /** Indexes of the instructions that a branch or a switch of the method jumps to. */
+    private fun branchTargetIndexes(instructions: List<Instruction>): Set<Int> {
+        val offsets = instructions.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+        val indexes = offsets.withIndex().associate { (index, offset) -> offset to index }
+        return instructions.flatMapIndexed { index, instruction ->
+            if (instruction !is OffsetInstruction) return@flatMapIndexed emptyList()
+            val target = indexes.getValue(offsets[index] + instruction.codeOffset)
+            val payload = instructions[target] as? SwitchPayload
+            payload?.switchElements?.map { indexes.getValue(offsets[index] + it.offset) } ?: listOf(target)
+        }.toSet()
     }
 
     /**
@@ -454,6 +528,28 @@ class YandexMusicPatchApplyTest {
         )
     }
 
+    private fun verifyFcensorTab(dexFiles: List<DexFile>) {
+        val classes = dexFiles.flatMap { it.classes }
+        assertTrue(classes.any { it.type == FCENSOR_TAB }, "F_ckCensor tab extension was not merged")
+        val tab = classes.single { classDef -> classDef.methods.any { it.name == ADD_TAB } }.type
+
+        fun callers(name: String) = classes.flatMap { it.methods }.filter { method ->
+            calls(method).any { it.isCall(tab, name) }
+        }
+        val collect = callers(ADD_TAB).single()
+        // Added after the hidden tabs are removed, so one of the app's own tabs always stays.
+        val order = calls(collect).mapNotNull { call ->
+            when {
+                call.isCall(tab, ADD_TAB) -> "add"
+                call.isCall(BOTTOM_TABS_HOOK, "filterTabs") -> "filter"
+                else -> null
+            }
+        }
+        assertEquals(listOf("filter", "add"), order, "Tab hooks are missing or in the wrong order")
+        assertEquals("<init>", callers(TAB_AVAILABLE).single().name)
+        assertEquals(collect.definingClass, callers(TAB_LISTENER).single().definingClass)
+    }
+
     private fun verifyHaptics(dexFiles: List<DexFile>) {
         val classes = dexFiles.flatMap { it.classes }
         assertTrue(classes.any { it.type == HAPTICS_HOOK }, "Haptics extension class was not merged")
@@ -464,21 +560,14 @@ class YandexMusicPatchApplyTest {
             .filter { (_, method) -> calls(method).any { it.isCall(owner, name) } }
 
         // Compose's click elements pass their callbacks through the extension in the constructor.
-        val click = callers(HAPTICS_HOOK, "wrapClick").map { it.first.type to it.second.name }
-        assertEquals(
-            listOf(
-                "Landroidx/compose/foundation/ClickableElement;" to "<init>",
-                "Landroidx/compose/foundation/CombinedClickableElement;" to "<init>",
-            ),
-            click.sortedBy { it.first },
-            "Unexpected callers of wrapClick",
-        )
-        val longClick = callers(HAPTICS_HOOK, "wrapLongClick")
-        assertEquals(
-            listOf("Landroidx/compose/foundation/CombinedClickableElement;"),
-            longClick.map { it.first.type },
-            "Unexpected callers of wrapLongClick",
-        )
+        // 2026.12.1 renames them, so they are told apart by their number of callbacks.
+        fun callbacks(method: com.android.tools.smali.dexlib2.iface.Method) =
+            method.parameterTypes.count { it.toString() == "Lkotlin/jvm/functions/Function0;" }
+        val click = callers(HAPTICS_HOOK, "wrapClick").map { it.second }
+        assertTrue(click.all { it.name == "<init>" }, "wrapClick is called outside a constructor")
+        assertEquals(listOf(1, 3), click.map(::callbacks).sorted(), "Unexpected callers of wrapClick")
+        val longClick = callers(HAPTICS_HOOK, "wrapLongClick").map { it.second }
+        assertEquals(listOf(3), longClick.map(::callbacks), "Unexpected callers of wrapLongClick")
         val refresh = callers(HAPTICS_HOOK, "onSpinner")
         assertEquals(
             listOf("Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;"),

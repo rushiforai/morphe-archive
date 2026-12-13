@@ -453,9 +453,9 @@ public enum PhotosPatchFeature {
             "Nút nổi X0R truy cập nhanh",
             "Shows a draggable frosted 'X0R' pill inside Google Photos with persisted position (zero overlay permission).",
             "Hiển thị nút nổi 'X0R' có thể kéo thả lưu vị trí ngay trong Google Photos (không cần quyền vẽ đè).",
-            "Hides the floating 'X0R' pill; you can still reopen Photos X0R Settings via the app's Settings menu.",
-            "Ẩn nút nổi 'X0R' cho màn hình hoàn toàn trống thoáng (vẫn mở lại cài đặt X0R được từ menu Cài đặt).",
-            true,
+            "Hides the floating 'X0R' pill on the main grid (default OFF); reopen anytime via the exclusive Photos X0R card inside Google Photos Settings or long-pressing the app icon.",
+            "Ẩn nút nổi 'X0R' ngoài lưới ảnh chính (mặc định TẮT). Mở lại bất kỳ lúc nào qua thẻ Photos X0R độc quyền trong Cài đặt Google Photos hoặc nhấn giữ icon app.",
+            false,
             Section.SYSTEM_COEXIST,
             true
     ),
@@ -491,7 +491,7 @@ public enum PhotosPatchFeature {
             "Định tuyến dịch vụ Google Play và đăng nhập qua MicroG-RE cho máy không root.",
             "Routes Play Services calls to standard system Google Play Services (requires root/matching signature).",
             "Dùng trực tiếp Google Play Services mặc định của hệ thống thay vì định tuyến sang MicroG-RE.",
-            false,
+            true,
             Section.SYSTEM_COEXIST,
             false
     ),
@@ -539,6 +539,18 @@ public enum PhotosPatchFeature {
             "Chặn hộp thoại nhắc cập nhật từ Google Play Store trên bản đã vá.",
             "Allows Google Photos' built-in update prompts and Play Store version reminders to appear normally.",
             "Cho phép Google Photos hiện lại thông báo mời cập nhật phiên bản mới từ Google Play Store.",
+            false,
+            Section.SYSTEM_COEXIST,
+            true
+    ),
+    PHENOTYPE_FLAG_LAB(
+            "phenotype_flag_lab",
+            "Phenotype & Dynamic Flag Lab",
+            "Phòng Lab Cờ Ẩn Phenotype",
+            "Live privacy-guarded Phenotype / Mendel flag scanner, override studio, curated Pixel experiment presets, and internal Activity launcher.",
+            "Quét & ghi đè trực tiếp các cờ thí nghiệm Phenotype / Mendel mới nhất của Google Photos (tắt mặc định, an toàn PII).",
+            "Keeps all dynamic Phenotype flag overrides inactive and uses stock Google Photos experiment values.",
+            "Tắt lớp ghi đè cờ động Phenotype; Google Photos chạy theo giá trị thí nghiệm mặc định.",
             false,
             Section.SYSTEM_COEXIST,
             true

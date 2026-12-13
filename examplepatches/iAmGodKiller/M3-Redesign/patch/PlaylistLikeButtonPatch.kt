@@ -474,11 +474,113 @@ val playlistLikeButtonPatch = patch(
     extendWith("extensions/m3navigation.mpe")
 
     execute {
-        registerMusicAddonPreference(
-            targetScreenKey = "morphe_general_screen",
-            preferenceKey = "morphe_music_playlist_like_entry",
-            title = "Playlist song like button"
+        val iconStyleEntriesArray = "morphe_music_playlist_like_icon_style_entries"
+        val iconStyleValuesArray = "morphe_music_playlist_like_icon_style_entry_values"
+        registerMusicStringArrays(
+            entriesName = iconStyleEntriesArray,
+            entries = listOf("YouTube thumbs-up", "Heart"),
+            valuesName = iconStyleValuesArray,
+            values = listOf("THUMB", "HEART")
         )
+
+        val colorEntriesArray = "morphe_music_playlist_like_color_entries"
+        val colorValuesArray = "morphe_music_playlist_like_color_entry_values"
+        registerMusicStringArrays(
+            entriesName = colorEntriesArray,
+            entries = listOf(
+                "White (YouTube default)",
+                "YouTube Pink-Red",
+                "Warm Coral",
+                "Gold",
+                "Mint Green"
+            ),
+            valuesName = colorValuesArray,
+            values = listOf("WHITE", "YOUTUBE_RED", "CORAL", "GOLD", "MINT")
+        )
+
+        registerMusicAddonScreen(
+            targetScreenKey = "morphe_feed_screen",
+            screenKey = "morphe_music_playlist_like_screen",
+            title = "Playlist song like button",
+            summary = "Add a quick like/unlike button to every track row in playlists and Up Next"
+        ) {
+            appendMusicCategory("morphe_music_playlist_like_cat_general", "General") {
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_enabled",
+                    title = "Enable playlist song like button",
+                    summary = "Show a native like/unlike button alongside the menu button on song rows"
+                )
+            }
+
+            appendMusicCategory("morphe_music_playlist_like_cat_placement", "Placement") {
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_show_playlists",
+                    title = "Show in playlists and albums",
+                    summary = "Display the like button on standard playlist and album track rows"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_show_queue",
+                    title = "Show in Up Next queue",
+                    summary = "Display the like button on songs in the Now Playing Up Next queue"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_show_litho",
+                    title = "Show in Litho playlists",
+                    summary = "Display the like button on modern Litho playlist rows such as Recap"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_hide_in_liked",
+                    title = "Hide in Liked Music playlist",
+                    summary = "Omit the like button inside the Liked Music playlist where every track is already liked"
+                )
+            }
+
+            appendMusicCategory("morphe_music_playlist_like_cat_appearance", "Appearance") {
+                appendMusicList(
+                    key = "morphe_music_playlist_like_icon_style",
+                    title = "Button icon style",
+                    entriesArray = iconStyleEntriesArray,
+                    entryValuesArray = iconStyleValuesArray
+                )
+                appendMusicList(
+                    key = "morphe_music_playlist_like_color",
+                    title = "Liked icon color",
+                    entriesArray = colorEntriesArray,
+                    entryValuesArray = colorValuesArray
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_playlist_like_icon_size_dp",
+                    title = "Icon size",
+                    summary = "Size of the like button icon on song rows"
+                )
+            }
+
+            appendMusicCategory("morphe_music_playlist_like_cat_feedback", "Feedback & Animation") {
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_animate",
+                    title = "Animate button taps",
+                    summary = "Play a spring bounce animation when liking or unliking a track"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_sparkles",
+                    title = "Show like sparkles",
+                    summary = "Burst subtle sparkle particles when marking a track as liked"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_playlist_like_haptics",
+                    title = "Haptic feedback",
+                    summary = "Trigger light haptic feedback when tapping the like button"
+                )
+            }
+
+            appendMusicCategory("morphe_music_playlist_like_cat_reset", "Reset") {
+                appendMusicResetPreference(
+                    key = "morphe_music_playlist_like_reset",
+                    title = "Reset playlist like button settings",
+                    summary = "Restore all Playlist song like button options to their default values"
+                )
+            }
+        }
 
         // Verify compile-time Litho stubs are not obfuscated in the target APK.
         classDefBy(COMPONENT_HOST_CLASS)
@@ -883,11 +985,6 @@ val playlistLikeButtonPatch = patch(
     }
 
     finalize {
-        injectMusicAddonPreferenceIntoPrefs(
-            targetScreenKeys = listOf("morphe_general_screen", "morphe_player_screen"),
-            fallbackToken = "general",
-            preferenceKey = "morphe_music_playlist_like_entry",
-            title = "Playlist song like button"
-        )
+        hookMusicPreferenceFragmentIfNeeded()
     }
 }

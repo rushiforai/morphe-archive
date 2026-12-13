@@ -9,6 +9,8 @@ package app.morphe.patches.reddit
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.reddit.layout.density.compactFeedDensityPatch
 import app.morphe.patches.reddit.layout.density.resolveListingViewModeToEnum
+import app.morphe.patches.reddit.layout.filter.mainFeedSubredditFilterPatch
+import app.morphe.patches.reddit.layout.filter.resolveListingConstructor
 import app.morphe.patches.reddit.layout.media.disableAutoplayPatch
 import app.morphe.patches.reddit.layout.media.resolveDisableAutoplayTargets
 import app.morphe.patches.reddit.layout.navigation.disableAutoRefreshPatch
@@ -36,5 +38,15 @@ class FeedPatchesTest {
         assertFailsWith<PatchException> { resolveDisableAutoplayTargets(emptyList()) }
         assertFailsWith<PatchException> { resolveListingViewModeToEnum(emptyList()) }
         assertFailsWith<PatchException> { resolveDisableAutoRefreshTargets(emptyList()) }
+
+        assertEquals("Filter subreddits in Home and Popular", mainFeedSubredditFilterPatch.name)
+        assertTrue(mainFeedSubredditFilterPatch.default)
+        assertFailsWith<PatchException> { resolveListingConstructor(emptyList()) }
+    }
+
+    @Test
+    fun `listing constructor resolves in the real APK`() {
+        val ctor = resolveListingConstructor(RedditApkmTestFixture.loadStockClasses())
+        assertEquals("<init>", ctor.name)
     }
 }

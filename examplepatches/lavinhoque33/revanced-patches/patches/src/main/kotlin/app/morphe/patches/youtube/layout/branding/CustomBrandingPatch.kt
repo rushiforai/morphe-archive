@@ -19,6 +19,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
@@ -66,6 +67,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.layout.branding.CUSTOM_BRANDING_EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.layout.branding.BrandingIcon
 import app.morphe.patches.shared.layout.branding.CustomBrandingConfig
+import app.morphe.patches.shared.layout.branding.StockLauncherIcon
 import app.morphe.patches.shared.layout.branding.NotificationBuilderFingerprint
 import app.morphe.patches.shared.layout.branding.NotificationIconFingerprint
 import app.morphe.patches.shared.layout.branding.addBrandingIconPackOptions
@@ -103,6 +105,17 @@ private const val ADAPTIVE_ICON_FOREGROUND_FILE_NAME =
 private const val ADAPTIVE_ICON_MONOCHROME_FILE_NAME =
     "adaptive_monochrome_ic_youtube_launcher"
 private const val DEFAULT_ICON = "youtube"
+
+/**
+ * Launcher icons newer YouTube versions ship themselves. They are patch-time choices of the stock icon
+ * only, so they are not in the in-app picker. Versions without them keep the stock icon.
+ */
+private val stockLauncherIcons = listOf(
+    StockLauncherIcon("classic", "Classic", "ic_launcher_icon6"),
+    StockLauncherIcon("fur", "Fur", "ic_launcher_icon4"),
+    StockLauncherIcon("retro_tv", "Retro TV", "ic_launcher_icon7"),
+    StockLauncherIcon("watercolor", "Watercolor", "ic_launcher_icon5"),
+)
 
 private val availableIcon = listOf(
     BrandingIcon("afn_blue", "AFN Blue", true),
@@ -286,6 +299,7 @@ val customBrandingPatch = resourcePatch(
         key = "appIcon",
         default = "original",
         values = mapOf("Stock" to "original") +
+            stockLauncherIcons.associate { it.label to it.key } +
             availableIcon.associate { it.label to it.key } + mapOf("Custom" to "custom"),
         title = "App icon",
         description = "Icon used by Android and selected by default in the app. " +
@@ -322,6 +336,7 @@ val customBrandingPatch = resourcePatch(
             includedIconKeys = iconPackOptions.mapNotNullTo(mutableSetOf()) { (key, option) ->
                 key.takeIf { option.value != false }
             },
+            stockLauncherIcons = stockLauncherIcons,
         )
         installYouTubeRvxSettingsIconLayout()
         addPreference(

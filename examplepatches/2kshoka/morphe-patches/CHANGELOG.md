@@ -1,28 +1,84 @@
-## [1.7.0](https://github.com/2kshoka/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-12)
+## [1.8.1](https://github.com/2kshoka/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-13)
 
 ### 🐛 Bug Fixes
 
-* Add 'Glass player widget' option to verify_mpp.sh ([0b77f91](https://github.com/2kshoka/morphe-patches/commit/0b77f911148286e23b3c42a957dd6089fc75bbae))
-* Application crash ([57268a6](https://github.com/2kshoka/morphe-patches/commit/57268a62bd2cdb7b153a40ea1443e1b3cc6b7686))
-* bugs and design fix ([db8c0f9](https://github.com/2kshoka/morphe-patches/commit/db8c0f97cbc035d3734a2425a344d7642d195588))
-* directory animations ([6846e4b](https://github.com/2kshoka/morphe-patches/commit/6846e4bfdb013b091f9dbcde254760bbd9399c48))
-* downloading from likes, reposts and all track ([7a21fd0](https://github.com/2kshoka/morphe-patches/commit/7a21fd04b853d862948d5de891d1312cb68b5d44))
-* DTFA crush ([6b43308](https://github.com/2kshoka/morphe-patches/commit/6b433087fe5a6b68a367b76070ed85f55cfdef61))
-* fix ([861ff5c](https://github.com/2kshoka/morphe-patches/commit/861ff5c3bfc3143a7d7afcdf54ed8b62e1a10aa8))
-* fix 2 ([f5f82e1](https://github.com/2kshoka/morphe-patches/commit/f5f82e18973a8cbdac1e115ca55db6042a32617a))
-* fix2 ([a15b5df](https://github.com/2kshoka/morphe-patches/commit/a15b5dfe5c64a568856672d047c7332d51aed95f))
-* liquid glass lens cutting ([2ed6124](https://github.com/2kshoka/morphe-patches/commit/2ed6124547cadf21adfd2c247636a4df76849ab5))
-* redesign soundcloud widget patch ([624d8bd](https://github.com/2kshoka/morphe-patches/commit/624d8bdfc567873b417f6aeac9005158a16f25a3))
-* upd widget ([39949db](https://github.com/2kshoka/morphe-patches/commit/39949db1d819de297bef696b2104ce028bfff20f))
-* update design ([0c07c0b](https://github.com/2kshoka/morphe-patches/commit/0c07c0bd657ab5a93caff86d27602049c7fb6c17))
-* widget cover animation directions ([10dc900](https://github.com/2kshoka/morphe-patches/commit/10dc900c37f7d02d8962b73fe13455455b3a811e))
+* Wave stability and minor bugs ([2fef284](https://github.com/2kshoka/morphe-patches/commit/2fef284c097a1ba0b9cb7453b361ef3b456671ce))
+
+## [1.8.0](https://github.com/2kshoka/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Add 'Realtime miniplayer audio visualizer' to expected opt-in ([11d7c81](https://github.com/2kshoka/morphe-patches/commit/11d7c81b42e4ca88fcb883434dd6c582660108d2))
+* Add replaceInstruction import to MiniPlayerVisualizerPatch ([b689481](https://github.com/2kshoka/morphe-patches/commit/b6894816c907c9553320ae8dff5a892147777150))
+* audiovisulizer bugs and compatibility ([288d2f8](https://github.com/2kshoka/morphe-patches/commit/288d2f867a6c8af46110e1a102b65d66f63bbf66))
+* category test ([0af4825](https://github.com/2kshoka/morphe-patches/commit/0af4825b3a031c8fa05d7951878ad952c0b93a5a))
+* color picker fix ([f6dd5b3](https://github.com/2kshoka/morphe-patches/commit/f6dd5b3fcbe992dab8ab846cda7c5dcab93bf441))
+* pallet [#3](https://github.com/2kshoka/morphe-patches/issues/3) ([79add9a](https://github.com/2kshoka/morphe-patches/commit/79add9a3443a3f50cecaa7d048832860b203869d))
+* pallet extractor ([264de1a](https://github.com/2kshoka/morphe-patches/commit/264de1acb640e517688c330a81ec5b3995168528))
+* Updated the mini player visualizer description and default state ([09787c8](https://github.com/2kshoka/morphe-patches/commit/09787c8f9a92625f27625c276689c5f2c1e841db))
 
 ### ✨ New Features
 
-* Add new patches ([0b86089](https://github.com/2kshoka/morphe-patches/commit/0b86089f20a511b5bba879121ec0515c32118802))
-* Download tracks from anywhere patch ([a30b011](https://github.com/2kshoka/morphe-patches/commit/a30b011c7cbef7d225566a47a152df75c5e1b3db))
-* Download tracks from anywhere patch ([15e4a8d](https://github.com/2kshoka/morphe-patches/commit/15e4a8dbdb8b332b65da70d2345a4923a659e182))
-* Download tracks from everywhere patch ([7b6fe45](https://github.com/2kshoka/morphe-patches/commit/7b6fe45735057fb754da892184985874b8fd3bf0))
+* Add 'Realtime miniplayer audio visualizer patch ([bb4c68d](https://github.com/2kshoka/morphe-patches/commit/bb4c68d3670760ed3d4abdf0e83ad01a40c766e9))
+* add audio visualizer patch ([35d9387](https://github.com/2kshoka/morphe-patches/commit/35d9387ceb0577bbd132a887f0a082dfdaa7c4e4))
+* add AudioVisualizer patch ([2419b09](https://github.com/2kshoka/morphe-patches/commit/2419b09d3b7f6111e8a4de9f877b02069ba29194))
+* Map patch names to categories for SoundCloud patches ([8cdb7fb](https://github.com/2kshoka/morphe-patches/commit/8cdb7fbd7fca4503624193131c7ed1779d3b3e3f))
+* Merge pull request [#4](https://github.com/2kshoka/morphe-patches/issues/4) from 2kshoka/dev ([d0fa924](https://github.com/2kshoka/morphe-patches/commit/d0fa924956372e19cb2d5dafa675d698922ed5f1))
+
+## [1.7.0-dev.15](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.14...v1.7.0-dev.15) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* category test ([0af4825](https://github.com/2kshoka/morphe-patches/commit/0af4825b3a031c8fa05d7951878ad952c0b93a5a))
+
+## [1.7.0-dev.14](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.13...v1.7.0-dev.14) (2026-12-12)
+
+### ✨ New Features
+
+* Map patch names to categories for SoundCloud patches ([8cdb7fb](https://github.com/2kshoka/morphe-patches/commit/8cdb7fbd7fca4503624193131c7ed1779d3b3e3f))
+
+## [1.7.0-dev.13](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.12...v1.7.0-dev.13) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* pallet [#3](https://github.com/2kshoka/morphe-patches/issues/3) ([79add9a](https://github.com/2kshoka/morphe-patches/commit/79add9a3443a3f50cecaa7d048832860b203869d))
+
+## [1.7.0-dev.12](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.11...v1.7.0-dev.12) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Updated the mini player visualizer description and default state ([09787c8](https://github.com/2kshoka/morphe-patches/commit/09787c8f9a92625f27625c276689c5f2c1e841db))
+
+## [1.7.0-dev.11](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.10...v1.7.0-dev.11) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* pallet extractor ([264de1a](https://github.com/2kshoka/morphe-patches/commit/264de1acb640e517688c330a81ec5b3995168528))
+
+## [1.7.0-dev.10](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.9...v1.7.0-dev.10) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* color picker fix ([f6dd5b3](https://github.com/2kshoka/morphe-patches/commit/f6dd5b3fcbe992dab8ab846cda7c5dcab93bf441))
+
+## [1.7.0-dev.9](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.8...v1.7.0-dev.9) (2026-12-12)
+
+### ✨ New Features
+
+* add AudioVisualizer patch ([2419b09](https://github.com/2kshoka/morphe-patches/commit/2419b09d3b7f6111e8a4de9f877b02069ba29194))
+
+## [1.7.0-dev.8](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.7...v1.7.0-dev.8) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Add 'Realtime miniplayer audio visualizer' to expected opt-in ([11d7c81](https://github.com/2kshoka/morphe-patches/commit/11d7c81b42e4ca88fcb883434dd6c582660108d2))
+* Add replaceInstruction import to MiniPlayerVisualizerPatch ([b689481](https://github.com/2kshoka/morphe-patches/commit/b6894816c907c9553320ae8dff5a892147777150))
+* audiovisulizer bugs and compatibility ([288d2f8](https://github.com/2kshoka/morphe-patches/commit/288d2f867a6c8af46110e1a102b65d66f63bbf66))
+
+### ✨ New Features
+
+* Add 'Realtime miniplayer audio visualizer patch ([bb4c68d](https://github.com/2kshoka/morphe-patches/commit/bb4c68d3670760ed3d4abdf0e83ad01a40c766e9))
+* add audio visualizer patch ([35d9387](https://github.com/2kshoka/morphe-patches/commit/35d9387ceb0577bbd132a887f0a082dfdaa7c4e4))
 
 ## [1.7.0-dev.7](https://github.com/2kshoka/morphe-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-12)
 

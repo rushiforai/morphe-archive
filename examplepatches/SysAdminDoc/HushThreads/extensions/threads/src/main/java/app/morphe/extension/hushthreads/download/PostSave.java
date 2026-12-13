@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
+import app.morphe.extension.hushthreads.comments.LoadedReplies;
 import app.morphe.extension.hushthreads.settings.FamilyNames;
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -31,7 +32,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * ({@link MediaSave#saveBatch}), and each file's name ends with the post's number and the page's
  * place, so two posts saved at once never mix their files or their names. A post with no media of
  * its own saves the post it shows in its body: a linked Instagram post, or an attached, reposted
- * or quoted one.
+ * or quoted one. Each video also takes a text file with the poster, the post's words and the
+ * replies Threads loaded when their switches are on ({@link #textFile}, {@link PostTextFile}).
  *
  * <p>Every entry point fails closed: until the settings are ready, while HushThreads is paused,
  * with the switch off, or when something throws, the menu has no row and a tap saves nothing.
@@ -78,6 +80,14 @@ public final class PostSave {
 
         String username(Object user);
 
+        Object postText(Object media);
+
+        String textBody(Object text);
+
+        Object postCaption(Object media);
+
+        String captionText(Object caption);
+
         Object textPostInfo(Object media);
 
         Object linkedInlineMedia(Object info);
@@ -108,6 +118,10 @@ public final class PostSave {
         @Override public Object owner(Object media) { return InstagramMedia.owner(media); }
         @Override public Long takenAt(Object media) { return InstagramMedia.takenAt(media); }
         @Override public String username(Object user) { return InstagramMedia.username(user); }
+        @Override public Object postText(Object media) { return InstagramMedia.postText(media); }
+        @Override public String textBody(Object text) { return InstagramMedia.textBody(text); }
+        @Override public Object postCaption(Object media) { return InstagramMedia.postCaption(media); }
+        @Override public String captionText(Object caption) { return InstagramMedia.captionText(caption); }
         @Override public Object textPostInfo(Object media) { return InstagramMedia.textPostInfo(media); }
         @Override public Object linkedInlineMedia(Object info) { return InstagramMedia.linkedInlineMedia(info); }
         @Override public Object shareInfo(Object info) { return InstagramMedia.shareInfo(info); }
@@ -184,10 +198,10 @@ public final class PostSave {
             }
             boolean started;
             if (pages.size() == 1) {
-                started = saveOne(read, shown, pages.get(0), post);
+                started = saveOne(read, shown, pages.get(0), post, media);
             } else {
                 List<MediaSave.Item> items = new ArrayList<>(pages.size());
-                for (Object page : pages) items.add(item(read, page, post));
+                for (Object page : pages) items.add(item(read, page, post, media));
                 final int count = items.size();
                 Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "post save tapped: " + count + " pages");
                 started = MediaSave.saveBatch(shown, items, read.mediaId(post), null);
@@ -200,8 +214,11 @@ public final class PostSave {
         }
     }
 
-    /** A post of one photo or video: a save of its own, which names the folder it went to. */
-    private static boolean saveOne(Reader read, Context context, Object page, Object post) {
+    /**
+     * A post of one photo or video: a save of its own, which names the folder it went to. [opened]
+     * is the post the menu was opened on, [post] the one whose media it saves.
+     */
+    private static boolean saveOne(Reader read, Context context, Object page, Object post, Object opened) {
         PostDetails details = details(read, page, post);
         switch (kind(read, page)) {
             case VIDEO: {
@@ -211,7 +228,7 @@ public final class PostSave {
                 final boolean dash = manifest != null;
                 Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "post video save tapped: " + files
                         + " file(s)" + (dash ? " and a manifest" : ", no manifest"));
-                return MediaSave.saveVideo(context, renditions, manifest, details);
+                return MediaSave.saveVideo(context, renditions, manifest, details.withTextFile(textFile(read, page, post, opened)));
             }
             case PHOTO: {
                 List<MediaSave.Rendition> pictures = pictures(read, page);
@@ -230,13 +247,13 @@ public final class PostSave {
      * takes its place and fails once on the worker, so the count at the end says so, rather than
      * the page going missing without a word. A null page is skipped.
      */
-    private static MediaSave.Item item(Reader read, Object page, Object post) {
+    private static MediaSave.Item item(Reader read, Object page, Object post, Object opened) {
         if (page == null) return null;
         try {
             switch (kind(read, page)) {
                 case VIDEO:
                     return new MediaSave.Item(true, renditions(read, page), read.dashManifest(page),
-                            details(read, page, post));
+                            details(read, page, post).withTextFile(textFile(read, page, post, opened)));
                 case PHOTO:
                     return new MediaSave.Item(false, pictures(read, page), null, details(read, page, post));
                 default:
@@ -355,6 +372,70 @@ public final class PostSave {
         if (id == null && page != post) id = read.mediaId(post);
         return PostDetails.of(id, user == null ? null : read.username(user),
                 takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L));
+    }
+
+    /**
+     * What the text file a video saved from [page] of [post] says, as its switches ask, or null for
+     * no file. The poster is the page's, or the post's when the page doesn't name one. The words
+     * are the post's, since a carousel's pages carry none of their own, or the page's when the post
+     * has none. The replies are the ones Threads loaded ({@link LoadedReplies}), as many and as deep
+     * as the two rows under the switch say: those of [opened], the post the menu was opened on,
+     * since Threads keeps a post's replies there even when its video comes from an Instagram post
+     * it links or a post it shares, whose own replies Threads never loads. Read on the tap, like
+     * the rest of the save. Never throws: a post the bridges can't read gets no file and its video
+     * still saves.
+     */
+    static String textFile(Reader read, Object page, Object post, Object opened) {
+        try {
+            boolean author = Settings.SAVE_POST_AUTHOR.get();
+            boolean words = Settings.SAVE_POST_TEXT.get();
+            boolean replies = Settings.SAVE_POST_REPLIES.get();
+            if (!author && !words && !replies) return null;
+            String name = null;
+            if (author) {
+                Object user = read.owner(page);
+                if (user == null && page != post) user = read.owner(post);
+                name = user == null ? null : read.username(user);
+            }
+            String text = null;
+            String caption = null;
+            if (words) {
+                text = text(read, post);
+                caption = caption(read, post);
+                if (text == null && caption == null && page != post) {
+                    text = text(read, page);
+                    caption = caption(read, page);
+                }
+            }
+            String answers = replies ? loadedReplies(read, opened, post, page) : null;
+            return PostTextFile.compose(name, text, caption, answers);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SAVE_MEDIA, "post text", failure);
+            return null;
+        }
+    }
+
+    /** The replies kept for the first of [posts] that has any, or null. A null post or id is passed over. */
+    private static String loadedReplies(Reader read, Object... posts) {
+        int limit = SaveSettings.REPLY_LIMIT.get();
+        int depth = SaveSettings.REPLY_DEPTH.get();
+        for (Object each : posts) {
+            String id = each == null ? null : read.mediaId(each);
+            if (id == null) continue;
+            String answers = LoadedReplies.forPost(id, limit, depth);
+            if (answers != null) return answers;
+        }
+        return null;
+    }
+
+    private static String text(Reader read, Object media) {
+        Object text = read.postText(media);
+        return text == null ? null : read.textBody(text);
+    }
+
+    private static String caption(Reader read, Object media) {
+        Object caption = read.postCaption(media);
+        return caption == null ? null : read.captionText(caption);
     }
 
     private static int orZero(Integer value) {

@@ -1,3 +1,33 @@
+## [1.10.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.10.1...v1.10.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* LW patch screens crashed on open (insets controller was null) ([a4fbf9d](https://github.com/richomeless/Gboard-learn-patch/commit/a4fbf9d32f2341c8113ded59796b0e508f5d2c70))
+
+## [1.10.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.10.0...v1.10.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* LW patch screens match Gboard settings UI, show Learned words, smooth app list ([c8f9a82](https://github.com/richomeless/Gboard-learn-patch/commit/c8f9a827977a6614ca7b9e9a14356b49dfdc4244))
+
+## [1.10.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.9.0...v1.10.0) (2026-12-13)
+
+### ✨ New Features
+
+* group Gboard patch screens under one LW patch entry ([8173161](https://github.com/richomeless/Gboard-learn-patch/commit/817316160605eb4282b15b22cb1a0b4602b7b7f4))
+
+## [1.9.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.8.0...v1.9.0) (2026-12-13)
+
+### ✨ New Features
+
+* add per-app keyboard language patch ([c9e08fd](https://github.com/richomeless/Gboard-learn-patch/commit/c9e08fd183d75a217ee83afe9a0d6accc0dc88ae))
+
+## [1.8.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.7.2...v1.8.0) (2026-12-13)
+
+### ✨ New Features
+
+* add English keyboard in Termux patch ([7bc6e7c](https://github.com/richomeless/Gboard-learn-patch/commit/7bc6e7c128cca0234791a1a0e82545b9f8222cc2))
+
 ## [1.7.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.7.1...v1.7.2) (2026-12-11)
 
 ### 🐛 Bug Fixes

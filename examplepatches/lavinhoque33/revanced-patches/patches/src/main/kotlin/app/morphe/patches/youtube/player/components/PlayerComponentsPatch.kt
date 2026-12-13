@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.components
@@ -71,6 +72,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_19_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_11_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_07_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.darkBackground
 import app.morphe.patches.youtube.utils.resourceid.eduOverlayStub
@@ -641,15 +643,18 @@ val playerComponentsPatch = bytecodePatch(
 
         // region patch for hide crowdfunding box
 
-        crowdfundingBoxFingerprint.matchOrThrow().let {
-            it.method.apply {
-                val insertIndex = it.instructionMatches.last().index
-                val register = getInstruction<TwoRegisterInstruction>(insertIndex).registerA
+        // 21.49+ does not have the crowdfunding layout, and its literal matches an unrelated constructor.
+        if (!is_21_49_or_greater) {
+            crowdfundingBoxFingerprint.matchOrThrow().let {
+                it.method.apply {
+                    val insertIndex = it.instructionMatches.last().index
+                    val register = getInstruction<TwoRegisterInstruction>(insertIndex).registerA
 
-                addInstruction(
-                    insertIndex,
-                    "invoke-static {v$register}, $PLAYER_CLASS_DESCRIPTOR->hideCrowdfundingBox(Landroid/view/View;)V"
-                )
+                    addInstruction(
+                        insertIndex,
+                        "invoke-static {v$register}, $PLAYER_CLASS_DESCRIPTOR->hideCrowdfundingBox(Landroid/view/View;)V"
+                    )
+                }
             }
         }
 

@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Runtime configuration backed by SharedPreferences ("feurstagram_prefs").
@@ -277,6 +278,62 @@ public final class Config {
     public static boolean isDownloadAllSlides() { return getBlocked("download_all_slides", false); }
     /** Ghost mode: stories you watch are not reported as seen. */
     public static boolean isStorySeenHidden() { return getBlocked("ghost_story_seen", false); }
+
+    private static final long STORY_SEEN_PERMIT_WINDOW_NS = 10_000_000_000L;
+    private static final AtomicLong STORY_SEEN_PERMIT_UNTIL_NS = new AtomicLong(0L);
+    private static volatile Thread sStorySeenBypassThread;
+
+    /** Hook for PendingReelSeenStateStore.send: lets only our explicit single-story send through. */
+    public static boolean shouldHideStorySeen() {
+        return Thread.currentThread() != sStorySeenBypassThread && isStorySeenHidden();
+    }
+
+    static void grantStorySeenPermit(long nowNs) {
+        STORY_SEEN_PERMIT_UNTIL_NS.set(nowNs + STORY_SEEN_PERMIT_WINDOW_NS);
+    }
+
+    static boolean consumeStorySeenPermit() {
+        return consumeStorySeenPermit(System.nanoTime());
+    }
+
+    static boolean consumeStorySeenPermit(long nowNs) {
+        long until = STORY_SEEN_PERMIT_UNTIL_NS.getAndSet(0L);
+        return until != 0L && until > nowNs;
+    }
+
+    /** Patched to true by GhostModePatch once {@link #sendStorySeen} is wired. */
+    public static boolean canSendStorySeen() { return false; }
+
+    /** Patched by GhostModePatch to send a fresh PendingReelSeenState for one story. */
+    private static boolean sendStorySeen(
+            Object session, String reelId, String mediaId, String ownerId, long takenAt) {
+        return false;
+    }
+
+    /** Reports a single story as seen while Ghost mode keeps every other story hidden. */
+    public static boolean markStorySeen(
+            Object session, String reelId, String mediaId, String ownerId, long takenAt) {
+        if (!canSendStorySeen() || session == null
+                || reelId == null || reelId.isEmpty()
+                || mediaId == null || mediaId.isEmpty()
+                || ownerId == null || ownerId.isEmpty()
+                || takenAt <= 0L) {
+            return false;
+        }
+        boolean sent = false;
+        sStorySeenBypassThread = Thread.currentThread();
+        grantStorySeenPermit(System.nanoTime());
+        try {
+            sent = sendStorySeen(session, reelId, mediaId, ownerId, takenAt);
+            return sent;
+        } catch (Throwable t) {
+            android.util.Log.w("FeurConfig", "markStorySeen failed", t);
+            return false;
+        } finally {
+            sStorySeenBypassThread = null;
+            if (!sent) STORY_SEEN_PERMIT_UNTIL_NS.set(0L);
+        }
+    }
     /** Ghost mode: opening a chat does not send a read receipt. */
     public static boolean isDmSeenHidden() { return getBlocked("ghost_dm_seen", false); }
     /** Ghost mode: typing in a chat does not show "typing…" to the other side. */
@@ -581,6 +638,39 @@ public final class Config {
         SharedPreferences prefs = prefs();
         if (prefs == null || value == null) return;
         prefs.edit().putString("last_seen_version", value).apply();
+    }
+
+    public static boolean hasStarredRepo() {
+        SharedPreferences prefs = prefs();
+        return prefs != null && prefs.getBoolean("starred_repo", false);
+    }
+
+    public static void markRepoStarred() {
+        SharedPreferences prefs = prefs();
+        if (prefs == null) return;
+        prefs.edit().putBoolean("starred_repo", true).apply();
+    }
+
+    public static long getFirstSeenAt() {
+        SharedPreferences prefs = prefs();
+        return prefs == null ? 0L : prefs.getLong("first_seen_at", 0L);
+    }
+
+    public static void setFirstSeenAt(long timestampMs) {
+        SharedPreferences prefs = prefs();
+        if (prefs == null || timestampMs <= 0L) return;
+        prefs.edit().putLong("first_seen_at", timestampMs).apply();
+    }
+
+    public static boolean wasStarPromptShown() {
+        SharedPreferences prefs = prefs();
+        return prefs != null && prefs.getBoolean("star_prompt_shown", false);
+    }
+
+    public static void markStarPromptShown() {
+        SharedPreferences prefs = prefs();
+        if (prefs == null) return;
+        prefs.edit().putBoolean("star_prompt_shown", true).apply();
     }
 
     public static void setNeedsRestart() { sNeedsRestart = true; }

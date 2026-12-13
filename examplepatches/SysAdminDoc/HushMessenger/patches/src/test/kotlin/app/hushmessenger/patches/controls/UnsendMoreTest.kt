@@ -391,12 +391,44 @@ class UnsendMoreTest {
         unsendMoreRecipe = null
         messageLogContract = null
         quietChatContract = null
+        activeStringTables = emptyMap()
     }
 
     @Test fun theFinderAndItsMirrorTakeTheDialogItsMiddleButtonAndTheUnsendsAnswer() {
         val found = mirroredControls(umClasses())
         assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
         validateControls(found, setOf(UNSEND_MORE))
+    }
+
+    // 590 (UnsendMessageDialogFragment.A1z) looks the cutover flag's key up in a string table.
+    @Test fun aCutoverKeyFromAStringTableCounts() {
+        val keys = "LX/8Uu;->A00(I)Ljava/lang/String;"
+        val table = fixtureClass("LX/8Uu;", listOf(fixtureMethod(keys, """
+            packed-switch p0, :keys
+            const-string v0, ""
+            return-object v0
+            :group
+            const-string v0, "isGroupThread"
+            return-object v0
+            :cutover
+            const-string v0, "isCutoverThread"
+            return-object v0
+            :keys
+            .packed-switch 0x6c0
+                :group
+                :cutover
+            .end packed-switch
+        """.trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+        fun pooled(key: Int) = changed(UM_CONFIRM_BODY, "const-string v3, \"isCutoverThread\"", "const/16 v3, $key\ninvoke-static {v3}, $keys\nmove-result-object v3")
+        val found = mirroredControls(umClasses(unsendMoreFixture(confirm = pooled(0x6c1))) + table)
+        assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
+        validateControls(found, setOf(UNSEND_MORE))
+        // Another key, or no table to read it in, isn't the cutover flag.
+        val cases = mapOf(
+            "another key" to umClasses(unsendMoreFixture(confirm = pooled(0x6c0))) + table,
+            "no table" to umClasses(unsendMoreFixture(confirm = pooled(0x6c1))),
+        )
+        for ((case, classes) in cases) assertEquals(emptyList(), mirroredControls(classes).getValue(UNSEND_MORE).map { it.hookId() }, case)
     }
 
     @Test fun a497BuildsFactoryListenerAndSenderIdHelperResolveTheSame() {
@@ -575,6 +607,8 @@ class UnsendMoreTest {
             activeProfile = controlProfileFor(code)
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            // 590 looks the cutover flag's key up in a string table, which findControls reads before it asks the finder.
+            activeStringTables = redexStringTables(classes)
             val found = findUnsendMore(classes)
             val recipe = assertNotNull(unsendMoreRecipe, code)
             assertEquals(activeProfile.hooks.getValue(UNSEND_MORE), found.map { it.hookId() }.toSet(), code)

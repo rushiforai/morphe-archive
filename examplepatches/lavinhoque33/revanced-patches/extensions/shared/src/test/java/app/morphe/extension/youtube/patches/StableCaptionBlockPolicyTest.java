@@ -440,6 +440,31 @@ public class StableCaptionBlockPolicyTest {
     }
 
     @Test
+    public void blocksStartAtASentenceWhenBothSentencesHaveTimeToBeRead() {
+        var source = policy(p(0, 7200,
+                s(0, "Nothing ") + s(800, "ventured, ") + s(1600, "nothing ") + s(2400, "gained. ")
+                        + s(3200, "This ") + s(4000, "too ") + s(4800, "shall ") + s(5600, "pass ")
+                        + s(6400, "away.")));
+        var blocks = source.plan(text -> text.length() <= 60);
+        assertEquals(2, blocks.size());
+        assertEquals("Nothing ventured, nothing gained.", blocks.get(0).text);
+        assertEquals("This too shall pass away.", blocks.get(1).text);
+        assertEquals(3200, blocks.get(0).end);
+        assertEquals(3200, blocks.get(1).start);
+        assertTrue(blocks.get(0).fits && blocks.get(1).fits);
+    }
+
+    @Test
+    public void aShortSentenceIsNotSplitOffOnlyToStartABlock() {
+        var source = policy(p(0, 3600,
+                s(0, "Hi. ") + s(600, "Nice ") + s(1200, "to ") + s(1800, "see ") + s(2400, "you ")
+                        + s(3000, "again.")));
+        var blocks = source.plan(text -> text.length() <= 40);
+        assertEquals(1, blocks.size());
+        assertEquals("Hi. Nice to see you again.", blocks.get(0).text);
+    }
+
+    @Test
     public void japaneseTimedPhrasesCanBreakWithoutAsciiSpaces() {
         var source = policy(p(0, 6000,
                 s(0, "今日は日本語を勉強します。") + s(3000, "明日は友達と学校に行きます。")));
@@ -518,7 +543,8 @@ public class StableCaptionBlockPolicyTest {
         assertNotNull(manual);
         for (var blocks : List.of(manual.sourceBlocks("en"), manual.plan(text -> true))) {
             assertEquals(2, blocks.size());
-            assertEquals("First phrase.", blocks.get(0).text);
+            // The line break of the creator stays, the block of a cue is never rebuilt.
+            assertEquals("First\nphrase.", blocks.get(0).text);
             assertEquals(1000, blocks.get(0).start);
             assertEquals(2000, blocks.get(0).end);
             assertEquals(2200, blocks.get(1).start);

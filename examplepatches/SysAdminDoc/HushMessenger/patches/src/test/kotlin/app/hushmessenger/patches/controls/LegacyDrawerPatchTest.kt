@@ -83,8 +83,8 @@ class LegacyDrawerPatchTest {
             assertFailsWith<PatchException> { plan(unrelated, profile) }
             assertEquals(before, unrelated.methods.map { it.implementation?.instructions?.toList() })
         }
-        // Every 588 build puts the factory on the icon's parent: JaI.A00 returning J1f on arm64, JP6.A00 returning Inf on armv7.
-        assertEquals(controlProfiles.values.distinct(), controlProfiles.values.distinct().filter { legacyDrawerFixture(it).mapping.iconFactoryOnBase })
+        // 590's builds take the factory from the icon's own class (Wpi.A00 returning Wpi), not its parent as 588's did.
+        assertEquals(emptyList(), controlProfiles.values.distinct().filter { legacyDrawerFixture(it).mapping.iconFactoryOnBase })
     }
 
     @Test fun anInlineSettingsIconUsesItsOwnConstructorAndKeepsTheFactoryUnused() {

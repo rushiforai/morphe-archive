@@ -88,6 +88,9 @@ import app.hushpinterest.extension.pinterest.ads.Ads;
 import app.hushpinterest.extension.pinterest.ads.AiPins;
 import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
 import app.hushpinterest.extension.pinterest.ads.BlockedPeopleForTests;
+import app.hushpinterest.extension.pinterest.ads.BlurredPinsForTests;
+import app.hushpinterest.extension.pinterest.ads.SavesFirst;
+import app.hushpinterest.extension.pinterest.ads.SavesFirstTest;
 import app.hushpinterest.extension.pinterest.ads.FeedFilter;
 import app.hushpinterest.extension.pinterest.ads.HomeFeed;
 import app.hushpinterest.extension.pinterest.ads.SavedPins;
@@ -106,6 +109,8 @@ import app.hushpinterest.extension.pinterest.ui.CustomFontForTests;
 import app.hushpinterest.extension.pinterest.ui.InterfaceControls;
 import app.hushpinterest.extension.pinterest.ui.Experiments;
 import app.hushpinterest.extension.pinterest.ui.PostedDate;
+import app.hushpinterest.extension.pinterest.ui.SaveToBoard;
+import app.hushpinterest.extension.pinterest.ui.SaveToBoardTest;
 import app.hushpinterest.extension.pinterest.ui.SearchSuggestions;
 import app.hushpinterest.extension.pinterest.ui.UiHooks;
 import app.hushpinterest.extension.pinterest.ui.UiHooksForTests;
@@ -444,6 +449,8 @@ public class PausedHooksTest {
         }));
         // Every pin list asks for the AI label, and the pin page binds it with the pin.
         probes.put(Settings.AI_LABEL_FIRST, Collections.singletonList(AiPins::labelFirst));
+        // An AI-labeled pin stays in place with its cell blurred, and a tap shows it.
+        probes.put(Settings.BLUR_AI_PINS, Collections.singletonList(BlurredPinsForTests::blursAiPin));
         probes.put(Settings.HIDE_SHOPPING, Arrays.asList(() -> {
             ProbePin product = new ProbePin();
             product.shoppable = true;
@@ -510,13 +517,26 @@ public class PausedHooksTest {
             List<Object> page = new ArrayList<>(Arrays.asList(new ProbeRefineStory(), new ProbePin()));
             return FeedFilter.filter(page).size() != page.size();
         }));
-        // A block that went through is noted, and that person's pin leaves the page (#65).
+        // A block that went through is noted, and that person's pin leaves the page (#65). Blur blocked
+        // people's pins would keep it in place instead, and has its own probe, so it's off for this one.
         probes.put(Settings.HIDE_BLOCKED_PEOPLE, Arrays.asList(() -> {
-            BlockedPeopleForTests.clear();
-            BlockedPeople.changed(new ProbeBlockedUser(), "6565", 1);
-            List<Object> page = new ArrayList<>(Arrays.asList(new ProbeBlockedPin(), new ProbePin()));
-            return FeedFilter.filter(page).size() != page.size();
+            boolean blur = Settings.BLUR_BLOCKED_PINS.savedValue();
+            Settings.BLUR_BLOCKED_PINS.save(false);
+            try {
+                BlockedPeopleForTests.clear();
+                BlockedPeople.changed(new ProbeBlockedUser(), "6565", 1);
+                List<Object> page = new ArrayList<>(Arrays.asList(new ProbeBlockedPin(), new ProbePin()));
+                return FeedFilter.filter(page).size() != page.size();
+            } finally {
+                Settings.BLUR_BLOCKED_PINS.save(blur);
+            }
         }));
+        // A board Pinterest would move to its recommendations tab stays on All saves.
+        probes.put(Settings.BOARDS_OPEN_ON_SAVES, Collections.singletonList(() -> SavesFirst.staysOnSaves(SavesFirstTest.Tab.Ideas)));
+        // A pin a muted word takes out stays in place with its cell blurred, and a tap shows it.
+        probes.put(Settings.BLUR_MUTED_PINS, Collections.singletonList(BlurredPinsForTests::blursMutedPin));
+        // A pin from someone you've blocked stays in place with its cell blurred, and a tap shows it.
+        probes.put(Settings.BLUR_BLOCKED_PINS, Collections.singletonList(BlurredPinsForTests::blursBlockedPin));
         probes.put(Settings.KEEP_HOME_FEED, Arrays.asList(() -> HomeFeed.holdResumeRefresh(10 * 60 * 1000L),
                 () -> HomeFeed.holdHomeRefresh(null, 1)));
         // Back on a scrolled-down Home goes on out instead of jumping to the top.
@@ -711,14 +731,17 @@ public class PausedHooksTest {
                 () -> Experiments.group("android_closeup_pull_to_dismiss") != null));
         // #48: a pin page's pager gets its arrows only while running.
         probes.put(Settings.PIN_PAGE_ARROWS, Collections.singletonList(UiHooksForTests::pinPageArrows));
+        probes.put(Settings.PLAIN_ARROWS, Collections.singletonList(UiHooksForTests::plainArrows));
+        probes.put(Settings.VOLUME_KEYS_CHANGE_PINS, Collections.singletonList(UiHooksForTests::volumeKeys));
         probes.put(Settings.FULL_SIZE_PROFILE_PHOTOS, Collections.singletonList(
                 () -> Experiments.group("ce_android_enlarge_other_user_profile_pic") != null));
         probes.put(Settings.BEST_VIDEO_QUALITY, Collections.singletonList(
                 () -> Experiments.group("android_video_remove_track_selector_max_video_size") != null));
         probes.put(Settings.TRANSPARENT_GESTURE_BAR, Collections.singletonList(
                 () -> Experiments.group("hfp_global_nav_transparent_navbar_android") != null));
-        // #56: the band under the clock clears only while running.
-        probes.put(Settings.TRANSPARENT_STATUS_BAR, Collections.singletonList(UiHooksForTests::clearsStatusBar));
+        // #56: the band under the clock clears, and a pin scrolls under it, only while running.
+        probes.put(Settings.TRANSPARENT_STATUS_BAR, Arrays.asList(UiHooksForTests::clearsStatusBar,
+                UiHooksForTests::pinScrollsUnderTheClock));
         probes.put(Settings.HIDE_HIGHLIGHT_RING, Collections.singletonList(UiHooks::hideHighlightRing));
         probes.put(Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Collections.singletonList(PausedHooksTest::withholdsVisualSearchCrops));
         probes.put(Settings.FOLD_RELATED_PINS, Collections.singletonList(UiHooksForTests::foldSwitchedOn));
@@ -754,6 +777,9 @@ public class PausedHooksTest {
             UiHooks.profileBoardSort("custom");
             return !"alphabetical".equals(UiHooks.boardPickerSort("alphabetical"));
         }));
+        probes.put(Settings.ALWAYS_ASK_FOR_BOARD, Arrays.asList(() -> SaveToBoard.opensPicker(new Object()),
+                SaveToBoard::asksForBoard, SaveToBoard::skipsHolidaySave,
+                () -> SaveToBoard.declinesQuicksave(SaveToBoardTest.Experience.ANDROID_QUICKSAVE)));
         probes.put(Settings.NO_PIN_VIDEO_AUTOPLAY, Collections.singletonList(() -> UiHooks.pinVideoWaits() != 0));
         probes.put(Settings.START_PIN_VIDEOS_MUTED, Collections.singletonList(() -> UiHooks.pinVideoStartsMuted() != 0));
         probes.put(Settings.PINCH_TO_ZOOM_ONLY, Collections.singletonList(() -> PinchZoom.pinch(null) != 0));

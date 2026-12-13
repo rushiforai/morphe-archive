@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-14.
@@ -9,7 +10,9 @@
 package app.morphe.patches.music.interaction.downloads
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.getReference
@@ -58,10 +61,20 @@ private data class NavigationAbi(
     val publisherField: String = "i", val publishMethod: String = "j", val publishOwnerHelper: String? = null,
 )
 
+/** The request manager keeps its watch-and-playback runner in `g` up to 9.45 and in `f` from 9.50. */
+private fun BytecodePatchContext.requestRunnerField() = if (packageMetadata.versionName == "9.50.51") "f" else "g"
+
+/** R8 renamed the Kotlin coroutine body `invokeSuspend` of every lambda to `gX` in 9.50. */
+private fun BytecodePatchContext.coroutineBodyName() =
+    if (packageMetadata.versionName == "9.50.51") "gX" else "invokeSuspend"
+
 /** Exact-version ABI receipts; every method and field is checked before the installation mutates anything. */
 internal fun BytecodePatchContext.prepareNavigationFallback(requestType: String): () -> Unit {
-    val modern = packageMetadata.versionName in setOf("9.45.51", "9.40.51")
+    val modern = packageMetadata.versionName in setOf("9.50.51", "9.45.51", "9.40.51")
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> NavigationAbi("Lieq;", "Liem;", "Lacdj;", "Lacdi;", "Lieu;", "e", "e",
+            "Laxaw;", "d", "iR", "Labsz;", "Lacff;", "o", "Labyv;", "m", "e", "Lacoh;", "at",
+            "C", "o", "aB")
         "9.45.51" -> NavigationAbi("Licy;", "Licu;", "Labvx;", "Labvw;", "Lidc;", "e", "e",
             "Lawug;", "d", "is", "Lablq;", "Labxq;", "o", "Labrl;", "m", "e", "Lacgv;", "ar",
             "B", "l", "ay")
@@ -85,6 +98,8 @@ internal fun BytecodePatchContext.prepareNavigationFallback(requestType: String)
             it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters && it.returnType == result
         }
     val itemAccess: Pair<MethodReference, MethodReference> = when (packageMetadata.versionName) {
+        "9.50.51" -> method("Labto;", "t", emptyList(), "Ljava/lang/String;") to
+            method("Labtp;", "m", emptyList(), "J")
         "9.45.51" -> method("Labmf;", "t", emptyList(), "Ljava/lang/String;") to
             method("Labmg;", "m", emptyList(), "J")
         "9.40.51" -> method("Labgf;", "t", emptyList(), "Ljava/lang/String;") to
@@ -137,7 +152,7 @@ internal fun BytecodePatchContext.prepareNavigationFallback(requestType: String)
     val playback = field(abi.owner, abi.playbackField, abi.playback)
     val requests = field(abi.playback, abi.requestsField, abi.requests)
     val cancel = method(abi.requests, abi.cancel, emptyList(), "V")
-    val runner = classDefBy(abi.requests).fields.single { it.name == "g" }
+    val runner = classDefBy(abi.requests).fields.single { it.name == requestRunnerField() }
     val runnerRequest = field(runner.type, "a", requestType)
     val rowRequest = classDefBy(videoId.definingClass).methods.single {
         it.parameterTypes.isEmpty() && it.returnType == requestType
@@ -168,7 +183,11 @@ internal fun BytecodePatchContext.prepareNavigationFallback(requestType: String)
     val publishOwner = abi.publishOwnerHelper?.let { method(abi.playback, it, listOf("Z"), "V") }
     val kind = field(abi.command, "e", abi.kind)
     val consumer = classDefBy(abi.consumer).methods.single {
-        if (modern) it.name == "invokeSuspend" else it.parameterTypes == listOf(abi.command) && it.returnType == "V"
+        if (modern) {
+            it.name == coroutineBodyName() && it.parameterTypes == listOf(OBJECT)
+        } else {
+            it.parameterTypes == listOf(abi.command) && it.returnType == "V"
+        }
     }
     val code = consumer.implementation!!.instructions.toList()
     val resolve = code.indices.single { index ->
@@ -327,11 +346,25 @@ internal fun BytecodePatchContext.prepareNavigationFallback(requestType: String)
         val mutableConsumer = consumerOwner.findMutableMethodOf(consumer)
         val (installedConsumer, chooseAt, capture) = installWatchCommit?.invoke(owner, consumerOwner, mutableConsumer)
             ?: Triple(mutableConsumer, resolve + 2, "")
+        // YouTube Music 9.50 resolves the index into the register that held the command. The command is then
+        // copied, before that call, to a register the stock code does not read again.
+        val resolveAt = chooseAt - 2
+        val commandCopy = if (commandRegister != indexRegister) null else {
+            val stockCode = installedConsumer.instructions.toList()
+            val tryBlocks = installedConsumer.implementation!!.tryBlocks
+            (0 until minOf(16, installedConsumer.implementation!!.registerCount)).first {
+                it !in listOf(ownerRegister, commandRegister, indexRegister) &&
+                    stockCode.isRegisterDeadAt(resolveAt, it, tryBlocks)
+            }
+        }
         installedConsumer.addInstructions(chooseAt, """
-            invoke-static {v$ownerRegister, v$commandRegister, v$indexRegister}, $choose
+            invoke-static {v$ownerRegister, v${commandCopy ?: commandRegister}, v$indexRegister}, $choose
             move-result v$indexRegister
             $capture
         """)
+        if (commandCopy != null) {
+            installedConsumer.addInstruction(resolveAt, "move-object v$commandCopy, v$commandRegister")
+        }
         owner.findMutableMethodOf(dispatch).addInstructions(0, """
             invoke-static/range {p0 .. p1}, $FALLBACK->navigationStarted(Ljava/lang/Object;Ljava/lang/Object;)V
         """)
@@ -383,6 +416,7 @@ private data class WatchCommitAbi(
     val decorator: String, val delegateOwner: String, val delegateType: String,
     val retainedHandler: String, val retainedResult: String, val event: String, val playbackBuilder: String,
     val dispatcher: String, val dispatchMethod: String, val requestDecorator: String,
+    val cursorWriteMethod: String = "M", val publishModelMethod: String = "x",
 )
 
 /** Preserve the selection across suspension, then observe only the stock cursor-write call with its actual row. */
@@ -398,6 +432,9 @@ private fun BytecodePatchContext.prepareWatchCommit(
     current: Method,
 ): ((MutableClass, MutableClass, MutableMethod) -> Triple<MutableMethod, Int, String>)? {
     val watch = when (packageMetadata.versionName) {
+        "9.50.51" -> WatchCommitAbi("Lacef;", "Lacfx;", "Labsp;", "Labto;", "Liaz;", "Labsk;", "Labsw;",
+            "Lifd;", "Lifj;", "Lacdu;", "Lacel;", "Lacfz;", "j", "Lacds;",
+            cursorWriteMethod = "hB", publishModelMethod = "w")
         "9.45.51" -> WatchCommitAbi("Labwt;", "Labyj;", "Lablf;", "Labmf;", "Lhzm;", "Labla;", "Lablm;",
             "Lidm;", "Lidr;", "Labwh;", "Labwz;", "Labyo;", "j", "Labwf;")
         "9.40.51" -> WatchCommitAbi("Labqp;", "Labsd;", "Labff;", "Labgf;", "Liag;", "Labfa;", "Labfm;",
@@ -412,7 +449,7 @@ private fun BytecodePatchContext.prepareWatchCommit(
         it.name == "j" && it.parameterTypes == listOf("I", watch.result) && it.returnType == "V"
     }
     val requestGetter = "${watch.success}->a()$requestType"
-    val cursorWrite = "${watch.queue}->M(${watch.row})I"
+    val cursorWrite = "${watch.queue}->${watch.cursorWriteMethod}(${watch.row})I"
     val commitCode = commit.implementation!!.instructions.toList()
     val result = commitCode.indices.single {
         commitCode[it].getReference<MethodReference>()?.toString() == requestGetter
@@ -431,7 +468,8 @@ private fun BytecodePatchContext.prepareWatchCommit(
     val model = current.implementation!!.instructions.mapNotNull { it.getReference<FieldReference>() }.single()
     check(model.definingClass == storage.type && model.type == watch.delegateType)
     val publish = storage.methods.single {
-        it.name == "x" && it.parameterTypes.firstOrNull() == model.type && it.returnType == "V"
+        it.name == watch.publishModelMethod && it.parameterTypes.firstOrNull() == model.type &&
+            it.returnType == "V"
     }
     val publishCode = publish.implementation!!.instructions.toList()
     val modelWrite = publishCode.indices.single {
@@ -441,7 +479,7 @@ private fun BytecodePatchContext.prepareWatchCommit(
     check(published.registerB < 16)
     check(classDefBy(watch.decorator).superclass == watch.delegateOwner)
     val delegatedWrite = classDefBy(watch.delegateOwner).methods.single {
-        it.name == "M" && it.parameterTypes == listOf(watch.row) && it.returnType == "I"
+        it.name == watch.cursorWriteMethod && it.parameterTypes == listOf(watch.row) && it.returnType == "I"
     }
     check(delegatedWrite.implementation!!.instructions.first().getReference<FieldReference>() == delegate)
 
@@ -451,7 +489,7 @@ private fun BytecodePatchContext.prepareWatchCommit(
     val consumeRegisters = consumer.implementation!!.registerCount
     check(consumeRegisters < 16 && commitArguments.registerCount == 3 &&
         consumeCode[commitCall].opcode == Opcode.INVOKE_VIRTUAL)
-    val managerRunner = classDefBy(abi.requests).fields.single { it.name == "g" }
+    val managerRunner = classDefBy(abi.requests).fields.single { it.name == requestRunnerField() }
     val manager = classDefBy(abi.playback).fields.single { it.name == abi.requestsField && it.type == abi.requests }
     val playback = classDefBy(abi.owner).fields.single { it.name == abi.playbackField && it.type == abi.playback }
     val parameters = "I${watch.result}"

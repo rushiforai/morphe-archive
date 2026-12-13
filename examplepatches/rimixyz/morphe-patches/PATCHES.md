@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` for **[v1.14.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.14.0)** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **25 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
+> Generated from `patches-list.json` for **[v1.15.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.15.0)** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**77 patches** across **30 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
 
 ---
 
@@ -19,6 +19,42 @@
 |---|---|
 | <a id="17track-disable-ads-and-tracking"></a>[**Disable ads and tracking**](patches/src/main/kotlin/app/rimixyz/patches/seventrack/DisableAdsAndTrackingPatch.kt) | Blocks all ads, hides the Deals tab and promos, and disables analytics, crash reporting, and advertising ID access. |
 | <a id="17track-fix-firebase-after-re-signing"></a>[**Fix Firebase after re-signing**](patches/src/main/kotlin/app/rimixyz/patches/seventrack/FixFirebaseAfterResignPatch.kt) | Restores the original certificate SHA-1 so Firebase Auth (Google login) and push notifications keep working after the APK is re-signed. |
+
+---
+
+## Action Notch (com.androxus.touchthenotch)
+
+<img src="https://publicmetadata.co.uk/com.androxus.touchthenotch" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.androxus.touchthenotch)
+
+**Supported versions:**
+
+| 1.7.3 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="action-notch-disable-pairip-license-check"></a>[**Disable PairIP license check**](patches/src/main/kotlin/app/rimixyz/patches/actionnotch/DisablePairIpLicenseCheckPatch.kt) | Skips the startup license check that can close patched installs. |
+| <a id="action-notch-unlock-pro"></a>[**Unlock Pro**](patches/src/main/kotlin/app/rimixyz/patches/actionnotch/UnlockProPatch.kt) | Unlocks premium features and removes ads locally, without a purchase. |
+
+---
+
+## AmpereFlow (com.androxus.batterymeter)
+
+<img src="https://publicmetadata.co.uk/com.androxus.batterymeter" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.androxus.batterymeter)
+
+**Supported versions:**
+
+| 2.3.4 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="ampereflow-disable-pairip-license-check"></a>[**Disable PairIP license check**](patches/src/main/kotlin/app/rimixyz/patches/ampereflow/DisablePairIpLicenseCheckPatch.kt) | Skips the startup PairIP license check so patched installs can launch. |
+| <a id="ampereflow-unlock-premium"></a>[**Unlock premium**](patches/src/main/kotlin/app/rimixyz/patches/ampereflow/UnlockPremiumPatch.kt) | Unlocks all premium features and removes ads. |
 
 ---
 
@@ -231,6 +267,24 @@
 
 ---
 
+## Period Calendar (com.popularapp.periodcalendar)
+
+<img src="https://publicmetadata.co.uk/com.popularapp.periodcalendar" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.popularapp.periodcalendar)
+
+**Supported versions:**
+
+| 1.80.371 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="period-calendar-remove-ads"></a>[**Remove ads**](patches/src/main/kotlin/app/rimixyz/patches/periodcalendar/RemoveAdsPatch.kt) | Removes ads locally (unlocks the separate one-time ad-removal upgrade). |
+| <a id="period-calendar-unlock-premium"></a>[**Unlock premium**](patches/src/main/kotlin/app/rimixyz/patches/periodcalendar/UnlockPremiumPatch.kt) | Unlocks all premium subscription features locally. |
+
+---
+
 ## POCO Launcher (com.mi.android.globallauncher)
 
 <img src="https://publicmetadata.co.uk/com.mi.android.globallauncher" width="48" height="48" align="top" alt="">
@@ -299,6 +353,23 @@
 |---|---|
 | <a id="retro-bowl-free-coaching-credits"></a>[**Free Coaching Credits**](patches/src/main/kotlin/app/rimixyz/patches/retrobowl/FreeCoachingCreditsPatch.kt) | Grants the paid Coaching Credit packs automatically each time the game launches. |
 | <a id="retro-bowl-unlock-full-version"></a>[**Unlock Full Version**](patches/src/main/kotlin/app/rimixyz/patches/retrobowl/UnlockFullVersionPatch.kt) | Unlocks the Full Version (Unlimited) for free: team and player editor, weather effects, kickoff returns and 25 Coaching Credits. |
+
+---
+
+## Sleep Cycle (com.northcube.sleepcycle)
+
+<img src="https://publicmetadata.co.uk/com.northcube.sleepcycle" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.northcube.sleepcycle)
+
+**Supported versions:**
+
+| 4.26.48 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="sleep-cycle-unlock-premium"></a>[**Unlock premium**](patches/src/main/kotlin/app/rimixyz/patches/sleepcycle/UnlockPremiumPatch.kt) | Unlocks all premium features locally. |
 
 ---
 
@@ -391,6 +462,24 @@
 |---|---|
 | <a id="the-day-before-remove-ads"></a>[**Remove ads**](patches/src/main/kotlin/app/rimixyz/patches/thedaybefore/RemoveAdsPatch.kt) | Removes ads locally (unlocks the separate one-time ad-removal upgrade). |
 | <a id="the-day-before-unlock-premium"></a>[**Unlock premium**](patches/src/main/kotlin/app/rimixyz/patches/thedaybefore/UnlockPremiumPatch.kt) | Unlocks premium subscription features locally. |
+
+---
+
+## TheNotch (com.dattatech.thenotch)
+
+<img src="https://publicmetadata.co.uk/com.dattatech.thenotch" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.dattatech.thenotch)
+
+**Supported versions:**
+
+| 0.1.52 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="thenotch-disable-pairip-license-check"></a>[**Disable PairIP license check**](patches/src/main/kotlin/app/rimixyz/patches/thenotch/DisablePairIpLicenseCheckPatch.kt) | Skips the startup license check that can close patched installs. |
+| <a id="thenotch-unlock-pro"></a>[**Unlock Pro**](patches/src/main/kotlin/app/rimixyz/patches/thenotch/UnlockProPatch.kt) | Unlocks Pro features locally, including the locked history view and notification ball, without a purchase. |
 
 ---
 

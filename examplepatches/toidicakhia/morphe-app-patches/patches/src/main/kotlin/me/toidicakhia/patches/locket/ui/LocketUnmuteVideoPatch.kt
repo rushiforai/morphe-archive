@@ -12,7 +12,7 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 /**
- * Plays Locket videos with sound instead of muting them. In 2.2.0 the
+ * Plays Locket videos with sound instead of muting them. In 2.2.3 the
  * moment player writes its volume through the Media3 player wrapper; the
  * requested volume is replaced with 1.0 at the field write, so every
  * moment player stays audible.
@@ -31,7 +31,7 @@ val locketUnmuteVideoPatch = bytecodePatch(
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.IPUT &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lkj3;->H:F"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lnj3;->H:F"
         }
         if (index < 0) {
             throw PatchException("Could not locate the player volume write.")

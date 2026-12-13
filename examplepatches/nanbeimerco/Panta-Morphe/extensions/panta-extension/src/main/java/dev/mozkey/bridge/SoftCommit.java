@@ -828,39 +828,71 @@ public final class SoftCommit extends InputConnectionWrapper {
             while (expected.size() > 32) expected.pollFirst();
             return;
         }
+        int same = 0;
+        int suf = 0;
+        if (stillComposing && !written.isEmpty() && !t.isEmpty()) {
+            int n = Math.min(written.length(), t.length());
+            while (same < n && written.charAt(same) == t.charAt(same)) same++;
+            // Never split a UTF-16 surrogate pair (emoji).
+            if (same > 0 && Character.isHighSurrogate(written.charAt(same - 1))) same--;
+            int rem = n - same;
+            while (suf < rem
+                    && written.charAt(written.length() - 1 - suf) == t.charAt(t.length() - 1 - suf)) {
+                suf++;
+            }
+            if (suf > 0 && Character.isLowSurrogate(written.charAt(written.length() - suf))) suf--;
+        }
+        boolean useDiff = stillComposing && !written.isEmpty() && !t.isEmpty() && (same > 0 || suf > 0);
+        int commitEnd = start + t.length();
         super.beginBatchEdit();
         try {
             if (written.isEmpty()) {
                 super.commitText(t, newCursorPosition);
+            } else if (useDiff) {
+                int diffStart = start + same;
+                int diffEnd = end - suf;
+                String mid = t.substring(same, t.length() - suf);
+                commitEnd = diffStart + mid.length();
+                if (diffStart == diffEnd) {
+                    // Pure insertion: setSelection + commitText avoids empty setComposingRegion(a, a)
+                    // which Android ignores on many editors.
+                    if (selStart != diffStart || selEnd != diffStart) {
+                        super.setSelection(diffStart, diffStart);
+                    }
+                    super.commitText(mid, 1);
+                } else if (super.setComposingRegion(diffStart, diffEnd)) {
+                    super.commitText(mid, 1);
+                } else {
+                    super.setSelection(diffEnd, diffEnd);
+                    super.deleteSurroundingText(diffEnd - diffStart, 0);
+                    if (!mid.isEmpty()) super.commitText(mid, 1);
+                }
+                if (commitEnd != cursor) super.setSelection(cursor, cursor);
             } else if (super.setComposingRegion(start, end)) {
                 super.commitText(t, newCursorPosition);
+                if (inner) super.setSelection(cursor, cursor);
             } else {
                 // Editors without composing regions: delete the old text before the cursor.
                 super.setSelection(end, end);
                 super.deleteSurroundingText(written.length(), 0);
                 super.commitText(t, newCursorPosition);
+                if (inner) super.setSelection(cursor, cursor);
             }
-            // Inside the batch, so the editor reports one selection only.
-            if (inner) super.setSelection(cursor, cursor);
         } finally {
             super.endBatchEdit();
         }
         int edit = ++editSeq;
         if (stillComposing && !written.isEmpty()) {
-            int same = 0;
-            int n = Math.min(written.length(), t.length());
-            while (same < n && written.charAt(same) == t.charAt(same)) same++;
             // The whole sentence rewritten (a zenz correction): older in-between cursors are void.
-            if (same == 0) expected.removeIf(e -> e[5] == 1);
+            if (same == 0 && suf == 0) expected.removeIf(e -> e[5] == 1);
             if (start + same != cursor) {
                 expected.addLast(new int[] {start + same, start, start + t.length(), now(), edit, 1, cursor, 1});
             }
-            // The cursor put inside (a pick in segment mode keeps it where the user had it):
-            // some editors report the end of the new text, where commitText left it, and keep
-            // their cursor there. Taken for a tap, typing went in at the engine's cursor while
-            // the end was shown. Expect it, and put the cursor back (keepCursorAt).
-            if (inner && start + t.length() != cursor && same != t.length()) {
-                expected.addLast(new int[] {start + t.length(), start, start + t.length(), now(), edit, 1, cursor, 1, 1});
+            // If commitText ended at a different offset than the final cursor (e.g. full rewrite
+            // with inner cursor, or suffix Zenz update while cursor stays earlier), expect that
+            // intermediate position and put the cursor back if the editor leaves it there.
+            if (commitEnd != cursor && commitEnd != start + same) {
+                expected.addLast(new int[] {commitEnd, start, start + t.length(), now(), edit, 1, cursor, 1, 1});
             }
         }
         // The cursor ends where it already was (a rewrite of the same length, ても for てm):

@@ -91,6 +91,13 @@ final class Line {
         }
     }
 
+    /** Adds one final piece (words with null [url], or an emote with its image [url]) directly; for filtered/translated lines. */
+    void piece(String text, String url) {
+        texts.add(text);
+        urls.add(url);
+        plain.append(text);
+    }
+
     /** The message as plain text (emotes as their names), as the chat filters read it. */
     String plain() {
         return plain.toString().trim();

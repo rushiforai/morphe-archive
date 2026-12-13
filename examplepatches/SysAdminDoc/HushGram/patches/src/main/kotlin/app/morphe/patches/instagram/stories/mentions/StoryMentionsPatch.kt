@@ -17,8 +17,10 @@ import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
@@ -161,8 +163,8 @@ internal class StoryPages(
 /**
  * Finds every method that loads [BIND_MEDIA] and, after it, puts a story item into a field of
  * exactly one type, the viewer's page. The page keeps its media view in one public field, and the
- * binders read the story's Media out of one public field of the story item. Fails naming [patch]
- * before anything changes when any of it isn't there exactly once.
+ * binders, or from 458 the story item's own getters, read the story's Media out of one public field
+ * of the story item. Fails naming [patch] before anything changes when any of it isn't there exactly once.
  */
 internal fun BytecodePatchContext.findStoryPages(patch: String = PATCH): StoryPages {
     fun stop(detail: String): Nothing = throw PatchException("$patch: $detail")
@@ -194,11 +196,19 @@ internal fun BytecodePatchContext.findStoryPages(patch: String = PATCH): StoryPa
         stop("$page or its field ${view.name} isn't public")
     }
 
-    val reads = binders.flatMap { (_, method) ->
+    fun mediaRead(methods: List<Method>) = methods.flatMap { method ->
         method.code().filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.fieldReference() }
             .filter { it.definingClass == STORY_ITEM && it.type == MEDIA }.map { it.name }
     }.distinct()
-    val media = reads.singleOrNull() ?: stop("expected the binders to read one Media field of $STORY_ITEM, found ${reads.size}")
+    // 458's one binder leaves the story's Media to the calls it makes. The story item keeps a second
+    // Media of another kind, so there the field is the one its own getters of its Media answer.
+    val reads = mediaRead(binders.map { it.second }).ifEmpty {
+        mediaRead(classDefBy(STORY_ITEM).methods.filter {
+            it.parameterTypes.isEmpty() && it.returnType == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+        })
+    }
+    val media = reads.singleOrNull()
+        ?: stop("expected the binders, or the story item's own getters, to read one Media field of $STORY_ITEM, found ${reads.size}")
     if (classDefBy(STORY_ITEM).fields.none { it.name == media && it.type == MEDIA && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
         stop("$STORY_ITEM->$media isn't a public field")
     }
@@ -214,7 +224,11 @@ internal fun BytecodePatchContext.findStoryPages(patch: String = PATCH): StoryPa
 internal fun BytecodePatchContext.findStoryMentions(): StoryMentionSites {
     val pages = findStoryPages()
     val mentions = pandoGetter(PATCH, MEDIA, REEL_MENTIONS, LIST)
-    val types = mentions.code().filter { it.opcode == Opcode.CONST_CLASS }
+    // 458 keeps the list in Media's holder, so the getter is one the patch wrote, and the type is
+    // named where Media's refresh asks the tree for the list (LX/0NMm; on 386421780).
+    val held = heldField(MEDIA, REEL_MENTIONS)?.takeIf { mentions.name.startsWith(HELD_GETTER_PREFIX) }
+    val naming = held?.let { it.refresh.code().subList(it.keyIndex, it.writeIndex) } ?: mentions.code()
+    val types = naming.filter { it.opcode == Opcode.CONST_CLASS }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
     val mention = types.singleOrNull()
         ?: refuse("expected $MEDIA->${mentions.name} to name one type of mention, found ${types.size}")
@@ -255,13 +269,13 @@ internal fun BytecodePatchContext.findStoryMentions(): StoryMentionSites {
 }
 
 /** StoryMentions' stubs, which the patch writes once everything is found. */
-internal class StoryMentionStubs(private val stubs: Map<String, MutableMethod>) {
+internal class StoryMentionStubs(private val stubs: Map<String, MutableMethod>, private val mediaType: String, private val userType: String) {
     fun fill(found: StoryMentionSites) {
         write("itemView", "check-cast p0, ${found.page}", "iget-object p0, p0, ${found.page}->${found.view}:$REEL_VIEW_GROUP")
-        write("media", "check-cast p0, $STORY_ITEM", "iget-object p0, p0, $STORY_ITEM->${found.media}:$MEDIA")
-        write("mentions", "check-cast p0, $MEDIA", "invoke-virtual { p0 }, $MEDIA->${found.mentions}()$LIST", "move-result-object p0")
-        write("mentionUser", "check-cast p0, ${found.mention}", "invoke-interface { p0 }, ${found.mention}->${found.mentionUser}()$USER", "move-result-object p0")
-        write("fullName", "check-cast p0, $USER", "invoke-virtual { p0 }, $USER->${found.fullName}()$STRING", "move-result-object p0")
+        write("media", "check-cast p0, $STORY_ITEM", "iget-object p0, p0, $STORY_ITEM->${found.media}:$mediaType")
+        write("mentions", "check-cast p0, $mediaType", "invoke-virtual { p0 }, $mediaType->${found.mentions}()$LIST", "move-result-object p0")
+        write("mentionUser", "check-cast p0, ${found.mention}", "invoke-interface { p0 }, ${found.mention}->${found.mentionUser}()$userType", "move-result-object p0")
+        write("fullName", "check-cast p0, $userType", "invoke-virtual { p0 }, $userType->${found.fullName}()$STRING", "move-result-object p0")
     }
 
     /** Puts [lines] and a return of p0 in front of the stub's own `return null`, which is then never reached. */
@@ -277,7 +291,7 @@ internal fun BytecodePatchContext.storyMentionStubs(): StoryMentionStubs {
         methods.singleOrNull {
             it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
         } ?: refuse("$STORY_MENTIONS has no static $name(Object)")
-    })
+    }, MEDIA, USER)
 }
 
 /**

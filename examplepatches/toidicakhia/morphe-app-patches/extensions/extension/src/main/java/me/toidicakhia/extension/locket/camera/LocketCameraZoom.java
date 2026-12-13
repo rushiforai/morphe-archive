@@ -75,7 +75,7 @@ public final class LocketCameraZoom {
 
     /**
      * Clamps a zoom ratio request to the lens range reported by CameraX
-     * (Locket 2.2.0). Out-of-range requests are rejected by CameraX and can
+     * (Locket 2.2.3). Out-of-range requests are rejected by CameraX and can
      * leave the preview stuck, so every request is pulled into range here.
      */
     public static float clampRatio(float requested, float minZoom, float maxZoom) {
@@ -168,7 +168,7 @@ public final class LocketCameraZoom {
                     break;
                 }
             }
-            if (!live) {
+            if (!live && TRACKED.size() <= MAX_TRACKED) {
                 return;
             }
             for (int i = TRACKED.size() - 1; i >= 0; i--) {

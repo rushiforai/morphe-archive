@@ -200,7 +200,9 @@ public final class HapticsHook {
         if (field == null || field.getDeclaringClass() != role.getClass()) {
             field = null;
             for (Field candidate : role.getClass().getDeclaredFields()) {
-                if (candidate.getType() == int.class && !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())) {
+                // A byte since 2026.12.1; getInt reads both.
+                if ((candidate.getType() == int.class || candidate.getType() == byte.class)
+                        && !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())) {
                     candidate.setAccessible(true);
                     field = candidate;
                     break;

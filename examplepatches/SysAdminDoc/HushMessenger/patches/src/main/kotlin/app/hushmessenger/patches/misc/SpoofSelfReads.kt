@@ -1,8 +1,5 @@
 package app.hushmessenger.patches.misc
 
-import app.hushmessenger.patches.controls.ControlProfile
-import app.hushmessenger.patches.controls.PROFILE_347617497
-import app.hushmessenger.patches.controls.activeProfile
 import app.hushmessenger.patches.controls.hookId
 import app.hushmessenger.patches.controls.settingsExtension
 import app.hushmessenger.patches.isExtension
@@ -27,18 +24,12 @@ internal const val VERSION_FIELD = "$PACKAGE_INFO->versionCode:I"
 internal const val VERSION_GETTER = "$PACKAGE_INFO->getLongVersionCode()J"
 
 /**
- * Every PackageInfo version read in 586's arm64 build, 66 in 61 methods. Most read another app (Google Play services,
+ * Every PackageInfo version read in 590's four arm64 builds, 68 of them, as in 589's (63 methods there). Most read another app (Google Play services,
  * the Play Store, Facebook, WebView, ART) and keep what Android reports. The rest are Messenger's own: AppComponentManager's
  * check, the job scheduler's "Version Codes do not match" check, ACRA's crash data, Profilo's trace end, Mapbox, the
  * Hatch bug report and Play Billing among them. A different count means the build changed, and nothing is rewritten.
  */
-internal const val SELF_VERSION_READS = 66
-
-/** The armv7 build keeps pre-Android 9 branches (ACRA, Play services, WebView and a few more read the code both ways). */
-internal const val ARMV7_SELF_VERSION_READS = 75
-
-internal fun selfVersionReadsFor(profile: ControlProfile) =
-    if (profile === PROFILE_347617497) ARMV7_SELF_VERSION_READS else SELF_VERSION_READS
+internal const val SELF_VERSION_READS = 68
 
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
 
@@ -114,8 +105,7 @@ internal val spoofSelfReadsPatch = patch(description = "Answer Messenger's own v
     execute {
         val methods = mutableListOf<Method>()
         messengerClasses().forEach { methods.addAll(it.methods) }
-        // settingsExtension picked the build's profile before this runs.
-        val targets = planSelfVersionReads(methods, selfVersionReadsFor(activeProfile)).map { id ->
+        val targets = planSelfVersionReads(methods).map { id ->
             mutableClassDefBy(id.substringBefore("->")).methods.single { it.hookId() == id }
         }
         targets.forEach { it.answerOwnVersionReads() }

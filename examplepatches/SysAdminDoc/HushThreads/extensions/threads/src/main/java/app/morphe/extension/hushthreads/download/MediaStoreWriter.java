@@ -68,8 +68,11 @@ final class MediaStoreWriter implements Downloader.Sink {
     /** What a file written on Android 9 is called until it's finished, as MediaStore names one from 10. */
     static final String LEGACY_PENDING_PREFIX = ".pending-";
 
-    /** Final names belong to the first completed save, including saves finishing together. */
-    private static final Object LEGACY_COMMIT_LOCK = new Object();
+    /**
+     * Final names belong to the first completed save, including saves finishing together. A video's
+     * text file takes its name under it too ({@link PostTextFile}).
+     */
+    static final Object LEGACY_COMMIT_LOCK = new Object();
 
     private final Context context;
     private final boolean video;
@@ -80,6 +83,9 @@ final class MediaStoreWriter implements Downloader.Sink {
     private Uri item;
     private OutputStream stream;
     private String location;
+
+    /** The name asked of MediaStore for the file, which it numbers when the name is taken. */
+    private String requestedName;
 
     /** Android 9 only: the folder, the hidden file being written, and the name it takes when done. */
     private File legacyFolder;
@@ -185,7 +191,8 @@ final class MediaStoreWriter implements Downloader.Sink {
             : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
 
         ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, name(mime, collection));
+        requestedName = name(mime, collection);
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, requestedName);
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         // No leading slash. MediaStore checks this against its own directory names.
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, location);
@@ -259,6 +266,7 @@ final class MediaStoreWriter implements Downloader.Sink {
 
         if (legacyWork != null) {
             commitLegacy();
+            writeTextFile();
             return;
         }
 
@@ -268,6 +276,40 @@ final class MediaStoreWriter implements Downloader.Sink {
             throw new IOException("the gallery did not publish the pending entry");
         }
         SaveLeftovers.settled(context, item);
+        writeTextFile();
+    }
+
+    /**
+     * The post's text file, when the save carries one, named like the published video. Only after
+     * the video is published, so a failed or cancelled save writes none, and never at the video's
+     * expense: nothing here throws, since a throw out of commit() would abandon a published file.
+     */
+    private void writeTextFile() {
+        if (!video || details.textFile == null) return;
+        try {
+            String name = legacyFile != null ? legacyFile.getName() : publishedName();
+            int dot = name.lastIndexOf('.');
+            PostTextFile.write(context, dot > 0 ? name.substring(0, dot) : name, details.textFile);
+        } catch (Throwable failure) {
+            PostTextFile.failed(failure);
+        }
+    }
+
+    /**
+     * The name MediaStore published the file under, which carries a number when the name asked for
+     * was taken, or the name asked for when MediaStore doesn't say.
+     */
+    private String publishedName() {
+        try (Cursor cursor = context.getContentResolver().query(item,
+                new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.isEmpty()) return name;
+            }
+        } catch (Throwable ignored) {
+            // The name asked for is the video's, or one number short of it.
+        }
+        return requestedName;
     }
 
     /** Android 9: the finished file takes its name, never over another's, and the scanner is told. */

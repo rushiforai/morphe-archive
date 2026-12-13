@@ -94,4 +94,16 @@ public class LocketSettingsEntryInterceptTest {
         assertFalse("Cleared DM key must be removed: " + clearedDm, clearedDm.contains("uid:dm_conv_123"));
         assertTrue("Group key must remain intact: " + clearedDm, clearedDm.contains("grp_abc_456"));
     }
+
+    @Test
+    public void floatingHubPillDefaultsOffWhenNativeSettingsEntryInstalled() {
+        assertFalse("Floating X0R pill must default OFF when native Settings row is installed (#116)",
+                LocketPatchesSettings.defaultFloatingHubPillVisible(true));
+        assertTrue("Floating X0R pill must auto-fallback ON only if native Settings row is absent",
+                LocketPatchesSettings.defaultFloatingHubPillVisible(false));
+        assertTrue(LocketPatchesEntry.getNativeSettingsTitle() != null
+                && !LocketPatchesEntry.getNativeSettingsTitle().isEmpty());
+        assertTrue(LocketPatchesEntry.getNativeSettingsSubtitle() != null
+                && !LocketPatchesEntry.getNativeSettingsSubtitle().isEmpty());
+    }
 }

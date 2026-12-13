@@ -6,6 +6,8 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -25,6 +27,8 @@ val locketCameraGridOverlayPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketConfigConstantsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

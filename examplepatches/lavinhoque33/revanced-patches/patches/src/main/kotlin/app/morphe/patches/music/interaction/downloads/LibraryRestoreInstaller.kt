@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Written by lavinhoque33, 2026-11-10.
  */
@@ -22,6 +23,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -84,6 +86,7 @@ internal fun BytecodePatchContext.installLibraryRestore() {
         ).matchSingle()
 
         val read = consumer.method.savedCommandRead(navigation)!!
+        val restoreStart = "$LIBRARY_RESTORE->restoreLibraryStart($OBJECT$OBJECT)$OBJECT"
         val code = consumer.method.implementation!!.instructions.toList()
         val orElse = code[read.orElseIndex] as FiveRegisterInstruction
         val result = code[read.orElseIndex + 1] as OneRegisterInstruction
@@ -98,7 +101,7 @@ internal fun BytecodePatchContext.installLibraryRestore() {
 
         mutableClassDefBy(consumer.classDef.type).findMutableMethodOf(consumer.method).addInstructions(
             read.orElseIndex + 3, """
-                invoke-static {v${result.registerA}, v${orElse.registerD}}, $LIBRARY_RESTORE->restoreLibraryStart(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                invoke-static {v${result.registerA}, v${orElse.registerD}}, $restoreStart
                 move-result-object v${result.registerA}
                 check-cast v${result.registerA}, $commandType
             """
@@ -271,6 +274,17 @@ private fun Method.directOfflineStart(navigation: Method): Int {
         result.opcode == Opcode.MOVE_RESULT_OBJECT && dispatch.registerCount == 3 &&
         dispatch.registerE == result.registerA && dispatchRef.name == navigation.name &&
         dispatchRef.parameterTypes == navigation.parameterTypes && dispatchRef.returnType == "V" &&
-        code[index + 4].opcode == Opcode.RETURN_VOID
+        returnsAfter(code, index + 4)
     ) index + 3 else -1
+}
+
+/** Whether the instruction at [index] returns, directly or through a `goto` that stock shares with the other exits. */
+private fun returnsAfter(code: List<Instruction>, index: Int): Boolean {
+    val step = code[index]
+    if (step.opcode == Opcode.RETURN_VOID) return true
+    if (step.opcode != Opcode.GOTO && step.opcode != Opcode.GOTO_16 && step.opcode != Opcode.GOTO_32) return false
+
+    val starts = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+    val target = starts.indexOf(starts[index] + (step as OffsetInstruction).codeOffset)
+    return target >= 0 && code[target].opcode == Opcode.RETURN_VOID
 }

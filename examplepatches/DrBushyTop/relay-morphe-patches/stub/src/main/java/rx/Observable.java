@@ -25,6 +25,11 @@ public class Observable {
         throw new UnsupportedOperationException();
     }
 
+    /** map(Func1) */
+    public final Observable z(Func1 mapper) {
+        throw new UnsupportedOperationException();
+    }
+
     /** flatMap(Func1&lt;T, Observable&gt;) */
     public final Observable s(Func1 mapper) {
         throw new UnsupportedOperationException();

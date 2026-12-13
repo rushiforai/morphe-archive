@@ -220,7 +220,7 @@ exit $process.ExitCode
 '@
 
 # The CLI's own merge of a folder of APKs, with the arguments its patch command passes (desktop
-# 2.6.3 calls ApkMerger.mergeBundle with no target device, which calls merge like this), for the
+# 2.7.0 calls ApkMerger.mergeBundle with no target device, which calls merge like this), for the
 # swap cases to hold MergeSplits.java's bytes to.
 $pinnedMergeText = @'
 import app.morphe.patcher.apk.ApkMerger;

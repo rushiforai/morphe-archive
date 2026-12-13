@@ -35,7 +35,7 @@ private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 private val READ_BODY = """
     invoke-static {p0}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object p0
-    const-wide v0, 0x82058c00020f73L
+    const-wide v0, 0x82058200020f2bL
     invoke-static {p0, v0, v1}, $CONFIG_READ
     move-result v0
     const/4 v1, 0x3
@@ -75,7 +75,7 @@ private val PIN_ASK_BODY = """
     new-instance v6, $PIN_LAMBDA
     invoke-static {v11}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object v5
-    const-wide v0, 0x82058c00020f73L
+    const-wide v0, 0x82058200020f2bL
     invoke-static {v5, v0, v1}, $CONFIG_READ
     move-result v2
     return-void
@@ -124,6 +124,25 @@ private val PIN_ROW_BODY = """
 """.trimIndent()
 
 private val STATIC_ROW = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+
+/** 590's key test, a static summary helper, and one of the summary helpers its Pin row asks once the flags are read. */
+private const val KEY_HELPER = "LX/E0T;->A1V($THREAD_SUMMARY)Z"
+private const val LATER_HELPER = "LX/2we;->A01($THREAD_SUMMARY)Z"
+
+/** 590's row check: the key test goes to [KEY_HELPER] before either flag is read, and [LATER_HELPER] comes after them. */
+private val PIN_ROW_BODY_590 = PIN_ROW_BODY
+    .replace("iget-object v6, p1, $PIN_KEY_FIELD\n", "invoke-static {p1}, $KEY_HELPER\nmove-result v6\n")
+    .replace(":yes\n", ":yes\ninvoke-static {p1}, $LATER_HELPER\nmove-result v6\n")
+
+/** Both helpers read the chat's key, as 590's LX/E0T;->A1V and LX/2we;->A01 do. */
+private fun pinHelpers() = listOf(KEY_HELPER, LATER_HELPER).map { id ->
+    fixtureClass(id.substringBefore("->"), listOf(fixtureMethod(id, """
+        iget-object v0, p0, $PIN_KEY_FIELD
+        invoke-virtual {v0}, $THREAD_KEY_TYPE->A1E()Z
+        move-result v0
+        return v0
+    """.trimIndent(), registers = 2, flags = STATIC_ROW)))
+}
 
 private fun pinRow(body: String = PIN_ROW_BODY, id: String = SYNTHETIC_PIN_ROW, registers: Int = 11) =
     fixtureMethod(id, body, registers = registers, flags = STATIC_ROW)
@@ -369,6 +388,25 @@ class PinnedChatsTest {
         assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE", route.toString())
     }
 
+    // 590 (PinMenuItemImplementation.A00) asks a static helper for the key test before it reads either flag, then more
+    // summary helpers once they're read. Only the one before the flags names the key.
+    @Test fun a590RowsKeyIsTheOneItsHelperBeforeTheFlagsReads() {
+        val unpin = pinRow(PIN_ROW_BODY_590.replace("invoke-static {p1}, $LATER_HELPER\nmove-result v6\n", ""), id = SYNTHETIC_UNPIN_ROW)
+        val found = mirroredControls(pinnedChatsFixture(row = pinRow(PIN_ROW_BODY_590), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
+        assertEquals(setOf(SYNTHETIC_PIN_ROW, SYNTHETIC_UNPIN_ROW), found.getValue(PIN_ROWS).map { it.hookId() }.toSet())
+        validateControls(found, setOf(PIN_ROWS))
+        val classes = listOf(inboxSupplierClass(), inboxObserverClass()) + pinHelpers()
+        val classOf = { type: String -> classes.firstOrNull { it.type == type } }
+        val route = resolvePinnedChatRoute(pinRow(PIN_ROW_BODY_590), inboxItemsMethod(), classOf)
+        assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE", route.toString())
+        // Two helpers before the flags leave no telling which one tests the key, so the row is refused. Discovery takes
+        // rows by their signature and the hook's proof is what refuses one, so the mirror only has to agree with it.
+        val twoFirst = PIN_ROW_BODY_590.replace("invoke-static {p1}, $KEY_HELPER\n", "invoke-static {p1}, $LATER_HELPER\nmove-result v6\ninvoke-static {p1}, $KEY_HELPER\n")
+        mirroredControls(pinnedChatsFixture(row = pinRow(twoFirst), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
+        assertFailsWith<PatchException> { injectControl(PIN_ROWS, mapOf(PIN_ROWS to listOf(pinRow(twoFirst)))) }
+        assertFailsWith<PatchException> { resolvePinnedChatRoute(pinRow(twoFirst), inboxItemsMethod(), classOf) }
+    }
+
     @Test fun oneMissingPieceOffersNoPinHooksOfItsKind() {
         val base = pinnedChatsFixture()
         val found = mirroredControls(base.filter { it.type != PIN_LAMBDA } + pinnedChatLimitFixture())
@@ -383,9 +421,9 @@ class PinnedChatsTest {
     // and one odd reader spoils them all rather than leave a check that still uses Messenger's own limit.
     @Test fun anythingButAStraightReadOfTheLimitIsLeftAlone() {
         val cases = mapOf(
-            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82058c00020f73L", "0x8205b900021070L"))),
-            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82058c00020f73L",
-                "const-wide v0, 0x82058c00020f73L\nconst-wide v0, 0x82058c00020f73L"))),
+            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82058200020f2bL", "0x8205b900021070L"))),
+            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82058200020f2bL",
+                "const-wide v0, 0x82058200020f2bL\nconst-wide v0, 0x82058200020f2bL"))),
             "something between the id and the read" to pinnedChatLimitFixture(reader(READ_BODY.replace("invoke-static {p0, v0, v1}",
                 "nop\ninvoke-static {p0, v0, v1}"))),
             "a long read" to pinnedChatLimitFixture(reader(READ_BODY.replace(CONFIG_READ, "LX/17P;->A0G(Ljava/lang/Object;J)J")
@@ -420,7 +458,7 @@ class PinnedChatsTest {
 
     @Test fun anUnusableMethodRefusesTheSwitchBeforeAnyEdit() {
         val cases = mapOf(
-            "another config id" to reader(READ_BODY.replace("0x82058c00020f73L", "0x1L")),
+            "another config id" to reader(READ_BODY.replace("0x82058200020f2bL", "0x1L")),
             "no answer taken" to reader(READ_BODY.replace("move-result v0\n", "")),
             "another method" to fixtureMethod("LX/2na;->A01($FB_USER_SESSION)I", "const/4 v0, 0x3\nreturn v0", registers = 3, flags = STATIC),
         )

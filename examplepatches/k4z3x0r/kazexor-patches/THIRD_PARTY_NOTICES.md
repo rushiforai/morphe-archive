@@ -1,7 +1,7 @@
 # Third-Party Notices
 
 KazeXor Patches is licensed under the **GNU General Public License v3.0** ([`LICENSE`](LICENSE)).  
-This file preserves required copyright notices, trademark/naming restrictions, and third-party license attributions for all software, patch derivations, and datasets used in the active **5-application** KazeXor Patches bundle (**Google Maps**, **Google Photos**, **Locket Widget**, **Netflix**, and **Zalo** — **280** modular patches).
+This file preserves required copyright notices, trademark/naming restrictions, and third-party license attributions for all software, patch derivations, and datasets used in the active **8-application** KazeXor Patches bundle (**Messenger**, **Netflix**, **Locket Widget**, **Zalo**, **Google Maps**, **Spotify**, **Google Photos**, and **Instagram** — **463** modular patches).
 
 For the full repository-by-repository attribution table with direct URLs and technical modification notes, see [`docs/UPSTREAM.md`](docs/UPSTREAM.md) and [`NOTICE`](NOTICE).
 
@@ -16,7 +16,7 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ---
 
-## 2. Third-Party Libraries & Embedded Datasets (Active 5-App Bundle)
+## 2. Third-Party Libraries & Embedded Datasets (Active 8-App Bundle)
 
 ### Legacy Native Tamper Shim (`libnfkill.so` — `GNU GPL-3.0`, Historical Reference — Replaced)
 - **Source:** https://github.com/semicoloncolonel/mobile-morphe-patches
@@ -42,11 +42,14 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ---
 
-## 3. Upstream Open-Source Patch Bundles (`GPL-3.0` — Active 5 Apps)
+## 3. Upstream Open-Source Patch Bundles (`GPL-3.0` — Active 8 Apps)
 
-Portions of KazeXor Patches were historically inspired by or adapted from GPL-3.0 community Morphe patch bundles (Google Maps was re-architected 100% clean-room from scratch). Copyright remains with the respective upstream authors, and all derivative works in this repository are distributed under GPL-3.0 in compliance with GPL-3.0 §5 and §7(b)/(c)/(e):
+Portions of KazeXor Patches were historically inspired by or adapted from GPL-3.0 community Morphe patch bundles (Google Maps, Spotify, Messenger, and Instagram were architected 100% clean-room from scratch). Copyright remains with the respective upstream authors, and all derivative works in this repository are distributed under GPL-3.0 in compliance with GPL-3.0 §5 and §7(b)/(c)/(e):
 
 - **Framework:** `MorpheApp/morphe-patcher`, `MorpheApp/morphe-patches`
+- **Messenger:** 100% clean-room KazeXor architecture (`111` patches; zero copied upstream code; legacy removed Messenger suite attributions preserved in `NOTICE`)
+- **Spotify:** 100% clean-room KazeXor architecture (`40` patches; zero copied upstream code; legacy removed Spotify suite attributions preserved in `NOTICE`)
+- **Instagram:** 100% clean-room KazeXor architecture (`31` patches; zero copied upstream code; legacy removed Instagram suite attributions preserved in `NOTICE`)
 - **Google Maps:** 100% clean-room KazeXor architecture (`48` patches; zero copied upstream code; legacy removed Maps suite attributions preserved in `NOTICE`)
 - **Zalo:** `Nezumi-2711/morphe-patches`, `zeldrisho/morphe-patches`, `PATCoder97/morphe-zalo-tp75`, `rustybrozen/anhpan-patches`, `segfawlt/morphe-patches-zalo`, `MrZen287/zensetting-patches`, `mnhqngl/quang-patches`, `ElectroHeavenVN/morphe-patches`
 - **Locket Widget:** `RyuuseiAkira/locket-patches`, `toidicakhia/morphe-app-patches`

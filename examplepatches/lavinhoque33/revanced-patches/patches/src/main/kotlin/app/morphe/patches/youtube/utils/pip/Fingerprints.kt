@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -44,6 +45,7 @@ package app.morphe.patches.youtube.utils.pip
 
 import app.morphe.patches.youtube.utils.PLAYER_RESPONSE_MODEL_CLASS_DESCRIPTOR
 import app.morphe.util.fingerprint.legacyFingerprint
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 internal val pipPlaybackFingerprint = legacyFingerprint(
@@ -96,4 +98,14 @@ internal val pipPlaybackModernV3Fingerprint = legacyFingerprint(
         Opcode.MOVE_RESULT,
         Opcode.IF_EQZ
     )
+)
+
+// 21.49 moves the entry into a static helper that is called by every PiP implementation,
+// so the only place that is shared is the call that enters picture in picture.
+internal val pipPlaybackModernV4Fingerprint = legacyFingerprint(
+    name = "pipPlaybackModernV4Fingerprint",
+    accessFlags = AccessFlags.STATIC.value,
+    returnType = "Z",
+    parameters = listOf("Landroid/app/Activity;", "Landroid/app/PictureInPictureParams;", "L"),
+    strings = listOf("Error entering picture and picture"),
 )

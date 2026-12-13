@@ -471,7 +471,7 @@ constructor(
         /** How many times Photos is asked to give a copy its original's state before giving up. */
         const val CARRY_ATTEMPTS = 3
         private const val LOGGED_KEYS = 5
-        const val UPLOAD_WINDOW = 200
+        const val UPLOAD_WINDOW = 20
         const val RECHECK_BATCH = 200
         const val TRASH_SETTLE_MS = 90_000L
         const val TRASH_POLL_MS = 10_000L

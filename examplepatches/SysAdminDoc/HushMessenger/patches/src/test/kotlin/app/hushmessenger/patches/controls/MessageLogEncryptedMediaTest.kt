@@ -77,7 +77,7 @@ internal fun encryptedTranslatorFixture(body: String = ENCRYPTED_TRANSLATOR_BODY
     )))
 
 class MessageLogEncryptedMediaTest {
-    @AfterTest fun reset() { activeProfile = SYNTHETIC_PROFILE }
+    @AfterTest fun reset() { activeProfile = SYNTHETIC_PROFILE; activeStringTables = emptyMap() }
 
     private fun MutableMethod.code() = implementation!!.instructions.toList()
     private fun translatorOf(classes: List<MutableClass>) = classes.single().methods.single { it.hookId() == SYNTHETIC_MESSAGE_LOG_MEDIA }
@@ -131,6 +131,21 @@ class MessageLogEncryptedMediaTest {
         assertEquals(code, translator.code())
     }
 
+    /** 590 looks the translator's tag up in a Redex string table instead of loading it as a literal. */
+    @Test fun aTagFromAStringTableMarksTheTranslator() {
+        val table = "LX/19d;->A00(I)Ljava/lang/String;"
+        val tabled = listOf(fixtureClass(TRANSLATOR, listOf(
+            fixtureMethod("$TRANSLATOR->A00()V", listOf("const/16 v0, 0x228", "invoke-static {v0}, $table", "move-result-object v0", "return-void")
+                .joinToString("\n"), 1),
+            fixtureMethod(SYNTHETIC_MESSAGE_LOG_MEDIA, ENCRYPTED_TRANSLATOR_BODY, 16),
+        )))
+        assertEquals(emptyList(), findMessageLogMedia(tabled), "no table, no tag")
+        activeStringTables = mapOf(table to mapOf(0x228 to ENCRYPTED_TRANSLATOR_TAG))
+        assertEquals(listOf(SYNTHETIC_MESSAGE_LOG_MEDIA), findMessageLogMedia(tabled).map { it.hookId() })
+        activeStringTables = mapOf(table to mapOf(0x229 to ENCRYPTED_TRANSLATOR_TAG))
+        assertEquals(emptyList(), findMessageLogMedia(tabled), "another key")
+    }
+
     @Test fun aTranslatorThatIsntShapedLikeTheBlockIsRefusedBeforeAnyEdit() {
         // A class that doesn't log as the translator isn't looked in at all.
         assertEquals(emptyList(), findMessageLogMedia(encryptedTranslatorFixture(tag = "SomeOtherTranslator")))
@@ -176,6 +191,7 @@ class MessageLogEncryptedMediaTest {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            activeStringTables = redexStringTables(classes)
             val found = findMessageLogMedia(classes)
             assertEquals(controlProfiles.getValue(code.toInt()).hooks.getValue(MESSAGE_LOG_MEDIA).toList(), found.map { it.hookId() }, code)
             val translator = MutableMethod(found.single())

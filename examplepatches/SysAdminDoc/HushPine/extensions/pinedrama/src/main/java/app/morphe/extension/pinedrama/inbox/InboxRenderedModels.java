@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Field-only PineDrama 48.0.4 PowerAdapter list selection, shared with the read-only probe. */
+/** Field-only PineDrama 48.2.3 PowerAdapter list selection, shared with the read-only probe. */
 public final class InboxRenderedModels {
     static final int MAX_ROWS = 4096;
     private static final int MAX_EXTRA_STUBS = 64;
@@ -41,10 +41,10 @@ public final class InboxRenderedModels {
         // The probe has a different loader. Resolve all native owners from the captured adapter.
         ClassLoader loader = adapter.getClass().getClassLoader();
         return read(adapter, new Schema(type("com.bytedance.ies.powerlist.PowerAdapter", loader),
-                type("X.0ixP", loader), type("X.0iwe", loader),
-                type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.0iwf", loader),
-                type("X.0ixs", loader), type("X.0ixk", loader), type("X.0P9x", loader),
-                type("X.0ixn", loader), type("X.0ixp", loader)));
+                type("X.0fYX", loader), type("X.0RQW", loader),
+                type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.0QhI", loader),
+                type("X.0QhE", loader), type("X.0Qh8", loader), type("X.055O", loader),
+                type("X.0Qh6", loader), type("X.0Qh7", loader)));
     }
 
     static Result read(Object adapter, Schema schema) throws ReflectiveOperationException {
@@ -100,16 +100,16 @@ public final class InboxRenderedModels {
                 throw invalid("loading type hierarchy changed");
             }
             this.adapter = adapter; this.stub = stub; refreshState = refresh; emptyState = empty;
-            this.diff = field(adapter, "LLIIIJ", diff, false);
-            cached = field(diff, "LJIIJJI", List.class, false);
-            this.config = field(adapter, "LLIIIZ", config, false);
+            this.diff = field(adapter, "LLFZ", diff, false);
+            cached = field(diff, "LJII", List.class, false);
+            this.config = field(adapter, "LLIFFJFJJ", config, false);
             useCache = field(config, "LJ", boolean.class, false);
-            primary = field(adapter, "LJLLLLLL", stub, false);
-            extras = field(adapter, "LJLZ", List.class, false);
-            stubModels = field(stub, "LLFZ", List.class, false);
-            loadingClass = field(adapter, "LLIIJLIL", Class.class, false);
-            this.loading = field(adapter, "LLFF", loading, false);
-            loadingModel = field(loading, "LJLL", model, false);
+            primary = field(adapter, "LJLL", stub, false);
+            extras = field(adapter, "LJLLI", List.class, false);
+            stubModels = field(stub, "LLFII", List.class, false);
+            loadingClass = field(adapter, "LLIIII", Class.class, false);
+            this.loading = field(adapter, "LJZ", loading, false);
+            loadingModel = field(loading, "LJLLI", model, false);
             loadingState = field(model, "LIZIZ", state, false);
             this.phase = field(state, "LIZIZ", phase, false);
             // Validate the enum schema without reading a static value or initializing a class.

@@ -61,11 +61,9 @@ class PatchBundleContractTest {
                 "Patch '${patch.name}' must target Reddit 2026.49.0 with minSdk = 32",
             )
             for (target in compat.targets) {
-                assertEquals(
-                    setOf(2649050),
-                    target.versionCodes?.values?.toSet(),
-                    "Patch '${patch.name}' must pin Reddit build 2649050 for every ABI",
-                )
+                // Both 2026.49.0 builds are supported; a pinned build code would also break Morphe's
+                // "Help me find it" download lookup.
+                assertEquals(null, target.versionCodes, "Patch '${patch.name}' must not pin a Reddit build code")
             }
         }
     }

@@ -39,7 +39,7 @@ public final class LockedChatsSettings {
 
         // Grace period.
         String graceTitle = vi ? "Thời gian giữ mở khóa" : "Keep unlocked for";
-        View grace = ZaloUi.row(context, graceTitle, ZaloUi.zdsIcon(context, "clock", dark), true, dark, null);
+        View grace = ZaloUi.row(context, graceTitle, ZaloUi.icon(context, "clock", dark), true, dark, null);
         TextView graceText = ZaloUi.rowTitle(grace);
         Runnable graceNote = () -> ZaloUi.setRowNote(graceText, graceTitle, graceLabel(ChatLock.graceMinutes(), vi),
             ZaloUi.secondaryText(dark));
@@ -65,7 +65,7 @@ public final class LockedChatsSettings {
         // Locked chats.
         Map<String, Integer> locked = ChatLock.all();
         View empty = ZaloUi.row(context, vi ? "Chưa có cuộc trò chuyện nào bị khóa" : "No locked chats",
-            ZaloUi.zdsIcon(context, "lock", dark), false, dark, null);
+            ZaloUi.icon(context, "lock", dark), false, dark, null);
         empty.setVisibility(locked.isEmpty() ? View.VISIBLE : View.GONE);
         for (Map.Entry<String, Integer> entry : locked.entrySet()) {
             list.addView(chatRow(list, empty, context, dark, vi, entry.getKey(), entry.getValue()));
@@ -76,7 +76,7 @@ public final class LockedChatsSettings {
     private static View chatRow(LinearLayout list, View empty, Context context, boolean dark, boolean vi, String id, int mode) {
         String name = ChatLock.displayName(id);
         String title = name != null ? name : (vi ? "Cuộc trò chuyện " : "Chat ") + id;
-        View row = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, "lock", dark), false, dark, null);
+        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "lock", dark), false, dark, null);
         ZaloUi.setRowNote(ZaloUi.rowTitle(row), title, LockChatRow.modeLabel(mode, vi), ZaloUi.secondaryText(dark));
         row.setOnClickListener(view -> {
             Activity activity = ChatLock.topActivity();

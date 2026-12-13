@@ -13,9 +13,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val GLASS_BLUR_PREFERENCE_KEY = "morphe_yt_glass_blur_radius"
-private const val SCROLL_TOOLBAR_PREFERENCE_KEY = "morphe_yt_scroll_toolbar_entry"
-private const val LIBRARY_ICON_PREFERENCE_KEY = "morphe_yt_library_icon_entry"
+private const val SCROLL_TOOLBAR_SCREEN_KEY = "morphe_yt_scroll_toolbar_screen"
+private const val LIBRARY_ICON_SCREEN_KEY = "morphe_yt_library_icon_screen"
 
 private object YtFrostedGlassClassFingerprint : Fingerprint(
     filters = listOf(
@@ -49,19 +48,68 @@ val scrollAwayHomeToolbarPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_navigation_screen",
-            preferenceKey = SCROLL_TOOLBAR_PREFERENCE_KEY,
-            title = "Scroll away home toolbar"
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_scroll_toolbar_mode_entries",
+            entries = listOf(
+                "Scroll away cleanly (returns at top of page)",
+                "Reappear immediately when scrolling up",
+                "Reappear on scroll up and snap cleanly"
+            ),
+            valuesName = "morphe_yt_scroll_toolbar_mode_values",
+            values = listOf("SCROLL_ONLY", "ENTER_ALWAYS", "ENTER_ALWAYS_SNAP")
         )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_navigation_screen",
+            screenKey = SCROLL_TOOLBAR_SCREEN_KEY,
+            title = "Scroll away home toolbar",
+            summary = "Let YouTube's top toolbar scroll away smoothly with feeds"
+        ) {
+            appendCategory(
+                key = "morphe_yt_scroll_toolbar_main_cat",
+                title = "Toolbar scroll behavior"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_scroll_toolbar_enabled",
+                    title = "Enable scroll away toolbar",
+                    summary = "Scroll YouTube's top toolbar off-screen smoothly with the feed"
+                )
+                appendList(
+                    key = "morphe_yt_scroll_toolbar_mode",
+                    title = "Reappear behavior",
+                    entriesArray = "morphe_yt_scroll_toolbar_mode_entries",
+                    entryValuesArray = "morphe_yt_scroll_toolbar_mode_values"
+                )
+                appendSwitch(
+                    key = "morphe_yt_scroll_chip_bar",
+                    title = "Scroll filter chip bar too",
+                    summary = "Scroll the category chip bar (All, Music, Gaming...) together with the toolbar"
+                )
+                appendSwitch(
+                    key = "morphe_yt_scroll_subpages",
+                    title = "Apply on Subscriptions, Library & Channels",
+                    summary = "Use the same scroll-away behavior across all browse pages, not just Home"
+                )
+                appendSwitch(
+                    key = "morphe_yt_scroll_pause_in_search",
+                    title = "Keep toolbar pinned in Search",
+                    summary = "Never scroll the Search bar away while typing or viewing Search suggestions"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_scroll_toolbar_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_scroll_toolbar_reset",
+                    title = "Reset scroll toolbar settings",
+                    summary = "Restore scroll away toolbar defaults"
+                )
+            }
+        }
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_navigation_screen", "morphe_nav_bar_screen"),
-            preferenceKey = SCROLL_TOOLBAR_PREFERENCE_KEY,
-            title = "Scroll away home toolbar"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
@@ -86,19 +134,60 @@ val swapProfileWithLibraryPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_navigation_screen",
-            preferenceKey = LIBRARY_ICON_PREFERENCE_KEY,
-            title = "Library tab icon"
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_library_icon_style_entries",
+            entries = listOf("Person silhouette", "Video Library stack", "Library folder"),
+            valuesName = "morphe_yt_library_icon_style_values",
+            values = listOf("PERSON", "LIBRARY", "FOLDER")
         )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_navigation_screen",
+            afterKey = "morphe_you_button_account_switcher",
+            screenKey = LIBRARY_ICON_SCREEN_KEY,
+            title = "Library tab icon",
+            summary = "Replace the You tab profile photo with a clean adaptive vector icon"
+        ) {
+            appendCategory(
+                key = "morphe_yt_library_icon_main_cat",
+                title = "You / Library tab icon"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_library_icon_enabled",
+                    title = "Swap profile photo with vector icon",
+                    summary = "Replace the circular profile photo on the You tab with an outlined/filled vector icon"
+                )
+                appendList(
+                    key = "morphe_yt_library_icon_style",
+                    title = "Icon style",
+                    entriesArray = "morphe_yt_library_icon_style_entries",
+                    entryValuesArray = "morphe_yt_library_icon_style_values"
+                )
+                appendSwitch(
+                    key = "morphe_yt_library_icon_match_size",
+                    title = "Match sibling tab icon size",
+                    summary = "Automatically scale the icon to match Home, Shorts, and Subscriptions tabs"
+                )
+                appendSwitch(
+                    key = "morphe_yt_library_icon_hide_ring",
+                    title = "Hide profile avatar border ring",
+                    summary = "Remove YouTube's circular avatar ring around the replaced icon"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_library_icon_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_library_icon_reset",
+                    title = "Reset Library icon settings",
+                    summary = "Restore Library tab icon defaults"
+                )
+            }
+        }
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_navigation_screen", "morphe_nav_bar_screen"),
-            preferenceKey = LIBRARY_ICON_PREFERENCE_KEY,
-            title = "Library tab icon"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
@@ -124,19 +213,30 @@ val glassNavBarBlurPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_navigation_bar_glass_screen",
-            preferenceKey = GLASS_BLUR_PREFERENCE_KEY,
-            title = "Glass navigation bar blur",
-            preferenceTag = YOUTUBE_GLASS_BLUR_PREFERENCE_TAG
-        )
+        registerYouTubeAddonPreferences(
+            targetScreenKey = "morphe_navigation_screen",
+            afterKey = "morphe_navigation_bar_glass_height",
+            dedupeKey = "morphe_yt_glass_blur_enabled"
+        ) {
+            appendSwitch(
+                key = "morphe_yt_glass_blur_enabled",
+                title = "Customize glass blur & edge",
+                summary = "Override the frosted blur strength and capsule shadow on the glass navigation bar"
+            )
+            appendChild(YOUTUBE_GLASS_BLUR_PREF_TAG) {
+                setAttribute("android:key", "morphe_yt_glass_blur_dp")
+                setAttribute("android:title", "Glass blur strength")
+            }
+            appendSwitch(
+                key = "morphe_yt_glass_hide_shadow",
+                title = "Hide capsule shadow & hair-like edge",
+                summary = "Remove the stacked dark shadow border around the glass navigation bar"
+            )
+        }
     }
 
     finalize {
-        injectYouTubeGlassBlurPreferenceIntoPrefs(
-            preferenceKey = GLASS_BLUR_PREFERENCE_KEY,
-            title = "Glass navigation bar blur"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()

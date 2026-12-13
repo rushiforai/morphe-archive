@@ -32,6 +32,8 @@ message ElementModel {
     CommentModel commentModel = 203234692;
     // Title of the video of compact_video.eml (metadata.eml), such as the search results of YouTube 20.26.
     CompactVideoMetadataModel compactVideoMetadataModel = 196274543;
+    // Video of the rows of a list, such as the search results of YouTube 20.05 (compact_video.eml).
+    CompactVideoModel compactVideoModel = 232971250;
 }
 
 message VideoWithContextModel {
@@ -202,6 +204,27 @@ message CommentProperties {
 
 message CommentAuthor {
     string displayName = 2; // Handle of the author, such as "@handle".
+}
+
+message CompactVideoModel {
+    CompactVideoData data = 25;
+}
+
+message CompactVideoData {
+    CompactVideoInfo videoInfo = 1;
+}
+
+message CompactVideoInfo {
+    CompactVideoThumbnail thumbnail = 1;
+    CompactVideoTexts texts = 2;
+}
+
+message CompactVideoThumbnail {
+    string timestampText = 2; // Duration, such as "8:15". Playlists show the count of their videos.
+}
+
+message CompactVideoTexts {
+    string title = 1;
 }
 
 message CompactVideoMetadataModel {

@@ -59,6 +59,73 @@ private const val ANCHOR_UDON_FLAG = "debug.photos.disable_udon"
 private const val ANCHOR_FALLBACK_SECTION_TOOLS = "fallback_section_tools"
 private const val DESC_BOOL_SUPPLIER = "Ljava/util/function/BooleanSupplier;"
 
+private val UDON_HIDDEN_ENABLE_FLAGS = listOf(
+    "debug.photos.udon_enable_reimagine_add",
+    "debug.photos.udon_enable_recomposer_preset",
+    "debug.photos.udon_enable_background_replacement_preset",
+    "debug.photos.udon_enable_showing_experimental_presets",
+    "debug.photos.udon_enable_showing_unclip_preset",
+    "debug.photos.udon_enable_reimagine_all_languages",
+    "debug.photos.udon_expansion_unlimited",
+    "debug.photos.udon_prompt_based_features",
+    "debug.photos.bluejay_enable_all_photos_in_picker",
+    "debug.photos.enable_nanastand_and_remix_on_ai_pro",
+    "debug.photos.enable_magic_eraser_v3_models",
+    "debug.photos.magic_eraser_on_3gb_devices",
+    "debug.photos.enable_remix_creations_in_mfy_carousel",
+    "debug.photos.enable_memories_content_provider",
+)
+
+private val ASK_EXT_ENABLE_FLAGS = listOf(
+    "debug.photos.enable_agentic_automations",
+    "debug.photos.enable_agentic_album",
+    "debug.photos.enable_ask_in_1up",
+    "debug.photos.enable_ask_in_stories",
+    "debug.photos.enable_ask_album_creation_flows",
+    "debug.photos.enable_ask_photos_search_album_creation",
+    "debug.photos.enable_ask_photos_tts_output",
+    "debug.photos.enable_ask_experimental_client_tools",
+)
+
+private val ASK_PROMO_HIDE_FLAGS = listOf(
+    "debug.photos.hide_ask_photos_promos",
+    "debug.photos.hide_ask_photos_tab_takeover",
+    "debug.photos.disable_video_prompt_suggestions",
+)
+
+private val STORAGE_PROMO_DISABLE_FLAGS = listOf(
+    "debug.photos.disable_server_promo_fetch",
+    "debug.photos.disable_server_promo_read",
+    "debug.photos.ab_promo_g1_check_disable",
+    "debug.photos.hide_audio_eraser_oob_promo",
+    "debug.photos.hide_kepler_ftue",
+    "debug.photos.disable_eligibility_precomputation_for_promos",
+)
+
+private val MEMORY_PROMO_DISABLE_FLAGS = listOf(
+    "debug.photos.disable_memory_promos",
+    "debug.photos.disable_non_native_memory_promos",
+)
+
+internal fun wirePhotosOptionalBooleanSupplier(flagKey: String, supplierField: String): Boolean {
+    val hit = photosMethodsUsing(setOf(flagKey))[flagKey]?.singleOrNull() ?: return false
+    val mut = photosMutable(hit)
+    val insns = mut.implementation?.instructions?.toList() ?: return false
+    val keyIdx = insns.indexOfFirst { it.photosStringRef() == flagKey }
+    if (keyIdx < 0) return false
+    val bindIdx = (keyIdx + 1 until insns.size).firstOrNull { idx ->
+        val ref = insns[idx].photosMethodRef()
+        insns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+            ref?.parameterTypes?.map(CharSequence::toString) == listOf(DESC_BOOL_SUPPLIER)
+    }?.takeIf { it - keyIdx < 12 } ?: return false
+    val supplierReg = (insns[bindIdx] as? FiveRegisterInstruction)?.registerD ?: return false
+    mut.addInstruction(
+        bindIdx,
+        "sget-object v$supplierReg, $HOOKS_CLASS->$supplierField:$DESC_BOOL_SUPPLIER",
+    )
+    return true
+}
+
 private val CREATE_SHORTCUT_KEYS = setOf("outfit_try_on", "image_to_video", "poptart")
 private val CREATE_AI_TITLE_RESOURCES = listOf(
     "photos_editor_bluejay_phototovideo_soba_create_title",
@@ -304,6 +371,17 @@ val photosHideAiToolsPatch = patch(
             bindIdx,
             "sget-object v$supplierReg, $HOOKS_CLASS->MAGIC_EDITOR_OFF_SUPPLIER:$DESC_BOOL_SUPPLIER",
         )
+
+        // 1f. Wire hidden Magic Editor (Udon) experimental & expansion flags when AI tools are enabled
+        UDON_HIDDEN_ENABLE_FLAGS.forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "MAGIC_EDITOR_ON_SUPPLIER")
+        }
+        ASK_EXT_ENABLE_FLAGS.forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_ASK_EXT_SUPPLIER")
+        }
+        ASK_PROMO_HIDE_FLAGS.forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "MAGIC_EDITOR_OFF_SUPPLIER")
+        }
     }
 }
 
@@ -350,6 +428,9 @@ val photosHideStoragePromosPatch = patch(
         ) {
             throw PatchException("Photos: Account storage card builder lacks local register.")
         }
+        STORAGE_PROMO_DISABLE_FLAGS.forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "HIDE_PROMOS_SUPPLIER")
+        }
     }
 }
 
@@ -371,6 +452,9 @@ val photosHideMemoriesCarouselPatch = patch(
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_MEMORIES_NAGS)
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_MEMORIES_CAROUSEL)
         ensurePhotosPromoRenderHooked()
+        MEMORY_PROMO_DISABLE_FLAGS.forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "HIDE_MEMORIES_NAGS_SUPPLIER")
+        }
     }
 }
 
@@ -458,7 +542,7 @@ val photosCustomizeBottomNavPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosRemoveTelemetryPatch = patch(
-    name = "Remove telemetry & analytics",
+    name = "Photos zero-telemetry privacy shield",
     description = "[5 Features] • Deregister Clearcut/Primes/Surveys Phenotype • Disable Cronet & Firebase Analytics • Remove AD_ID Permission • Null-Route HaTS Survey Hosts • Neutralize GrowthKit Startup",
     default = true,
 ) {

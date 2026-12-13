@@ -10,7 +10,7 @@ body:
 
         **The version and the version code are different.** The version is a name, such as `26.20.0+rc3-2026.11.02`. The version code, which Morphe Manager shows as the build, is a number, such as `179366219`. Some apps publish several builds of one version, for phones, Android TV, Fire TV, and Fire tablets, and each build has its own version code. The patches accept only the versions and builds listed in [Supported apps](https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/apps.md).
 
-        - **The version is not listed.** The patches do not support that version yet. Patch a listed version, or ask for the new one with the [New app or patch request](https://github.com/semicoloncolonel/tv-stream-patches/issues/new?template=3-new-app-or-patch.yml) form.
+        - **The version is not listed.** The patches do not support that version yet. New versions are checked automatically, and the [app update issues](https://github.com/semicoloncolonel/tv-stream-patches/issues?q=is%3Aissue+is%3Aopen+label%3A%22app+update%22) show which ones are being tested. Patch a listed version until yours is added.
         - **The version is listed, but the version code is different.** The file is a build for another device. Install the app from Google Play or [Aurora Store](https://auroraoss.com/), then patch it in Morphe Manager with "Use installed app".
 
         The newest file on APKMirror is not always the right one, and download tools that pick the newest file can choose a build for another device. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md#morphe-manager-says-my-version-or-build-is-not-supported) explains this in more detail.

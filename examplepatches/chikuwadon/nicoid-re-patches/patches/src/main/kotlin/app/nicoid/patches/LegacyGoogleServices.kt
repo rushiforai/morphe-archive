@@ -108,7 +108,7 @@ internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
             }
         }
     }
-    val profile = legacySdkReferenceProfile(plan.mapValues { it.value.callCount }, preflight)
+    legacySdkReferenceProfile(plan.mapValues { it.value.callCount }, preflight)
     val rewritten = mutableMapOf<String, Int>()
     for (caller in callers) {
         check(caller.startsWith("Le/d/b/b/") || caller.startsWith("Lcom/google/android/gms/")) {
@@ -161,5 +161,4 @@ internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
         }
     }
     check(verified == preflight) { "SDK helper post-rewrite count differs: $verified vs $preflight" }
-    println("Legacy SDK helper relocation verified: profile=$profile, references=${verified.values.sum()}")
 }

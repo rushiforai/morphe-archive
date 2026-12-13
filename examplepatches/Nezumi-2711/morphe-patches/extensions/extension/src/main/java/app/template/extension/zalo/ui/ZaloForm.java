@@ -218,7 +218,7 @@ public final class ZaloForm {
     public static View numberRow(LinearLayout group, Context context, boolean dark, boolean vi, SharedPreferences prefs,
             String key, String label, String icon, String message, String fieldLabel, NumberNote note,
             int fallback, int min, int max, boolean clamp, Patch patch, String tag) {
-        View row = ZaloUi.row(context, label, ZaloUi.zdsIcon(context, icon, dark), true, dark, null);
+        View row = ZaloUi.row(context, label, ZaloUi.icon(context, icon, dark), true, dark, null);
         Runnable update = () -> ZaloUi.setRowNote(ZaloUi.rowTitle(row), label, note.of(prefs.getInt(key, fallback)),
             ZaloUi.secondaryText(dark));
         update.run();

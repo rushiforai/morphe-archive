@@ -28,47 +28,72 @@ public final class PhotosMicroGNotice {
     private PhotosMicroGNotice() {
     }
 
+    public static String getConfiguredMicroGPackage() {
+        String pkg = PhotosSettings.getBuildDefault("photos_microg_pkg");
+        return (pkg != null && !pkg.isEmpty()) ? pkg : MICROG_RE_PACKAGE;
+    }
+
+    public static boolean isPackageInstalled(Context context, String pkg) {
+        if (context == null || pkg == null || pkg.isEmpty()) return false;
+        try {
+            context.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean isMicroGInstalled(Context context) {
         if (context == null) return false;
-        PackageManager pm = context.getPackageManager();
-        for (String pkg : new String[]{MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
-            try {
-                pm.getPackageInfo(pkg, 0);
-                return true;
-            } catch (Throwable ignored) {
-            }
-        }
-        return false;
+        return isPackageInstalled(context, MICROG_RE_PACKAGE)
+                || isPackageInstalled(context, MICROG_ALT_PACKAGE);
     }
 
     public static String buildGuidanceText(Context context) {
-        boolean installed = isMicroGInstalled(context);
         boolean patchedMicroG = PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT);
+        String targetPkg = getConfiguredMicroGPackage();
+        boolean targetInstalled = isPackageInstalled(context, targetPkg);
+        boolean anyMicrogInstalled = isMicroGInstalled(context);
+        boolean variantMismatch = patchedMicroG && !targetInstalled && anyMicrogInstalled
+                && (MICROG_RE_PACKAGE.equals(targetPkg) || MICROG_ALT_PACKAGE.equals(targetPkg));
+
         if (PhotosI18n.isVietnamese()) {
+            String mismatchNote = variantMismatch
+                    ? "\n⚠️ Lệch gói GmsCore: Bản vá đang trỏ tới " + targetPkg
+                    + " nhưng máy đang cài gói GmsCore khác. Hãy chọn đúng 'MicroG runtime variant' khi vá lại.\n"
+                    : "";
             return "Trạng thái GmsCore / MicroG-RE:\n"
-                    + "• Gói vá GmsCore: " + (patchedMicroG ? "Đã tích hợp" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
-                    + "• MicroG-RE (" + MICROG_RE_PACKAGE + "): " + (installed ? "Đã cài đặt" : "Chưa cài trên máy") + "\n\n"
+                    + "• Gói vá GmsCore: " + (patchedMicroG ? "Đã tích hợp (" + targetPkg + ")" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
+                    + "• Trạng thái cài đặt (" + targetPkg + "): " + (targetInstalled ? "Đã cài đặt" : "Chưa cài trên máy") + "\n"
+                    + mismatchNote + "\n"
                     + "Khắc phục nếu không thấy tài khoản Google (MicroG-RE 7.5+):\n"
                     + "1. Mở ứng dụng MicroG-RE.\n"
                     + "2. Vào Tài khoản → Quyền riêng tư → bật 'Cho phép ứng dụng tìm tài khoản'.\n"
-                    + "3. Tắt tối ưu pin cho MicroG-RE và mở lại Photos X0R.\n\n"
-                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ MicroG-RE 7.5+; Photos X0R chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
+                    + "3. Tắt tối ưu pin cho MicroG-RE và mở lại Photos Aurora.\n\n"
+                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ MicroG-RE 7.5+; Photos Aurora chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
         }
+        String mismatchNote = variantMismatch
+                ? "\n⚠️ GmsCore package mismatch: This build targets " + targetPkg
+                + " while a different GmsCore variant is installed. Select the matching 'MicroG runtime variant' when patching.\n"
+                : "";
         return "GmsCore / MicroG-RE Status:\n"
-                + "• GmsCore patch: " + (patchedMicroG ? "Integrated" : "Not selected (using stock Play Services)") + "\n"
-                + "• MicroG-RE (" + MICROG_RE_PACKAGE + "): " + (installed ? "Installed" : "Not installed") + "\n\n"
+                + "• GmsCore patch: " + (patchedMicroG ? "Integrated (" + targetPkg + ")" : "Not selected (using stock Play Services)") + "\n"
+                + "• Package status (" + targetPkg + "): " + (targetInstalled ? "Installed" : "Not installed") + "\n"
+                + mismatchNote + "\n"
                 + "If your Google account is hidden (MicroG-RE 7.5+):\n"
                 + "1. Open MicroG-RE.\n"
                 + "2. Go to Accounts → Privacy → enable 'Allow apps to find accounts'.\n"
-                + "3. Disable battery optimization for MicroG-RE and reopen Photos X0R.\n\n"
-                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via MicroG-RE 7.5+; Photos X0R operates strictly non-root without bypassing Google Play Billing.";
+                + "3. Disable battery optimization for MicroG-RE and reopen Photos Aurora.\n\n"
+                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via MicroG-RE 7.5+; Photos Aurora operates strictly non-root without bypassing Google Play Billing.";
     }
 
     public static void openMicroGSettingsOrDownload(Activity activity) {
         if (activity == null) return;
         try {
             PackageManager pm = activity.getPackageManager();
-            for (String pkg : new String[]{MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
+            String preferred = getConfiguredMicroGPackage();
+            for (String pkg : new String[]{preferred, MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
+                if (pkg == null || pkg.isEmpty() || "com.google.android.gms".equals(pkg)) continue;
                 Intent launch = pm.getLaunchIntentForPackage(pkg);
                 if (launch != null) {
                     activity.startActivity(launch);

@@ -2214,6 +2214,7 @@ public final class RamblerEnhancementsTest {
 
         // Dictation 1: "use clod daily" -> user corrects to "use Claude daily" -> settled by voice start.
         assertEquals("use clod daily", RamblerTextPipeline.processCommitText(pcn, "use clod daily"));
+        assertEquals(1, pcn.surroundingReads);
         pcn.before = "Hey use clod daily";
         RamblerLearnedFixesTracker.onAppInputContextChanged(
                 new FakePdg(pcn.before, pcn.after, FakePdgReason.IME));
@@ -2222,8 +2223,11 @@ public final class RamblerEnhancementsTest {
         RamblerLearnedFixesTracker.onAppInputContextChanged(
                 new FakePdg(pcn.before, pcn.after, FakePdgReason.IME));
         elapsed[0] += 1000L;
+        RamblerLearnedFixesTracker.onAppInputContextChanged(
+                new FakePdg(null, null, FakePdgReason.IME));
         RamblerDictationStats.onVoiceStart();
 
+        assertEquals(1, pcn.surroundingReads);
         assertEquals(0, RamblerLearnedFixes.readActiveFixes(context).size());
         assertEquals(1, RamblerLearnedFixes.tracking(RamblerLearnedFixes.readRecords(context)).size());
         assertTrue(toasts.isEmpty());
@@ -2398,6 +2402,7 @@ public final class RamblerEnhancementsTest {
         final android.view.inputmethod.EditorInfo editorInfo;
         String before = "";
         String after = "";
+        int surroundingReads;
 
         FakeSurroundingPcn(android.view.inputmethod.EditorInfo editorInfo) {
             this.editorInfo = editorInfo;
@@ -2408,6 +2413,7 @@ public final class RamblerEnhancementsTest {
         }
 
         public FakePdx l(int beforeLen, int afterLen, int flags) {
+            surroundingReads++;
             String b = before.length() > beforeLen
                     ? before.substring(before.length() - beforeLen)
                     : before;

@@ -13,6 +13,7 @@ val google178215Sa = google178215Ve.copy(
         "2026-12-12: 18 default patches and APK verification passed; Android 12 and 17 reached Gemini sign-in and passed grouped haptics and Task history bridge probes"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Lemop;"),
         HookId.GEMINI_LOCATION_FALLBACK to previous.getValue(HookId.GEMINI_LOCATION_FALLBACK).copy(
             className = "Laokf;",
             methodDescriptor = "(Lifmt;)Ljava/lang/Object;",

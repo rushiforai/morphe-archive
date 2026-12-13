@@ -16,11 +16,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
  * #207: Show Menu tab. Messenger gives an account either the Menu tab (MORE in its tab enum) or the side menu, and one
  * method decides which: a server flag that must be on, and a second one that must be off. The tab-list builder, the side
  * menu's sections, the Menu screen and about seventy other places ask that method, so the switch answers yes there and
- * every one of them sees an account with the Menu tab. The flag is the same on every 588 build, and no other method
+ * every one of them sees an account with the Menu tab. The flag is the same on every 589 build, and no other method
  * reads it.
  */
 internal const val TAB_MENU_FLAG = "tab_menu_flag"
-internal const val MENU_TAB_FLAG = 0x101010e00001612L
+internal const val MENU_TAB_FLAG = 0x101010d000015ecL
 internal const val MENU_TAB_HELPER = "$SETTINGS->menuTab(I)Z"
 
 private fun menuTabChanged(detail: String): Nothing =

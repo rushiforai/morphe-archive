@@ -1,3 +1,10 @@
+## [2.1.1](https://github.com/variablenine/morphe-patches/compare/v2.1.0...v2.1.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Reddit - Profile archive:** Ask Arctic Shift again when it is too busy to answer ([6b3e061](https://github.com/variablenine/morphe-patches/commit/6b3e061ed5a075325706cbdcc7d7faeee0c0ace2))
+* **Reddit - Profile archive:** Keep every message within the two lines Android shows ([ff8f588](https://github.com/variablenine/morphe-patches/commit/ff8f588288993ebe8e6ddfecd623e5dc1dc44d2e))
+
 ## [2.1.0](https://github.com/variablenine/morphe-patches/compare/v2.0.3...v2.1.0) (2026-12-10)
 
 ### ✨ New Features

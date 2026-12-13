@@ -702,13 +702,14 @@ class CloseupButtonsFixtureTest {
         const val FIND_VIEW_CALL = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
         const val CAROUSEL = "Lcom/pinterest/ads/onetap/view/CloseupCarouselView;"
         const val ICON_BUTTON = "Lcom/pinterest/gestalt/iconbutton/GestaltIconButton;"
-        // 14.46.0's R8 moved these to the root package (14.45.0: ju/d, lo1/n, eg1/r0, vf1/i, eg1/x0 and t00/b).
-        const val LENS_BUILDER = "Lmqx;"
+        // 14.47.0's names, in the root package since 14.46.0 (14.46.0: mqx, uu9, uwu, y5a, msw and xh00;
+        // 14.45.0: ju/d, lo1/n, eg1/r0, vf1/i, eg1/x0 and t00/b).
+        const val LENS_BUILDER = "Li7y;"
         const val SET_ID_CALL = "Landroid/view/View;->setId(I)V"
-        const val REMIX_VIEW = "Luu9;"
-        const val ACTION_ROW = "Luwu;"
-        const val COMMENT_VIEW = "Ly5a;"
-        val VISIT_ROWS = setOf("Lmsw;", "Lxh00;")
+        const val REMIX_VIEW = "Lyy9;"
+        const val ACTION_ROW = "Lobv;"
+        const val COMMENT_VIEW = "Ldaa;"
+        val VISIT_ROWS = setOf("Lc9x;", "Lm010;")
         val OTHER_HOOKS = setOf(CLOSEUP_REMIX_HOOK, CLOSEUP_ACTION_BAR_HOOK, CLOSEUP_VISIT_SITE_HOOK)
     }
 }

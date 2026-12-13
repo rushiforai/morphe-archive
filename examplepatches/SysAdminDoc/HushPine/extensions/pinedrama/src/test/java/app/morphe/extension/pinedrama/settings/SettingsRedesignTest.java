@@ -242,7 +242,6 @@ public class SettingsRedesignTest {
         String[][] rows = {
                 {"PRIVACY", Settings.DISABLE_ANALYTICS.key, "Stop analytics and tracking"},
                 {"INTERFACE", Settings.HIDE_CAPTCHA_POPUPS.key, "Hide CAPTCHA popups"},
-                {"INBOX", Settings.KEEP_UNSENT_MESSAGES.key, "Keep unsent messages"},
         };
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();

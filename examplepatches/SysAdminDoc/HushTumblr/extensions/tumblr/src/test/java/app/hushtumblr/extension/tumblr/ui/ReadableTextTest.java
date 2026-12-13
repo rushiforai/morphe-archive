@@ -7,6 +7,8 @@ package app.hushtumblr.extension.tumblr.ui;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -36,8 +38,9 @@ import app.hushtumblr.extension.tumblr.settings.PatchFamilyForTests;
 import app.hushtumblr.extension.tumblr.settings.Settings;
 
 /**
- * #24: the related tags under a trending topic are cut in half at a bigger text size, and the text
- * typed when searching a blog can't be read over a bright header.
+ * #24: the related tags under a trending topic are cut in half at a bigger text size, the text
+ * typed when searching a blog can't be read over a bright header, and a long count under a post
+ * puts its last digits on a second line.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -66,7 +69,112 @@ public class ReadableTextTest {
         PatchFamilyForTests.inBuild(null);
         PatchFamilyForTests.capabilities(null);
         Settings.FIX_HARD_TO_READ_TEXT.resetToDefault();
+        ReadableText.forgetCounts();
         HookStatus.clear();
+    }
+
+    /** What Compose's `TextAutoSize.StepBased` is handed: a min, a max and a step, each a TextUnit. */
+    static final class AutoSize {
+        final long min;
+        final long max;
+        final long step;
+
+        AutoSize(long min, long max, long step) {
+            this.min = min;
+            this.max = max;
+            this.step = step;
+        }
+    }
+
+    /** Stands in for the auto size's companion, whose one (JJJ) method R8 renames. */
+    static final class Sizes {
+        public AutoSize a(long min, long max, long step) {
+            return new AutoSize(min, max, step);
+        }
+    }
+
+    /** 14 sp, the size Tumblr's footer style asks for, as Compose packs it. */
+    private static final long FOURTEEN_SP = (1L << 32) | Float.floatToRawIntBits(14f);
+
+    /** A count as Tumblr's formatter makes it: a new string each time it's drawn. */
+    private static String count() {
+        return new String(new char[] {'1', '2', '3', '.', '5', 'K'});
+    }
+
+    @Test
+    public void aCountHandedInStaysOnOneLineAndStepsDownNoFurtherThanAThirdOfItsSize() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        Object fit = ReadableText.countAutoSize(count, new Sizes(), FOURTEEN_SP);
+        assertTrue(String.valueOf(fit), fit instanceof AutoSize);
+        AutoSize size = (AutoSize) fit;
+        assertEquals("never bigger than the count's own size", FOURTEEN_SP, size.max);
+        assertEquals("no smaller than a third of it", ReadableText.sp(14f / 3f), size.min);
+        assertEquals("in Compose's own quarter-sp steps", ReadableText.sp(0.25f), size.step);
+        assertEquals(1L << 32, size.min & ReadableText.UNIT_TYPE);
+        assertEquals(1L << 32, size.step & ReadableText.UNIT_TYPE);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(ReadableText.COUNT_FITTED + " 1"));
+    }
+
+    @Test
+    public void textThatIsNoCountKeepsTumblrsWrappingEvenWhenItReadsTheSame() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        assertNull("an equal string drawn somewhere else isn't the count", ReadableText.countAutoSize(count(), new Sizes(), FOURTEEN_SP));
+        assertNull(ReadableText.countAutoSize("Following", new Sizes(), FOURTEEN_SP));
+        assertNull(ReadableText.countAutoSize(null, new Sizes(), FOURTEEN_SP));
+        ReadableText.engagementCount("");
+        assertNull("an empty count draws nothing to fit", ReadableText.countAutoSize("", new Sizes(), FOURTEEN_SP));
+    }
+
+    @Test
+    public void aCountWhoseStyleHasNoSpSizeKeepsTumblrsText() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        long em = (2L << 32) | Float.floatToRawIntBits(1f);
+        assertNull("an em size is only a share of another size", ReadableText.countAutoSize(count, new Sizes(), em));
+        assertNull("no size at all", ReadableText.countAutoSize(count, new Sizes(), 0L));
+        assertNull(ReadableText.countAutoSize(count, new Sizes(), (1L << 32) | Float.floatToRawIntBits(Float.NaN)));
+        assertNull(ReadableText.countAutoSize(count, new Sizes(), (1L << 32) | Float.floatToRawIntBits(-14f)));
+        assertNull("nothing to make the auto size with", ReadableText.countAutoSize(count, null, FOURTEEN_SP));
+        assertNotNull(ReadableText.countAutoSize(count, new Sizes(), FOURTEEN_SP));
+    }
+
+    @Test
+    public void aMakerOfAnotherShapeKeepsTumblrsTextAndIsReported() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        assertNull(ReadableText.countAutoSize(count, new Object(), FOURTEEN_SP));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(ReadableText.COUNT_STEP));
+    }
+
+    @Test
+    public void onlyTheLatestCountsAreKept() {
+        String oldest = count();
+        ReadableText.engagementCount(oldest);
+        String[] newer = new String[64];
+        for (int n = 0; n < newer.length; n++) {
+            newer[n] = count();
+            ReadableText.engagementCount(newer[n]);
+        }
+        assertNull("64 newer counts push the oldest out", ReadableText.countAutoSize(oldest, new Sizes(), FOURTEEN_SP));
+        assertNotNull(ReadableText.countAutoSize(newer[0], new Sizes(), FOURTEEN_SP));
+        assertNotNull(ReadableText.countAutoSize(newer[63], new Sizes(), FOURTEEN_SP));
+    }
+
+    @Test
+    public void withTheSwitchOffACountKeepsTumblrsWrapping() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        Settings.FIX_HARD_TO_READ_TEXT.save(false);
+        assertNull(ReadableText.countAutoSize(count, new Sizes(), FOURTEEN_SP));
+        String drawnWhileOff = count();
+        ReadableText.engagementCount(drawnWhileOff);
+        Settings.FIX_HARD_TO_READ_TEXT.save(true);
+        assertNull("a count drawn while the switch was off isn't remembered",
+                ReadableText.countAutoSize(drawnWhileOff, new Sizes(), FOURTEEN_SP));
     }
 
     @Test
@@ -152,5 +260,21 @@ public class ReadableTextTest {
         PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
         assertEquals(FIXED, ReadableText.relatedTagHeight(tag, FIXED));
         assertEquals(TUMBLRS_TINT, ReadableText.blogSearchBox(new GradientDrawable(), 0xFFFFFFFF, TUMBLRS_TINT));
+    }
+
+    @Test
+    public void aPausedHushTumblrOrABuildWithoutTheCountHooksLeavesCountsWrapping() {
+        String count = count();
+        ReadableText.engagementCount(count);
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertNull(ReadableText.countAutoSize(count, new Sizes(), FOURTEEN_SP));
+        PauseForTests.resume();
+
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.READABLE_TEXT));
+        assertNull("the tag and box fixes alone don't fit counts", ReadableText.countAutoSize(count, new Sizes(), FOURTEEN_SP));
+        String drawn = count();
+        ReadableText.engagementCount(drawn);
+        PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
+        assertNull("nothing was remembered without the hooks", ReadableText.countAutoSize(drawn, new Sizes(), FOURTEEN_SP));
     }
 }

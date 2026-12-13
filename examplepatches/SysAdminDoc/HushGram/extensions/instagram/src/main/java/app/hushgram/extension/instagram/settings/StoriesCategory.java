@@ -171,6 +171,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_SEEK_TIME_LEFT, L10n.t("Show the time left"),
                     L10n.t("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. "
                             + "A tap on the time switches back.")));
+            stories.add(toggle(context, Settings.STORY_SCRUBBER, L10n.t("Scrub through stories"),
+                    L10n.t("Lets you slide along the bottom of someone's stories to move between them, the way "
+                            + "highlights already work. It shows from the next story you open.")));
         }
         if (build.contains(PatchFamily.STORY_SPEED)) {
             stories.add(toggle(context, Settings.STORY_SPEED_BUTTON, L10n.t("Speed button on stories"),
@@ -246,6 +249,10 @@ final class StoriesCategory {
                 stories.add(toggle(context, Settings.STORY_MIDDLE_TAP_PAUSE, L10n.t("Tap the middle to pause"),
                         L10n.t("A tap in the middle of a story pauses it, and a pause mark shows there. Another tap "
                                 + "in the middle plays it on.")));
+                // A tap on a reel shared in the story pauses it the same way (#1067).
+                stories.add(toggle(context, Settings.STORY_REEL_SHARE_PAUSE, L10n.t("Tap a shared reel to pause"),
+                        L10n.t("A tap on a reel shared in a story pauses the story instead of opening the reel, and "
+                                + "another tap plays it on. Watch full reel still opens the reel.")));
                 stories.add(toggle(context, Settings.STORY_DOUBLE_TAP_SKIP, L10n.t("Double tap to skip on stories"),
                         L10n.t("A double tap on the left of a video story goes back and on the right goes ahead, as "
                                 + "far as Skip length says. A single tap there waits a moment before it moves to "
@@ -344,6 +351,10 @@ final class StoriesCategory {
                     L10n.t("Puts a Download button at the top of a story, beside the three dots. One tap saves the "
                             + "photo or video in front, the same as Download in the menu. Press and hold for "
                             + "Save all, to save every story in the set you're watching.")));
+            stories.add(toggle(context, Settings.STORY_HIGHLIGHT_COVER, L10n.t("Highlight cover and details"),
+                    L10n.t("On a highlight, press and hold the Download button for View the cover, which opens "
+                            + "its cover full screen to save, and lines with how many stories it holds and when "
+                            + "it was made. It shows only what Instagram already sent.")));
             stories.add(toggle(context, Settings.TEXT_BUTTON_ON_STORIES, L10n.t("Copy text button on stories"),
                     L10n.t("Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens "
                             + "opens on what's showing, so you can select and copy its text.")));

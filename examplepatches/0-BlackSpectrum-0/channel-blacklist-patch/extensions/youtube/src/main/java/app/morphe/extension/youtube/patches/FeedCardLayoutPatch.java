@@ -1328,13 +1328,15 @@ public class FeedCardLayoutPatch {
                                                                 button(icons.save, "", saveOnTap, false),
                                                                 button(icons.saved, "", saveOnTap, false)))
                                                         .setAddToPlaylistEntityKey(saveEntityKey)));
-                                if (FeedCardWatchLaterLayout.isMenuRemoved() && menuOnTap.hasInnertubeCommand()) {
+                                if (FeedCardWatchLaterLayout.isMenuRemoved()) {
                                     // The three dot button takes the room of the channel, the views and the date,
                                     // so it is removed. A long press on the card runs its command,
                                     // see FeedVideoActionsPatch.
                                     metadata.clearMenuButton();
-                                    FeedCardWatchLaterLayout.rememberMenu(contentId,
-                                            menuOnTap.getInnertubeCommand().toByteArray());
+                                    if (menuOnTap.hasInnertubeCommand()) {
+                                        FeedCardWatchLaterLayout.rememberMenu(contentId,
+                                                menuOnTap.getInnertubeCommand().toByteArray());
+                                    }
                                 }
                             }
                         }
@@ -3644,7 +3646,7 @@ public class FeedCardLayoutPatch {
         ByteString cardOnTap = lockupViewModel.getRendererContext().getCommandContext().getOnTap();
         if (watchLaterIcons == null || contentId.length() != 11 || cardOnTap.isEmpty()
                 || !menuOnTap.hasInnertubeCommand()) {
-            return null;
+            return withoutMenuButton(lockupViewModel, menuOnTap, contentId);
         }
 
         // The command of the 'Save to Watch later' item of the menu.
@@ -3686,6 +3688,27 @@ public class FeedCardLayoutPatch {
         }
         return lockupViewModel.toBuilder()
                 .setMetadata(lockupViewModel.getMetadata().toBuilder().setLockupMetadataViewModel(newMetadata))
+                .build();
+    }
+
+    /**
+     * The cards that YouTube sends and that the layout keeps as they are lose their three dot button too, the
+     * same as the other cards of the layout, if the long press can run its command.
+     *
+     * @return The card without the three dot button, or null to keep the card as it is.
+     */
+    @Nullable
+    private static LockupViewModel withoutMenuButton(LockupViewModel lockupViewModel,
+                                                     InnertubeCommandHolder menuOnTap, String contentId) {
+        if (!FeedCardWatchLaterLayout.isMenuRemoved() || contentId.length() != 11
+                || !menuOnTap.hasInnertubeCommand()) {
+            return null;
+        }
+        FeedCardWatchLaterLayout.rememberMenu(contentId, menuOnTap.getInnertubeCommand().toByteArray());
+        LockupMetadataViewModel metadata = lockupViewModel.getMetadata().getLockupMetadataViewModel();
+        return lockupViewModel.toBuilder()
+                .setMetadata(lockupViewModel.getMetadata().toBuilder()
+                        .setLockupMetadataViewModel(metadata.toBuilder().clearMenuButton()))
                 .build();
     }
 }

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -21,7 +22,8 @@ import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * Closes the gaps that 'Hide Members only videos' leaves in the grid of the channel Videos tab (issue 159).
+ * Closes the gaps that 'Hide Members only videos' and 'Hide watched videos' leave in the grid of the channel
+ * Videos tab (issues 159 and 171).
  * <p>
  * Every row of the grid is one element of the server response ({@code rich_grid_row}) with a list of cards, and
  * the app lays out the same rows with 2 columns on windows up to 840 dp and with 3 columns on wider windows, so
@@ -44,6 +46,11 @@ import app.morphe.extension.youtube.settings.Settings;
  * </ol>
  * The rows that lose all their cards stay in the list as rows without cards, and {@link #isEmptiedRow(byte[])}
  * lets the component filter hide them.
+ * <p>
+ * A card is dropped if it has the 'Members only' badge, or, on the channel page, if it is a video that is watched
+ * to the percentage of 'Hide watched videos'. The watch progress is in the thumbnail of the card, which is the
+ * data of a classic video. The plan of a row belongs to the settings that were set when the row was recorded, so
+ * a row that is loaded again after a setting changed, or after the watched video changed, is planned again.
  * <p>
  * The cards are found by the thumbnail that every card holds, the field numbers of the row are not assumed: the
  * cards are the children of the message that holds at least two children with a thumbnail, and the number of the
@@ -91,13 +98,23 @@ public final class ChannelGridReflow {
 
     private static final Object LOCK = new Object();
 
-    /** Rows recorded since the last plan, in the order of the response. */
+    /** Rows recorded since the last plan, in the order of the response, by their plan key. */
     private static final Map<String, byte[]> pendingRows = new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, byte[]> eldest) {
             return size() > MAX_PENDING_ROWS;
         }
     };
+
+    /** The cards that the pending rows drop, as they were set when the first of the pending rows was recorded. */
+    @Nullable
+    private static Criteria pendingCriteria;
+
+    /**
+     * If a pending row has no plan yet, or changed since it was planned. The rows of a page are all planned
+     * together, so every row of a response is pending, also those that keep their plan.
+     */
+    private static boolean pendingNeedsPlan;
 
     private static long lastRecordNanos;
 
@@ -118,24 +135,39 @@ public final class ChannelGridReflow {
      */
     public static byte[] recordElement(byte[] element) {
         try {
-            if (!Settings.HIDE_MEMBERS_ONLY_VIDEOS.get() || !isRow(element)) {
+            if (!isEnabled() || !isRow(element)) {
                 return element;
             }
 
-            String key = rowKey(element);
-            if (key == null) {
+            Criteria criteria = Criteria.current();
+            if (!criteria.dropsCards()) {
                 return element;
             }
+
+            String rowKey = rowKey(element);
+            if (rowKey == null) {
+                return element;
+            }
+            String key = planKey(rowKey);
 
             synchronized (LOCK) {
-                if (!plannedRows.containsKey(key)) {
-                    final long now = System.nanoTime();
-                    if (now - lastRecordNanos > MAX_RECORD_GAP_NANOS) {
-                        pendingRows.clear();
-                    }
-                    lastRecordNanos = now;
+                final long now = System.nanoTime();
+                // Rows that were recorded for other settings are another page, never planned with this one.
+                if (now - lastRecordNanos > MAX_RECORD_GAP_NANOS
+                        || (pendingCriteria != null && !pendingCriteria.sameAs(criteria))) {
+                    clearPendingRows();
+                }
+                lastRecordNanos = now;
 
-                    pendingRows.put(key, element);
+                if (pendingRows.isEmpty()) {
+                    pendingCriteria = criteria;
+                }
+                pendingRows.put(key, element);
+
+                // A row that is loaded again is planned again if it changed, such as a video that was watched.
+                // Its page is planned again with it, as the cards of the rows depend on each other.
+                if (!isPlannedFor(key, element)) {
+                    pendingNeedsPlan = true;
                 }
             }
         } catch (Exception ex) {
@@ -152,14 +184,15 @@ public final class ChannelGridReflow {
      */
     public static byte[] rewrite(byte[] element) {
         try {
-            if (!isRow(element) || !Settings.HIDE_MEMBERS_ONLY_VIDEOS.get()) {
+            if (!isEnabled() || !isRow(element)) {
                 return element;
             }
 
-            String key = rowKey(element);
-            if (key == null) {
+            String rowKey = rowKey(element);
+            if (rowKey == null) {
                 return element;
             }
+            String key = planKey(rowKey);
 
             synchronized (LOCK) {
                 if (pendingRows.containsKey(key)) {
@@ -187,59 +220,106 @@ public final class ChannelGridReflow {
      * @return If the bytes are the row of the grid that lost all its cards in {@link #rewrite(byte[])}.
      */
     public static boolean isEmptiedRow(byte[] row) {
-        if (!Settings.HIDE_MEMBERS_ONLY_VIDEOS.get()) {
+        if (!isEnabled()) {
             return false;
         }
 
-        String key = rowKey(row);
-        if (key == null) {
+        String rowKey = rowKey(row);
+        if (rowKey == null) {
             return false;
         }
 
         synchronized (LOCK) {
-            Plan plan = plannedRows.get(key);
+            Plan plan = plannedRows.get(planKey(rowKey));
             return plan != null && plan.emptied;
         }
     }
 
+    private static boolean isEnabled() {
+        return Settings.HIDE_MEMBERS_ONLY_VIDEOS.get() || WatchedVideoFilter.isHidingWatchedOnChannelPages();
+    }
+
+    /**
+     * The plans are kept for each state of the settings, so a plan never outlives the settings it was made for.
+     */
+    private static String planKey(String rowKey) {
+        return rowKey + Criteria.settingsSignature();
+    }
+
+    private static boolean isPlannedFor(String key, byte[] element) {
+        Plan plan = plannedRows.get(key);
+        return plan != null && plan.originalLength == element.length
+                && plan.originalHash == Arrays.hashCode(element);
+    }
+
     // region Planning
+
+    /** Legacy lists have an explicit page boundary, even if the app never renders the prefetched list. */
+    static void finishPrefetch(boolean complete) {
+        synchronized (LOCK) {
+            if (complete && !pendingRows.isEmpty()) {
+                planPendingRows();
+            } else {
+                clearPendingRows();
+            }
+        }
+    }
 
     /**
      * Deals out the cards that stay to the pending rows. The pending rows are always all rows of a page: they are
      * planned when the first of them is decoded, and rows that are recorded later are another page.
+     * Rows that are all planned already, such as a page that is parsed again, keep their plans.
      */
     private static void planPendingRows() {
-        Map<String, byte[]> rows = new LinkedHashMap<>(pendingRows);
-        pendingRows.clear();
+        final Criteria criteria = pendingCriteria;
+        final boolean needsPlan = pendingNeedsPlan;
+        if (!needsPlan || criteria == null) {
+            clearPendingRows();
+            return;
+        }
 
+        Map<String, Plan> changedRows = Map.of();
         try {
-            planRows(rows);
+            changedRows = planRows(pendingRows, criteria);
         } catch (Exception ex) {
             Logger.printException(() -> "planRows failure", ex);
         }
 
-        // Rows that were not planned keep their bytes.
-        for (String key : rows.keySet()) {
-            plannedRows.putIfAbsent(key, Plan.unchanged());
+        // Every row of the page gets a plan that replaces the earlier one, as its cards depend on the rows around
+        // it: a row that keeps its bytes does not keep the cards that an earlier plan dealt to it.
+        for (Map.Entry<String, byte[]> row : pendingRows.entrySet()) {
+            Plan plan = changedRows.get(row.getKey());
+            plannedRows.put(row.getKey(), plan != null ? plan : Plan.unchanged(row.getValue()));
         }
+        clearPendingRows();
     }
 
-    private static void planRows(Map<String, byte[]> rows) throws IOException {
+    private static void clearPendingRows() {
+        pendingRows.clear();
+        pendingCriteria = null;
+        pendingNeedsPlan = false;
+    }
+
+    /**
+     * @return The plans of the rows that change, by their plan key. Empty if the page is not planned, or keeps
+     *         all its cards.
+     */
+    private static Map<String, Plan> planRows(Map<String, byte[]> rows, Criteria criteria) throws IOException {
         List<Row> page = readPage(rows);
         if (page == null) {
-            return;
+            return Map.of();
         }
 
         List<List<ProtoNode>> groups = groupCards(page);
         if (groups == null) {
-            return;
+            return Map.of();
         }
 
         List<ProtoNode> visibleCards = new ArrayList<>();
         int hiddenCards = 0;
         for (List<ProtoNode> group : groups) {
             for (ProtoNode card : group) {
-                if (isHiddenCard(card)) {
+                if (isHiddenCard(card, criteria)) {
                     hiddenCards++;
                 } else {
                     visibleCards.add(card);
@@ -247,15 +327,16 @@ public final class ChannelGridReflow {
             }
         }
         if (hiddenCards == 0) {
-            return;
+            return Map.of();
         }
 
         List<NewRow> newRows = dealOut(visibleCards);
         if (newRows.size() > page.size()) {
             Logger.printDebug(() -> "The cards need more rows than the page has, not rewritten");
-            return;
+            return Map.of();
         }
 
+        Map<String, Plan> plans = new LinkedHashMap<>();
         int changedRows = 0;
         int emptiedRows = 0;
         for (int index = 0; index < page.size(); index++) {
@@ -266,7 +347,7 @@ public final class ChannelGridReflow {
                 continue;
             }
 
-            plannedRows.put(row.key, new Plan(row.original, buildRow(row, newRow), newRow.cards.isEmpty()));
+            plans.put(row.key, new Plan(row.original, buildRow(row, newRow), newRow.cards.isEmpty()));
             changedRows++;
             if (newRow.cards.isEmpty()) {
                 emptiedRows++;
@@ -279,6 +360,7 @@ public final class ChannelGridReflow {
         final int emptied = emptiedRows;
         Logger.printDebug(() -> "Planned " + rowCount + " grid rows: " + hidden + " hidden cards, "
                 + changed + " changed rows, " + emptied + " emptied rows");
+        return plans;
     }
 
     /**
@@ -551,14 +633,18 @@ public final class ChannelGridReflow {
         return false;
     }
 
-    private static boolean isHiddenCard(ProtoNode card) {
+    private static boolean isHiddenCard(ProtoNode card, Criteria criteria) {
         byte[] bytes = card.getPayload();
-        for (byte[] icon : MEMBERS_ONLY_BADGE_ICONS) {
-            if (indexOf(bytes, icon) >= 0) {
-                return true;
+        if (criteria.membersOnly) {
+            for (byte[] icon : MEMBERS_ONLY_BADGE_ICONS) {
+                if (indexOf(bytes, icon) >= 0) {
+                    return true;
+                }
             }
         }
-        return false;
+
+        return criteria.watchedPercentage > 0
+                && WatchedVideoFilter.isWatchedGridCard(bytes, criteria.watchedPercentage);
     }
 
     /**
@@ -685,8 +771,48 @@ public final class ChannelGridReflow {
             this.emptied = emptied;
         }
 
-        static Plan unchanged() {
-            return new Plan(new byte[0], null, false);
+        static Plan unchanged(byte[] original) {
+            return new Plan(original, null, false);
+        }
+    }
+
+    /** Which cards a page drops, from the settings. */
+    private static final class Criteria {
+        final boolean membersOnly;
+        /** Watched percentage from which a card is dropped, or 0 if watched cards stay. */
+        final int watchedPercentage;
+
+        private Criteria(boolean membersOnly, int watchedPercentage) {
+            this.membersOnly = membersOnly;
+            this.watchedPercentage = watchedPercentage;
+        }
+
+        /** The watched cards are only dropped while the channel page is shown. */
+        static Criteria current() {
+            return new Criteria(Settings.HIDE_MEMBERS_ONLY_VIDEOS.get(),
+                    WatchedVideoFilter.isHidingWatchedOnChannelPages()
+                            && WatchedVideoFilter.getCurrentScreen() == WatchedVideoFilter.Screen.CHANNEL
+                            ? Settings.WATCHED_VIDEO_PERCENTAGE.get()
+                            : 0);
+        }
+
+        boolean dropsCards() {
+            return membersOnly || watchedPercentage > 0;
+        }
+
+        boolean sameAs(Criteria other) {
+            return membersOnly == other.membersOnly && watchedPercentage == other.watchedPercentage;
+        }
+
+        /**
+         * The settings that decide the plan of a row, without the screen: the plans are looked up while the rows
+         * are converted, when another screen can be shown already.
+         */
+        static String settingsSignature() {
+            return '|' + (Settings.HIDE_MEMBERS_ONLY_VIDEOS.get() ? "m" : "-")
+                    + (WatchedVideoFilter.isHidingWatchedOnChannelPages()
+                    ? "w" + Settings.WATCHED_VIDEO_PERCENTAGE.get()
+                    : "-");
         }
     }
 }

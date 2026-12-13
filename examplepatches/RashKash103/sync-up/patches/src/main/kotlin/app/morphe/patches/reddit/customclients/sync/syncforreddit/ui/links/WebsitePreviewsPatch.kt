@@ -1,5 +1,6 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.links
 
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.comments.commentColumnPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -193,7 +194,7 @@ private fun Instruction.asks(on: String, named: String): Boolean {
 internal val websitePreviewsPatch = bytecodePatch(
     description = "Lets a reader choose how large a website preview is drawn.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, commentColumnPatch)
 
     execute {
         requireExtensionMethods(

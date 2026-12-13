@@ -1,8 +1,15 @@
 [versions]
-morphe-patcher = "1.8.0"
+morphe-patcher = "2.9.0"
 #noinspection GradleDependency
-smali = "d92701d947"
-gson = "2.14.0"
+smali = "a68ae1212f"
+gson = "2.15.0"
+arsclib = "e016e76dcc"
+guava = "33.8.0-jre"
+kotlin-stdlib = "2.4.21"
 
 [libraries]
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }

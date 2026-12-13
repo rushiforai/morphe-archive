@@ -88,7 +88,9 @@ internal object RedgifsResponseFingerprint : Fingerprint(
 val fixGifSoundPatch = bytecodePatch(
     name = "Fix GIF sound",
     description = "Plays GIF videos from the site that hosts them, with sound, instead of Reddit's " +
-        "silent copy. When the original can't be loaded, Reddit's copy plays as before.",
+        "silent copy. When the original can't be loaded, Reddit's copy plays as before. " +
+        "Don't use it together with patcheddit 2.3.0 or later: its \"Fix Redgifs API\" patch changes the same " +
+        "code, and patching stops with an error. Leave one of the two out.",
     default = true,
 ) {
     compatibleWith(*Relay.compatibility)

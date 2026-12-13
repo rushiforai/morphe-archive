@@ -11,7 +11,7 @@
    - Apply area/type labels only (`epic`, `enhancement`, `bug`, `security`, `patches`, `extensions`, `testing`).
 
 ## 2. Scope, License & Security Guardrails
-1. **Target**: Official Reddit Android app `2026.49.0` (`com.reddit.frontpage`, `versionCode 2649050`, `minSdk 32`) compatible with Morphe Manager `v2.10.2+` and `morphe-desktop` CLI.
+1. **Target**: Official Reddit Android app `2026.49.0` (`com.reddit.frontpage`, builds `2649050` and `2649001`, `minSdk 32`) compatible with Morphe Manager `v2.10.2+` and `morphe-desktop` CLI.
 2. **License**: GPLv3 (`LICENSE`).
 3. **Secrets & Artifacts**: Never commit APKs, `.apkm`, `.xapk`, `.mpp` bundles, keystores, or tokens.
 4. **Privacy & UX Defaults**:

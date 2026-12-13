@@ -46,6 +46,7 @@ public class HostScreensTest {
         Settings.preferences.edit().clear().commit();
         CrashGuard.resetForTests();
         HostScreens.controlsShortcut = null;
+        HostScreens.controlsShortcutReading.set(false);
         AndroidShortcutManager.rateLimited = false;
         AndroidShortcutManager.pushed = 0;
         realShortcutWork = HostScreens.shortcutWork;
@@ -752,6 +753,50 @@ public class HostScreensTest {
         ShadowSystemClock.advanceBy(Duration.ofMillis(HostScreens.SHORTCUT_ANSWER_MS));
         assertFalse("the row comes back", Settings.menuRowHidden());
         assertFalse(Settings.available("hide_menu_row"));
+    }
+
+    /**
+     * Android wants the shortcut list read off the main thread, and the Menu row asks while it's built, so the ask
+     * queues one read on the shortcut thread and answers with the last one meanwhile.
+     */
+    @Test public void theMenuRowsAskReadsTheShortcutsOnTheShortcutThread() {
+        Application app = RuntimeEnvironment.getApplication();
+        ShortcutManager manager = app.getSystemService(ShortcutManager.class);
+        Settings.preferences.edit().putBoolean("hide_menu_row", true).putBoolean(Settings.SHORTCUT_USED, true).commit();
+        manager.addDynamicShortcuts(List.of(new ShortcutInfo.Builder(app, HostScreens.CONTROLS_SHORTCUT)
+            .setShortLabel("Patch controls").setIntent(new Intent(Intent.ACTION_VIEW)).build()));
+        List<Runnable> queued = new java.util.ArrayList<>();
+        HostScreens.shortcutWork = queued::add;
+        assertFalse("unknown until the read is done", Settings.menuRowHidden());
+        assertFalse(Settings.menuRowHidden());
+        assertEquals("one read at a time", 1, queued.size());
+        queued.remove(0).run();
+        assertTrue(Settings.menuRowHidden());
+        // Past its time, the last answer holds while the next read waits.
+        manager.removeAllDynamicShortcuts();
+        ShadowSystemClock.advanceBy(Duration.ofMillis(HostScreens.SHORTCUT_ANSWER_MS));
+        assertTrue(Settings.menuRowHidden());
+        assertEquals(1, queued.size());
+        queued.remove(0).run();
+        assertFalse(Settings.menuRowHidden());
+    }
+
+    /** Opening settings from a shortcut tells the launcher on the shortcut thread, not in the screen's onCreate. */
+    @Test public void theShortcutReportWaitsForTheShortcutThread() {
+        mount();
+        Application app = RuntimeEnvironment.getApplication();
+        ShortcutManager manager = app.getSystemService(ShortcutManager.class);
+        startWithoutProvider(app);
+        List<Runnable> queued = new java.util.ArrayList<>();
+        HostScreens.shortcutWork = queued::add;
+        ShortcutInfo controls = manager.getDynamicShortcuts().stream()
+            .filter(shortcut -> HostScreens.CONTROLS_SHORTCUT.equals(shortcut.getId())).findFirst().orElseThrow();
+        try (var trampoline = Robolectric.buildActivity(HostScreens.ShortcutTrampoline.class, controls.getIntent()).setup()) {
+            assertTrue(trampoline.get().isFinishing());
+        }
+        assertEquals(List.of(), Shadows.shadowOf(manager).getReportedShortcutsUsed());
+        for (Runnable work : List.copyOf(queued)) work.run();
+        assertEquals(List.of(HostScreens.CONTROLS_SHORTCUT), Shadows.shadowOf(manager).getReportedShortcutsUsed());
     }
 
     /** The two fields Messenger's Menu row view holder keeps, under their obfuscated names. */

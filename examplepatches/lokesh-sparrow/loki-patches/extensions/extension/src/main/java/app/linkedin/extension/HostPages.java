@@ -38,6 +38,7 @@ final class HostPages {
         if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
+        if (truecaller && on(context, "app.loki.menu.tctabs")) pages.add(truecallerTabs(context));
         if (photos && on(context, "app.loki.menu.pixelspoof")) pages.add(backup(context));
         if (mx && (on(context, "app.loki.menu.license") || on(context, "app.loki.menu.codec"))) {
             pages.add(player(context));
@@ -289,6 +290,28 @@ final class HostPages {
             }
         });
         page.info("Caller ID", () -> "Unchanged - the popup still shows who is calling");
+        return page;
+    }
+
+    /** Truecaller's bottom bar: one switch per tab. Truecaller builds the bar when it starts, so a change offers a restart. */
+    private static SettingsActivity.Page truecallerTabs(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Tabs", IconDrawable.PHONE_NAV);
+        String flag = "app.loki.menu.tctabs";
+        imoToggle(context, page, flag, "Hide Premium tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.PREMIUM_KEY, true);
+        imoToggle(context, page, flag, "Hide Assistant tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.ASSISTANT_KEY, true);
+        imoToggle(context, page, flag, "Hide Scam feed tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.SCAM_FEED_KEY, true);
+        imoToggle(context, page, flag, "Hide Family tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.FAMILY_KEY, true);
+        imoToggle(context, page, flag, "Hide Invite tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.INVITE_KEY, true);
+        imoToggle(context, page, flag, "Hide Messages tab", "For people who use another SMS app. Off: the tab "
+                + "comes back.", app.loki.extension.TruecallerTabs.MESSAGES_KEY, false);
+        imoToggle(context, page, flag, "Always show You tab", "Keeps the You tab even when Truecaller's own "
+                + "experiment turns it off. Off: Truecaller decides.", app.loki.extension.TruecallerTabs.YOU_KEY, false);
+        page.info("Calls", () -> "Always kept. At least two tabs always stay.");
         return page;
     }
 

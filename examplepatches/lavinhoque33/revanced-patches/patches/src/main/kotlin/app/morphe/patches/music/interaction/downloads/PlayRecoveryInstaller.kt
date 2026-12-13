@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-14.
  */
 package app.morphe.patches.music.interaction.downloads
@@ -29,6 +30,7 @@ internal fun BytecodePatchContext.preparePlayRecovery(
     playback: FieldReference, providerGet: MethodReference,
 ): () -> Unit {
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> PlayAbi("Lacni;", "Lacnh;", "Ley;", "Lex;", "B", "e", "u")
         "9.45.51" -> PlayAbi("Lacfv;", "Lacfu;", "Ley;", "Lex;", "B", "e", "u")
         "9.40.51" -> PlayAbi("Labzl;", "Labzk;", "Lez;", "Ley;", "z", "e", "u")
         "9.15.51" -> PlayAbi("Lbaxf;", "Lbaxe;", "Lie;", "Lid;", "I", "f", "v")
@@ -51,11 +53,18 @@ internal fun BytecodePatchContext.preparePlayRecovery(
         } == true
     val controller = classDefBy(abi.controller)
     val provider = controller.fields.single {
-        it.name == (if (packageMetadata.versionName == "8.12.54") "f" else "i") &&
-            it.type == providerGet.definingClass
+        it.name == when (packageMetadata.versionName) {
+            "8.12.54" -> "f"
+            "9.50.51" -> "l"
+            else -> "i"
+        } && it.type == providerGet.definingClass
     }
     val suppressed = controller.fields.single {
-        it.name == (if (packageMetadata.versionName == "8.12.54") "d" else "g") && it.type == "Z"
+        it.name == when (packageMetadata.versionName) {
+            "8.12.54" -> "d"
+            "9.50.51" -> "k"
+            else -> "g"
+        } && it.type == "Z"
     }
     val play = method(abi.controller, "d", emptyList(), "V")
     val playbackPlay = method(playback.type, abi.play, emptyList(), "V")

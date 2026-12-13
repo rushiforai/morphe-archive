@@ -138,8 +138,8 @@ public final class SettingsSearch {
 
         boolean turkish = !vietnamese && app.zaxor.extension.zalo.shared.ZaloEnv.isTurkish(context);
         View searchPill = AuroraComponents.makeSearchBar(context, p,
-            vietnamese ? "Tìm 130+ cài đặt Zalo X0R…"
-                : (turkish ? "130+ Zalo X0R ayarında ara…" : "Search 130+ Zalo X0R settings…"),
+            vietnamese ? "Tìm 130+ cài đặt Zalo Aurora…"
+                : (turkish ? "130+ Zalo Aurora ayarında ara…" : "Search 130+ Zalo Aurora settings…"),
             "",
             new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

@@ -104,12 +104,87 @@ public final class RecordingCodecs {
     /** Pref value of H.265 (smaller files at the same resolution and fps). */
     public static final String HEVC = "hevc";
 
-    /** H.264 bitrates of the Low / Standard / High video levels, bit/s. */
-    public static final int[] AVC_BIT_RATES = { 1_500_000, 3_000_000, 5_000_000 };
-    /** H.265 bitrates of the Low / Standard / High video levels, bit/s. */
-    public static final int[] HEVC_BIT_RATES = { 900_000, 1_800_000, 3_000_000 };
-    /** Standard. */
+    /**
+     * Video recording profiles: { width, height, fps } for levels 0..6:
+     * 0: 480p 15fps | 1: 720p 20fps | 2: 720p 30fps | 3: 1080p 30fps |
+     * 4: 1080p 60fps | 5: 2K QHD 60fps | 6: 4K UHD 60fps.
+     */
+    public static final int[][] VIDEO_QUALITIES = {
+        { 480, 854, 15 },
+        { 720, 1280, 20 },
+        { 720, 1280, 30 },
+        { 1080, 1920, 30 },
+        { 1080, 1920, 60 },
+        { 1440, 2560, 60 },
+        { 2160, 3840, 60 },
+    };
+
+    /** H.264 bitrates of levels 0..6 (480p..4K 60fps), bit/s. */
+    public static final int[] AVC_BIT_RATES = {
+        1_500_000, 3_000_000, 5_000_000, 8_000_000, 12_000_000, 18_000_000, 28_000_000
+    };
+    /** H.265 bitrates of levels 0..6 (480p..4K 60fps), bit/s. */
+    public static final int[] HEVC_BIT_RATES = {
+        900_000, 1_800_000, 3_000_000, 5_000_000, 8_000_000, 12_000_000, 18_000_000
+    };
+    /** Special level: auto-detects the highest smooth resolution/fps supported by this phone's encoder & RAM. */
+    public static final int LEVEL_AUTO_MAX = 7;
+    /** Highest valid stored video quality preference value (includes {@link #LEVEL_AUTO_MAX}). */
+    public static final int MAX_VIDEO_LEVEL = LEVEL_AUTO_MAX;
+    /** Standard (720p 20fps). */
     public static final int DEFAULT_VIDEO_LEVEL = 1;
+
+    /**
+     * Pure-JVM hardware-tier selector for {@link #LEVEL_AUTO_MAX}: caps the encoder-supported
+     * level by total device RAM so flagships unlock up to 4K 60fps while low-RAM phones stay smooth.
+     */
+    public static int pickAutoMaxLevel(long totalRamBytes, int maxEncoderLevel) {
+        int enc = Math.max(0, Math.min(VIDEO_QUALITIES.length - 1, maxEncoderLevel));
+        long gb = 1024L * 1024L * 1024L;
+        int ramCap;
+        if (totalRamBytes <= 0L) {
+            ramCap = 3; // safe 1080p30 if RAM query unavailable
+        } else if (totalRamBytes >= (11L * gb)) {
+            ramCap = 6; // 12GB+ flagship -> up to 4K 60fps
+        } else if (totalRamBytes >= (75L * gb) / 10L) {
+            ramCap = 5; // 8GB -> up to 2K 60fps
+        } else if (totalRamBytes >= (55L * gb) / 10L) {
+            ramCap = 4; // 6GB -> up to 1080p 60fps
+        } else if (totalRamBytes >= (35L * gb) / 10L) {
+            ramCap = 3; // 4GB -> up to 1080p 30fps
+        } else if (totalRamBytes >= (25L * gb) / 10L) {
+            ramCap = 2; // 3GB -> up to 720p 30fps
+        } else {
+            ramCap = 1; // <=2GB weak phone -> 720p 20fps
+        }
+        return Math.max(0, Math.min(enc, ramCap));
+    }
+
+    /**
+     * Pure-JVM descending { width, height, fps } negotiation chain starting from {@code level}.
+     * Guarantees high presets (4K/2K/1080p60) gracefully step down to 30fps or lower resolutions
+     * if a device encoder refuses the requested size/rate.
+     */
+    public static int[][] fallbackChainForLevel(int level) {
+        int clamped = Math.max(0, Math.min(VIDEO_QUALITIES.length - 1, level));
+        java.util.List<int[]> chain = new java.util.ArrayList<>();
+        int[] base = VIDEO_QUALITIES[clamped];
+        chain.add(new int[] { base[0], base[1], base[2] });
+        int alignedW = base[0] / 16 * 16;
+        int alignedH = base[1] / 16 * 16;
+        if (alignedW != base[0] || alignedH != base[1]) {
+            chain.add(new int[] { alignedW, alignedH, base[2] });
+        }
+        // Step down 60fps -> 30fps at same resolution before dropping resolution
+        if (base[2] > 30) {
+            chain.add(new int[] { base[0], base[1], 30 });
+        }
+        for (int i = clamped - 1; i >= 0; i--) {
+            int[] lower = VIDEO_QUALITIES[i];
+            chain.add(new int[] { lower[0], lower[1], lower[2] });
+        }
+        return chain.toArray(new int[0][]);
+    }
 
     /** The stored video codec pref as {@link #AVC} or {@link #HEVC}; anything unknown is H.264. */
     public static String videoCodec(String stored) {

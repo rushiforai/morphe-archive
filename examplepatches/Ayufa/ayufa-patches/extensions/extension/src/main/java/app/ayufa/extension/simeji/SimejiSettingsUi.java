@@ -47,7 +47,7 @@ public final class SimejiSettingsUi {
                     "広告を非表示",
                     "候補欄・ストア入口・Webキャンペーンの広告を出しません"),
             new Row(SimejiSettings.KEY_BLOCK_REWARDED_ADS,
-                    "リワード広告もブロック",
+                    "リワード広告をブロック",
                     "広告の視聴で解放される機能（お試し等）は使えなくなります"),
             new Row(SimejiSettings.KEY_HIDE_PROMOTIONS,
                     "プロモーションを非表示",

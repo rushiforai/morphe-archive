@@ -51,7 +51,7 @@ internal object PhotosConstants {
     val COMPATIBILITY_PHOTOS = Compatibility(
         name = "Google Photos",
         packageName = PACKAGE_NAME,
-        description = "Customize Google Photos with Photos X0R (36 modular Studio & Feature non-root patches, 43 live in-app controls, 26+ Flagship Studios, Aurora X0R v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + Live 4K Backup & MicroG Health Monitor, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Motion Photo MP4 Extractor & Ultra HDR Gainmap Lab, Storage Hygiene & Android 11+ System Trash (3-zone SHA-256 Duplicates, Offline dHash Similar/Blur Detector, Heavy Videos, Old Screenshots), Batch EXIF Date Fixer & Film Frame Studio, Portable AES-256-GCM Encrypted Vault (.kxv), HEIC->JPEG Converter & Lossless Hardware Video Trimmer, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore Discovery), MX Viewer Gestures, Video Speed/Hold-2x/Loop/Grid Autoplay Guard, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+        description = "Customize Google Photos with Photos Aurora (36 modular Studio & Feature non-root patches, 43 live in-app controls, 26+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + Live 4K Backup & MicroG Health Monitor, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Motion Photo MP4 Extractor & Ultra HDR Gainmap Lab, Storage Hygiene & Android 11+ System Trash (3-zone SHA-256 Duplicates, Offline dHash Similar/Blur Detector, Heavy Videos, Old Screenshots), Batch EXIF Date Fixer & Film Frame Studio, Portable AES-256-GCM Encrypted Vault (.kxv), HEIC->JPEG Converter & Lossless Hardware Video Trimmer, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore Discovery), MX Viewer Gestures, Video Speed/Hold-2x/Loop/Grid Autoplay Guard, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         formFactor = FormFactor.MOBILE,
@@ -135,4 +135,5 @@ internal object PhotosFeatureId {
     const val CHANGE_PACKAGE_NAME = "change_package_name"
     const val CUSTOM_APP_NAME = "custom_app_name"
     const val DISABLE_PLAY_AUTO_UPDATES = "disable_play_auto_updates"
+    const val PHENOTYPE_FLAG_LAB = "phenotype_flag_lab"
 }

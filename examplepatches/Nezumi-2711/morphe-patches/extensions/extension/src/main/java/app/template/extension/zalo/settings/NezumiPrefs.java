@@ -55,8 +55,6 @@ public final class NezumiPrefs {
     public static final String MODERN_UI_HEADER = "modern_ui_header";
     /** Modern chat screen (bubbles); default on. Read when a chat row is bound, so it applies when a chat is (re)opened. */
     public static final String MODERN_UI_CHAT = "modern_ui_chat";
-    /** Liquid glass behind the Modern UI header (shares the liquid_glass_* look); default off. */
-    public static final String MODERN_UI_HEADER_GLASS = "modern_ui_header_glass";
     /*
      * Liquid glass look, edited in the "Customize liquid glass" dialog and applied to live bars
      * without a recreate. Defaults and ranges live in LiquidGlassNav.GlassConfig.
@@ -77,12 +75,23 @@ public final class NezumiPrefs {
     public static final String LIQUID_GLASS_DRAG = "liquid_glass_drag";
     /** Lens press depth and drop lift on touch. */
     public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
-    /** Conversation folders tab bar on the Messages tab; default on. Read when the screen is created (the Activity is recreated on change). */
-    public static final String CONVERSATION_FOLDERS = "conversation_folders";
-    /** Prefix of one account's folders, tab order and hidden tabs (FolderStore format), followed by the account id. */
-    public static final String CONVERSATION_FOLDERS_DATA = "conversation_folders_data:";
+    /** Conversation labels tab bar on the Messages tab; default on. Off shows Zalo's own label bar and filter. */
+    public static final String CONVERSATION_LABELS_TABS = "conversation_labels_tabs";
+    /** Prefix of one account's tab order and hidden tabs (LabelTabStore format), followed by the account id. */
+    public static final String CONVERSATION_LABELS_LAYOUT = "conversation_labels_layout:";
     /** Prefix of one account's last selected Messages tab, followed by the account id. */
+    public static final String CONVERSATION_LABELS_SELECTED = "conversation_labels_selected:";
+    /**
+     * Retired Conversation folders data, kept as it was written and only read (see LegacyFolders): prefix of
+     * one account's custom folders (the old FolderStore format), followed by the account id.
+     */
+    public static final String CONVERSATION_FOLDERS_DATA = "conversation_folders_data:";
+    /** Retired Conversation folders: prefix of one account's last selected tab, followed by the account id. Kept, unused. */
     public static final String CONVERSATION_FOLDERS_SELECTED = "conversation_folders_selected:";
+    /** Prefix of one account's state of moving the old folders to labels ("migrated" or "declined"; unset = pending), followed by the account id. */
+    public static final String LEGACY_FOLDERS_STATE = "conversation_folders_migration:";
+    /** Prefix of one account's old folders already turned into labels (keys, one per line), followed by the account id. Lets a retry redo only the rest. */
+    public static final String LEGACY_FOLDERS_DONE = "conversation_folders_migrated:";
     public static final String CALL_RECORDING = "call_recording_button";
     /** Start recording calls automatically once they connect (1-1 by voice/video child, group by its own child). Independent of the button toggle. */
     public static final String CALL_RECORDING_AUTO = "call_recording_auto";
@@ -134,6 +143,8 @@ public final class NezumiPrefs {
     public static final String AUTO_SKIN_FILTER = "auto_skin_filter";
     /** Auto-backup frequency in hours (1, 2, 6 or 12); 0 or absent = Zalo default (no override). Applied as min(server, choice). */
     public static final String BACKUP_FREQUENCY_HOURS = "backup_frequency_hours";
+    /** Gallery app behind the chat picker's gallery button (package name); absent means the patch option, else Google Photos. */
+    public static final String GALLERY_PICKER_PACKAGE = "gallery_picker_package";
     /** "Detailed logging": info and warning lines go to the bug-log file too. Keeps the key of the old on/off toggle. */
     public static final String BUG_LOG_DETAILED = "bug_log_enabled";
     /** "Turn off bug log completely": not even errors and crashes are recorded. */

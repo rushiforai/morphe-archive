@@ -41,9 +41,20 @@ final class CallCaptionsRow {
 
     void fill() {
         if (heard == null) return;
-        heard.setText(page.text.get("call_captions_heard", CallCaptions.name(CallCaptions.heardLanguage())));
+        heard.setText(page.text.get("call_captions_heard", heardName()));
         shown.setText(page.text.get("call_captions_shown", CallCaptions.untranslated()
             ? page.text.get("call_captions_untranslated_choice") : CallCaptions.name(CallCaptions.shownLanguage())));
+    }
+
+    /** The heard language's name, or every language the recognizer tells apart with Detect the language (#311). */
+    private static String heardName() {
+        if (!CallCaptions.detecting()) return CallCaptions.name(CallCaptions.heardLanguage());
+        List<String> names = new ArrayList<>();
+        for (String language : CallCaptions.detectLanguages()) {
+            String name = CallCaptions.name(java.util.Locale.forLanguageTag(language).getLanguage());
+            if (!names.contains(name)) names.add(name);
+        }
+        return String.join(", ", names);
     }
 
     private void pickHeard() {
@@ -73,6 +84,14 @@ final class CallCaptionsRow {
                 now.isEmpty(), () -> {
                     if (sure) picked(CallCaptions.HEARD_LANGUAGE, "", null);
                     else tryHeard(sheet, "", phone, false, () -> fillHeard(sheet, phone));
+                });
+            // From Android 14 the recognizer can tell which of the languages it has they're speaking (#311).
+            if (Build.VERSION.SDK_INT >= 34 && installed.size() > 1) choice(group, CallCaptions.DETECT,
+                page.text.get("call_captions_detect"), CallCaptions.DETECT.equals(now), () -> {
+                    if (Settings.preferences != null) {
+                        Settings.preferences.edit().putString(CallCaptions.DETECT_LANGUAGES, String.join(",", installed)).apply();
+                    }
+                    picked(CallCaptions.HEARD_LANGUAGE, CallCaptions.DETECT, null);
                 });
             List<String> listed = new ArrayList<>(installed);
             for (String language : installed) choice(group, language, CallCaptions.name(language), language.equalsIgnoreCase(now),
@@ -198,6 +217,7 @@ final class CallCaptionsRow {
         if (open != null) open.dialog.dismiss();
         fill();
         String named = CallCaptions.UNTRANSLATED.equals(language) ? page.text.get("call_captions_untranslated_choice")
+            : CallCaptions.DETECT.equals(language) ? page.text.get("call_captions_detect")
             : CallCaptions.name(language.isEmpty() ? java.util.Locale.getDefault().toLanguageTag() : language);
         page.feedback(page.text.get(download != null ? "call_captions_downloading_now" : "call_captions_picked", named), Toast.LENGTH_SHORT);
     }

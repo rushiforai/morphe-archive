@@ -52,6 +52,21 @@ class Hosts(unittest.TestCase):
                           "A.java:3: elsewhere.example is in no feature's destinations (Registry.kt)"],
                          hosts.problems("A.java", src, {"api.example.net"}))
 
+    def test_userinfo_with_password_colon_is_still_parsed_as_real_host(self):
+        src = 'final class A {\n    String a = "https://api.example.net:secret@evil.example/x";\n}\n'
+        self.assertEqual(["A.java:2: evil.example is in no feature's destinations (Registry.kt)"],
+                         hosts.problems("A.java", src, {"api.example.net"}))
+
+    def test_empty_source_dir_or_empty_registry_exits_2_not_pass(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            reg = root / "Registry.kt"
+            reg.write_text('Destination("api.example.net", Text("a", "b"))', encoding="utf-8")
+            self.assertEqual(2, hosts.main(["hosts.py", str(root), str(reg)]))
+            (root / "A.java").write_text('class A {}\n', encoding="utf-8")
+            reg.write_text("", encoding="utf-8")
+            self.assertEqual(2, hosts.main(["hosts.py", str(root), str(reg)]))
+
     def test_a_planted_address_fails_the_gate(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)

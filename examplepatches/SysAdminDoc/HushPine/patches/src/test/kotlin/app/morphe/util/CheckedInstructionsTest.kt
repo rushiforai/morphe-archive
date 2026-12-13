@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
@@ -41,19 +42,29 @@ class CheckedInstructionsTest {
         val read = assertThrows(PatchException::class.java) {
             method(20).addInstructions(0, "iget-object v0, p0, Lapp/Host;->field:Ljava/lang/Object;")
         }
-        assertTrue(read.message, read.message!!.contains("kept 0 of 1"))
+        // Patcher 2.8 dropped the line (kept 0 of 1); 2.9.0 compiles it to two. Either stops it.
+        assertTrue(read.message, Regex("kept (0|2) of 1 instructions").containsMatchIn(read.message!!))
+        assertTrue(read.message, read.message!!.contains("Host;->hook"))
+    }
 
-        val call = assertThrows(PatchException::class.java) {
-            method(20).addInstructions(
-                0,
-                """
-                    invoke-static { p0 }, Lapp/Hook;->seen(Ljava/lang/Object;)V
-                    return-void
-                """,
-            )
-        }
-        assertTrue(call.message, call.message!!.contains("kept 1 of 2"))
-        assertTrue(call.message, call.message!!.contains("Host;->hook"))
+    @Test
+    fun `a call naming a p register above v15 goes in as its range form`() {
+        // Patcher 2.8 dropped this call. 2.9.0 writes it as invoke-static/range, one instruction
+        // that names p0's own register, so the count matches and the call is the one written.
+        val host = method(20)
+        host.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, Lapp/Hook;->seen(Ljava/lang/Object;)V
+                return-void
+            """,
+        )
+        val code = host.implementation!!.instructions.toList()
+        assertEquals("$code", 3, code.size)
+        val call = code.first()
+        assertEquals("$code", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+        assertEquals("p0 is the last of 20 registers", 19, (call as RegisterRangeInstruction).startRegister)
+        assertEquals(1, call.registerCount)
     }
 
     @Test

@@ -27,18 +27,18 @@ internal const val CHAT_PREVIEW = "chat_preview"
 
 internal const val CHAT_PREVIEW_FRAGMENT = "Lcom/facebook/messaging/threadlist/threaditemmenu/preview/InboxThreadPreviewDialogFragment;"
 
-/** Meta's server flag for the preview, as 588 numbers it (587 read 0x1010536000042fd). */
-internal const val CHAT_PREVIEW_FLAG = 0x10105370000448dL
+/** Meta's server flag for the preview, as 589 numbers it (588 read 0x10105370000448d). */
+internal const val CHAT_PREVIEW_FLAG = 0x101053100004676L
 
-/** The second flag the long-press handler asks for end-to-end encrypted chats, as 588 numbers it (587 read 0x101055e00004588). */
-internal const val CHAT_PREVIEW_ENCRYPTED_FLAG = 0x10105610000473bL
+/** The second flag the long-press handler asks for end-to-end encrypted chats, as 589 numbers it (588 read 0x10105610000473b). */
+internal const val CHAT_PREVIEW_ENCRYPTED_FLAG = 0x101055c000049b1L
 
 /**
- * The two flags that hold the preview back while Messenger is cold, as 588 numbers them: until a chat has opened or a
+ * The two flags that hold the preview back while Messenger is cold, as 589 numbers them: until a chat has opened or a
  * preview has drawn since Messenger started, either one gives a long press the plain menu. Turning the switch on
  * means a restart, so on an account with either flag on the first press always landed there.
  */
-internal val CHAT_PREVIEW_COLD_FLAGS = setOf(0x2101053700044490L, 0x2101053700084493L)
+internal val CHAT_PREVIEW_COLD_FLAGS = setOf(0x2101053100044679L, 0x210105310008467cL)
 
 internal const val CHAT_PREVIEW_HELPER = "$SETTINGS->chatPreview(Z)Z"
 

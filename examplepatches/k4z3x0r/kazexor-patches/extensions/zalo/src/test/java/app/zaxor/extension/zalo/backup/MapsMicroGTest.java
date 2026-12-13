@@ -95,4 +95,20 @@ public class MapsMicroGTest {
         assertEquals(-1L, MapsMicroG.parseMinElfLoadAlignment(new byte[128]));
         assertTrue(MapsMicroG.isElfAlignmentCompatibleWithPageSize(-1L, 16384L));
     }
+
+    @Test
+    public void microgVtmTeardownNpeDetectionMatchesOnlyGlThreadBackendMapRace() {
+        NullPointerException vtmNpe = new NullPointerException(
+            "Attempt to invoke virtual method 'boolean android.os.Handler.post(java.lang.Runnable)' on a null object reference");
+        vtmNpe.setStackTrace(new StackTraceElement[] {
+            new StackTraceElement("org.microg.gms.maps.vtm.BackendMap$2", "run", "BackendMap.java", 10),
+            new StackTraceElement("android.opengl.GLSurfaceView$GLThread", "guardedRun", "GLSurfaceView.java", 1543),
+        });
+        assertTrue(MapsMicroG.isMicrogVtmTeardownNpe("GLThread 17711", false, vtmNpe));
+        assertFalse("Never swallow main-thread crashes",
+            MapsMicroG.isMicrogVtmTeardownNpe("main", true, vtmNpe));
+
+        NullPointerException unrelated = new NullPointerException("unrelated null");
+        assertFalse(MapsMicroG.isMicrogVtmTeardownNpe("GLThread 17711", false, unrelated));
+    }
 }

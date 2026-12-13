@@ -58,4 +58,13 @@ internal object AppCompatibilities {
             AppTarget(version = "5.57", versionCode = 557),
         ),
     )
+
+    val BAIDU_MAP = Compatibility(
+        name = "百度地图",
+        packageName = "com.baidu.BaiduMap",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "22.3.0", versionCode = 1680),
+        ),
+    )
 }

@@ -48,6 +48,9 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
   starts it muted). The host's API no longer gives Relay's own API key the video files, so the patch uses
   the anonymous access the host's website uses. When the original can't be loaded (removed, or the host is
   down), Reddit's silent copy plays as before.
+  **Not compatible with patcheddit 2.3.0 or later**, whose "Fix Redgifs API" patch changes the same code in
+  Relay: with both selected, patching stops with "Unsupported Relay Redgifs preview flag". Leave one of the
+  two out.
 - **Fix video crashes**: Relay crashed on a post whose video has no URL (opening the post's More menu,
   for one), and when the video controls button was tapped before a video loaded.
 - **Fix share links after login refresh**: Patcheddit's fix for share links (`reddit.com/r/.../s/...`) asks
@@ -69,6 +72,13 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
     Reddit's subreddit search; `scripts/nsfw-subreddits.py` rebuilds it. It needs an account with NSFW
     content turned on.
   - A pick that has since been banned or made private is skipped, and another one is picked.
+- **Show NSFW subreddit suggestions**: Reddit's subreddit suggestions (shown while a
+  name is typed in the Subreddits sheet) leave NSFW subreddits out until the typed text reads as NSFW:
+  `hen` or `realg` gave none, so they seemed to need five or more letters. Reddit's full subreddit search
+  still finds them. When Relay's **Show NSFW content** setting is on, that search now runs alongside the
+  suggestions, and the NSFW subreddits whose names start with the typed text are added (the 10 with the
+  most subscribers). Reddit's own suggestions all stay, and the list is ordered by subscribers. With the
+  setting off, nothing changes and no extra request is made.
 - **Reject ad consent**: Relay's free version asks for consent to ad cookies and personal data with
   Google's consent form. The form now never shows, and Relay stores the answer "Reject all" gives: no
   consent and no legitimate interest for any purpose, special feature or vendor (IAB list and Google's
@@ -93,9 +103,9 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;18 patches total
+> **[v1.9.0](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;20 patches total
 <details open>
-<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
 
 **Package name:** `free.reddit.news`
@@ -107,7 +117,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. |  |
+| [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
 | [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
 | [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |
@@ -115,12 +125,13 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | [Prefer high refresh rate](#prefer-high-refresh-rate) | Asks for the display's highest refresh rate while Relay is scrolling or animating after a touch, so scrolling is not held at 60 Hz on adaptive refresh rate phones. The request is dropped once the screen is still, and videos and GIFs playing on their own don't hold it, so the phone can lower the rate for them. |  |
 | [Reject ad consent](#reject-ad-consent) | Answers Relay's ad consent request (Google's cookie and personal data form) with "reject all" without showing it: no purposes, no vendors, no legitimate interest. An answer given before is replaced. |  |
 | [Restore random subreddits](#restore-random-subreddits) | Makes the Random Subreddit and RandomNSFW Subreddit menu items work again. Reddit removed r/random and r/randnsfw, so Relay now picks one itself: Random from Reddit's popular subreddits, RandomNSFW from a list of NSFW subreddits bundled with the patch. Refresh picks another one, as before. |  |
+| [Show NSFW subreddit suggestions](#show-nsfw-subreddit-suggestions) | Adds NSFW subreddits to the suggestions in the subreddit search box when Relay's "Show NSFW content" setting is on. Reddit's suggestions now leave them out until the typed text reads as NSFW, so they only showed up after a few letters, if at all. Relay now also runs Reddit's full subreddit search, which still finds them, and adds the NSFW subreddits whose names start with the typed text. Suggestions are then ordered by subscribers. |  |
 | [Show comment images inline](#show-comment-images-inline) | Draws pictures and GIFs linked in a comment (Reddit uploads, Giphy, i.imgur) inside the comment instead of as a link. Tapping one opens it full screen as before. GIFs animate on Wi-Fi and show a still on mobile data. Follows Relay's NSFW Thumbnails setting. Can be turned off, or limited to Wi-Fi, in Settings > Behaviour > Comments. |  |
 
 </details>
 
 <details open>
-<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
 
 **Package name:** `reddit.news`
@@ -132,7 +143,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. |  |
+| [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
 | [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
 | [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |
@@ -140,6 +151,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | [Prefer high refresh rate](#prefer-high-refresh-rate) | Asks for the display's highest refresh rate while Relay is scrolling or animating after a touch, so scrolling is not held at 60 Hz on adaptive refresh rate phones. The request is dropped once the screen is still, and videos and GIFs playing on their own don't hold it, so the phone can lower the rate for them. |  |
 | [Reject ad consent](#reject-ad-consent) | Answers Relay's ad consent request (Google's cookie and personal data form) with "reject all" without showing it: no purposes, no vendors, no legitimate interest. An answer given before is replaced. |  |
 | [Restore random subreddits](#restore-random-subreddits) | Makes the Random Subreddit and RandomNSFW Subreddit menu items work again. Reddit removed r/random and r/randnsfw, so Relay now picks one itself: Random from Reddit's popular subreddits, RandomNSFW from a list of NSFW subreddits bundled with the patch. Refresh picks another one, as before. |  |
+| [Show NSFW subreddit suggestions](#show-nsfw-subreddit-suggestions) | Adds NSFW subreddits to the suggestions in the subreddit search box when Relay's "Show NSFW content" setting is on. Reddit's suggestions now leave them out until the typed text reads as NSFW, so they only showed up after a few letters, if at all. Relay now also runs Reddit's full subreddit search, which still finds them, and adds the NSFW subreddits whose names start with the typed text. Suggestions are then ordered by subscribers. |  |
 | [Show comment images inline](#show-comment-images-inline) | Draws pictures and GIFs linked in a comment (Reddit uploads, Giphy, i.imgur) inside the comment instead of as a link. Tapping one opens it full screen as before. GIFs animate on Wi-Fi and show a still on mobile data. Follows Relay's NSFW Thumbnails setting. Can be turned off, or limited to Wi-Fi, in Settings > Behaviour > Comments. |  |
 
 </details>

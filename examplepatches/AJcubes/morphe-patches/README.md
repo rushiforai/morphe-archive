@@ -19,7 +19,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.27.0](https://github.com/AJcubes/morphe-patches/releases/tag/v1.27.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v1.29.0](https://github.com/AJcubes/morphe-patches/releases/tag/v1.29.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
 <details open>
 <summary>📦 Cricbuzz&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -48,6 +48,23 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |----------|----------------|-----------|
 | [Inject Location Presets](#inject-location-presets) | Adds preset lat/lng/radius locations into saved location lists for repatch-based setup. | • Location presets |
 | [Unlock Premium](#unlock-premium) | Dynamically injects a return-early bypass into the main license gate and enables debugging (always up to date with latest version!) |  |
+
+</details>
+
+<details open>
+<summary>📦 Beaky News&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `net.smartlauncher.beakynews`
+
+**🎯 Supported versions:**
+
+| 6.6 build 026 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Pro](#unlock-pro) | Unlocks Pro and Smart Launcher Pro status flags and closes the paywall activity. |  |
 
 </details>
 

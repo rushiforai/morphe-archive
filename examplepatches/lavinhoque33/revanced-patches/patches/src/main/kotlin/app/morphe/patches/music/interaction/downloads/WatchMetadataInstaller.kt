@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-26.
@@ -62,6 +63,7 @@ private data class WatchDeliveryAbi(
 /** Observe stock acceptance after cancellation and delivery, independently of when the navigator commits its row. */
 private fun BytecodePatchContext.installRetainedWatchDelivery(abi: WatchMetadataAbi) {
     val delivery = when (packageMetadata.versionName) {
+        "9.50.51" -> WatchDeliveryAbi("Labzp;", "Labmb;", "Labzo;", "Lwmd;")
         "9.45.51" -> WatchDeliveryAbi("Labsf;", "Labcg;", "Labse;", "Lwjt;")
         "9.40.51" -> WatchDeliveryAbi("Labmf;", "Laazj;", "Labme;", "Lwei;")
         else -> return
@@ -298,12 +300,14 @@ private fun BytecodePatchContext.installMetadataCancellation(abi: WatchTransport
         } else null
     }
     val handle = schedules.map { it.second.returnType }.distinct().single()
-    check(schedules.size == 2)
+    // 9.50 added a third branch that schedules before the callback is copied into its scratch register.
     val (cancel, callback) = when (packageMetadata.versionName) {
-        "9.45.51", "9.40.51" -> "w" to 4
-        "9.15.51" -> "x" to 4
-        else -> "r" to 3
+        "9.50.51" -> "y" to "p2"
+        "9.45.51", "9.40.51" -> "w" to "v4"
+        "9.15.51" -> "x" to "v4"
+        else -> "r" to "v3"
     }
+    check(schedules.size == if (packageMetadata.versionName == "9.50.51") 3 else 2)
     check(classDefBy(handle).methods.any { it.name == cancel && it.parameterTypes.isEmpty() && it.returnType == "V" })
     val result = mutableClassDefBy(abi.future)
     result.interfaces.add(CANCELLATION)
@@ -316,7 +320,7 @@ private fun BytecodePatchContext.installMetadataCancellation(abi: WatchTransport
     schedules.asReversed().forEach { (index, _) ->
         raw.addInstructions(index + 1, """
             move-result-object v0
-            invoke-static {v$callback, v$callback, v0}, $METADATA;->bindTransport($FUTURE$CANCELLATION$OBJECT)V
+            invoke-static {$callback, $callback, v0}, $METADATA;->bindTransport($FUTURE$CANCELLATION$OBJECT)V
         """)
     }
     owner.methods.add(raw)
@@ -374,6 +378,7 @@ private fun BytecodePatchContext.installMetadataTabAppend(tabs: WatchTabsAbi): S
     check(implementation.tryBlocks.isEmpty())
     // Only the ordinary tab factory and insertion. Exclude the reset, selection and queue scroll.
     val (start, end, countMethod) = when (packageMetadata.versionName) {
+        "9.50.51" -> Triple(0x0230, 0x02bd, "c")
         "9.45.51" -> Triple(0x027b, 0x0308, "c")
         "9.40.51" -> Triple(0x027d, 0x030c, "c")
         "9.15.51" -> Triple(0x026c, 0x0304, "d")
@@ -593,6 +598,14 @@ private data class WatchReactionAbi(
 
 /** Stock next producer, player tab binder and reaction listener for each Downloads ABI. */
 private fun watchMetadataAbi(version: String): WatchMetadataAbi = when (version) {
+    "9.50.51" -> WatchMetadataAbi(
+        "Libj;", "u", "G", "Labwv;", "Labwu;", "Laknd;", "Lwjg;", "Lamrm;", "Lhdg;", "U",
+        WatchTransportAbi("Laijk;", "l", "n", "i", "Laagc;", "c:$OBJECT", "e:$OBJECT", "a:$OBJECT",
+            "Lwxw;", "Lwxw;->c:Lwxu;", "Lwqn;->e(Lwot;Laagd;Lwos;)V", rawFlag = "Lwnd;->h:Z"),
+        WatchTabsAbi("Ljqi;", "Ljqa;", 3, 2, "h:Ljpw;", "A:Ladyy;", "Ljpw;->l(Ladyy;$LIST)V",
+            "Lxtk;", "a:$OBJECT", "Larck;", "Lhlp;->Q(Laknd;)I"),
+        WatchReactionAbi("Lhft;", "Lhfu;", "Lhfq;", "Lhfr;", "Lancj;", "Lancy;", "Lancx;", "J"),
+    )
     "9.45.51" -> WatchMetadataAbi(
         "Lhzx;", "v", "D", "Labpl;", "Labpk;", "Lakda;", "Lwgw;", "Lamgw;", "Lhko;", "bq",
         WatchTransportAbi("Lahzu;", "l", "n", "i", "Lzzy;", "c:$OBJECT", "e:$OBJECT", "a:$OBJECT",

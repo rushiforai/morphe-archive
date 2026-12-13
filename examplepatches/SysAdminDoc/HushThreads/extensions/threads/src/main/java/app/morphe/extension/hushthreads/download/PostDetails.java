@@ -37,11 +37,36 @@ public final class PostDetails {
     /** When the post went up, or null when unknown. */
     public final Date posted;
 
+    /**
+     * The words of the text file a saved video takes ({@link PostTextFile}), as the Downloads
+     * switches asked when the save was tapped, or null for no file. They're the post's own words,
+     * so they never go into a report.
+     */
+    public final String textFile;
+
     PostDetails(String videoId, String owner, Date posted) {
         this.videoId = videoId;
         String clean = owner == null ? "" : SaveFolder.clean(owner, FileNameTemplate.MAX_OWNER_CODE_POINTS);
         this.owner = clean.isEmpty() ? null : clean;
         this.posted = posted;
+        this.textFile = null;
+    }
+
+    private PostDetails(PostDetails known, String textFile) {
+        this.videoId = known.videoId;
+        this.owner = known.owner;
+        this.posted = known.posted == null ? null : new Date(known.posted.getTime());
+        this.textFile = textFile;
+    }
+
+    /** These details with [words] as the text file's, or with no text file when null. */
+    public PostDetails withTextFile(String words) {
+        return new PostDetails(this, words);
+    }
+
+    /** A copy for a save's worker, with a date of its own. */
+    PostDetails copy() {
+        return new PostDetails(this, textFile);
     }
 
     /** A save that knows the media's id and nothing else. */
@@ -81,8 +106,9 @@ public final class PostDetails {
 
     @Override
     public String toString() {
-        // Never the poster's name or the id: a details object can end up in a diagnostic line.
+        // Never the poster's name, the id or the text file's words: a details object can end up in
+        // a diagnostic line.
         return "PostDetails(id " + (hasVideoId() ? "known" : "unknown") + ", poster " + (hasOwner() ? "known" : "unknown")
-            + ", posted " + (hasPosted() ? "known" : "unknown") + ")";
+            + ", posted " + (hasPosted() ? "known" : "unknown") + ", text file " + (textFile != null ? "yes" : "no") + ")";
     }
 }

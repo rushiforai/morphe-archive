@@ -78,6 +78,7 @@ public class ToastLengthTest {
         check(cut, "save_voice_menu_saved", words.get("save_voice_menu_saved", "Recordings/" + VoiceMessages.FOLDER));
         check(cut, "call_captions_picked", words.get("call_captions_picked", CallCaptions.name("zh-TW")));
         check(cut, "call_captions_picked untranslated", words.get("call_captions_picked", words.get("call_captions_untranslated_choice")));
+        check(cut, "call_captions_picked detect", words.get("call_captions_picked", words.get("call_captions_detect")));
         check(cut, "call_captions_downloading_now", words.get("call_captions_downloading_now", CallCaptions.name("zh-TW")));
         check(cut, "invisible_buttons_level", words.get("invisible_buttons_level", words.percent(75)));
         // About the longest day and time the phone writes: weekday, month and day, and a 12-hour time.

@@ -18,6 +18,7 @@ import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.patches.pinedrama.shared.guardAtEntry
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -47,6 +48,14 @@ private fun Method.isStaticContextToInt() =
     AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" &&
         parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
 
+/** True when this method calls a static `(Context)I`, the shape of the sheet's height method. */
+private fun Method.callsStaticContextToInt() = implementation?.instructions?.any { instruction ->
+    instruction.opcode == Opcode.INVOKE_STATIC &&
+        instruction.getReference<MethodReference>()?.let {
+            it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
+        } == true
+} == true
+
 /**
  * The comment sheet's height in pixels (`LX/0FRY;->LIZ(Context)I` on 47.4.3). It reads the
  * sheet's mode from PineDrama's server config and turns it into 68 or 73 percent of the content
@@ -71,14 +80,17 @@ internal object CommentSheetHeightFingerprint : Fingerprint(
  * 47.4.3). It asks the config for the mode, and when the mode is above 0 it sets the panel's
  * height from the method above and lets the list fill it by weight. A mode of 0 takes a fixed
  * height instead and never asks. 48.0.3 moved the sizing into the sheet's configuration pass
- * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls.
+ * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls. On 48.2.3 `p30(IZ)V` and
+ * `XP(Configuration)V` set the same weight but size the panel other ways; `eQ(Configuration)V` is
+ * still the one that asks the height method, so the panel is the one calling a static `(Context)I`.
  */
 internal object CommentPanelSizeFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/commentv2/commentpage/commonvideo/DefaultCommentPageContainerFragment;",
     returnType = "V",
     filters = listOf(fieldAccess(definingClass = "Landroid/widget/LinearLayout\$LayoutParams;", name = "weight")),
     custom = { method, _ ->
-        method.parameterTypes.map { it.toString() } in listOf(listOf("I", "Z"), listOf("Landroid/content/res/Configuration;"))
+        method.parameterTypes.map { it.toString() } in listOf(listOf("I", "Z"), listOf("Landroid/content/res/Configuration;")) &&
+            method.callsStaticContextToInt()
     },
 )
 
@@ -149,6 +161,38 @@ internal fun sheetModeCall(height: Method): MethodReference =
         instruction.getReference<MethodReference>()?.takeIf { it.parameterTypes.isEmpty() && it.returnType == "I" }
     } ?: throw PatchException("$PATCH: ${height.definingClass}->${height.name} asks for no sheet mode")
 
+/** The index of [method]'s call to the sheet [mode] when a move-result takes its answer next, or -1. */
+internal fun modeReadIndex(method: Method, mode: MethodReference): Int {
+    val instructions = method.implementation?.instructions?.toList() ?: return -1
+    val index = instructions.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_STATIC &&
+            instruction.getReference<MethodReference>()?.let {
+                it.definingClass == mode.definingClass && it.name == mode.name &&
+                    it.parameterTypes.isEmpty() && it.returnType == "I"
+            } == true
+    }
+    return if (index >= 0 && instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT) index else -1
+}
+
+/**
+ * The method whose mode read decides whether the panel is sized from the height method, with the
+ * index of that read. Up to 48.1.5 the panel method reads the mode itself. On 48.2.3 it asks a
+ * static `(Context)Z` beside the height method first (`LX/0Jm5;->LIZ(Context)Z`, called only by the
+ * sheet's sizing passes), which reads the mode as its first call and answers whether it is above 0.
+ */
+internal fun sheetModeLift(panel: Method, heightClass: ClassDef, mode: MethodReference): Pair<Method, Int> {
+    modeReadIndex(panel, mode).takeIf { it >= 0 }?.let { return panel to it }
+    val gates = heightClass.methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) && modeReadIndex(it, mode) == 0
+    }
+    val gate = gates.singleOrNull() ?: throw PatchException(
+        "$PATCH: ${panel.definingClass}->${panel.name} reads no sheet mode, and ${heightClass.type} " +
+            "has ${gates.size} mode checks, not one",
+    )
+    return gate to 0
+}
+
 @Suppress("unused")
 val commentSheetHeightPatch = bytecodePatch(
     name = "Open the comments at full height",
@@ -182,23 +226,18 @@ val commentSheetHeightPatch = bytecodePatch(
         )
 
         // The panel only asks for that height when the mode is above 0, so the mode it reads is
-        // lifted from 0 while the switch is on. The register is the panel method's own scratch,
+        // lifted from 0 while the switch is on. The register is the reading method's own scratch,
         // written again before anything else reads it.
         val panel = CommentPanelSizeFingerprint.method
-        val instructions = panel.implementation!!.instructions.toList()
-        val modeIndex = instructions.indexOfFirst { instruction ->
-            instruction.opcode == Opcode.INVOKE_STATIC &&
-                instruction.getReference<MethodReference>()?.let {
-                    it.definingClass == mode.definingClass && it.name == mode.name &&
-                        it.parameterTypes.isEmpty() && it.returnType == "I"
-                } == true
+        val (liftAt, modeIndex) = sheetModeLift(panel, CommentSheetHeightFingerprint.classDef, mode)
+        val lifted = if (liftAt === panel) {
+            panel
+        } else {
+            mutableClassDefBy(liftAt.definingClass).findMutableMethodOf(liftAt)
         }
-        val result = instructions.getOrNull(modeIndex + 1)
-        if (modeIndex < 0 || result?.opcode != Opcode.MOVE_RESULT) {
-            throw PatchException("$PATCH: ${panel.definingClass}->${panel.name} reads no sheet mode")
-        }
+        val result = lifted.implementation!!.instructions.elementAt(modeIndex + 1)
         val register = (result as OneRegisterInstruction).registerA
-        panel.addInstructions(
+        lifted.addInstructions(
             modeIndex + 2,
             """
                 invoke-static {v$register}, $EXTENSION->heightMode(I)I

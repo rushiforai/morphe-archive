@@ -22,6 +22,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.photos.feed.wirePhotosOptionalBooleanSupplier
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
 import app.zaxor.patches.photos.shared.GuardOutcome
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_SYSTEM
@@ -57,7 +58,7 @@ import org.w3c.dom.Element
 import java.io.File
 
 private const val DEFAULT_CLONE_PKG = "com.google.android.apps.photos.x0r"
-private const val DEFAULT_APP_LABEL = "Photos X0R"
+private const val DEFAULT_APP_LABEL = "Photos Aurora"
 private const val ICON_ALIAS_PREFIX = "com.google.android.apps.photos.zaxor.icon."
 private const val ACTION_MAIN = "android.intent.action.MAIN"
 private const val CATEGORY_LAUNCHER = "android.intent.category.LAUNCHER"
@@ -102,7 +103,7 @@ private val photosDeviceProfileOption = stringOption(
         "Stock (Real Device — Passthrough)" to "stock",
     ),
     title = "Initial Pixel device profile",
-    description = "Auto-locks to generation-isolated Pixel XL 4K Unlimited Original Quality by default, or use Hybrid (4K Unlimited + Pixel 10 AI in 1 app; switchable live in Photos X0R).",
+    description = "Auto-locks to generation-isolated Pixel XL 4K Unlimited Original Quality by default, or use Hybrid (4K Unlimited + Pixel 10 AI in 1 app; switchable live in Photos Aurora).",
     required = true,
 ) { it in setOf("auto", "hybrid_4k_ai", "pixel_xl", "pixel_5", "pixel_9_pro_xl", "pixel_10_pro_xl", "stock") }
 
@@ -213,6 +214,82 @@ val photosDeviceProfileSpoofPatch = patch(
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.DEVICE_PROFILE_SPOOF)
         applyPhotosDefault("photos_device_profile", photosDeviceProfileOption.value ?: "auto")
+        listOf(
+            "debug.photos.fondue",
+            "debug.photos.fondue_triggering",
+            "debug.photos.fondue_skip_face_count_check",
+            "debug.photos.kepler",
+            "debug.photos.kepler_gainmap",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_FONDUE_KEPLER_SUPPLIER")
+        }
+        listOf(
+            "debug.photos.enable_video_unblur",
+            "debug.photos.enable_varenyky_audio_magic_eraser",
+            "debug.photos.spotlight",
+            "debug.photos.spotlight_zoom",
+            "debug.photos.spotlight_slomo",
+            "debug.photos.unblur_2024_trigger",
+            "debug.photos.unblur_g6_v2_model",
+            "debug.photos.unblur_embedded",
+            "debug.photos.unblur_litert_gpu",
+            "debug.photos.enable_on_device_mi_prototype_features",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_VIDEO_AUDIO_SUPPLIER")
+        }
+        listOf(
+            "debug.photos.avoid_bitmap_recompress",
+            "debug.photos.enable_hdrnet_spotlight",
+            "debug.photos.enable_hdr_adjustment_slider",
+            "debug.photos.enable_epi_resolution_for_denoise_deblur_effect",
+            "debug.photos.enable_epi_resolution_for_unblur_effect",
+            "debug.photos.enchilada_hdr_slider",
+            "debug.photos.enchilada_magic_enhance_recipes_enabled",
+            "debug.photos.hdrify_for_sdr_images",
+            "debug.photos.hdrify_for_exported_motion_photo_frames",
+            "debug.photos.enable_pano_detailed_viewer",
+            "debug.photos.enable_background_blur",
+            "debug.photos.enable_magic_enhance_pregeneration",
+            "debug.photos.enchilada_magic_enhance_lite_recipes_enabled",
+            "debug.photos.enchilada_magic_enhance_lite_crop_and_rotate_enabled",
+            "debug.photos.hdrify_on_save",
+            "debug.photos.enable_eoy_raw_stream_download",
+            "debug.photos.filoli_hdrify_model_download",
+            "debug.photos.enable_extended_processing_api",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "AVOID_RECOMPRESS_SUPPLIER")
+        }
+        listOf(
+            "debug.photos.enable_face_retouch",
+            "debug.photos.enable_face_retouch_br",
+            "debug.photos.enable_face_detector_for_auto_crop",
+            "debug.photos.enable_auto_crop",
+            "debug.photos.enable_multi_asset_crop",
+            "debug.photos.enable_on_device_saliency_crop",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_FACE_RETOUCH_CROP_SUPPLIER")
+        }
+        listOf(
+            "debug.photos.enable_snapper_ui_for_pro_zoom",
+            "debug.photos.enable_snapper_video_boost",
+            "debug.photos.enable_skip_1080p_transcode_for_1080p_videos",
+            "debug.photos.enable_direct_local_video_uri_resolution",
+            "debug.photos.enable_eager_video_load",
+            "debug.photos.enable_precomputed_audio_waveforms",
+            "debug.photos.enable_editing_shared_album_videos",
+            "debug.photos.enable_separate_image_and_video_editing",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_VIDEO_PRO_BOOST_SUPPLIER")
+        }
+        listOf(
+            "debug.photos.enable_adaptive_initial_timeline_zoom",
+            "debug.photos.enable_double_tap_zoom_reconfiguration",
+            "debug.photos.enable_private_album_face_filtering",
+            "debug.photos.enable_shared_album_face_filtering",
+            "debug.photos.enable_new_face_grouping_ui",
+        ).forEach { flagKey ->
+            wirePhotosOptionalBooleanSupplier(flagKey, "LAB_TIMELINE_FACE_UI_SUPPLIER")
+        }
 
         // 1a. Structurally discover PixelGeneration enum, its unlimitedStorage/modernAi booleans,
         //     its provider interface, and Pixel Pro AI model-check classes (zero hardcoded obfuscation).
@@ -392,20 +469,50 @@ val photosDeviceProfileSpoofPatch = patch(
 // ---------------------------------------------------------------------------
 // 2. Unified GmsCore / MicroG-RE Support (+ Built-in Account Persistence Fix)
 // ---------------------------------------------------------------------------
+private val photosMicrogVariantOption = stringOption(
+    key = "microgVariant",
+    default = "microg_re",
+    values = mapOf(
+        "MicroG-RE / ReVanced GmsCore (Non-Root — Recommended)" to "microg_re",
+        "Morphe GmsCore (app.morphe.android.gms)" to "morphe_gms",
+        "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
+    ),
+    title = "MicroG runtime variant",
+    description = "Choose MicroG-RE (app.revanced.android.gms) or Morphe GmsCore (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
+    required = true,
+) { it in setOf("microg_re", "morphe_gms", "original_microg") }
+
 @Suppress("unused")
 val photosGmsCoreSupportPatch = patch(
     name = "GmsCore / MicroG-RE support",
-    description = "[Opt-In] • Routes Google Play Services bindings, permissions, push actions & signature checks through MicroG-RE for non-root installs and preserves active MicroG account across cold restarts",
-    default = false,
+    description = "[2 Features] • Routes Google Play Services accounts, auth, Phenotype/MDD, push actions & signature checks through MicroG-RE / Morphe GmsCore for non-root sign-in • Preserves active MicroG account across cold restarts & guards Android 16–17 Dynamite certificate crashes",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
     category(CATEGORY_SYSTEM)
     dependsOn(photosSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
+    photosMicrogVariantOption()
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.GMSCORE_SUPPORT)
         markPhotosFeatureApplied(PhotosFeatureId.FIX_SELECTED_ACCOUNT)
+
+        val variant = photosMicrogVariantOption.value ?: "microg_re"
+        val originalRomMode = variant == "original_microg"
+        val routeTable = if (originalRomMode) {
+            null
+        } else {
+            val vendor = if (variant == "morphe_gms") {
+                MicroGRouteTable.MORPHE_VENDOR_NAMESPACE
+            } else {
+                MicroGRouteTable.VENDOR_NAMESPACE
+            }
+            MicroGRouteTable(vendor)
+        }
+        currentPhotosState().microgRouteTable = routeTable
+        applyPhotosDefault("photos_microg_pkg", routeTable?.gmsPackage ?: "com.google.android.gms")
+        PhotosPatchKernel.ensurePhotosGoogleCertificatesDynamiteGuarded()
 
         // 2a. Preserve active MicroG account across cold restarts (AccountValidityMonitor + FrictionlessEligibility)
         var monitorHooked = false
@@ -485,37 +592,50 @@ val photosGmsCoreSupportPatch = patch(
             throw PatchException("Photos: AccountValidityMonitor and FrictionlessEligibility hooks not found.")
         }
 
-        // 2b. MicroG-RE manifest permissions, queries & spoof metadata
+        // 2b. MicroG-RE / Morphe GmsCore manifest permissions, queries & spoof metadata
         document("AndroidManifest.xml").use { manifest ->
             val root = manifest.documentElement
             val app = manifest.allElements("application").single()
 
-            for (el in manifest.allElements("*")) {
-                val attrs = when (el.tagName) {
-                    "permission", "uses-permission" -> listOf("android:name")
-                    else -> listOf("android:permission", "android:readPermission", "android:writePermission")
-                }
-                for (attr in attrs) {
-                    val cur = el.getAttribute(attr)
-                    if (el.tagName == "receiver" && attr == "android:permission" &&
-                        cur == "com.google.android.gms.permission.PHENOTYPE_UPDATE_BROADCAST"
-                    ) {
-                        el.removeAttribute(attr)
-                        continue
+            if (routeTable != null) {
+                for (el in manifest.allElements("*")) {
+                    val attrs = when (el.tagName) {
+                        "permission", "uses-permission", "uses-permission-sdk-23" -> listOf("android:name")
+                        else -> listOf("android:permission", "android:readPermission", "android:writePermission")
                     }
-                    val routed = MicroGRouteTable.PERMISSION_MAP[cur] ?: continue
-                    el.setAttribute(attr, routed)
+                    for (attr in attrs) {
+                        val cur = el.getAttribute(attr)
+                        if (el.tagName == "receiver" && attr == "android:permission" &&
+                            cur == "com.google.android.gms.permission.PHENOTYPE_UPDATE_BROADCAST"
+                        ) {
+                            el.removeAttribute(attr)
+                            continue
+                        }
+                        val routed = routeTable.permissionMap[cur] ?: continue
+                        el.setAttribute(attr, routed)
+                    }
                 }
-            }
-            for (act in manifest.allElements("action")) {
-                val routed = MicroGRouteTable.ACTION_MAP[act.getAttribute("android:name")] ?: continue
-                act.setAttribute("android:name", routed)
+                for (act in manifest.allElements("action")) {
+                    val routed = routeTable.actionMap[act.getAttribute("android:name")] ?: continue
+                    act.setAttribute("android:name", routed)
+                }
             }
 
             val queries = manifest.allElements("queries").firstOrNull { it.parentNode == root }
                 ?: manifest.createElement("queries").also { root.insertBefore(it, root.firstChild) }
-            queries.appendChild(manifest.photosEl("package", "android:name" to MicroGRouteTable.GMS_PACKAGE))
-            queries.appendChild(manifest.photosEl("package", "android:name" to MicroGRouteTable.MORPHE_GMS_PACKAGE))
+            val existingQueries = queries.directChildren("package")
+                .map { it.getAttribute("android:name") }
+                .toMutableSet()
+            val queryTargets = if (originalRomMode) {
+                listOf("com.google.android.gms")
+            } else {
+                listOf(MicroGRouteTable.GMS_PACKAGE, MicroGRouteTable.MORPHE_GMS_PACKAGE)
+            }
+            for (pkg in queryTargets) {
+                if (existingQueries.add(pkg)) {
+                    queries.appendChild(manifest.photosEl("package", "android:name" to pkg))
+                }
+            }
 
             fun upsertMeta(key: String, value: String) {
                 val existing = manifest.allElements("meta-data").firstOrNull { it.getAttribute("android:name") == key }
@@ -525,10 +645,14 @@ val photosGmsCoreSupportPatch = patch(
                     app.appendChild(manifest.photosEl("meta-data", "android:name" to key, "android:value" to value))
                 }
             }
-            upsertMeta("${MicroGRouteTable.GMS_PACKAGE}.SPOOFED_PACKAGE_NAME", PACKAGE_NAME)
-            upsertMeta("${MicroGRouteTable.GMS_PACKAGE}.SPOOFED_PACKAGE_SIGNATURE", GOOGLE_PHOTOS_LEGACY_SHA1)
-            upsertMeta("${MicroGRouteTable.VENDOR_NAMESPACE}.MICROG_PACKAGE_NAME", MicroGRouteTable.GMS_PACKAGE)
-            upsertMeta("${MicroGRouteTable.GMS_PACKAGE}.MICROG_PACKAGE_NAME", MicroGRouteTable.GMS_PACKAGE)
+            if (routeTable != null) {
+                upsertMeta("${routeTable.gmsPackage}.SPOOFED_PACKAGE_NAME", PACKAGE_NAME)
+                upsertMeta("${routeTable.gmsPackage}.SPOOFED_PACKAGE_SIGNATURE", GOOGLE_PHOTOS_LEGACY_SHA1)
+                upsertMeta("${routeTable.vendorNamespace}.MICROG_PACKAGE_NAME", routeTable.gmsPackage)
+                upsertMeta("${routeTable.gmsPackage}.MICROG_PACKAGE_NAME", routeTable.gmsPackage)
+            } else {
+                upsertMeta("org.microg.gms.SPOOF_SIGNATURE", "true")
+            }
         }
 
         val index = photosMethodsUsing(setOf("Unable to obtain package certificate history.", "com.google.android.gms.version"))
@@ -723,7 +847,8 @@ val photosGmsCoreSupportPatch = patch(
     }
 
     finalize {
-        val rewritten = PhotosPatchKernel.rewriteDexStringLiterals(mapper = MicroGRouteTable::mapDexString)
+        val routeTable = currentPhotosState().microgRouteTable ?: return@finalize
+        val rewritten = PhotosPatchKernel.rewriteDexStringLiterals(mapper = routeTable::mapDexString)
         if (rewritten < 30) {
             throw PatchException("Photos: MicroG-RE DEX router rewrote only $rewritten literals (expected >= 30).")
         }
@@ -744,12 +869,12 @@ private val photosClonePackageOption = stringOption(
 @Suppress("unused")
 val photosChangePackageNamePatch = patch(
     name = "Install beside stock Photos (Clone)",
-    description = "[Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities & DEX literals for side-by-side install",
+    description = "[Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities & DEX literals for side-by-side install (requires GmsCore / MicroG-RE support)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
     category(CATEGORY_SYSTEM)
-    dependsOn(photosSettingsMenuPatch)
+    dependsOn(photosSettingsMenuPatch, photosGmsCoreSupportPatch)
     extendWith(EXTENSION_FILE)
     photosClonePackageOption()
 
@@ -985,7 +1110,7 @@ private val photosIconPresetOption = stringOption(
         "Stealth Gallery" to "stealth",
     ),
     title = "Initial launcher icon preset",
-    description = "Real clean-room Adaptive Vector Launcher Icon (also switchable live inside Photos X0R).",
+    description = "Real clean-room Adaptive Vector Launcher Icon (also switchable live inside Photos Aurora).",
     required = true,
 ) { it in setOf("stock", "prism", "amoled", "emerald", "indigo", "stealth") }
 
@@ -1054,7 +1179,7 @@ private fun buildLegacyIconXml(base: String) = """
 @Suppress("unused")
 val photosCustomAppNameAndIconsPatch = patch(
     name = "Custom app name & launcher icons",
-    description = "[Opt-In • 6 Icons] • Custom Launcher Display Label (default: Photos X0R) • 6 Clean-Room Vector Adaptive Icons (Stock, Prism, AMOLED Black, Emerald, Cyber Indigo, Stealth) with Material You monochrome & live switching",
+    description = "[Opt-In • 6 Icons] • Custom Launcher Display Label (default: Photos Aurora) • 6 Clean-Room Vector Adaptive Icons (Stock, Prism, AMOLED Black, Emerald, Cyber Indigo, Stealth) with Material You monochrome & live switching",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -1180,8 +1305,8 @@ val photosCustomAppNameAndIconsPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosDisablePlayAutoUpdatesPatch = patch(
-    name = "Disable Play Store auto-updates",
-    description = "[Opt-In] • Sets versionCode to Int.MAX_VALUE so Google Play never overwrites non-Clone patched Photos X0R builds",
+    name = "Photos Play Store update shield",
+    description = "[Opt-In] • Sets versionCode to Int.MAX_VALUE so Google Play never overwrites non-Clone patched Photos Aurora builds",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)

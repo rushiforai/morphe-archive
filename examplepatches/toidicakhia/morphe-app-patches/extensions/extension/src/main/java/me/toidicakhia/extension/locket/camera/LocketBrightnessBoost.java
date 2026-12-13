@@ -5,16 +5,33 @@ import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/** Applies the Camera brightness boost switch when MainActivity is created. */
+/** Applies the Camera brightness boost switch to the main window. */
 public final class LocketBrightnessBoost {
+
+    private static float previousBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    private static boolean applied;
+
     private LocketBrightnessBoost() {
     }
 
     public static void apply(Activity activity) {
-        if (activity != null && LocketSettings.isCameraBrightnessBoostEnabled()) {
-            WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
-            attributes.screenBrightness = 1.0f;
-            activity.getWindow().setAttributes(attributes);
+        if (activity == null) {
+            return;
         }
+        WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
+        if (!LocketSettings.isPaused() && LocketSettings.isCameraBrightnessBoostEnabled()) {
+            if (!applied) {
+                previousBrightness = attributes.screenBrightness;
+                applied = true;
+            }
+            attributes.screenBrightness = 1.0f;
+        } else {
+            if (!applied) {
+                return;
+            }
+            attributes.screenBrightness = previousBrightness;
+            applied = false;
+        }
+        activity.getWindow().setAttributes(attributes);
     }
 }

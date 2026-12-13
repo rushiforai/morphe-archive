@@ -107,7 +107,10 @@ internal fun BytecodePatchContext.hookCenterPlaybackDrawables() {
 }
 
 private fun BytecodePatchContext.hookShadowSource(renderer: MutableClass): Boolean {
-    val shadow = runCatching { CenterPlaybackShadowFingerprint.match(renderer) }.getOrNull() ?: return false
+    // 21.49+ loads the shadow source in a helper class of the renderer.
+    val shadow = runCatching { CenterPlaybackShadowFingerprint.match(renderer) }.getOrNull()
+        ?: CenterPlaybackShadowFingerprint.matchOrNull()
+        ?: return false
     val method = shadow.method
     val index = shadow.instructionMatches.first().index
     val load = method.getInstruction(index) as? FiveRegisterInstruction ?: return false

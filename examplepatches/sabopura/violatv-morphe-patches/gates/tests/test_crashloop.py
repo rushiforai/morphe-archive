@@ -21,6 +21,8 @@ class Starts(unittest.TestCase):
 
         def adb(serial, *args):
             args = tuple(map(str, args))
+            if args == ("get-state",):
+                return "device"
             if args[:1] == ("install",):
                 return "Success"
             if args[:3] == ("shell", "am", "start"):

@@ -63,7 +63,8 @@ internal const val FIREBASE_INSTALLATIONS_URL = "https://firebaseinstallations.g
  * package header on every path first, then the certificate header, then the API key header, then
  * the connection returned. Every caller has to
  * be the Installations sign-up or token request through Firebase's own URL, or the patch refuses.
- * Found by reading 14.39.0 (2026-10-10).
+ * Found by reading 14.39.0 (2026-10-10). 14.47.0 folds the project into the sign-up's path text,
+ * so the path is read either way (2026-12-12).
  */
 @Suppress("unused")
 val fixPushNotificationsPatch = bytecodePatch(
@@ -118,9 +119,9 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
             val strings = caller.strings()
             val role = when {
                 "/authTokens:generate" in strings && "POST" in strings -> FirebaseRequest.TOKEN
-                "/installations" in strings && "x-goog-fis-android-iid-migration-auth" in strings && "POST" in strings ->
+                strings.namesInstallations("") && "x-goog-fis-android-iid-migration-auth" in strings && "POST" in strings ->
                     FirebaseRequest.CREATE
-                "/installations/" in strings && "DELETE" in strings -> FirebaseRequest.DELETE
+                strings.namesInstallations("/") && "DELETE" in strings -> FirebaseRequest.DELETE
                 else -> throw PatchException("$PATCH: Firebase's header builder has a caller it doesn't know, $caller; " +
                     "refuses before any edit")
             }
@@ -241,6 +242,13 @@ private fun Instruction.isHeaderWrite() = opcode == Opcode.INVOKE_VIRTUAL && cal
 } == true
 private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 private fun Method.strings() = instructions().mapNotNull { it.string() }.toSet()
+/**
+ * The Installations collection path ending in [end]: its own text through 14.46.0, or, from
+ * 14.47.0, one text with the project folded in ("projects/<project>/installations").
+ */
+private fun Set<String>.namesInstallations(end: String) = any { text ->
+    text == "/installations$end" || Regex("projects/[^/]+/installations$end").matches(text)
+}
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun MethodReference.hasShape(parameters: List<String>, result: String) =

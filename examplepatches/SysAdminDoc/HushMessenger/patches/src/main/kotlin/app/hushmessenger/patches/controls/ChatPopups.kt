@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -58,8 +59,8 @@ private fun Instruction.writes(register: Int) = opcode.setsRegister() && this is
 
 /**
  * The initializer's check of the Chats channel. [gates] is where it starts asking whether a chat head covers for a
- * channel below high, [scratch] holds the bound that check just compared and gets overwritten by the next instruction,
- * and [raise] starts Messenger's own raise of [channel].
+ * channel below high, [scratch] is the register that first gate overwrites without reading, and [raise] starts
+ * Messenger's own raise of [channel].
  */
 private class ChatRaiseSite(val gates: Int, val scratch: Int, val channel: Int, val raise: Int)
 
@@ -73,14 +74,18 @@ private fun Method.chatRaiseSite(): ChatRaiseSite? {
     val raise = (recreate downTo 0).firstOrNull { at ->
         code[at].methodRef()?.toString() == GET_IMPORTANCE && code[at].argumentRegisters().singleOrNull() == channel
     } ?: return null
-    // The channel's lower bound: importance 3 is where a chat head can stand in for the banner.
+    // The channel's lower bound: importance 3 is where a chat head can stand in for the banner. 589 loaded the 3 right
+    // before the compare, 590 hoists it 25 instructions up, so the bound is the compare whose register last took a 3.
     val bound = code.indices.filter { at ->
-        code[at].opcode == Opcode.IF_LT && at in 1 until raise && (code[at - 1] as? NarrowLiteralInstruction)?.narrowLiteral == 3 &&
-            (code[at] as TwoRegisterInstruction).registerB == (code[at - 1] as OneRegisterInstruction).registerA
+        code[at].opcode == Opcode.IF_LT && at in 1 until raise && (code[at] as TwoRegisterInstruction).registerB.let { limit ->
+            (at - 1 downTo 0).firstOrNull { code[it].writes(limit) }?.let { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == 3 } == true
+        }
     }.singleOrNull() ?: return null
-    val scratch = (code[bound - 1] as OneRegisterInstruction).registerA
     val gates = bound + 1
-    if (!code[gates].writes(scratch) || gates in jumpTargets()) return null
+    // The first gate overwrites a register without reading it (589's bound, 590's v0), so the hook's answer can go there.
+    val scratch = (code[gates] as? OneRegisterInstruction)?.registerA ?: return null
+    if (!code[gates].writes(scratch) || (code[gates] as? TwoRegisterInstruction)?.registerB == scratch ||
+        (code[gates] as? ThreeRegisterInstruction)?.registerC == scratch || gates in jumpTargets()) return null
     // The hook skips the gates, so nothing the raise reads may be set by them.
     val carried = (raise until recreate).mapNotNull { (code[it] as? TwoRegisterInstruction)?.registerB } + channel
     if ((gates until raise).any { at -> carried.any { code[at].writes(it) } }) return null

@@ -134,14 +134,19 @@ public final class Danmaku {
     }
 
     /**
-     * Sends [line] from [user] (shown as [name]) across [layer], unless it is empty or the chat filters hide it for
-     * what it [says] (a censored word as itself, as the chat's own rows are matched; the line shows its stars).
+     * Sends [line] from [user] (shown as [name]) across [layer], unless it is empty, the chat filters hide it for
+     * what it [says] (a censored word as itself, as the chat's own rows are matched; the line shows its stars), or
+     * danmaku's comment filter drops it. When danmaku.translate is on, foreign messages are translated off-thread first.
      */
     private static void send(Layer layer, Line line, String says, String user, String name) {
         if (line.plain().isEmpty()) return;
         String verdict = ChatVerdicts.of(user, name, says);
         if (ChatVerdicts.HIDE.equals(verdict)) return;
-        layer.add(line, ChatVerdicts.HIGHLIGHT.equals(verdict));
+        Line filtered = CommentFilter.apply(line, Settings.choice(Features.CHOICE_DANMAKU_CHAT_FILTER));
+        if (filtered == null) return;
+        boolean highlight = ChatVerdicts.HIGHLIGHT.equals(verdict);
+        Line immediate = DanmakuTranslate.enabled() ? DanmakuTranslate.submit(layer, filtered, highlight) : filtered;
+        if (immediate != null) layer.add(immediate, highlight);
     }
 
     /**
@@ -252,6 +257,11 @@ public final class Danmaku {
     /** The player of [layer] left: forgets the layer, unless a newer one took its place. */
     static void left(Layer layer) {
         if (current == layer) current = null;
+    }
+
+    /** Whether [layer] is still the active layer on screen. */
+    static boolean isCurrent(Layer layer) {
+        return current == layer;
     }
 
     static boolean on() {

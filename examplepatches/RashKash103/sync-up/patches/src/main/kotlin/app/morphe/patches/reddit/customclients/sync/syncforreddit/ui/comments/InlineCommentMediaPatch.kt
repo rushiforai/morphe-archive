@@ -124,6 +124,7 @@ val inlineCommentMediaPatch = bytecodePatch(
         inlineCommentMediaSettingsPatch,
         interceptHttpRequests,
         fadeDisabledRowsPatch,
+        commentColumnPatch,
     )
 
     compatibleWith(*SyncForRedditCompatible)

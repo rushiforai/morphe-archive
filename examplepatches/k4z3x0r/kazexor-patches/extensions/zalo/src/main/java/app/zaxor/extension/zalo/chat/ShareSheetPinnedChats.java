@@ -242,7 +242,7 @@ public final class ShareSheetPinnedChats {
                     CHAT_INFO_ROW_ID,
                     icon,
                     tint,
-                    vi ? "Ghim lên bảng Chia sẻ (X0R)" : "Pin to Share sheet (X0R)",
+                    vi ? "Ghim lên bảng Chia sẻ (Aurora)" : "Pin to Share sheet (Aurora)",
                     vi ? "Luôn hiện hội thoại này trên đầu danh sách Chia sẻ / Chuyển tiếp"
                         : "Always keep this chat at the top of Share & Forward sheet",
                     pinned

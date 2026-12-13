@@ -233,7 +233,7 @@
     "com.google.android.apps.photos": {
       "app_name": "Google Photos",
       "package_name": "com.google.android.apps.photos",
-      "our_patch_count": 36,
+      "our_patch_count": 37,
       "external_providers_count": 13,
       "external_providers": [
         {
@@ -763,7 +763,7 @@
             "8.1.0.1016919706"
           ],
           "kazexor_patch_names": [
-            "Remove telemetry & analytics"
+            "Photos zero-telemetry privacy shield"
           ],
           "rationale": "Equivalent telemetry & analytics removal already implemented"
         },
@@ -1034,7 +1034,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Skip mandatory version upgrade gates' in patches-list.json."
         },
@@ -2270,7 +2270,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Live Remote Config flag inspector' in patches-list.json."
         },
@@ -2398,7 +2398,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Aurora X0R settings hub' in patches-list.json."
         },
@@ -2416,7 +2416,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Equivalent email login option already implemented"
         },
@@ -2491,7 +2491,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Firebase signature header compatibility' in patches-list.json."
         },
@@ -2712,7 +2712,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket X0R Core & Aurora Hub"
+            "Locket Core & Aurora Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Media upload size inspector HUD' in patches-list.json."
         },
@@ -2838,7 +2838,7 @@
     "com.netflix.mediaclient": {
       "app_name": "Netflix",
       "package_name": "com.netflix.mediaclient",
-      "our_patch_count": 71,
+      "our_patch_count": 72,
       "external_providers_count": 1,
       "external_providers": [
         {
@@ -3106,7 +3106,7 @@
     "com.zing.zalo": {
       "app_name": "Zalo",
       "package_name": "com.zing.zalo",
-      "our_patch_count": 60,
+      "our_patch_count": 61,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -3192,7 +3192,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Zalo X0R Core & Aurora Hub"
+            "Zalo Core & Aurora Hub"
           ],
           "rationale": "Equivalent ARM64 native signature bypass already implemented"
         },
@@ -3231,7 +3231,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Zalo X0R Core & Aurora Hub"
+            "Zalo Core & Aurora Hub"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3266,7 +3266,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Zalo X0R Core & Aurora Hub"
+            "Zalo Core & Aurora Hub"
           ],
           "rationale": "Equivalent ARM64 native signature bypass already implemented"
         },
@@ -3286,7 +3286,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Zalo X0R Core & Aurora Hub"
+            "Zalo Core & Aurora Hub"
           ],
           "rationale": "Equivalent ARM64 native tamper bypass already implemented"
         },
@@ -3364,7 +3364,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Custom App Name"
+            "Zalo custom app name"
           ],
           "rationale": "Equivalent custom Zalo app name already implemented"
         },
@@ -4579,7 +4579,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Zalo X0R Core & Aurora Hub"
+            "Zalo Core & Aurora Hub"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5139,7 +5139,7 @@
           "rationale": "Equivalent Zalo Video recommendation hiding already implemented"
         }
       ],
-      "live_patch_count": 60,
+      "live_patch_count": 61,
       "status_breakdown": {
         "ALREADY_IMPLEMENTED": 97,
         "DUPLICATE": 2,
@@ -5150,7 +5150,7 @@
     "com.google.android.apps.maps": {
       "app_name": "Google Maps",
       "package_name": "com.google.android.apps.maps",
-      "our_patch_count": 48,
+      "our_patch_count": 49,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": [],

@@ -13,18 +13,18 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
-/** Locket's own profile-sheet row composable (`kcf.c` in 2.2.0). */
+/** Locket's own profile-sheet row composable (`adf.c` in 2.2.3). */
 private const val SETTINGS_ROW_METHOD =
-    "Lkcf;->c(Lobf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
-        "Ljava/lang/String;JZZLj26;II)V"
+    "Ladf;->c(Lecf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
+        "Ljava/lang/String;JZZLo26;II)V"
 
 /**
  * Adds the Locket Extra entry to the Support section of Locket's profile menu
  * and enables the native Extra dialog.
  *
- * <p>Locket 2.2.0 renders the profile/settings sheet with Jetpack Compose.
- * The Support section lambda (`mx5.invoke`) already emits its five stock rows
- * through `kcf.c`; a copy of the last row call is appended after it, with the
+ * <p>Locket 2.2.3 renders the profile/settings sheet with Jetpack Compose.
+ * The Support section lambda (`sx5.invoke`) already emits its five stock rows
+ * through `adf.c`; a copy of the last row call is appended after it, with the
  * gear icon and a "Locket Extra" title, using the `LocketExtraEntry` click
  * handler. The Extra row therefore sits after "Report a problem", matching
  * the main-branch placement in the Support section.
@@ -71,17 +71,17 @@ internal val locketExtraMenuPatch = bytecodePatch(
                     ?.toString() == SETTINGS_ROW_METHOD
         }
         if (rowCall < 0) {
-            throw PatchException("Could not find the Support row composable in mx5.invoke.")
+            throw PatchException("Could not find the Support row composable in sx5.invoke.")
         }
 
-        // The stock call is `kcf.c(SUPPORT, menu_error, 20.41f, 20.41f, click,
+        // The stock call is `adf.c(SUPPORT, menu_error, 20.41f, 20.41f, click,
         // null, null, 0, false, false, composer, 0xd86, 0x3e0)`. Keep the
         // composer in v0, switch the icon to the gear, pass the Extra title in
         // str2 (v14), and clear the `str2` default bit in i3.
         supportMethod.addInstructions(
             rowCall + 1,
             """
-                sget-object v8, Lobf;->H0:Lobf;
+                sget-object v8, Lecf;->H0:Lecf;
                 const v9, 0x7f070185
                 const v10, 0x41a347ae
                 const v11, 0x41a347ae
@@ -90,12 +90,12 @@ internal val locketExtraMenuPatch = bytecodePatch(
                 const/4 v13, 0x0
                 const-string v14, "Locket Extra"
                 const-wide/16 v15, 0x0
-                const/4 v17, 0x0
-                const/4 v18, 0x0
+                const/16 v17, 0x0
+                const/16 v18, 0x0
                 move-object/from16 v19, v0
                 const/16 v20, 0xd86
                 const/16 v21, 0x3a0
-                invoke-static/range {v8 .. v21}, Lkcf;->c(Lobf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLj26;II)V
+                invoke-static/range {v8 .. v21}, Ladf;->c(Lecf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLo26;II)V
             """
         )
     }

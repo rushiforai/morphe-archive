@@ -1,6 +1,6 @@
 # KazeXor Patches — Provenance, Originality & Classification Ledger
 
-> **Focused 5-App Portfolio:** **5 Applications · 280 Modular Studio & Feature Patches · 5 Extension Modules + `shared-ui` + `native/kxguard/`** (`0` upstream-modified Kotlin/Java/C sources, `0` prebuilt third-party binaries, `0/280` exact patch-name collisions across 332 tracked external repos)  
+> **Focused 8-App Portfolio:** **8 Applications · 463 Modular Studio & Feature Patches · 8 Extension Modules + `shared-ui` + `native/kxguard/`** (`0` upstream-modified Kotlin/Java/C sources, `0` prebuilt third-party binaries)  
 > **Upstream Repository Directory:** [`docs/UPSTREAM.md`](UPSTREAM.md) · **Legal Notices:** [`NOTICE`](../NOTICE) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)
 
 This document records the code-level provenance audit of every retained module in KazeXor Patches. It distinguishes independently developed KazeXor code from attributed open-source references and framework infrastructure, documents honest historical exposure where prior community solutions were studied before clean-room re-architecture, and records the permanent removal of 44 overlapping/consolidated third-party apps (Google Maps was independently re-architected from scratch as a clean-room suite).
@@ -72,3 +72,20 @@ To eliminate overlapping third-party app bundles, inflated patch counts, copied 
 2. **30-App Earlier Consolidation (`9147003e` & `1d30613d`):** Removed 29 applications in `v1.93.0` plus InShot in `v1.95.0`.
 3. **Policy-Violating & Copied Patch Purges (`edb3b886`):** Removed Google Photos `photosSpoofFeaturesPatch`, all 12 copied `capcut/pro/` files, and all previously present View-Once/screenshot/paywall bypasses.
 4. **Unlicensed (`NONE`/`NOASSERTION`) Exclusion:** Enforced programmatically by `scripts/feature_gap_gate.py --strict` via a positive SPDX license allowlist (`GPL-3.0`, `LGPL-3.0`, `MIT`, `Apache-2.0`, `BSD-2/3-Clause`, `ISC`, `CC0-1.0`).
+
+
+### Spotify X0R Suite — 40 Clean-Room Patches (2026-12-13)
+- Target: `com.spotify.music` `9.2.8.2987` (`minAPI24`, SHA-256 `E1E2008E305724928F16DB980CCE2FDEA03B6BC4AD3A4747C1CA89C60D7FCD9F`).
+- Sources: `patches/src/main/kotlin/app/zaxor/patches/spotify/**` (16 Kotlin files, 40 modular patches) and `extensions/spotify/src/main/java/app/zaxor/extension/spotify/**` (11 Java files, integrating `shared-ui` Aurora X0R v5.1).
+- Origin: 100% clean-room original KazeXor engineering from first-principles DEX/resource analysis of stock `9.2.8.2987` (`dexlib2` + `aapt2`). No third-party Spotify patch source code, fingerprints, or algorithms were copied or translated; zero patch name collisions across all 242 external entries in `docs/FEATURE_GAP_MATRIX.json` (verified by `SpotifyPatchLogicTest`); zero raw reflection; zero root/Xposed APIs; zero payment/DRM/entitlement bypasses.
+- External dependencies: Morphe patcher/framework (`GPL-3.0`, build-time), KazeXor `shared-ui` Aurora X0R v5.1 (`GPL-3.0`, first-party), standard Android API 26+ SDK classes (`AudioManager`, `AudioDeviceCallback`, `AudioEffect`, `SensorManager`, `Window.Callback`, `ShortcutManager`), and test-only `junit:junit:4.13.2` (`EPL-1.0`) + `org.json:json:20240303` (`JSON License`).
+
+### Messenger X0R Suite — 111 Clean-Room Patches (2026-12-13)
+- Target: `com.facebook.orca` `590.0.0.61.199`.
+- Sources: `patches/src/main/kotlin/app/zaxor/patches/messenger/**` and `extensions/messenger/src/main/java/app/zaxor/extension/messenger/**` (integrating `shared-ui` Aurora X0R v5.1).
+- Origin: 100% clean-room original KazeXor engineering (`modified_by=0`, zero copied upstream Kotlin/Java/XML sources, zero root/Xposed APIs).
+
+### Instagram X0R Suite — 31 Clean-Room Patches (2026-12-13)
+- Target: `com.instagram.android` `458.0.0.58.163`, `457.0.0.55.73`.
+- Sources: `patches/src/main/kotlin/app/zaxor/patches/instagram/**` and `extensions/instagram/src/main/java/app/zaxor/extension/instagram/**` (integrating `shared-ui` Aurora X0R v5.1).
+- Origin: 100% clean-room original KazeXor engineering (`modified_by=0`, zero copied upstream Kotlin/Java/XML sources, zero root/Xposed APIs).

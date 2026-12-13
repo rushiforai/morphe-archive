@@ -315,7 +315,7 @@ public final class PhotosWaveVController {
                         PhotosI18n.t("Partial SHA-256 duplicate audit", "Kiểm tra ảnh trùng bằng SHA-256"),
                         report, false,
                         PhotosI18n.t("Copy Report", "Chép báo cáo"), () -> {
-                            PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R Duplicates", report);
+                            PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora Duplicates", report);
                             Toast.makeText(activity, PhotosI18n.t("Report copied", "Đã sao chép báo cáo"),
                                     Toast.LENGTH_SHORT).show();
                         },
@@ -615,7 +615,7 @@ public final class PhotosWaveVController {
                         canScrub ? () -> ((PhotosSettingsActivity) activity).launchSafPickExifJpeg() : null,
                         canScrub ? PhotosI18n.t("Close", "Đóng") : null, null,
                         PhotosI18n.t("Copy", "Chép"), () -> {
-                            PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R EXIF Audit", msg);
+                            PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora EXIF Audit", msg);
                             Toast.makeText(activity, PhotosI18n.t("Copied securely", "Đã chép an toàn"),
                                     Toast.LENGTH_SHORT).show();
                         });

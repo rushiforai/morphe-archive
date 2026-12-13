@@ -617,9 +617,19 @@ public final class AuroraTokens {
         return (conf.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, Integer> SYSTEM_COLOR_ID_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>(16);
+
     private static int resolveSystemColor(Context context, String name) {
         try {
-            int id = context.getResources().getIdentifier(name, "color", "android");
+            Integer cachedId = SYSTEM_COLOR_ID_CACHE.get(name);
+            int id;
+            if (cachedId != null) {
+                id = cachedId;
+            } else {
+                id = context.getResources().getIdentifier(name, "color", "android");
+                SYSTEM_COLOR_ID_CACHE.putIfAbsent(name, id);
+            }
             if (id != 0) return context.getResources().getColor(id, context.getTheme());
         } catch (Throwable ignored) { }
         return 0;

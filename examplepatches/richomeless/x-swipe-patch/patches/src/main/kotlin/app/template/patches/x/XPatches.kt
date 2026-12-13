@@ -30,29 +30,32 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
-        AppTarget(version = "12.48.1-prod.01")
+        AppTarget(version = "12.50.0-prod.01")
     )
 )
 
 /**
- * Event handler lambda of the X video viewer (androidx.compose.runtime.p2 after R8 merging).
- * The only constructor of that class with these 9 captured parameters. X 12.46.1-prod.01 only.
- * (12.43.0 used androidx.compose.material3.m3 with m1/k/t1/n; the names change every release.)
+ * Event handler of the X video viewer, X 12.50.0-prod.01. R8 now merges many lambdas into one class
+ * (ai.x.grok.bots.rendercards.a4); a byte tag picks which lambda an instance is, and the viewer's
+ * handler is tag 7 (it is the default branch of a4.invoke, the one that compares with h7).
+ * The class has one constructor: 9 captured objects and the tag.
+ * (Names change every release; 12.48.1 used androidx.compose.runtime.p2 with 9 typed parameters.)
  */
 private object ViewerHandlerConstructorFingerprint : Fingerprint(
-    definingClass = "Landroidx/compose/runtime/p2;",
+    definingClass = "Lai/x/grok/bots/rendercards/a4;",
     name = "<init>",
     returnType = "V",
     parameters = listOf(
-        "Landroidx/compose/runtime/n1;",
-        "Lcom/x/video/tab/l;",
-        "Lkotlin/jvm/functions/Function1;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/u1;",
-        "Lkotlinx/coroutines/channels/m;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/n1;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "B",
     ),
 )
 
@@ -88,16 +91,18 @@ val swipeFullscreenPatch = patch(
             "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS;->install(Landroid/app/Application;)V"
         )
 
-        // 2) Capture the viewer event handler and the "fullscreen clicked" event (m7.a).
-        //    Insert-only before return-void, reusing the existing local register v0.
+        // 2) Capture the viewer event handler and the "orientation toggled" event (h7.a).
+        //    Insert-only before return-void. This constructor has no local registers, so the
+        //    parameter registers (already stored in fields by then) are reused: p0 = the lambda,
+        //    p10 = its tag. The extension keeps only the viewer's tag; p1 carries the event.
         val constructor = ViewerHandlerConstructorFingerprint.method
         val returnIndex = constructor.implementation!!.instructions.count() - 1
         constructor.addInstructions(
             returnIndex,
             """
-                invoke-static {p0}, $EXTENSION_CLASS;->register(Ljava/lang/Object;)V
-                sget-object v0, Lcom/x/video/tab/w7;->a:Lcom/x/video/tab/w7;
-                invoke-static {v0}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
+                invoke-static {p0, p10}, $EXTENSION_CLASS;->register(Ljava/lang/Object;I)V
+                sget-object p1, Lcom/x/video/tab/h7;->a:Lcom/x/video/tab/h7;
+                invoke-static {p1}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
             """
         )
     }

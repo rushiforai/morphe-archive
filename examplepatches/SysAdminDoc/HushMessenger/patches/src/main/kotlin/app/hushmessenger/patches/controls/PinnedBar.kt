@@ -223,11 +223,35 @@ internal fun Method.isPinnedOptionsMaker(): Boolean =
         code().any { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == PINNED_LOAD_OPTIONS }
 
 /**
+ * The locator behind 590's wrapper, `LX/1Gg;->A02(session, I, id)`, whose whole body checks the session against the
+ * middle number, then asks the locator (`LX/1Gg;->A01(session, id)`) with the id and returns its answer. Null for any
+ * other method, the locator itself included.
+ */
+private fun MethodReference.wrappedLocator(classOf: (String) -> ClassDef?): MethodReference? {
+    val types = parameterTypes.map { it.toString() }
+    if (types.size != 3 || !types[0].startsWith("L") || types[1] != "I" || types[2] != "I") return null
+    val wrapper = classOf(definingClass)?.methods?.singleOrNull { it.hookId() == toString() }?.takeIf { it.isStatic() } ?: return null
+    val code = wrapper.code()
+    val session = (wrapper.implementation?.registerCount ?: return null) - 3
+    if (code.size != 4) return null
+    val check = code[0].method()?.takeIf { code[0].opcode == Opcode.INVOKE_STATIC } ?: return null
+    val ask = code[1].method()?.takeIf { code[1].opcode == Opcode.INVOKE_STATIC } ?: return null
+    fun FiveRegisterInstruction.args() = listOf(registerC, registerD).take(registerCount)
+    if (check.returnType != "V" || check.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;", "I") ||
+        (code[0] as FiveRegisterInstruction).let { it.registerCount != 2 || it.args() != listOf(session, session + 1) }) return null
+    if (ask.returnType != returnType || ask.parameterTypes.map { it.toString() } != listOf(types[0], "I") ||
+        (code[1] as FiveRegisterInstruction).let { it.registerCount != 2 || it.args() != listOf(session, session + 2) }) return null
+    val result = (code[2] as? OneRegisterInstruction)?.registerA?.takeIf { code[2].opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+    return ask.takeIf { code[3].opcode == Opcode.RETURN_OBJECT && (code[3] as OneRegisterInstruction).registerA == result }
+}
+
+/**
  * The count helper's load: the loader it unwraps from the account's locator (a numbered lookup, then a static unwrap and
  * a cast to the loader), the options, and the field of the answer it counts, whose type serves the message row interface.
  * The options come from the maker the helper calls, one of [makers]. The armv7 builds' helper fills its own in place, and
- * then the build's one maker, which See all calls, makes the same. Null when the method has no load or any part of that
- * changed.
+ * then the build's one maker, which See all calls, makes the same. 590's helper asks the locator through a wrapper
+ * ([wrappedLocator]), and the recipe names the locator itself with the id the helper hands the wrapper. Null when the
+ * method has no load or any part of that changed.
  */
 internal fun Method.pinnedLoadSite(classOf: (String) -> ClassDef?, makers: List<String>): PinnedLoadSite? {
     val code = code()
@@ -243,10 +267,12 @@ internal fun Method.pinnedLoadSite(classOf: (String) -> ClassDef?, makers: List<
     val locatorAt = (cast - 3 downTo 0).firstOrNull {
         code[it].opcode == Opcode.INVOKE_STATIC && code[it].method()?.returnType == holder
     } ?: return null
-    val locator = code[locatorAt].method()!!
+    val asked = code[locatorAt].method()!!
+    val wrapped = asked.wrappedLocator(classOf)
+    val locator = wrapped ?: asked
     if (locator.parameterTypes.size != 2 || locator.parameterTypes[1].toString() != "I" ||
         !locator.parameterTypes[0].toString().startsWith("L")) return null
-    val idRegister = (code[locatorAt] as FiveRegisterInstruction).registerD
+    val idRegister = (code[locatorAt] as FiveRegisterInstruction).let { if (wrapped != null) it.registerE else it.registerD }
     val id = (locatorAt - 1 downTo 0).firstOrNull {
         (code[it].opcode == Opcode.CONST || code[it].opcode == Opcode.CONST_16 || code[it].opcode == Opcode.CONST_4) &&
             (code[it] as OneRegisterInstruction).registerA == idRegister
@@ -345,7 +371,9 @@ internal fun Method.publishesPinnedJumps(manager: String, classOf: (String) -> C
         if (params.size != 3 || params[1] != LIFECYCLE_OWNER || params[2] != STRING) continue
         val args = code[i] as FiveRegisterInstruction
         val key = code[i - 1]
-        if (key.opcode != Opcode.CONST_STRING || key.text() != PINNED_RESULT_KEY || (key as OneRegisterInstruction).registerA != args.registerF) continue
+        // 589's string pool puts the key past 65535, so it loads with the jumbo form.
+        if ((key.opcode != Opcode.CONST_STRING && key.opcode != Opcode.CONST_STRING_JUMBO) || key.text() != PINNED_RESULT_KEY ||
+            (key as OneRegisterInstruction).registerA != args.registerF) continue
         val made = (i - 1 downTo 0).firstOrNull {
             code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as OneRegisterInstruction).registerA == args.registerD
         } ?: continue

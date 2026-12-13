@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-29.
  */
 package app.morphe.patches.music.navigation.components
@@ -25,7 +26,7 @@ private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
  * at all, so it never gets a restored Samples tab.
  */
 private val SAMPLES_TAB_VERSIONS =
-    setOf("8.12.54", "8.28.54", "8.30.54", "9.15.51", "9.40.51", "9.45.51")
+    setOf("8.12.54", "8.28.54", "8.30.54", "9.15.51", "9.40.51", "9.45.51", "9.50.51")
 
 /** Whether the app of this version has the Samples feed the restored Samples tab opens. */
 internal fun BytecodePatchContext.supportsSamplesTab(): Boolean {

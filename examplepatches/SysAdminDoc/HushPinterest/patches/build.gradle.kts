@@ -925,11 +925,16 @@ tasks.withType<Test>().configureEach {
 // Patcher 2.7.0 stopped shipping kotlin-reflect. Without it an option's KType prints
 // "java.lang.String (Kotlin reflection is not available)" into patches-list.json instead of
 // "kotlin.String". The list generator is the one reader of option types, so only its classpath
-// gets it.
-val patchListReflect: Configuration by configurations.creating
+// gets it. The dependency is declared on a scope and resolved through its own configuration,
+// since Gradle 9 deprecates the `by configurations.creating` delegate. The resolvable one keeps
+// the old name, so the resolved-dependency report lists the same graph under it.
+val patchListReflectDependencies = configurations.dependencyScope("patchListReflectDependencies")
+val patchListReflect = configurations.resolvable("patchListReflect") {
+    extendsFrom(patchListReflectDependencies.get())
+}
 
 dependencies {
-    patchListReflect(libs.kotlin.reflect)
+    add(patchListReflectDependencies.name, libs.kotlin.reflect)
 
     compileOnly(libs.morphe.patcher)
 
@@ -1250,7 +1255,7 @@ tasks {
         // order that can actually pass.
         dependsOn(jar)
 
-        classpath = sourceSets["main"].runtimeClasspath + patchListReflect
+        classpath = sourceSets["main"].runtimeClasspath + patchListReflect.get()
         mainClass.set("app.morphe.util.PatchListGeneratorKt")
         args(project.version.toString())
     }

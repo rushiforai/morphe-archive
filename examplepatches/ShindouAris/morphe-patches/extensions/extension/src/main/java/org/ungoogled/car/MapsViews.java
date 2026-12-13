@@ -165,15 +165,20 @@ final class MapsViews {
 
     /** The cards on screen. */
     static List<Rect> cards(View root) {
+        return cards(root, null);
+    }
+
+    static List<Rect> cards(View root, View excluded) {
         if (root == null || root.getWidth() == 0 || root.getHeight() == 0) return Collections.emptyList();
         long rootArea = (long) root.getWidth() * root.getHeight();
         List<Rect> cards = new ArrayList<>();
-        cards(root, rootArea / 200, rootArea * 98 / 100, cards);
+        cards(root, excluded, rootArea / 200, rootArea * 98 / 100, cards);
         return cards;
     }
 
-    private static void cards(View view, long minArea, long maxArea, List<Rect> out) {
-        if (!view.isShown() || view instanceof android.view.SurfaceView || view instanceof android.view.TextureView) {
+    private static void cards(View view, View excluded, long minArea, long maxArea, List<Rect> out) {
+        if (view == excluded || !view.isShown() || view instanceof android.view.SurfaceView
+                || view instanceof android.view.TextureView) {
             return;
         }
         Rect visible = new Rect();
@@ -185,7 +190,7 @@ final class MapsViews {
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) cards(group.getChildAt(i), minArea, maxArea, out);
+            for (int i = 0; i < group.getChildCount(); i++) cards(group.getChildAt(i), excluded, minArea, maxArea, out);
         }
     }
 

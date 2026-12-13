@@ -82,7 +82,7 @@ public final class LiquidGlassTabBar {
     private static final WeakHashMap<View, Boolean> ATTACHED = new WeakHashMap<>();
     private static WeakReference<Controller> ACTIVE_CONTROLLER = new WeakReference<>(null);
 
-        private static final String INTERACTIVE_HIGHLIGHT_SHADER =
+    private static final String INTERACTIVE_HIGHLIGHT_SHADER =
             "uniform float2 size;\n" +
             "layout(color) uniform half4 color;\n" +
             "uniform float radius;\n" +
@@ -126,6 +126,13 @@ public final class LiquidGlassTabBar {
             });
         } catch (Throwable t) {
             Log.e(TAG, "attach failed", t);
+        }
+    }
+
+    public static void wakeMiniPlayerVisualizer() {
+        Controller ctrl = ACTIVE_CONTROLLER.get();
+        if (ctrl != null) {
+            ctrl.wakeMiniVisualizer();
         }
     }
 
@@ -262,6 +269,10 @@ public final class LiquidGlassTabBar {
         private final float[] tmpW = new float[1];
 
         private final HashSet<View> ancestorSet = new HashSet<>();
+        private final ArrayList<View> baseChain = new ArrayList<>();
+        private final int[] tmpLoc3 = new int[2];
+        private Drawable themeWindowBg;
+        private boolean baseLogged = false;
         private final WeakHashMap<View, Drawable> miniOriginalBg = new WeakHashMap<>();
         private final WeakHashMap<View, MiniPlayerGlassDrawable> miniDrawables = new WeakHashMap<>();
         private ViewGroup miniPager;
@@ -354,6 +365,18 @@ public final class LiquidGlassTabBar {
             bar.addOnAttachStateChangeListener(this);
             bar.addOnLayoutChangeListener(this);
             if (bar.isAttachedToWindow()) onViewAttachedToWindow(bar);
+        }
+
+        void wakeMiniVisualizer() {
+            if (!attached) return;
+            bar.post(() -> {
+                if (!attached || isPlayerExpanded()) return;
+                for (View page : miniDrawables.keySet()) {
+                    if (page != null && page.isAttachedToWindow() && page.isShown()) {
+                        page.postInvalidateOnAnimation();
+                    }
+                }
+            });
         }
 
         private int lensPad() {
@@ -1553,6 +1576,56 @@ public final class LiquidGlassTabBar {
             }
         }
 
+                private void drawBackdropBase(Canvas c, View content, int winLeft, int winTop, int rootW, int rootH) {
+            baseChain.clear();
+            ViewParent p = content.getParent();
+            while (p instanceof View) {
+                baseChain.add((View) p);
+                p = p.getParent();
+            }
+            boolean any = false;
+            for (int i = baseChain.size() - 1; i >= 0; i--) {
+                View a = baseChain.get(i);
+                Drawable d = a.getBackground();
+                if (d == null || d.getBounds().isEmpty()) continue;
+                a.getLocationInWindow(tmpLoc3);
+                int save = c.save();
+                c.translate(tmpLoc3[0] - winLeft, tmpLoc3[1] - winTop);
+                d.draw(c);
+                c.restoreToCount(save);
+                any = true;
+            }
+            if (!any) {
+                if (themeWindowBg == null) {
+                    try {
+                        TypedValue tv = new TypedValue();
+                        Context ctx = content.getContext();
+                        if (ctx.getTheme().resolveAttribute(android.R.attr.windowBackground, tv, true)) {
+                            if (tv.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                                    && tv.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+                                themeWindowBg = new ColorDrawable(tv.data);
+                            } else if (tv.resourceId != 0) {
+                                themeWindowBg = ctx.getDrawable(tv.resourceId);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (themeWindowBg != null) {
+                    themeWindowBg.setBounds(0, 0, rootW, rootH);
+                    int save = c.save();
+                    c.translate(-winLeft, -winTop);
+                    themeWindowBg.draw(c);
+                    c.restoreToCount(save);
+                    any = true;
+                }
+            }
+            if (!baseLogged) {
+                baseLogged = true;
+                Log.i(TAG, "backdrop base drawn: " + any + ", parents with background: " + baseChain.size());
+            }
+                }
+
         private void captureBackdrop(RenderNode node, int winLeft, int winTop, int w, int h,
                                      View root, int rootW, int rootH) {
             if (w <= 0 || h <= 0) return;
@@ -1572,7 +1645,8 @@ public final class LiquidGlassTabBar {
 
             capturing = true;
             Canvas c = node.beginRecording(w, h);
-            try {
+              try {
+                drawBackdropBase(c, content, winLeft, winTop, rootW, rootH);
                 c.translate(dx, dy);
                 drawViewExcludingTargets(c, content, rl, rt, rr, rb, rootW, rootH);
             } catch (Throwable t) {
@@ -1705,6 +1779,7 @@ public final class LiquidGlassTabBar {
         /** Glass behind one mini-player capsule page. Every page has its own instance. */
         private final class MiniPlayerGlassDrawable extends Drawable {
             private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final MiniPlayerVisualizer visualizer = new MiniPlayerVisualizer();
             private final RectF rect = new RectF();
             private final Path path = new Path();
             private final float[] key = new float[16];
@@ -1792,6 +1867,10 @@ public final class LiquidGlassTabBar {
                 int surfAlpha = computeSurfaceTintAlpha(dark);
                 surfacePaint.setColor(dark ? Color.argb(surfAlpha, 24, 24, 28) : Color.argb(surfAlpha, 245, 247, 252));
                 canvas.drawRoundRect(rect, radius, radius, surfacePaint);
+
+                if (!isPlayerExpanded() && visualizer.draw(canvas, page, rect, radius, density)) {
+                    page.postInvalidateOnAnimation();
+                }
 
                 drawBloomRim(canvas, rect, radius, 0.75f, -45f);
             }

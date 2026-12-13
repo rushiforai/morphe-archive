@@ -651,7 +651,7 @@ public final class PhotosRawAndAnalyticsEngine {
         accentP.setColor(0xFF38BDF8);
         accentP.setTypeface(Typeface.MONOSPACE);
         accentP.setTextSize(28f);
-        c.drawText("PHOTOS X0R · 100% OFFLINE ANALYTICS", 86f, 194f, accentP);
+        c.drawText("PHOTOS Hub · 100% OFFLINE ANALYTICS", 86f, 194f, accentP);
 
         Paint bigStat = new Paint(Paint.ANTI_ALIAS_FLAG);
         bigStat.setColor(0xFF34D399);
@@ -713,7 +713,7 @@ public final class PhotosRawAndAnalyticsEngine {
         Paint footP = new Paint(Paint.ANTI_ALIAS_FLAG);
         footP.setColor(0xFF64748B);
         footP.setTextSize(24f);
-        c.drawText("Generated locally by KazeXor Photos X0R · Zero cloud upload", 86f, h - 88f, footP);
+        c.drawText("Generated locally by KazeXor Photos Aurora · Zero cloud upload", 86f, h - 88f, footP);
         return bmp;
     }
 
@@ -759,7 +759,7 @@ public final class PhotosRawAndAnalyticsEngine {
                 },
                 PhotosI18n.t("Close", "Đóng"), null,
                 PhotosI18n.t("Copy", "Chép"), () -> {
-                    PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R Wrapped", text);
+                    PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora Wrapped", text);
                     Toast.makeText(activity, PhotosI18n.t("Analytics copied", "Đã sao chép bảng thống kê"),
                             Toast.LENGTH_SHORT).show();
                 });

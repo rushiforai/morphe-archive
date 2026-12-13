@@ -14,6 +14,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -96,6 +98,7 @@ public class PinViewerFeedTest {
         settle();
         CopyImage.connection = previousConnection;
         Settings.VIEWER_ARROWS.resetToDefault();
+        Settings.VOLUME_KEYS_CHANGE_PINS.resetToDefault();
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
         Utils.setActivity(null);
@@ -253,6 +256,74 @@ public class PinViewerFeedTest {
         assertEquals(List.of("https://i.pinimg.com/originals/1.png"), urls);
     }
 
+    /**
+     * A cell that paints itself, the way Pinterest's grid cells do, paints the title and the
+     * three-dot button under the picture (#48). View opens on the picture alone, cut at the pin's
+     * own proportions, here and after an arrow or swipe, and keeps only that if the fetch fails.
+     */
+    @Test public void aCellThatPaintsItsTitleAndDotsOpensOnThePictureAlone() throws Exception {
+        Map<String, Object> missing = Map.of("id", "9", "images", Map.of("orig", Map.of(
+                "url", "https://i.pinimg.com/originals/9.jpg", "width", 40, "height", 30)));
+        paintedCell(picture("1"), 0);
+        paintedCell(missing, 250);
+
+        assertTrue(PinViewer.open(picture("1"), activity));
+        PinViewer.Screen screen = screen();
+        assertPictureOnly(screen.picture.bitmap());
+        assertEquals("no spinner over it", View.GONE, screen.spinner.getVisibility());
+        settle();
+        // The settle's layout pass lines the stand-in grid's cells up its own way: put them back.
+        grid.layout(0, 0, 400, 600);
+        grid.getChildAt(0).layout(0, 0, 200, 250);
+        grid.getChildAt(1).layout(0, 250, 200, 500);
+
+        assertTrue(swipeLeft(screen));
+        assertEquals("9", shownId(screen));
+        assertPictureOnly(screen.picture.bitmap());
+        settle();
+        assertTrue("a failed fetch keeps the picture", screen.isShowing());
+        assertPictureOnly(screen.picture.bitmap());
+    }
+
+    /** Without the pin's size there's no telling where its picture ends, so View waits for the full one. */
+    @Test public void aPaintedCellWithoutASizeGivesNoStandIn() throws Exception {
+        Map<String, Object> unsized = Map.of("id", "1", "images", Map.of("orig", Map.of(
+                "url", "https://i.pinimg.com/originals/1.png")));
+        paintedCell(unsized, 0);
+
+        assertTrue(PinViewer.open(unsized, activity));
+        PinViewer.Screen screen = screen();
+        assertNull("no title and dots while it loads", screen.picture.bitmap());
+        assertEquals(View.VISIBLE, screen.spinner.getVisibility());
+        settle();
+        assertEquals("the full picture lands", 40, screen.picture.bitmap().getWidth());
+    }
+
+    /** 200 wide, a 4:3 picture in red on top (150 tall) and the title and dots in blue under it. */
+    private void paintedCell(Object pin, int top) {
+        View cell = new View(activity) {
+            @Override protected void onDraw(android.graphics.Canvas canvas) {
+                android.graphics.Paint paint = new android.graphics.Paint();
+                paint.setColor(0xFFCC2233);
+                canvas.drawRect(0, 0, 200, 150, paint);
+                paint.setColor(0xFF2233CC);
+                canvas.drawRect(0, 150, 200, 250, paint);
+            }
+        };
+        cell.setWillNotDraw(false);
+        cell.setTag(pin);
+        grid.addView(cell);
+        cell.layout(0, top, 200, top + 250);
+    }
+
+    private static void assertPictureOnly(Bitmap shown) {
+        assertNotNull("the cell's picture shows at once", shown);
+        assertEquals(200, shown.getWidth());
+        assertEquals("cut at the picture's 4:3", 150, shown.getHeight());
+        assertEquals(0xFFCC2233, shown.getPixel(100, 75));
+        assertEquals("no title or dots at the bottom", 0xFFCC2233, shown.getPixel(100, 149));
+    }
+
     /** With the picture already on the screen, a failed fetch keeps it rather than closing. */
     @Test public void aFailedFetchKeepsThePictureAlreadyShowing() throws Exception {
         Map<String, Object> missing = Map.of("id", "9", "images", Map.of("orig", Map.of(
@@ -319,6 +390,49 @@ public class PinViewerFeedTest {
         grid.removeAllViews();
         assertTrue("a pin with no grid around it still opens", PinViewer.open(picture("1"), activity));
         assertNull("with nothing to move to, no arrows", screen().next);
+    }
+
+    private static boolean key(PinViewer.Screen screen, int code, int repeat) {
+        long now = SystemClock.uptimeMillis();
+        return screen.onKeyDown(code, new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, repeat));
+    }
+
+    private static boolean keyUp(PinViewer.Screen screen, int code) {
+        long now = SystemClock.uptimeMillis();
+        return screen.onKeyUp(code, new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+    }
+
+    @Test public void volumeButtonsMoveTheViewerOnlyWithTheirSwitch() throws Exception {
+        int down = KeyEvent.KEYCODE_VOLUME_DOWN, up = KeyEvent.KEYCODE_VOLUME_UP;
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LONG_PRESS_MENU,
+                PatchFamily.Capability.LONG_PRESS_VIEW, PatchFamily.Capability.VOLUME_KEYS));
+        fourCells();
+        assertTrue(PinViewer.open(picture("1"), activity));
+        PinViewer.Screen off = screen();
+        assertFalse("off, the press goes on to change the volume", key(off, down, 0));
+        assertFalse(keyUp(off, down));
+        assertEquals("1", shownId(off));
+        off.dismiss();
+        settle();
+        restack();
+
+        Settings.VOLUME_KEYS_CHANGE_PINS.save(true);
+        assertTrue(PinViewer.open(picture("1"), activity));
+        PinViewer.Screen screen = screen();
+        assertTrue(key(screen, down, 0));
+        assertTrue("a held button moves one pin", key(screen, down, 1));
+        assertTrue(keyUp(screen, down));
+        assertEquals("volume down passes the video over like a swipe", "3", shownId(screen));
+        assertTrue(key(screen, up, 0));
+        assertTrue(keyUp(screen, up));
+        assertEquals("1", shownId(screen));
+        assertFalse("other keys go on as always", key(screen, KeyEvent.KEYCODE_MEDIA_NEXT, 0));
+        screen.dismiss();
+        settle();
+
+        grid.removeAllViews();
+        assertTrue(PinViewer.open(picture("1"), activity));
+        assertFalse("with no grid to move through, the volume changes", key(screen(), down, 0));
     }
 
     /** The order of the grid's pins, kept as the viewer scrolls it and reads it again. */

@@ -46,7 +46,7 @@ class KeepListPositionAnchorsTest {
             }
             assertNotNull("$apk: gate class $gateType", gate)
             assertEquals("$apk: watch", 1, gate!!.methods.count { it.isRefreshGateWatch() })
-            assertEquals("$apk: check", 1, gate.methods.count { it.isRefreshGateCheck() })
+            assertEquals("$apk: check", 1, gate.refreshGateChecks().size)
             assertEquals("$apk: dirty flag", 1, gate.refreshGateDirtyField().size)
 
             for (page in pagesWithTheGate) {

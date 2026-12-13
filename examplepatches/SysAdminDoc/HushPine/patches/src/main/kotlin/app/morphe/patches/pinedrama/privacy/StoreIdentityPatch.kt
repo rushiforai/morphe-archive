@@ -39,8 +39,9 @@ internal val INSTALL_SOURCE_READS = mapOf(
 val storeIdentityPatch = bytecodePatch(
     name = "Look like the store app",
     description = "Makes the patched app answer PineDrama's checks as if it came from the Play " +
-        "Store, which can help when follows or likes undo themselves. PineDrama has other checks, so " +
-        "it may not be enough. On once picked. Turn it off in HushPine settings > App.",
+        "Store, which can help when follows or likes undo themselves or reward coins won't " +
+        "collect. PineDrama has other checks, so it may not be enough. On once picked. Turn it " +
+        "off in HushPine settings > App.",
     default = false,
 ) {
     category("Privacy")

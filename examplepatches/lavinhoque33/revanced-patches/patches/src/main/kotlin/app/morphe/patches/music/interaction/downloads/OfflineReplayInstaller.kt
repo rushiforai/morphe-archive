@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-19.
@@ -68,7 +69,7 @@ private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
 /** The browse id the "No connection" sheet's "Go to downloads" button opens. */
 private const val SHEET_BROWSE = "FEmusic_offline"
 
-private val REPLAY_VERSIONS = setOf("9.45.51", "9.40.51", "9.15.51", "8.30.54", "8.28.54", "8.12.54")
+private val REPLAY_VERSIONS = setOf("9.50.51", "9.45.51", "9.40.51", "9.15.51", "8.30.54", "8.28.54", "8.12.54")
 
 /** The experiment flag the offline watch command gate reads in every supported version (the id is the same). */
 private const val GATE_EXPERIMENT = 0x02b88604L
@@ -84,7 +85,7 @@ private const val PAGE_REQUEST_NAME = "OfflineBrowsePageGenerationService"
 private const val DETAIL_ERROR = "AbstractDetailPageFragment onEntityError."
 private const val BROWSE_CACHE_FAILURE = "Failed to load response from PersistentBrowseService"
 private const val BROWSE_METADATA = "BrowseResponseMetadata{responseTimeMs="
-private val PLAYLIST_SYNC_VERSIONS = setOf("9.45.51", "9.40.51", "9.15.51", "8.30.54")
+private val PLAYLIST_SYNC_VERSIONS = setOf("9.50.51", "9.45.51", "9.40.51", "9.15.51", "8.30.54")
 
 /** Message of the failure the stock player lookup ends with when a song was not downloaded the stock way. */
 private const val UNPLAYABLE = "Unplayable Video"
@@ -871,8 +872,11 @@ private fun BytecodePatchContext.prepareReplayGate(commandType: String): Pair<Me
     }
     val castIndex = (literal - 1 downTo 0).firstOrNull { instructions[it].opcode == Opcode.CHECK_CAST }
         ?: error("gate: no message cast")
-    // 9.45 inserts an integer experiment selector between the message cast and the flag id.
-    check(instructions.subList(castIndex + 1, literal).all { it.opcode == Opcode.CONST_16 }) {
+    // 9.45 inserts an integer experiment selector between the message cast and the flag id, and 9.50 also loads the
+    // experiment flags object there. Other writes are rejected below.
+    check(instructions.subList(castIndex + 1, literal).all {
+        it.opcode == Opcode.CONST_16 || it.opcode == Opcode.IGET_OBJECT
+    }) {
         "gate: unexpected instructions after the message cast"
     }
     val cast = instructions[castIndex]
@@ -1024,6 +1028,65 @@ private fun Method.requestBuildIndex(commandType: String, requestType: String): 
 }
 
 /**
+ * The player lookup: a method of the request and its callback, or, where R8 fused it into the task its executor
+ * runs (9.50), the `run` of that task and the fields of it that hold the request and the callback.
+ */
+private class ReplayLookup(
+    val method: MutableMethod,
+    val owner: ClassDef,
+    val requestType: String,
+    val callbackType: String,
+    val requestField: String? = null,
+    val callbackField: String? = null,
+) {
+    val fused get() = requestField != null
+}
+
+/** The first call of the request's answer of [returnType] that takes nothing, as the lookup itself reads it. */
+private fun List<Instruction>.requestAnswer(requestType: String, returnType: String): MethodReference? =
+    firstNotNullOfOrNull { step ->
+        step.getReference<MethodReference>()?.takeIf {
+            (step.opcode == Opcode.INVOKE_VIRTUAL || step.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                it.definingClass == requestType && it.parameterTypes.isEmpty() && it.returnType == returnType
+        }
+    }
+
+private fun BytecodePatchContext.findReplayLookup(): ReplayLookup {
+    val direct = runCatching {
+        Fingerprint(
+            returnType = "V",
+            parameters = listOf("L", "L"),
+            strings = listOf(UNPLAYABLE),
+            custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) },
+        ).matchSingle()
+    }.getOrNull()
+    if (direct != null) {
+        return ReplayLookup(direct.method, direct.classDef, direct.method.parameterTypes[0].toString(),
+            direct.method.parameterTypes[1].toString())
+    }
+
+    val task = Fingerprint(name = "run", returnType = "V", parameters = emptyList(), strings = listOf(UNPLAYABLE))
+        .matchSingle()
+    val code = task.method.implementation!!.instructions.toList()
+    val failureCall = listOf(OBJECT, "Ljava/lang/Exception;")
+    val cancel = code.filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.getReference<MethodReference>() }
+        .filter { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == failureCall }
+        .distinctBy(MethodReference::toString).single()
+    val callbackType = cancel.definingClass
+    val fields = task.classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val callback = fields.single {
+        it.type == callbackType || classDefByOrNull(it.type)?.interfaces?.contains(callbackType) == true
+    }
+    val request = fields.single { field ->
+        field != callback && code.requestAnswer(field.type, "Z") != null &&
+            code.requestAnswer(field.type, STRING) != null
+    }
+    return ReplayLookup(task.method, task.classDef, request.type, callbackType,
+        "${task.classDef.type}->${request.name}:${request.type}",
+        "${task.classDef.type}->${callback.name}:${callback.type}")
+}
+
+/**
  * The offline player lookup. A song the stock lookup does not know (the user's stream copies are no entity of the
  * app's own offline store) ends in the `Unplayable Video` failure, which is delivered to the callback. In front of
  * that failure the lookup asks [REPLAY] for the stored response of the request's video; when it has one, the response
@@ -1032,16 +1095,11 @@ private fun Method.requestBuildIndex(commandType: String, requestType: String): 
  * @return the type of the request and the installation.
  */
 private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
-    val match = Fingerprint(
-        returnType = "V",
-        parameters = listOf("L", "L"),
-        strings = listOf(UNPLAYABLE),
-        custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) },
-    ).matchSingle()
-    val method = match.method
-    val owner = mutableClassDefBy(match.classDef.type)
-    val requestType = method.parameterTypes[0].toString()
-    val callbackType = method.parameterTypes[1].toString()
+    val lookup = findReplayLookup()
+    val method = lookup.method
+    val owner = mutableClassDefBy(lookup.owner.type)
+    val requestType = lookup.requestType
+    val callbackType = lookup.callbackType
     val instructions = method.implementation!!.instructions.toList()
     val registers = method.implementation!!.registerCount
 
@@ -1055,18 +1113,12 @@ private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
     check(instructions.isDeadFrom(guard + 1, scratch) && instructions.isDeadFrom(skipped, scratch) && scratch <= 255) {
         "player: scratch register v$scratch is live"
     }
-    val parameters = registers - 3 until registers
+    val parameters = registers - method.parameterTypes.size - 1 until registers
     check(instructions.none { step -> parameters.any { step.writes(it) } }) { "player: parameters reassigned" }
 
     // The request's two answers, as the lookup itself reads them: the offline-only flag, then the video id.
-    fun requestCall(returnType: String) = instructions.first { step ->
-        (step.opcode == Opcode.INVOKE_VIRTUAL || step.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-            step.getReference<MethodReference>()?.let {
-                it.definingClass == requestType && it.parameterTypes.isEmpty() && it.returnType == returnType
-            } == true
-    }.getReference<MethodReference>()!!
-    val offlineOnly = requestCall("Z")
-    val videoId = requestCall(STRING)
+    val offlineOnly = instructions.requestAnswer(requestType, "Z")!!
+    val videoId = instructions.requestAnswer(requestType, STRING)!!
 
     val callbackNames = instructions.filter { it.opcode == Opcode.INVOKE_INTERFACE }
         .mapNotNull { it.getReference<MethodReference>() }
@@ -1085,7 +1137,7 @@ private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
             it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "Ljava/lang/Exception;")
     }
 
-    val watchWitness = packageMetadata.versionName in setOf("9.45.51", "9.40.51")
+    val watchWitness = packageMetadata.versionName in setOf("9.50.51", "9.45.51", "9.40.51")
     val captureWatch = if (watchWitness) """
         invoke-static {p1}, $PLAYER_FALLBACK->localPlayerOwner($OBJECT)$OBJECT
         move-result-object v5
@@ -1095,8 +1147,23 @@ private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
     """ else ""
     // Every failure of the lookup (an id the offline store lacks ends in a different catch block than a stale entry)
     // jumps to the guard: the hook takes over that jump target, so no failure path can skip it.
+    // A fused lookup holds its request and callback in fields of the task, so its hooks pass only the task.
+    val tailCall = if (lookup.fused) {
+        "invoke-virtual/range {p0 .. p0}, ${owner.type}->rvxTailTask()Z"
+    } else {
+        "invoke-virtual/range {p0 .. p2}, ${owner.type}->rvxTail($requestType$callbackType)Z"
+    }
     return requestType to {
         installPlayerFallback()
+        if (lookup.fused) {
+            owner.addDownloadsBridge("rvxTailTask", emptyList(), "Z", 4, """
+                iget-object v0, p0, ${lookup.requestField}
+                iget-object v1, p0, ${lookup.callbackField}
+                invoke-virtual {p0, v0, v1}, ${owner.type}->rvxTail($requestType$callbackType)Z
+                move-result v0
+                return v0
+            """)
+        }
         mutableClassDefBy(requestType).addDownloadsBridge("rvxCancelPlayer", listOf(OBJECT), "V", 5, """
             check-cast p1, $callbackType
             new-instance v1, Ljava/util/concurrent/CancellationException;
@@ -1136,7 +1203,7 @@ private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
             return v0
         """)
         method.addInstructionsAtControlFlowLabel(guard, """
-            invoke-virtual/range {p0 .. p2}, ${owner.type}->rvxTail($requestType$callbackType)Z
+            $tailCall
             move-result v$scratch
             if-eqz v$scratch, :rvx_replay_player_stock
             return-void
@@ -1144,7 +1211,7 @@ private fun BytecodePatchContext.prepareReplayTail(): Pair<String, () -> Unit> {
             nop
         """)
         method.addInstructionsWithLabels(0, """
-            invoke-virtual/range {p0 .. p2}, ${owner.type}->rvxTail($requestType$callbackType)Z
+            $tailCall
             move-result v$scratch
             if-eqz v$scratch, :rvx_replay_player_entry_stock
             return-void

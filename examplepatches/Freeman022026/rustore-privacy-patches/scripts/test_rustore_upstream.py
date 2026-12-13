@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+import importlib.util
 import json
 import tempfile
 from pathlib import Path
@@ -9,8 +10,45 @@ from pathlib import Path
 from rustore_upstream import APPLICATION_SUPER_ON_CREATE, AUTO_UPDATE_CONTROLLER_DESCRIPTOR, EMPTY_MAP_STUB, FALSE_STUB, TRUE_STUB, inventory_diff, promote, readable_packages, startup_cancellation_blocks, verify_after_super_on_create, verify_auto_update_guard, verify_device_identifier_stub, verify_google_ad_id_stub, verify_instruction_prefix, push_service_cleanup_prefix
 
 
+def test_release_notes() -> None:
+    script = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "generate_release_notes.py"
+    spec = importlib.util.spec_from_file_location("generate_release_notes", script)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    commits = [
+        ("feat(RuStore): support RuStore 1.117.0.3", "- Support RuStore 1.117.0.3\n- Disable power metrics flag"),
+        ("docs: shorten notes", "- Should be ignored"),
+        ("build: refresh lockfile", "- Also ignored"),
+        ("fix(RuStore): fix Morphe 2.9.0 native extract", "- Support RuStore 1.117.0.3\n- Fix native extract"),
+        ("bump(RuStore): support RuStore 1.117.0.4", ""),
+        ("build(Needs bump): refresh patcher", ""),
+    ]
+    assert mod.extract_bullets(commits, "1.6.0") == "\n".join([
+        "- Support RuStore 1.117.0.3",
+        "- Disable power metrics flag",
+        "- Fix native extract",
+        "- Support RuStore 1.117.0.4",
+        "- Refresh patcher",
+    ])
+    assert mod.extract_bullets([("chore: noop", "")], "1.6.0") == "- Maintenance release v1.6.0"
+
+    with tempfile.TemporaryDirectory() as directory:
+        changelog = Path(directory) / "CHANGELOG.md"
+        changelog.write_text("- Bullet one\n\n## [1.5.0] (2026-12-04)\n\n- Old\n", encoding="utf-8")
+        mod.prepend_changelog_heading(changelog, "owner/repo", "v1.5.0", "1.6.0", "2026-12-13")
+        expected = (
+            "## [1.6.0](https://github.com/owner/repo/compare/v1.5.0...v1.6.0) (2026-12-13)\n\n"
+            "- Bullet one\n\n## [1.5.0] (2026-12-04)\n\n- Old\n"
+        )
+        assert changelog.read_text(encoding="utf-8") == expected
+        mod.prepend_changelog_heading(changelog, "owner/repo", "v1.5.0", "1.6.0", "2026-12-13")
+        assert changelog.read_text(encoding="utf-8") == expected
+
+
 def main() -> None:
-    unit_stub = ["sget-object v0, Lkv0/f0;->a:Lkv0/f0;", "return-object v0"]
+    unit_stub = ["sget-object v0, Lvv0/f0;->a:Lvv0/f0;", "return-object v0"]
     for expected in (unit_stub, EMPTY_MAP_STUB, FALSE_STUB, TRUE_STUB, ["return-void"], push_service_cleanup_prefix()):
         code = (".method public test\n.registers 4\n"
                 ".annotation system Ldalvik/annotation/Signature;\n"
@@ -64,14 +102,14 @@ def main() -> None:
     else:
         raise AssertionError("Active network policy loader passed")
     controller = AUTO_UPDATE_CONTROLLER_DESCRIPTOR
-    guard = f'''invoke-static {{p1}}, {controller}->a(Lxm1/c;)Z
+    guard = f'''invoke-static {{p1}}, {controller}->a(Lzn1/c;)Z
 move-result v0
 if-eqz v0, :blocked
-iget-boolean v0, p1, Lxm1/c;->f:Z
+iget-boolean v0, p1, Lzn1/c;->f:Z
 if-eqz v0, :blocked
-iget-boolean p1, p1, Lxm1/c;->g:Z
+iget-boolean p1, p1, Lzn1/c;->g:Z
 if-eqz p1, :blocked
-iget-object p1, p0, {controller}->v:Lg03/c;
+iget-object p1, p0, {controller}->v:Le13/b;
 const/4 p1, 0x0
 if-nez p1, :blocked
 const/4 p1, 0x1
@@ -81,8 +119,8 @@ const/4 p1, 0x0
 return p1'''
     verify_auto_update_guard(guard)
     for broken in ("const/4 v0, 0x0\nreturn v0\n" + guard,
-                   guard.replace("const/4 p1, 0x0", "iget-boolean p1, p1, Lg03/c;->c:Z", 1),
-                   guard.replace("iget-boolean p1, p1, Lxm1/c;->g:Z", "const/4 p1, 0x1")):
+                   guard.replace("const/4 p1, 0x0", "iget-boolean p1, p1, Le13/b;->c:Z", 1),
+                   guard.replace("iget-boolean p1, p1, Lzn1/c;->g:Z", "const/4 p1, 0x1")):
         try:
             verify_auto_update_guard(broken)
         except RuntimeError:
@@ -193,6 +231,7 @@ return p1'''
         assert constants.read_text() == 'const val AUDITED_VERSION = "new"'
         assert json.loads((root / "state").read_text())["apk"]["sha256"] == "audited-apk"
         assert json.loads((root / "baseline").read_text()) == baseline
+    test_release_notes()
     print("Inventory review gates passed")
 
 

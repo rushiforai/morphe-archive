@@ -169,6 +169,7 @@ call_captions_shown	Altyazı dili: %1$s
 call_captions_shown_title	Altyazıları şu dilde göster
 call_captions_shown_hint	Altyazılar telefonda bu dile çevrilir. Liste telefonunun bildirdiği dillerdir, son satır ise bildiği diğer dilleri açar.
 call_captions_phone_language	Telefonun dili (%1$s)
+call_captions_detect	Dili algıla
 call_captions_untranslated_choice	Konuşulduğu gibi, çeviri yok
 call_captions_loading	Telefonunda neler olduğuna bakılıyor
 call_captions_download	%1$s (önce indirilir)
@@ -1199,6 +1200,8 @@ passkey_login.title	Geçiş anahtarıyla girişi atla
 passkey_login.description	Giriş yaparken bu telefondaki geçiş anahtarı artık sunulmaz, böylece Facebook girişi oturum açtığın başka bir cihazdan onaylamanı ister, geçiş anahtarı olmayan bir hesapta yaptığı gibi. Yamalı bir Messenger, Facebook'un geçiş anahtarı kontrolünü geçemez ve bazı girişlerin tarayıcı kontrolünde dönüp durmasının nedeni bu. Açıkken Messenger şifreli yedeklemeleri için de geçiş anahtarı kullanamaz, bu yüzden bir giriş takılmadıkça kapalı bırak. Oturum açmadan bu ayarlara ulaşmak için Messenger'ın ana ekran simgesine uzun bas.
 recovery_code_row.title	40 karakterlik kod seçeneğini göster
 recovery_code_row.description	Hesabında görünmediğinde, Messenger'ın 40 karakterlik kod oluşturma seçeneğini şifreli sohbet ayarlarında gösterir. Sayfanın geri kalanı değişmez.
+secure_storage_rows.title	Güvenli depolamayı kapatma ve silmeyi göster
+secure_storage_rows.description	Hesabın gizlediğinde Mesaj depolama bölümüne Messenger'ın güvenli depolamayı kapatma seçeneğini, kapatıldıktan sonra da silme seçeneğini ekler. Messenger bir şeyi değiştirmeden önce sorar.
 material_you.title	Material You teması
 material_you.description	Messenger'ın karanlık modunu Android 12 ve sonrasında duvar kağıdı renklerinle, Android 11'de sabit bir maviyle renklendirir. Önce Messenger'da karanlık modu aç. Açık mod, 'Açık modda vurgu rengi' seçeneğini açmadıkça kendi renklerini korur.
 avatar_shape.title	Kare profil resimleri

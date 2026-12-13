@@ -25,14 +25,18 @@ usage: python -I gates/pairwise.py <serial> <patched.apk> <out-dir> [--tour] [--
   (gates/slot.py) a turn at a time (one setting past 3 minutes, so under 15), for a long run by hand (run.py holds the slot itself).
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import itertools
 import json
+import math
 import os
 import pathlib
+import queue
 import random
 import re
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -86,27 +90,29 @@ def overlaps(ledger):
 
 
 def pairwise(count):
-    """Settings (tuples of booleans) covering every pair of positions in all four combinations."""
-    needed = {(i, a, j, b) for i, j in itertools.combinations(range(count), 2) for a in (0, 1) for b in (0, 1)}
-    every = list(itertools.product((0, 1), repeat=count)) if count <= 12 else None
-    # Past 12 switches every row is too many to weigh: weigh rows drawn with a fixed seed instead, each
-    # made to cover a pair still needed, so every pick covers one and the same registry gives the same rows.
-    draw = random.Random(count)
-    chosen = []
-    while needed:
-        if every is not None:
-            rows = every
-        else:
-            i, a, j, b = min(needed)
-            rows = []
-            for _ in range(300):
-                row = [draw.randint(0, 1) for _ in range(count)]
-                row[i], row[j] = a, b
-                rows.append(tuple(row))
-        best = max(rows, key=lambda r: sum((i, r[i], j, r[j]) in needed for i, j in itertools.combinations(range(count), 2)))
-        chosen.append(best)
-        needed -= {(i, best[i], j, best[j]) for i, j in itertools.combinations(range(count), 2)}
-    return [tuple(bool(v) for v in row) for row in chosen]
+    """Exact minimum-size binary 2-wise covering array CA(N; 2, count, 2) via Kleitman-Spencer / Katona theorem:
+    every pair of switches appears in all four on/off combinations in N = m + 1 rows (e.g. 10 rows for 110 switches
+    instead of 17, and 8 rows for 12 patches instead of 9), deterministic for a given count."""
+    if count <= 1:
+        return [(False,), (True,)] if count == 1 else []
+    m = 1
+    while True:
+        cap = math.comb(m, m // 2 + 1) if m % 2 == 1 else math.comb(m, m // 2) // 2
+        if cap >= count:
+            break
+        m += 1
+    if m % 2 == 1:
+        cols = list(itertools.combinations(range(m), m // 2 + 1))
+    else:
+        # One from each complementary pair (element 0 fixed in the subset -> any two distinct columns intersect at 0).
+        cols = [c for c in itertools.combinations(range(m), m // 2) if 0 in c]
+    rng = random.Random(count)
+    rng.shuffle(cols)
+    chosen = cols[:count]
+    rows = [tuple(False for _ in range(count))]
+    for r in range(m):
+        rows.append(tuple((r in col) for col in chosen))
+    return rows
 
 
 def covering(count, groups, full=FULL):
@@ -173,10 +179,24 @@ def run(serial, label, out):
     adb(serial, "shell", "am", "force-stop", PACKAGE)
     adb(serial, "logcat", "-c")
     adb(serial, "shell", "am", "start", "-n", f"{PACKAGE}/{PACKAGE}.core.LandingActivity")
-    time.sleep(SETTLE)
-    log = adb(serial, "logcat", "-d")
+    # Poll once the app is past the start screen and ViolaTV logged its start (minimum 4 s settle, up to SETTLE=15 s):
+    # a healthy start finishes in ~5 s instead of waiting the full 15 s, while a stuck start still waits SETTLE.
+    deadline = time.time() + SETTLE
+    time.sleep(4)
+    log, focus = "", ""
+    while True:
+        log = adb(serial, "logcat", "-d")
+        focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
+        started = f"I ViolaTV : started in {PACKAGE};" in log
+        crashed = "FATAL EXCEPTION" in log
+        if crashed or (started and smoke.past_start_screen(focus, PACKAGE)) or time.time() >= deadline:
+            break
+        time.sleep(1.5)
+    if not ("FATAL EXCEPTION" in log) and f"I ViolaTV : started in {PACKAGE};" in log and smoke.past_start_screen(focus, PACKAGE):
+        time.sleep(1.5)  # brief settle to catch any immediate post-start feature failure
+        log = adb(serial, "logcat", "-d")
+        focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
     (out / f"{label}.log").write_text(log, encoding="utf-8")
-    focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
     problems = []
     if "FATAL EXCEPTION" in log:
         problems.append("crashed")
@@ -202,18 +222,20 @@ def tried(once, say=print):
 
 def main(argv):
     parser = argparse.ArgumentParser()
-    parser.add_argument("serial")
+    parser.add_argument("serial", help="one emulator serial, or comma-separated serials for parallel workers")
     parser.add_argument("apk")
     parser.add_argument("out")
     parser.add_argument("--tour", action="store_true")
     parser.add_argument("--rows")
     parser.add_argument("--slot")
     a = parser.parse_args(argv[1:])
-    serial, apk, out = a.serial, a.apk, pathlib.Path(a.out)
+    serials = [s.strip() for s in a.serial.split(",") if s.strip()]
+    apk, out = a.apk, pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    if not online(serial):
-        print(f"G8: no device {serial}, so nothing was tried")
-        return 2
+    for s in serials:
+        if not online(s):
+            print(f"G8: no device {s}, so nothing was tried")
+            return 2
     failures = 0
     shared = overlaps(smoke.ledger(apk))
     for method, features in shared.items():
@@ -228,48 +250,79 @@ def main(argv):
     rows, pairs = covering(len(keys), groups)
     (out / "groups.json").write_text(json.dumps(found, indent=2) + "\n", encoding="utf-8")
     print(f"groups of switches that share something: {len(groups)} (of {', '.join(str(len(g)) for g in groups)} switches); "
-          f"settings: {pairs} for the pairs, {len(rows) - pairs} more for the groups", flush=True)
+          f"settings: {pairs} for the pairs, {len(rows) - pairs} more for the groups"
+          + (f"; workers: {len(serials)}" if len(serials) > 1 else ""), flush=True)
     first, last = (int(v) for v in a.rows.split("-")) if a.rows else (1, len(rows))
     chosen = [(n, values) for n, values in enumerate(rows, 1) if first <= n <= last]
     if not chosen:
         sys.exit(f"no setting in {a.rows} (there are {len(rows)})")
-    turns = slot.Turns(serial if a.slot else None, a.slot)
-    checker = None
+    direct_channel, direct_vod = (None, None)
     if a.tour:
-        import tour  # imports this module: here, not at the top
-        checker = tour.Short(serial, apk, out / "tours")
+        import tour
+        direct_channel, direct_vod = tour.public_live_target()
+
+    # Dynamic longest-first work queue: pair rows (SHORT_MORE) first, then group rows (SHORT), eliminating tail lag.
+    work_q = queue.Queue()
+    for item in chosen:
+        work_q.put(item)
+    print_lock = threading.Lock()
+
+    def run_worker(worker_idx, serial):
+        worker_out = out if len(serials) == 1 else out / f"worker-{worker_idx}"
+        worker_out.mkdir(parents=True, exist_ok=True)
+        turns = slot.Turns(serial if a.slot else None, a.slot)
+        checker = None
+        if a.tour:
+            import tour  # imports this module: here, not at the top
+            checker = tour.Short(serial, apk, out / "tours", direct_channel=direct_channel, direct_vod=direct_vod)
+        worker_results = []
+        installed = False
+        try:
+            while True:
+                try:
+                    n, values = work_q.get_nowait()
+                except queue.Empty:
+                    break
+                on = [k for k, v in zip(keys, values) if v]
+                with turns.turn() as fresh:
+                    if emulator.refresh(serial) or fresh or not installed:
+                        install(serial, apk)
+                        installed = True
+                    if not write_settings(serial, keys, values, worker_out):
+                        problems = ["could not write the settings file"]
+                    else:
+                        problems = tried(lambda attempt: run(serial, f"setting-{n:03d}{attempt}", out))
+                        if checker and not problems:
+                            # Signed out, Twitch opens no stream without "Watch without signing in": the tour turns it on
+                            # (the start above saw the setting as it is).
+                            toured = values if SIGNED_OUT not in keys or values[keys.index(SIGNED_OUT)] else tuple(
+                                v or k == SIGNED_OUT for k, v in zip(keys, values))
+                            if toured != values and not write_settings(serial, keys, toured, worker_out):
+                                problems = ["could not write the settings file for the tour"]
+                            else:
+                                problems = checker.check(f"setting-{n:03d}", [k for k, v in zip(keys, toured) if v],
+                                                         more=n <= pairs, reuse_home=(toured == values))
+                worker_results.append({"setting": n, "on": on, "problems": problems})
+                with print_lock:
+                    print(f"setting {n}/{len(rows)} ({len(on)} on{', a pair setting' if n <= pairs else ''}): "
+                          f"{'ok' if not problems else '; '.join(problems)}", flush=True)
+        finally:
+            if turns.since is not None or not a.slot:
+                adb(serial, "uninstall", PACKAGE)
+            turns.close()
+        return worker_results
+
     results = []
-    try:
-        for n, values in chosen:
-            on = [k for k, v in zip(keys, values) if v]
-            with turns.turn() as fresh:
-                # Someone else may have had the emulator since this run's last turn; and with --tour the settings take
-                # hours, in which the emulator swells and is started again (root and the screen are set up anew).
-                if emulator.refresh(serial) or fresh or n == chosen[0][0]:
-                    install(serial, apk)
-                if not write_settings(serial, keys, values, out):
-                    problems = ["could not write the settings file"]
-                else:
-                    problems = tried(lambda attempt: run(serial, f"setting-{n:03d}{attempt}", out))
-                    if checker and not problems:
-                        # Signed out, Twitch opens no stream without "Watch without signing in": the tour turns it on
-                        # (the start above saw the setting as it is).
-                        toured = values if SIGNED_OUT not in keys or values[keys.index(SIGNED_OUT)] else tuple(
-                            v or k == SIGNED_OUT for k, v in zip(keys, values))
-                        if toured != values and not write_settings(serial, keys, toured, out):
-                            problems = ["could not write the settings file for the tour"]
-                        else:
-                            problems = checker.check(f"setting-{n:03d}", [k for k, v in zip(keys, toured) if v],
-                                                     more=n <= pairs)
-            results.append({"setting": n, "on": on, "problems": problems})
-            print(f"setting {n}/{len(rows)} ({len(on)} on{', a pair setting' if n <= pairs else ''}): "
-                  f"{'ok' if not problems else '; '.join(problems)}", flush=True)
-            failures += bool(problems)
-    finally:
-        if turns.since is not None or not a.slot:  # the app is ours only while the slot is
-            adb(serial, "uninstall", PACKAGE)
-        turns.close()
-        (out / "results.json").write_text(json.dumps({"switches": keys, "results": results}, indent=2) + "\n", encoding="utf-8")
+    if len(serials) == 1:
+        results = run_worker(0, serials[0])
+    else:
+        with ThreadPoolExecutor(max_workers=len(serials)) as pool:
+            futs = [pool.submit(run_worker, i, s) for i, s in enumerate(serials)]
+            for fut in futs:
+                results.extend(fut.result())
+        results.sort(key=lambda r: r["setting"])
+    failures += sum(bool(r["problems"]) for r in results)
+    (out / "results.json").write_text(json.dumps({"switches": keys, "results": results}, indent=2) + "\n", encoding="utf-8")
     print(f"switches: {len(keys)}; settings tried: {len(chosen)} of {len(rows)}{' with the tour' if a.tour else ''}; "
           f"methods changed by two features: {len(shared)}")
     print("G8", "FAIL" if failures else "PASS", failures)

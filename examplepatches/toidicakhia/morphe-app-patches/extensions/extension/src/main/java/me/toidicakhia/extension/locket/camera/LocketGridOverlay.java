@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.opengl.GLSurfaceView;
+import android.os.SystemClock;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -31,11 +32,21 @@ public final class LocketGridOverlay {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isCameraGridOverlayEnabled()) {
+        if (activity == null) {
             return;
         }
         FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+            View grid = decor.findViewWithTag(TAG);
+            if (grid != null && grid.getParent() instanceof ViewGroup) {
+                ((ViewGroup) grid.getParent()).removeView(grid);
+            }
+            return;
+        }
         decor.post(() -> {
+            if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+                return;
+            }
             if (decor.findViewWithTag(TAG) == null) {
                 GridView grid = new GridView(activity);
                 grid.setTag(TAG);
@@ -47,7 +58,15 @@ public final class LocketGridOverlay {
 
     private static final class GridView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::invalidate;
+        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener =
+                this::onGlobalLayout;
+        private final Rect previewRect = new Rect();
+        private final Rect lastDrawnRect = new Rect();
+        private final Rect candidateRect = new Rect();
+        private final int[] windowLocation = new int[2];
+        private View previewView;
+        private boolean lastDrawnValid;
+        private long lastSearchUptimeMs;
 
         GridView(Context context) {
             super(context);
@@ -73,15 +92,34 @@ public final class LocketGridOverlay {
             if (observer.isAlive()) {
                 observer.removeOnGlobalLayoutListener(layoutListener);
             }
+            previewView = null;
+            lastDrawnValid = false;
             super.onDetachedFromWindow();
+        }
+
+        /**
+         * Global layout fires for every layout pass in the window (camera UI
+         * animations included). Only redraw when the preview actually moved
+         * or (dis)appeared, instead of invalidating on each pass.
+         */
+        private void onGlobalLayout() {
+            Rect current = currentPreviewRect();
+            boolean changed = (current == null) != !lastDrawnValid
+                    || (current != null && !current.equals(lastDrawnRect));
+            if (changed) {
+                invalidate();
+            }
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            Rect preview = findPreviewRect();
+            Rect preview = currentPreviewRect();
             if (preview == null) {
+                lastDrawnValid = false;
                 return;
             }
+            lastDrawnRect.set(preview);
+            lastDrawnValid = true;
             int width = preview.width();
             int height = preview.height();
             for (int i = 1; i < 3; i++) {
@@ -93,19 +131,57 @@ public final class LocketGridOverlay {
         }
 
         /**
-         * Locates the camera preview in the decor hierarchy and returns its
-         * visible rect in this view's coordinates, or null when no preview is
-         * on screen. Named VisionCamera/CameraX preview views win; otherwise
-         * the largest texture/surface view is used.
+         * Visible rect of the camera preview in this view's coordinates, or
+         * null when no preview is on screen. The preview view is located
+         * once and cached; the full decor walk only repeats when that view
+         * leaves the window, so steady-state draws allocate nothing.
          */
-        private Rect findPreviewRect() {
+        private Rect currentPreviewRect() {
+            if (previewView != null && previewView.isAttachedToWindow()) {
+                if (previewView.getGlobalVisibleRect(previewRect) && !previewRect.isEmpty()) {
+                    return offsetToLocal(previewRect);
+                }
+                // Attached but not visible right now (lens flip keeps the
+                // other preview attached): fall through to the throttled
+                // search so a different visible preview can take over.
+            }
+            // No preview on screen (other tabs): the layout listener runs
+            // often, so throttle the full-tree search instead of walking
+            // the decor hierarchy on every pass.
+            long now = SystemClock.uptimeMillis();
+            if (now - lastSearchUptimeMs < 200L) {
+                return null;
+            }
+            lastSearchUptimeMs = now;
+            previewView = findPreviewView();
+            if (previewView == null) {
+                return null;
+            }
+            if (!previewView.getGlobalVisibleRect(previewRect) || previewRect.isEmpty()) {
+                return null;
+            }
+            return offsetToLocal(previewRect);
+        }
+
+        private Rect offsetToLocal(Rect rect) {
+            getLocationInWindow(windowLocation);
+            rect.offset(-windowLocation[0], -windowLocation[1]);
+            return rect;
+        }
+
+        /**
+         * Locates the camera preview view in the decor hierarchy. Named
+         * VisionCamera/CameraX preview views win; otherwise the largest
+         * texture/surface view is used.
+         */
+        private View findPreviewView() {
             if (!(getParent() instanceof ViewGroup) || getWidth() == 0 || getHeight() == 0) {
                 return null;
             }
             long ownArea = (long) getWidth() * getHeight();
-            Rect bestNamedRect = null;
+            View bestNamedView = null;
             long bestNamedArea = 0;
-            Rect bestSurfaceRect = null;
+            View bestSurfaceView = null;
             long bestSurfaceArea = 0;
 
             ArrayDeque<View> stack = new ArrayDeque<>();
@@ -126,41 +202,26 @@ public final class LocketGridOverlay {
                 if (!named && !surface) {
                     continue;
                 }
-                Rect rect = visibleRectOf(view);
-                if (rect == null) {
+                if (!view.getGlobalVisibleRect(candidateRect) || candidateRect.isEmpty()) {
                     continue;
                 }
-                long area = (long) rect.width() * rect.height();
+                long area = (long) candidateRect.width() * candidateRect.height();
                 if (named && area > bestNamedArea) {
                     bestNamedArea = area;
-                    bestNamedRect = rect;
+                    bestNamedView = view;
                 } else if (surface && area > bestSurfaceArea) {
                     bestSurfaceArea = area;
-                    bestSurfaceRect = rect;
+                    bestSurfaceView = view;
                 }
             }
 
-            Rect best = null;
-            if (bestNamedRect != null && bestNamedArea * 100 >= ownArea * 8) {
-                best = bestNamedRect;
-            } else if (bestSurfaceRect != null && bestSurfaceArea * 100 >= ownArea * 15) {
-                best = bestSurfaceRect;
+            if (bestNamedView != null && bestNamedArea * 100 >= ownArea * 8) {
+                return bestNamedView;
             }
-            if (best == null) {
-                return null;
+            if (bestSurfaceView != null && bestSurfaceArea * 100 >= ownArea * 15) {
+                return bestSurfaceView;
             }
-            int[] location = new int[2];
-            getLocationInWindow(location);
-            best.offset(-location[0], -location[1]);
-            return best;
-        }
-
-        private static Rect visibleRectOf(View view) {
-            Rect rect = new Rect();
-            if (!view.getGlobalVisibleRect(rect) || rect.isEmpty()) {
-                return null;
-            }
-            return rect;
+            return null;
         }
 
         private static boolean isNamedCameraView(View view) {

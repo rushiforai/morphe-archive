@@ -108,7 +108,10 @@ class RelatedThreadsFixtureTest {
                 if (!filterFirst) filterCommentsPatch.execute(context)
 
                 val patched = context.mutable(stock).body()
-                assertEquals(where, stock.body().size + 4, patched.size)
+                // Filter comments adds three (its capture of the whole answer at the top, then its filter
+                // call and the move of what it hands back) and the suggested threads hook two.
+                assertEquals(where, stock.body().size + 5, patched.size)
+                assertTrue(where, patched[0].calls(CAPTURE))
                 val related = patched.indices.single { patched[it].calls(RELATED_THREADS_CALL) }
                 val filter = patched.indices.single { patched[it].calls(FILTER) }
                 // Each hook sits right after its own list's read, and each list is still walked as before.
@@ -359,6 +362,7 @@ class RelatedThreadsFixtureTest {
     private companion object {
         const val LIST = "Ljava/util/List;"
         const val FILTER = "$COMMENTS->filter($LIST)$LIST"
+        const val CAPTURE = "$COMMENTS->captureResponse(Ljava/lang/Object;)V"
 
         /** Filter comments' types too, so both patches run on one copy. */
         val TYPES = FILTER_COMMENTS_TYPES

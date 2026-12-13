@@ -62,14 +62,19 @@ private val SCHEDULED_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_J
  * Reads the recipe from the notification Reply action's service, or null when its reply moved. Every class and method
  * the generated code names is public, since it runs from the extension's package.
  */
-internal fun resolveScheduledSendRecipe(classes: Iterable<ClassDef>): ScheduledSendRecipe? = try {
-    resolveScheduledSend(classes.associateBy { it.type })
+internal fun resolveScheduledSendRecipe(
+    classes: Iterable<ClassDef>,
+    tables: Map<String, Map<Int, String>> = activeStringTables,
+): ScheduledSendRecipe? = try {
+    resolveScheduledSend(classes.associateBy { it.type }, tables)
 } catch (_: PatchException) {
     // ReadFlow refuses a branch that lands between instructions.
     null
 }
 
-private fun resolveScheduledSend(byType: Map<String, ClassDef>): ScheduledSendRecipe? {
+private val SCHEDULED_READER_CALLS = SCHEDULED_STATIC_CALLS + setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+
+private fun resolveScheduledSend(byType: Map<String, ClassDef>, tables: Map<String, Map<Int, String>>): ScheduledSendRecipe? {
     fun method(id: String) = byType[id.substringBefore("->")]?.methods?.singleOrNull { it.hookId() == id }
     fun reachable(id: String, static: Boolean): Boolean {
         val owner = byType[id.substringBefore("->")] ?: return false
@@ -99,6 +104,8 @@ private fun resolveScheduledSend(byType: Map<String, ClassDef>): ScheduledSendRe
         sessionCall == null || sessionCall.parameterTypes.isNotEmpty() || sessionCall.returnType != FB_USER_SESSION) return null
     val triggerName = source(args[4])?.let { i ->
         (code[i].scheduledRef() as? StringReference)?.takeIf { code[i].opcode in SCHEDULED_STRINGS }?.string
+            // 590 looks the name up in a Redex string table and moves the answer in.
+            ?: code.takeIf { code[i].opcode == Opcode.MOVE_RESULT_OBJECT }?.tableLookupAt(i - 1, tables)
     } ?: return null
     val flag = source(args[5])?.let { i ->
         (code[i] as? NarrowLiteralInstruction)?.takeIf { code[i].opcode == Opcode.CONST_4 }?.narrowLiteral
@@ -111,9 +118,10 @@ private fun resolveScheduledSend(byType: Map<String, ClassDef>): ScheduledSendRe
     // The built stub keeps the reply's result with move-result-object, so it must return an object.
     if (!replyRef.returnType.startsWith("L")) return null
     // The reply reads the chat from the intent's thread key text, which is the extra the extension's intent carries.
+    // 590's reader is an instance method of the object that sends.
     val readers = replyMethod.scheduledCode().mapNotNull { insn ->
         (insn.scheduledRef() as? MethodReference)?.takeIf {
-            insn.opcode in SCHEDULED_STATIC_CALLS && it.parameterTypes.map(CharSequence::toString) == listOf(SCHEDULED_INTENT) &&
+            insn.opcode in SCHEDULED_READER_CALLS && it.parameterTypes.map(CharSequence::toString) == listOf(SCHEDULED_INTENT) &&
                 it.returnType == THREAD_KEY_TYPE
         }?.toString()
     }.distinct()

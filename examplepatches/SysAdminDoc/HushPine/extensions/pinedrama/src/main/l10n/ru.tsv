@@ -1543,7 +1543,6 @@ Save comments to Favorites	Сохранять комментарии в Избр
 Comment sort and dislike styles	Сортировка комментариев и стили дизлайков
 Message bubble colors, Inbox archive and sharing to more chats	Цвета пузырей сообщений, архив Входящих и отправка в большее число чатов
 Visual search	Визуальный поиск
-AI Self	AI Self
 Long-press menu on every post	Меню долгого нажатия на каждой публикации
 PineDrama's hold to speed up	Ускорение удержанием от PineDrama
 PineDrama's background play and Auto scroll	Фоновое воспроизведение и автопрокрутка от PineDrama
@@ -2105,29 +2104,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Такое скрывает «Скрывать всплывающие окна CAPTCHA»
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Сбой? Выключите «Скрывать всплывающие окна CAPTCHA».
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Отозванные сообщения
-Keep unsent messages	Сохранять отозванные сообщения
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Когда кто-то отзывает сообщение, оно остаётся в вашем чате и не исчезает. Сообщения, которые вы отзываете сами, по-прежнему удаляются.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	Сохранено на данный момент: %1$d
-Mark kept messages	Помечать сохранённые сообщения
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Добавляет (отозвано) после текста сохранённого сообщения, чтобы вы отличали его от остальных.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(отозвано)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Удалить сохранённые сообщения
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Удаляет все сохранённые сообщения. В каждом чате появится обычное уведомление PineDrama о том, что сообщение отозвано.
-Nothing has been kept	Ничего не сохранено
-Removing the kept messages	Удаляем сохранённые сообщения
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Удалено: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Некоторые остались. Откройте Входящие и повторите.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	PineDrama не готов. Сначала откройте Входящие.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok это видит. Из-за этого ваш аккаунт могут заблокировать.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Скрывать предложение поделиться после лайка
 Stop the bubble that asks you to share a video with friends after you like it.	Останавливать всплывающую подсказку, которая предлагает поделиться видео с друзьями после того, как вы его лайкнули.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Чистый полноэкранный режим
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	В полноэкранном режиме скрывает обратный отсчёт до следующего видео и название поверх каждой новой серии. В режиме «Чистый вид» нижняя панель появляется только после касания видео, а строка состояния и панель навигации Android скрываются.

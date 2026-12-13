@@ -10,7 +10,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Silences streak reminders in 2.2.0 by publishing
+ * Silences streak reminders in 2.2.3 by publishing
  * `streak_config = {"a":false,"b":1}` into the native
  * feature-configuration snapshot (see `LocketRuntime`). The stock
  * default for field `a` is true (reminders on).

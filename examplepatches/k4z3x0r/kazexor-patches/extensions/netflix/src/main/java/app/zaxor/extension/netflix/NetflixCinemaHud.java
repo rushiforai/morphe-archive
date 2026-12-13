@@ -198,8 +198,8 @@ public final class NetflixCinemaHud {
                     refreshHud(activity);
                     try {
                         Toast.makeText(activity,
-                                NetflixI18n.t("Đã ẩn bảng X0R HUD (bật lại trong X0R Toolbox)",
-                                        "Hidden X0R Stats HUD (re-enable in X0R Toolbox)"),
+                                NetflixI18n.t("Đã ẩn bảng Aurora HUD (bật lại trong Studio Toolbox)",
+                                        "Hidden Aurora Stats HUD (re-enable in Studio Toolbox)"),
                                 Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {
                     }
@@ -260,7 +260,7 @@ public final class NetflixCinemaHud {
             long heapMb
     ) {
         return String.format(Locale.US,
-                "X0R HUD  %s @ %.2fx  •  %s (%s)  [✕]\n"
+                "Aurora HUD  %s @ %.2fx  •  %s (%s)  [✕]\n"
                         + "DISP  %s  •  Thermal: %s  •  %s\n"
                         + "NET   %s  •  Cap: %s  •  Sub: %s\n"
                         + "AUD   %s +%ddB (%s)  •  Heap %dMB",

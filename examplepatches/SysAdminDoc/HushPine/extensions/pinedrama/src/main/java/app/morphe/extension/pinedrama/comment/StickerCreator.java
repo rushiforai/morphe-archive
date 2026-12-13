@@ -39,8 +39,15 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,11 +60,16 @@ import java.util.concurrent.atomic.AtomicReference;
  * saved stickers, the way PineDrama's own Create sticker does. Make sticker in a video's share sheet
  * (#88) does the same with the video's cover.
  *
- * <p>The app ships everything this needs except the button. The DM canvas saves a drawing as a
- * sticker through {@code im/sticker/save} and then adds it to Saved, and the comment sticker
- * uploader asks {@code im/upload_config} for an ImageX token (upload scene 2). The patch copies
- * those calls into the bridges at the bottom of this class. This class adds the button, reads the
- * photo, shrinks it to sticker size and runs the upload, the save and the add on a worker thread.
+ * <p>Since 48.0.4 the sticker panel comes from the df_im_bootfinish feature module, whose code ships
+ * inside a native library that a patch can't reach (#14). The comment keyboard, which is in the base
+ * APK, hands {@link #onStickerPanel} the slot it shows the panel in, and the Saved page is found
+ * there as it's laid out. The comment sticker uploader asks {@code im/upload_config} for an ImageX
+ * token (upload scene 2), and the comment photo-to-sticker adds its sticker to Saved; the patch
+ * copies those calls into the bridges at the bottom of this class. 48.0.4 dropped the call that saves
+ * a new sticker ({@code im/sticker/save}), so the patch writes it onto {@link SaveApi} and asks the
+ * app's own API factory for it. This class adds the button, reads the photo, shrinks it to sticker
+ * size and runs the upload, the save and the add on a worker thread. The button shows only when
+ * {@link #canSave} says the build can save a sticker.
  */
 @SuppressWarnings("unused")
 public final class StickerCreator {
@@ -67,6 +79,14 @@ public final class StickerCreator {
     static final int MAX_SIDE = 512;
     static final String PILL_TAG = "hushpine_sticker_create";
     static final String PICKER_TAG = "hushpine_sticker_picker";
+    /** The page cells the sticker panel shows Saved with: the full panel's, then the basic one's. */
+    static final Set<String> SAVED_PAGES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "FavStickerPageCell", "BasicFavouriteStickerPageCell")));
+    /** The cell the full panel draws a section heading of its sticker grid with. */
+    static final String SECTION_TITLE = "SectionTitleCell";
+    /** The panel slots already watched, so a slot shown again isn't watched twice. Main thread only. */
+    private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<Class<?>, Method> HOLDER_LOOKUPS = new HashMap<>();
     static final String UPLOAD_CONFIG = "com.ss.android.ugc.aweme.subscription.pgc.jsbridge.upload.StickerImageAuthConfig";
     private static final String UPLOADER = "com.ss.bduploader.BDImageXUploader";
     private static final String UPLOADER_LISTENER = "com.ss.bduploader.BDImageXUploaderListener";
@@ -84,7 +104,95 @@ public final class StickerCreator {
     private StickerCreator() {
     }
 
-    /** Called with the saved stickers page as PineDrama builds it. */
+    /**
+     * Called with the comment keyboard's sticker slot each time the keyboard shows it. The panel in
+     * the slot comes from the feature module, so its Saved page is looked for on every layout while
+     * the slot is on screen. A build that can't save a sticker, or an APK without the module (the
+     * APKMirror bundle), never finds or adds anything.
+     */
+    public static void onStickerPanel(View slot) {
+        try {
+            if (slot == null || !canSave() || HushPinePause.isPaused() || !WATCHED.add(slot)) return;
+            Logger.printInfo(() -> "Watching the sticker panel for its Saved page");
+            ViewTreeObserver.OnGlobalLayoutListener laidOut = () -> scan(slot);
+            View.OnAttachStateChangeListener attach = new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                    view.getViewTreeObserver().addOnGlobalLayoutListener(laidOut);
+                    scan(view);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                    view.getViewTreeObserver().removeOnGlobalLayoutListener(laidOut);
+                }
+            };
+            slot.addOnAttachStateChangeListener(attach);
+            if (slot.isAttachedToWindow()) attach.onViewAttachedToWindow(slot);
+        } catch (Throwable error) {
+            Logger.printException(() -> "Could not watch the sticker panel", error);
+        }
+    }
+
+    /** Gives every Saved page under the panel's slot its Create button. */
+    static void scan(View slot) {
+        try {
+            if (HushPinePause.isPaused() || !(slot instanceof ViewGroup)) return;
+            for (View page : savedPages((ViewGroup) slot)) {
+                if (!(page instanceof ViewGroup) || ((ViewGroup) page).findViewWithTag(PILL_TAG) != null) continue;
+                onFavouritesPage(page);
+                if (((ViewGroup) page).findViewWithTag(PILL_TAG) != null) {
+                    Logger.printInfo(() -> "Added Create to the Saved page");
+                }
+            }
+        } catch (Throwable error) {
+            Logger.printException(() -> "Could not look for the Saved page", error);
+        }
+    }
+
+    /** The items under {@code root} that a list holds with one of the {@link #SAVED_PAGES} cells. */
+    static List<View> savedPages(ViewGroup root) {
+        List<View> pages = new ArrayList<>();
+        ArrayDeque<View> queue = new ArrayDeque<>();
+        queue.add(root);
+        while (!queue.isEmpty()) {
+            View view = queue.poll();
+            if (!(view instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) view;
+            boolean list = isRecyclerView(group.getClass());
+            for (int index = 0; index < group.getChildCount(); index++) {
+                View child = group.getChildAt(index);
+                if (list && SAVED_PAGES.contains(holderName(group, child))) pages.add(child);
+                else queue.add(child);
+            }
+        }
+        return pages;
+    }
+
+    /**
+     * The simple class name of the ViewHolder {@code list} keeps {@code child} in, or null. The
+     * module's cells keep their names, and RecyclerView's getChildViewHolder keeps its own.
+     */
+    static String holderName(ViewGroup list, View child) {
+        try {
+            Class<?> type = list.getClass();
+            Method lookup = HOLDER_LOOKUPS.get(type);
+            if (lookup == null && !HOLDER_LOOKUPS.containsKey(type)) {
+                try {
+                    lookup = type.getMethod("getChildViewHolder", View.class);
+                } catch (NoSuchMethodException missing) {
+                    lookup = null;
+                }
+                HOLDER_LOOKUPS.put(type, lookup);
+            }
+            Object holder = lookup == null ? null : lookup.invoke(list, child);
+            return holder == null ? null : holder.getClass().getSimpleName();
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            return null;
+        }
+    }
+
+    /** Called with the saved stickers page, by {@link #scan} once it's found. */
     public static void onFavouritesPage(View page) {
         try {
             if (HushPinePause.isPaused() || !(page instanceof ViewGroup)) return;
@@ -128,7 +236,7 @@ public final class StickerCreator {
         try {
             boolean atTop = !grid.canScrollVertically(-1);
             int above = StickerRecents.rowsAbove();
-            View heading = grid.getChildCount() > above ? grid.getChildAt(above) : null;
+            View heading = heading(grid, above);
             float y = heading != null
                     ? grid.getTop() + heading.getTop() + (heading.getHeight() - pill.getHeight()) / 2f
                     : grid.getTop() + dp(grid.getContext(), 8);
@@ -141,6 +249,18 @@ public final class StickerCreator {
             pill.setVisibility(View.INVISIBLE);
             Logger.printException(() -> "Could not place Create", error);
         }
+    }
+
+    /**
+     * The row Create lines up with: the full panel's first section heading, else the row under
+     * Recently used's {@code above} rows.
+     */
+    static View heading(ViewGroup grid, int above) {
+        for (int index = 0; index < grid.getChildCount(); index++) {
+            View child = grid.getChildAt(index);
+            if (SECTION_TITLE.equals(holderName(grid, child))) return child;
+        }
+        return grid.getChildCount() > above ? grid.getChildAt(above) : null;
     }
 
     /** The page's sticker grid: the first RecyclerView under it. */
@@ -308,12 +428,18 @@ public final class StickerCreator {
             String key = upload(photo.file);
             if (key == null) return L10n.t("Couldn't make the sticker. Try again.");
             Object saved = unbox(await(continuation -> saveSticker(PHOTO_STICKER, key, photo.width, photo.height,
-                    Collections.emptyList(), null, null, continuation)), value -> hasMethod(value, "getSticker"));
-            if (saved == null) return L10n.t("Couldn't make the sticker. Try again.");
-            if (Boolean.TRUE.equals(Reflect.invoke(saved, "isCreatorBanned"))) return L10n.t("This account can't make stickers");
+                    Collections.<String>emptyList(), null, null, null, continuation)), value -> hasMethod(value, "getSticker"));
+            if (saved == null) {
+                Logger.printInfo(() -> "Sticker save answered nothing");
+                return L10n.t("Couldn't make the sticker. Try again.");
+            }
+            if (Boolean.TRUE.equals(Reflect.invoke(saved, "isCreatorBanned"))) {
+                Logger.printInfo(() -> "Sticker save refused: the account can't make stickers");
+                return L10n.t("This account can't make stickers");
+            }
             Object sticker = Reflect.invoke(saved, "getSticker");
             if (sticker == null) {
-                Logger.printInfo(() -> "Sticker save answered without a sticker: " + saved.getClass().getName());
+                Logger.printInfo(() -> "Sticker save refused: " + refusal(saved));
                 return L10n.t("Couldn't make the sticker. Try again.");
             }
             Utils.runOnMainThread(() -> {
@@ -327,6 +453,13 @@ public final class StickerCreator {
         } finally {
             if (!photo.file.delete()) photo.file.deleteOnExit();
         }
+    }
+
+    /** The server's status on a save that came back without a sticker, for the log. */
+    static String refusal(Object saved) {
+        Object code = Reflect.readField(saved, "status_code");
+        Object message = Reflect.readField(saved, "status_msg");
+        return saved.getClass().getSimpleName() + " status " + code + (message == null ? "" : " " + message);
     }
 
     static final class Prepared {
@@ -590,6 +723,11 @@ public final class StickerCreator {
     // The bridges below are stubs. The patch writes each body from the calls PineDrama makes
     // itself, and an unpatched build answers with nothing.
 
+    /** Whether this build can save a sticker. The patch answers yes once it has a save to call. */
+    static boolean canSave() {
+        return false;
+    }
+
     /** PineDrama's sticker upload config call: an ImageX token from im/upload_config, scene 2. */
     static Object uploadConfig(Object continuation) {
         return null;
@@ -600,13 +738,28 @@ public final class StickerCreator {
         return null;
     }
 
-    /** StickerApiV2's im/sticker/save, through the API object PineDrama's canvas saver uses. */
-    static Object saveSticker(int type, String uri, int width, int height, List<?> tags, String source,
-                              Integer createSource, Object continuation) {
+    /**
+     * im/sticker/save, the call 48.0.4 no longer makes. The patch swaps this declaration for one
+     * carrying the app's own request annotations, with the Continuation as its last parameter, so
+     * the app's API factory can build it. Only the {@link #saveSticker} bridge calls it.
+     */
+    public interface SaveApi {
+        Object save(int stickerType, String uri, int width, int height, List<String> texts, String source,
+                    Integer createSource, String dedupKey, Object continuation);
+    }
+
+    /** A {@link SaveApi} from the app's API factory, on the base path its sticker calls use. */
+    static Object saveApi() {
         return null;
     }
 
-    /** The sticker store's add, which puts a saved sticker into the Saved page. */
+    /** {@link SaveApi#save} through {@link #saveApi}. */
+    static Object saveSticker(int type, String uri, int width, int height, List<String> texts, String source,
+                              Integer createSource, String dedupKey, Object continuation) {
+        return null;
+    }
+
+    /** The sticker store's add, which puts a saved sticker into the Saved page, as the comment photo-to-sticker does. */
     static void addToSaved(Object sticker) {
     }
 

@@ -12,9 +12,14 @@
 package app.zaxor.patches.locket.gold
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.locket.misc.remoteConfigExplorerPatch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
@@ -28,17 +33,43 @@ import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.smaliRegisterName
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
+private const val NATIVE_223_CONFIG_BRIDGE_CLASS = "Lapp/zaxor/extension/locket/LocketNative223ConfigBridge;"
 
 private val goldAccessToStringFingerprint = Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
     strings = listOf("GoldAccess(resolved="),
+)
+
+private val goldBadgeRequestSerializerFingerprint = Fingerprint(
+    name = "<clinit>",
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf("com.locket.api.generated.GoldBadgeRequest"),
+)
+
+private val goldBadgeSwitchStateToStringFingerprint = Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("GoldBadgeSwitchState(server="),
+)
+
+private val accountMenuProfileToStringFingerprint = Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("AccountMenuProfile(<redacted>)"),
 )
 
 private val hitFriendLimitFingerprint = Fingerprint(
@@ -158,6 +189,167 @@ internal val unlockLocketGoldPatch = patch {
                         it.returnType == "Z"
                 }
                 ?.guardBooleanReturnEarly(PatchFeatureId.UNLOCK_LOCKET_GOLD, false)
+        }
+
+        // Native 2.2.3+ Gold Badge switch persistence (Issue #116):
+        // (1) Resolve GoldBadgeRequest via its kotlinx.serialization descriptor, trace the suspend
+        //     lambda instantiating it and its enclosing repository toggle method, and short-circuit
+        //     with local persistence when UNLOCK_LOCKET_GOLD is active so the switch never reverts OFF.
+        goldBadgeRequestSerializerFingerprint.methodOrNull?.let { serializerClinit ->
+            val serializerCls = mutableClassDefBy(serializerClinit.definingClass)
+            val requestType = serializerCls.methods.asSequence()
+                .filter { m ->
+                    m.name != "<clinit>" &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.size == 2 &&
+                        m.parameterTypes[1].toString() == "Ljava/lang/Object;"
+                }
+                .mapNotNull { it.implementation }
+                .flatMap { it.instructions.asSequence() }
+                .firstNotNullOfOrNull { insn ->
+                    if (insn.opcode == Opcode.CHECK_CAST) {
+                        val t = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                        if (t != null && t != serializerCls.type &&
+                            !t.startsWith("Ljava/") && !t.startsWith("Lkotlin/")
+                        ) {
+                            t
+                        } else {
+                            null
+                        }
+                    } else {
+                        null
+                    }
+                }
+            if (requestType != null) {
+                var coroutineType: String? = null
+                var repoType: String? = null
+                classDefForEach { cls ->
+                    if (coroutineType != null) return@classDefForEach
+                    if (cls.type == serializerCls.type || cls.type == requestType ||
+                        cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                        cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                        cls.type.startsWith("Lkotlin/")
+                    ) {
+                        return@classDefForEach
+                    }
+                    val hasRequestInstantiation = cls.methods.any { m ->
+                        m.name == "invokeSuspend" && m.implementation?.instructions?.any { insn ->
+                            insn.opcode == Opcode.NEW_INSTANCE &&
+                                ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == requestType
+                        } == true
+                    }
+                    if (!hasRequestInstantiation) return@classDefForEach
+                    val ctor = cls.methods.firstOrNull { m ->
+                        m.name == "<init>" && m.parameterTypes.size == 4 &&
+                            m.parameterTypes[2].toString() == "Z"
+                    }
+                    if (ctor != null) {
+                        coroutineType = cls.type
+                        repoType = ctor.parameterTypes[0].toString()
+                    }
+                }
+                val resolvedCoroutine = coroutineType
+                val resolvedRepo = repoType
+                if (resolvedCoroutine != null && resolvedRepo != null) {
+                    val repoClass = mutableClassDefBy(resolvedRepo)
+                    val toggleMethod = repoClass.methods.firstOrNull { m ->
+                        m.returnType == "Ljava/lang/Object;" &&
+                            m.parameterTypes.size == 3 &&
+                            m.parameterTypes[1].toString() == "Z" &&
+                            m.implementation?.instructions?.any { insn ->
+                                insn.opcode == Opcode.NEW_INSTANCE &&
+                                    ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == resolvedCoroutine
+                            } == true
+                    }
+                    if (toggleMethod != null && toggleMethod.localRegisterCount() >= 1) {
+                        val impl = toggleMethod.implementation!!
+                        val enabledReg = impl.registerCount - 2 // p0=this, p1=userId, p2=enabled, p3=cont
+                        if (enabledReg in 0..15) {
+                            toggleMethod.addInstructionsWithLabels(
+                                0,
+                                """
+                                    invoke-static {p2}, $NATIVE_223_CONFIG_BRIDGE_CLASS->interceptGoldBadgeToggle(Z)Ljava/lang/Boolean;
+                                    move-result-object v0
+                                    if-eqz v0, :zaxor_stock_gold_badge
+                                    return-object v0
+                                """.trimIndent(),
+                                ExternalLabel("zaxor_stock_gold_badge", toggleMethod.getInstruction(0)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // (2) Resolve AccountMenuProfile.goldBadgeEnabled structurally via the coroutine bridging
+        //     AccountMenuProfile -> GoldBadgeSwitchState, and apply the persisted local toggle
+        //     inside AccountMenuProfile.<init> so the Gold Badge stays ON across restarts (#116).
+        val profileToString = accountMenuProfileToStringFingerprint.methodOrNull
+        val switchStateToString = goldBadgeSwitchStateToStringFingerprint.methodOrNull
+        if (profileToString != null && switchStateToString != null) {
+            val profileType = profileToString.definingClass
+            val switchStateType = switchStateToString.definingClass
+            var goldBadgeFieldName: String? = null
+            classDefForEach { cls ->
+                if (goldBadgeFieldName != null) return@classDefForEach
+                if (cls.type == profileType || cls.type == switchStateType ||
+                    cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                    cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                    cls.type.startsWith("Lkotlin/")
+                ) {
+                    return@classDefForEach
+                }
+                for (m in cls.methods) {
+                    val insns = m.implementation?.instructions ?: continue
+                    var refsSwitchState = false
+                    var profileBoolField: String? = null
+                    for (insn in insns) {
+                        if (insn.opcode == Opcode.CHECK_CAST || insn.opcode == Opcode.NEW_INSTANCE) {
+                            val t = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                            if (t == switchStateType) refsSwitchState = true
+                        } else if (insn.opcode == Opcode.IGET_BOOLEAN) {
+                            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                            if (ref != null && ref.definingClass == profileType && ref.type == "Z") {
+                                profileBoolField = ref.name
+                            }
+                        }
+                    }
+                    if (refsSwitchState && profileBoolField != null) {
+                        goldBadgeFieldName = profileBoolField
+                        break
+                    }
+                }
+            }
+            if (goldBadgeFieldName != null) {
+                val profileClass = mutableClassDefBy(profileType)
+                val primaryCtor = profileClass.methods.firstOrNull { m ->
+                    m.name == "<init>" &&
+                        !AccessFlags.SYNTHETIC.isSet(m.accessFlags) &&
+                        m.implementation != null
+                }
+                if (primaryCtor != null) {
+                    val insns = primaryCtor.instructions
+                    val putIdx = insns.indexOfFirst { insn ->
+                        insn.opcode == Opcode.IPUT_BOOLEAN && run {
+                            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                            ref != null && ref.definingClass == profileType && ref.name == goldBadgeFieldName
+                        }
+                    }
+                    if (putIdx >= 0) {
+                        val srcReg = (insns[putIdx] as? TwoRegisterInstruction)?.registerA
+                        if (srcReg != null && srcReg in 0..15) {
+                            val regName = primaryCtor.smaliRegisterName(srcReg)
+                            primaryCtor.addInstructions(
+                                putIdx,
+                                """
+                                    invoke-static {$regName}, $NATIVE_223_CONFIG_BRIDGE_CLASS->resolveLocalGoldBadgeEnabled(Z)Z
+                                    move-result $regName
+                                """.trimIndent(),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

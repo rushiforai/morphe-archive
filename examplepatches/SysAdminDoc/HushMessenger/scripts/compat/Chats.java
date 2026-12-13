@@ -66,7 +66,10 @@ final class Chats {
     static final String HIDDEN_NEXT = "Ljava/util/Iterator;->next()Ljava/lang/Object;";
     static final String HIDDEN_ROWS = "Ljava/util/ArrayList;";
 
-    /** The items read walks the chats its last client filter handed back exactly once, both registers plain and this untouched. */
+    /**
+     * The items read walks the chats its last client filter handed back exactly once, the list plain, a plain scratch
+     * register free for the supplier (the iterator's, or the lowest one dead at the walk) and this untouched.
+     */
     static boolean hiddenListSite(Method items) {
         var impl = items.getImplementation();
         if (impl == null || !INBOX_SUPPLIER.equals(items.getDefiningClass()) || AccessFlags.STATIC.isSet(items.getAccessFlags()) ||
@@ -74,18 +77,24 @@ final class Chats {
         var code = instructions(items);
         int self = impl.getRegisterCount() - 1, sites = 0;
         for (var i : code) if (writes(i, self)) return false;
-        for (int at = 0; at < code.size(); at++) if (hiddenListSiteAt(code, at, self)) sites++;
+        for (int at = 0; at < code.size(); at++) if (hiddenListSiteAt(items, code, at, self)) sites++;
         return sites == 1;
     }
 
-    static boolean hiddenListSiteAt(List<Instruction> code, int at, int self) {
+    static boolean hiddenListSiteAt(Method items, List<Instruction> code, int at, int self) {
         if (!(code.get(at) instanceof FiveRegisterInstruction walk) || walk.getOpcode() != Opcode.INVOKE_VIRTUAL ||
             !HIDDEN_ITERATOR.equals(ref(walk)) || walk.getRegisterCount() != 1 || at + 1 >= code.size()) return false;
         int list = walk.getRegisterC();
         var taken = code.get(at + 1);
         if (taken.getOpcode() != Opcode.MOVE_RESULT_OBJECT) return false;
         int iterator = register(taken);
-        if (iterator == list || list > 15 || iterator > 15 || list >= self || iterator >= self) return false;
+        if (iterator == list || list > 15 || list >= self || iterator >= self) return false;
+        boolean scratch = false;
+        for (int r = -1; r <= 15 && !scratch; r++) {
+            int candidate = r < 0 ? iterator : r;
+            scratch = candidate <= 15 && candidate != list && candidate < self && deadAt(items, code, at, candidate);
+        }
+        if (!scratch) return false;
         int written = -1;
         for (int i = at - 1; i >= 1 && written < 0; i--) if (writes(code.get(i), list)) written = i;
         if (written < 0) return false;
@@ -95,9 +104,14 @@ final class Chats {
             !(filter instanceof ReferenceInstruction fr) || !(fr.getReference() instanceof MethodReference filtered) ||
             !IMMUTABLE_LIST.equals(filtered.getReturnType()) || !inboxParams(filtered).equals(HIDDEN_FILTER_PARAMS)) return false;
         int next = -1;
-        for (int i = at + 2; i <= Math.min(at + 8, code.size() - 3) && next < 0; i++)
-            if (code.get(i).getOpcode() == Opcode.INVOKE_INTERFACE && HIDDEN_NEXT.equals(ref(code.get(i))) &&
-                ((FiveRegisterInstruction) code.get(i)).getRegisterC() == iterator) next = i;
+        for (int i = at + 2; i <= Math.min(at + 8, code.size() - 3) && next < 0; i++) {
+            var call = code.get(i);
+            if (!HIDDEN_NEXT.equals(ref(call))) continue;
+            if (call instanceof FiveRegisterInstruction five && call.getOpcode() == Opcode.INVOKE_INTERFACE && five.getRegisterCount() == 1 &&
+                five.getRegisterC() == iterator) next = i;
+            if (call instanceof RegisterRangeInstruction range && call.getOpcode() == Opcode.INVOKE_INTERFACE_RANGE && range.getRegisterCount() == 1 &&
+                range.getStartRegister() == iterator) next = i;
+        }
         if (next < 0) return false;
         var chat = code.get(next + 1);
         var cast = code.get(next + 2);
@@ -107,6 +121,64 @@ final class Chats {
         return hiddenRead(loop, THREAD_SUMMARY_TYPE, THREAD_KEY, null) && hiddenRead(loop, THREAD_SUMMARY_TYPE, IMMUTABLE_LIST, null) &&
             hiddenRead(loop, HIDDEN_PARTICIPANT, HIDDEN_PARTICIPANT_INFO, null) && hiddenRead(loop, HIDDEN_PARTICIPANT_INFO, HIDDEN_USER_KEY, null) &&
             hiddenRead(loop, HIDDEN_USER_KEY, "Ljava/lang/String;", "id");
+    }
+
+    /** ReadReceipts.kt's ReadFlow.deadAt: nothing reads the register again from [start] on, down every path out of it, the catch handlers included. */
+    static boolean deadAt(Method method, List<Instruction> code, int start, int register) {
+        int n = code.size();
+        var addresses = new int[n + 1];
+        var indexAt = new HashMap<Integer, Integer>();
+        for (int k = 0; k < n; k++) { indexAt.put(addresses[k], k); addresses[k + 1] = addresses[k] + code.get(k).getCodeUnits(); }
+        var tries = method.getImplementation().getTryBlocks();
+        var pending = new ArrayDeque<Integer>(List.of(start));
+        var seen = new HashSet<Integer>();
+        while (!pending.isEmpty()) {
+            int i = pending.removeFirst();
+            if (!seen.add(i)) continue;
+            var insn = code.get(i);
+            if (flowReads(insn, register)) return false;
+            if (insn.getOpcode().canThrow()) for (var block : tries) {
+                if (addresses[i] < block.getStartCodeAddress() || addresses[i] >= block.getStartCodeAddress() + block.getCodeUnitCount()) continue;
+                for (var handler : block.getExceptionHandlers()) {
+                    Integer target = indexAt.get(handler.getHandlerCodeAddress());
+                    if (target == null) return false;
+                    pending.add(target);
+                }
+            }
+            if (writes(insn, register)) continue;
+            if (insn instanceof OffsetInstruction jump && insn.getOpcode() != Opcode.FILL_ARRAY_DATA) {
+                Integer landing = indexAt.get(addresses[i] + jump.getCodeOffset());
+                if (landing == null) return false;
+                if (insn.getOpcode() == Opcode.PACKED_SWITCH || insn.getOpcode() == Opcode.SPARSE_SWITCH) {
+                    if (!(code.get(landing) instanceof SwitchPayload payload)) return false;
+                    for (var e : payload.getSwitchElements()) {
+                        Integer target = indexAt.get(addresses[i] + e.getOffset());
+                        if (target == null) return false;
+                        pending.add(target);
+                    }
+                } else pending.add(landing);
+            }
+            if (insn.getOpcode().canContinue()) {
+                if (i + 1 >= n) return false;
+                pending.add(i + 1);
+            }
+        }
+        return true;
+    }
+
+    /** ReadReceipts.kt's readReads: the instruction reads the register, a wide operand's high half included. */
+    static boolean flowReads(Instruction insn, int register) {
+        String name = insn.getOpcode().toString();
+        boolean wide = name.contains("WIDE") || name.contains("LONG") || name.contains("DOUBLE");
+        java.util.function.IntPredicate source = v -> v == register || (wide && v + 1 == register);
+        if (insn instanceof FiveRegisterInstruction || insn instanceof RegisterRangeInstruction) return reads(insn).stream().anyMatch(source::test);
+        boolean sets = insn.getOpcode().setsRegister();
+        if (insn instanceof ThreeRegisterInstruction t)
+            return source.test(t.getRegisterB()) || source.test(t.getRegisterC()) || (!sets && source.test(t.getRegisterA()));
+        if (insn instanceof TwoRegisterInstruction t)
+            return source.test(t.getRegisterB()) || ((!sets || name.contains("2ADDR")) && source.test(t.getRegisterA()));
+        if (insn instanceof OneRegisterInstruction o) return (!sets || insn.getOpcode() == Opcode.CHECK_CAST) && source.test(o.getRegisterA());
+        return false;
     }
 
     static boolean hiddenRead(List<Instruction> code, String owner, String type, String name) {
@@ -214,10 +286,14 @@ final class Chats {
         if (rows > 15 || menu >= impl.getRegisterCount() - 1) return false;
         var builds = new LinkedHashMap<String, MethodReference>();
         for (var i : code)
-            if (i.getOpcode() == Opcode.INVOKE_STATIC && ((ReferenceInstruction) i).getReference() instanceof MethodReference m &&
-                inboxParams(m).equals(List.of(m.getDefiningClass(), "Ljava/lang/String;")) && m.getReturnType().startsWith("L")) builds.put(m.toString(), m);
+            if (i.getOpcode() == Opcode.INVOKE_STATIC && ((ReferenceInstruction) i).getReference() instanceof MethodReference m) {
+                // 588 keeps the build on the builder; 589 moved it to the row class it returns.
+                var types = inboxParams(m);
+                if (types.size() == 2 && types.get(0).startsWith("L") && "Ljava/lang/String;".equals(types.get(1)) && m.getReturnType().startsWith("L") &&
+                    (types.get(0).equals(m.getDefiningClass()) || m.getReturnType().equals(m.getDefiningClass()))) builds.put(m.toString(), m);
+            }
         if (builds.size() != 1) return false;
-        String owner = builds.values().iterator().next().getDefiningClass();
+        String owner = inboxParams(builds.values().iterator().next()).get(0);
         var icons = new LinkedHashMap<String, MethodReference>();
         var factories = new LinkedHashSet<String>();
         var titles = new LinkedHashSet<String>();
@@ -429,15 +505,36 @@ final class Chats {
                 }
             }
             if (matches != 1) return List.of();
-            for (var i : instructions(callback)) {
-                if (i.getOpcode() == Opcode.INVOKE_STATIC && i instanceof ReferenceInstruction cr && cr.getReference() instanceof MethodReference viewer &&
-                    MONTAGE_VIEWER.equals(viewer.getDefiningClass()) && "V".equals(viewer.getReturnType()) &&
-                    viewer.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(MONTAGE_VIEWER, "Ljava/lang/Integer;")))
-                    return List.of(completion);
+            if (callback.getImplementation() != null) return storyAdvanceCallback(callback) ? List.of(completion) : List.of();
+            // 590 makes the callback abstract: then every subclass's override has to move the viewer on. Mirrors findStoryHold.
+            var byType = new HashMap<String, ClassDef>();
+            for (var c : classes) byType.put(c.getType(), c);
+            int overrides = 0;
+            for (var c : classes) {
+                boolean sub = false;
+                for (var parent = c.getSuperclass(); parent != null; parent = byType.containsKey(parent) ? byType.get(parent).getSuperclass() : null)
+                    if (parent.equals(target.getDefiningClass())) { sub = true; break; }
+                if (!sub) continue;
+                for (var method : c.getMethods()) {
+                    if (!method.getName().equals(target.getName()) || !params(method).equals(targetParams) || !method.getReturnType().equals(target.getReturnType())) continue;
+                    if (!storyAdvanceCallback(method)) return List.of();
+                    overrides++;
+                }
             }
-            return List.of();
+            return overrides > 0 ? List.of(completion) : List.of();
         }
         return List.of();
+    }
+
+    /** A callback that hands the viewer an Integer reason to move on. Mirrors isStoryAdvanceCallback. */
+    static boolean storyAdvanceCallback(Method callback) {
+        for (var i : instructions(callback)) {
+            if (i.getOpcode() == Opcode.INVOKE_STATIC && i instanceof ReferenceInstruction cr && cr.getReference() instanceof MethodReference viewer &&
+                MONTAGE_VIEWER.equals(viewer.getDefiningClass()) && "V".equals(viewer.getReturnType()) &&
+                viewer.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(MONTAGE_VIEWER, "Ljava/lang/Integer;")))
+                return true;
+        }
+        return false;
     }
 
     static final String AI_SUMMARY_PILL = "AiSummaryFloatingPillEventHandler";
@@ -480,9 +577,9 @@ final class Chats {
     }
 
     static final String CHAT_PREVIEW_FRAGMENT = "Lcom/facebook/messaging/threadlist/threaditemmenu/preview/InboxThreadPreviewDialogFragment;";
-    static final long CHAT_PREVIEW_FLAG = 0x10105370000448dL;
-    static final long CHAT_PREVIEW_ENCRYPTED_FLAG = 0x10105610000473bL;
-    static final Set<Long> CHAT_PREVIEW_COLD_FLAGS = Set.of(0x2101053700044490L, 0x2101053700084493L);
+    static final long CHAT_PREVIEW_FLAG = 0x101053100004676L;
+    static final long CHAT_PREVIEW_ENCRYPTED_FLAG = 0x101055c000049b1L;
+    static final Set<Long> CHAT_PREVIEW_COLD_FLAGS = Set.of(0x2101053100044679L, 0x210105310008467cL);
 
     static boolean buildsChatPreview(Method method) {
         for (var i : instructions(method))
@@ -660,9 +757,9 @@ final class Chats {
         return encrypted > 0 ? found : List.of();
     }
 
-    static final long CHAT_BAR_MENU_FLAG = 0x10104dc000740e7L;
-    static final long CHAT_BAR_GALLERY_FLAG = 0x10104dc000f40e8L;
-    static final long CHAT_BAR_VOICE_FLAG = 0x10104dc001440ebL;
+    static final long CHAT_BAR_MENU_FLAG = 0x10104d4000742b1L;
+    static final long CHAT_BAR_GALLERY_FLAG = 0x10104d4000f42b2L;
+    static final long CHAT_BAR_VOICE_FLAG = 0x10104d4001442b5L;
     static final Set<Long> CHAT_BAR_MENU_FLAGS = Set.of(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG, CHAT_BAR_VOICE_FLAG);
     static final Set<String> CHAT_BAR_MENU_NOTICES = Set.of("upload_video_interstitial", "upload_audio_interstitial");
 
@@ -741,7 +838,7 @@ final class Chats {
         return List.of();
     }
 
-    static final long INBOX_TYPING_FLAG = 0x010100eb000013b5L;
+    static final long INBOX_TYPING_FLAG = 0x010100ea0000137fL;
     static final String INBOX_TYPING_CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;";
 
     /** Where one method loads the inbox-typing flag. */
@@ -892,7 +989,7 @@ final class Chats {
     }
 
     static final String FB_FRAGMENT_ACTIVITY = "Lcom/facebook/base/activity/FbFragmentActivity;";
-    static final long LANDSCAPE_FLAG = 0x8105df00002bb0L;
+    static final long LANDSCAPE_FLAG = 0x8105d400002b85L;
     static final String MEDIA_ORIENTATION_OPTION = "allowOrientationChanges";
 
     /**
@@ -1066,7 +1163,7 @@ final class Chats {
     }
 
     /** The notification thread check's folder read: the instruction after it, its register, the enum and the compared constants. */
-    record FolderRead(int index, int register, String type, Set<String> compared) {}
+    record FolderRead(int index, int register, String type, Set<String> compared, boolean joined) {}
 
     static boolean folderWrites(Instruction i, int r) {
         var op = i.getOpcode();
@@ -1107,15 +1204,28 @@ final class Chats {
             var field = (FieldReference) ((ReferenceInstruction) code.get(at)).getReference();
             if (!THREAD_SUMMARY_TYPE.equals(field.getDefiningClass()) || !field.getType().startsWith("L")) continue;
             int folder = register(code.get(at));
-            var checks = folderChecks(code, folder, field.getType()).tailMap(at + 1);
+            var op = at + 1 < code.size() ? code.get(at + 1).getOpcode() : null;
+            boolean joined = op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32;
+            int from = joined ? mediaTarget(code, at + 1) : at + 1;
+            if (from < 1) continue;
+            var checks = folderChecks(code, folder, field.getType()).tailMap(from);
             if (checks.size() < 2) continue;
             boolean written = false;
-            for (int i = at + 1; i < checks.lastKey(); i++) if (folderWrites(code.get(i), folder)) written = true;
-            if (!written) reads.add(new FolderRead(at + 1, folder, field.getType(), new HashSet<>(checks.values())));
+            // The out-of-line read itself sits between the compares when joined.
+            for (int i = from; i < checks.lastKey(); i++) if (i != at && folderWrites(code.get(i), folder)) written = true;
+            if (written) continue;
+            if (joined) {
+                // 589: the out-of-line read's goto is the only branch onto the compares, which the system folder lookup falls into.
+                var landings = new ArrayList<Integer>();
+                for (int i = 0; i < code.size(); i++) if (code.get(i) instanceof OffsetInstruction && mediaTarget(code, i) == from) landings.add(i);
+                if (checks.firstKey() != from + 1 || code.get(from - 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT || !folderWrites(code.get(from - 1), folder) ||
+                    !landings.equals(List.of(at + 1)) || mediaTargets(method, false).contains(from)) continue;
+            }
+            reads.add(new FolderRead(from, folder, field.getType(), new HashSet<>(checks.values()), joined));
         }
         if (reads.size() != 1) return null;
         var read = reads.get(0);
-        return read.index() < code.size() && !mediaTargets(method).contains(read.index()) ? read : null;
+        return read.index() < code.size() && (read.joined() || !mediaTargets(method).contains(read.index())) ? read : null;
     }
 
     /** An enum's constants by name: each <init>(String, ...) call's name constant and the field the next sput-object fills. */
@@ -1274,13 +1384,17 @@ final class Chats {
     }
 
     /** getId() is just the literal ADD_TO_STORY_ID. */
-    static boolean storyRow(ClassDef cls) {
+    static boolean storyRow(ClassDef cls, Map<String, Map<Integer, String>> tables) {
         for (var method : cls.getMethods()) {
             if (!"getId".equals(method.getName()) || !"Ljava/lang/String;".equals(method.getReturnType()) ||
                 !method.getParameterTypes().isEmpty() || AccessFlags.STATIC.isSet(method.getAccessFlags())) continue;
             var code = instructions(method);
             if (code.size() == 2 && code.get(0).getOpcode() == Opcode.CONST_STRING && "ADD_TO_STORY_ID".equals(text(code.get(0))) &&
                 code.get(1).getOpcode() == Opcode.RETURN_OBJECT) return true;
+            // 590 looks the id up in a string table. Mirrors isStoryRow.
+            if (code.size() == 4 && tableStrings(code.subList(0, 2), tables).contains("ADD_TO_STORY_ID") &&
+                code.get(2).getOpcode() == Opcode.MOVE_RESULT_OBJECT && code.get(3).getOpcode() == Opcode.RETURN_OBJECT &&
+                register(code.get(2)) == register(code.get(3))) return true;
         }
         return false;
     }
@@ -1348,7 +1462,8 @@ final class Chats {
      */
     static List<Method> shareStory(List<ClassDef> classes) {
         var rows = new ArrayList<String>();
-        for (var cls : classes) if (storyRow(cls)) rows.add(cls.getType());
+        var tables = stringTables(classes);
+        for (var cls : classes) if (storyRow(cls, tables)) rows.add(cls.getType());
         if (rows.size() != 1) return List.of();
         var row = rows.get(0);
         var creators = new ArrayList<Method>();
@@ -1491,16 +1606,27 @@ final class Chats {
         int read = reads.get(0);
         var state = selectAllField(code.get(read));
         var mode = selectAllField(code.get(read + 1));
+        // 589 asks the state for its picked set; 590 copies the state's picked field with a static ImmutableSet call.
         var picks = new ArrayList<Integer>();
         for (int i = 0; i < code.size(); i++) {
             var call = selectAllCall(code.get(i));
-            if (code.get(i).getOpcode() == Opcode.INVOKE_VIRTUAL && call != null && call.getDefiningClass().equals(state.getType()) &&
+            if (call == null) continue;
+            if (code.get(i).getOpcode() == Opcode.INVOKE_VIRTUAL && call.getDefiningClass().equals(state.getType()) &&
                 call.getParameterTypes().isEmpty() && SELECT_ALL_SET.equals(call.getReturnType())) picks.add(i);
+            else if (code.get(i).getOpcode() == Opcode.INVOKE_STATIC && SELECT_ALL_SET.equals(call.getDefiningClass()) &&
+                SELECT_ALL_SET.equals(call.getReturnType()) && selectAllParams(call).equals(List.of("Ljava/util/Collection;")) && i > 0 &&
+                code.get(i - 1).getOpcode() == Opcode.IGET_OBJECT && selectAllField(code.get(i - 1)) != null &&
+                selectAllField(code.get(i - 1)).getDefiningClass().equals(state.getType())) picks.add(i);
         }
         if (picks.size() != 1) return null;
-        int picked = picks.get(0), at = picked + 2;
-        if (at + 2 > code.size() - 1 || code.get(picked + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
+        int picked = picks.get(0);
+        if (picked + 4 > code.size() - 1 || code.get(picked + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
         int set = ((OneRegisterInstruction) code.get(picked + 1)).getRegisterA();
+        var check = code.get(picked + 2);
+        boolean checked = check.getOpcode() == Opcode.INVOKE_STATIC && bubbleArgs(check).equals(List.of(set)) &&
+            selectAllCall(check) != null && "V".equals(selectAllCall(check).getReturnType());
+        int at = picked + (checked ? 3 : 2);
+        if (at + 2 > code.size() - 1) return null;
         if (code.get(at).getOpcode() != Opcode.CONST_4) return null;
         int scratch = ((OneRegisterInstruction) code.get(at)).getRegisterA();
         if (scratch == 0 || scratch > 15 || scratch == owner || scratch == threads || scratch == set) return null;

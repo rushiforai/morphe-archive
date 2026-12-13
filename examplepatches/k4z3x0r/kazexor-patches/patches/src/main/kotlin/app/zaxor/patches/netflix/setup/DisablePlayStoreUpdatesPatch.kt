@@ -24,7 +24,7 @@ import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
 @Suppress("unused")
 val disablePlayStoreUpdatesPatch = patch(
-    name = "Disable Play Store auto-updates",
+    name = "Netflix Play Store update shield",
     description = "[Opt-In] • Bumps AndroidManifest versionCode by +10,000,000 so Google Play never silently overwrites your patched Netflix APK",
     default = false,
 ) {

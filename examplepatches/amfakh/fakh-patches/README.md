@@ -24,18 +24,18 @@ Each app has its own README with the full patch list.
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
 | Genius | `com.genius.android` | `8.2.3.5414` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
-| GitHub | `com.github.android` | `1.287.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
+| GitHub | `com.github.android` | `1.287.0`, `1.288.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
 | Goodreads | `com.goodreads` | `2.78.0 Build 4` | APKM from APKMirror | [apps/goodreads](apps/goodreads/README.md) |
 | IDN | `com.idntimes.idntimes` | `6.69.1`, `6.70.0`, `6.70.1` | XAPK or APKS from APKPure or APKCube | [apps/idn](apps/idn/README.md) |
 | Ion TV | `com.ion.tv` | `1.1.11` | APK | [apps/iontv](apps/iontv/README.md) |
 | Jira | `com.atlassian.android.jira.core` | `2026.23.5`, `2026.23.6`, `2026.23.7` | APKM from APKMirror | [apps/jira](apps/jira/README.md) |
 | KOMPAS.com | `com.ertanto.kompas.official` | `9.8.7`, `9.8.9` | XAPK from APKPure | [apps/kompas](apps/kompas/README.md) |
-| LinkedIn | `com.linkedin.android` | `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281` | APKM from APKMirror | [apps/linkedin](apps/linkedin/README.md) |
+| LinkedIn | `com.linkedin.android` | `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283` | APKM from APKMirror | [apps/linkedin](apps/linkedin/README.md) |
 | Mazii: Japanese Dictionary | `com.mazii.dictionary` | `6.8.64` | XAPK from APKPure | [apps/mazii](apps/mazii/README.md) |
 | Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12.3` | XAPK from APKPure | [apps/muslimpro](apps/muslimpro/README.md) |
 | Radio Indonesia | `com.appmind.radios.id` | `4.4.0` | APKS from APKCube | [apps/radio](apps/radio/README.md) |
 | RBTV+ | `com.rblive.app` | `3.0.324` | APK | [apps/rbtv](apps/rbtv/README.md) |
-| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.13.3-887` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
+| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.14.0-891` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
 | SYNC by Krisbow | `com.kawanlama.smartklic` | `3.1.2` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | Todaii Super | `com.eup.todaiisuper` | `1.1.6` | APKS from APKCube | [apps/todaiisuper](apps/todaiisuper/README.md) |
 | Todaii: Learn German A1-C1 | `mobi.eup.easygerman` | `2.8.2`, `2.8.3`, `2.8.4` | XAPK from APKPure | [apps/todaiigerman](apps/todaiigerman/README.md) |

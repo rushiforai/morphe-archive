@@ -1,23 +1,22 @@
 package app.template.patches.telegram.content
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.Telegram1346ChannelSwitchCompletionAndroidFingerprint
+import app.template.patches.telegram.Telegram1346ChannelSwitchCompletionWebFingerprint
 
 /**
- * The former ChatPullingDownDrawable implementation is not present under its old
- * class/method names in Telegram/Web 13.1.1 or Plus 13.1.1.0 DEX sets.
- * The old three fingerprints therefore must
- * not be required: doing so is exactly what caused the 12.10.4 patch failure.
- *
- * This patch intentionally becomes a compatibility-safe no-op until a stable
- * semantic channel-switch hook can be identified without disabling Telegram's
- * generic RecyclerView edge-pull behavior.
+ * Disables Telegram's pull-down-to-switch-to-another-unread-channel action.
+ * The 13.4.6 DEX path is vr1.G4()V, reached only from the message-list pull-down
+ * completion handler and its animation callback. The generic RecyclerView scroll
+ * path and all ordinary touch/scroll handling remain unchanged.
  */
 @Suppress("unused")
-val telegramDisableChannelSwitchingPatch = bytecodePatch(
+val telegramDisableChannelSwitchingPatch = patch(
     name = "Disable channel switching",
-    description = "Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation.",
+    description = "Disables the pull-down gesture that switches to another unread channel.",
     default = false,
 ) {
     compatibleWith(
@@ -25,9 +24,19 @@ val telegramDisableChannelSwitchingPatch = bytecodePatch(
         TELEGRAM_WEB_COMPATIBILITY,
     )
     execute {
-        // No unsafe replacement is applied to the audited current targets.
-        // The obsolete ChatPullingDownDrawable hooks are absent from all three
-        // inspected APKs, so leaving this patch as a no-op prevents a false
-        // positive hook from breaking the rest of the patch set.
+        val methods = listOf(
+            Telegram1346ChannelSwitchCompletionAndroidFingerprint,
+            Telegram1346ChannelSwitchCompletionWebFingerprint,
+        ).mapNotNull { it.methodOrNull }.distinct()
+        if (methods.isNotEmpty()) {
+            require(methods.size == 1) {
+                "Expected exactly one Telegram 13.4.6 channel-switch completion method, found ${methods.size}"
+            }
+            // This method is the final navigation operation for the pull gesture.
+            // Its two DEX call sites are exclusively the gesture release and its
+            // completion callback. Leaving the visual pull/scroll code untouched
+            // avoids affecting normal message-list scrolling and overscroll.
+            methods.single().addInstructions(0, "return-void")
+        }
     }
 }

@@ -22,9 +22,9 @@ the label is removed when an edit fills them in. Labeled issues close after 7
 days, like "status: untargeted version". The version checks run for bug reports and the
 version or build form only.
 
-A bug report or an enhancement request also gets a priority label from its Kind of
-problem or Kind of change field: "priority: high" for problems that stop a patch or the
-app from working and for privacy or security, "priority: low" for cosmetic ones, and
+A bug report also gets a priority label from its Kind of problem field:
+"priority: high" for problems that stop a patch or the app from working and for
+privacy or security, "priority: low" for cosmetic ones, and
 "priority: medium" for the rest. A priority is set only when the issue has none, so one
 changed by hand stays. Forms without the field, such as tv-stream-patches', get none.
 
@@ -71,8 +71,7 @@ DEFAULT_BUILD = os.environ.get("TRIAGE_DEFAULT_BUILD", "")
 # workflow sets it; tv-stream-patches leaves it empty.
 TV_REPO = os.environ.get("TRIAGE_TV_REPO", "")
 # A heading that only one form has, which tells the forms apart.
-FORM_MARKERS = {"Morphe Manager's message": "0-version-or-build.yml", "What happened": "1-bug-report.yml", "What could be better": "2-enhancement.yml",
-                "What the patch should do": "3-new-app-or-patch.yml", "Topic": "4-something-else.yml"}
+FORM_MARKERS = {"Morphe Manager's message": "0-version-or-build.yml", "What happened": "1-bug-report.yml"}
 ATTACHMENT = re.compile(r"https://github\.com/(?:user-attachments/assets|user-attachments/files|[^/\s]+/[^/\s]+/assets)/|"
                         r"https://user-images\.githubusercontent\.com/|https://private-user-images\.githubusercontent\.com/")
 CRASH = re.compile(r"FATAL EXCEPTION|^\s*at [\w$.<>]+\(|\b(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)\b", re.M)

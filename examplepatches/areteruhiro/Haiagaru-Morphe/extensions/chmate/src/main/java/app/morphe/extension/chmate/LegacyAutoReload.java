@@ -135,6 +135,7 @@ public final class LegacyAutoReload {
         Session session = SESSIONS.remove(fragment);
         if (session == null) return;
         MAIN.removeCallbacks(session);
+        session.cancelViewportGuard();
         updateTitleInterval(session.titleBar.get(), 0);
         try {
             session.stopScroll.invoke(fragment);
@@ -237,6 +238,7 @@ public final class LegacyAutoReload {
     }
 
     private static final class Session implements Runnable {
+        android.view.ViewTreeObserver.OnPreDrawListener viewportGuard;
         final WeakReference<Object> fragment;
         final WeakReference<View> list;
         final WeakReference<Object> titleBar;
@@ -328,6 +330,7 @@ public final class LegacyAutoReload {
             timing.completed(hasNew);
             settleUntil = SystemClock.elapsedRealtime() + 500;
             awaitingLayout = !v241 && refreshLayout;
+            if (awaitingLayout && keepPosition()) guardViewport();
             playAfterLayout = !v241 && polling && hasNew;
         }
 
@@ -394,6 +397,36 @@ public final class LegacyAutoReload {
                 Log.w("HaiagaruAutoReload", "Could not restore previous viewport", unavailable);
                 return false;
             }
+        }
+
+        private void guardViewport() {
+            View view = list.get();
+            if (view == null || beforeReloadVisibleNumber <= 0 || viewportGuard != null) return;
+            viewportGuard = () -> {
+                if (!keepPosition() || !view.isAttachedToWindow()) {
+                    cancelViewportGuard();
+                    return true;
+                }
+                try {
+                    if (displayedCount() <= beforeReloadCount) return true;
+                    cancelViewportGuard();
+                    if (restoreBeforeReload(view)) {
+                        awaitingLayout = false;
+                        return false;
+                    }
+                } catch (Exception unavailable) {
+                    cancelViewportGuard();
+                }
+                return true;
+            };
+            view.getViewTreeObserver().addOnPreDrawListener(viewportGuard);
+        }
+
+        void cancelViewportGuard() {
+            View view = list.get();
+            if (viewportGuard != null && view != null && view.getViewTreeObserver().isAlive())
+                view.getViewTreeObserver().removeOnPreDrawListener(viewportGuard);
+            viewportGuard = null;
         }
 
         boolean hasNewReplies() {
@@ -470,6 +503,7 @@ public final class LegacyAutoReload {
                     }
                     boolean keepPosition = keepPosition();
                     if (awaitingLayout) {
+                        cancelViewportGuard();
                         // Native refresh can put the unread marker at the top.
                         // Resume from the viewport at the previous end instead.
                         if (restoreBeforeReload(view)) {

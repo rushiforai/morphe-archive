@@ -4,18 +4,12 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
+        // Retained for the repository's pinned Smali fork dependency.
         maven { url = uri("https://jitpack.io") }
     }
 }
 
 plugins {
-    id("app.morphe.patches") version "1.3.3"
+    // Morphe Patches Gradle Plugin 2.3.0 (renamed official plugin ID).
+    id("software.morphe.patches") version "2.3.0"
 }

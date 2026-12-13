@@ -42,7 +42,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
             }
             val constructorNearby = (index - 1 downTo maxOf(0, index - 3)).any { candidate ->
                 (instructions[candidate] as? ReferenceInstruction)?.reference
-                    ?.toString()?.contains("Lau3;-><init>") == true
+                    ?.toString()?.contains("Ldu3;-><init>") == true
             }
             if (constructorNearby) {
                 returns += index to (instruction as OneRegisterInstruction).registerA

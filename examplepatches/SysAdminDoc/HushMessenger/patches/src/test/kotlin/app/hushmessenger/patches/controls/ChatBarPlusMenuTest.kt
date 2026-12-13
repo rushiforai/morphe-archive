@@ -177,10 +177,8 @@ class ChatBarPlusMenuTest {
 
     @Test fun eachMappingHooksItsOwnFourMethods() {
         assertEquals(ALL, SYNTHETIC_PROFILE.hooks.getValue(CHAT_BAR_PLUS_MENU))
-        assertEquals(setOf("LX/5os;->A1C()LX/4nM;", "LX/5os;->A8E(LX/6Be;)V", "LX/5yl;->A00($THREAD_KEY)Z",
-            "LX/6Br;->A04(LX/6Br;I)Ljava/lang/Object;"), PROFILE_347617503.hooks.getValue(CHAT_BAR_PLUS_MENU))
-        assertEquals(setOf("LX/5s9;->A1C()LX/4qd;", "LX/5s9;->A8E(LX/6F1;)V", "LX/622;->A00($THREAD_KEY)Z",
-            "LX/6FA;->A04(LX/6FA;I)Ljava/lang/Object;"), PROFILE_347617497.hooks.getValue(CHAT_BAR_PLUS_MENU))
+        assertEquals(setOf("LX/9Tp;->A0k()LX/9Y6;", "LX/9Tp;->A8O(LX/Vsc;)V", "LX/9V5;->A00($THREAD_KEY)Z",
+            "LX/Ax0;->A02(LX/Ax0;I)Ljava/lang/Object;"), PROFILE_348023504.hooks.getValue(CHAT_BAR_PLUS_MENU))
     }
 
     // The switch says the buttons move into the + menu. A reader that asks some other way, or a set that doesn't tie

@@ -52,6 +52,7 @@ public class LongPostsTest {
         PatchFamilyForTests.inBuild(EnumSet.allOf(PatchFamily.class));
         PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
         Settings.COLLAPSE_LONG_POSTS.resetToDefault();
+        Settings.LONG_POSTS_SKIP_PHOTOS.resetToDefault();
         TextSettings.LONG_POST_SIZE.resetToDefault();
         PauseForTests.resume();
         HookStatus.clear();
@@ -59,6 +60,7 @@ public class LongPostsTest {
 
     @After public void restore() {
         Settings.COLLAPSE_LONG_POSTS.resetToDefault();
+        Settings.LONG_POSTS_SKIP_PHOTOS.resetToDefault();
         TextSettings.LONG_POST_SIZE.resetToDefault();
         PatchFamilyForTests.inBuild(null);
         PatchFamilyForTests.capabilities(null);
@@ -165,6 +167,48 @@ public class LongPostsTest {
         List<Object> photoset = new ArrayList<>();
         for (int i = 0; i < 10; i++) photoset.add(row(new ImageBlock()));
         assertEquals("two full width images fit", 2, LongPosts.post(new Object(), true, photoset).size());
+    }
+
+    /**
+     * #28: with Don't count photos on, images take none of the length, so a post of pictures stays
+     * whole and a post is cut for its text alone. It used to take a Read more tap to see past the
+     * second picture.
+     */
+    @Test public void withDontCountPhotosAPostIsCutForItsTextAlone() {
+        Settings.COLLAPSE_LONG_POSTS.save(true);
+        List<Object> photoset = new ArrayList<>();
+        for (int i = 0; i < 10; i++) photoset.add(row(new ImageBlock()));
+        assertEquals("counted, two full width images fit", 2, LongPosts.post(new Object(), true, photoset).size());
+
+        Settings.LONG_POSTS_SKIP_PHOTOS.save(true);
+        assertNull("a post of pictures stays whole", LongPosts.post(new Object(), true, photoset));
+        assertEquals(0, LongPosts.lines(row(new ImageBlock()), false));
+        assertEquals("a video still counts", LongPosts.VIDEO, LongPosts.lines(row(new VideoBlock.YouTube()), false));
+        char[] twoLines = new char[2 * LongPosts.LINE];
+        Arrays.fill(twoLines, 'a');
+        assertEquals("text beside an image counts as the text", 3,
+                LongPosts.lines(row(new ImageBlock(), new TextBlock(new String(twoLines))), false));
+
+        // Ten pictures, then twenty five-line paragraphs: every picture and the first screen of text.
+        List<Object> captioned = new ArrayList<>(photoset);
+        captioned.addAll(paragraphs(20, 5));
+        assertEquals(captioned.subList(0, 18), LongPosts.post(new Object(), true, captioned));
+        Integer cut = LongPosts.trail(null, null, captioned, blocks(captioned));
+        assertEquals("a trail entry keeps the same rows", 18, tumblrKeeps(captioned, blocks(captioned), cut));
+
+        // Text first: the cut is where the text runs out, and the pictures under it wait behind Read more.
+        List<Object> textFirst = new ArrayList<>(paragraphs(20, 5));
+        textFirst.addAll(photoset);
+        assertEquals(textFirst.subList(0, 8), LongPosts.post(new Object(), true, textFirst));
+
+        // Paused, images count again, as they do with the option off.
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertTrue(LongPosts.countsPhotos());
+        PauseForTests.resume();
+
+        // It's an option of Collapse long posts, so alone it changes nothing.
+        Settings.COLLAPSE_LONG_POSTS.save(false);
+        assertNull(LongPosts.post(new Object(), true, captioned));
     }
 
     @Test public void whereTumblrDrawsNoCutsTheRowsStay() {

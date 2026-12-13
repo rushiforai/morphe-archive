@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.zaxor.extension.zalo.call.CodecSupport;
@@ -38,22 +39,38 @@ final class VideoQualityDialog {
     /** Short name of a level, for the settings row note. */
     static String label(int level, boolean vietnamese) {
         switch (level) {
-            case 0: return vietnamese ? "Thấp" : "Low";
-            case 2: return vietnamese ? "Cao" : "High";
-            default: return vietnamese ? "Chuẩn" : "Standard";
+            case 0: return vietnamese ? "Thấp (480p)" : "Low (480p)";
+            case 2: return vietnamese ? "Cao (720p · 30fps)" : "High (720p · 30fps)";
+            case 3: return "Full HD (1080p · 30fps)";
+            case 4: return "Full HD (1080p · 60fps)";
+            case 5: return "2K QHD (1440p · 60fps)";
+            case 6: return "4K UHD (2160p · 60fps)";
+            case RecordingCodecs.LEVEL_AUTO_MAX:
+                return vietnamese ? "Tự động tối đa theo máy (Auto Max)" : "Auto Max (Best for device)";
+            default: return vietnamese ? "Chuẩn (720p · 20fps)" : "Standard (720p · 20fps)";
         }
     }
 
     /**
-     * Resolution, frame rate, bitrate and codec of a level (matches CallVideoCapture.QUALITIES), e.g.
-     * "720p · 20 fps · ~1.8 Mbps · H.265".
+     * Resolution, frame rate, bitrate and codec of a level (matches RecordingCodecs.VIDEO_QUALITIES).
      */
-    static String detail(int level, String codec, boolean vietnamese) {
+    static String detail(Context context, int level, String codec, boolean vietnamese) {
+        if (level == RecordingCodecs.LEVEL_AUTO_MAX) {
+            int autoLvl = CodecSupport.resolveAutoMaxVideoLevel(context, codec);
+            String detected = label(autoLvl, vietnamese);
+            return vietnamese
+                ? ("Máy mạnh tự lên tới 4K60, máy yếu tự hạ mượt · Máy này: " + detected)
+                : ("Scales up to 4K60 on flagships, smooth on weak phones · This device: " + detected);
+        }
         String rate = "~" + RecordingCodecs.mbps(RecordingCodecs.videoBitRate(level, codec)) + " Mbps · "
             + RecordingCodecs.videoLabel(codec);
         switch (level) {
             case 0: return "480p · 15 fps · " + rate;
-            case 2: return "720p · 30 fps · " + rate + " · " + (vietnamese ? "có thể gây giật trên máy yếu" : "may lag on weak phones");
+            case 2: return "720p · 30 fps · " + rate;
+            case 3: return "1080p · 30 fps · " + rate;
+            case 4: return "1080p · 60 fps · " + rate + " · " + (vietnamese ? "máy tầm trung/cao" : "mid/high-end phones");
+            case 5: return "1440p (2K) · 60 fps · " + rate + " · " + (vietnamese ? "tự hạ nếu máy không hỗ trợ" : "auto-fallback if unsupported");
+            case 6: return "2160p (4K) · 60 fps · " + rate + " · " + (vietnamese ? "flagship (tự hạ nếu máy yếu)" : "flagship (auto-fallback)");
             default: return "720p · 20 fps · " + rate;
         }
     }
@@ -67,12 +84,12 @@ final class VideoQualityDialog {
             return label(level, vietnamese) + " · H.265: " + (vietnamese ? "máy không hỗ trợ, dùng H.264"
                 : "not supported on this phone, using H.264");
         }
-        return label(level, vietnamese) + " · " + detail(level, stored, vietnamese);
+        return label(level, vietnamese) + " · " + detail(context, level, stored, vietnamese);
     }
 
     static int current(Context context) {
         int level = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_RECORDING_VIDEO_QUALITY, DEFAULT);
-        return level >= 0 && level <= 2 ? level : DEFAULT;
+        return level >= 0 && level <= RecordingCodecs.MAX_VIDEO_LEVEL ? level : DEFAULT;
     }
 
     static void show(Context context, boolean dark, boolean vietnamese, Runnable onChanged) {
@@ -98,11 +115,11 @@ final class VideoQualityDialog {
         TextView codecNote = ZaloUi.text(context, "", dark);
         codecNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         codecNote.setPadding(dp(context, 20), dp(context, 4), dp(context, 20), dp(context, 4));
-        TextView[] details = new TextView[3];
+        TextView[] details = new TextView[RecordingCodecs.MAX_VIDEO_LEVEL + 1];
         Runnable refresh = () -> {
             fillNote(codecNote, dark, vietnamese, codec[0], hevcAvailable);
-            for (int level = 0; level <= 2; level++) {
-                if (details[level] != null) details[level].setText(detail(level, codec[0], vietnamese));
+            for (int level = 0; level <= RecordingCodecs.MAX_VIDEO_LEVEL; level++) {
+                if (details[level] != null) details[level].setText(detail(context, level, codec[0], vietnamese));
             }
         };
         CodecChoice.create(context, dark,
@@ -119,7 +136,14 @@ final class VideoQualityDialog {
         box.addView(codecNote, matchWrap());
 
         int selected = current(context);
-        for (int level = 0; level <= 2; level++) {
+        // Display Auto Max first, then ascending 480p -> 4K 60fps inside a ScrollView so all screens fit cleanly.
+        int[] displayOrder = { RecordingCodecs.LEVEL_AUTO_MAX, 0, 1, 2, 3, 4, 5, 6 };
+        ScrollView radioScroll = new ScrollView(context);
+        radioScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout radioList = new LinearLayout(context);
+        radioList.setOrientation(LinearLayout.VERTICAL);
+        radioScroll.addView(radioList, matchWrap());
+        for (int level : displayOrder) {
             final int choice = level;
             LinearLayout row = new LinearLayout(context);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -148,7 +172,7 @@ final class VideoQualityDialog {
                 title.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
             }
             texts.addView(title, matchWrap());
-            TextView note = ZaloUi.text(context, detail(level, codec[0], vietnamese), dark);
+            TextView note = ZaloUi.text(context, detail(context, level, codec[0], vietnamese), dark);
             note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             note.setTextColor(ZaloUi.secondaryText(dark));
             texts.addView(note, matchWrap());
@@ -164,8 +188,11 @@ final class VideoQualityDialog {
                 dialog.dismiss();
                 if (onChanged != null) onChanged.run();
             });
-            box.addView(row, matchWrap());
+            radioList.addView(row, matchWrap());
         }
+        int maxListH = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.56f);
+        box.addView(radioScroll, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxListH, dp(context, 440))));
 
         refresh.run();
         dialog.setContentView(box);

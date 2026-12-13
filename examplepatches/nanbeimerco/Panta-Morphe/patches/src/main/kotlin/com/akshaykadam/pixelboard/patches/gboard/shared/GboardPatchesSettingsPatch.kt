@@ -11,12 +11,15 @@ import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import org.w3c.dom.Attr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 import com.akshaykadam.pixelboard.patches.gboard.features.emoji.gboardCandidateEmojiVibrancyPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.emoji.gboardEmojiFrequentPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.emoji.gboardEmojiSearchFallbackPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardClearBytecodePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardSyncPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardHistorySliderPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardRecentLimitPatch
@@ -29,6 +32,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFe
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardExpressiveLookPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSymbolKeyLabelPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardHapticPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSelectionCapsPatch
@@ -36,6 +40,9 @@ import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboar
 import com.akshaykadam.pixelboard.patches.gboard.features.launchericon.gboardLauncherIconVisibilityPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.language.gboardLanguageCycleDedupePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.translate.gboardTranslateLimitPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.themes.gboardCustomThemePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.undo.gboardUndoUnlimitedPatch
 
 internal val gboardPatchesSettingsPatch = resourcePatch(
     description = "Add Patches entry to the bottom of Gboard settings."
@@ -45,7 +52,9 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
     dependsOn(
         gboardPatchesExtensionCarrierPatch,
         gboardCandidateEmojiVibrancyPatch,
+        gboardEmojiFrequentPatch,
         gboardEmojiSearchFallbackPatch,
+        gboardClipboardClearBytecodePatch,
         gboardClipboardSyncPatch,
         gboardClipboardHistorySliderPatch,
         gboardClipboardRecentLimitPatch,
@@ -61,13 +70,20 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardKeyboardHapticPatch,
         gboardKeyboardSelectionCapsPatch,
         gboardKeyboardPopupGuardPatch,
+        gboardExpressiveLookPatch,
         gboardLauncherIconVisibilityPatch,
         gboardLanguageCycleDedupePatch,
         gboardPhenotypeBaselinePatch,
+        gboardSharePixelBoardApkPatch,
+        gboardTranslateLimitPatch,
+        gboardCustomThemePatch,
+        gboardUndoUnlimitedPatch,
     )
 
     finalize {
-        applyPatchesSettingsPatch(includeUpdater = java.lang.Boolean.getBoolean("pixelboard.includeUpdater"))
+        applyPatchesSettingsPatch(
+            includeUpdater = java.lang.Boolean.getBoolean("pixelboard.includeUpdater"),
+        )
     }
 }
 
@@ -89,6 +105,20 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
 </vector>
 """
         )
+        val importThemeIconFile = get("res/drawable/ic_pixelboard_import_theme.xml", false)
+        importThemeIconFile.parentFile?.mkdirs()
+        importThemeIconFile.writeText(
+            """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M18,15v3H6v-3H4v3c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2v-3H18zM17,11l-1.41,-1.41L13,12.17V4h-2v8.17L8.41,9.59L7,11l5,5L17,11z" />
+</vector>
+"""
+        )
         if (includeUpdater) {
             val updatesIconFile = get("res/drawable/ic_pixelboard_updates.xml", false)
             updatesIconFile.parentFile?.mkdirs()
@@ -102,6 +132,21 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     <path
         android:fillColor="@android:color/white"
         android:pathData="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14zm-1,-6h-3V8h-2v5H8l4,4 4,-4z" />
+</vector>
+"""
+            )
+            val shareIconFile = get("res/drawable/ic_pixelboard_share.xml", false)
+            shareIconFile.parentFile?.mkdirs()
+            shareIconFile.writeText(
+                """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92s2.92,-1.31 2.92,-2.92 -1.31,-2.92 -2.92,-2.92z" />
 </vector>
 """
             )
@@ -128,6 +173,7 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     applySpellCheckerXmlOverride()
     applyEmojiSuggestionXmlOverride(settingsStringValues)
     applyClipboardXmlOverride(settingsStringValues)
+    applyLauncherIconXmlOverride(settingsStringValues)
     applyPixelboardStringsOverride(includeUpdater)
 }
 
@@ -164,7 +210,7 @@ internal fun applyGboardPatchesSettings(
     }
 
     activity.setAndroidAttribute("name", GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS)
-    activity.setAndroidAttribute("exported", "true")
+    activity.setAndroidAttribute("exported", "false")
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_SETTINGS_ACTIVITY_CLASS ||
             it.getAttribute("android:name") == GBOARD_SETTINGS_ACTIVITY_CLASS
@@ -175,6 +221,41 @@ internal fun applyGboardPatchesSettings(
     }
     if (!settingsTheme.isNullOrBlank()) {
         activity.setAndroidAttribute("theme", settingsTheme)
+    }
+
+    val customThemesActivity = application.childElements("activity").firstOrNull {
+        it.getAttributeNS(ANDROID_NS, "name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS ||
+            it.getAttribute("android:name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS
+    } ?: manifestDocument.createElement("activity").also { createdActivity ->
+        application.appendChild(createdActivity)
+    }
+    customThemesActivity.setAndroidAttribute("name", GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS)
+    customThemesActivity.setAndroidAttribute("exported", "true")
+    if (!settingsTheme.isNullOrBlank()) {
+        customThemesActivity.setAndroidAttribute("theme", settingsTheme)
+    }
+    val hasViewFilter = customThemesActivity.childElements("intent-filter").any { filter ->
+        filter.childElements("action").any {
+            it.androidAttribute("name") == "android.intent.action.VIEW"
+        }
+    }
+    if (!hasViewFilter) {
+        val intentFilter = manifestDocument.createElement("intent-filter")
+        val action = manifestDocument.createElement("action")
+        action.setAndroidAttribute("name", "android.intent.action.VIEW")
+        val catDefault = manifestDocument.createElement("category")
+        catDefault.setAndroidAttribute("name", "android.intent.category.DEFAULT")
+        val catBrowsable = manifestDocument.createElement("category")
+        catBrowsable.setAndroidAttribute("name", "android.intent.category.BROWSABLE")
+        val dataScheme = manifestDocument.createElement("data")
+        dataScheme.setAndroidAttribute("scheme", "content")
+        dataScheme.setAndroidAttribute("mimeType", "*/*")
+        dataScheme.setAndroidAttribute("pathPattern", ".*\\.pack")
+        intentFilter.appendChild(action)
+        intentFilter.appendChild(catDefault)
+        intentFilter.appendChild(catBrowsable)
+        intentFilter.appendChild(dataScheme)
+        customThemesActivity.appendChild(intentFilter)
     }
 
     val provider = application.childElements("provider").firstOrNull {
@@ -217,6 +298,13 @@ internal fun applyGboardPatchesSettings(
                 entry.parentNode?.removeChild(entry)
             }
         }
+        // Custom themes import and browsing live directly inside Gboard's Theme section.
+        candidateEntries.firstOrNull {
+            it.androidAttribute("key") == CUSTOM_THEMES_ENTRY_KEY
+        }?.let { legacyCustomThemesEntry ->
+            legacyCustomThemesEntry.parentNode?.removeChild(legacyCustomThemesEntry)
+        }
+
         val existingEntry = candidateEntries.firstOrNull {
             it.androidAttribute("key") == PATCHES_SETTINGS_ENTRY_KEY
         }
@@ -258,8 +346,12 @@ internal fun applyGboardPatchesSettings(
         val existingUpdatesEntry = candidateEntries.firstOrNull {
             it.androidAttribute("key") == UPDATES_SETTINGS_ENTRY_KEY
         }
+        val existingShareEntry = candidateEntries.firstOrNull {
+            it.androidAttribute("key") == SHARE_SETTINGS_ENTRY_KEY
+        }
         if (!includeUpdater) {
             existingUpdatesEntry?.let { it.parentNode.removeChild(it) }
+            existingShareEntry?.let { it.parentNode.removeChild(it) }
             return@forEach
         }
         val updatesEntry = existingUpdatesEntry?.takeIf { it.tagName == HEADER_PREFERENCE_TAG }
@@ -284,6 +376,30 @@ internal fun applyGboardPatchesSettings(
 
         if (patchesEntry.nextSibling != updatesEntry) {
             targetParent.insertBefore(updatesEntry, patchesEntry.nextSibling)
+        }
+
+        val shareEntry = existingShareEntry?.takeIf { it.tagName == HEADER_PREFERENCE_TAG }
+            ?: document.createElement(HEADER_PREFERENCE_TAG).also {
+                existingShareEntry?.let { entry -> entry.parentNode.removeChild(entry) }
+            }
+
+        shareEntry.setAndroidAttribute("persistent", "false")
+        shareEntry.setAndroidAttribute("title", SHARE_SETTINGS_ENTRY_TITLE)
+        shareEntry.setAndroidAttribute("selectable", "true")
+        shareEntry.setAndroidAttribute("key", SHARE_SETTINGS_ENTRY_KEY)
+        shareEntry.removeAndroidAttribute("summary")
+        shareEntry.setAndroidAttribute("icon", "@drawable/ic_pixelboard_share")
+
+        val shareIntent = shareEntry.childElements("intent").firstOrNull()
+            ?: document.createElement("intent").also { createdIntent ->
+                shareEntry.appendChild(createdIntent)
+            }
+        shareIntent.setAndroidAttribute("action", "com.akshaykadam.pixelboard.action.SHARE")
+        shareIntent.setAndroidAttribute("targetPackage", packageName)
+        shareIntent.setAndroidAttribute("targetClass", GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS)
+
+        if (updatesEntry.nextSibling != shareEntry) {
+            targetParent.insertBefore(shareEntry, updatesEntry.nextSibling)
         }
     }
 }
@@ -317,9 +433,7 @@ internal fun applyPixelboardBranding(
     val launcherActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
     }
-    // Panta: enabled from the install, not only once the keyboard has run (Gboard ships it
-    // disabled and turns it on then); "Show in app list" still hides it.
-    launcherActivity?.removeAndroidAttribute("enabled")
+    launcherActivity?.setAndroidAttribute("enabled", "true")
 
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == GBOARD_SETTINGS_ACTIVITY_CLASS
@@ -351,7 +465,11 @@ internal fun applySpellCheckerXmlOverride() = with(context) {
             // If it is a string literal (or missing), ensure it points to @string/string_0x7f140d61.
             // If it is already a resource reference, keep it so TypedArray.getResourceId() succeeds.
             if (currentLabel == null || !currentLabel.startsWith("@string/")) {
-                val labelId = if (packageMetadata.versionName == GBOARD_18610_RELEASE) "d56" else "d61"
+                val labelId = when (packageMetadata.versionName) {
+                    GBOARD_1883_RELEASE -> "d79"
+                    GBOARD_18610_RELEASE -> "d56"
+                    else -> "d61"
+                }
                 root.setAndroidAttribute("label", "@string/string_0x7f140$labelId")
             }
         }
@@ -397,6 +515,29 @@ internal fun applyClipboardXmlOverride(stringValues: Map<String, String>) = with
 }
 
 context(context: ResourcePatchContext)
+internal fun applyLauncherIconXmlOverride(stringValues: Map<String, String>) = with(context) {
+    try {
+        document("res/xml/setting_preferences.xml").use { doc ->
+            applyLauncherIconDefaultValue(doc, stringValues)
+        }
+    } catch (_: Throwable) {
+    }
+}
+
+internal fun applyLauncherIconDefaultValue(
+    doc: Document,
+    stringValues: Map<String, String>,
+) {
+    val switches = doc.getElementsByTagName("SwitchPreferenceCompat")
+    for (i in 0 until switches.length) {
+        val element = switches.item(i) as? Element ?: continue
+        if (resolveGboardSettingsKey(element.androidAttribute("key"), stringValues) == "show_launcher_icon") {
+            element.setAndroidAttribute("defaultValue", "true")
+        }
+    }
+}
+
+context(context: ResourcePatchContext)
 internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = with(context) {
     val resDir = try {
         this.get("res")
@@ -409,16 +550,22 @@ internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = w
         .filter { it.isFile && it.name == "strings.xml" }
         .toList()
 
-    val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
-    val spellCheckerStringNames = if (is18610) setOf("string_0x7f140d56") else setOf("string_0x7f140d61", "string_0x7f140d5e")
-    val spellCheckerSettingsStringNames = if (is18610) setOf("string_0x7f140d60") else setOf("string_0x7f140d6b", "string_0x7f140d68")
-    val settingsStringNames = setOf(if (is18610) "string_0x7f140c92" else "string_0x7f140c9a")
+    val version = packageMetadata.versionName
+    val (spellCheckerStringNames, spellCheckerSettingsStringNames, settingsStringNames) = when (version) {
+        GBOARD_1883_RELEASE -> Triple(setOf("string_0x7f140d79"), setOf("string_0x7f140d83"), setOf("string_0x7f140cb4"))
+        GBOARD_18610_RELEASE -> Triple(setOf("string_0x7f140d56"), setOf("string_0x7f140d60"), setOf("string_0x7f140c92"))
+        else -> Triple(
+            setOf("string_0x7f140d61", "string_0x7f140d5e"),
+            setOf("string_0x7f140d6b", "string_0x7f140d68"),
+            setOf("string_0x7f140c9a"),
+        )
+    }
 
     for (file in stringFiles) {
         var text = file.readText()
         var modified = false
 
-        val withPinTips = addPinTips(text, file.parentFile.name, is18610)
+        val withPinTips = addPinTips(text, file.parentFile.name, version)
         if (withPinTips != text) {
             text = withPinTips
             modified = true
@@ -482,12 +629,39 @@ internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = w
             }
         }
 
+        val localizedShareTitle = SHARE_TITLE_TRANSLATIONS[lang] ?: "Share PixelBoard"
+        if (!text.contains("name=\"pixelboard_custom_themes_title\"")) {
+            val localizedCustomThemesTitle = CUSTOM_THEMES_TITLE_TRANSLATIONS[lang] ?: "Custom themes"
+            val endResourcesIndex = text.lastIndexOf("</resources>")
+            if (endResourcesIndex >= 0) {
+                text = text.substring(0, endResourcesIndex) +
+                    "    <string name=\"pixelboard_custom_themes_title\">$localizedCustomThemesTitle</string>\n" +
+                    text.substring(endResourcesIndex)
+                modified = true
+            }
+        }
+
+        if (includeUpdater && text.contains(">Share Gboard<")) {
+            text = text.replace(">Share Gboard<", ">$localizedShareTitle<")
+            modified = true
+        }
+
         if (includeUpdater && !text.contains("name=\"pixelboard_patches_updates_title\"")) {
             val localizedUpdatesTitle = UPDATES_TITLE_TRANSLATIONS[lang] ?: "PixelBoard updates"
             val endResourcesIndex = text.lastIndexOf("</resources>")
             if (endResourcesIndex >= 0) {
                 text = text.substring(0, endResourcesIndex) +
                     "    <string name=\"pixelboard_patches_updates_title\">$localizedUpdatesTitle</string>\n" +
+                    text.substring(endResourcesIndex)
+                modified = true
+            }
+        }
+
+        if (includeUpdater && !text.contains("name=\"pixelboard_patches_share_title\"")) {
+            val endResourcesIndex = text.lastIndexOf("</resources>")
+            if (endResourcesIndex >= 0) {
+                text = text.substring(0, endResourcesIndex) +
+                    "    <string name=\"pixelboard_patches_share_title\">$localizedShareTitle</string>\n" +
                     text.substring(endResourcesIndex)
                 modified = true
             }
@@ -553,18 +727,24 @@ internal const val GBOARD_SPELL_CHECKER_XML_PATH = "res/xml/spell_checker.xml"
 
 internal const val GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS =
     "com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsActivity"
+internal const val GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS =
+    "com.akshaykadam.pixelboard.extension.themes.GboardCustomThemesActivity"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS =
     "com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsProvider"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX = ".gboard_patches"
+private const val CUSTOM_THEMES_ENTRY_KEY = "pixelboard_custom_themes_entry"
 private const val PATCHES_SETTINGS_ENTRY_KEY = "gboard_patches_entry"
 private const val PATCHES_SETTINGS_ENTRY_TITLE = "@string/pixelboard_patches_settings_title"
 private const val UPDATES_SETTINGS_ENTRY_KEY = "pixelboard_updates_entry"
 private const val UPDATES_SETTINGS_ENTRY_TITLE = "@string/pixelboard_patches_updates_title"
+private const val SHARE_SETTINGS_ENTRY_KEY = "pixelboard_share_entry"
+private const val SHARE_SETTINGS_ENTRY_TITLE = "@string/pixelboard_patches_share_title"
 private val HIDDEN_SETTINGS_KEYS = setOf(
     "settings_header_rate_us",
     "settings_header_help_and_feedback",
     "settings_header_privacy",
     "settings_header_about",
+    "settings_header_sharing",
 )
 private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
@@ -619,4 +799,50 @@ private val UPDATES_TITLE_TRANSLATIONS = mapOf(
     "nl" to "PixelBoard-updates",
     "th" to "อัปเดต PixelBoard",
     "uk" to "Оновлення PixelBoard",
+)
+
+private val SHARE_TITLE_TRANSLATIONS = mapOf(
+    "en" to "Share PixelBoard",
+    "es" to "Compartir PixelBoard",
+    "fr" to "Partager PixelBoard",
+    "de" to "PixelBoard teilen",
+    "it" to "Condividi PixelBoard",
+    "pt" to "Compartilhar PixelBoard",
+    "ru" to "Поделиться PixelBoard",
+    "hi" to "PixelBoard साझा करें",
+    "ja" to "PixelBoard を共有",
+    "ko" to "PixelBoard 공유",
+    "zh" to "分享 PixelBoard",
+    "ar" to "مشاركة PixelBoard",
+    "in" to "Bagikan PixelBoard",
+    "id" to "Bagikan PixelBoard",
+    "tr" to "PixelBoard\\'u paylaş",
+    "vi" to "Chia sẻ PixelBoard",
+    "pl" to "Udostępnij PixelBoard",
+    "nl" to "PixelBoard delen",
+    "th" to "แชร์ PixelBoard",
+    "uk" to "Поділитися PixelBoard",
+)
+
+private val CUSTOM_THEMES_TITLE_TRANSLATIONS = mapOf(
+    "en" to "Custom themes",
+    "es" to "Temas personalizados",
+    "fr" to "Thèmes personnalisés",
+    "de" to "Benutzerdefinierte Designs",
+    "it" to "Temi personalizzati",
+    "pt" to "Temas personalizados",
+    "ru" to "Пользовательские темы",
+    "hi" to "कस्टम थीम",
+    "ja" to "カスタムテーマ",
+    "ko" to "맞춤 테마",
+    "zh" to "自定义主题",
+    "ar" to "السمات المخصصة",
+    "in" to "Tema kustom",
+    "id" to "Tema kustom",
+    "tr" to "Özel temalar",
+    "vi" to "Giao diện tùy chỉnh",
+    "pl" to "Własne motywy",
+    "nl" to "Aangepaste thema\\'s",
+    "th" to "ธีมที่กำหนดเอง",
+    "uk" to "Користувацькі теми",
 )

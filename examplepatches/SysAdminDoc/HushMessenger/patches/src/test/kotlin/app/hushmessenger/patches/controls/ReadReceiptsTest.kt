@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction
@@ -38,8 +39,9 @@ private const val DISPATCH = "LX/Dispatch;->send(${FB_USER_SESSION}LX/Enum;LX/Me
 private fun copy(to: Int, from: Int) = if (to < 16 && from < 16) "move-object v$to, v$from" else "move-object/from16 v$to, v$from"
 
 /**
- * Keep the native instruction positions while omitting unrelated composer logic. The default is 588's body, where one
- * of Messenger's own branches lands on the composer's staging and the thread is read again after the dispatch.
+ * Keep the native instruction positions while omitting unrelated composer logic. The default is 590's body, where one
+ * of Messenger's own branches lands on the composer's staging, the first String is staged before the composer, the
+ * Meta AI path reuses the thread's register for a String just before the dispatch, and that register is read again after it.
  */
 private fun sendBody(changes: Map<Int, String> = emptyMap(), shape: ReplyReadShape = REPLY_READ_SHAPE, size: Int = shape.sizes.max()): String {
     val c = MutableList(size) { "nop" }
@@ -56,7 +58,8 @@ private fun sendBody(changes: Map<Int, String> = emptyMap(), shape: ReplyReadSha
         n + 4 to ":thread_ready\nnop", n + 5 to "goto/16 :send_stage", shape.absent - 1 to "goto :thread_ready",
         shape.absent to ":null_thread\n${copy(shape.threadReg, shape.nullReg)}", shape.absent + 1 to "goto :thread_ready",
         s - 3 to ":send_stage\nnop", s - 1 to "if-eqz v0, :staging", s to ":staging\n${copy(first, shape.composerReg)}",
-        s + 1 to copy(first + 1, shape.sessionReg), d - 2 to copy(first + 4, shape.stringReg),
+        s - 2 to copy(first + 4, shape.stringReg), s + 1 to copy(first + 1, shape.sessionReg),
+        d - 1 to "const-string v${shape.threadReg}, \"messenger_inbox:meta_ai_invocation\"",
         d to "invoke-interface/range {v$first .. v${first + 5}}, $DISPATCH", d + 1 to "if-eqz v${shape.threadReg}, :sent",
         d + 2 to "invoke-static {v${shape.threadReg}}, LX/H;->use(Ljava/lang/Object;)V", d + 33 to ":sent\nreturn-void",
         size - 1 to "return-void",
@@ -154,9 +157,11 @@ class ReadReceiptsTest {
         assertStockCode(before, c, (0..4).toSet(), "seen handler")
     }
 
-    @Test fun replyIsRecordedOnlyAfterDispatchWithThePreservedThread() {
+    @Test fun replyIsRecordedOnlyAfterDispatchWithTheThreadParkedInItsProvider() {
         val n = REPLY_READ_SHAPE.nullThread
         val d = REPLY_READ_SHAPE.dispatch
+        val absent = REPLY_READ_SHAPE.absent
+        val provider = send().parameterRegister(7)
         val method = send()
         val before = method.code()
         assertEquals(Opcode.INVOKE_INTERFACE_RANGE, before[n + 2].opcode)
@@ -167,35 +172,47 @@ class ReadReceiptsTest {
         assertEquals(emptyList(), ((before[n + 2] as ReferenceInstruction).reference as MethodReference).parameterTypes)
         assertEquals(THREAD_KEY_TYPE, ((before[n + 2] as ReferenceInstruction).reference as MethodReference).returnType)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, before[n + 3].opcode)
-        assertEquals(2, (before[n + 3] as OneRegisterInstruction).registerA)
-        assertEquals(d, method.validateReplyRead())
+        assertEquals(REPLY_READ_SHAPE.threadReg, (before[n + 3] as OneRegisterInstruction).registerA)
+        assertEquals(n + 4, before.branchTarget(absent + 1))
+        val seam = method.validateReplyRead()
+        assertEquals(d, seam.dispatch)
+        assertEquals(0, seam.scratch)
         method.injectReplyRead()
         val c = method.code()
-        assertEquals(DISPATCH, (c[d] as ReferenceInstruction).reference.toString())
-        val note = c[d + 1]
+        // The thread goes into the provider's register on the getter's path; the null path joins past it, already null there.
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, c[n + 4].opcode)
+        assertEquals(listOf(provider, REPLY_READ_SHAPE.threadReg), (c[n + 4] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals(n + 5, c.branchTarget(absent + 2))
+        assertEquals(DISPATCH, (c[d + 1] as ReferenceInstruction).reference.toString())
+        assertEquals(listOf(0, provider), (c[d + 2] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        val note = c[d + 3]
         assertEquals("$SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V", (note as ReferenceInstruction).reference.toString())
-        // The account the dispatch was handed, then the chat it went to, both still in their own registers.
+        // The account the dispatch was handed, then the chat it went to.
         assertEquals(2, (note as FiveRegisterInstruction).registerCount)
-        assertEquals(listOf(4, 2), listOf(note.registerC, note.registerD))
-        assertStockCode(before, c, setOf(d + 1), "send dispatcher")
+        assertEquals(listOf(REPLY_READ_SHAPE.sessionReg, 0), listOf(note.registerC, note.registerD))
+        assertStockCode(before, c, setOf(n + 4, d + 2, d + 3), "send dispatcher")
     }
 
     /**
-     * 587's dispatcher was 398 instructions in a 36-register frame, and it staged the account over its thread (v12) just
-     * before the dispatch. Its body isn't patched, and neither is 588's body staged the way 587's was.
+     * 589's dispatcher was 537 instructions in a 42-register frame and 587's 398 in 36 (587 staged the account over its
+     * thread, v12, just before the dispatch). Neither is patched, and nor is 590's body with its provider used again.
      */
-    @Test fun a587DispatcherOrABodyOfAnotherSizeIsRefused() {
+    @Test fun olderDispatchersOrABodyOfAnotherSizeAreRefused() {
         val shape587 = ReplyReadShape(sizes = setOf(398), registers = 36, event = 4, eventReg = 7, composer = 10, composerReg = 20, session = 20,
             sessionReg = 10, nullThread = 26, nullReg = 5, threadReg = 12, absent = 71, dispatch = 238, dispatchStart = 11, stage = 5, stringReg = 18)
+        val shape589 = ReplyReadShape(sizes = setOf(537), registers = 42, event = 4, eventReg = 5, composer = 10, composerReg = 26, session = 20,
+            sessionReg = 4, nullThread = 27, nullReg = 18, threadReg = 2, absent = 153, dispatch = 342, dispatchStart = 12, stage = 5, stringReg = 23)
         val registers = REPLY_READ_SHAPE.registers
         val d = REPLY_READ_SHAPE.dispatch
         for ((label, method) in listOf(
             "587 send dispatcher" to send(shape = shape587),
-            "587's frame size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(), 36, STATIC),
+            "589 send dispatcher" to send(shape = shape589),
+            "589's frame size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(), 42, STATIC),
             "one more instruction" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody() + "\nnop", registers, STATIC),
-            "587's size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(size = 398), registers, STATIC),
-            "the account staged over the thread" to send(mapOf(d - 1 to "move-object v2, v4")),
-            "the String from another register" to send(mapOf(d - 2 to "move-object/from16 v16, v19")),
+            "589's size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(size = 537), registers, STATIC),
+            "the provider read again" to send(mapOf(d - 1 to "move-object/from16 v0, p7")),
+            "the provider overwritten" to send(mapOf(d - 1 to "move-object/from16 p7, v0")),
+            "the String from another register" to send(mapOf(d - REPLY_READ_SHAPE.stage - 2 to "move-object/from16 v16, v19")),
         )) {
             val before = method.code()
             assertFailsWith<PatchException>(label) { method.injectReplyRead() }
@@ -206,15 +223,17 @@ class ReadReceiptsTest {
     @Test fun changedIdentityFlowRefusesBothHooksBeforeAnyEdit() {
         val n = REPLY_READ_SHAPE.nullThread
         val d = REPLY_READ_SHAPE.dispatch
-        val before = d - REPLY_READ_SHAPE.stage - 2
+        val before = d - REPLY_READ_SHAPE.stage - 3
+        val account = REPLY_READ_SHAPE.sessionReg
         val mutations = mapOf(
-            "wrong account" to mapOf(REPLY_READ_SHAPE.session to "move-object/from16 v4, p1"),
+            "wrong account" to mapOf(REPLY_READ_SHAPE.session to "move-object/from16 v$account, p1"),
             "changed provider" to mapOf(n + 2 to "invoke-interface/range {p7 .. p7}, LX/Other;->thread()$THREAD_KEY_TYPE"),
             "wrong thread type" to mapOf(n + 2 to "invoke-interface/range {p7 .. p7}, LX/ThreadProvider;->thread()Ljava/lang/Object;"),
-            "thread overwritten" to mapOf(before to "move-object v2, v4"),
-            "account overwritten after it was staged" to mapOf(d - 1 to "const/4 v4, 0x0"),
-            "branch into send" to mapOf(before to "goto :bad_send", d to ":bad_send\ninvoke-interface/range {v12 .. v17}, $DISPATCH"),
-            "branch past the staging" to mapOf(before to "if-eqz v0, :late", d - 1 to ":late\nnop"),
+            "null path keeps another register" to mapOf(REPLY_READ_SHAPE.absent to ":null_thread\nmove-object/from16 v9, v${REPLY_READ_SHAPE.nullReg}"),
+            "provider kept past its getter" to mapOf(before to ":send_stage\nmove-object/from16 v0, p7"),
+            "account overwritten after it was staged" to mapOf(d - 1 to "const/4 v$account, 0x0"),
+            "branch into send" to mapOf(before to ":send_stage\ngoto :bad_send", d to ":bad_send\ninvoke-interface/range {v12 .. v17}, $DISPATCH"),
+            "branch past the staging" to mapOf(before to ":send_stage\nif-eqz v0, :late", d - 1 to ":late\nnop"),
         )
         for ((case, changes) in mutations) {
             val good = seen()
@@ -342,14 +361,18 @@ class ReadReceiptsTest {
             assertEquals(seenBefore, seen.code().drop(5).map { it.opcode }, code)
             val send = MutableMethod(sends.single())
             val sendBefore = send.code()
-            val d = send.validateReplyRead()
+            val seam = send.validateReplyRead()
+            val d = seam.dispatch
+            val n = REPLY_READ_SHAPE.nullThread
             send.injectReplyRead()
-            // 588 keeps the account and the thread in their own registers past the dispatch, so the one call goes in after it.
+            // 590 reuses the thread's register before the dispatch, so the thread rides in the provider's register from the getter on.
             val sent = send.code()
-            assertEquals("$SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V", (sent[d + 1] as ReferenceInstruction).reference.toString(), code)
-            assertEquals(listOf(REPLY_READ_SHAPE.sessionReg, REPLY_READ_SHAPE.threadReg),
-                listOf((sent[d + 1] as FiveRegisterInstruction).registerC, (sent[d + 1] as FiveRegisterInstruction).registerD), code)
-            assertStockCode(sendBefore, sent, setOf(d + 1), code)
+            assertEquals(listOf(send.parameterRegister(7), REPLY_READ_SHAPE.threadReg),
+                (sent[n + 4] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }, code)
+            assertEquals("$SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V", (sent[d + 3] as ReferenceInstruction).reference.toString(), code)
+            assertEquals(listOf(REPLY_READ_SHAPE.sessionReg, seam.scratch),
+                listOf((sent[d + 3] as FiveRegisterInstruction).registerC, (sent[d + 3] as FiveRegisterInstruction).registerD), code)
+            assertStockCode(sendBefore, sent, setOf(n + 4, d + 2, d + 3), code)
             val delivered = MutableMethod(deliveries.single())
             val deliveredBefore = delivered.code()
             val at = delivered.validateDeliveryReceipt()

@@ -21,6 +21,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -81,6 +82,7 @@ import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -154,17 +156,32 @@ internal val snackBarComponentsBytecodePatch = bytecodePatch(
                     .map { (index, _) -> index }
                     .reversed()
                     .forEach { index ->
-                        val appThemeIndex =
-                            indexOfFirstInstructionReversedOrThrow(index, Opcode.MOVE_RESULT_OBJECT)
-                        val appThemeRegister =
-                            getInstruction<OneRegisterInstruction>(appThemeIndex).registerA
                         val darkThemeRegister =
                             getInstruction<OneRegisterInstruction>(index).registerA
+
+                        // The app theme is the other operand of the comparison that follows the dark theme.
+                        // Since 21.49 the previous method call returns the context, and not the app theme.
+                        val comparison = getInstruction<Instruction>(index + 1)
+                        val appThemeRegister = if (comparison.opcode == Opcode.IF_NE ||
+                            comparison.opcode == Opcode.IF_EQ
+                        ) {
+                            comparison as TwoRegisterInstruction
+                            if (comparison.registerA == darkThemeRegister) comparison.registerB
+                            else comparison.registerA
+                        } else {
+                            val appThemeIndex =
+                                indexOfFirstInstructionReversedOrThrow(index, Opcode.MOVE_RESULT_OBJECT)
+                            getInstruction<OneRegisterInstruction>(appThemeIndex).registerA
+                        }
+
+                        // The app theme is read as the theme type afterwards, so the result is cast back to it.
+                        val themeType = getInstruction<ReferenceInstruction>(index).getReference<FieldReference>()!!.type
 
                         addInstructions(
                             index + 1, """
                                 invoke-static {v$appThemeRegister, v$darkThemeRegister}, $EXTENSION_CLASS_DESCRIPTOR->invertSnackBarTheme(Ljava/lang/Enum;Ljava/lang/Enum;)Ljava/lang/Enum;
                                 move-result-object v$appThemeRegister
+                                check-cast v$appThemeRegister, $themeType
                                 """
                         )
                     }

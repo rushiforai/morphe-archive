@@ -14,6 +14,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
+import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
@@ -143,12 +144,17 @@ internal fun BytecodePatchContext.profileBoardSort(): ProfileBoardSort {
  * never reached the sheet. Every time Pinterest reads the signed-in user, the extension notes the
  * order the profile uses. The board picker's request then asks for that order instead of A to Z
  * while the switch is on.
+ *
+ * Always ask for a board, a second switch, asks the extension wherever a Save would go straight to
+ * your profile without the sheet (see [AlwaysAskTargets]); a yes takes the sheet code Pinterest
+ * already has at that spot. A build missing one of those spots gets the board order without it.
  */
 @Suppress("unused")
 val boardOrderWhenSavingPatch = bytecodePatch(
     name = PATCH,
     description = "Lists your boards in the Save to sheet in the order your profile shows them, a custom order " +
-        "included, instead of A to Z. Starts off. Turn it on in HushPinterest settings > Interface.",
+        "included, instead of A to Z. A second switch opens the Save to sheet for every Save Pinterest would send " +
+        "straight to your profile. Both start off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Pin page")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -157,6 +163,7 @@ val boardOrderWhenSavingPatch = bytecodePatch(
     execute {
         requireStatusMethod("boardOrderWhenSaving")
         requireStatusMethod("boardPickerSort")
+        requireStatusMethod("alwaysAskForBoard")
         val request = boardPickerRequest()
         val profile = profileBoardSort()
         val user = profile.user
@@ -169,6 +176,14 @@ val boardOrderWhenSavingPatch = bytecodePatch(
         // getter catches only around reading the user it saved, well before its one return.
         val guarded = returns.filter { getter.insideTry(it) }
         if (guarded.isNotEmpty()) throw PatchException("$PATCH: $user now returns inside a try range at $guarded")
+        // Always ask for a board is a part of its own: found before anything changes, and left out
+        // with a warning where a save path is missing, while the board order still goes in.
+        val alwaysAsk = try {
+            alwaysAskTargets()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}. Always ask for a board stays out, and Pinterest's saves stay as they are.")
+            null
+        }
 
         val picker = mutable(request.method)
         picker.addInstructionsAtControlFlowLabel(request.call, """
@@ -189,6 +204,10 @@ val boardOrderWhenSavingPatch = bytecodePatch(
             """, ExternalLabel("hush_board_order_kept", reads.getInstruction(at)))
         }
         enableCapability("boardPickerSort")
+        alwaysAsk?.let {
+            installAlwaysAsk(it)
+            enableCapability("alwaysAskForBoard")
+        }
         enableStatus("boardOrderWhenSaving")
     }
 }

@@ -367,18 +367,25 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             hook(shrink, Hook.ReplaceReturn(Ext(BACK_CLOSE, "shrunk"), listOf(Arg.This, Arg.Param(0), Arg.Value)))
         }
 
-        applyFeature(Registry.fillScreen) {
-            // Reads the player on screen and its view through the player's shared hooks. The native player's view
-            // answers its display type from one getter (the feed's card players override it with their own); the
-            // full-screen insets listener pads its view once, with View.setPadding.
+        applyFeature(Registry.ignoreCutout) {
+            // Reads the player on screen through the player's shared hooks; the full-screen insets listener pads its
+            // view once, with View.setPadding. Fill screen shares this hook so one place takes one hook.
             usesSharedHooks(Registry.playerHooks.id)
+            hook(find(fullScreenInsets).method, Hook.ReplaceCalls("Landroid/view/View;->setPadding(IIII)V", Ext(FILL, "pad")))
+        }
+
+        applyFeature(Registry.fillScreen) {
+            // Reads the player on screen and its view through the player's shared hooks, and removes cutout padding
+            // through the cutout feature's hook on the full-screen insets listener when it went in. The native player's
+            // view answers its display type from one getter (the feed's card players override it with their own).
+            usesSharedHooks(Registry.playerHooks.id)
+            usesSharedHooks(Registry.ignoreCutout.id, optional = true)
             val type = find(playerDisplayType).method.definingClass
             val view = classDefBy(find(playerVideoView).method.definingClass)
             val getter = view.methods.singleOrNull { it.returnType == type && it.parameterTypes.isEmpty() && it.implementation != null }
                 ?: throw PatchException("the player view has no single display type getter")
             bridge(Ext(FILL, "forceCrop"), "$type->ForceCrop:$type")
             hook(mutableMethod(getter), Hook.ReplaceReturn(Ext(FILL, "mode"), listOf(Arg.Value, Arg.This)))
-            hook(find(fullScreenInsets).method, Hook.ReplaceCalls("Landroid/view/View;->setPadding(IIII)V", Ext(FILL, "pad")))
         }
 
         applyFeature(Registry.gestures) {

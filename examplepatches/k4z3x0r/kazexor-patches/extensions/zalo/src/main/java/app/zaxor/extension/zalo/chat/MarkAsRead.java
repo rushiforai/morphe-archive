@@ -40,8 +40,6 @@ public final class MarkAsRead {
     private static final String TAG = "MarkAsRead";
     private static final String VIEW_TAG = "zaxor_mark_as_read";
     private static final String QUICK_SEEN_TAG = "zaxor_quick_seen_toggle";
-    private static final int ICON_FALLBACK = 0x7f081632;
-    private static final int TITLE_FALLBACK = 0x7f1018eb;
     private static final int MAX_PENDING_ATTACH_DEPTH = 8;
     private static final ThreadLocal<Boolean> SEEN_BYPASS = new ThreadLocal<>();
     private static final ThreadLocal<Deque<WeakReference<Object>>> PENDING_CHAT_VIEW = new ThreadLocal<>();
@@ -123,16 +121,29 @@ public final class MarkAsRead {
             // 1. Optional 1-tap Quick "Hide Seen" stealth toggle button in Chat Header toolbar.
             boolean showQuickSeen = normalChat && ChatOptions.isQuickSeenToggleShown(context);
             if (!showQuickSeen) {
-                if (quickSeenBtn != null) container.removeView(quickSeenBtn);
+                if (quickSeenBtn != null) {
+                    container.removeView(quickSeenBtn);
+                }
             } else {
                 if (quickSeenBtn == null) quickSeenBtn = createQuickSeenButton(context);
                 if (quickSeenBtn != null) {
                     updateQuickSeenVisual(quickSeenBtn, context);
                     quickSeenBtn.setOnClickListener(view -> onQuickSeenToggleClick(view.getContext(), chatView));
-                    if (quickSeenBtn.getParent() != null) {
-                        ((ViewGroup) quickSeenBtn.getParent()).removeView(quickSeenBtn);
+                    // Avoid unconditional removeView/addView when already mounted ahead of drawer
+                    // so header action icons never collapse & jump horizontally for 1 frame (Issue #115).
+                    int drawerIdx = container.indexOfChild(drawer);
+                    if (quickSeenBtn.getParent() != container) {
+                        if (quickSeenBtn.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) quickSeenBtn.getParent()).removeView(quickSeenBtn);
+                        }
+                        container.addView(quickSeenBtn, Math.max(0, drawerIdx));
+                    } else {
+                        int curIdx = container.indexOfChild(quickSeenBtn);
+                        if (drawerIdx >= 0 && curIdx > drawerIdx) {
+                            container.removeView(quickSeenBtn);
+                            container.addView(quickSeenBtn, Math.max(0, container.indexOfChild(drawer)));
+                        }
                     }
-                    container.addView(quickSeenBtn, Math.max(0, container.indexOfChild(drawer)));
                 }
             }
 
@@ -141,15 +152,34 @@ public final class MarkAsRead {
                 && ChatOptions.isReadReceiptsHidden(context)
                 && ChatOptions.isMarkAsReadButtonShown(context);
             if (!show) {
-                if (button != null) container.removeView(button);
-                return;
+                if (button != null) {
+                    container.removeView(button);
+                }
+            } else {
+                if (button == null) button = createButton(context);
+                if (button != null) {
+                    bindButton(button, chatView);
+                    int drawerIdx = container.indexOfChild(drawer);
+                    if (button.getParent() != container) {
+                        if (button.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) button.getParent()).removeView(button);
+                        }
+                        container.addView(button, Math.max(0, drawerIdx));
+                    } else {
+                        int curIdx = container.indexOfChild(button);
+                        if (drawerIdx >= 0 && curIdx > drawerIdx) {
+                            container.removeView(button);
+                            container.addView(button, Math.max(0, container.indexOfChild(drawer)));
+                        }
+                    }
+                }
             }
-
-            if (button == null) button = createButton(context);
-            if (button == null) return;
-            bindButton(button, chatView);
-            if (button.getParent() != null) ((ViewGroup) button.getParent()).removeView(button);
-            container.addView(button, Math.max(0, container.indexOfChild(drawer)));
+            // Always verify the Message Shield header eye button synchronously right after
+            // Zalo's drawer/action-bar refresh (even when QuickSeen/MarkAsRead are OFF and
+            // across 1:1, group, and My Documents chats) with zero flicker if already mounted (#115).
+            if (drawer.getVisibility() == View.VISIBLE) {
+                app.zaxor.extension.zalo.ui.MessageShield.ensureChatHeaderSynced(container);
+            }
         } catch (Exception | LinkageError error) {
             ZaxorLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to attach mark as read button", error);
         }
@@ -190,7 +220,8 @@ public final class MarkAsRead {
             String iconName = hiding ? "zds_ic_hide_line_24" : "zds_ic_unhide_line_24";
             int icon = resources.getIdentifier(iconName, "drawable", pkg);
             if (icon == 0) icon = resources.getIdentifier(iconName, "drawable", "com.zing.zalo");
-            if (icon == 0) icon = ICON_FALLBACK;
+            if (icon == 0) icon = resources.getIdentifier("zds_ic_read_message_line_24", "drawable", pkg);
+            if (icon == 0) icon = android.R.drawable.ic_menu_view;
             Drawable drawable = context.getDrawable(icon);
             if (drawable != null) {
                 Drawable mutated = drawable.mutate();
@@ -242,15 +273,18 @@ public final class MarkAsRead {
             Resources resources = context.getResources();
             String pkg = context.getPackageName();
             int icon = resources.getIdentifier("zds_ic_read_message_line_24", "drawable", pkg);
-            if (icon == 0) icon = ICON_FALLBACK;
+            if (icon == 0) icon = resources.getIdentifier("zds_ic_read_message_line_24", "drawable", "com.zing.zalo");
+            if (icon == 0) icon = android.R.drawable.ic_menu_view;
             int title = resources.getIdentifier("str_mark_as_read_title", "string", pkg);
-            if (title == 0) title = TITLE_FALLBACK;
+            if (title == 0) title = resources.getIdentifier("str_mark_as_read_title", "string", "com.zing.zalo");
             Drawable drawable = context.getDrawable(icon);
             if (drawable != null) {
                 Method setIcon = ZaloReflectCache.findPublicMethod(button.getClass(), "setIconDrawable", Drawable.class);
                 if (setIcon != null) setIcon.invoke(button, drawable.mutate());
             }
-            CharSequence label = context.getText(title);
+            CharSequence label = title != 0
+                ? context.getText(title)
+                : (ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context) ? "Đánh dấu đã xem" : "Mark as read");
             button.setContentDescription(label);
             button.setTooltipText(label);
             button.setTag(VIEW_TAG);

@@ -150,22 +150,55 @@ val sleepTimerPlayerButtonPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
+        registerYouTubeAddonScreen(
             targetScreenKey = "morphe_player_screen",
-            preferenceKey = "morphe_yt_sleep_timer_entry",
-            title = "Sleep timer player button"
-        )
+            screenKey = "morphe_yt_sleep_timer_screen",
+            title = "Sleep timer player button",
+            summary = "Add a direct Sleep timer shortcut button to the video player overlay"
+        ) {
+            appendCategory(
+                key = "morphe_yt_sleep_timer_main_cat",
+                title = "Sleep timer button"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_sleep_timer_enabled",
+                    title = "Show Sleep timer button",
+                    summary = "Add a moon-and-clock shortcut button in the player top controls bar"
+                )
+                appendSwitch(
+                    key = "morphe_yt_sleep_timer_show_fullscreen",
+                    title = "Show in fullscreen player",
+                    summary = "Display the Sleep timer button while watching in fullscreen"
+                )
+                appendSwitch(
+                    key = "morphe_yt_sleep_timer_show_inline",
+                    title = "Show in portrait player",
+                    summary = "Display the Sleep timer button in the portrait / inline player overlay"
+                )
+                appendSwitch(
+                    key = "morphe_yt_sleep_timer_haptic",
+                    title = "Haptic feedback",
+                    summary = "Trigger haptic feedback when tapping or long-pressing the Sleep timer button"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_sleep_timer_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_sleep_timer_reset",
+                    title = "Reset Sleep timer settings",
+                    summary = "Restore Sleep timer button defaults"
+                )
+            }
+        }
         val iconFile = resourceFile(SLEEP_TIMER_DRAWABLE_PATH)
         iconFile.parentFile?.mkdirs()
         iconFile.writeText(SLEEP_TIMER_ICON_VECTOR_XML)
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_player_screen"),
-            preferenceKey = "morphe_yt_sleep_timer_entry",
-            title = "Sleep timer player button"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         // 1. Initialize activity lifecycle tracking and localized string resolution on MainActivity.onCreate.
         YtFullscreenMainActivityOnCreateFingerprint.let {

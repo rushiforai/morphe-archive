@@ -4,10 +4,10 @@
   <img src="docs/images/icon.png" alt="ViolaTV icon" width="128">
 </p>
 
-Patches for the Twitch Android app, for use with [Morphe](https://github.com/MorpheApp/morphe-manager). ViolaTV blocks ads, sends chat across the player as danmaku (as on Niconico), and makes chat easier to read. Its settings are in English and Japanese.
+Patches for the Twitch Android app, for use with [Morphe](https://github.com/MorpheApp/morphe-manager). ViolaTV blocks ads, adds 7TV/BTTV/FFZ emotes, sends chat across the player as danmaku (as on Niconico), translates chat, and lets you switch over 100 features inside Twitch's settings without patching again. Its settings are in English and Japanese.
 
 <p align="center">
-  <a href="https://morphe.software/add-source?github=sabopura/violatv-morphe-patches">
+  <a href="https://morphe.software/add-source?github=sabopura/violatv-morphe-patches&name=ViolaTV">
     <img src="docs/images/add-to-morphe.svg" alt="Add to Morphe" height="56">
   </a>
 </p>
@@ -26,16 +26,16 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 
 ## What it does
 
-- **Ads**: stops the app's video and display ads. Ads stitched into a stream are replaced by an ad-free copy of the stream; when there is none, the ad is muted and covered.
-- **Danmaku**: live chat, and a video's chat replay, flies across the player as on Niconico. A button in the player turns it on and off.
-- **Chat**: text size and line spacing, muted words and highlights, deleted messages kept, a time on every message and more.
-- **Third-party emotes**: BetterTTV, FrankerFaceZ and 7TV emotes in chat and in the emote picker.
-- **Player**: playback speed, a sleep timer, latency shown and kept low, a stalled stream reloaded, a default quality, swipe controls for brightness and volume, video chapters and more.
+- **Ads**: stops the app's video and display ads. Ads stitched into a stream are replaced by an ad-free copy of the stream; when there is none, the ad is muted and covered. Also supports an optional ad-free proxy and an allowlist for channels you want to support.
+- **Danmaku**: live chat, and a video's chat replay, flies across the player as on Niconico, emotes included, with custom text colors, comment filters, and automatic translation. A button in the player turns it on and off.
+- **Chat**: translate messages (on-device, Google Translate, DeepL or MyMemory), gather spam reactions in fast chats into a top strip, search the chat, pin the streamer's messages, keep deleted messages, add timestamps, muted words, highlights and notes on users.
+- **Third-party emotes**: BetterTTV, FrankerFaceZ and 7TV emotes (animated and zero-width) in chat, autocomplete and the emote picker, with favorites.
+- **Player**: playback speed (live too), sleep timer, volume leveling, per-channel volume and speed, automatic audio fallback on weak connections, VOD chapters, skip muted parts, clip downloads, swipe for brightness and volume, latency control and more.
 - **Channel points and Drops**: bonuses and Drops claimed for you.
 - **Appearance**: a calmer dark and light theme with readable chat names, player tools by the message box, and optional ambient tinting from the stream.
-- **Home, layout and privacy**: a tidier home and fewer buttons, no Turbo or subscription upsells, no analytics or tracking and more.
+- **Home, layout and privacy**: a tidier home, custom channel alerts and morning digests, no Turbo or subscription upsells, no analytics or tracking, and self-repair if a feature fails.
 
-There are 113 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
+There are 115 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
 
 ### Ways to start
 
@@ -60,10 +60,11 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Danmaku (2)</summary>
+<summary>Danmaku (3)</summary>
 
-- **Fly chat across the video (danmaku)** (off by default): Sends live chat messages, and a video's chat replay as it plays, flying across the player from right to left, as on Niconico. Emotes fly as their images once those have loaded. While the player's controls show, the messages fade so the buttons stay easy to see. It can keep a strip of the picture clear: the top, where scores and titles often are, the bottom, where subtitles are, or both.
+- **Fly chat across the video (danmaku)** (off by default): Sends live chat messages, and a video's chat replay as it plays, flying across the player from right to left, as on Niconico. Emotes fly as their images once those have loaded. You can pick the text color (very dark colors switch to a white outline to stay readable), filter to text only or emotes and emojis only, and keep a strip of the picture clear: the top, where scores and titles often are, the bottom, where subtitles are, or both. While the player's controls show, the messages fade so the buttons stay easy to see.
 - **Put a danmaku button in the player**: Puts a button left of the player's settings (gear) button. Tap it to turn danmaku on or off there and then; long-press it to open danmaku's settings. With danmaku off, the button is crossed out.
+- **Translate danmaku automatically** (off by default): Translates foreign-language messages in danmaku before they fly across the video, in live chat and in a video's chat replay. Custom emotes stay alongside the translated text. You can pick the display format (translation only, original then translation, or translation then original), the target language, languages to skip, and the translation service: Google Translate (default, no account), this phone (Android 12+), DeepL with your own key, or MyMemory.
 
 </details>
 <details>
@@ -101,7 +102,7 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Player (29)</summary>
+<summary>Player (30)</summary>
 
 - **Open live streams in the Android player**: Opens live channels in Twitch's Android player, where ViolaTV's playback and ad features work, instead of the newer player Twitch moves some accounts to.
 - **Keep playing audio when you leave the app**: Keeps a stream's audio playing when you leave Twitch, unless you choose otherwise for Background Audio in Twitch's Preferences.
@@ -121,6 +122,7 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Add mute and screen lock to the player** (off by default): Adds Mute and Lock the screen to the player's settings. While locked, touches and the back key do nothing until you hold the lock's button; closing the player unlocks too.
 - **Hold the delay at a set time** (off by default): Keeps a live stream's delay behind the broadcaster near the chosen value by playing a little faster (1.1x) or slower (0.9x) instead of jumping.
 - **Ride out a weak connection** (off by default): When the signal drops (on a train or in a lift), the player plays what it has already loaded, then waits where it is and goes on by itself when the signal is back, instead of going back and standing still until you tap. When the stream stops to load for 4 seconds, it plays only the sound for a while, which needs far less data, with a short note; then the picture comes back by itself, and a live stream catches up with the broadcaster the way Twitch does. If it stops again soon after, the sound plays longer the next time.
+- **Use the camera cutout area in landscape** (off by default): Removes the black bar beside the camera cutout in landscape streams, including when chat sits next to the video, without cropping the picture.
 - **Fill the screen in landscape** (off by default): When a stream fills the screen in landscape, shows it without the black bars at the sides, reaching into the camera cutout; a little of the top and bottom is cut off.
 - **Set seek steps, swipe for brightness and volume** (off by default): Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume.
 - **Add chapters to videos** (off by default): Adds a Chapters row to the player's settings of a video: the games and categories the broadcaster played, with their start times. A tap on one jumps there.
@@ -225,11 +227,12 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 1. Install [Morphe Manager](https://morphe.software) on your phone.
 2. Add ViolaTV with the **Add to Morphe** button above.
-3. In Morphe Manager, pick Twitch, then patch and install it.
+3. Download the Twitch bundle from APKMirror ([32.4.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/), or other supported versions on [APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/)), open it in Morphe Manager, then patch and install it.
 
+- Back up your signing key in Morphe Manager so future updates keep your login and settings.
 - To keep the official Twitch app installed next to it, also turn on **Separate app** and **App name and icon** (both are off by default).
 - ViolaTV's settings are in Twitch's settings under **ViolaTV**, and in Android's app info.
-- Supported Twitch versions: **32.3.0** (every feature); **32.2.0** also works, with every feature.
+- Supported Twitch versions: **32.4.0** (every feature); **32.3.0** also works, with every feature.
 
 ## Reporting a problem
 

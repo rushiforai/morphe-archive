@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * Modified by lavin33, 2026-12-04
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
@@ -17,8 +18,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -43,8 +46,32 @@ final class TranscriptFetcher {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
-    /** Language code detected from the video's own caption track. Updated on every successful fetch. */
-    static volatile String lastSourceLang = "en";
+    /**
+     * The caption text of a video, as far as it is translated.
+     */
+    static final class Transcript {
+        final List<TranscriptSegment> segments;
+        /**
+         * Language of the caption text before translation; null while there are no segments.
+         * Kept with the result of its own fetch, so a later fetch cannot change it.
+         */
+        @Nullable
+        final String sourceLang;
+
+        Transcript(List<TranscriptSegment> segments, @Nullable String sourceLang) {
+            this.segments = segments;
+            this.sourceLang = sourceLang;
+        }
+
+        boolean isEmpty() {
+            return segments.isEmpty();
+        }
+
+        /** @return true if the text had to be translated to reach {@code targetLang}. */
+        boolean needsTranslation(String targetLang) {
+            return isSpokenLanguageDifferent(targetLang, sourceLang);
+        }
+    }
 
     /**
      * Fetches and, if needed, translates the transcript. The returned list is immediately
@@ -53,18 +80,19 @@ final class TranscriptFetcher {
      * {@code cancelled} is polled before each background batch so translation of an
      * abandoned video stops early.
      */
-    static List<TranscriptSegment> fetch(String videoId, Consumer<List<TranscriptSegment>> onUpdate,
-                                         BooleanSupplier cancelled) {
-        List<TranscriptSegment> segments = fetchEnglishSegments(videoId);
+    static Transcript fetch(String videoId, Consumer<List<TranscriptSegment>> onUpdate,
+                            BooleanSupplier cancelled) {
+        Transcript source = fetchSourceTranscript(videoId);
+        List<TranscriptSegment> segments = source.segments;
 
-        if (!segments.isEmpty()) {
+        if (!source.isEmpty()) {
             String targetLangCode = GoogleVoiceOverTranslationPatch.resolveTargetLang();
-            if (isSpokenLanguageDifferent(targetLangCode, lastSourceLang)) {
+            if (source.needsTranslation(targetLangCode)) {
                 segments = TranscriptTranslator.translate(videoId, segments, targetLangCode, onUpdate, cancelled);
             }
         }
 
-        return segments;
+        return new Transcript(segments, source.sourceLang);
     }
 
     /**
@@ -75,41 +103,41 @@ final class TranscriptFetcher {
         if (target == null || source == null) return true;
         if (target.equalsIgnoreCase(source)) return false;
         if (target.startsWith("pt-")) return true;
-        return !VoiceCatalog.getIso639(target).equalsIgnoreCase(VoiceCatalog.getIso639(source));
+        return !TranscriptSourceSelector.sameBaseLanguage(target, source);
     }
 
-    private static List<TranscriptSegment> fetchEnglishSegments(String videoId) {
-        String captionUrl = null;
-        String poToken    = null;
+    private static Transcript fetchSourceTranscript(String videoId) {
+        TranscriptSourceSelector.Choice choice = null;
+        String poToken = null;
         try {
-            String[] innertubeResult = fetchFromInnertube(videoId);
-            captionUrl = innertubeResult[0];
-            poToken    = innertubeResult[1];
+            String response = fetchPlayerResponse(videoId);
+            choice = TranscriptSourceSelector.choose(new JSONObject(response),
+                    GoogleVoiceOverTranslationPatch.resolveTargetLang());
+            poToken = extractPoToken(response);
         } catch (Exception ex) {
             Logger.printDebug(() -> "Innertube player failed", ex);
         }
 
-        if (captionUrl != null) {
+        if (choice != null) {
+            final TranscriptSourceSelector.Choice chosen = choice;
+            Logger.printDebug(() -> "Caption track language: " + chosen.trackLanguage
+                    + " spoken language: " + chosen.spokenLanguage);
             try {
-                String baseUrl = captionUrl.replaceAll("&fmt=[^&]*", "") + "&fmt=json3";
+                String baseUrl = choice.url.replaceAll("&fmt=[^&]*", "") + "&fmt=json3";
                 if (poToken != null) baseUrl += "&pot=" + poToken;
 
                 String json = fetchUrl(baseUrl);
-                String detectedLang = extractLangFromUrl(captionUrl).split("-")[0];
-                List<TranscriptSegment> segments = parseJson3(json, detectedLang);
-                if (!segments.isEmpty()) {
-                    lastSourceLang = detectedLang;
-                    return segments;
-                }
+                List<TranscriptSegment> segments = parseJson3(json, choice.trackLanguage);
+                if (!segments.isEmpty()) return new Transcript(segments, choice.trackLanguage);
             } catch (Exception ex) {
                 Logger.printDebug(() -> "Caption fetch failed, trying direct", ex);
             }
         }
 
-        return fetchDirect(videoId);
+        return fetchDirect(videoId, choice == null ? null : choice.spokenLanguage);
     }
 
-    private static String[] fetchFromInnertube(String videoId) throws Exception {
+    private static String fetchPlayerResponse(String videoId) throws Exception {
         Utils.verifyOffMainThread();
 
         String body = "{\"context\":{\"client\":{\"clientName\":\"ANDROID\","
@@ -135,8 +163,7 @@ final class TranscriptFetcher {
         final int code = conn.getResponseCode();
         if (code != 200) throw new Exception("Unexpected response status: " + code);
 
-        String response = Requester.parseString(conn);
-        return new String[]{findBestCaptionUrl(response), extractPoToken(response)};
+        return Requester.parseString(conn);
     }
 
     @Nullable
@@ -149,84 +176,30 @@ final class TranscriptFetcher {
     }
 
     /**
-     * Returns the best caption URL from the captionTracks list.
-     * Prefers a non-gemini track in the target language; falls back to a non-gemini
-     * English track, then the first non-gemini track, then the first available.
+     * Last resort when the player response lists no usable track: asks for the speech recognition track
+     * of one language at a time. The language of the answer is the language asked for, so no language
+     * is assumed. The spoken language of the video is asked first when it is known.
      */
-    @Nullable
-    private static String findBestCaptionUrl(String json) {
-        final int tracksIdx = json.indexOf("\"captionTracks\":[");
-        if (tracksIdx < 0) return null;
+    private static Transcript fetchDirect(String videoId, @Nullable String spokenLanguage) {
+        Set<String> languages = new LinkedHashSet<>();
+        if (spokenLanguage != null) languages.add(spokenLanguage);
+        languages.addAll(List.of("en", "en-US", "en-GB"));
 
-        String targetLang = VoiceCatalog.getIso639(GoogleVoiceOverTranslationPatch.resolveTargetLang());
-        String firstUrl = null;
-        String firstNonGemini = null;
-        String targetLangUrl = null;
-        String englishUrl = null;
-        int searchFrom = tracksIdx;
-
-        while (true) {
-            int baseUrlIdx = json.indexOf("\"baseUrl\":\"", searchFrom);
-            if (baseUrlIdx < 0 || baseUrlIdx > tracksIdx + 50_000) break;
-            baseUrlIdx += "\"baseUrl\":\"".length();
-
-            final int endIdx = json.indexOf('"', baseUrlIdx);
-            if (endIdx < 0) break;
-
-            String url = json.substring(baseUrlIdx, endIdx)
-                    .replace("\\u0026", "&")
-                    .replace("\\u003d", "=")
-                    .replace("\\u003e", ">")
-                    .replace("\\u003c", "<");
-
-            if (firstUrl == null) firstUrl = url;
-            final boolean nonGemini = !url.contains("variant=gemini");
-            if (firstNonGemini == null && nonGemini) firstNonGemini = url;
-
-            String urlLang = extractLangFromUrl(url).split("-")[0];
-            if (targetLangUrl == null && nonGemini && targetLang.equals(urlLang)) targetLangUrl = url;
-            if (englishUrl == null && nonGemini && "en".equals(urlLang)) englishUrl = url;
-
-            searchFrom = endIdx + 1;
-        }
-
-        if (targetLangUrl != null) return targetLangUrl;
-        if (englishUrl != null) return englishUrl;
-        return firstNonGemini != null ? firstNonGemini : firstUrl;
-    }
-
-    private static List<TranscriptSegment> fetchDirect(String videoId) {
-        for (String srcLang : List.of("en", "en-US", "en-GB")) {
+        for (String srcLang : languages) {
             try {
                 String urlStr = "https://www.youtube.com/api/timedtext?v=" + videoId
                         + "&lang=" + srcLang + "&kind=asr&fmt=json3";
                 String json = fetchUrl(urlStr);
                 if (!json.isEmpty()) {
-                    List<TranscriptSegment> segments = parseJson3(json, "en");
-                    if (!segments.isEmpty()) {
-                        lastSourceLang = "en";
-                        return segments;
-                    }
+                    List<TranscriptSegment> segments = parseJson3(json, srcLang);
+                    if (!segments.isEmpty()) return new Transcript(segments, srcLang);
                 }
             } catch (Exception ex) {
-                final String langFinal = srcLang;
-                Logger.printDebug(() -> "Direct caption fetch failed lang: " + langFinal, ex);
+                Logger.printDebug(() -> "Direct caption fetch failed lang: " + srcLang, ex);
             }
         }
         Logger.printDebug(() -> "No captions available for video: " + videoId);
-        return new ArrayList<>();
-    }
-
-    private static String extractLangFromUrl(String url) {
-        for (String prefix : List.of("&lang=", "?lang=")) {
-            int idx = url.indexOf(prefix);
-            if (idx >= 0) {
-                idx += prefix.length();
-                final int end = url.indexOf('&', idx);
-                return end < 0 ? url.substring(idx) : url.substring(idx, end);
-            }
-        }
-        return "en";
+        return new Transcript(new ArrayList<>(), null);
     }
 
     // Flush a merged sentence when it grows past this size, to keep TTS utterances manageable.

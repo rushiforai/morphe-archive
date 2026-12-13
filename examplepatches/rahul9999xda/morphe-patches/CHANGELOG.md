@@ -1,12 +1,12 @@
-## [1.20.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.19.0...v1.20.0) (2026-12-10)
-### 🐛 Bug Fixes
-
-* **telegram:** match 13.4.4 background service methods ([227f743](https://github.com/rahul9999xda/morphe-patches/commit/227f7432d2a77cc6f7c287e47e118e66b4e28099))
-* **telegram:** import API ID read fingerprints ([d9c4eb6](https://github.com/rahul9999xda/morphe-patches/commit/d9c4eb62ab208373e510e6c455edd2f3428a1364))
-
+## [1.21.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-12)
 ### ✨ New Features
 
-* **telegram:** squash audited test branch into dev ([573fe2e](https://github.com/rahul9999xda/morphe-patches/commit/573fe2e7b2d9f053836c9811ab0e5e8dd86e8fcb))
+* **telegram:** squash current test snapshot into dev ([a7cc0b5](https://github.com/rahul9999xda/morphe-patches/commit/a7cc0b572c44b82a94b38aac50d12423ae4a3b74))
+
+## [1.21.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0...v1.21.0-dev1) (2026-12-12)
+### ✨ New Features
+
+* **telegram:** squash current test snapshot into dev ([a7cc0b5](https://github.com/rahul9999xda/morphe-patches/commit/a7cc0b572c44b82a94b38aac50d12423ae4a3b74))
 
 ## [1.20.0-dev2](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0-dev1...v1.20.0-dev2) (2026-12-10)
 ### 🐛 Bug Fixes

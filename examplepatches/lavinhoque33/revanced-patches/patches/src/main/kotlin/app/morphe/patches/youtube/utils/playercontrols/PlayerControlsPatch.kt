@@ -17,6 +17,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_19_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_20_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_28_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_30_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_47_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.fullScreenButton
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
@@ -211,7 +212,11 @@ val playerControlsPatch = bytecodePatch(
         visibilityNegatedImmediateMethod =
             motionEventFingerprint.methodOrThrow(youtubeControlsOverlayFingerprint)
 
-        playerBottomControlsInflateFingerprint.methodOrThrow().apply {
+        (if (is_21_47_or_greater) {
+            playerBottomControlsExploderInflateFingerprint
+        } else {
+            playerBottomControlsInflateFingerprint
+        }).methodOrThrow().apply {
             inflateBottomControlMethod = this
 
             val inflateReturnObjectIndex = indexOfFirstViewInflateOrThrow() + 1

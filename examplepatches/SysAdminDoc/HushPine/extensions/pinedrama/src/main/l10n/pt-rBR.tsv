@@ -1420,7 +1420,6 @@ Save comments to Favorites	Salvar comentários nos Favoritos
 Comment sort and dislike styles	Ordem dos comentários e estilos de não gostei
 Message bubble colors, Inbox archive and sharing to more chats	Cores dos balões de mensagem, arquivo da Caixa de entrada e compartilhar com mais conversas
 Visual search	Pesquisa visual
-AI Self	AI Self
 Long-press menu on every post	Menu de toque longo em todas as publicações
 PineDrama's hold to speed up	Segurar para acelerar do PineDrama
 PineDrama's background play and Auto scroll	Reprodução em segundo plano e rolagem automática do PineDrama
@@ -1943,29 +1942,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Dá para pular com “Esconder as janelas de CAPTCHA”
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Travou? Desligue “Esconder as janelas de CAPTCHA”.
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Mensagens retiradas
-Keep unsent messages	Manter mensagens retiradas
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Quando alguém retira uma mensagem, ela continua no seu chat em vez de sumir. As mensagens que você mesmo retira continuam sendo removidas.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	Mantidas até agora: %1$d
-Mark kept messages	Marcar mensagens mantidas
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Adiciona (retirada) depois do texto de uma mensagem mantida, para você distingui-la das outras.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(retirada)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Limpar mensagens mantidas
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Remove todas as mensagens mantidas. Cada chat mostra o aviso habitual do PineDrama de que uma mensagem foi retirada.
-Nothing has been kept	Nada foi mantido
-Removing the kept messages	Removendo as mensagens mantidas
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Removidas: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Algumas ficaram. Abra a caixa de entrada e repita.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	O PineDrama não está pronto. Abra a caixa de entrada.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	O TikTok pode ver isto. Usar isso pode fazer sua conta ser banida.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Ocultar o pedido de compartilhar depois de curtir
 Stop the bubble that asks you to share a video with friends after you like it.	Para a bolha que pede para compartilhar um vídeo com amigos depois de curtir.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Tela cheia limpa
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	Em tela cheia, oculta a contagem regressiva do próximo vídeo e o título sobre cada novo episódio. Na Tela limpa, a barra inferior só aparece depois de um toque no vídeo, e as barras de status e de navegação do Android ficam ocultas.

@@ -114,6 +114,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean hideNotificationPrompts() {
+        return false;
+    }
+
     public static boolean floatingTabBar() {
         return false;
     }

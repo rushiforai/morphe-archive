@@ -230,12 +230,18 @@ stays this app's. The highs' cut stays at `CUT`: no recorded mix draws a mid or 
 | hpIn | none | HP [0, 1000] [0.5, 20] |
 | lpBoth | LP [0.5, 20000] [1, 400] | LP [0, 400] [0.5, 20000] |
 | hpBoth | HP [0.5, 20] [1, 1000] | HP [0, 1000] [0.5, 20] |
-| lpInHpOut | HP [0, 20] [1, 1000] | LP [0, 400] [1, 20000] |
+| lpInHpOut | HP [0.5, 20] [1, 1000] | LP [0, 400] [0.5, 20000] |
 | hpOut | HP [0.5, 20] [1, 1000] (Spotify's: flat to the centre, then up; its editor and recordings, 2026-12-11) | none |
 | lpIn | none | LP [0, 400] [1, 20000] |
-| hpInLpOut | LP [0, 20000] [1, 400] | HP [0, 1000] [1, 20] |
+| hpInLpOut | LP [0.5, 20000] [1, 400] | HP [0, 1000] [0.5, 20] |
 | hpHalfOut | HP [0.5, 20] [1, 1000] | none |
 | noiseOutEnd | noise [0.5, 0] [1, 1] (§12) | none |
+
+The two-deck filters (lpBoth, hpBoth, lpInHpOut, hpInLpOut) all take Spotify's half-window shape: A's
+filter flat to the window's centre, then closing; B's open by the centre (ruled 2026-12-12 [all]: until
+then lpInHpOut and hpInLpOut ran over the whole window. Spotify's editor for DJ club pairs 34 and 84 shows
+the half shape, and its recordings of both match it: BitChord bef2c9d24; on the PC, B's highs over 0.2-0.5
+of pair 34's window and B's bass over 0.5-0.8 of pair 84's sit 3-12 dB nearer the half shape).
 
 The shapes added 2026-11-25 (fadeInFadeOut, fadeInFastOut, startBassSwap, longBassCut, hpOut, lpIn,
 hpInLpOut, hpHalfOut, noiseOutEnd) carry Spotify's style names (`spotify-mixes.md` rule 4); Spotify's

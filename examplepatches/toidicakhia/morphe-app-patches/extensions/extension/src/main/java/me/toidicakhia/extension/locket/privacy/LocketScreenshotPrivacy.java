@@ -23,6 +23,12 @@ public final class LocketScreenshotPrivacy {
         }
         LocketSettings.init(activity);
         if (!LocketSettings.isScreenshotPrivacyActive()) {
+            if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
+                // The switch was turned off again: restore the stock
+                // protection immediately instead of waiting for a restart.
+                activity.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE);
+            }
             return;
         }
         activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);

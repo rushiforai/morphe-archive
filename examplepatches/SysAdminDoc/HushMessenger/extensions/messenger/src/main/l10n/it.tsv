@@ -169,6 +169,7 @@ call_captions_shown	Mostra i sottotitoli in: %1$s
 call_captions_shown_title	Mostra i sottotitoli in
 call_captions_shown_hint	I sottotitoli vengono tradotti sul telefono in questa lingua. L'elenco è quello che il telefono dice di saper fare, e l'ultima riga apre tutte le altre lingue che conosce.
 call_captions_phone_language	Lingua del telefono (%1$s)
+call_captions_detect	Rileva la lingua
 call_captions_untranslated_choice	Lingua originale, senza traduzione
 call_captions_loading	Controllo cosa ha il tuo telefono
 call_captions_download	%1$s (da scaricare prima)
@@ -1199,6 +1200,8 @@ passkey_login.title	Salta l'accesso con passkey
 passkey_login.description	L'accesso non propone più una passkey da questo telefono, quindi Facebook ripiega sull'approvazione dell'accesso da un altro dispositivo connesso, come fa per un account senza passkey. Un Messenger patchato non può superare il controllo della passkey di Facebook, ed è questo che fa girare alcuni accessi intorno al controllo del browser ancora e ancora. Mentre è attivo, Messenger non può usare una passkey nemmeno per i backup crittografati, quindi lascialo disattivato a meno che un accesso non sia bloccato. Tieni premuta l'icona di Messenger nella schermata Home per raggiungere queste impostazioni senza accedere.
 recovery_code_row.title	Mostra il codice di 40 caratteri
 recovery_code_row.description	Aggiunge la riga Genera un codice di 40 caratteri di Messenger in Archiviazione dei messaggi quando il tuo account mostra solo Altre opzioni. Tutto il resto in quella pagina resta uguale.
+secure_storage_rows.title	Opzioni dell'archivio sicuro
+secure_storage_rows.description	Aggiunge in Archiviazione dei messaggi l'opzione di Messenger per disattivare l'archivio sicuro quando il tuo account la nasconde, e quella per eliminarlo dopo averlo disattivato. Messenger chiede conferma prima di cambiare qualcosa.
 material_you.title	Tema Material You
 material_you.description	Colora la modalità scura di Messenger con i colori dello sfondo su Android 12 e versioni successive, e con un blu fisso su Android 11. Prima attiva la modalità scura in Messenger. La modalità chiara tiene i suoi colori a meno che tu non attivi Accento in modalità chiara.
 avatar_shape.title	Immagini del profilo quadrate

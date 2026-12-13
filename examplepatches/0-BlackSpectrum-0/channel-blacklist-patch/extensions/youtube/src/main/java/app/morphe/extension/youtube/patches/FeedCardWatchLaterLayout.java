@@ -7,14 +7,24 @@ package app.morphe.extension.youtube.patches;
 
 import androidx.annotation.Nullable;
 
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.returnyoutubedislike.ReturnYouTubeDislike;
 import app.morphe.extension.shared.returnyoutubedislike.requests.RYDVoteData;
 import app.morphe.extension.shared.returnyoutubedislike.requests.ReturnYouTubeDislikeAPI;
@@ -53,26 +63,50 @@ final class FeedCardWatchLaterLayout {
             });
 
     /**
-     * Longest wait of one card for its counts. The cards of a list are converted one after another, so the
-     * waits of all cards together are limited too: {@link #WAIT_BUDGET_MILLIS} in every
-     * {@link #WAIT_WINDOW_MILLIS}. The cards after the budget get their counts from the cache, or without
-     * counts, and their fetches go on in the background, so they have the counts the next time the list loads.
-     * Raise the budget to get the counts of more cards at once, at the price of a slower start of the list.
+     * How long the cards of one load of a list wait for their counts. The cards are converted one after
+     * another or at the same time, and all of them share one deadline: {@link #WAIT_DEADLINE_MILLIS} after the
+     * first wait of the load, and no card waits longer than {@link #MAX_WAIT_MILLIS}. The cards after the
+     * deadline get their counts from the cache, or without counts, and their lookups go on in the background,
+     * so they have the counts the next time the list loads. A new load starts when no card waited for
+     * {@link #LOAD_GAP_MILLIS}, or after {@link #LOAD_MAX_MILLIS}.
+     * Raise the deadline to get the counts of more cards at once, at the price of a slower start of the list.
      */
-    private static final long MAX_WAIT_MILLIS = 1500;
-    private static final long WAIT_BUDGET_MILLIS = 4000;
-    private static final long WAIT_WINDOW_MILLIS = 10_000;
+    private static final long MAX_WAIT_MILLIS = 3000;
+    private static final long WAIT_DEADLINE_MILLIS = 5000;
+    private static final long LOAD_GAP_MILLIS = 2000;
+    private static final long LOAD_MAX_MILLIS = 15_000;
 
-    private static final AtomicLong waitedInWindow = new AtomicLong();
-    private static volatile long windowStart;
+    private static long loadStart;
+    private static long lastWait;
 
     /**
-     * Counts of the videos that were fetched, kept longer than the 7 minutes of the cache of Return YouTube
-     * Dislike, so a video that shows up again (a refresh of the Home feed, another tab) has its counts at once
-     * and costs no request. The counts of a video change slowly, so they are good for an hour.
+     * The counts are asked from Return YouTube Dislike by this class, and not through the player's fetch of
+     * the extension: that fetch stops all requests for 2 minutes after one failed request (even a video that
+     * Return YouTube Dislike does not know), and keeps a failed request for 3 minutes, so one bad answer left
+     * the other cards of the list without counts and a refresh did not ask again. Here a video that fails
+     * or that has no data only affects itself. The requests stop for 10 minutes if the service limits them,
+     * as the extension does, and for 1 minute after 3 failed requests in a row.
+     */
+    private static final String VOTES_URL = "https://returnyoutubedislikeapi.com/votes?videoId=";
+    private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
+    private static final int HTTP_NOT_FOUND = 404;
+    private static final int HTTP_BAD_REQUEST = 400;
+    private static final int HTTP_RATE_LIMIT = 429;
+    private static final long RATE_LIMIT_PAUSE_MILLIS = 10 * 60 * 1000;
+    private static final long FAILURES_PAUSE_MILLIS = 60 * 1000;
+    private static final int FAILURES_BEFORE_PAUSE = 3;
+    private static volatile long pausedUntil;
+    private static volatile int failuresInRow;
+
+    /**
+     * Counts of the videos that were looked up. Counts that are known are kept for an hour, so a video that
+     * shows up again (a refresh of the Home feed, another tab) has its counts at once and costs no request.
+     * A video without data is not asked again for 5 minutes, and a lookup that failed for 15 seconds.
      */
     private static final int MAX_CACHED_COUNTS = 2000;
     private static final long CACHED_COUNTS_MILLIS = 60 * 60 * 1000;
+    private static final long NO_DATA_MILLIS = 5 * 60 * 1000;
+    private static final long FAILED_MILLIS = 15 * 1000;
     private static final Map<String, CachedCounts> countsCache = Collections.synchronizedMap(
             new LinkedHashMap<>(64, 0.75f, true) {
                 @Override
@@ -81,12 +115,18 @@ final class FeedCardWatchLaterLayout {
                 }
             });
 
+    /** Lookups that are running, so the cards of one video wait for the same request. */
+    private static final Map<String, Future<Counts>> lookups = new ConcurrentHashMap<>();
+
+    private static final Counts UNKNOWN = new Counts(null, null);
+
     private static final class CachedCounts {
         final Counts counts;
-        final long time = System.currentTimeMillis();
+        final long expires;
 
-        CachedCounts(Counts counts) {
+        CachedCounts(Counts counts, long lifeMillis) {
             this.counts = counts;
+            this.expires = System.currentTimeMillis() + lifeMillis;
         }
     }
 
@@ -152,23 +192,19 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * @return The one text of the like and the dislike count of a card, such as "L:1.2K/D:200", or null if
-     * there is no count. The counts are not separate texts, so nothing is left between them.
+     * @return The one text of the like and the dislike count of a card, such as "L:1.2K/D:200", or "L:1.2K"
+     * if the dislike count is not known, or null if there is no count. The counts are not separate texts,
+     * so nothing is left between them.
      */
     @Nullable
     static String countsLabel(Counts counts) {
-        if (counts.like == null && counts.dislike == null) {
+        if (counts.like == null) {
             return null;
         }
         StringBuilder label = new StringBuilder();
-        if (counts.like != null) {
-            label.append(COUNT_LABELS ? "L:" : "").append(counts.like);
-        }
+        label.append(COUNT_LABELS ? "L:" : "").append(counts.like);
         if (counts.dislike != null) {
-            if (label.length() > 0) {
-                label.append('/');
-            }
-            label.append(COUNT_LABELS ? "D:" : "").append(counts.dislike);
+            label.append('/').append(COUNT_LABELS ? "D:" : "").append(counts.dislike);
         }
         return label.toString();
     }
@@ -178,71 +214,142 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * Like and dislike counts, from the cache of this class, or from Return YouTube Dislike with the cache of
-     * the player. A video that is not fetched yet is fetched, and the card waits for it as long as the budget
-     * of the waits allows.
+     * Like and dislike counts, from the cache of this class, or from Return YouTube Dislike. A video that is
+     * not looked up yet is looked up, and the card waits for it as long as the deadline of the load allows.
+     * The like count is the one that counts: without it (no data, a count of 0, a failed lookup) there are no
+     * counts at all, never a "0", and the dislike count is left out if it is not known.
      */
     static Counts getCounts(String videoId) {
         try {
-            if (!SHOW_COUNTS || !Settings.RYD_ENABLED.get()) {
-                return new Counts(null, null);
+            if (!SHOW_COUNTS || !Settings.RYD_ENABLED.get() || !VIDEO_ID.matcher(videoId).matches()) {
+                return UNKNOWN;
             }
             CachedCounts cached = countsCache.get(videoId);
             if (cached != null) {
-                if (System.currentTimeMillis() - cached.time < CACHED_COUNTS_MILLIS) {
+                if (System.currentTimeMillis() < cached.expires) {
                     return cached.counts;
                 }
                 countsCache.remove(videoId);
             }
-            if (ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
-                return new Counts(null, null);
-            }
-            ReturnYouTubeDislike fetch = ReturnYouTubeDislike.getFetchForVideoId(videoId);
-            if (!fetch.fetchCompleted()) {
-                final long wait = Utils.isCurrentlyOnMainThread() ? 0 : takeWait();
-                if (wait > 0) {
-                    final long start = System.currentTimeMillis();
-                    RYDVoteData data = fetch.getFetchData(wait);
-                    waitedInWindow.addAndGet(System.currentTimeMillis() - start);
-                    if (data != null) {
-                        return remember(videoId, data);
-                    }
+
+            Future<Counts> lookup = lookups.get(videoId);
+            if (lookup == null) {
+                // A video that was played already has its votes in the cache of the player.
+                ReturnYouTubeDislike played = ReturnYouTubeDislike.getFetchForVideoIdOrNull(videoId);
+                RYDVoteData playedData = played != null && played.fetchCompleted() ? played.getFetchData(0) : null;
+                if (playedData != null) {
+                    return remember(videoId, toCounts(playedData));
                 }
-                if (!fetch.fetchCompleted()) {
-                    // The fetch goes on, and its counts are kept when it completes.
-                    Utils.runOnBackgroundThread(() -> {
-                        RYDVoteData data = fetch.getFetchData(15_000);
-                        if (data != null) {
-                            remember(videoId, data);
-                        }
-                    });
-                    return new Counts(null, null);
+                if (isPaused()) {
+                    return UNKNOWN;
+                }
+                if (lookups.size() > 300) {
+                    lookups.values().removeIf(Future::isDone);
+                }
+                lookup = lookups.computeIfAbsent(videoId,
+                        id -> Utils.submitOnBackgroundThread(() -> lookup(id)));
+            }
+
+            if (lookup.isDone()) {
+                lookups.remove(videoId, lookup);
+                return lookup.get();
+            }
+            final long wait = Utils.isCurrentlyOnMainThread() ? 0 : takeWait();
+            if (wait > 0) {
+                try {
+                    return lookup.get(wait, TimeUnit.MILLISECONDS);
+                } catch (TimeoutException ex) {
+                    // The lookup goes on, and its counts are kept when it completes.
                 }
             }
-            RYDVoteData data = fetch.getFetchData(0);
-            return data == null ? new Counts(null, null) : remember(videoId, data);
+            return UNKNOWN;
         } catch (Exception ex) {
             Logger.printException(() -> "getCounts failure", ex);
-            return new Counts(null, null);
+            return UNKNOWN;
         }
     }
 
-    private static Counts remember(String videoId, RYDVoteData data) {
-        Counts counts = new Counts(ReturnYouTubeDislike.formatLikeCount(data.getLikeCount()),
-                ReturnYouTubeDislike.formatLikeCount(data.getDislikeCount()));
-        countsCache.put(videoId, new CachedCounts(counts));
+    /**
+     * Runs off the main thread. Keeps its result in the cache, so the card that waited for it too long
+     * has it the next time.
+     */
+    private static Counts lookup(String videoId) {
+        try {
+            RYDVoteData data = fetchVotes(videoId);
+            failuresInRow = 0;
+            return remember(videoId, data == null ? UNKNOWN : toCounts(data));
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Counts lookup failed: " + videoId + " " + ex);
+            if (++failuresInRow >= FAILURES_BEFORE_PAUSE) {
+                failuresInRow = 0;
+                pausedUntil = System.currentTimeMillis() + FAILURES_PAUSE_MILLIS;
+            }
+            countsCache.put(videoId, new CachedCounts(UNKNOWN, FAILED_MILLIS));
+            return UNKNOWN;
+        }
+    }
+
+    /**
+     * @return The votes of the video, or null if Return YouTube Dislike has no data for it.
+     * @throws Exception If the request failed or the service limited the requests.
+     */
+    @Nullable
+    private static RYDVoteData fetchVotes(String videoId) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(VOTES_URL + videoId).openConnection();
+        try {
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setUseCaches(false);
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(6000);
+            final int responseCode = connection.getResponseCode();
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                return new RYDVoteData(new JSONObject(Requester.parseString(connection)));
+            }
+            if (responseCode == HTTP_NOT_FOUND || responseCode == HTTP_BAD_REQUEST) {
+                return null;
+            }
+            if (responseCode == HTTP_RATE_LIMIT) {
+                pausedUntil = System.currentTimeMillis() + RATE_LIMIT_PAUSE_MILLIS;
+            }
+            throw new IOException("Status code " + responseCode);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static boolean isPaused() {
+        return System.currentTimeMillis() < pausedUntil || ReturnYouTubeDislikeAPI.isApiCallsPaused();
+    }
+
+    /**
+     * @return The counts of the votes: without a like count there are no counts, as RYD answers 0 and 0 for
+     * a video it has no data for, and the dislike count is left out if it is 0.
+     */
+    private static Counts toCounts(RYDVoteData data) {
+        final long likes = data.getLikeCount();
+        final long dislikes = data.getDislikeCount();
+        if (likes <= 0) {
+            return UNKNOWN;
+        }
+        return new Counts(ReturnYouTubeDislike.formatLikeCount(likes),
+                dislikes > 0 ? ReturnYouTubeDislike.formatLikeCount(dislikes) : null);
+    }
+
+    private static Counts remember(String videoId, Counts counts) {
+        countsCache.put(videoId, new CachedCounts(counts,
+                counts == UNKNOWN ? NO_DATA_MILLIS : CACHED_COUNTS_MILLIS));
         return counts;
     }
 
     /**
-     * @return How long this card may wait for its counts, 0 if the budget of the waits of the window is spent.
+     * @return How long this card may wait for its counts, 0 if the deadline of the load is over.
      */
-    private static long takeWait() {
+    private static synchronized long takeWait() {
         final long now = System.currentTimeMillis();
-        if (now - windowStart > WAIT_WINDOW_MILLIS) {
-            windowStart = now;
-            waitedInWindow.set(0);
+        if (now - lastWait > LOAD_GAP_MILLIS || now - loadStart > LOAD_MAX_MILLIS) {
+            loadStart = now;
         }
-        return Math.max(0, Math.min(MAX_WAIT_MILLIS, WAIT_BUDGET_MILLIS - waitedInWindow.get()));
+        lastWait = now;
+        return Math.max(0, Math.min(MAX_WAIT_MILLIS, loadStart + WAIT_DEADLINE_MILLIS - now));
     }
 }

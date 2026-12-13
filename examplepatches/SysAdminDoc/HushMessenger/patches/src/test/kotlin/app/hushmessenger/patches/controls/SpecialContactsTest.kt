@@ -25,7 +25,7 @@ private const val MANAGER_V2 = "Lcom/facebook/presence/PresenceManagerV2;"
 /** The three hooks under the names every 587 build keeps: none of these classes is renamed. */
 internal const val SPECIAL_PRESENCE_INIT =
     "$PRESENCE_ITEM-><init>(${USER_KEY}Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;IJZ)V"
-internal const val SPECIAL_DEFAULT_TYPING = "$DEFAULT_MANAGER->A0F(Landroid/content/Intent;$DEFAULT_MANAGER)V"
+internal const val SPECIAL_DEFAULT_TYPING = "$DEFAULT_MANAGER->A0G(Landroid/content/Intent;$DEFAULT_MANAGER)V"
 internal const val SPECIAL_V2_TYPING = "$MANAGER_V2->A0B(Landroid/content/Intent;$MANAGER_V2)V"
 
 /** PresenceItem's constructor as 587 has it: ten registers, no locals, each parameter stored, then the one return. */
@@ -105,7 +105,7 @@ class SpecialContactsTest {
             "a handler that casts no user" to fixture(presence(), typing(body = TYPING_BODY.replace("check-cast v1, $USER_KEY", "check-cast v1, Ljava/lang/String;"))),
             "a handler that isn't static" to fixture(presence(), fixtureMethod(SPECIAL_DEFAULT_TYPING, TYPING_BODY.replace("{p0", "{p1"), 5)),
             "a jump to a handler's start" to fixture(presence(), typing(body = ":top\n" + TYPING_BODY.replace("return-void", "if-eqz v0, :top\nreturn-void"))),
-            "two handlers in one manager" to fixture(presence(), typing(), typing(SPECIAL_DEFAULT_TYPING.replace("A0F", "A0G"))),
+            "two handlers in one manager" to fixture(presence(), typing(), typing(SPECIAL_DEFAULT_TYPING.replace("A0G", "A0H"))),
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)

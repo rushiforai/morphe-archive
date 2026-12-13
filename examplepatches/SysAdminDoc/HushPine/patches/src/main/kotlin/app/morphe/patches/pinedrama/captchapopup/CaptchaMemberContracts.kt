@@ -32,7 +32,15 @@ internal fun ClassDef.hasInstanceMethodInHierarchy(
     name: String,
     returnType: String,
     parameterTypes: List<String>,
-): Boolean {
+): Boolean = name in instanceMethodNamesInHierarchy(resolve, returnType, parameterTypes)
+
+/** The names of the public instance methods of this shape that an invoke on this type can reach. */
+internal fun ClassDef.instanceMethodNamesInHierarchy(
+    resolve: (String) -> ClassDef?,
+    returnType: String,
+    parameterTypes: List<String>,
+): Set<String> {
+    val names = LinkedHashSet<String>()
     val pending = ArrayDeque<ClassDef>()
     val visited = HashSet<String>()
     pending.add(this)
@@ -40,22 +48,28 @@ internal fun ClassDef.hasInstanceMethodInHierarchy(
     while (pending.isNotEmpty()) {
         val current = pending.removeFirst()
         if (!visited.add(current.type)) continue
-        if (current.methods.any { method ->
-                method.hasInstanceReceiver() &&
-                    method.accessFlags and AccessFlags.PUBLIC.value != 0 &&
-                    method.name == name &&
-                    method.returnType == returnType &&
-                    method.parameterTypes.map(CharSequence::toString) == parameterTypes
-            }
-        ) {
-            return true
-        }
+        current.methods.filterTo(ArrayList()) { method ->
+            method.hasInstanceReceiver() &&
+                method.accessFlags and AccessFlags.PUBLIC.value != 0 &&
+                method.returnType == returnType &&
+                method.parameterTypes.map(CharSequence::toString) == parameterTypes
+        }.mapTo(names) { it.name }
 
         current.superclass?.let(resolve)?.let(pending::addLast)
         current.interfaces.forEach { type -> resolve(type.toString())?.let(pending::addLast) }
     }
 
-    return false
+    return names
+}
+
+/**
+ * The name of the risk control callback's failure method: `onFail(I)V`, or where R8 renamed it,
+ * the callback's one other `(I)V` method (`LIZ` on 48.2.3, beside `onSuccess(ILorg/json/JSONObject;)V`;
+ * RiskControlService.execute calls it with 998 when a dialog is already up). Null when neither holds.
+ */
+internal fun ClassDef.riskControlFailName(resolve: (String) -> ClassDef?): String? {
+    val names = instanceMethodNamesInHierarchy(resolve, "V", listOf("I"))
+    return if ("onFail" in names) "onFail" else names.singleOrNull()
 }
 
 /** Validates every virtual call emitted by the risk-control service hook. */
@@ -78,8 +92,8 @@ internal fun requireRiskControlMembers(
 
     val callback = resolve(callbackType)
         ?: throw PatchException("$feature: $callbackType is not a class in this build.")
-    check(callback.hasInstanceMethodInHierarchy(resolve, "onFail", "V", listOf("I"))) {
-        "$feature: $callbackType has no onFail(I)V to refuse the request with."
+    checkNotNull(callback.riskControlFailName(resolve)) {
+        "$feature: $callbackType has no onFail(I)V, or one (I)V method in its place, to refuse the request with."
     }
     return callback
 }

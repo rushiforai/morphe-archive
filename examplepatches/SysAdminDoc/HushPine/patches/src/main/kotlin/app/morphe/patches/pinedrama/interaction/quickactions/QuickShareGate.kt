@@ -35,12 +35,12 @@ private const val IM_SHARE_SERVICE =
  * the gate, compare it to one, read it again and compare it to two, ask a second `()Z` gate, and
  * answer. Fourteen instructions, and no other `()Z` in any of the four builds has them. It sat
  * on `IMShareService` under that name up to 46.8.3 (`LJIIIIZZ`, then `LJIIIZ`); 46.9.3 lets R8
- * rename the service (`LX/00LU;`) and the body is what is left to go on. Where the name still
+ * rename the service (`LX/09VD;`) and the body is what is left to go on. Where the name still
  * exists the two have to agree, so a build that kept the class and moved the question is refused
  * rather than guessed.
  *
- * <p>48.0.4 ships the asking service with the DM code, outside the base APK, so the key names it
- * instead. It sits in the lazy's lambda (`LX/0BDS;->invoke`), the gate's class (`LX/0BDT;`) wraps
+ * <p>48.2.3 ships the asking service with the DM code, outside the base APK, so the key names it
+ * instead. It sits in the lazy's lambda (`LX/07eJ;->invoke`), the gate's class (`LX/07eK;`) wraps
  * that lambda in a lazy in its class init, and the gate reads the lazy and unwraps the int.
  */
 private val GATE_CALLER = listOf(
@@ -136,7 +136,7 @@ private fun BytecodePatchContext.gateBuilding(lambda: String): MutableMethod {
 /**
  * Who calls it, or the lambda its lazy wraps, says which method; this says it is the kind of method the
  * patch rewrites. A build that stopped calling the gate from there but left any other static ()I
- * would otherwise resolve to that one and have its return overridden. 48.0.4 unwraps a Number.
+ * would otherwise resolve to that one and have its return overridden. 48.2.3 unwraps a Number.
  */
 private fun MutableMethod.alsoReadsLazyInt(): MutableMethod {
     val references = implementation?.instructions

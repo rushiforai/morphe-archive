@@ -10,6 +10,7 @@ Yandex Music and Yandex Keyboard patches for [Morphe](https://morphe.software).
 
 Yandex Music:
 - Uncensored tracks restored with F_ckCensor
+- A tab with every removed and changed song (switched on in the settings)
 - Lyrics from LRCLIB
 - Material You theme
 - Hideable bottom bar tabs
@@ -41,26 +42,27 @@ Add to Morphe Manager as a patch source:
 
 | App | Versions |
 |---|---|
-| Yandex Music (`ru.yandex.music`) | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` |
-| Yandex Keyboard (`ru.yandex.androidkeyboard`) | `132.6` |
+| Yandex Music (`ru.yandex.music`) | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` |
+| Yandex Keyboard (`ru.yandex.androidkeyboard`) | `132.6`, `132.9` |
 
 Only those versions are tested on.
 
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.13.1](https://github.com/Ser1-1y/nyandex/releases/tag/v1.13.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**31 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.14.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 14 | `132.6` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
-| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
+| 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 15 | `132.6`, `132.9` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
+| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
 <!-- PATCHES_END -->
 
 ## Notes
 
 - **Custom Lyrics** come from [LRCLIB](https://lrclib.net), a free community database.
 - **F_ckCensor** replaces the audio and titles of censored tracks and restores removed ones from the [F_ckCensor](https://github.com/S4YN3X/F_ckCensor) list; replaced tracks are marked with an octagon.
+- **Censorship tab**: a bottom bar button with every song from that list. Switch it on in Settings -> Nyandex settings -> Bottom bar; it also needs the hide tabs patch.
 - **Clean share links** removes `utm_*` and `ref_id` from shared and copied links.
 - **Monet** theme for Android 12+.
 - **Hide tabs** from the Bottom bar (Settings -> Nyandex settings).

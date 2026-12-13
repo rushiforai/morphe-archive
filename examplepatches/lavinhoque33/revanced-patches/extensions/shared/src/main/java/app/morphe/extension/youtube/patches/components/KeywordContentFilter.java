@@ -270,10 +270,25 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         lastKeywordPhrasesParsed = rawKeywords; // Must set last.
     }
 
+    /**
+     * If the videos of the rows of a list are also read, as the search results of the oldest app versions are.
+     * The rows of the channel pages have the same model, and they are not filtered.
+     */
+    private final boolean includeListVideos;
+
     public KeywordContentFilter() {
+        this(false);
+    }
+
+    KeywordContentFilter(boolean includeListVideos) {
         super(); // commentsFilter is registered below because instance fields initialize after super().
+        this.includeListVideos = includeListVideos;
         addPathCallbacks(commentsFilter);
         // Keywords are parsed on first call to isFiltered().
+    }
+
+    boolean isCommentFiltered(byte[] buffer) {
+        return commentsFilter.isEnabled() && isElementFiltered(buffer, commentsFilter);
     }
 
     @Override
@@ -339,20 +354,20 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         }
 
         try {
-            ElementModel model = findModel(Element.parseFrom(buffer.get()));
-            if (model == null) {
-                return null;
-            }
-
             KeywordMatch match = new KeywordMatch();
-            if (!matchesShownTexts(search, model, match)) {
-                for (CompositeRule rule : compositeRules) {
-                    if (rule.matches(match)) return rule.phrase();
-                }
-                return null;
+            if (includeListVideos && matchedGroup == commentsFilter) {
+                String text = LegacyCommentText.read(buffer.get());
+                if (text == null) return null;
+                if (matches(search, text, match)) return match.keyword;
+            } else {
+                ElementModel model = findModel(Element.parseFrom(buffer.get()));
+                if (model == null) return null;
+                if (matchesShownTexts(search, model, match)) return match.keyword;
             }
-
-            return match.keyword;
+            for (CompositeRule rule : compositeRules) {
+                if (rule.matches(match)) return rule.phrase();
+            }
+            return null;
         } catch (InvalidProtocolBufferException ex) {
             Logger.printException(() -> "matchBuffer failure", ex);
             return null;
@@ -369,12 +384,13 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
      *         Remix menu item of a video.
      */
     @Nullable
-    private static ElementModel findModel(Element element) {
+    private ElementModel findModel(Element element) {
         ElementModel model = element.getType().getComponentType().getModel();
         if (model.hasVideoWithContextModel()
                 || model.getYoutubeModel().getViewModel().hasShortsLockupViewModel()
                 || model.hasCommentModel()
-                || model.hasCompactVideoMetadataModel()) {
+                || model.hasCompactVideoMetadataModel()
+                || (includeListVideos && model.hasCompactVideoModel())) {
             return model;
         }
 
@@ -420,6 +436,11 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
         if (model.hasCompactVideoMetadataModel()) {
             return matches(search, model.getCompactVideoMetadataModel().getMetadata().getTitle(), match);
+        }
+
+        if (model.hasCompactVideoModel()) {
+            return matches(search, model.getCompactVideoModel().getData().getVideoInfo().getTexts().getTitle(),
+                    match);
         }
 
         ShortsLockupViewModel shorts = model.getYoutubeModel().getViewModel().getShortsLockupViewModel();

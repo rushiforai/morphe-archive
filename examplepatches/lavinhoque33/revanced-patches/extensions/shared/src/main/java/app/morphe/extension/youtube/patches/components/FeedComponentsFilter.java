@@ -350,7 +350,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
         // The row is one component that holds two or more cards, so only the card is hidden, never the row,
         // except for a row that ChannelGridReflow left without cards.
         membersOnlyGridCard = new StringFilterGroup(
-                Settings.HIDE_MEMBERS_ONLY_VIDEOS,
+                null, // Also on if only 'Hide watched videos' drops cards, so the setting is checked in the filter.
                 MEMBERS_ONLY_GRID_ROW
         );
 
@@ -962,7 +962,9 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 // A row that lost all its cards when the grid was reflowed would be an empty row.
                 return ChannelGridReflow.isEmptiedRow(buffer.get());
             }
-            return isFirstContainer(path) && isMembersOnlyGridCard(buffer.get());
+            return Settings.HIDE_MEMBERS_ONLY_VIDEOS.get()
+                    && isFirstContainer(path)
+                    && isMembersOnlyGridCard(buffer.get());
         }
 
         // modified by lavinhoque33, 2026-10-16: Hide channel names in subscribed channels bar (ported from Morphe).

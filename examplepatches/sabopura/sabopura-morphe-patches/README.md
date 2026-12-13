@@ -1,5 +1,10 @@
 # Sabopura Morphe Patches
 
+> [!IMPORTANT]
+> **Twitch patches have moved to [ViolaTV](https://github.com/sabopura/violatv-morphe-patches)** ([Add to Morphe](https://morphe.software/add-source?github=sabopura/violatv-morphe-patches&name=ViolaTV)). The Twitch patches in this repository are no longer updated (kept only for older Android 12 and below).
+>
+> **Twitch 向けパッチは [ViolaTV](https://github.com/sabopura/violatv-morphe-patches) に移行しました**（[Morphe に追加](https://morphe.software/add-source?github=sabopura/violatv-morphe-patches&name=ViolaTV)）。このリポジトリの Twitch パッチは更新を終了しています（Android 12 以下向けのみ残しています）。
+
 [Morphe](https://github.com/MorpheApp/morphe-manager) で使うパッチ集です。YouTube と Twitch の動画に弾幕コメントを流したり、各アプリの広告や追跡を止めたりします。
 
 <p align="center">

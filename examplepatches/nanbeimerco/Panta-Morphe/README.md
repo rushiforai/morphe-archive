@@ -43,10 +43,11 @@
 
 ## 導入手順（Morphe Manager）
 
-### 1. 公式 Gboard 単体 APK の準備（APKMirror）
-1. **[APKMirror — Gboard 18.6.3.1002251336-release](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-6-3-1002251336-release/)** を開きます。
-2. **`arm64-v8a` 向けの単体 `.apk` ファイル**（`APK` 表記のもの）をダウンロードします。
-   - **重要**: `BUNDLE`（`.apkm`）ではなく、必ず **単体 `.apk`** を選んでください（`.apkm` や端末にインストール済みの Split APK を使うと、Morphe Manager 側の結合処理でエラーになる場合があります）。
+### 1. 公式 Gboard の準備（APKMirror）
+1. **[APKMirror — Gboard 18.8.3.1022711984-release](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/)** を開きます。
+2. **`arm64-v8a` 向けの `.apkm`（BUNDLE）または単体 `.apk`** をダウンロードします（v1.3.0 より両方に対応しています）。
+   - **おすすめ**: 音声入力ライブラリ（`libdictation_jni.so`）を含む **`BUNDLE`（`.apkm`）**、または単体 `.apk` のどちらもそのまま Morphe Manager でパッチ適用できます。
+   - **注意**: Morphe Manager の自動ダウンロードボタンは Morphe サーバー側の検索結果（Uptodown 等）を開く場合があるため、上の **APKMirror** リンクから直接ダウンロードすることを推奨します。
 
 ### 2. Morphe Manager でパッチ適用
 1. **Morphe Manager** を開き、カスタムパッチソース（Custom Source）に以下を登録します：
@@ -54,15 +55,15 @@
    https://raw.githubusercontent.com/nanbeimerco/Panta-Morphe/main/patches-bundle.json
    ```
    （または [GitHub Releases](https://github.com/nanbeimerco/Panta-Morphe/releases/latest) から `Panta-Morphe.mpp` を直接読み込みます）
-2. 「ストレージから選択」で、手順 1 で APKMirror からダウンロードした **Gboard `18.6.3.1002251336-release-arm64-v8a` の単体 `.apk`** を選択します。
-3. 適用するパッチを確認します（既定で 7 パッチ ON、`Panta Offline Mode` のみ既定 OFF）：
+2. 「ストレージから選択」で、手順 1 で APKMirror からダウンロードした **Gboard `18.8.3.1022711984-release-arm64-v8a`（`.apkm` または `.apk`）** を選択します。
+3. 適用するパッチを確認します（Gboard 18.8.3 では既定で 6 パッチが適用され、`Add Gboard Signature Bypass` は不要のため自動スキップ、`Panta Offline Mode` は既定 OFF）：
    - `Advanced Voice Typing`
    - `AI Writing Tools`
-   - `Add Gboard Signature Bypass`
    - `Package Rename`（既定パッケージ: `dev.mozkey.panta.gboard` / 表示名: `Panta`）
    - `Mozkey Japanese Engine`
    - `Panta Science Theme`
    - `Panta Branding`
+   - `Add Gboard Signature Bypass`（Gboard 18.6.3 以前のバージョン向け。18.8.3 では自動スキップ）
    - `Panta Offline Mode`（既定 OFF・任意。手順 4 を参照）
 4. パッチ適用を実行し、生成された APK を端末にインストールします。
 
@@ -97,7 +98,7 @@
 
 ## ソースからのビルド
 
-1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v15](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v15) から取得可能）：
+1. ネイティブライブラリとグライド用モデルを以下へ配置します（`libmozkey.so` は [native-libs-v18](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v18)、その他は [native-libs-v15](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v15) から取得可能）：
    ```text
    patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so
    patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so

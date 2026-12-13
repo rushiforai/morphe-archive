@@ -18,7 +18,7 @@ ecosystems/reseam/    Reseam workspace, app patches, extensions and Android fram
 docs/                 Generated app pages and the install guides in install/
 scripts/catalog/      Catalog validation, bundle parity and page generation
 scripts/release/      Feed tests
-scripts/dev/          REA launcher and test-keystore tools
+scripts/dev/          Project skill updater, REA launcher and test-keystore tools
 keys/                 Public signing keys
 assets/               README artwork
 .github/              CI, release workflows and issue forms
@@ -29,9 +29,10 @@ patches-bundle.json   Morphe Manager feed on main
 Keep `.github`, `.agents`, `.rea`, `.claude` and `.codex` at the root where their tools expect them. edbfi-ci
 requires the VirusTotal script at `scripts/release-virustotal.sh`.
 
-Run `just` commands from the repository root and `./gradlew` from the ecosystem directory. `just check` runs the
-prek hooks, the release feed fixture and both bundle checks. `just build` builds both bundles. Coordinate use of
-the shared machine so only one build, patch run or test-device boot runs at a time.
+Run `just` commands from the repository root and `./gradlew` from the ecosystem directory.
+Use `just hooks-install` to install the Git hooks. `just check` runs the prek hooks, the release feed
+fixture and both bundle checks. `just build` builds both bundles. Coordinate use of the shared machine so only
+one build, patch run or test-device boot runs at a time.
 
 ## Catalog
 
@@ -170,13 +171,31 @@ Keep APKs, bundles, keystores and app code out of Git. Under the main checkout's
 Both patch recipes write to the current checkout's `tmp/out/`. Fetch an APK yourself with `agent-browser`, which
 runs cloakbrowser for Cloudflare's check, from APKMirror, APKPure or a similar site.
 
+## Project skills
+
+Run `just skills-install` with Bun in each new checkout or worktree. It restores `morphe-device-test`
+and `reverse-engineer-anything` from `skills-lock.json`. Git ignores the skill folders under `.agents/skills/`
+and their Claude Code links. A frozen restore leaves old skills in place. If you restored the retired
+`revanced-device-test`, remove its generated folder under `.agents/skills/` and its link under
+`.claude/skills/` after checking for local edits.
+
+To preview a Morphe skill update, run `just skills-update --check` (0 unchanged, 1 available, 2 error).
+Run `just skills-update` in a terminal to review the diff and confirm. Check both app checklists against
+the pages in `docs/` before committing `skills-lock.json`. REA upgrades stay with the runtime.
+The prek hook checks pins and ignore rules offline. Pull and run `just skills-install` elsewhere.
+Save local skill edits first because a frozen install can replace them.
+
 ## Test device
+
+The device and signing rules below apply to both editions.
 
 - `just device` starts Android 15 in Docker with a two-CPU limit using
   [Redroid](https://github.com/remote-android/redroid-doc) (no VM or KVM) and connects adb on loopback.
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
-- Test the Morphe bundle on the device with `morphe-device-test`.
+- Use `morphe-device-test` only for the Morphe bundle. Its examples use an older layout. Here the project
+  is in `ecosystems/morphe/`, the install guide is `docs/install/morphe.md` and each app guide lives
+  at `docs/<app>.md`.
 - Both patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
   When migrating from `tmp/test-signing.keystore` (BKS), it imports the key, compares certificate SHA-256 digests
   and keeps the original BKS file.
@@ -315,15 +334,25 @@ guest installation for the cases below except where the owner checks logged-in b
 ## rea
 
 - `.mcp.json`, `.codex/config.toml` and `opencode.json` start `scripts/dev/rea.sh`, which runs rea from the main
-  checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` installs the current checkout's
-  pin (`.rea/package.json`) there, fetches its JADX bridge, re-syncs `.agents/skills/reverse-engineer-anything`
-  from the installed package, and checks Ghidra and JADX.
+  checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` checks the archive pins
+  and restores the project skills before installing the current checkout's pin (`.rea/package.json`) there.
+  It fetches the JADX bridge, compares the skill with the installed package and checks Ghidra and JADX.
 - Machine tools: Homebrew `openjdk` (or `openjdk@25`), Ghidra 12.x starting at 12.2, `apktool`, and native `adb`.
   `scripts/dev/rea.sh` prefers Homebrew Ghidra and accepts an official release extracted under `~/.local/opt` through
   `GHIDRA_INSTALL_DIR`; on arm64, build its decompiler with `support/gradle/gradlew buildNatives`.
 - On arm64 Linux, x86_64 Android tools such as aapt2 run through `qemu-user-binfmt` with `libc6-amd64-cross`.
-- Bump rea by hand: change `.rea/package.json`, refresh the lock with
-  `npm install --package-lock-only --prefix .rea`, run `just setup-rea`, and commit the skill changes with it.
+- To bump rea, change `.rea/package.json`, run `npm install --package-lock-only --prefix .rea`, then use the
+  published tarball from the refreshed npm lock to update the skill. The Git tag lacks release metadata.
+
+  ```sh
+  archive=$(jq -r '.packages["node_modules/rea-agents"].resolved' .rea/package-lock.json)
+  DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
+    SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 add "$archive" -s reverse-engineer-anything -a codex claude-code -y
+  just setup-rea
+  ```
+
+  Check the package license against `.rea/reverse-engineer-anything.LICENSE`. Commit any notice update,
+  `.rea/package.json`, `.rea/package-lock.json` and `skills-lock.json` together.
 
 ## Commits and releases
 

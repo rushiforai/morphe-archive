@@ -158,7 +158,7 @@ public final class InboxFilter {
      * WeakHashMap key in memory across Activity / MessagesView recreations.
      */
     private static final WeakHashMap<View, WeakReference<BarHandle>> BARS = new WeakHashMap<>();
-    private static final WeakHashMap<View, Boolean> SWIPE_INSTALLED = new WeakHashMap<>();
+    private static final WeakHashMap<View, InboxSwipeTouchController> SWIPE_INSTALLED = new WeakHashMap<>();
     private static volatile RecyclerTouchBridge cachedTouchBridge;
     private static volatile Mode activeMode = Mode.ALL;
     private static volatile String activeTagId;
@@ -324,6 +324,12 @@ public final class InboxFilter {
         boolean tagsEnabled = ChatTags.isEnabled(context);
         List<ChatTags.Tag> tags = tagsEnabled ? ChatTags.getTags(context) : Collections.emptyList();
         return buildTabOrder(tagsEnabled, tags, getVisibleModes(context));
+    }
+
+    /** Pure check: should horizontal swipe hand off to the outer MainTab dock ViewPager? */
+    public static boolean shouldAllowDockHandoff(List<TabSlot> tabs, Mode currentMode, String currentTagId, int swipeDir) {
+        if (tabs == null || tabs.size() <= 1 || swipeDir == 0) return true;
+        return resolveSwipedTab(tabs, currentMode, currentTagId, swipeDir) == null;
     }
 
     static boolean canStepActiveTab(Context context, int delta) {
@@ -849,6 +855,7 @@ public final class InboxFilter {
         int[] modeUnread = showCounts ? new int[Mode.values().length] : null;
         Map<String, Integer> tagUnread = (showCounts && tagsEnabled) ? new LinkedHashMap<>() : null;
         ArrayList filtered = needFilter ? new ArrayList(items.size()) : null;
+        List<app.zaxor.extension.zalo.chat.StealthUnreadDigest.UnreadEntry> unreadSnapshot = new ArrayList<>();
 
         for (Object item : items) {
             try {
@@ -863,6 +870,12 @@ public final class InboxFilter {
                 boolean stranger = !group && !official && !MY_CLOUD_UID.equals(uid) && isStranger(conv);
                 List<String> rowTags = tagsEnabled ? ChatTags.getAssignedTagIds(context, uid) : Collections.emptyList();
 
+                if (unread && uid != null && !uid.isEmpty()
+                        && unreadSnapshot.size() < app.zaxor.extension.zalo.chat.StealthUnreadDigest.MAX_SNAPSHOT_ENTRIES) {
+                    String title = app.zaxor.extension.zalo.chat.ConversationMenuRegistry.extractConversationTitle(item, uid);
+                    unreadSnapshot.add(new app.zaxor.extension.zalo.chat.StealthUnreadDigest.UnreadEntry(
+                        uid, title, group, stranger));
+                }
                 if (showCounts) {
                     recordUnreadRow(modeUnread, tagUnread, unread, group, stranger, official, rowTags);
                 }
@@ -880,6 +893,7 @@ public final class InboxFilter {
             }
         }
 
+        app.zaxor.extension.zalo.chat.StealthUnreadDigest.updateSnapshot(unreadSnapshot);
         if (showCounts) {
             CountSnapshot nextCounts = new CountSnapshot(
                 modeUnread, tagUnread != null ? tagUnread : Collections.emptyMap());
@@ -946,13 +960,22 @@ public final class InboxFilter {
             return baseTop;
         }
         int overlap = dockBottomInWindow - listTopInWindow;
-        int extra;
-        if (overlayMode) {
-            extra = Math.max(Math.max(0, fallbackHeightPx), Math.max(0, overlap)) + Math.max(0, gapPx);
-        } else {
-            extra = overlap > 0 ? (overlap + Math.max(0, gapPx)) : 0;
+        int safeGap = Math.max(0, gapPx);
+        // `listTopInWindow == 0` is valid in Full-Bleed mode where RecyclerView starts at window y=0;
+        // requiring `listTopInWindow > 0` caused Full-Bleed to fall back to `fallbackHeightPx` (44dp)
+        // or `baseTop` (0px), pulling chat rows up over the Search bar (#160).
+        boolean measured = dockBottomInWindow > 0 && listTopInWindow >= 0;
+        if (measured) {
+            // `overlap` is already measured from listView's top edge (listTopInWindow) down to
+            // dockBottomInWindow, so the required absolute top padding is max(baseTop, overlap + gap)
+            // — never `baseTop + overlap + gap`, which double-counts Zalo/Full-Bleed's existing top
+            // padding and creates a ~52dp empty gap below the filter dock.
+            return overlap > 0 ? Math.max(baseTop, overlap + safeGap) : baseTop;
         }
-        return baseTop + extra;
+        if (overlayMode) {
+            return Math.max(baseTop, Math.max(0, fallbackHeightPx) + safeGap);
+        }
+        return baseTop;
     }
 
     /** Hooked at the end of MessagesView.o5(...) to attach the floating Liquid Glass tab dock. */
@@ -1011,6 +1034,76 @@ public final class InboxFilter {
         }
     }
 
+    private static int bindSiblingEmptyViews(View listView, InboxSwipeTouchController controller) {
+        if (listView == null || controller == null) return 0;
+        ViewParent listParent = listView.getParent();
+        if (!(listParent instanceof ViewGroup)) return 0;
+        ViewGroup container = (ViewGroup) listParent;
+        int count = 0;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (!isEligibleEmptySwipeSibling(child, listView)) continue;
+            bindEmptyViewSwipeFallback(child, controller);
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * Guards against hijacking interactive siblings of {@code recycler_view_msgList} such as
+     * {@code ZdsTabBar} (Ưu tiên / Khác), filter buttons, or clickable banners (Issue #158).
+     */
+    static boolean isEligibleEmptySwipeSibling(View child, View listView) {
+        if (child == null || child == listView || BAR_TAG.equals(child.getTag())) return false;
+        if (child instanceof android.view.ViewStub) return false;
+        if (isInteractiveOrTabView(child)) return false;
+        if (findViewByClassName(child, ZDS_TAB_BAR_CLASS) != null) return false;
+        return true;
+    }
+
+    private static boolean isInteractiveOrTabView(View view) {
+        if (view == null) return false;
+        String cls = view.getClass().getName();
+        if (ZDS_TAB_BAR_CLASS.equals(cls) || cls.contains("TabBar") || cls.contains("TabLayout")
+                || cls.contains("ActionBar") || cls.contains("Toolbar")) {
+            return true;
+        }
+        if (view instanceof android.widget.Button
+                || view instanceof android.widget.ImageButton
+                || view instanceof android.widget.EditText
+                || view instanceof android.widget.CompoundButton) {
+            return true;
+        }
+        if (view.hasOnClickListeners()) return true;
+        return false;
+    }
+
+    private static void bindEmptyViewSwipeFallback(View emptyView, InboxSwipeTouchController controller) {
+        if (emptyView == null || controller == null) return;
+        if (isInteractiveOrTabView(emptyView)) return;
+        View.OnTouchListener fallback = (v, ev) -> controller.onRecyclerTouchFallback(v, ev);
+        emptyView.setOnTouchListener(fallback);
+        if (emptyView instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) emptyView;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (child != null && !isInteractiveOrTabView(child)) {
+                    bindEmptyViewSwipeFallback(child, controller);
+                }
+            }
+        }
+    }
+
+    private static View findSiblingById(ViewGroup parent, Context context, String resName) {
+        if (parent == null || context == null || resName == null) return null;
+        String pkg = context.getPackageName();
+        int id = context.getResources().getIdentifier(resName, "id", pkg);
+        if (id == 0 && !"com.zing.zalo".equals(pkg)) {
+            id = context.getResources().getIdentifier(resName, "id", "com.zing.zalo");
+        }
+        return id != 0 ? parent.findViewById(id) : null;
+    }
+
     private static View findMessagesListView(View root, Context context) {
         String pkg = context.getPackageName();
         for (String name : new String[] { "recycler_view_msgList", "messageslist" }) {
@@ -1055,30 +1148,88 @@ public final class InboxFilter {
     }
 
     /**
+     * Pure top-padding calculator for in-place {@code tabRow} under Full-Bleed Floating Glass:
+     * keeps the row (whether showing {@link InboxTabDock} OR native {@code Ưu tiên / Khác})
+     * strictly below {@code zalo_action_bar} so it never collides with the status bar (Issue #109).
+     */
+    public static int resolveInPlaceFullBleedPadTop(int origPadTop, int fullBleedTopOverlap) {
+        return origPadTop + Math.max(0, fullBleedTopOverlap);
+    }
+
+    /**
+     * Re-applies Full-Bleed top offsets across all mounted Inbox bars once {@code zalo_action_bar}
+     * finishes measuring (called from {@link LiquidGlassNav}).
+     */
+    public static void refreshFullBleedOffsets() {
+        List<BarHandle> snapshot;
+        synchronized (LOCK) {
+            snapshot = new ArrayList<>();
+            for (WeakReference<BarHandle> ref : BARS.values()) {
+                BarHandle h = ref == null ? null : ref.get();
+                if (h != null && h.rootView != null) snapshot.add(h);
+            }
+        }
+        if (snapshot.isEmpty()) return;
+        Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> {
+            for (BarHandle handle : snapshot) {
+                Context ctx = handle.rootView.getContext();
+                if (ctx != null) {
+                    boolean enabled = isEnabled(ctx);
+                    updateFullBleedTopOffset(handle, enabled);
+                    ensureListClearsDock(handle, enabled);
+                }
+            }
+        });
+    }
+
+    /**
      * When opt-in Full-Bleed Floating Liquid Glass is enabled, {@code pager} starts at y = 0 behind
-     * the floating top {@code zalo_action_bar}. Offset the floating {@link InboxTabDock} cleanly below
-     * the top capsule so both glass bars float over scrolling conversations with a crisp 4dp gap.
+     * the floating top {@code zalo_action_bar}. Offset the floating {@link InboxTabDock} (and native
+     * {@code Ưu tiên / Khác} row when {@link InboxFilter} is disabled) cleanly below the top capsule
+     * so nothing overlaps the status bar and the Search bar always sits on top (Issue #109).
      */
     static void updateFullBleedTopOffset(BarHandle handle, boolean visible) {
         if (handle == null || handle.rootView == null) return;
         Context ctx = handle.rootView.getContext();
         if (ctx == null) return;
-        int topOverlap = visible ? LiquidGlassNav.topOverlapFor(handle.rootView) : 0;
-        int targetMargin = topOverlap > 0 ? topOverlap + ZaloUi.px(ctx, 4) : 0;
+        int fullBleedTop = LiquidGlassNav.topOverlapFor(handle.rootView);
         if (handle.inPlaceMode && handle.backup != null) {
-            int desiredPadTop = handle.backup.origPadTop + topOverlap;
-            if (handle.backup.tabRow.getPaddingTop() != desiredPadTop) {
-                handle.backup.tabRow.setPaddingRelative(
-                    handle.backup.tabRow.getPaddingStart(),
-                    desiredPadTop,
-                    handle.backup.tabRow.getPaddingEnd(),
-                    handle.backup.tabRow.getPaddingBottom());
+            ViewGroup.LayoutParams rlp = handle.backup.tabRow.getLayoutParams();
+            if (rlp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rlp;
+                int desiredTopMargin = resolveInPlaceFullBleedPadTop(handle.backup.origTopMargin, fullBleedTop);
+                if (mlp.topMargin != desiredTopMargin) {
+                    mlp.topMargin = desiredTopMargin;
+                    handle.backup.tabRow.setLayoutParams(mlp);
+                }
+            } else {
+                int desiredPadTop = resolveInPlaceFullBleedPadTop(handle.backup.origPadTop, fullBleedTop);
+                if (fullBleedTop > 0) {
+                    handle.backup.tabRow.setBackground(null);
+                }
+                if (handle.backup.tabRow.getPaddingTop() != desiredPadTop) {
+                    handle.backup.tabRow.setPaddingRelative(
+                        handle.backup.tabRow.getPaddingStart(),
+                        desiredPadTop,
+                        handle.backup.tabRow.getPaddingEnd(),
+                        handle.backup.tabRow.getPaddingBottom());
+                }
             }
-            if (topOverlap > 0) {
+            if (visible && fullBleedTop > 0) {
                 handle.dock.setConversationBackdrop(handle.listView, true);
             }
             return;
         }
+        if (!visible) {
+            if (handle.rootView.getVisibility() != View.GONE) {
+                handle.rootView.setVisibility(View.GONE);
+            }
+        }
+        int topOverlap = visible ? fullBleedTop : 0;
+        int nativeTabOffset = visible ? findVisibleNativeTabBarHeight(handle.rootView) : 0;
+        int targetMargin = resolveOverlayDockTopMargin(
+            visible, topOverlap, nativeTabOffset, ZaloUi.px(ctx, 4), ZaloUi.px(ctx, 2));
         ViewGroup.LayoutParams lp = handle.rootView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
@@ -1092,10 +1243,47 @@ public final class InboxFilter {
         }
     }
 
+    /**
+     * Computes top margin for fallback overlay mode so the floating glass dock ALWAYS clears
+     * Zalo's native {@code ZdsTabBar} (Ưu tiên / Khác) even when Full-Bleed mode is OFF (#158).
+     */
+    static int resolveOverlayDockTopMargin(
+            boolean visible, int fullBleedTop, int nativeTabOffset, int fullBleedGapPx, int nativeTabGapPx) {
+        if (!visible) return 0;
+        int tabH = Math.max(0, nativeTabOffset);
+        if (fullBleedTop > 0) {
+            return fullBleedTop + tabH + Math.max(0, fullBleedGapPx);
+        }
+        return tabH > 0 ? tabH + Math.max(0, nativeTabGapPx) : 0;
+    }
+
+    /**
+     * Measures the height of any visible native {@code ZdsTabBar} (Ưu tiên / Khác) sharing the
+     * Messages page when {@link InboxFilter} is mounted in fallback overlay mode so the floating
+     * glass dock sits cleanly below it instead of hiding behind it with a 4px rim peeking out (#143).
+     */
+    private static int findVisibleNativeTabBarHeight(View anchor) {
+        if (anchor == null) return 0;
+        View cur = anchor;
+        for (int up = 0; up < 4 && cur.getParent() instanceof View; up++) {
+            cur = (View) cur.getParent();
+            View zds = findViewByClassName(cur, ZDS_TAB_BAR_CLASS);
+            if (zds != null && zds.getVisibility() == View.VISIBLE) {
+                int h = zds.getHeight() > 0 ? zds.getHeight() : zds.getMeasuredHeight();
+                if (h > 0) return h;
+            }
+        }
+        return 0;
+    }
+
     static void ensureListClearsDock(BarHandle handle, boolean visible) {
         if (handle == null || handle.rootView == null || handle.listView == null || handle.adjustingPadding) return;
         View listView = handle.listView;
         View dockView = handle.rootView;
+        // Skip no-op work when hidden and no extra padding was ever applied, and preserve existing
+        // padding across transient zero-height transition frames (e.g. returning from Chat, #115).
+        if (!visible && handle.appliedExtraTop == 0) return;
+        if (visible && (!dockView.isShown() || dockView.getHeight() <= 0 || listView.getHeight() <= 0)) return;
         int dockBottom = 0;
         int listTop = 0;
         if (dockView.getHeight() > 0 && listView.getHeight() > 0) {
@@ -1243,6 +1431,9 @@ public final class InboxFilter {
                 lp = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, wrapperHeightPx);
             }
             parent.addView(wrapper, lp);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                wrapper.setElevation(ZaloUi.px(context, 4));
+            }
             if (listView instanceof ViewGroup) {
                 ((ViewGroup) listView).setClipToPadding(false);
             }
@@ -1314,6 +1505,15 @@ public final class InboxFilter {
             for (BarHandle handle : snapshot) {
                 Context context = handle.rootView.getContext();
                 applyBarState(handle, isEnabled(context));
+                if (handle.listView != null) {
+                    InboxSwipeTouchController ctrl;
+                    synchronized (LOCK) {
+                        ctrl = SWIPE_INSTALLED.get(handle.listView);
+                    }
+                    if (ctrl != null) {
+                        bindSiblingEmptyViews(handle.listView, ctrl);
+                    }
+                }
                 if (scrollToTop && handle.listView != null) {
                     try {
                         handle.listView.getClass().getMethod("scrollToPosition", int.class)
@@ -1386,8 +1586,25 @@ public final class InboxFilter {
                 handle.dock.setNativeFilterFloated(false);
             }
         } else {
+            int fullBleedTop = LiquidGlassNav.topOverlapFor(handle.rootView);
             b.tabRow.setBackground(b.origRowBg);
-            b.tabRow.setPaddingRelative(b.origPadStart, b.origPadTop, b.origPadEnd, b.origPadBottom);
+            ViewGroup.LayoutParams rlp = b.tabRow.getLayoutParams();
+            if (rlp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rlp;
+                int desiredTopMargin = resolveInPlaceFullBleedPadTop(b.origTopMargin, fullBleedTop);
+                if (mlp.topMargin != desiredTopMargin) {
+                    mlp.topMargin = desiredTopMargin;
+                    b.tabRow.setLayoutParams(mlp);
+                }
+                b.tabRow.setPaddingRelative(b.origPadStart, b.origPadTop, b.origPadEnd, b.origPadBottom);
+            } else {
+                if (fullBleedTop > 0) b.tabRow.setBackground(null);
+                b.tabRow.setPaddingRelative(
+                    b.origPadStart,
+                    resolveInPlaceFullBleedPadTop(b.origPadTop, fullBleedTop),
+                    b.origPadEnd,
+                    b.origPadBottom);
+            }
             slotLp.width = b.origSlotWidth;
             slotLp.weight = b.origSlotWeight;
             slotLp.setMarginStart(b.origSlotMarginStart);
@@ -1586,6 +1803,7 @@ public final class InboxFilter {
         final int origPadTop;
         final int origPadEnd;
         final int origPadBottom;
+        final int origTopMargin;
         final int origSlotWidth;
         final float origSlotWeight;
         final int origSlotMarginStart;
@@ -1608,6 +1826,9 @@ public final class InboxFilter {
             this.origPadTop = origPadTop;
             this.origPadEnd = origPadEnd;
             this.origPadBottom = origPadBottom;
+            ViewGroup.LayoutParams rlp = tabRow != null ? tabRow.getLayoutParams() : null;
+            this.origTopMargin = rlp instanceof ViewGroup.MarginLayoutParams
+                ? ((ViewGroup.MarginLayoutParams) rlp).topMargin : 0;
             this.origSlotWidth = origSlotWidth;
             this.origSlotWeight = origSlotWeight;
             this.origSlotMarginStart = origSlotMarginStart;
@@ -1654,14 +1875,28 @@ public final class InboxFilter {
     static boolean attachSwipeTabSwitcher(View listView) {
         if (listView == null) return false;
         synchronized (LOCK) {
-            if (Boolean.TRUE.equals(SWIPE_INSTALLED.get(listView))) return true;
+            InboxSwipeTouchController existing = SWIPE_INSTALLED.get(listView);
+            if (existing != null) {
+                bindSiblingEmptyViews(listView, existing);
+                return true;
+            }
         }
         InboxSwipeTouchController controller = new InboxSwipeTouchController(listView);
-        if (!RecyclerTouchBridge.attach(listView, controller)) {
-            return false;
-        }
+        boolean bridgeOk = RecyclerTouchBridge.attach(listView, controller);
+        // Keep RecyclerView clickable so empty/short classifier tabs still receive ACTION_DOWN/MOVE
+        // instead of dropping touches straight through to the outer MainTab dock ViewPager.
+        listView.setClickable(true);
+        // CRITICAL: On empty tabs or empty space below the last chat row, Android ViewGroup has
+        // mFirstTouchTarget == null, so ViewGroup.dispatchTouchEvent NEVER calls
+        // RecyclerView.onInterceptTouchEvent(ACTION_MOVE) — it routes ACTION_MOVE straight to
+        // onTouchEvent / OnTouchListener. Hooking OnTouchListener on BOTH listView AND its sibling
+        // empty_view + ScrollView guarantees bidirectional swipes work on EVERY tab (populated OR empty)!
+        listView.setOnTouchListener((v, ev) -> controller.onRecyclerTouchFallback(v, ev));
+        int boundSiblings = bindSiblingEmptyViews(listView, controller);
+        ZaxorLog.i(Patch.INBOX_FILTER_CHIPS, TAG,
+            "swipe switcher attached bridge=" + bridgeOk + " siblings=" + boundSiblings);
         synchronized (LOCK) {
-            SWIPE_INSTALLED.put(listView, Boolean.TRUE);
+            SWIPE_INSTALLED.put(listView, controller);
         }
         listView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { }
@@ -1899,17 +2134,14 @@ public final class InboxFilter {
                     return false;
                 }
                 activePointerId = ev.getPointerId(0);
-                downX = lastX = ev.getX(0);
-                downY = lastY = ev.getY(0);
+                downX = lastX = ev.getRawX();
+                downY = lastY = ev.getRawY();
                 tracking = true;
                 velocityTracker = VelocityTracker.obtain();
                 velocityTracker.addMovement(ev);
-                // Block ONLY the ancestor ViewPager (bottom dock pager), leaving intermediate
-                // pull-to-refresh / vertical scrollers inside MessagesView completely unaffected.
-                ViewParent pager = resolveViewPager(rv);
-                if (pager != null) {
-                    pager.requestDisallowInterceptTouchEvent(true);
-                }
+                // Block ALL ancestor ViewPagers (both inner Messages pager AND outer MainTab bottom dock)
+                // on ACTION_DOWN so horizontal classifier swipes work across every tab in both directions.
+                setAllAncestorPagersDisallow(rv, true);
                 return false;
             }
             if (!tracking) return false;
@@ -1927,8 +2159,8 @@ public final class InboxFilter {
             if (velocityTracker != null) velocityTracker.addMovement(ev);
             int idx = ev.findPointerIndex(activePointerId);
             if (idx < 0) idx = 0;
-            lastX = ev.getX(idx);
-            lastY = ev.getY(idx);
+            lastX = ev.getRawX();
+            lastY = ev.getRawY();
             float dx = lastX - downX;
             float dy = lastY - downY;
             float absDx = Math.abs(dx);
@@ -1938,12 +2170,22 @@ public final class InboxFilter {
                 lockedVertical = true;
                 return false;
             }
-            if (absDx > touchSlop && absDx > absDy * 1.3f) {
+            if (absDx > touchSlop && absDx > absDy * 1.15f) {
+                int dir = dx < 0f ? 1 : -1;
+                boolean canStep = canStepActiveTab(ctx, dir);
+                if (!canStep) {
+                    // User is already at the first or last classifier tab and swiping outward:
+                    // release ancestor ViewPagers cleanly so the outer bottom dock can switch tabs.
+                    setAllAncestorPagersDisallow(rv, false);
+                    tracking = false;
+                    return false;
+                }
                 if (rv instanceof ViewGroup && canChildScrollHorizontally((ViewGroup) rv, dx, downX, downY)) {
                     lockedChild = true;
                     return false;
                 }
                 swiping = true;
+                setAllAncestorPagersDisallow(rv, true);
                 ViewParent parent = rv.getParent();
                 if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
                 return true;
@@ -1961,8 +2203,8 @@ public final class InboxFilter {
 
             switch (action) {
                 case MotionEvent.ACTION_MOVE: {
-                    lastX = ev.getX(idx);
-                    lastY = ev.getY(idx);
+                    lastX = ev.getRawX();
+                    lastY = ev.getRawY();
                     float dx = lastX - downX;
                     int dir = dx < 0f ? 1 : -1;
                     boolean canStep = canStepActiveTab(ctx, dir);
@@ -1971,8 +2213,8 @@ public final class InboxFilter {
                     break;
                 }
                 case MotionEvent.ACTION_UP: {
-                    lastX = ev.getX(idx);
-                    lastY = ev.getY(idx);
+                    lastX = ev.getRawX();
+                    lastY = ev.getRawY();
                     float dx = lastX - downX;
                     float dy = lastY - downY;
                     float vx = 0f;
@@ -2005,9 +2247,49 @@ public final class InboxFilter {
 
         void onRequestDisallowInterceptTouchEvent(boolean disallow) {
             if (disallow) {
-                View rv = listRef.get();
+                // A child inside RecyclerView requested disallow-intercept: pause our own tracking
+                // WITHOUT calling setAllAncestorPagersDisallow(rv, false), so the outer MainTab
+                // ViewPager never steals the gesture mid-swipe!
+                tracking = false;
+                swiping = false;
+                activePointerId = MotionEvent.INVALID_POINTER_ID;
+                if (velocityTracker != null) {
+                    velocityTracker.recycle();
+                    velocityTracker = null;
+                }
+            }
+        }
+
+        /**
+         * Fallback path when {@code RecyclerView} has {@code mFirstTouchTarget == null} (empty
+         * classifier tab or empty space below the last conversation row), where Android skips
+         * {@code onInterceptTouchEvent(ACTION_MOVE)} and delivers directly to {@code onTouchEvent}.
+         */
+        boolean onRecyclerTouchFallback(View rv, MotionEvent ev) {
+            if (rv == null || ev == null) return false;
+            if (!isEnabled(rv.getContext())) return false;
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (!tracking) {
+                    onInterceptTouchEvent(rv, ev);
+                }
+                return false;
+            }
+            if (swiping) {
+                onTouchEvent(rv, ev);
+                return true;
+            }
+            if (tracking && action == MotionEvent.ACTION_MOVE) {
+                if (onInterceptTouchEvent(rv, ev)) {
+                    onTouchEvent(rv, ev);
+                    return true;
+                }
+                return false;
+            }
+            if (tracking && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
                 resetGesture(rv, true);
             }
+            return false;
         }
 
         void resetImmediate() {
@@ -2029,9 +2311,11 @@ public final class InboxFilter {
                 velocityTracker.recycle();
                 velocityTracker = null;
             }
-            ViewParent pager = pagerRef != null ? pagerRef.get() : null;
-            if (pager != null) {
-                pager.requestDisallowInterceptTouchEvent(false);
+            if (rv != null) {
+                setAllAncestorPagersDisallow(rv, false);
+            } else {
+                ViewParent pager = pagerRef != null ? pagerRef.get() : null;
+                if (pager != null) pager.requestDisallowInterceptTouchEvent(false);
             }
             if (settleTranslation && rv != null && rv.getTranslationX() != 0f) {
                 animateSettle(rv, rv.getTranslationX());
@@ -2057,18 +2341,20 @@ public final class InboxFilter {
                 .start();
         }
 
-        private ViewParent resolveViewPager(View start) {
-            ViewParent cached = pagerRef != null ? pagerRef.get() : null;
-            if (cached != null) return cached;
+        private void setAllAncestorPagersDisallow(View start, boolean disallow) {
+            if (start == null) return;
             Context ctx = start.getContext();
             int pagerId = ctx.getResources().getIdentifier("pager", "id", ctx.getPackageName());
+            ViewParent firstPager = null;
             for (ViewParent p = start.getParent(); p != null; p = p.getParent()) {
                 if (isViewPager(p, pagerId)) {
-                    pagerRef = new WeakReference<>(p);
-                    return p;
+                    if (firstPager == null) firstPager = p;
+                    p.requestDisallowInterceptTouchEvent(disallow);
                 }
             }
-            return null;
+            if (firstPager != null) {
+                pagerRef = new WeakReference<>(firstPager);
+            }
         }
 
         private static boolean isViewPager(ViewParent parent, int pagerId) {

@@ -17,10 +17,10 @@ private const val STOCK_LINE_LIMIT = 4
 private const val RAISED_LINE_LIMIT = 100
 
 /**
- * Raises the Moment caption limits in 2.2.0. The shared validator (`q6a.a`)
+ * Raises the Moment caption limits in 2.2.3. The shared validator (`f7a.a`)
  * hoists two literals: the character limit (200) and the multi-line line
  * limit (4), which it copies into the comparison registers. The input
- * sanitizer (`uqa.invoke`) additionally pre-caps incoming text at
+ * sanitizer (`ira.invoke`) additionally pre-caps incoming text at
  * `Math.max(200, currentLength)`. All three literals are raised; the
  * hoisted line-limit register itself is left alone because a trailing
  * `StringsKt.O` call reuses it as its default-arguments mask.

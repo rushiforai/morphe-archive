@@ -320,7 +320,9 @@ public class SettingsBackupTest {
                 Settings.TAP_TO_PLAY_FEED_VIDEOS,
                 Settings.SHARPER_IMAGES,
                 Settings.COLLAPSE_LONG_POSTS,
+                Settings.LONG_POSTS_SKIP_PHOTOS,
                 Settings.UNFOLD_LONG_TEXT,
+                Settings.NO_REPLY_KEYBOARD,
                 Settings.MUTE_ROOT_POSTS,
                 Settings.REVEAL_ALLOWED_MATURE_CONTENT,
                 Settings.SHOW_MUTUAL_MARKERS,
@@ -329,9 +331,12 @@ public class SettingsBackupTest {
                 Settings.HIDE_BLOG_HEADER_IMAGES,
                 Settings.HIDE_EXPLORE_TAB,
                 Settings.HIDE_NOTIFICATIONS_TAB,
+                Settings.HIDE_FOR_YOU_TAB,
                 Settings.HIDE_SIDE_MENU,
                 Settings.REORDER_TABS,
-                Settings.FIX_PUSH_NOTIFICATIONS),
+                Settings.FIX_PUSH_NOTIFICATIONS,
+                Settings.HIDE_LAUNCHER_SHORTCUT,
+                Settings.HIDE_PEOPLE_SHORTCUTS),
                 SettingsBackup.ALLOWLIST);
     }
 

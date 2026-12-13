@@ -342,7 +342,7 @@ public final class PhotosQuickEditStudioEngine {
                         Intent send = new Intent(Intent.ACTION_SEND);
                         send.setType("image/jpeg");
                         send.putExtra(Intent.EXTRA_STREAM, shareUri);
-                        send.setClipData(ClipData.newRawUri("Photos X0R Quick Crop", shareUri));
+                        send.setClipData(ClipData.newRawUri("Photos Aurora Quick Crop", shareUri));
                         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         activity.startActivity(Intent.createChooser(send,
                                 PhotosI18n.t("Clean Share", "Chia sẻ sạch EXIF")));

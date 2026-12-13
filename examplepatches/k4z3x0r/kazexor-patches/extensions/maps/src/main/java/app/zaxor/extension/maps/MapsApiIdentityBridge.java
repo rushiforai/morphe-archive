@@ -120,6 +120,8 @@ public final class MapsApiIdentityBridge {
             Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
     private static final Map<Object, Integer> CRONET_BUILDER_AUTH_REWRITE =
             Collections.synchronizedMap(new WeakHashMap<Object, Integer>());
+    private static final Map<Object, Boolean> CRONET_BLOCKED_TELEMETRY_BUILDERS =
+            Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
 
     private MapsApiIdentityBridge() {}
 
@@ -293,11 +295,13 @@ public final class MapsApiIdentityBridge {
                 || description.contains("mobilemaps-pa.googleapis.com/overview?project=");
     }
 
-    /** Tracks Cronet BidirectionalStream / UrlRequest builders targeting Maps private APIs. */
+    /** Tracks Cronet BidirectionalStream / UrlRequest builders targeting Maps private APIs or blocked telemetry. */
     public static void registerCronetStreamBuilder(Object builder, String url) {
         if (builder == null || url == null) return;
         if (isMobileMapsPrivateApiUrl(url)) {
             CRONET_BUILDER_URLS.put(builder, url);
+        } else if (MapsDeepPrivacyAndLocationEngine.isBlockedTelemetryUrl(url)) {
+            CRONET_BLOCKED_TELEMETRY_BUILDERS.put(builder, Boolean.TRUE);
         }
     }
 
@@ -348,6 +352,16 @@ public final class MapsApiIdentityBridge {
     public static String rewriteCronetHeaderValue(Object builder, String headerName, String value) {
         String normalized = normalizeHeaderValue(headerName, value);
         if (builder == null || headerName == null) return normalized;
+        if (Boolean.TRUE.equals(CRONET_BLOCKED_TELEMETRY_BUILDERS.get(builder))
+                && ZaxorMapsPrefs.deepTelemetryPatched()
+                && !ZaxorMapsPrefs.isMasterPaused()
+                && ZaxorMapsPrefs.REMOVE_TELEMETRY) {
+            if ("authorization".equalsIgnoreCase(headerName)
+                    || "x-goog-api-key".equalsIgnoreCase(headerName)
+                    || "cookie".equalsIgnoreCase(headerName)) {
+                return "0";
+            }
+        }
         String url = CRONET_BUILDER_URLS.get(builder);
         if (url == null) return normalized;
 
@@ -382,6 +396,16 @@ public final class MapsApiIdentityBridge {
     /** Paired header-name bridge for {@link #rewriteCronetHeaderValue(Object, String, String)}. */
     public static String rewriteCronetHeaderName(Object builder, String headerName) {
         if (builder == null || headerName == null) return headerName;
+        if (Boolean.TRUE.equals(CRONET_BLOCKED_TELEMETRY_BUILDERS.get(builder))
+                && ZaxorMapsPrefs.deepTelemetryPatched()
+                && !ZaxorMapsPrefs.isMasterPaused()
+                && ZaxorMapsPrefs.REMOVE_TELEMETRY) {
+            if ("authorization".equalsIgnoreCase(headerName)
+                    || "x-goog-api-key".equalsIgnoreCase(headerName)
+                    || "cookie".equalsIgnoreCase(headerName)) {
+                return "x-zaxor-telemetry-blocked";
+            }
+        }
         if (headerName.length() == 13 && "authorization".equalsIgnoreCase(headerName)) {
             Integer mode = CRONET_BUILDER_AUTH_REWRITE.remove(builder);
             if (mode != null) {
@@ -408,6 +432,7 @@ public final class MapsApiIdentityBridge {
         CRONET_BUILDER_URLS.clear();
         CRONET_BUILDER_HAS_API_KEY.clear();
         CRONET_BUILDER_AUTH_REWRITE.clear();
+        CRONET_BLOCKED_TELEMETRY_BUILDERS.clear();
     }
 
     public static void registerGrpcKeys(Object pkgKey, Object certKey) {

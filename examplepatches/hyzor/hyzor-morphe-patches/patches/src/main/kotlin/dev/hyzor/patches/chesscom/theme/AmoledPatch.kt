@@ -26,9 +26,13 @@ private const val DARK_SCHEME = "Lcom/chess/designsystem/tokens/StandardChessCom
 /** 0.3f, the strength of the redesign's background shade. */
 private const val SHADE_ALPHA = 0x3e99999a
 
-/** Background colours of the dark scheme and the role Amoled gives each (see Amoled.java). */
+/**
+ * Background colours of the dark scheme and the role Amoled gives each (see Amoled.java).
+ * 4.10.36 dropped bgSurface's getter (the field is still assigned bgPrimary's token in the
+ * constructor but nothing reads it), so it is not hooked here.
+ */
 private val ROLES = mapOf(
-    "bgPrimary" to 0, "bgSurface" to 0, "bgOpaque" to 0, "bgOpaqueLighter" to 0,
+    "bgPrimary" to 0, "bgOpaque" to 0, "bgOpaqueLighter" to 0,
     "bgSecondary" to 1, "bgSecondaryAlt" to 1, "bgContainerDark" to 1,
     "bgTertiary" to 2,
     "bgQuaternary" to 3,

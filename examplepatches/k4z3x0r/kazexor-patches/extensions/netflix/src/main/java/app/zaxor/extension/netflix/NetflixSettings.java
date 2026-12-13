@@ -9,6 +9,8 @@
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettings.java
 package app.zaxor.extension.netflix;
 
+import app.zaxor.aurora.AuroraFlagLabStore;
+
 import app.zaxor.aurora.AuroraReflectCache;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -76,6 +78,7 @@ public final class NetflixSettings {
     public static final String KEY_FORCE_DOLBY_VISION = "nf_force_dolby_vision";
     public static final String KEY_FORCE_AV1_HDR10PLUS = "nf_force_av1_hdr10plus";
     public static final String KEY_FORCE_SDR = "nf_force_sdr";
+    public static final String KEY_UNLOCK_PIP = "nf_unlock_pip";
 
     // Wave 2: Home declutter sub-options
     public static final String KEY_HIDE_BILLBOARD = "nf_hide_billboard";
@@ -195,6 +198,7 @@ public final class NetflixSettings {
     public static final String KEY_ANTI_SPOILER_EPISODES = "nf_anti_spoiler_episodes";
     public static final String KEY_DETAILS_LOOKUP_CHIP = "nf_details_lookup_chip";
     public static final String KEY_STRIP_SDH_SUBTITLES = "nf_strip_sdh_subtitles";
+    public static final String KEY_CAPTURE_SUBTITLE_TRANSCRIPT = "nf_capture_subtitle_transcript";
     public static final String KEY_PREFER_NON_SDH = "nf_prefer_non_sdh";
     public static final String KEY_SUB_CHAR_OPACITY = "nf_sub_char_opacity";
     public static final String KEY_FIX_SUB_HYPEROS_DIM = "nf_fix_sub_hyperos_dim";
@@ -222,6 +226,7 @@ public final class NetflixSettings {
             app = context;
         }
         appContext = app;
+        AuroraFlagLabStore.registerContext(app);
         if (prefs == null) {
             try {
                 if (!android.os.Process.isIsolated()) {
@@ -828,6 +833,14 @@ public final class NetflixSettings {
         putBoolean(KEY_FORCE_SDR, v);
     }
 
+    public static boolean isUnlockPip() {
+        return getBoolean(KEY_UNLOCK_PIP, defaultBoolean(KEY_UNLOCK_PIP, true));
+    }
+
+    public static void setUnlockPip(boolean v) {
+        putBoolean(KEY_UNLOCK_PIP, v);
+    }
+
     public static boolean isStripShareLocale() {
         return getBoolean(KEY_STRIP_SHARE_LOCALE, defaultBoolean(KEY_STRIP_SHARE_LOCALE, true));
     }
@@ -1423,6 +1436,14 @@ public final class NetflixSettings {
         putBoolean(KEY_STRIP_SDH_SUBTITLES, v);
     }
 
+    public static boolean isCaptureSubtitleTranscript() {
+        return getBoolean(KEY_CAPTURE_SUBTITLE_TRANSCRIPT, defaultBoolean(KEY_CAPTURE_SUBTITLE_TRANSCRIPT, false));
+    }
+
+    public static void setCaptureSubtitleTranscript(boolean v) {
+        putBoolean(KEY_CAPTURE_SUBTITLE_TRANSCRIPT, v);
+    }
+
     public static boolean isPreferNonSdh() {
         return getBoolean(KEY_PREFER_NON_SDH, defaultBoolean(KEY_PREFER_NON_SDH, true));
     }
@@ -1613,7 +1634,7 @@ public final class NetflixSettings {
                 KEY_HIDE_TAB_CLIPS, KEY_HIDE_TAB_UPNEXT, KEY_HIDE_TAB_SEARCH, KEY_HIDE_TAB_MY_NETFLIX, KEY_HIDE_TAB_GAMES,
                 KEY_AMOLED_ELEVATED,
                 KEY_SPOOF_ANDROID_ID, KEY_SPOOF_WIFI, KEY_HIDE_VPN, KEY_ZERO_AD_ID, KEY_MINIMIZE_NET_FP, KEY_HIDE_CARRIER,
-                KEY_FORCE_AV1, KEY_FORCE_HDR10, KEY_FORCE_DOLBY_VISION, KEY_FORCE_AV1_HDR10PLUS, KEY_FORCE_SDR,
+                KEY_FORCE_AV1, KEY_FORCE_HDR10, KEY_FORCE_DOLBY_VISION, KEY_FORCE_AV1_HDR10PLUS, KEY_FORCE_SDR, KEY_UNLOCK_PIP,
                 KEY_HIDE_BILLBOARD, KEY_HIDE_COMING_SOON, KEY_HIDE_TOP_TEN, KEY_HIDE_TRENDING_CLIPS,
                 KEY_OFFLINE_MULTICHANNEL, KEY_OFFLINE_FORCE_ENABLE,
                 KEY_SWIPE_BRIGHTNESS, KEY_SWIPE_VOLUME,
@@ -1624,7 +1645,7 @@ public final class NetflixSettings {
                 KEY_SHOW_CINEMA_STATS_HUD, KEY_BLOCK_BLUETOOTH_SCAN,
                 KEY_SHOW_CINEMA_CLOCK, KEY_KEYBOARD_SHORTCUTS,
                 KEY_HIDE_PODCASTS, KEY_DEDUPE_HOME_FEED, KEY_ANTI_SPOILER_EPISODES,
-                KEY_DETAILS_LOOKUP_CHIP, KEY_STRIP_SDH_SUBTITLES, KEY_PREFER_NON_SDH,
+                KEY_DETAILS_LOOKUP_CHIP, KEY_STRIP_SDH_SUBTITLES, KEY_CAPTURE_SUBTITLE_TRANSCRIPT, KEY_PREFER_NON_SDH,
                 KEY_FIX_SUB_HYPEROS_DIM, KEY_PAUSE_ON_SCREEN_OFF, KEY_PREVENT_TAP_SEEK
         );
         return Collections.unmodifiableSet(s);

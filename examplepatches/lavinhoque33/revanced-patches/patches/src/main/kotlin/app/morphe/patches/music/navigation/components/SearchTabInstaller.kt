@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-20.
  */
 package app.morphe.patches.music.navigation.components
@@ -41,7 +42,7 @@ internal fun BytecodePatchContext.installSearchTabFilter(renderer: MutableMethod
     // stock pivot controller recognizes for this target may be removed.
     val legacy = when (packageMetadata.versionName) {
         "6.20.51", "8.12.54", "8.28.54", "8.30.54" -> true
-        "9.15.51", "9.40.51", "9.45.51" -> false
+        "9.15.51", "9.40.51", "9.45.51", "9.50.51" -> false
         else -> return null
     }
     val searchId = if (legacy) "FEmusic_search" else "FEsearch"

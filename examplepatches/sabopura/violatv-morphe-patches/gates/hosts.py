@@ -28,9 +28,9 @@ LINKS = {
     "www.twitch.tv": "a channel's link, opened in this app (the icon's shortcuts, the notifications, the digest's card)",
     "clips.twitch.tv": "a clip's link, opened in this app (the digest's card)",
 }
-# The scheme in any case, then all up to the path: a host comes after a user's part ("listed.example@elsewhere/") and
+# The scheme in any case, then all up to the path: a host comes after a user's part ("listed.example:pw@elsewhere/") and
 # before a port.
-ADDRESS = re.compile(r"\b(https?|wss?)://((?:[A-Za-z0-9.-]*@)?[A-Za-z0-9.-]*)", re.IGNORECASE)
+ADDRESS = re.compile(r"\b(https?|wss?)://((?:[A-Za-z0-9._~:/!$&'()*+,;=-]*@)?[A-Za-z0-9.-]*)", re.IGNORECASE)
 DESTINATION = re.compile(r'Destination\(\s*"([^"]+)"')
 
 
@@ -75,6 +75,11 @@ def findings(root, registry):
 def main(argv):
     if len(argv) != 3:
         print(__doc__)
+        return 2
+    files = sorted(pathlib.Path(argv[1]).rglob("*.java"))
+    hosts = registry_hosts(pathlib.Path(argv[2]).read_text(encoding="utf-8"))
+    if not files or not hosts:
+        print(f"D1: nothing to check ({len(files)} Java files, {len(hosts)} registry hosts)")
         return 2
     found = findings(argv[1], argv[2])
     for problem in found:

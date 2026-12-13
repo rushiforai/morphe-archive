@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -109,6 +110,7 @@ internal val engagementPanelTitleParentFingerprint = Fingerprint(
 internal val recyclerViewSmoothScrollToPositionFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("I"),
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("Cannot smooth scroll without a LayoutManager set. Call setLayoutManager with a non-null argument.")
+    strings = listOf("Cannot smooth scroll without a LayoutManager set. Call setLayoutManager with a non-null argument."),
+    // YouTube Music 9.50 dropped `final` from this method, and the flags are matched exactly.
+    custom = { method, _ -> AccessFlags.PUBLIC.isSet(method.accessFlags) }
 )

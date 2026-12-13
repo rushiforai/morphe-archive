@@ -1,23 +1,30 @@
 name: release
 
-# Pushing a v1.2.3 tag publishes that release and points patches-bundle.json on main at it,
-# which Morphe Manager polls for updates. Tags with a suffix (v1.2.3-beta.1) become GitHub
-# pre-releases and leave Morphe Manager alone.
-
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    secrets:
+      MORPHE_SIGNING_KEY:
+        required: true
+      MLDSA_SIGNING_KEY:
+        required: true
 
 permissions:
   contents: write
 
+concurrency: release-${{ github.ref }}
+
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun ci --ignore-scripts
+      - run: bun scripts/release.test.mjs
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -26,20 +33,22 @@ jobs:
         with:
           path: work
           key: ${{ runner.os }}-build-${{ hashFiles('build.sh') }}
-      - run: VERSION="${GITHUB_REF_NAME#v}" bash build.sh
-      - run: |
-          tag="$GITHUB_REF_NAME" v="${GITHUB_REF_NAME#v}"
-          [[ "$v" == *-* ]] && pre=--prerelease || pre=--latest
-          gh release create "$tag" dist/*.mpp --title "Slick Android $v" --generate-notes "$pre"
-          [[ "$v" == *-* ]] && exit 0
-          git fetch -q origin main && git checkout -q main
-          jq -n --arg v "$v" --arg t "$(date -u +%Y-%m-%dT%H:%M:%S)" \
-            --arg d "$(gh release view "$tag" --json body --jq .body)" \
-            --arg u "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/slick-android-$v.mpp" \
-            '{created_at: $t, description: $d, download_url: $u, signature_download_url: "", version: $v}' \
-            > patches-bundle.json
-          cp dist/patches-list.json patches-list.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "chore: release $tag" patches-bundle.json patches-list.json
-          git push -q origin main
+      - id: plan
+        run: bun scripts/next-version.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.plan.outputs.version
+        run: bash build.sh
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+      - name: Sign and verify the release bundle
+        if: steps.plan.outputs.version
+        run: java -cp work/morphe.jar scripts/SignBundle.java sign "dist/slick-android-$VERSION.mpp"
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          MLDSA_SIGNING_KEY: ${{ secrets.MLDSA_SIGNING_KEY }}
+      - if: steps.plan.outputs.version
+        run: bun --bun run release
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -9,6 +9,8 @@
 
 package app.morphe.extension.youtube.patches;
 
+import androidx.annotation.Nullable;
+
 /**
  * Pure timing rules of the caption timing offset.
  * <p>
@@ -21,6 +23,9 @@ package app.morphe.extension.youtube.patches;
  * Instead the start of the video is eased in: until {@code 3 * |offset|} the source time is mapped to two thirds
  * of it, which is later than the plain shift. The cues of the first seconds are shown a little earlier and a
  * little shorter, none is lost, and from {@code 3 * |offset|} on the full offset applies.
+ * <p>
+ * The offset is meant for automatic captions, whose timing follows the speech recognizer. The cues that a creator
+ * uploaded keep their authored timing unless the user asks to apply the offset to every caption.
  */
 public final class CaptionTimingPolicy {
     public static final int MIN_OFFSET_MS = -5000;
@@ -30,14 +35,38 @@ public final class CaptionTimingPolicy {
     /** End of the last cue of a track, which has no following cue. */
     static final long OPEN_END_MS = Long.MAX_VALUE;
 
+    /** Source time at which no cue of the caption source is active yet, for a clock before the shifted start. */
+    static final long BEFORE_SOURCE_START_MS = -1;
+
     /** Eased start of a negative offset: a source time is shown at this fraction of it. */
     private static final long RAMP_NUMERATOR = 2;
     private static final long RAMP_DENOMINATOR = 3;
 
     private CaptionTimingPolicy() {}
 
+    /** A translated track prefixes its source id with 't' and appends the target language. */
+    @Nullable
+    static Boolean automaticTrack(@Nullable String vssId) {
+        if (vssId == null) return null;
+        if (vssId.startsWith("a.") || vssId.startsWith("ta.")) return true;
+        if (vssId.startsWith(".") || vssId.startsWith("t.")) return false;
+        return null;
+    }
+
     static int clampOffset(int offsetMs) {
         return Math.max(MIN_OFFSET_MS, Math.min(MAX_OFFSET_MS, offsetMs));
+    }
+
+    /**
+     * @param automaticTrack True for an automatic caption track, including its translations, false for the
+     *                       cues a creator uploaded, and null if the kind of the track is not known.
+     * @param applyToAll     If the offset also applies to the cues a creator uploaded.
+     * @return The offset to use for the cues of the track. An unknown track is moved like an automatic one.
+     */
+    static int effectiveOffset(int offsetMs, @Nullable Boolean automaticTrack, boolean applyToAll) {
+        if (applyToAll || automaticTrack == null || automaticTrack) return offsetMs;
+
+        return 0;
     }
 
     /**
@@ -75,6 +104,26 @@ public final class CaptionTimingPolicy {
         // Inverse of the eased start of a negative offset.
         long eased = (playbackMs * RAMP_DENOMINATOR + RAMP_NUMERATOR - 1) / RAMP_NUMERATOR;
         return Math.min(plain, eased);
+    }
+
+    /**
+     * Maps the playback time to the source time at which the cues on screen are sampled, when the player
+     * shows the cues of a clock instead of waiting for its schedule, like after a seek while paused. A clock
+     * before the shifted start of a positive offset has no cue on screen yet, so it is not clamped to the
+     * start of the source, which would show the first cue early.
+     *
+     * @param playbackMs The playback time, or a negative value if the clock is unknown.
+     * @return The source time to sample at, {@link #BEFORE_SOURCE_START_MS} if no cue is on screen yet.
+     * An unknown clock stays unknown.
+     */
+    static long toSampleSourceTime(long playbackMs, int offsetMs) {
+        if (playbackMs < 0) return playbackMs;
+
+        int offset = clampOffset(offsetMs);
+        if (offset <= 0) return toSourceTime(playbackMs, offset);
+
+        long source = playbackMs - offset;
+        return source < 0 ? BEFORE_SOURCE_START_MS : source;
     }
 
     private static long shift(long sourceMs, int offset) {

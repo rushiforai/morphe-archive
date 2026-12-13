@@ -37,7 +37,7 @@ function Assert-Fails([scriptblock]$Action, [string]$Pattern) {
 }
 function New-Report {
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.9.3'
+        schemaVersion = 1; gradleVersion = '9.9.4'
         configurations = @('settings:classpath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
         components = @([ordered]@{
             group = 'com.example'; name = 'build-only-tool'; version = '1.2.3'; purl = $purl
@@ -143,7 +143,7 @@ function New-ReviewedBuildReport {
     })
     $guava = $tooling + @(':patches:compileClasspath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.9.3'; configurations = @('settings:classpath', $workAction) +
+        schemaVersion = 1; gradleVersion = '9.9.4'; configurations = @('settings:classpath', $workAction) +
             @($guava | Where-Object { $_ -notin @('settings:classpath', $workAction) })
         components = @(foreach ($package in $modules.Keys) {
             $parts = $package.Split(':')
@@ -164,13 +164,13 @@ try {
     $wrapperPath = Join-Path $testRoot 'gradle/wrapper/gradle-wrapper.properties'
     $wrapperText = Get-Content -LiteralPath $wrapperPath -Raw
     $wrapper = Assert-ReviewedGradleWrapper -Root $testRoot
-    Assert-True ($wrapper.GradleVersion -ceq '9.9.3') 'The reviewed official Gradle 9.9.3 wrapper was not accepted.'
+    Assert-True ($wrapper.GradleVersion -ceq '9.9.4') 'The reviewed official Gradle 9.9.4 wrapper was not accepted.'
     $cases++
     $badWrappers = @(
-        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.8.2-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.8.2*GHSA-3cfg-jpcr-gfp3*GHSA-gqrr-4j89-5267*GHSA-pcp8-98xm-c6pr*GHSA-7f7r-77ff-fr6f*GHSA-35pj-rg5r-8rpv*GHSA-99wf-vhq9-wm2x*GHSA-4mf6-7pm2-6wm8*' },
-        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.9.1-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.1*' },
-        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.9.4-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.4*' },
-        @{ Text = $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-bin.zip'); Pattern = '*pin an official binary distribution and its resolved version*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.4-bin.zip', 'gradle-9.8.2-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.8.2*GHSA-3cfg-jpcr-gfp3*GHSA-gqrr-4j89-5267*GHSA-pcp8-98xm-c6pr*GHSA-7f7r-77ff-fr6f*GHSA-35pj-rg5r-8rpv*GHSA-99wf-vhq9-wm2x*GHSA-4mf6-7pm2-6wm8*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.4-bin.zip', 'gradle-9.9.1-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.1*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.4-bin.zip', 'gradle-9.9.5-bin.zip'); Pattern = '*Unreviewed Gradle wrapper 9.9.5*' },
+        @{ Text = $wrapperText.Replace('gradle-9.9.4-bin.zip', 'gradle-bin.zip'); Pattern = '*pin an official binary distribution and its resolved version*' },
         @{ Text = $wrapperText.Replace('services.gradle.org', 'example.invalid'); Pattern = '*pin an official binary distribution*' },
         @{ Text = ($wrapperText -replace '(?m)^distributionUrl=.*\r?\n?', ''); Pattern = '*pin an official binary distribution*' },
         @{ Text = ($wrapperText -replace '(?m)^distributionSha256Sum=.*\r?\n?', ''); Pattern = '*distribution checksum is missing or differs*' },
@@ -190,7 +190,7 @@ try {
     Copy-ReviewedWrapper $testRoot
     $wrapperJar = Join-Path $testRoot 'gradle/wrapper/gradle-wrapper.jar'
     Set-Content -LiteralPath $wrapperJar -Value 'unreviewed binary' -Encoding ASCII
-    Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR differs from the reviewed official 9.9.3 checksum*'
+    Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR differs from the reviewed official 9.9.4 checksum*'
     Remove-Item -LiteralPath $wrapperJar
     Assert-Fails { Assert-ReviewedGradleWrapper -Root $testRoot | Out-Null } '*wrapper JAR is missing*'
     Copy-ReviewedWrapper $testRoot
@@ -198,12 +198,12 @@ try {
     Set-Content -LiteralPath $exceptionPath -Value '# no accepted advisories' -Encoding ASCII
     $answers = @{ $purl = '{}' }
     $report = Read-BuildDependencyReport $reportPath
-    Assert-True ($report.GradleVersion -ceq '9.9.3') 'The report reader discarded the resolved Gradle version.'
+    Assert-True ($report.GradleVersion -ceq '9.9.4') 'The report reader discarded the resolved Gradle version.'
     Assert-True ($report.Libraries.Count -eq 1 -and $report.Libraries[0].Configurations.Count -eq 3) 'One resolved module was not deduplicated across graph origins.'
     Invoke-Gate 6> $null
     Assert-True ($asked.Count -eq 1 -and $asked[0] -ceq $purl) 'OSV did not receive exactly the resolved module package URL.'
     $cases++
-    foreach ($version in @('9.8.2', '9.9.1', '9.9.4')) {
+    foreach ($version in @('9.8.2', '9.9.1', '9.9.5')) {
         $fixture = New-Report
         $fixture.gradleVersion = $version
         Write-Report $fixture
@@ -390,7 +390,7 @@ try {
     Set-Content -LiteralPath (Join-Path $repo 'gradlew.bat') -Encoding ASCII -Value @(
         '@echo off', "echo started > `"$buildMarker`"", 'exit /b 0')
     foreach ($entryPoint in @('pre-push', 'release', 'graph-review')) {
-        Set-Content -LiteralPath $repoWrapper -Value $wrapperText.Replace('gradle-9.9.3-bin.zip', 'gradle-9.8.2-bin.zip') -Encoding ASCII -NoNewline
+        Set-Content -LiteralPath $repoWrapper -Value $wrapperText.Replace('gradle-9.9.4-bin.zip', 'gradle-9.8.2-bin.zip') -Encoding ASCII -NoNewline
         Remove-Item -LiteralPath $buildMarker, $scanMarker -Force -ErrorAction SilentlyContinue
         if ($entryPoint -ceq 'pre-push') {
             Assert-Fails { Invoke-Hook } '*Unreviewed Gradle wrapper 9.8.2*'

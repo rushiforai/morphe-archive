@@ -529,8 +529,8 @@ public enum NetflixPatchFeature {
             false,
             "Lặp đoạn A-B (Học ngoại ngữ) & Hộp công cụ nổi",
             "Player A-B Loop & Quick Toolbox",
-            "Nút nổi \"X0R\" nhỏ gọn trong trình phát để lặp đoạn thoại A↔B luyện nghe ngoại ngữ và bật nhanh Boost/Lọc đêm/Hẹn ngủ/Blackout.",
-            "Adds a compact draggable \"X0R\" pill inside the player for precision A-B dialogue looping and 1-tap quick controls."
+            "Nút nổi \"Aurora\" nhỏ gọn trong trình phát để lặp đoạn thoại A↔B luyện nghe ngoại ngữ và bật nhanh Boost/Lọc đêm/Hẹn ngủ/Blackout.",
+            "Adds a compact draggable \"Aurora\" pill inside the player for precision A-B dialogue looping and 1-tap quick controls."
     ),
     APP_REFRESH_RATE(
             "app_refresh_rate",
@@ -617,8 +617,8 @@ public enum NetflixPatchFeature {
             false,
             "Khóa cảm ứng trình phát (Chống chạm nhầm)",
             "Player screen touch lock",
-            "Thêm nút khóa màn hình cảm ứng 1 chạm trong Hộp công cụ X0R (chạm đúp để mở khóa).",
-            "Adds a 1-tap Touch Lock overlay in the X0R Quick Toolbox to prevent accidental taps until double-tapped."
+            "Thêm nút khóa màn hình cảm ứng 1 chạm trong Hộp công cụ Aurora (chạm đúp để mở khóa).",
+            "Adds a 1-tap Touch Lock overlay in the Aurora Quick Toolbox to prevent accidental taps until double-tapped."
     ),
     WATCH_TIME_GUARD(
             "watch_time_guard",
@@ -705,8 +705,8 @@ public enum NetflixPatchFeature {
             false,
             "Đánh dấu phân cảnh nhiều mốc thời gian (Scene Bookmarks)",
             "Multi-timestamp scene bookmarks",
-            "Lưu nhanh nhiều mốc thời gian yêu thích ngay trong Hộp công cụ X0R và chạm 1 lần để nhảy lại chính xác từng giây.",
-            "Save multiple favorite timestamps directly inside the X0R Quick Toolbox and tap any bookmark to jump back instantly."
+            "Lưu nhanh nhiều mốc thời gian yêu thích ngay trong Hộp công cụ Aurora và chạm 1 lần để nhảy lại chính xác từng giây.",
+            "Save multiple favorite timestamps directly inside the Aurora Quick Toolbox and tap any bookmark to jump back instantly."
     ),
     AUDIO_CHANNEL_BALANCE(
             "audio_channel_balance",
@@ -784,6 +784,17 @@ public enum NetflixPatchFeature {
             "Thermal-aware UI refresh governor during playback",
             "Tự động hạ tần số quét giao diện về 60Hz khi máy nóng mức trung bình trở lên để giữ mát máy và ổn định giải mã Widevine L1.",
             "Steps UI refresh rate down to 60Hz under moderate+ thermal pressure during playback and restores automatically when cool or OFF."
+    ),
+    EXPERIMENTS_FLAG_LAB(
+            "experiments_flag_lab",
+            "nf_experiments_flag_lab",
+            false,
+            Section.SETUP,
+            false,
+            "Phòng Lab Cờ Thí Nghiệm A/B (Widevine-Safe)",
+            "A/B Experiments & Hidden Flag Lab",
+            "Quét động & ghi đè cờ giao diện/trình phát ẩn của Netflix an toàn tuyệt đối với Widevine L1.",
+            "Widevine-L1-safe dynamic A/B test & client config flag scanner, override studio, and internal Activity launcher."
     );
 
     public enum Section {

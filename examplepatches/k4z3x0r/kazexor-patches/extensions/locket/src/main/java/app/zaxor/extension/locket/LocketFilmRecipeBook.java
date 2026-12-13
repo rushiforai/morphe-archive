@@ -167,7 +167,7 @@ public final class LocketFilmRecipeBook {
 
         actions.add(AuroraComponents.SheetAction.of(
             vi ? "Chia Sẻ Công Thức Đang Dùng (.kxfilm)" : "Export Current Sliders (.kxfilm Code)",
-            vi ? "Chép mã KXFILM1:... gửi bạn bè dùng Locket X0R áp màu y hệt"
+            vi ? "Chép mã KXFILM1:... gửi bạn bè dùng Locket Aurora áp màu y hệt"
                 : "Copy a CRC-verified KXFILM1:... code so friends can import your exact look",
             () -> {
                 String code = encodeShareCode("MyLocketLook",

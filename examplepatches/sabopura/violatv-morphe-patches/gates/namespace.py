@@ -64,14 +64,19 @@ def foreign_classes(dex):
 
 def main(paths):
     failed = 0
+    total_classes = 0
     for path in paths:
         for name, dex in extension_dexes(path):
             classes = class_descriptors(dex)
+            total_classes += len(classes)
             foreign = foreign_classes(dex)
             print(f"{name}: {len(classes)} classes, {len(foreign)} outside {ALLOWED}")
             for c in foreign[:50]:
                 print(f"  FOREIGN {c}")
             failed += len(foreign)
+    if total_classes == 0:
+        print("G0: 0 classes in extension dex, so nothing was verified")
+        return 2
     print("G0", "FAIL" if failed else "PASS", failed)
     return 1 if failed else 0
 

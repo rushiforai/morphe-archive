@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -55,6 +56,9 @@ private const val MEDIA_INIT = "$AUTO_REPLY_MEDIA-><init>($BUILDER)V"
 private const val FACTORY_BUILD = "$AUTO_REPLY_FACTORY->A00(Landroid/content/Context;$FB_USER_SESSION$KIND$AUTO_REPLY_FACTORY$THREAD_KEY_TYPE" +
     "Lcom/facebook/messaging/model/threads/ThreadSummary;Lcom/facebook/share/model/ComposerAppAttribution;$AUTO_REPLY_CAPABILITIES" +
     "$MAP$MAP$STRING${STRING}Ljava/util/List;I)LX/ArBuilt;"
+/** 590's factory: an instance method without the app attribution and the second String. */
+private const val FACTORY_BUILD_590 = "$AUTO_REPLY_FACTORY->A02(Landroid/content/Context;$FB_USER_SESSION$KIND$THREAD_KEY_TYPE" +
+    "Lcom/facebook/messaging/model/threads/ThreadSummary;$AUTO_REPLY_CAPABILITIES$MAP$MAP${STRING}Ljava/util/List;I)LX/ArBuilt;"
 private const val NULL_BODY = "const/4 v0, 0x0\nreturn-object v0"
 private val PUBLIC = AccessFlags.PUBLIC.value
 private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
@@ -84,8 +88,9 @@ private fun replyBody(
     flag: String = "move/from16 v4, v13",
     send: String = SEND,
     result: String = "move-result-object v0",
+    read: String = "invoke-static {v8}, $READ",
 ) = """
-    invoke-static {v8}, $READ
+    $read
     move-result-object v5
     invoke-static {v12}, $TRIGGER_OF
     move-result-object v1
@@ -149,7 +154,10 @@ private fun pictureClasses(
     senderFlags: Int = PUBLIC,
     photo: String = AUTO_REPLY_PHOTO,
     factory: String = FACTORY_BUILD,
+    factoryFlags: Int = STATIC,
     handlerOn: String = AUTO_REPLY_SERVICE,
+    readId: String = READ,
+    readerFlags: Int = STATIC,
 ): List<ClassDef> {
     val enum = "Ljava/lang/Enum;"
     val parent = "LX/GAt;"
@@ -159,14 +167,14 @@ private fun pictureClasses(
         fixtureClass(parent, handlers(parent), flags = PUBLIC or AccessFlags.ABSTRACT.value),
         fixtureClass(UNRELATED_HANDLER, handlers(UNRELATED_HANDLER)),
         fixtureClass(REPLY, listOf(fixtureMethod(REPLY_SEND, reply, 14, STATIC))),
-        fixtureClass(READER, listOf(fixtureMethod(READ, """
+        fixtureClass(READER, listOf(fixtureMethod(readId, """
             const-string v0, "thread_key_string"
             invoke-virtual {v2, v0}, $INTENT->getStringExtra($STRING)$STRING
             move-result-object v0
             invoke-static {v0}, $PARSE
             move-result-object v0
             return-object v0
-        """.trimIndent(), 3, STATIC))),
+        """.trimIndent(), 3, readerFlags))),
         fixtureClass(THREAD_KEY_TYPE, listOf(nullMethod(PARSE, 2, STATIC))),
         fixtureClass(SESSIONS, listOf(nullMethod(SESSION_GET, 1, STATIC))),
         fixtureClass(SENDER, listOf(ctor(SENDER_INIT, 2), fixtureMethod(send, if (send.endsWith(")V")) "return-void" else NULL_BODY, 6, PUBLIC)),
@@ -181,7 +189,7 @@ private fun pictureClasses(
         fixtureClass(SOURCE, superclass = enum, extraFields = listOf(field(SOURCE, "A0D", SOURCE, CONSTANT))),
         fixtureClass(TYPE, listOf(fixtureMethod("$TYPE-><clinit>()V", typeInit(photo), 3, AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value)),
             superclass = enum, extraFields = listOf(field(TYPE, "A0H", TYPE, CONSTANT), field(TYPE, "A0F", TYPE, CONSTANT))),
-        fixtureClass(AUTO_REPLY_FACTORY, listOf(ctor(FACTORY_INIT, 2), nullMethod(factory, 14, STATIC))),
+        fixtureClass(AUTO_REPLY_FACTORY, listOf(ctor(FACTORY_INIT, 2), nullMethod(factory, 14, factoryFlags))),
         fixtureClass(AUTO_REPLY_CAPABILITIES, listOf(ctor(CAPABILITIES_INIT, 2))),
         fixtureClass(AUTO_REPLY_EMPTY_MAPS, extraFields = listOf(field(AUTO_REPLY_EMPTY_MAPS, "A03", MAP, CONSTANT))),
     )
@@ -214,6 +222,42 @@ class AutoReplyPictureTest {
         assertNull(resolveAutoReplyPictureRecipe(pictureClasses(media = mediaBody(sourceCheck = true))))
         assertNull(resolveAutoReplyPictureRecipe(pictureClasses(media = mediaBody(sourceCheck = true),
             builderInit = defaultsSource.replace("iput-object v0, p0,", "new-instance v1, $BUILDER\niput-object v0, v1,"))))
+    }
+
+    /**
+     * 590 looks the trigger name up in a Redex string table, its reply reads the chat through the sender's own reader,
+     * and its media factory builds through an instance method.
+     */
+    @Test fun the590ReplyStillGivesThePictureItsRecipe() {
+        val read590 = "$READER->A01($INTENT)$THREAD_KEY_TYPE"
+        val table = "LX/19d;->A00(I)$STRING"
+        val tables = mapOf(table to mapOf(0x1a3 to "direct_reply_intent"))
+        fun classes(factoryFlags: Int = PUBLIC) = pictureClasses(
+            service = serviceBody(trigger = "const/16 v0, 0x1a3\ninvoke-static {v0}, $table\nmove-result-object v7"),
+            reply = replyBody(read = "invoke-virtual {v9, v8}, $read590"), readId = read590, readerFlags = PUBLIC,
+            factory = FACTORY_BUILD_590, factoryFlags = factoryFlags)
+        assertEquals(recipe.copy(factory = FACTORY_BUILD_590, factoryStatic = false), resolveAutoReplyPictureRecipe(classes(), tables))
+        // Without the table the trigger name is unknown.
+        assertNull(resolveAutoReplyPictureRecipe(classes(), emptyMap()))
+        // A private factory can't be called from the extension, and a static one of this shape has no factory to run on.
+        assertNull(resolveAutoReplyPictureRecipe(classes(AccessFlags.PRIVATE.value), tables))
+        assertNull(resolveAutoReplyPictureRecipe(classes(STATIC), tables))
+    }
+
+    @Test fun the590PictureMessageGoesThroughTheFactorysOwnMethod() {
+        val built = autoReplyMessagesBuilder(autoReplyMessagesStub(), recipe.copy(factory = FACTORY_BUILD_590, factoryStatic = false))
+        val code = built.code()
+        assertEquals(listOf(SESSION_GET, KIND_FIELD, AUTO_REPLY_FACTORY, FACTORY_INIT, PARSE, AUTO_REPLY_CAPABILITIES, "Ljava/util/BitSet;",
+            "Ljava/util/BitSet;-><init>()V", CAPABILITIES_INIT, EMPTY_MAP, BUILDER, "$BUILDER-><init>()V", URI_FIELD, PHOTO_FIELD, TYPE_FIELD,
+            THREAD_FIELD, AUTO_REPLY_MEDIA, MEDIA_INIT, "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;", FACTORY_BUILD_590),
+            code.mapNotNull { it.ref() })
+        val call = code.single { it.ref() == FACTORY_BUILD_590 } as RegisterRangeInstruction
+        assertEquals(Opcode.INVOKE_VIRTUAL_RANGE, (call as Instruction).opcode)
+        // The factory first, then its eleven arguments.
+        assertEquals(0 to 12, call.startRegister to call.registerCount)
+        val factory = code.single { it.opcode == Opcode.NEW_INSTANCE && it.ref() == AUTO_REPLY_FACTORY } as OneRegisterInstruction
+        assertEquals(0, factory.registerA)
+        assertEquals(1, (code[code.indexOf(call as Instruction) - 1] as NarrowLiteralInstruction).narrowLiteral)
     }
 
     /** The reply handler has to be the service's own; one on its abstract parent or on an unrelated class isn't read. */
@@ -284,7 +328,8 @@ class AutoReplyPictureTest {
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val found = resolveAutoReplyPictureRecipe(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val found = resolveAutoReplyPictureRecipe(classes, redexStringTables(classes))
             assertNotNull(found, code)
             assertEquals("direct_reply_intent" to 1, found.triggerName to found.flag, code)
             assertEquals(found.builderType.substringAfter(':'), found.photo.substringAfter(':'), code)

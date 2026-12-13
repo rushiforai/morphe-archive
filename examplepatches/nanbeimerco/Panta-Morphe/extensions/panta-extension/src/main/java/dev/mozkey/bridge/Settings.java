@@ -149,7 +149,7 @@ final class Settings {
 
         Section edit = section("文の途中の編集（実験的）");
         bool(edit, THREE_LAYER, "文の途中を直しても前後を崩さない",
-            "実験的な機能です。入力中の文の途中をタップして打つと、カーソルより前と後ろをそのまま保ち、打った部分だけを変換します", false);
+            "実験的な機能です。入力中の文の途中で日本語・英語・かっこを挿入・編集しても文節が崩れず、後ろの文節は文脈に合わせて自動で再変換されます（手動で選んだ文節と英語は保持）", false);
 
         Section conv = section("変換");
         choice(conv, "live_conversion_min_key_length", "ライブ変換を始める文字数", "2",

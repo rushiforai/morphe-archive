@@ -51,5 +51,5 @@ Build commands, patch rules and commit conventions are in [AGENTS.md](AGENTS.md)
 Original code and artwork by edbfi are licensed under the [GNU Affero General Public License](LICENSE),
 version 3 or (at your option) any later version (`AGPL-3.0-or-later`).
 
-The vendored [REA skill](.agents/skills/reverse-engineer-anything.LICENSE) remains MIT-licensed. The Gradle
+The [REA skill](.rea/reverse-engineer-anything.LICENSE) remains MIT-licensed. The Gradle
 wrapper remains Apache-2.0-licensed, and dependencies retain their respective licenses.

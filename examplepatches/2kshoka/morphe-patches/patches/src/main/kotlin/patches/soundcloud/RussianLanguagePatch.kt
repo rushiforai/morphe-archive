@@ -7,10 +7,11 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val vietnameseLanguagePatch = resourcePatch(
     name = "Russian language",
-    description = "Adds Russian UI resources and known server-provided interface labels, preserves content titles, and enables russian in app locale selection.",
+    description = "Adds support for Russian UI resources and known server-provided interface labels, preserves content titles, and enables russian in app locale selection.",
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(INTERFACE)
     dependsOn(originalInput, vietnameseUiLabelsPatch, sleepTimerResourcePatch)
 
     execute {

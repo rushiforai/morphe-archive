@@ -1,3 +1,35 @@
+## [1.15.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.4...v1.15.0) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **locket:** fix bugs found by full audit and on-device testing ([#106](https://github.com/toidicakhia/morphe-app-patches/issues/106)) ([09f5574](https://github.com/toidicakhia/morphe-app-patches/commit/09f55749c17180cc770717ff1a7de7bb7845759a))
+
+### ✨ New Features
+
+* **calc991:** add Scientific Calculator 991+ unlock premium patch ([#85](https://github.com/toidicakhia/morphe-app-patches/issues/85)) ([580de57](https://github.com/toidicakhia/morphe-app-patches/commit/580de5782d68019a47efa74c0520c1906084cd83))
+* **locket:** migrate 13 Akira patches + iOS 2.77 friend suggestions & custom reactions ([#103](https://github.com/toidicakhia/morphe-app-patches/issues/103)) ([45d0de5](https://github.com/toidicakhia/morphe-app-patches/commit/45d0de5f0716572341f8c2c2d3b8c2c9032997c1))
+* **locket:** port patches to Locket 2.2.3 ([#105](https://github.com/toidicakhia/morphe-app-patches/issues/105)) ([7db463f](https://github.com/toidicakhia/morphe-app-patches/commit/7db463fa205eafd3d2f37c2531ee55ee13a504c8))
+* **locket:** use max recording time slider for camera recordings ([e31a72c](https://github.com/toidicakhia/morphe-app-patches/commit/e31a72c7545f7e773d3f2ea3f3e5336c512eb8a6))
+* **vtvgo:** forced-update bypass, Play auto-update block, Firebase cert spoof, prompt dismissal, keep-awake ([#109](https://github.com/toidicakhia/morphe-app-patches/issues/109)) ([ad5677d](https://github.com/toidicakhia/morphe-app-patches/commit/ad5677da7b24a9e34254c461f1d3e15b2ca22d87))
+
+### 🚀 Updated App Support
+
+* **httpmock:** update patches for HTTP Sniffer 3.1.1-ad_mob ([#108](https://github.com/toidicakhia/morphe-app-patches/issues/108)) ([3cf9838](https://github.com/toidicakhia/morphe-app-patches/commit/3cf98388827a4b0c88705c697de8d71d6c7626f3))
+* **vtvgo:** update patches for VTVGo 12.12.10 ([#107](https://github.com/toidicakhia/morphe-app-patches/issues/107)) ([1b8a40d](https://github.com/toidicakhia/morphe-app-patches/commit/1b8a40d50739956fc518652c12eb5ec3ba3c3b40))
+
+## [1.14.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.3...v1.14.4) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** limit Max video length option to 60 seconds ([6449bf0](https://github.com/toidicakhia/morphe-app-patches/commit/6449bf07913ac88922bbbfdc5cdb3e8197c46f29))
+* **locket:** pack Gold colour through Compose colour conversion ([#102](https://github.com/toidicakhia/morphe-app-patches/issues/102)) ([c6da89e](https://github.com/toidicakhia/morphe-app-patches/commit/c6da89e572785676118770f226a677efb0bbbccc)), closes [#FFD871](https://github.com/toidicakhia/morphe-app-patches/issues/FFD871) [#FFB703](https://github.com/toidicakhia/morphe-app-patches/issues/FFB703) [#FFD871](https://github.com/toidicakhia/morphe-app-patches/issues/FFD871)
+
+### ✨ New Features
+
+* **locket:** add max video length option to Skip redundant video crop ([a569815](https://github.com/toidicakhia/morphe-app-patches/commit/a569815f1cc29a63279005361c091151f6338963))
+* **locket:** migrate three native Akira patches ([#100](https://github.com/toidicakhia/morphe-app-patches/issues/100)) ([a610287](https://github.com/toidicakhia/morphe-app-patches/commit/a6102872457d0fe488c0d9c8d1f52cf1ecb8e137))
+* **locket:** move Gold, widget and video options to Locket Extra ([#101](https://github.com/toidicakhia/morphe-app-patches/issues/101)) ([7da6cb9](https://github.com/toidicakhia/morphe-app-patches/commit/7da6cb9f14cef175f1218142d2e1f11c124378ba))
+
 ## [1.14.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.2...v1.14.3) (2026-12-12)
 
 ### ✨ New Features

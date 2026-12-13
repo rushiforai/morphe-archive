@@ -223,6 +223,9 @@ public final class GlobalSearchHome {
     }
     public static boolean click(Object fragment,Object row){
         if(Boolean.TRUE.equals(BYPASS.get()))return false;
+        if(HiddenDroppedThreads.timeHeading(row)
+                && "jp.syoboi.a2chMate.ui.home.HomeFragment".equals(fragment.getClass().getName())
+                && HomeBoardMultiSelect.selectBoard(fragment,row))return true;
         if(HomeThreadOrder.toggleCategory(fragment,row))return true;
         Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return false;
         try{

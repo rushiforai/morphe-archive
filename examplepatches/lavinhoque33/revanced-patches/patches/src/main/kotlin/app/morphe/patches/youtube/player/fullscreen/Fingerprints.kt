@@ -4,11 +4,14 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.fullscreen
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.methodCall
@@ -31,9 +34,14 @@ internal object OpenVideosFullscreenPortraitFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("L", "Lj$/util/Optional;"),
     filters = listOf(
-        opcode(Opcode.MOVE_RESULT), // Conditional check to modify.
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            returnType = "Z",
+            parameters = listOf()
+        ),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()), // Conditional check to modify.
         // Open videos fullscreen portrait feature flag.
-        literal(45666112L, location = MatchAfterWithin(5)), // Cannot be more than 5.
+        literal(45666112L, location = MatchAfterWithin(10)),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterWithin(10)),
     )
 )

@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.pinedrama.interaction.gesture.VIDEO_DIGG_ASSEM
 import app.morphe.takes
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -23,8 +24,8 @@ import org.junit.Test
 
 /**
  * Where Confirm feed interactions asks, held to each declared PineDrama build with the patch's own
- * fingerprints: the feed's Follow, the heart, the comment list's like view and a photo post's two
- * comment likes. Each fingerprint takes exactly one method, or the patcher's pick falls to class
+ * fingerprints: the feed's Follow, the heart, the comment list's like view and a photo post's
+ * comment like. Each fingerprint takes exactly one method, or the patcher's pick falls to class
  * order, and each hook's registers fit the invoke it is written with.
  */
 class ConfirmInteractionAnchorsTest {
@@ -36,10 +37,13 @@ class ConfirmInteractionAnchorsTest {
         FollowClickFingerprint to { _, method -> method.name == "onClick" && method.parameters() == listOf(VIEW) },
         LikeClickFingerprint to { classDef, _ -> classDef.type == VIDEO_DIGG_ASSEM },
         CommentLikeClickFingerprint to { classDef, method ->
-            classDef.superclass == "Landroid/widget/FrameLayout;" && method.parameters() == listOf(STRING)
+            classDef.superclass == "Landroid/widget/FrameLayout;" && method.parameters() in COMMENT_LIKE_PARAMETERS
         },
-        PhotoCommentLikeClickFingerprint to { classDef, _ -> classDef.type.endsWith("/CommentInnerDiggAssem;") },
-        PhotoCommentLikeClickV2Fingerprint to { classDef, _ -> classDef.type.endsWith("/CommentInnerDiggAssemV2;") },
+        // The assem's handler up to 48.0.4, a merged listener's static onClick$N(listener, View) on 48.1.5.
+        PhotoCommentLikeClickFingerprint to { classDef, method ->
+            classDef.type == PHOTO_COMMENT_DIGG_ASSEM ||
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.parameters().lastOrNull() == VIEW
+        },
     )
 
     private fun Build.single(fingerprint: Fingerprint) = single(fingerprint, anchors.first { it.first === fingerprint }.second)
@@ -85,13 +89,13 @@ class ConfirmInteractionAnchorsTest {
     fun `a photo post's like reads its comment before it does anything else`() {
         Fixtures.forEachDeclared { apk ->
             val build = Build(apk)
-            for (fingerprint in listOf(PhotoCommentLikeClickFingerprint, PhotoCommentLikeClickV2Fingerprint)) {
+            for (fingerprint in listOf(PhotoCommentLikeClickFingerprint)) {
                 val (control, like) = build.single(fingerprint)
                 val read = like.firstCommentRead()
                 assertTrue("${apk.name}: ${control.type} reads no comment", read >= 0)
                 val instructions = like.implementation!!.instructions.toList()
                 val before = instructions.take(read)
-                val owner = like.implementation!!.registerCount - like.parameterTypes.size - 1
+                val owner = like.firstParameterRegister()
                 assertTrue("${apk.name}: ${control.type} calls out before it reads its comment",
                     before.none { ((it as? ReferenceInstruction)?.reference) is MethodReference })
                 assertTrue("${apk.name}: ${control.type} overwrites p0 before it reads its comment",
@@ -117,13 +121,12 @@ class ConfirmInteractionAnchorsTest {
             "LikeClickFingerprint to \"like\"",
             "CommentLikeClickFingerprint.method.apply",
             "PhotoCommentLikeClickFingerprint.method.hookAfterCommentRead()",
-            "PhotoCommentLikeClickV2Fingerprint.method.hookAfterCommentRead()",
             "commentLike(Ljava/lang/Object;Ljava/lang/Object;)Z",
             "feedButtonsPatch",
         )) {
             assertTrue("the patch never names $hook", source.contains(hook))
         }
-        assertTrue(source.indexOf("enableConfirmInteractions()V") > source.indexOf("PhotoCommentLikeClickV2Fingerprint.method"))
+        assertTrue(source.indexOf("enableConfirmInteractions()V") > source.indexOf("PhotoCommentLikeClickFingerprint.method"))
     }
 
     private fun Method.parameters() = parameterTypes.map { it.toString() }
@@ -157,6 +160,5 @@ class ConfirmInteractionAnchorsTest {
 
     private companion object {
         const val VIEW = "Landroid/view/View;"
-        const val STRING = "Ljava/lang/String;"
     }
 }

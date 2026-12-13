@@ -2,11 +2,13 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-27.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.patches.music.interaction.downloads
 
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ExceptionHandler
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -49,6 +51,21 @@ internal fun List<Instruction>.isRegisterDeadAt(
         pending += successorsOf(index, addresses, indexAt)
     }
     return true
+}
+
+/**
+ * The first register below [limit] that [isRegisterDeadAt] proves dead at [start] and that is not in [exclude], trying
+ * [preferred] first. A splice that needs a scratch register must take one from here: the highest local register is not
+ * free by position alone, since the stock code may keep a loop iterator or other value in it.
+ */
+internal fun List<Instruction>.findDeadRegisterAt(
+    start: Int,
+    limit: Int,
+    exclude: Collection<Int>,
+    tryBlocks: List<TryBlock<out ExceptionHandler>> = emptyList(),
+    preferred: Int? = null,
+): Int? = (listOfNotNull(preferred) + (0 until limit)).firstOrNull {
+    it < limit && it !in exclude && isRegisterDeadAt(start, it, tryBlocks)
 }
 
 /** The address of each instruction in 16-bit code units, payloads included. */
@@ -128,3 +145,17 @@ private fun Instruction.firstOperandIfRead(): List<Int> {
 
 /** Opcodes that may take a register pair. Counting the second register of every such operand is deliberate. */
 private fun Opcode.isWide(): Boolean = name.contains("wide") || name.contains("long") || name.contains("double")
+
+/**
+ * A register that is dead at [index], for a splice that needs one more value than the stock code leaves free.
+ * Position alone is not enough: YouTube Music 9.50 keeps the tab list iterator in the highest local register.
+ * [preferred] is the register the hook used before and is kept whenever it is dead.
+ */
+internal fun Method.deadScratchRegisterAt(index: Int, exclude: List<Int>, preferred: Int? = null): Int {
+    val implementation = implementation!!
+    return checkNotNull(
+        implementation.instructions.toList().findDeadRegisterAt(
+            index, minOf(16, implementation.registerCount), exclude, implementation.tryBlocks, preferred
+        )
+    ) { "no register is free for an injected hook in $this" }
+}

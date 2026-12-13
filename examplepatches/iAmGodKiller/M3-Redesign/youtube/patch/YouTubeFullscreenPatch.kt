@@ -28,8 +28,8 @@ private const val YOUTUBE_TSB_HELPER_CLASS =
 private const val ON_APPLY_WINDOW_INSETS_LISTENER_TYPE =
     "Landroid/view/View\$OnApplyWindowInsetsListener;"
 
-private const val REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY = "morphe_yt_remove_top_black_bar_entry"
-private const val TRANSPARENT_STATUS_BAR_PREFERENCE_KEY = "morphe_yt_transparent_status_bar_entry"
+private const val REMOVE_TOP_BLACK_BAR_SCREEN_KEY = "morphe_yt_remove_top_black_bar_screen"
+private const val TRANSPARENT_STATUS_BAR_SCREEN_KEY = "morphe_yt_transparent_status_bar_screen"
 
 private object YtFullscreenPlayerStableInsetsFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -319,23 +319,59 @@ val removeTopBlackBarPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_fullscreen_screen",
-            preferenceKey = REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY,
-            title = "Remove top black bar"
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_fullscreen_cutout_mode_entries",
+            entries = listOf("Always extend into cutout (Recommended)", "Short edges only"),
+            valuesName = "morphe_yt_fullscreen_cutout_mode_values",
+            values = listOf("ALWAYS", "SHORT_EDGES")
         )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_player_fullscreen_category",
+            screenKey = REMOVE_TOP_BLACK_BAR_SCREEN_KEY,
+            title = "Remove top black bar",
+            summary = "Extend YouTube into the status bar and display cutout on tablets and phones"
+        ) {
+            appendCategory(
+                key = "morphe_yt_fullscreen_cutout_cat",
+                title = "Fullscreen display cutout"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_fullscreen_black_bar_enabled",
+                    title = "Remove top black bar",
+                    summary = "Eliminate the black status bar band above YouTube on tablets and phones"
+                )
+                appendSwitch(
+                    key = "morphe_yt_fullscreen_portrait_only",
+                    title = "Portrait only",
+                    summary = "Apply only in portrait orientation and leave landscape untouched"
+                )
+                appendSwitch(
+                    key = "morphe_yt_fullscreen_collapse_scrim",
+                    title = "Hide status bar background scrim",
+                    summary = "Prevent YouTube's status bar background view from drawing over fullscreen video"
+                )
+                appendList(
+                    key = "morphe_yt_fullscreen_cutout_mode",
+                    title = "Display cutout mode",
+                    entriesArray = "morphe_yt_fullscreen_cutout_mode_entries",
+                    entryValuesArray = "morphe_yt_fullscreen_cutout_mode_values"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_fullscreen_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_fullscreen_black_bar_reset",
+                    title = "Reset fullscreen cutout settings",
+                    summary = "Restore fullscreen black bar settings to defaults"
+                )
+            }
+        }
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf(
-                "morphe_fullscreen_screen",
-                "morphe_player_fullscreen_screen",
-                "morphe_player_screen"
-            ),
-            preferenceKey = REMOVE_TOP_BLACK_BAR_PREFERENCE_KEY,
-            title = "Remove top black bar"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()
@@ -537,19 +573,67 @@ val transparentStatusBarYouTubePatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_general_screen",
-            preferenceKey = TRANSPARENT_STATUS_BAR_PREFERENCE_KEY,
-            title = "Transparent status bar"
-        )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_appearance_screen",
+            screenKey = TRANSPARENT_STATUS_BAR_SCREEN_KEY,
+            title = "Transparent status bar",
+            summary = "Edge-to-edge transparent status bar across Home, Subscriptions, Shorts, and Library"
+        ) {
+            appendCategory(
+                key = "morphe_yt_tsb_main_cat",
+                title = "Transparent status bar"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_tsb_enabled",
+                    title = "Enable transparent status bar",
+                    summary = "Draw feeds and backdrops cleanly behind the system status bar"
+                )
+                appendSwitch(
+                    key = "morphe_yt_tsb_transparent_top_bar",
+                    title = "Transparent top toolbar",
+                    summary = "Clear the top toolbar background so feeds bleed seamlessly underneath"
+                )
+                appendSwitch(
+                    key = "morphe_yt_tsb_transparent_shorts",
+                    title = "Transparent status bar on Shorts",
+                    summary = "Keep the status bar transparent while watching Shorts"
+                )
+                appendSwitch(
+                    key = "morphe_yt_tsb_suppress_scrims",
+                    title = "Remove status bar scrims",
+                    summary = "Suppress status bar color scrims and overlay bands"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_tsb_layout_cat",
+                title = "Insets & spacing"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_tsb_search_safe_padding",
+                    title = "Fix Search bar inset spacing",
+                    summary = "Keep exactly one status bar inset on the Search bar so it never overlaps the clock or double-gaps"
+                )
+                appendSeekBar(
+                    key = "morphe_yt_tsb_extra_top_padding_dp",
+                    title = "Extra top bar padding",
+                    summary = "Add extra top spacing below the status bar (0 to 24 dp)"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_tsb_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_tsb_reset",
+                    title = "Reset transparent status bar settings",
+                    summary = "Restore transparent status bar defaults"
+                )
+            }
+        }
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_general_screen", "morphe_navigation_screen"),
-            preferenceKey = TRANSPARENT_STATUS_BAR_PREFERENCE_KEY,
-            title = "Transparent status bar"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()

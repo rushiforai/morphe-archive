@@ -179,7 +179,7 @@ public final class PhotosLogger {
 
     public static String dumpDiagnostics() {
         StringBuilder sb = new StringBuilder();
-        sb.append("=== Photos X0R Diagnostics ===\n");
+        sb.append("=== Photos Aurora Diagnostics ===\n");
         sb.append("Bundle: ").append(BuildConfig.BUNDLE_VERSION)
                 .append(" | Applied: ").append(PhotosSettings.getAppliedCount())
                 .append(" | Active: ").append(PhotosSettings.getActiveFeatureCount())

@@ -382,7 +382,8 @@ class RemoveContactTest {
     }
 
     @Test fun aTapWithManyRegistersStillPassesItsOwnInARangeCall() {
-        val tap = tapMethod(registers = 20)
+        // if-ne names only v0 to v15, so with p1 in v19 the case is copied down first, the way d8 writes it.
+        val tap = tapMethod(TAP_BODY.replace("if-ne p1, v0, :done", "move/from16 v4, p1\nif-ne v4, v0, :done"), registers = 20)
         val before = tap.contactInstructions()
         tap.injectRemoveContact()
         assertTapHook(tap, before, "p0 in v18")
@@ -530,6 +531,33 @@ class RemoveContactTest {
         assertEquals(listOf(8 to 13, 9 to 0, 10 to 12, 11 to 1), (made - 4 until made).map { i ->
             (code[i] as TwoRegisterInstruction).let { it.registerA to it.registerB }
         })
+    }
+
+    @Test fun aRemovalThatMakesItsSetThroughAStaticCallKeepsThatCall() {
+        // 590: the one-key set comes from a static factory, where 589 called the set's constructor.
+        val factory = "LX/0zR;->A03(Ljava/lang/Object;)$CONTACT_SINGLE_SET"
+        val made = START_BODY.replace("new-instance v0, $CONTACT_SINGLE_SET", "invoke-static {v7}, $factory")
+            .replace("invoke-direct {v0, v7}, $SINGLE_SET_INIT", "move-result-object v0")
+        val recipe = assertNotNull(resolveRemoveContact(removeContactFixture(startClass(made), ownerOf(factory))))
+        assertEquals(factory, recipe.setFactory)
+        val code = removeContactBuilder(removeContactStub(), recipe).contactInstructions()
+        val call = code.indexOfFirst { it.ref() == factory }
+        assertEquals(Opcode.INVOKE_STATIC, code[call].opcode)
+        // The stub's key sits in v2 and its set goes to v6, the register the fetch reads it from.
+        assertEquals(listOf(2), code[call].args())
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[call + 1].opcode)
+        assertEquals(6, (code[call + 1] as OneRegisterInstruction).registerA)
+        assertEquals(6, code.single { it.ref() == FETCH_CALL }.args()[3])
+        assertTrue(code.none { it.ref() == SINGLE_SET_INIT || it.ref() == CONTACT_SINGLE_SET })
+        assertNull(removeContactFixture().let(::resolveRemoveContact)?.setFactory)
+
+        // A set nobody keeps, or one made both ways, is no removal this patch knows.
+        val dropped = made.replace("move-result-object v0\ninvoke-static {v2, v6, v5, v0, v1}", "invoke-static {v2, v6, v5, v0, v1}")
+        val both = START_BODY.replace("const/4 v1, 0x0", "invoke-static {v7}, $factory\nmove-result-object v1\nconst/4 v1, 0x0")
+        for ((case, body) in listOf("dropped" to dropped, "both" to both)) {
+            assertTrue(body != made && body != START_BODY, case)
+            assertNull(resolveRemoveContact(removeContactFixture(startClass(body), ownerOf(factory))), case)
+        }
     }
 
     @Test fun aChangedStubStopsThePatch() {

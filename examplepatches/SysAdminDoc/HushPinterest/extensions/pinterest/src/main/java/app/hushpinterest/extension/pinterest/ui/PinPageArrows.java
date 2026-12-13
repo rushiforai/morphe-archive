@@ -6,13 +6,16 @@
  */
 package app.hushpinterest.extension.pinterest.ui;
 
+import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
@@ -22,6 +25,8 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -31,6 +36,7 @@ import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /**
  * Arrows on pin pages (#48). A pin opened from a grid sits in Pinterest's pin pager, which a
@@ -38,10 +44,19 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * or after it the same way: the pager gets the key a keyboard's Alt and left or right arrow send,
  * which pages it like a swipe. An arrow shows only while the pager can move its way, so the first
  * pin, the last one loaded and a pager Pinterest has locked show fewer or none. Off or paused,
- * nothing shows.
+ * nothing shows. Either arrow can be dragged anywhere over the pin and stays there on every pin
+ * page until settings put it back, and `Plain arrows` draws them without their dark circle.
  */
 public final class PinPageArrows {
     private PinPageArrows() {}
+
+    /**
+     * Where the previous arrow was dragged to: its middle's share of the way across and down the
+     * pager's holder, so it keeps its place when the screen turns. Empty for its own spot.
+     */
+    public static final StringSetting PREVIOUS_SPOT = new StringSetting("hushpinterest_previous_arrow_spot", "", false, false);
+    /** The same for the next arrow. */
+    public static final StringSetting NEXT_SPOT = new StringSetting("hushpinterest_next_arrow_spot", "", false, false);
 
     static final String FAMILY = FamilyNames.SWIPE_TO_CLOSE_PINS;
     /** The pager class Pinterest's own pager extends, a library name that stays. */
@@ -59,6 +74,8 @@ public final class PinPageArrows {
      */
     private static final Map<View, WeakReference<Arrows>> HELD = new WeakHashMap<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** Counts pagers coming on the screen, so the newest pin page is known. Main thread only. */
+    private static long attaches;
 
     /** True when the arrows show: their hook went in and their switch is on. */
     static boolean on() {
@@ -69,6 +86,50 @@ public final class PinPageArrows {
             HookStatus.threw(FAMILY, "pin page arrows switch read", failure);
             return false;
         }
+    }
+
+    /** True when the arrows are drawn without their dark circle. */
+    static boolean plain() {
+        try {
+            return Utils.settingsReady() && Settings.PLAIN_ARROWS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "plain arrows switch read", failure);
+            return false;
+        }
+    }
+
+    /** True when either arrow sits somewhere it was dragged to. */
+    public static boolean moved() {
+        return spot(PREVIOUS_SPOT.get()) != null || spot(NEXT_SPOT.get()) != null;
+    }
+
+    /** Puts both arrows back at the sides, on a pin page open right now too. */
+    public static void putBack() {
+        PREVIOUS_SPOT.resetToDefault();
+        NEXT_SPOT.resetToDefault();
+        for (WeakReference<Arrows> held : new ArrayList<>(HELD.values())) {
+            Arrows arrows = held.get();
+            if (arrows != null) arrows.refresh();
+        }
+    }
+
+    /** A saved spot as its share across and down, or null when it's empty or not one. */
+    @Nullable
+    static float[] spot(@Nullable String saved) {
+        int comma = saved == null ? -1 : saved.indexOf(',');
+        if (comma <= 0) return null;
+        try {
+            float across = Float.parseFloat(saved.substring(0, comma));
+            float down = Float.parseFloat(saved.substring(comma + 1));
+            if (!(across >= 0 && across <= 1 && down >= 0 && down <= 1)) return null;
+            return new float[] {across, down};
+        } catch (NumberFormatException notASpot) {
+            return null;
+        }
+    }
+
+    static String spot(float across, float down) {
+        return String.format(Locale.US, "%.4f,%.4f", across, down);
     }
 
     /**
@@ -98,6 +159,24 @@ public final class PinPageArrows {
     static Arrows arrowsOf(View pager) {
         WeakReference<Arrows> held = HELD.get(pager);
         return held == null ? null : held.get();
+    }
+
+    /**
+     * The arrows of the pin page in front in [activity]: a pager on its screen, the one that came on
+     * last when more than one is. They work with their switch off too, since paging needs no arrow
+     * drawn. Null with no pin page showing there.
+     */
+    @Nullable
+    static Arrows inFront(@Nullable Activity activity) {
+        View decor = activity == null || activity.getWindow() == null ? null : activity.getWindow().peekDecorView();
+        if (decor == null) return null;
+        Arrows front = null;
+        for (WeakReference<Arrows> held : new ArrayList<>(HELD.values())) {
+            Arrows arrows = held.get();
+            if (arrows == null || !arrows.pager.isShown() || arrows.pager.getRootView() != decor) continue;
+            if (front == null || arrows.attached > front.attached) front = arrows;
+        }
+        return front;
     }
 
     /** [view] itself when it's a pager, or the first pager a few levels under it. */
@@ -143,6 +222,10 @@ public final class PinPageArrows {
         @Nullable ArrowMark next;
         @Nullable private ViewTreeObserver observer;
         private boolean pending;
+        private int side;
+        private int margin;
+        /** When the pager last came on the screen, in [attaches]. */
+        long attached;
 
         Arrows(ViewGroup pager) {
             this.pager = pager;
@@ -150,6 +233,7 @@ public final class PinPageArrows {
 
         @Override
         public void onViewAttachedToWindow(View view) {
+            attached = ++attaches;
             if (pending || previous != null) return;
             pending = true;
             pager.post(() -> {
@@ -172,14 +256,17 @@ public final class PinPageArrows {
             FrameLayout holder = (FrameLayout) parent;
             Context context = pager.getContext();
             float density = context.getResources().getDisplayMetrics().density;
-            int side = Math.round(SIDE_DP * density);
-            int margin = Math.round(MARGIN_DP * density);
+            side = Math.round(SIDE_DP * density);
+            margin = Math.round(MARGIN_DP * density);
+            int slop = ViewConfiguration.get(context).getScaledTouchSlop();
             ArrowMark back = new ArrowMark(context, density, false);
             back.setContentDescription(L10n.t("Previous pin"));
             back.setOnClickListener(clicked -> step(-1));
+            back.setOnTouchListener(new Drag(PREVIOUS_SPOT, slop));
             ArrowMark on = new ArrowMark(context, density, true);
             on.setContentDescription(L10n.t("Next pin"));
             on.setOnClickListener(clicked -> step(1));
+            on.setOnTouchListener(new Drag(NEXT_SPOT, slop));
             int at = holder.indexOfChild(pager) + 1;
             holder.addView(back, at, edge(side, margin, Gravity.START));
             holder.addView(on, at + 1, edge(side, margin, Gravity.END));
@@ -230,16 +317,143 @@ public final class PinPageArrows {
             refresh();
         }
 
-        /** Each arrow shows while the pager is on the screen and can move its way. */
+        /**
+         * Each arrow shows while the pager is on the screen and can move its way, plain or on its
+         * circle, at the spot it was dragged to or its own.
+         */
         void refresh() {
             try {
                 if (previous == null || next == null) return;
                 boolean shown = pager.isShown() && on();
                 show(previous, shown && pager.canScrollHorizontally(-1));
                 show(next, shown && pager.canScrollHorizontally(1));
+                boolean plain = plain();
+                previous.setPlain(plain);
+                next.setPlain(plain);
+                placeAt(previous, PREVIOUS_SPOT, Gravity.START);
+                placeAt(next, NEXT_SPOT, Gravity.END);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "refresh pin page arrows", failure);
             }
+        }
+
+        /**
+         * Lays [arrow] out at its saved spot, kept whole inside the holder, or at its own side with
+         * none. Nothing changes when it's already there, so a layout doesn't start another.
+         */
+        private void placeAt(ArrowMark arrow, StringSetting saved, int gravity) {
+            if (!(arrow.getParent() instanceof ViewGroup)) return;
+            ViewGroup holder = (ViewGroup) arrow.getParent();
+            float[] at = spot(saved.get());
+            FrameLayout.LayoutParams wanted;
+            if (at == null) {
+                wanted = edge(side, margin, gravity);
+            } else {
+                int width = holder.getWidth(), height = holder.getHeight();
+                if (width <= 0 || height <= 0) return;
+                wanted = new FrameLayout.LayoutParams(side, side, Gravity.LEFT | Gravity.TOP);
+                wanted.leftMargin = within(Math.round(at[0] * width - side / 2f), width - side);
+                wanted.topMargin = within(Math.round(at[1] * height - side / 2f), height - side);
+            }
+            if (!same(arrow.getLayoutParams(), wanted)) arrow.setLayoutParams(wanted);
+        }
+
+        private static int within(int value, int most) {
+            return Math.max(0, Math.min(value, Math.max(0, most)));
+        }
+
+        private static boolean same(@Nullable ViewGroup.LayoutParams now, FrameLayout.LayoutParams wanted) {
+            if (!(now instanceof FrameLayout.LayoutParams)) return false;
+            FrameLayout.LayoutParams was = (FrameLayout.LayoutParams) now;
+            return was.gravity == wanted.gravity && was.width == wanted.width && was.height == wanted.height
+                    && was.leftMargin == wanted.leftMargin && was.topMargin == wanted.topMargin
+                    && was.rightMargin == wanted.rightMargin && was.bottomMargin == wanted.bottomMargin;
+        }
+
+        /**
+         * Moves an arrow with the finger once it has gone past the touch slop and saves where it was
+         * let go. A touch that stays inside the slop is a tap, which pages as before; a drag never
+         * pages.
+         */
+        final class Drag implements View.OnTouchListener {
+            private final StringSetting saved;
+            private final int slop;
+            private float downX;
+            private float downY;
+            private boolean dragging;
+
+            Drag(StringSetting saved, int slop) {
+                this.saved = saved;
+                this.slop = slop;
+            }
+
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                try {
+                    switch (event.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downX = event.getRawX();
+                            downY = event.getRawY();
+                            dragging = false;
+                            view.setPressed(true);
+                            ViewParent parent = view.getParent();
+                            if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            float across = event.getRawX() - downX, down = event.getRawY() - downY;
+                            if (!dragging && across * across + down * down > (float) slop * slop) {
+                                dragging = true;
+                                view.setPressed(false);
+                            }
+                            if (dragging) follow(view, across, down);
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            view.setPressed(false);
+                            if (dragging) drop(view);
+                            else view.performClick();
+                            dragging = false;
+                            return true;
+                        case MotionEvent.ACTION_CANCEL:
+                            view.setPressed(false);
+                            view.setTranslationX(0);
+                            view.setTranslationY(0);
+                            dragging = false;
+                            return true;
+                        default:
+                            return true;
+                    }
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, "drag pin page arrow", failure);
+                    return false;
+                }
+            }
+
+            /** Shifts the arrow by the finger's way so far, never past the holder's edges. */
+            private void follow(View view, float across, float down) {
+                if (!(view.getParent() instanceof View)) return;
+                View holder = (View) view.getParent();
+                view.setTranslationX(Math.max(-view.getLeft(), Math.min(across, holder.getWidth() - view.getRight())));
+                view.setTranslationY(Math.max(-view.getTop(), Math.min(down, holder.getHeight() - view.getBottom())));
+            }
+
+            private void drop(View view) {
+                if (!(view.getParent() instanceof View)) return;
+                View holder = (View) view.getParent();
+                int width = holder.getWidth(), height = holder.getHeight();
+                if (width > 0 && height > 0) {
+                    float middleX = view.getLeft() + view.getTranslationX() + view.getWidth() / 2f;
+                    float middleY = view.getTop() + view.getTranslationY() + view.getHeight() / 2f;
+                    saved.save(spot(clamp(middleX / width), clamp(middleY / height)));
+                    HookStatus.counted(FAMILY, "pin page arrow dragged");
+                }
+                view.setTranslationX(0);
+                view.setTranslationY(0);
+                refresh();
+            }
+        }
+
+        private static float clamp(float share) {
+            return Math.max(0f, Math.min(1f, share));
         }
 
         private static void show(View arrow, boolean visible) {

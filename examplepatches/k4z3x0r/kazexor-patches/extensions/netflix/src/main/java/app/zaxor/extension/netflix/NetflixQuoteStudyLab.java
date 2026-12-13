@@ -193,7 +193,7 @@ public final class NetflixQuoteStudyLab {
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Netflix Anki CSV", csv));
                         Intent send = new Intent(Intent.ACTION_SEND);
                         send.setType("text/csv");
-                        send.putExtra(Intent.EXTRA_SUBJECT, "Netflix X0R Study Quotes (.csv)");
+                        send.putExtra(Intent.EXTRA_SUBJECT, "Netflix Aurora Study Quotes (.csv)");
                         send.putExtra(Intent.EXTRA_TEXT, csv);
                         activity.startActivity(Intent.createChooser(send,
                             vi ? "Xuất Flashcard Anki" : "Export Anki CSV"));

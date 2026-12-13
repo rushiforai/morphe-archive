@@ -84,6 +84,9 @@ address of anything the reader runs or typed in themselves.
 - [ ] `uv run test/check_extension_calls.py <patched.apk>` resolves every call.
 - [ ] `uv run test/test_request_parsing.py` passes.
 - [ ] **It is used on a device**, in phone and tablet mode, and in light and dark themes.
+- [ ] **Anything sized to a comment is tried in dual pane and in a thread opened on its own on a
+  tablet.** Sync sizes a comment's text from the whole screen, so anything that takes its width
+  from that figure needs `commentColumnPatch`.
 - [ ] **Backup, then Restore**, both to the end, if it touches the settings. The written file is
   valid JSON, holds the new keys, and holds no secret.
 - [ ] **A screen recording is started and its screens are opened.** Nothing private shows.

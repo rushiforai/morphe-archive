@@ -99,6 +99,8 @@ val saveMediaPatch = bytecodePatch(
     name = PATCH,
     description = "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every " +
         "page of a carousel too, and on a text post it saves the video that post links or quotes. " +
+        "Separate switches in Downloads, off at first, can also write the poster, the post's text and the " +
+        "replies Threads already loaded to a text file in Documents with each saved video. " +
         "Good for keeping posts you like. On by default. Turn it off in " +
         "HushThreads settings > Downloads.",
     default = true,

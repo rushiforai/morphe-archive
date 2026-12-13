@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.8.1** (`main`) · **85 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.1** (`main`) · **126 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -140,5 +140,55 @@
 | **Hide VIP Settings** | Filters the VIP-exclusive settings entry from the profile list. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Replaces Weibo Lite branding in string resources with Weibo. |
+
+---
+
+## 百度地图 (com.baidu.BaiduMap)
+
+**Supported versions:** `22.3.0`
+
+| Patch | Details |
+|---|---|
+| **Fix Signature Compatibility** | Uses the original APK certificate for local signature queries after re-signing. |
+| **Hide AI Tab** | Hides the changeable third navigation entry and its AI overlay. |
+| **Hide Home Event Entry** | Hides the floating promotional event entry on the home map. |
+| **Hide Home Feed** | Hides the home recommendation feed while preserving the route shortcuts and address controls. |
+| **Hide Home Search Hot Words** | Restores the default search hint instead of rotating or static recommended queries. |
+| **Hide Home Yellow Banner** | Hides the horizontal banner on the home map, including rotating banners and notices. |
+| **Hide Message Center Banner** | Hides the top promotional banner ad in the Message Center. |
+| **Hide Mine Banner** | Hides the activity banner card on the Mine page. |
+| **Hide Mine Campaigns** | Hides the campaigns card on the Mine page. |
+| **Hide Mine Car** | Hides the My Car card on the Mine page. |
+| **Hide Mine Car Logos** | Hides the navigation car logo recommendation card on the Mine page. |
+| **Hide Mine Contribution** | Hides the public contribution card on the Mine page. |
+| **Hide Mine Customer Service** | Hides the customer service card on the Mine page. |
+| **Hide Mine Daily Rewards** | Hides the daily rewards card on the Mine page. |
+| **Hide Mine Finance** | Hides the finance and vehicle recommendation card on the Mine page. |
+| **Hide Mine Footprint** | Hides the check-in button on the Mine page footprint card. |
+| **Hide Mine Level** | Hides all LV level badges on the Mine page. |
+| **Hide Mine Promotional Badges** | Hides promotional corner badges on common Mine page entries. |
+| **Hide Mine Promotions** | Hides the promotional operation card on the Mine page. |
+| **Hide Mine Sign-in** | Hides the sign-in button and cash reward prompt on the Mine page. |
+| **Hide Mine Sports** | Hides the Baidu Sports card on the Mine page. |
+| **Hide Mine Voice Recommendations** | Hides the voice pack recommendation cards on the Mine page. |
+| **Hide Nearby Corner Badges** | Hides promotional corner badges on Nearby page grid items. |
+| **Hide Nearby Floating Ad** | Hides the bottom-right floating ad widget on the Nearby page. |
+| **Hide Search AI Tab** | Hides the AI recommendation tab on the search results page. |
+| **Hide Search Corner Badges** | Hides promotional corner badges on the search page shortcuts. |
+| **Hide Search Detail AI Tab** | Hides the AI assistant tab on the place detail page. |
+| **Hide Search Detail Taxi Promotions** | Hides the taxi button promotional badge, banner and animation on the place detail page. |
+| **Hide Search Detail Toolbar Buttons** | Hides the write review and report buttons on the place detail toolbar. |
+| **Hide Search Trending Rank** | Hides the ranking card on the search page while retaining search history. |
+| **Hide Search Voice Bar** | Hides the floating voice prompt on the search page while retaining the keyboard. |
+| **Hide Splash Ads** | Skips the home map startup and resume advertisement display paths. |
+| **Hide Taxi Corner Badges** | Hides dynamic text badges on taxi home function shortcuts. |
+| **Hide Taxi Feed** | Hides promotional banners and the recommendation feed on the taxi home page. |
+| **Hide Taxi Floating Ad** | Hides the floating promotion on the phone taxi map page. |
+| **Hide Taxi Hot Pickup Label** | Hides the popular pickup location label while preserving the address and other status hints. |
+| **Hide Taxi My Promotions** | Hides coupon and badge entries and the promotional banner in the taxi user center. |
+| **Hide Taxi Notice Banner** | Hides the promotional notice banner on the taxi home page. |
+| **Hide Taxi Security Center Icon** | Hides the security center shortcut on the taxi home map without disabling other safety features. |
+| **Hide Taxi VIP Avatar Frame** | Uses the normal avatar layout instead of the VIP avatar decoration on taxi pages. |
+| **Hide Version Update Dialog** | Hides the optional application update dialog without changing the update-check flow. |
 
 ---

@@ -169,6 +169,7 @@ call_captions_shown	Hiện phụ đề bằng: %1$s
 call_captions_shown_title	Hiện phụ đề bằng
 call_captions_shown_hint	Phụ đề được dịch ngay trên điện thoại sang ngôn ngữ này. Danh sách là những gì điện thoại báo, và hàng cuối mở các ngôn ngữ khác mà nó biết.
 call_captions_phone_language	Ngôn ngữ của điện thoại (%1$s)
+call_captions_detect	Tự nhận diện ngôn ngữ
 call_captions_untranslated_choice	Giữ nguyên, không dịch
 call_captions_loading	Đang xem điện thoại của bạn có gì
 call_captions_download	%1$s (tải xuống trước)
@@ -1199,6 +1200,8 @@ passkey_login.title	Bỏ qua đăng nhập bằng mã khóa
 passkey_login.description	Khi đăng nhập, mã khóa trên điện thoại này không còn được đưa ra nữa, nên Facebook quay lại cách yêu cầu bạn phê duyệt lần đăng nhập từ một thiết bị khác mà bạn đang đăng nhập, giống như với tài khoản không có mã khóa. Messenger đã vá không thể vượt qua bước kiểm tra mã khóa của Facebook, và đó là lý do một số lần đăng nhập cứ quay vòng ở bước kiểm tra bằng trình duyệt. Khi bật, Messenger cũng không dùng được mã khóa cho bản sao lưu được mã hóa, vì vậy hãy để tắt trừ khi một lần đăng nhập bị kẹt. Nhấn giữ biểu tượng Messenger trên màn hình chính để mở phần cài đặt này mà không cần đăng nhập.
 recovery_code_row.title	Hiện tùy chọn mã 40 ký tự
 recovery_code_row.description	Hiện tùy chọn tạo mã 40 ký tự của Messenger trong phần cài đặt đoạn chat mã hóa khi tài khoản của bạn không có tùy chọn này. Phần còn lại của trang không đổi.
+secure_storage_rows.title	Hiện tùy chọn tắt và xóa bộ nhớ an toàn
+secure_storage_rows.description	Thêm tùy chọn của Messenger để tắt bộ nhớ an toàn vào mục Lưu trữ tin nhắn khi tài khoản của bạn ẩn nó, và tùy chọn xóa sau khi đã tắt. Messenger sẽ hỏi trước khi thay đổi bất cứ điều gì.
 material_you.title	Chủ đề Material You
 material_you.description	Trong Android 12 trở lên, tô màu chế độ tối của Messenger theo bảng màu hình nền; trong Android 11, sử dụng màu xanh lam cố định. Vui lòng bật chế độ tối trong Messenger trước. Chế độ sáng giữ nguyên màu trừ khi bạn bật Màu nhấn cho chế độ sáng.
 avatar_shape.title	Ảnh đại diện hình vuông

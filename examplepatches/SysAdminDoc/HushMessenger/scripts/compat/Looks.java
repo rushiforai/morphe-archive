@@ -55,11 +55,11 @@ import static compat.Drawer.*;
 /** Looks: the tab bar, avatar shape and story rings. */
 final class Looks {
 
-    // 588's numbering (587 read 0x0101055600014560, 0x0101039000033352 and 0x0101039000003351).
-    static final long FLOATING_TAB_BAR_FLAG = 0x010105590001470eL;
-    static final long CHATS_SCROLL_AWAY_FLAG = 0x01010390000333f8L;
+    // 589's numbering (588 read 0x010105590001470e, 0x01010390000333f8 and 0x01010390000033f7).
+    static final long FLOATING_TAB_BAR_FLAG = 0x0101055400014977L;
+    static final long CHATS_SCROLL_AWAY_FLAG = 0x0101038a0003344cL;
     // The Chats page's slide answer, which the bar's frame asks before a scroll may move the bar at all.
-    static final long CHATS_SLIDE_FLAG = 0x01010390000033f7L;
+    static final long CHATS_SLIDE_FLAG = 0x0101038a0000344bL;
     static final String FUNCTION0 = "Lkotlin/jvm/functions/Function0;";
     static final List<String> TAB_BAR_BUILDER_PARAMETERS =
         List.of("Landroid/content/Context;", "Lcom/facebook/auth/usersession/FbUserSession;", "Z");
@@ -143,10 +143,19 @@ final class Looks {
             int column = mediaTarget(code, at + 5);
             int first = at;
             while (first - 1 > flag && code.get(first - 1).getOpcode() == Opcode.IF_NEZ) first--;
-            if (column <= at + 6 || first == at || mediaTarget(code, first) != at + 6) continue;
-            boolean rest = true;
-            for (int i = first + 1; i < at; i++) if (mediaTarget(code, i) != column) rest = false;
-            if (!rest) continue;
+            if (column <= at + 6 || first == at) continue;
+            int rest = first + 1;
+            if (mediaTarget(code, first) != at + 6) {
+                // 589 moved the overlay's if-nez out of the run, to just before the one goto onto the run's start.
+                int onto = -1, gotos = 0;
+                for (int i = 0; i < code.size(); i++)
+                    if (OVERLAY_GOTOS.contains(code.get(i).getOpcode()) && mediaTarget(code, i) == first) { onto = i; gotos++; }
+                if (gotos != 1 || onto <= flag + 2 || code.get(onto - 1).getOpcode() != Opcode.IF_NEZ || mediaTarget(code, onto - 1) != at + 6) continue;
+                rest = first;
+            }
+            boolean toColumn = true;
+            for (int i = rest; i < at; i++) if (mediaTarget(code, i) != column) toColumn = false;
+            if (!toColumn) continue;
             if (gate >= 0) return -1;
             gate = at + 5;
         }
@@ -186,6 +195,8 @@ final class Looks {
      */
     static int tabBarScrollAwayReturn(Method method) {
         if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || !method.getParameterTypes().isEmpty() || !"Z".equals(method.getReturnType())) return -1;
+        int either = chatsPageEither(method);
+        if (either >= 0) return either;
         var code = instructions(method);
         int end = code.size() - 1;
         if (end < 3 || code.get(end).getOpcode() != Opcode.RETURN) return -1;
@@ -232,11 +243,45 @@ final class Looks {
         return true;
     }
 
+    static final Set<Opcode> OVERLAY_GOTOS = EnumSet.of(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32);
+
+    /**
+     * 589's form of a Chats page answer, where the flag is one way to a yes: its one read through the config interface
+     * right after a cast, then an if-nez on the answer to a const/4 1 and its return, nothing landing on the
+     * if-nez. The if-nez's index, or -1. Mirrors TabBar.kt's chatsPageEither.
+     */
+    static int chatsPageEither(Method method) {
+        var code = instructions(method);
+        int at = -1, loads = 0;
+        for (int i = 0; i < code.size(); i++) {
+            Long read = wide(code.get(i));
+            if (code.get(i).getOpcode() == Opcode.CONST_WIDE && read != null && (read == CHATS_SCROLL_AWAY_FLAG || read == CHATS_SLIDE_FLAG)) { at = i; loads++; }
+        }
+        if (loads != 1 || at + 6 >= code.size()) return -1;
+        int flag = register(code.get(at));
+        var cast = code.get(at + 1);
+        var call = code.get(at + 2);
+        String config = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;";
+        if (cast.getOpcode() != Opcode.CHECK_CAST || !config.equals(ref(cast)) || register(cast) == flag || register(cast) == flag + 1 ||
+            call.getOpcode() != Opcode.INVOKE_INTERFACE || !(((ReferenceInstruction) call).getReference() instanceof MethodReference check) ||
+            !config.equals(check.getDefiningClass()) || !"Z".equals(check.getReturnType()) || !inboxParams(check).equals(List.of("J")) ||
+            !reads(call).equals(List.of(register(cast), flag, flag + 1))) return -1;
+        int gate = at + 4;
+        if (code.get(at + 3).getOpcode() != Opcode.MOVE_RESULT || code.get(gate).getOpcode() != Opcode.IF_NEZ ||
+            register(code.get(gate)) != register(code.get(at + 3)) || register(code.get(gate)) > 15 || mediaTargets(method).contains(gate)) return -1;
+        int yes = mediaTarget(code, gate);
+        if (yes <= gate || yes + 1 >= code.size() || code.get(yes).getOpcode() != Opcode.CONST_4 ||
+            ((NarrowLiteralInstruction) code.get(yes)).getNarrowLiteral() != 1 || code.get(yes + 1).getOpcode() != Opcode.RETURN ||
+            register(code.get(yes + 1)) != register(code.get(yes))) return -1;
+        return gate;
+    }
+
     /** The flag a Chats page answer reads, or null when the method isn't one. */
     static Long chatsPageFlag(Method method) {
         int end = tabBarScrollAwayReturn(method);
         if (end < 0) return null;
         var code = instructions(method);
+        if (code.get(end).getOpcode() == Opcode.IF_NEZ) return wide(code.get(end - 4));
         return wide(code.get(code.get(end - 3).getOpcode() == Opcode.CHECK_CAST ? end - 4 : end - 3));
     }
 
@@ -257,7 +302,7 @@ final class Looks {
             if (!"Z".equals(call.getReturnType()) || !call.getParameterTypes().isEmpty()) continue;
             if (slideName != null && (!slideName.equals(call.getName()) || !pageInterfaces.contains(call.getDefiningClass()))) continue;
             int check = -1;
-            for (int i = at + 1; i <= at + 4; i++) if (slideFunctionCheck(code, i)) { check = i; break; }
+            for (int i = at + 1; i <= at + 4; i++) if (slideFunctionCheck(code, i) >= 0) { check = i; break; }
             if (check < 0) continue;
             boolean plain = true;
             for (int i = at + 1; i < check; i++) {
@@ -266,7 +311,7 @@ final class Looks {
             }
             if (!plain) continue;
             if (gate >= 0) return -1;
-            gate = check + 3;
+            gate = slideFunctionCheck(code, check);
         }
         if (gate < 0) return -1;
         int answer = register(code.get(gate));
@@ -274,19 +319,37 @@ final class Looks {
         return mediaTargets(method).contains(gate) ? -1 : gate;
     }
 
-    /** A Function0 read from a field, unboxed to a yes or no by a static helper, and an if-eqz forward on the answer. */
-    static boolean slideFunctionCheck(List<Instruction> code, int at) {
-        if (at + 3 >= code.size()) return false;
+    /**
+     * A Function0 read from a field, unboxed to a yes or no, and an if-eqz forward on the answer: the if-eqz's index, or
+     * -1. 588 unboxes through a static (Function0) boolean helper; 589 inlines invoke(), a cast to Boolean and booleanValue().
+     */
+    static int slideFunctionCheck(List<Instruction> code, int at) {
+        if (at + 3 >= code.size()) return -1;
         if (code.get(at).getOpcode() != Opcode.IGET_OBJECT ||
-            !(((ReferenceInstruction) code.get(at)).getReference() instanceof FieldReference field) || !FUNCTION0.equals(field.getType())) return false;
+            !(((ReferenceInstruction) code.get(at)).getReference() instanceof FieldReference field) || !FUNCTION0.equals(field.getType())) return -1;
         var unbox = code.get(at + 1);
-        if (unbox.getOpcode() != Opcode.INVOKE_STATIC || !(((ReferenceInstruction) unbox).getReference() instanceof MethodReference helper)) return false;
-        var types = new ArrayList<String>();
-        for (var t : helper.getParameterTypes()) types.add(t.toString());
-        if (!"Z".equals(helper.getReturnType()) || !types.equals(List.of(FUNCTION0)) || !reads(unbox).equals(List.of(register(code.get(at))))) return false;
-        int answer = register(code.get(at + 2));
-        return code.get(at + 2).getOpcode() == Opcode.MOVE_RESULT && code.get(at + 3).getOpcode() == Opcode.IF_EQZ &&
-            register(code.get(at + 3)) == answer && mediaTarget(code, at + 3) > at + 3;
+        if (!(unbox instanceof ReferenceInstruction ur) || !(ur.getReference() instanceof MethodReference helper) ||
+            !reads(unbox).equals(List.of(register(code.get(at))))) return -1;
+        int result;
+        if (unbox.getOpcode() == Opcode.INVOKE_STATIC) {
+            var types = new ArrayList<String>();
+            for (var t : helper.getParameterTypes()) types.add(t.toString());
+            if (!"Z".equals(helper.getReturnType()) || !types.equals(List.of(FUNCTION0))) return -1;
+            result = at + 2;
+        } else {
+            if (unbox.getOpcode() != Opcode.INVOKE_INTERFACE || !(FUNCTION0 + "->invoke()Ljava/lang/Object;").equals(helper.toString()) || at + 6 >= code.size()) return -1;
+            int box = register(code.get(at + 2));
+            if (code.get(at + 2).getOpcode() != Opcode.MOVE_RESULT_OBJECT || code.get(at + 3).getOpcode() != Opcode.CHECK_CAST ||
+                register(code.get(at + 3)) != box || !"Ljava/lang/Boolean;".equals(ref(code.get(at + 3))) ||
+                code.get(at + 4).getOpcode() != Opcode.INVOKE_VIRTUAL || !"Ljava/lang/Boolean;->booleanValue()Z".equals(ref(code.get(at + 4))) ||
+                !reads(code.get(at + 4)).equals(List.of(box))) return -1;
+            result = at + 5;
+        }
+        if (result + 1 >= code.size()) return -1;
+        int answer = register(code.get(result));
+        int gate = result + 1;
+        return code.get(result).getOpcode() == Opcode.MOVE_RESULT && code.get(gate).getOpcode() == Opcode.IF_EQZ &&
+            register(code.get(gate)) == answer && mediaTarget(code, gate) > gate ? gate : -1;
     }
 
     /**

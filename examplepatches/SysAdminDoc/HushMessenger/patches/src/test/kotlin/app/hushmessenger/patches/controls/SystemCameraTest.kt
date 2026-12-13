@@ -388,6 +388,21 @@ class SystemCameraTest {
         val moved = fixtureMethod("LX/5fb;->A02(LX/6NI;${ACTIVATE_CAMERA}LX/6iH;)V", helperBody.replace("p0, $ACTIVATE_CAMERA", "p1, $ACTIVATE_CAMERA")
             .replace("{p2, v1, p1}", "{p2, v1, p0}"), registers = 7, flags = STATIC)
         assertEquals(null, moved.captureLauncherType())
+        // 590's helper (LX/9ez;->A01) takes the capabilities first and the event right after them.
+        val capable = "LX/9ez;->A01($CAPABILITIES${ACTIVATE_CAMERA}LX/6NI;LX/6iH;)V"
+        val helper590 = fixtureMethod(capable, helperBody.replace("p0, $ACTIVATE_CAMERA", "p1, $ACTIVATE_CAMERA")
+            .replace("{p2, v1, p1}", "{p3, v1, p2}"), registers = 8, flags = STATIC)
+        assertEquals("LX/6iH;", helper590.captureLauncherType())
+        injectAndCheck(helper590, capable)
+        // The event after anything else first, or two places after the capabilities, is still no capture helper.
+        val elsewhere = mapOf(
+            "LX/9ez;->A02(LX/6NI;$CAPABILITIES${ACTIVATE_CAMERA}LX/6iH;)V" to "{p3, v1, p0}",
+            "LX/9ez;->A03(${CAPABILITIES}LX/6NI;${ACTIVATE_CAMERA}LX/6iH;)V" to "{p3, v1, p1}",
+        )
+        for ((id, launch) in elsewhere) {
+            val body = helperBody.replace("p0, $ACTIVATE_CAMERA", "p2, $ACTIVATE_CAMERA").replace("{p2, v1, p1}", launch)
+            assertEquals(null, fixtureMethod(id, body, registers = 8, flags = STATIC).captureLauncherType(), id)
+        }
     }
 
     @Test fun aBranchOntoTheLauncherStartStopsThePatch() {

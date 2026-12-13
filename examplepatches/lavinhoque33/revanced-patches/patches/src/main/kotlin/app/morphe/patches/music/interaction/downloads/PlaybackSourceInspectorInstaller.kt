@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-23.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-22.
  */
 package app.morphe.patches.music.interaction.downloads
@@ -56,10 +57,13 @@ private data class PlaybackAbi(
     val audio: String,
     val chunkSource: String,
     val chunkFactory: String,
+    /** The coordinator's active-clip setter; R8 renamed it from `e` to `f` in 9.50. */
+    val setter: String = "e",
 )
 
 /** Same stock active-clip setter and track event across these versions, with obfuscated field names. */
 private fun playbackAbi(version: String): PlaybackAbi = when (version) {
+    "9.50.51" -> PlaybackAbi("Lzam;", "m", "Lzhp;", "y", "G", "r", "Lzea;", "i", setter = "f")
     "9.45.51" -> PlaybackAbi("Lyxv;", "m", "Lzbx;", "x", "F", "q", "Lzbe;", "i")
     "9.40.51" -> PlaybackAbi("Lyun;", "m", "Lyyk;", "w", "E", "q", "Lyxr;", "i")
     "9.15.51" -> PlaybackAbi("Laugf;", "o", "Lauoc;", "w", "F", "r", "Laumu;", "e")
@@ -87,7 +91,7 @@ internal fun BytecodePatchContext.preparePlaybackSourceInspector(fileReader: Cla
     val abi = playbackAbi(packageMetadata.versionName)
     val coordinator = mutableClassDefBy(abi.coordinator)
     val playback = mutableClassDefBy(abi.playback)
-    val setter = coordinator.methods.single { it.name == "e" && it.parameterTypes == listOf(abi.playback) &&
+    val setter = coordinator.methods.single { it.name == abi.setter && it.parameterTypes == listOf(abi.playback) &&
         it.returnType == "V" }
     val setterCode = setter.implementation!!.instructions
     val activeField = coordinator.fields.single { it.name == abi.current && it.type == abi.playback }

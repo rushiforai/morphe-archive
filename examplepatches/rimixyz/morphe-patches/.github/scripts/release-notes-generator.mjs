@@ -26,6 +26,11 @@ export const APP_REGISTRY = [
     aliases: ["17track", "seventrack", "yqtrack"],
   },
   {
+    name: "AmpereFlow",
+    emoji: "🔋",
+    aliases: ["ampereflow", "ampere-flow", "ampere flow", "batterymeter"],
+  },
+  {
     name: "Auto Clicker (for Games)",
     emoji: "🕹️",
     aliases: [
@@ -101,6 +106,11 @@ export const APP_REGISTRY = [
     aliases: ["notisave"],
   },
   {
+    name: "Period Calendar",
+    emoji: "🩸",
+    aliases: ["period-calendar", "periodcalendar", "period calendar"],
+  },
+  {
     name: "POCO Launcher",
     emoji: "🏠",
     aliases: ["poco-launcher", "pocolauncher", "poco launcher"],
@@ -123,6 +133,11 @@ export const APP_REGISTRY = [
     name: "Retro Bowl",
     emoji: "🏈",
     aliases: ["retro-bowl", "retrobowl", "retro bowl"],
+  },
+  {
+    name: "Sleep Cycle",
+    emoji: "🌙",
+    aliases: ["sleep-cycle", "sleepcycle", "sleep cycle"],
   },
   {
     // Placed before "The Catapult" since the shorter name is a substring of the "2" variant.
@@ -156,6 +171,16 @@ export const APP_REGISTRY = [
     name: "The Day Before",
     emoji: "🗓️",
     aliases: ["the-day-before", "thedaybefore", "the day before"],
+  },
+  {
+    name: "Action Notch",
+    emoji: "📱",
+    aliases: ["action-notch", "actionnotch", "action notch", "touch-the-notch", "touchthenotch"],
+  },
+  {
+    name: "TheNotch",
+    emoji: "🏝️",
+    aliases: ["thenotch", "the-notch", "the notch", "thenotch-dynamic-island"],
   },
   {
     name: "TDM",

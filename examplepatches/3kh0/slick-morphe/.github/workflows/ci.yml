@@ -30,8 +30,34 @@ jobs:
           path: work
           key: ${{ runner.os }}-${{ matrix.check }}-${{ hashFiles(format('{0}.sh', matrix.check)) }}
       - run: bash ${{ matrix.check }}.sh
+      - name: Fetch private Slack fixtures
+        id: fixtures
+        if: >-
+          matrix.check == 'build' && runner.os == 'Linux' &&
+          github.event_name == 'push' && github.repository == '3kh0/slick-morphe' &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        uses: actions/checkout@v7
+        with:
+          repository: 3kh0/slick-morphe-fixtures
+          ref: a0983954dd6f179c64282b32e72910ae7219a42a
+          ssh-key: ${{ secrets.SLACK_FIXTURES_KEY }}
+          persist-credentials: false
+          path: fixtures
+      - name: Patch every supported Slack build
+        if: steps.fixtures.outcome == 'success'
+        run: bash test-patches.sh
       - if: matrix.check == 'build' && runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: slick-android
           path: dist/*.mpp
+
+  release:
+    needs: check
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    secrets:
+      MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+      MLDSA_SIGNING_KEY: ${{ secrets.MLDSA_SIGNING_KEY }}

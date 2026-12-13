@@ -26,6 +26,8 @@ public final class SettingsStyle {
     public static final int BACK_TOUCH_TARGET_DP = 48;
 
     private final Context context;
+    private final float density;
+    private final java.util.Map<Long, Drawable> iconCache = new java.util.HashMap<>();
     public final int screenBackground;
     public final int cardSurface;
     public final int divider;
@@ -48,6 +50,7 @@ public final class SettingsStyle {
                          Typeface regularTypeface,
                          Typeface mediumTypeface) {
         this.context = context;
+        this.density = context.getResources().getDisplayMetrics().density;
         this.screenBackground = screenBackground;
         this.cardSurface = cardSurface;
         this.divider = divider;
@@ -60,11 +63,10 @@ public final class SettingsStyle {
     }
 
     public int dp(float value) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                value,
-                context.getResources().getDisplayMetrics()
-        ));
+        // Same conversion as TypedValue.applyDimension(DIP, ...) but without
+        // re-reading DisplayMetrics on every call: building one menu issues
+        // thousands of dp() calls on the UI thread.
+        return Math.round(value * density);
     }
 
     public TextView text(String value, float sizeSp, int color, Typeface typeface) {
@@ -95,6 +97,16 @@ public final class SettingsStyle {
         if (resourceId == 0) {
             return null;
         }
+        // Menus reuse a handful of icons across dozens of rows (every camera
+        // row shares one). Cache the tinted drawable instead of decoding and
+        // mutating it per row. Sharing one instance is safe here: every use
+        // is an ImageView, which resets the drawable bounds to its own size
+        // before drawing.
+        long key = (((long) resourceId) << 32) | (tint & 0xFFFFFFFFL);
+        Drawable cached = iconCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
         Drawable drawable = context.getDrawable(resourceId);
         if (drawable == null) {
             return null;
@@ -103,6 +115,7 @@ public final class SettingsStyle {
         if (tint != 0) {
             drawable.setTint(tint);
         }
+        iconCache.put(key, drawable);
         return drawable;
     }
 

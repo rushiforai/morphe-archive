@@ -160,6 +160,7 @@ val gameReviewPatch = patch(
         // If the app is about to build an item of our own review from data it cannot replay (no
         // played move / unconvertible suggestion), return a neutral "book" item instead of
         // crashing. chess.com's own reviews build theirs as before.
+        val itemType = GameReviewV2V0JFingerprint.method.returnType
         GameReviewV2V0JFingerprint.method.addInstructions(
             0,
             """
@@ -168,12 +169,12 @@ val gameReviewPatch = patch(
                 invoke-static { v0, v1 }, $EXTENSION_CLASS->shouldUseDummyMove(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :proceed
-                const-class v0, Lcom/chess/gamereview/api/d;
+                const-class v0, $itemType
                 move-object/from16 v1, p1
                 invoke-static { v0, v1 }, $EXTENSION_CLASS->buildDummyMoveResult(Ljava/lang/Class;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
                 if-eqz v0, :proceed
-                check-cast v0, Lcom/chess/gamereview/api/d;
+                check-cast v0, $itemType
                 return-object v0
                 :proceed
                 nop

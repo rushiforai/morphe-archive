@@ -187,6 +187,8 @@ private val ANDROID_IDS = mapOf(
     "readPermission" to 0x01010007,
     "writePermission" to 0x01010008,
     "enabled" to 0x0101000e,
+    "exported" to 0x01010010,
+    "targetActivity" to 0x01010202,
     "authorities" to 0x01010018,
     "value" to 0x01010024,
 )

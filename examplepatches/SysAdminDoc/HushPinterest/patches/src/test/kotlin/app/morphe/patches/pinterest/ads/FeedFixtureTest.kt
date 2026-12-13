@@ -88,7 +88,7 @@ class FeedFixtureTest {
             assertEquals(build.name, 3, feedListHoldersHooked)
             for (flag in listOf("hideAds", "feedAds", "adViews", "googleAds", "metaAds", "interstitialAds", "hideAiPins", "feedAiPins", "hideShopping", "feedShopping", "closeupShopping",
                     "filterFeed", "feedVideoPins", "feedMutedWords", "feedSavedPins", "feedSavedSearch", "feedSavedRelated", "feedSeenPins", "feedHomeSuggestions",
-                    "feedbackFlyout", "feedBlockedPeople", "aiLabel", "aiLabelFirst")) assertFlag(context, flag)
+                    "feedbackFlyout", "feedBlockedPeople", "boardsOpenOnSaves", "aiLabel", "aiLabelFirst", "blurAiPins", "blurFilteredPins")) assertFlag(context, flag)
             // #6: Shop the look under a pin is a closeup module of its own, and Hide shopping folds it.
             val shopTheLook = classes.filter { it.isShopTheLookModule() }
             assertEquals("${build.name}: $SHOP_THE_LOOK_COMPONENT modules", 1, shopTheLook.size)
@@ -170,6 +170,24 @@ class FeedFixtureTest {
             val pinOf = context.mutableClassDefBy("$EXTENSION_PACKAGE/ads/SeenPins;").methods.single { it.name == "pinOf" }
             val reads = pinOf.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
             assertEquals(build.name, cells.pins.flatMap { listOf(it.definingClass, it.definingClass, it.toString()) }, reads)
+            // Blur AI pins: the one whole pin cell (d2y on 14.46.0) hands its draw, touch and click to the
+            // hooks first thing, and the stubs read its pin and draw it through its own methods.
+            val blur = context.blurCells()
+            assertEquals("${build.name}: blurred pin cells", 1, blur.size)
+            for ((method, hook) in blur.flatMap { listOf(it.draw to BLURRED_DRAW_HOOK, it.touch to BLURRED_TOUCH_HOOK, it.click to BLURRED_CLICK_HOOK) }) {
+                val body = context.mutable(method).implementation!!.instructions.toList()
+                assertEquals("${build.name}: ${method.definingClass}->${method.name}", hook, (body[0] as ReferenceInstruction).reference.toString())
+                assertEquals(build.name, 1, context.mutable(method).calls().count { "$it" == hook })
+            }
+            context.installBlurCells(blur)
+            for (method in blur.flatMap { listOf(it.draw, it.touch, it.click) }) {
+                assertEquals("${build.name}: the blur hooks go in once", 1, context.mutable(method).calls().count { it.definingClass == BLURRED_PINS })
+            }
+            val blurred = context.mutableClassDefBy(BLURRED_PINS).methods
+            val pinReads = blurred.single { it.name == "pinOf" }.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertEquals(build.name, blur.flatMap { listOf(it.pin.definingClass, it.pin.definingClass, it.pin.toString()) }, pinReads)
+            val draws = blurred.single { it.name == "drawPin" }.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertEquals(build.name, blur.flatMap { listOf(it.draw.definingClass, it.draw.definingClass, it.draw.toString()) }, draws)
             assertBlockedPeopleHooked(build, context)
             // #34: every read of search's and More to explore's field lists hands the list through the
             // hook right where it's kept, each search page goes through it first, and so does each item
@@ -221,7 +239,7 @@ class FeedFixtureTest {
             assertEquals(build.name, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN), asked.subList(1, 5).map { it.opcode })
             // The pin-open interstitial asks two questions in one class: the killswitch read answers
             // true and the house-or-Google experiment check answers false, each before Pinterest's code.
-            // 14.46.0's check (w6o.b) names only the house experiment and says yes to Google's kinds.
+            // 14.46.0's check (w6o.b, rjo.d on 14.47.0) names only the house experiment and says yes to Google's kinds.
             fun strings(method: Method) = method.implementation?.instructions
                 ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet() ?: emptySet()
             val killswitch = classes.flatMap { it.methods }.single { method -> !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -288,6 +306,27 @@ class FeedFixtureTest {
                         method.calls().none { it.definingClass == "$EXTENSION_PACKAGE/ads/BlockedPeople;" })
                 }
             }
+        }
+    }
+
+    // Without the board's tab select nothing can keep a board on All saves, so that switch stays out
+    // with a warning and the rest of Filter feed goes in.
+    @Test
+    fun `a build without the board's tab select leaves Open boards on All saves out and the rest in`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val (classes, _) = read(build)
+            val select = PatchContexts.of(classes).savesFirstOrNull()!!.select
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.filter { it.type != select.definingClass })
+            val warnings = PatchLogCapture.warnings {
+                feedListHookPatch.execute(context)
+                filterFeedPatch.execute(context)
+            }
+            val left = warnings.filter { "All saves" in it }
+            assertEquals("${build.name}: $warnings", 1, left.size)
+            assertTrue(left.single(), "the board's tab select" in left.single())
+            assertFlag(context, "boardsOpenOnSaves", 0)
+            assertFlag(context, "feedMutedWords")
+            assertFlag(context, "filterFeed")
         }
     }
 
@@ -420,19 +459,24 @@ class FeedFixtureTest {
     }
 
     /**
-     * What makes a yes from the killswitch safe: the static gate that opens a tapped pin reads it
-     * before it asks the experiments, a yes branches past that question, and the gate has the
-     * KILL_SWITCH path that opens the pin with no ad. The killswitch's other readers are the launch
-     * prefetch and the prefetch stop in its own class, plus, from 14.46.0, a delayed start-up step in
-     * a merged coroutine (`pp.invokeSuspend`, `q90`'s) that starts the class's own prefetch coroutine
-     * (`r6o`) for the PROD kind without asking the experiments; a yes has to skip that start. A
-     * reader beyond those is a trigger nobody has traced, and one gate missing its open call would
-     * leave a tapped pin doing nothing.
+     * What makes a yes from the killswitch safe: the gate that opens a tapped pin (the one reader
+     * handed the pin's open call as a `Function0`) reads it before it asks the experiments, a yes
+     * branches past that question, and a KILL_SWITCH result opens the pin with no ad. Up to 14.46.0
+     * the gate is static (`nem.M0` there) and holds the KILL_SWITCH path itself. 14.47.0 moves its
+     * body into the killswitch's own class (`rjo.h`, behind the static `xbl.x0`) and builds the
+     * result in a sibling (`rjo.a`, which the side-swipe preparer `pno` calls too) that answers a
+     * yes with the KILL_SWITCH result before it asks anything. The killswitch's other readers are
+     * the launch prefetch and the prefetch stop in its own class, plus, from 14.46.0, a delayed
+     * start-up step in a merged coroutine (`vp.invokeSuspend` on 14.47.0) that starts the class's
+     * own prefetch coroutine (`mjo`) for the PROD kind without asking the experiments; a yes has to
+     * skip that start. A reader beyond those is a trigger nobody has traced, and a gate missing its
+     * open call would leave a tapped pin doing nothing.
      */
     private fun assertInterstitialGate(build: File, killswitch: Method, experiment: Method) {
         fun call(instruction: Instruction) = ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+        fun signature(method: Method) = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
         val read = "${killswitch.definingClass}->${killswitch.name}()Z"
-        val ask = "${experiment.definingClass}->${experiment.name}(${experiment.parameterTypes.joinToString("")})Z"
+        val ask = signature(experiment)
         // By its parts rather than its text, since this reads every call in the APK.
         val readers = FixtureDex.methodsWhere(build, { true }) { method ->
             method.implementation?.instructions?.any {
@@ -441,16 +485,19 @@ class FeedFixtureTest {
                     called.returnType == "Z" && called.parameterTypes.isEmpty()
             } == true
         }
-        val own = readers.filter { it.definingClass == killswitch.definingClass }
-        assertEquals("${build.name}: the killswitch's readers in its class", setOf("()V", "(Ljava/util/List;Ljava/lang/Boolean;)V"),
-            own.map { "(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet())
-        assertEquals("${build.name}: the killswitch's readers in its class", 2, own.size)
-        val outside = readers - own.toSet()
-        val gates = outside.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
-        assertEquals("${build.name}: one static gate reads the killswitch", 1, gates.size)
+        val gates = readers.filter { method -> method.parameterTypes.any { it.toString() == "Lkotlin/jvm/functions/Function0;" } }
+        assertEquals("${build.name}: one gate handed the pin's open call reads the killswitch", 1, gates.size)
         val gate = gates.single()
-        for (prefetch in outside - gate) assertYesSkipsPrefetch(build, prefetch, read, killswitch.definingClass)
         val body = gate.implementation!!.instructions.toList()
+        val own = readers.filter { it.definingClass == killswitch.definingClass }
+        val builders = own.filter { builder -> builder !== gate && body.any { call(it) == signature(builder) } }
+        val prefetches = own.filter { reader -> reader !== gate && builders.none { it === reader } }
+        assertEquals("${build.name}: the killswitch's readers in its class", setOf("()V", "(Ljava/util/List;Ljava/lang/Boolean;)V"),
+            prefetches.map { "(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet())
+        assertEquals("${build.name}: the killswitch's readers in its class", 2, prefetches.size)
+        for (prefetch in readers.filter { it.definingClass != killswitch.definingClass && it !== gate }) {
+            assertYesSkipsPrefetch(build, prefetch, read, killswitch.definingClass)
+        }
         val firstRead = body.indexOfFirst { call(it) == read }
         val firstAsk = body.indexOfFirst { call(it) == ask }
         assertTrue("${build.name}: the gate reads the killswitch ($firstRead) before it asks ($firstAsk)", firstRead in 0 until firstAsk)
@@ -461,10 +508,42 @@ class FeedFixtureTest {
         val addresses = body.runningFold(0) { at, instruction -> at + instruction.codeUnits }
         val target = addresses.indexOf(addresses[body.indexOf(yes)] + yes.codeOffset)
         assertTrue("${build.name}: a yes from the killswitch skips the experiment check", target > firstAsk)
-        assertTrue("${build.name}: the gate has its KILL_SWITCH path", body.any {
+        for (builder in builders) {
+            assertTrue("${build.name}: a yes from the killswitch still builds the result (${builder.name})",
+                body.indices.any { it >= target && call(body[it]) == signature(builder) })
+            assertYesBuildsKillSwitch(build, builder, read, ask)
+        }
+        assertTrue("${build.name}: the gate has its KILL_SWITCH path", builders.isNotEmpty() || body.any {
             ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == "KILL_SWITCH" && it.opcode == Opcode.SGET_OBJECT
         })
         assertTrue("${build.name}: the gate opens the pin itself", body.any { call(it) == "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;" })
+    }
+
+    /**
+     * A result builder the gate calls (14.47.0's `rjo.a`): it reads the killswitch before any
+     * experiment question, and a yes falls straight through to a KILL_SWITCH result it returns
+     * without asking anything, so no ad gets prepared or shown.
+     */
+    private fun assertYesBuildsKillSwitch(build: File, builder: Method, read: String, ask: String) {
+        val where = "${build.name}: ${builder.definingClass}->${builder.name}"
+        val body = builder.implementation!!.instructions.toList()
+        fun call(index: Int) = ((body[index] as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+        val firstRead = body.indices.first { call(it) == read }
+        val firstAsk = body.indices.firstOrNull { call(it) == ask }
+        assertTrue("$where reads the killswitch ($firstRead) before it asks ($firstAsk)", firstAsk == null || firstRead < firstAsk)
+        val answer = (body[firstRead + 1] as OneRegisterInstruction).registerA
+        val no = body.subList(firstRead + 2, firstRead + 6).single {
+            it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == answer
+        }
+        val returns = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
+        val from = body.indexOf(no) + 1
+        val returned = (from until body.size).first { body[it].opcode in returns }
+        val yes = body.subList(from, returned)
+        assertEquals("$where: a yes returns the result", Opcode.RETURN_OBJECT, body[returned].opcode)
+        assertTrue("$where: a yes branches nowhere before it returns", yes.none { it is OffsetInstruction })
+        assertTrue("$where: a yes returns the KILL_SWITCH result", yes.any {
+            it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.name == "KILL_SWITCH"
+        })
     }
 
     /**
@@ -584,6 +663,8 @@ class FeedFixtureTest {
             } == true
         }.forEach { wanted.putIfAbsent(it.type, it) }
         wanted += FixtureDex.classes(build, (vendors.flatMap { askers[it].orEmpty() } + models).toSet() - wanted.keys)
+        // The board tab enum and the board's tab select, for Open boards on All saves.
+        boardTabClasses(build).forEach { wanted.putIfAbsent(it.type, it) }
         var above = wanted.values.mapNotNull { it.superclass }.toSet() - wanted.keys
         while (above.isNotEmpty()) {
             val found = FixtureDex.classes(build, above)

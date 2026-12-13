@@ -22,7 +22,7 @@ private const val STOPPED_VIDEO_SCREEN =
 
 /**
  * The video engine's setLooping. TikTok keeps the name on TTVideoEngine. PineDrama renames it
- * (`LIZIZ` on 48.0.4), and the engine only hands the call to its implementation (`LX/0aCJ`),
+ * (`LIZIZ` on 48.1.5), and the engine only hands the call to its implementation (`LX/0Vt5`),
  * whose own copy logs "setLooping:" under the TTVideoEngine tag and keeps the flag. The
  * implementation's async subclass reaches the same method through super, so every loop request
  * comes through here.

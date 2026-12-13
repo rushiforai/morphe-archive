@@ -107,60 +107,30 @@ public class GboardUpdateCheckReceiver extends BroadcastReceiver {
     }
 
     private static void queryAndNotifyIfUpdateAvailable(Context context) {
-        HttpURLConnection conn = null;
         try {
-            URL url = new URL(GboardProUpdateManager.GITHUB_REPO_API);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setRequestProperty("User-Agent", "Gboard-Pro-Android-App");
-            conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(15000);
-            conn.setDoInput(true);
+            ReleaseInfo info = GboardProUpdateManager.fetchLatestReleaseWithFallback();
+            if (info != null) {
+                String tagName = info.getVersion();
+                String title = info.getTitle();
+                String body = info.getChangelog();
 
-            int code = conn.getResponseCode();
-            if (code != 200) {
-                Log.w(TAG, "GitHub API returned HTTP " + code);
-                return;
-            }
+                String remoteVersion = tagName.startsWith("v") ? tagName.substring(1) : tagName;
+                String currentVersion = BuildConfig.PATCH_VERSION;
 
-            InputStream is = conn.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-            reader.close();
+                if (isNewerVersion(remoteVersion, currentVersion)) {
+                    SharedPreferences prefs = context.getSharedPreferences(PREF_UPDATES, Context.MODE_PRIVATE);
+                    String lastNotified = prefs.getString(KEY_LAST_NOTIFIED_VERSION, "");
 
-            JSONObject json = new JSONObject(sb.toString());
-            String tagName = json.optString("tag_name", "");
-            String title = json.optString("name", "");
-            String body = json.optString("body", "");
-
-            String remoteVersion = tagName.startsWith("v") ? tagName.substring(1) : tagName;
-            String currentVersion = BuildConfig.PATCH_VERSION;
-
-            if (isNewerVersion(remoteVersion, currentVersion)) {
-                SharedPreferences prefs = context.getSharedPreferences(PREF_UPDATES, Context.MODE_PRIVATE);
-                String lastNotified = prefs.getString(KEY_LAST_NOTIFIED_VERSION, "");
-
-                if (!remoteVersion.equals(lastNotified)) {
-                    prefs.edit().putString(KEY_LAST_NOTIFIED_VERSION, remoteVersion).apply();
-                    GboardNotificationHelper.showUpdateNotification(context, remoteVersion, title, body);
-                    Log.i(TAG, "Update available: v" + remoteVersion + ". Notification posted.");
+                    if (!remoteVersion.equals(lastNotified)) {
+                        prefs.edit().putString(KEY_LAST_NOTIFIED_VERSION, remoteVersion).apply();
+                        GboardNotificationHelper.showUpdateNotification(context, remoteVersion, title, body);
+                        Log.i(TAG, "Update available: v" + remoteVersion + ". Notification posted.");
+                    }
                 }
             }
             GboardBetaManager.checkRemoteBetaReleaseInBackground(context);
         } catch (Throwable t) {
             Log.w(TAG, "Error checking for updates in background", t);
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.disconnect();
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 

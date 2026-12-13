@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  */
 
 @file:Suppress("unused")
@@ -11,6 +12,8 @@
 package app.morphe.patches.music.interaction.jam
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patches.music.interaction.downloads.isRegisterDeadAt
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -22,6 +25,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -52,6 +58,8 @@ internal data class AutoplayUiAbi(
     val clearHeader: MethodReference,
     val headerStart: Int,
     val headerIndexRegister: Int,
+    /** Stock assignments the header code reads but only the stock conditions before it make. */
+    val headerSetup: List<String>,
 )
 
 internal data class ClockAbi(
@@ -526,5 +534,44 @@ private fun BytecodePatchContext.resolveAutoplayUi(queue: JamQueueAbi): Autoplay
         clear.instruction.getReference<MethodReference>()!!,
         headerStart,
         headerIndexRegister,
+        resolveHeaderSetup(method, headerStart, headerIndexRegister),
     )
+}
+
+/**
+ * The registers the autoplay header code reads before it assigns them, other than the header index and the
+ * parameters, as the smali that stock code assigns them with. The stock conditions make these assignments, and the
+ * jump to the header skips them: YouTube Music 9.50 reads the radio owner and its optional state at the header.
+ * Only a field read from `this` (or from another such register) and a constant can be copied.
+ */
+private fun resolveHeaderSetup(method: Method, headerStart: Int, headerIndexRegister: Int): List<String> {
+    val code = method.instructions.toList()
+    val tryBlocks = method.implementation!!.tryBlocks
+    val needed = (0 until method.p0Register)
+        .filter { it != headerIndexRegister && !code.isRegisterDeadAt(headerStart, it, tryBlocks) }
+
+    val setup = linkedMapOf<Int, String>()
+    fun define(register: Int) {
+        if (register in setup || register >= method.p0Register) return
+
+        val index = (headerStart - 1 downTo 0).firstOrNull {
+            val write = code[it] as? OneRegisterInstruction
+            write != null && write.opcode.setsRegister() && write.registerA == register
+        } ?: error("Jam autoplay header register v$register has no stock assignment")
+        val assignment = code[index]
+        when (assignment.opcode) {
+            Opcode.IGET_OBJECT -> {
+                val source = (assignment as TwoRegisterInstruction).registerB
+                define(source)
+                val field = (assignment as ReferenceInstruction).reference as FieldReference
+                setup[register] = "iget-object v$register, " +
+                        "${if (source == method.p0Register) "p0" else "v$source"}, $field"
+            }
+            Opcode.CONST_4 -> setup[register] =
+                "const/4 v$register, 0x${(assignment as NarrowLiteralInstruction).narrowLiteral.toString(16)}"
+            else -> error("Jam autoplay header register v$register is assigned by ${assignment.opcode}")
+        }
+    }
+    needed.forEach(::define)
+    return setup.values.toList()
 }

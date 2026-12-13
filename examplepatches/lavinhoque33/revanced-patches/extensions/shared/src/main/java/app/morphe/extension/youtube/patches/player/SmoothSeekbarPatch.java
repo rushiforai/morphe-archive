@@ -8,6 +8,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -27,6 +28,7 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.RootView;
+import app.morphe.extension.youtube.shared.ShortsSeekbar;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.shared.VideoState;
 import kotlin.Unit;
@@ -49,6 +51,13 @@ import kotlin.Unit;
  * <p>
  * Seeks that do not drag the thumb, such as a double tap or a chapter selected from a list,
  * move the played part to the new time with a short transition.
+ * <p>
+ * The seekbar of Shorts is the same class, but the player controller that the regular seekbar reads the time
+ * from may belong to another Short, so it is not used there. A Short reports its time about once a second, and
+ * between two reports the played part is moved with the wall clock from the time of the last report. This is
+ * only done while the Short plays, which the callbacks of the media player tell right when the Short is paused
+ * and plays again, and for at most {@link #SHORTS_MAX_EXTRAPOLATION_MS} after a report, so a Short that stalls
+ * never moves far on its own. A paused Short stays where it was drawn, and plays on from there.
  * <p>
  * All methods are called on the main thread.
  */
@@ -110,6 +119,26 @@ public final class SmoothSeekbarPatch {
     private static final long SEEK_TRANSITION_DURATION_MS = 250;
 
     /**
+     * How long after a progress update of a Short the played part moves on its own. Updates come about once
+     * a second and some come late, so this is longer, but it ends the move if updates stop without a pause.
+     */
+    private static final long SHORTS_MAX_EXTRAPOLATION_MS = 1750;
+
+    /**
+     * How far past the played part of an update the previous drawn position may be, for it to be kept until the
+     * playback catches up. This hides the small steps back that the jitter of the update times causes.
+     */
+    private static final long SHORTS_CARRY_MS = 400;
+
+    /**
+     * Two updates of a playing Short are about this far apart in time and in the wall clock,
+     * which tells a Short that plays from a pause report that arrived late.
+     */
+    private static final long SHORTS_UPDATE_INTERVAL_MIN_MS = 600;
+    private static final long SHORTS_UPDATE_INTERVAL_MAX_MS = 2500;
+    private static final long SHORTS_UPDATE_INTERVAL_TOLERANCE_MS = 300;
+
+    /**
      * How far the played part of an update may be from the position of its time on the seekbar,
      * for the update to be drawn at its time. The app rounds the position down to a pixel.
      */
@@ -130,6 +159,22 @@ public final class SmoothSeekbarPatch {
      * The player controller that was created last, which plays the video in front.
      */
     private static WeakReference<PlaybackClock> playbackClockRef = new WeakReference<>(null);
+
+    /**
+     * If the media player says the Short that plays is paused or stopped.
+     */
+    private static boolean shortsPaused;
+
+    /**
+     * The media player that played last, which plays the Short in front. Players that are prepared for the next
+     * Short, or that stop late after a swipe, tell their pause and stop too, which do not concern the Short in front.
+     */
+    private static WeakReference<Object> activeMediaPlayerRef = new WeakReference<>(null);
+
+    /**
+     * If the pause of a Short is known. Fixed when the patch is applied.
+     */
+    private static boolean shortsPauseHookInstalled = isShortsPauseHookInstalled();
 
     private static final class SeekbarProgress {
         /**
@@ -169,6 +214,32 @@ public final class SmoothSeekbarPatch {
         boolean smoothing;
 
         /**
+         * If the seekbar is the one of the Shorts timebar, which keeps its own clock.
+         */
+        boolean shorts;
+
+        /**
+         * Uptime of the last progress update.
+         */
+        long updateUptime = -1;
+
+        /**
+         * Time in milliseconds the Short played since the last progress update, while it was drawn.
+         */
+        double shortsPlayedSinceUpdate;
+
+        /**
+         * Uptime of the last draw that added to {@link #shortsPlayedSinceUpdate}, or -1 while the Short is paused.
+         */
+        long shortsLastDrawUptime = -1;
+
+        /**
+         * Right edge the played part was drawn at before the last progress update, which is kept
+         * until the playback passes it, or 0.
+         */
+        int carryRight;
+
+        /**
          * Right edge of the played part in the current draw.
          */
         int drawnRight;
@@ -205,6 +276,102 @@ public final class SmoothSeekbarPatch {
     }
 
     private SmoothSeekbarPatch() {}
+
+    /**
+     * Injection point. Replaced by the bytecode patch once the callbacks of the media player are hooked.
+     * Without them the pause of a Short is not known, so the seekbar of Shorts is drawn as the app does.
+     */
+    public static boolean isShortsPauseHookInstalled() {
+        return false;
+    }
+
+    /**
+     * Injection point. Called when a media player pauses or stops, which is when a Short is paused by a tap,
+     * a seek while paused, or a swipe to another Short. Only the player that played last counts.
+     */
+    public static void onShortsPlayerPaused(Object mediaPlayer) {
+        Utils.runOnMainThreadNowOrLater(() -> {
+            if (mediaPlayer == activeMediaPlayerRef.get()) {
+                setShortsPaused(true);
+            }
+        });
+    }
+
+    /**
+     * Injection point. Called when a media player plays, which is when a Short starts or plays again.
+     */
+    public static void onShortsPlayerPlaying(Object mediaPlayer) {
+        Utils.runOnMainThreadNowOrLater(() -> {
+            activeMediaPlayerRef = new WeakReference<>(mediaPlayer);
+            setShortsPaused(false);
+        });
+    }
+
+    private static void setShortsPaused(boolean paused) {
+        try {
+            if (shortsPaused == paused) {
+                return;
+            }
+
+            final long now = SystemClock.uptimeMillis();
+            for (SeekbarProgress progress : seekbars.values()) {
+                if (progress.shorts) {
+                    advanceShortsClock(progress, now);
+                    // The pause is not counted when the Short plays again.
+                    progress.shortsLastDrawUptime = -1;
+                }
+            }
+
+            shortsPaused = paused;
+            if (!paused && Settings.SMOOTH_SEEKBAR.get()) {
+                Utils.runOnMainThreadNowOrLater(SmoothSeekbarPatch::drawSeekbarsAgain);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "setShortsPaused failure", ex);
+        }
+    }
+
+    /**
+     * Adds the wall clock time since the last draw to the time a Short played since its last update,
+     * while the Short plays.
+     */
+    private static void advanceShortsClock(SeekbarProgress progress, long now) {
+        if (!shortsPaused && progress.shortsLastDrawUptime >= 0) {
+            final float speed = VideoInformation.getPlaybackSpeed();
+            final double elapsed = progress.shortsPlayedSinceUpdate
+                    + Math.max(0, now - progress.shortsLastDrawUptime) * (speed > 0 ? speed : 1f);
+            progress.shortsPlayedSinceUpdate = Math.min(elapsed, SHORTS_MAX_EXTRAPOLATION_MS);
+        }
+        progress.shortsLastDrawUptime = shortsPaused ? -1 : now;
+    }
+
+    /**
+     * @return The time of a Short in milliseconds: the time of its last progress update and what it played since.
+     */
+    private static long getShortsPlaybackTime(SeekbarProgress progress) {
+        advanceShortsClock(progress, SystemClock.uptimeMillis());
+        return progress.playedTime + (long) progress.shortsPlayedSinceUpdate;
+    }
+
+    /**
+     * Updates of a paused Short do not come, so two updates that are as far apart in time as in the wall clock
+     * prove the Short plays, if its pause report was late or came from another Short.
+     */
+    private static void clearShortsPauseIfPlaying(SeekbarProgress progress, long previousUpdateUptime,
+                                                  long previousPlayedTime, long now) {
+        if (!shortsPaused || previousUpdateUptime < 0) {
+            return;
+        }
+
+        final float speed = VideoInformation.getPlaybackSpeed();
+        final long wallInterval = now - previousUpdateUptime;
+        final long timeInterval = progress.playedTime - previousPlayedTime;
+        if (wallInterval >= SHORTS_UPDATE_INTERVAL_MIN_MS && wallInterval <= SHORTS_UPDATE_INTERVAL_MAX_MS
+                && Math.abs(timeInterval - wallInterval * (speed > 0 ? speed : 1f))
+                <= SHORTS_UPDATE_INTERVAL_TOLERANCE_MS) {
+            setShortsPaused(false);
+        }
+    }
 
     private static void drawSeekbarsAgain() {
         for (View seekbar : seekbars.keySet()) {
@@ -257,6 +424,12 @@ public final class SmoothSeekbarPatch {
             }
 
             ProgressBar bar = (ProgressBar) seekbar;
+            final long now = SystemClock.uptimeMillis();
+            final long previousUpdateUptime = progress.updateUptime;
+            final long previousPlayedTime = progress.playedTime;
+            final boolean wasSmoothing = progress.smoothing;
+            final int previousDrawnRight = progress.drawnRight;
+
             progress.playedRect = played;
             progress.playedRight = played.right;
             progress.drawnRight = played.right;
@@ -264,6 +437,18 @@ public final class SmoothSeekbarPatch {
             progress.playedThumbX = bar.patch_getThumbX();
             progress.draggedAtUpdate = bar.patch_isThumbDragged();
             progress.smoothing = false;
+            progress.updateUptime = now;
+            progress.shorts = shortsPauseHookInstalled && ShortsSeekbar.isInsideReelTimeBar(seekbar);
+            progress.shortsPlayedSinceUpdate = 0;
+            progress.shortsLastDrawUptime = shortsPaused ? -1 : now;
+            // An update of a paused Short is its exact position, so the played part is not held at the old one.
+            progress.carryRight = progress.shorts && !shortsPaused && wasSmoothing
+                    && previousDrawnRight > played.right ? previousDrawnRight : 0;
+
+            if (progress.shorts) {
+                clearShortsPauseIfPlaying(progress, previousUpdateUptime, previousPlayedTime, now);
+                progress.shortsLastDrawUptime = shortsPaused ? -1 : now;
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "setPlayedRect failure", ex);
         }
@@ -289,6 +474,10 @@ public final class SmoothSeekbarPatch {
         final long now = SystemClock.uptimeMillis();
         for (Map.Entry<View, SeekbarProgress> entry : seekbars.entrySet()) {
             SeekbarProgress progress = entry.getValue();
+            if (progress.shorts) {
+                continue;
+            }
+
             progress.transitionStartRight = progress.drawnRight;
             progress.transitionStartTime = now;
             entry.getKey().invalidate();
@@ -302,12 +491,15 @@ public final class SmoothSeekbarPatch {
                                              Rect bounds, long duration, long time) {
         // A live stream seekbar shows a window of the stream that moves with the live edge,
         // so the played part does not move with the playback time. The seekbar of Shorts is drawn by the same
-        // class as the one of the video, but the player controller may belong to another Short.
+        // class as the one of the video, but the player controller may belong to another Short, so the video
+        // seekbar is drawn as the app does while Shorts are open. The Shorts seekbar keeps its own clock, and is
+        // drawn as the app does after a seek that moved it away from its last progress update.
         // The duration is the one of the progress update only after the update ended, so it is read when drawing.
         return !progress.draggedAtUpdate
                 && !bar.patch_isThumbDragged()
                 && !VideoInformation.getLiveStreamState()
-                && !RootView.isShortsActive()
+                && (progress.shorts || !RootView.isShortsActive())
+                && (!progress.shorts || bar.patch_getProgressTime() == progress.playedTime)
                 && time >= 0
                 && time <= duration + TIME_PAST_END_TOLERANCE_MS
                 && isPlayedPartAtTime(bounds, duration, progress.playedTime, progress.playedRight);
@@ -333,10 +525,13 @@ public final class SmoothSeekbarPatch {
             Rect bounds = bar.patch_getProgressBarBounds();
             final long duration = bar.patch_getProgressDuration();
             final int width = bounds.width();
-            final long time = getPlaybackTime();
+            final long time = progress.shorts
+                    ? Math.min(getShortsPlaybackTime(progress), Math.max(duration, 0))
+                    : getPlaybackTime();
             progress.smoothing = movesWithPlayback(progress, bar, bounds, duration, time);
             if (!progress.smoothing) {
                 // Draws what the app set, also if an earlier draw moved the played part.
+                progress.carryRight = 0;
                 progress.drawnRight = progress.playedRight;
                 progress.playedRect.right = progress.playedRight;
                 return;
@@ -358,12 +553,12 @@ public final class SmoothSeekbarPatch {
                 return;
             }
 
-            final int drawnRight = timeRight;
+            final int drawnRight = keepCarriedRight(progress, timeRight, width, duration);
             progress.drawnRight = drawnRight;
             progress.playedRect.right = drawnRight;
 
             // Paused or ended: drawn again when the player plays again.
-            if (VideoState.getCurrent() == VideoState.PLAYING && drawnRight < bounds.right) {
+            if (isPlaying(progress) && drawnRight < bounds.right) {
                 // Draw again when the playback reaches the next pixel. While the playback waits, such as right
                 // after a seek, the time does not move, and the seekbar is drawn again after the same delay.
                 final long nextPixelTime = progress.playedTime
@@ -376,6 +571,36 @@ public final class SmoothSeekbarPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "onSeekbarDraw failure", ex);
         }
+    }
+
+    /**
+     * @return If the video of the seekbar plays. The state of the player only tells for the regular player.
+     *         A Short that has not been updated for a while is not moved, and so not drawn again.
+     */
+    private static boolean isPlaying(SeekbarProgress progress) {
+        if (!progress.shorts) {
+            return VideoState.getCurrent() == VideoState.PLAYING;
+        }
+
+        return !shortsPaused && progress.shortsPlayedSinceUpdate < SHORTS_MAX_EXTRAPOLATION_MS;
+    }
+
+    /**
+     * After a progress update of a Short that came a little behind the drawn position, the played part stays where
+     * it was until the playback passes it, so it does not step back.
+     */
+    private static int keepCarriedRight(SeekbarProgress progress, int timeRight, int width, long duration) {
+        final int carryRight = progress.carryRight;
+        if (carryRight <= 0) {
+            return timeRight;
+        }
+
+        final int maxCarryRight = progress.playedRight + (int) (width * SHORTS_CARRY_MS / duration) + 1;
+        if (carryRight > maxCarryRight || timeRight >= carryRight) {
+            progress.carryRight = 0;
+            return timeRight;
+        }
+        return carryRight;
     }
 
     /**

@@ -18,11 +18,11 @@ import dev.hyzor.patches.trakt.shared.Constants.FIREBASE_ANALYTICS
  * `FirebaseAnalytics.logEvent(String, Bundle)V` — the one method every analytics event in the
  * app goes through.
  *
- * 3.31.0 has eleven tracker classes (the generated `rh2`…`ii2` factories) plus the queued
- * `HalSendWorker` flush, and all of them end here. Hooking the SDK method instead of each
- * tracker means one instruction covers events that do not exist yet.
+ * The generated tracker classes plus the queued `HalSendWorker` flush all end here.
+ * Hooking the SDK method instead of each tracker means one instruction covers events that
+ * do not exist yet.
  *
- * R8 renames the SDK's own methods along with the app's (`a(String, Bundle)V` in 3.31.0), so
+ * R8 renames the SDK's own methods along with the app's (`a(String, Bundle)V` in 3.32.0), so
  * the fingerprint deliberately omits the method name and pins the class plus the argument
  * shape. `logEvent(String, Bundle)` is the only `(String, Bundle)V` method on the class, so a
  * future overload fails the apply under `--validate` rather than patching the wrong one.
@@ -37,7 +37,8 @@ object FirebaseLogEventFingerprint : Fingerprint(
 )
 
 /**
- * `m13.p()Z` — Crashlytics' `isCollectionEnabled()`, the flag every collection decision reads.
+ * `c23.p()Z` — Crashlytics' `isCollectionEnabled()`, the flag every collection decision reads
+ * (`m13.p()Z` in 3.31.0; that letter is an unrelated class in 3.32.0).
  *
  * The manifest flag alone is not enough here: `TraktApplication.onCreate` calls
  * `FirebaseCrashlytics.setCrashlyticsCollectionEnabled(true)` (inlined, so there is no call to
@@ -46,9 +47,11 @@ object FirebaseLogEventFingerprint : Fingerprint(
  * next start too. Forcing the getter itself to `false` is one instruction that no runtime
  * override can undo.
  *
- * The method reads the `i` field (the `Boolean` override) in every variant, which distinguishes
- * it from the class's other `Z` getters; `p` is R8 output and moves with the SDK, like
- * `FirebaseAnalytics`'s `logEvent` above.
+ * The method reads the `i` field (the `Boolean` override, typed `Object` in 3.32.0's merged
+ * class) in every variant, which distinguishes it from the class's other `Z` getters; `p` is
+ * R8 output and moves with the SDK, like `FirebaseAnalytics`'s `logEvent` above. The getter
+ * also logs through `r(Z)` ("Crashlytics automatic data collection …"), which is what makes
+ * `c23.p()` identifiable even though 3.32.0's `c23` is an R8-merged class.
  */
 object CrashlyticsCollectionFingerprint : Fingerprint(
     definingClass = CRASHLYTICS_PREFS,

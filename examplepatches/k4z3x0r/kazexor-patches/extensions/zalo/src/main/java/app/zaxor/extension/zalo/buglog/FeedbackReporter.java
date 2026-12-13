@@ -256,6 +256,12 @@ public final class FeedbackReporter {
 
     /** Builds a pre-filled, redacted GitHub Issues URL so users can submit reports even if the Worker is offline. */
     public static String buildFallbackIssueUrl(Context context, String type, String message, String contact) {
+        return buildFallbackIssueUrl(context, type, message, contact, "");
+    }
+
+    /** Builds a pre-filled GitHub Issues URL with an optional short redacted log excerpt & bilingual attach guide. */
+    public static String buildFallbackIssueUrl(Context context, String type, String message, String contact,
+            String redactedExcerpt) {
         return buildFallbackIssueUrl(
             type,
             message,
@@ -263,7 +269,8 @@ public final class FeedbackReporter {
             context != null ? appVersion(context) : "unknown",
             ZaxorBuildInfo.version(),
             Build.MANUFACTURER + " " + Build.MODEL,
-            Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+            Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
+            redactedExcerpt
         );
     }
 
@@ -276,6 +283,19 @@ public final class FeedbackReporter {
             String device,
             String androidVersion
     ) {
+        return buildFallbackIssueUrl(type, message, contact, appVersion, patchVersion, device, androidVersion, "");
+    }
+
+    static String buildFallbackIssueUrl(
+            String type,
+            String message,
+            String contact,
+            String appVersion,
+            String patchVersion,
+            String device,
+            String androidVersion,
+            String redactedExcerpt
+    ) {
         String safeType = "feedback".equals(type) ? "Feedback" : "Bug";
         String cleanMsg = message == null ? "" : message.trim();
         if (cleanMsg.length() > 600) {
@@ -285,7 +305,7 @@ public final class FeedbackReporter {
         if (firstLine.length() > 64) {
             firstLine = firstLine.substring(0, 64) + "...";
         }
-        String title = "[" + safeType + "][Zalo X0R] " + (firstLine.isEmpty() ? "Report" : firstLine);
+        String title = "[" + safeType + "][Zalo Aurora] " + (firstLine.isEmpty() ? "Report" : firstLine);
         StringBuilder body = new StringBuilder();
         body.append("### Summary\n").append(cleanMsg).append("\n\n");
         body.append("### Environment (Non-Sensitive)\n");
@@ -298,7 +318,15 @@ public final class FeedbackReporter {
             if (c.length() > MAX_CONTACT_LEN) c = c.substring(0, MAX_CONTACT_LEN);
             body.append("- **Contact handle:** ").append(c).append('\n');
         }
-        body.append("\n_(Submitted via GitHub fallback because the 1-tap Worker gateway was unreachable. Please attach a redacted log file if relevant and omit personal data.)_\n");
+        String snippet = redactedExcerpt == null ? "" : redactedExcerpt.trim();
+        if (!snippet.isEmpty()) {
+            if (snippet.length() > 360) {
+                snippet = snippet.substring(0, 360) + "\n...";
+            }
+            body.append("\n### Redacted Log Snippet\n```text\n").append(snippet).append("\n```\n");
+        }
+        body.append("\n### Attach Full Log / \u0110\u00ednh k\u00e8m t\u1ec7p Log\n");
+        body.append("_(H\u00e3y D\u00e1n / Paste log \u0111\u00e3 ch\u00e9p v\u00e0o \u0111\u00e2y ho\u1eb7c \u0111\u00ednh k\u00e8m t\u1ec7p `Download/Zaxor/zaxor-log-*.txt` \u0111\u1ec3 Dev s\u1eeda nhanh nh\u1ea5t \u2022 Paste copied log or attach redacted `zaxor-log-*.txt` here.)_\n");
         String url = FALLBACK_ISSUES_URL + "?title=" + urlEncode(title) + "&body=" + urlEncode(body.toString());
         if (url.length() > MAX_FALLBACK_URL_CHARS) {
             int cut = MAX_FALLBACK_URL_CHARS;

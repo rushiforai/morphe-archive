@@ -59,6 +59,10 @@ public final class AuroraSupportCenterDialog {
     public interface SupportDiagnosticsProvider {
         String getNonSensitiveFlagsSummary();
         String getLastErrorExcerpt();
+        /** Optional: returns true when the app's local diagnostic/bug logger is currently turned OFF. */
+        default boolean isLoggingDisabled() { return false; }
+        /** Optional: enables local diagnostic/bug logging live (returns true if state changed to ON). */
+        default boolean enableLoggingNow(Activity activity) { return false; }
     }
 
     private static final Map<String, SupportDiagnosticsProvider> PROVIDERS = new ConcurrentHashMap<>();
@@ -118,20 +122,10 @@ public final class AuroraSupportCenterDialog {
         AuroraConfig cfg = AuroraConfig.load(activity);
         AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
 
-        String flags = nonSensitiveFlagsSummary;
-        String crash = appCrashExcerpt;
-        SupportDiagnosticsProvider provider = findProvider(activity, brand);
-        if (provider != null) {
-            try {
-                if (flags == null || flags.isEmpty()) flags = provider.getNonSensitiveFlagsSummary();
-            } catch (Throwable ignored) { }
-            try {
-                if (crash == null || crash.isEmpty()) crash = provider.getLastErrorExcerpt();
-            } catch (Throwable ignored) { }
-        }
-
-        final AuroraDiagnosticReport.SupportContext supportCtx =
-            AuroraDiagnosticReport.SupportContext.collect(activity, brand, activeCount, appliedCount, flags, crash);
+        final SupportDiagnosticsProvider provider = findProvider(activity, brand);
+        final AuroraDiagnosticReport.SupportContext[] supportCtxRef = new AuroraDiagnosticReport.SupportContext[] {
+            collectSupportContext(activity, brand, activeCount, appliedCount, nonSensitiveFlagsSummary, appCrashExcerpt, provider)
+        };
 
         Dialog dialog = AuroraComponents.createFullscreenDialog(activity, p, cfg);
         FrameLayout host = new FrameLayout(activity);
@@ -146,18 +140,25 @@ public final class AuroraSupportCenterDialog {
         final String[] manualPreviewOverride = { null };
 
         final Runnable[] render = new Runnable[1];
+        final Runnable refreshContextAndRender = () -> {
+            supportCtxRef[0] = collectSupportContext(
+                activity, brand, activeCount, appliedCount, nonSensitiveFlagsSummary, appCrashExcerpt, provider);
+            render[0].run();
+        };
         render[0] = () -> {
             AuroraConfig liveCfg = AuroraConfig.load(activity);
             AuroraTokens.AuroraPalette liveP = AuroraTokens.resolve(activity, liveCfg, brand);
+            final AuroraDiagnosticReport.SupportContext supportCtx = supportCtxRef[0];
             host.setBackground(AuroraGraphics.makeCanvasBackground(liveP));
             Window dw = dialog.getWindow();
             if (dw != null) AuroraMotion.applyWindowChrome(dw, liveP, liveCfg);
             host.removeAllViews();
             View content;
             if (screenMode[0] == 0) {
-                content = buildHubView(activity, brand, liveP, uiLang, supportCtx, dialog,
+                content = buildHubView(activity, brand, liveP, uiLang, supportCtx, provider, dialog,
                     () -> {
                         draft.isFeatureRequest = false;
+                        draft.includeCrashExcerpt = true;
                         draft.isTranslationIssue = (CATEGORY_KEYS[selectedCatIdx[0]] == AuroraGlobalStrings.K_CAT_TRANSLATION);
                         screenMode[0] = 1;
                         render[0].run();
@@ -171,6 +172,7 @@ public final class AuroraSupportCenterDialog {
                     },
                     () -> {
                         draft.isFeatureRequest = true;
+                        draft.includeCrashExcerpt = false;
                         draft.isTranslationIssue = false;
                         screenMode[0] = 2;
                         render[0].run();
@@ -179,7 +181,7 @@ public final class AuroraSupportCenterDialog {
                         screenMode[0] = 3;
                         render[0].run();
                     },
-                    () -> render[0].run());
+                    refreshContextAndRender);
             } else if (screenMode[0] == 3) {
                 content = buildErrorHistoryView(activity, liveP, uiLang, supportCtx, draft, dialog,
                     () -> {
@@ -187,8 +189,8 @@ public final class AuroraSupportCenterDialog {
                         render[0].run();
                     });
             } else {
-                content = buildComposerView(activity, liveP, uiLang, supportCtx, draft, selectedCatIdx,
-                    manualPreviewOverride, dialog,
+                content = buildComposerView(activity, liveP, uiLang, supportCtx, provider, draft, selectedCatIdx,
+                    manualPreviewOverride, dialog, refreshContextAndRender,
                     () -> {
                         screenMode[0] = 0;
                         render[0].run();
@@ -224,9 +226,124 @@ public final class AuroraSupportCenterDialog {
         return dialog;
     }
 
+    private static AuroraDiagnosticReport.SupportContext collectSupportContext(
+            Activity activity, AuroraTokens.BrandSpec brand,
+            int activeCount, int appliedCount, String nonSensitiveFlagsSummary,
+            String appCrashExcerpt, SupportDiagnosticsProvider provider) {
+        String flags = nonSensitiveFlagsSummary;
+        String crash = appCrashExcerpt;
+        if (provider != null) {
+            try {
+                if (flags == null || flags.isEmpty()) flags = provider.getNonSensitiveFlagsSummary();
+            } catch (Throwable ignored) { }
+            try {
+                if (crash == null || crash.isEmpty()) crash = provider.getLastErrorExcerpt();
+            } catch (Throwable ignored) { }
+        }
+        return AuroraDiagnosticReport.SupportContext.collect(
+            activity, brand, activeCount, appliedCount, flags, crash);
+    }
+
+    private static boolean isProviderLoggingDisabled(SupportDiagnosticsProvider provider) {
+        if (provider == null) return false;
+        try {
+            return provider.isLoggingDisabled();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Renders a high-clarity Live Log Readiness Status Card so users immediately see whether a
+     * redacted crash/error log is ready to attach, missing (with repro steps), or turned OFF
+     * (with a 1-tap enable button).
+     */
+    private static View buildLogReadinessCard(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, SupportDiagnosticsProvider provider, Runnable onRefresh) {
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        AuroraDiagnosticReport.LogReadiness readiness = AuroraDiagnosticReport.assessLogReadiness(
+            activity, ctx, isProviderLoggingDisabled(provider));
+
+        int accentColor;
+        String titleText;
+        String bodyText;
+        if (readiness.state == AuroraDiagnosticReport.LogReadinessState.LOG_READY) {
+            accentColor = p.success;
+            titleText = isVi
+                ? ("\u2713 \u0110\u00e3 s\u1eb5n s\u00e0ng Log l\u1ed7i s\u1ea1ch (" + readiness.lineCount + " d\u00f2ng \u2022 \u0111\u00e3 che b\u00ed m\u1eadt)")
+                : ("\u2713 Clean Error Log Ready (" + readiness.lineCount + " lines \u2022 PII-redacted)");
+            bodyText = isVi
+                ? "Log ch\u1ee9a s\u1eb5n d\u1ea5u v\u1ebft l\u1ed7i v\u00e0 c\u1ea5u h\u00ecnh b\u1ea3n v\u00e1 (kh\u00f4ng ch\u1ee9a tin nh\u1eafn, S\u0110T hay m\u1eadt kh\u1ea9u). G\u1eedi k\u00e8m log n\u00e0y \u0111\u1ec3 Dev s\u1eeda nhanh g\u1ea5p 10 l\u1ea7n!"
+                : "Contains redacted error trace & patch config (zero messages, phone numbers, or passwords). Attach this log so we can pinpoint and fix the bug 10x faster!";
+        } else if (readiness.state == AuroraDiagnosticReport.LogReadinessState.LOGGING_DISABLED) {
+            accentColor = p.danger;
+            titleText = isVi
+                ? "\u26a0 Ghi nh\u1eadt k\u00fd l\u1ed7i \u0111ang T\u1eaeT"
+                : "\u26a0 Diagnostic Logging is OFF";
+            bodyText = isVi
+                ? "Khi t\u1eaft ghi log, Dev s\u1ebd kh\u00f4ng th\u1ea5y d\u00f2ng code g\u00e2y v\u0103ng/l\u1ed7i. B\u1ea5m n\u00fat b\u00ean d\u01b0\u1edbi \u0111\u1ec3 b\u1eadt ghi log ngay, g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n r\u1ed3i quay l\u1ea1i g\u1eedi nh\u00e9!"
+                : "Without logs, we cannot see which hook crashed. Tap below to turn logging ON, reproduce the issue once, then return here to send the clean log.";
+        } else {
+            accentColor = p.warning;
+            titleText = isVi
+                ? "\u24d8 Ch\u01b0a ghi nh\u1eadn log crash m\u1edbi trong phi\u00ean n\u00e0y"
+                : "\u24d8 No Crash / Error Captured Yet";
+            bodyText = isVi
+                ? "M\u1eb9o \u0111\u1ec3 Dev s\u1eeda \u0111\u00fang l\u1ed7i trong 1 n\u1ed1t nh\u1ea1c: (1) Thao t\u00e1c g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n \u2192 (2) M\u1edf l\u1ea1i m\u1ee5c n\u00e0y \u2192 (3) B\u1ea5m [Xu\u1ea5t .ZIP] (l\u01b0u th\u1eb3ng v\u00e0o Downloads/KazeXorLogs) ho\u1eb7c [M\u1edf GitHub]."
+                : "Tip for fastest fix: (1) Trigger the bug once \u2192 (2) Reopen this screen \u2192 (3) Tap [Export .ZIP] (saved straight to Downloads/KazeXorLogs) or [Open GitHub].";
+        }
+
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = AuroraMotion.dp(activity, 12);
+        card.setPaddingRelative(pad, pad, pad, pad);
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, p, true, false, accentColor));
+
+        TextView t = new TextView(activity);
+        t.setText(titleText);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(AuroraTokens.ensureReadableInk(accentColor, p.cardBase, 4.6));
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        card.addView(t);
+
+        TextView b = new TextView(activity);
+        b.setText(bodyText);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        b.setTextColor(p.textSecondary);
+        b.setLineSpacing(AuroraMotion.dp(activity, 2), 1.05f);
+        b.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        b.setPadding(0, AuroraMotion.dp(activity, 4), 0, 0);
+        card.addView(b);
+
+        if (readiness.state == AuroraDiagnosticReport.LogReadinessState.LOGGING_DISABLED && provider != null) {
+            TextView enableBtn = AuroraComponents.makeButton(activity, p,
+                isVi ? "B\u1eadt ghi nh\u1eadt k\u00fd l\u1ed7i ngay (1 ch\u1ea1m)" : "Enable Diagnostic Logging Now (1-Tap)",
+                0, v -> {
+                    boolean enabled = false;
+                    try {
+                        enabled = provider.enableLoggingNow(activity);
+                    } catch (Throwable ignored) { }
+                    Toast.makeText(activity,
+                        enabled
+                            ? (isVi ? "\u0110\u00e3 b\u1eadt ghi nh\u1eadt k\u00fd l\u1ed7i! H\u00e3y g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n r\u1ed3i g\u1eedi b\u00e1o c\u00e1o nh\u00e9."
+                                : "Logging enabled! Trigger the issue once, then return here to send the log.")
+                            : (isVi ? "H\u00e3y b\u1eadt Nh\u1eadt k\u00fd l\u1ed7i trong C\u00e0i \u0111\u1eb7t \u1ee9ng d\u1ee5ng."
+                                : "Please enable Diagnostic Logging in app settings."),
+                        Toast.LENGTH_LONG).show();
+                    if (onRefresh != null) onRefresh.run();
+                });
+            LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            elp.topMargin = AuroraMotion.dp(activity, 8);
+            card.addView(enableBtn, elp);
+        }
+        return card;
+    }
+
     private static View buildHubView(Activity activity, AuroraTokens.BrandSpec brand,
             AuroraTokens.AuroraPalette p, String uiLang,
-            AuroraDiagnosticReport.SupportContext ctx, Dialog dialog,
+            AuroraDiagnosticReport.SupportContext ctx, SupportDiagnosticsProvider provider, Dialog dialog,
             Runnable onReportBug, Runnable onReportCrash, Runnable onRequestFeature,
             Runnable onOpenErrorHistory, Runnable onRefresh) {
         LinearLayout root = new LinearLayout(activity);
@@ -320,6 +437,12 @@ public final class AuroraSupportCenterDialog {
         int gap = AuroraMotion.dp(activity, 9);
         boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
 
+        // 0. Live Log Readiness Card (immediately shows Ready / OFF / No Crash Yet + 1-tap enable)
+        LinearLayout.LayoutParams lrLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lrLp.bottomMargin = AuroraMotion.dp(activity, 10);
+        body.addView(buildLogReadinessCard(activity, p, uiLang, ctx, provider, onRefresh), lrLp);
+
         // 1. Crystal-Clear 3-Step Guide Card + 1-Tap Quick Log Export / Copy / Telegram Share Strip
         LinearLayout guideCard = new LinearLayout(activity);
         guideCard.setOrientation(LinearLayout.VERTICAL);
@@ -339,13 +462,13 @@ public final class AuroraSupportCenterDialog {
 
         String[] stepTexts = isVi
             ? new String[] {
-                "B\u1ea5m [Xu\u1ea5t .ZIP] ho\u1eb7c [Ch\u00e9p Log] \u2014 t\u1ef1 \u0111\u1ed9ng t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token & S\u0110T.",
-                "G\u1eedi l\u00ean GitHub Issues (khuy\u00ean d\u00f9ng): m\u1eabu l\u1ed7i \u0111i\u1ec1n s\u1eb5n & \u0111\u00ednh k\u00e8m file .ZIP.",
-                "Ho\u1eb7c b\u1ea5m [Telegram] \u0111\u1ec3 g\u1eedi th\u1eb3ng b\u1ea3n log s\u1ea1ch sang \u1ee9ng d\u1ee5ng Telegram / Chia s\u1ebb."
+                "B\u1ea5m [Xu\u1ea5t .ZIP] (l\u01b0u th\u1eb3ng v\u00e0o Downloads/KazeXorLogs) ho\u1eb7c [Ch\u00e9p Log] \u2014 t\u1ef1 \u0111\u1ed9ng t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token & S\u0110T.",
+                "B\u1ea5m [B\u00e1o l\u1ed7i] \u0111\u1ec3 m\u1edf GitHub Issues \u0111i\u1ec1n s\u1eb5n \u2192 ch\u1ecdn n\u00fat \u0111\u00ednh k\u00e8m (\ud83d\udcce) \u2192 l\u1ea5y t\u1ec7p .ZIP trong th\u01b0 m\u1ee5c T\u1ea3i xu\u1ed1ng (Downloads) / KazeXorLogs.",
+                "Ho\u1eb7c b\u1ea5m [Telegram] \u0111\u1ec3 g\u1eedi th\u1eb3ng b\u1ea3n log s\u1ea1ch sang \u1ee9ng d\u1ee5ng Telegram / Chia s\u1ebb Android."
             }
             : new String[] {
-                "Tap [Export .ZIP] or [Copy Log] \u2014 passwords, cookies, tokens & PII are auto-redacted.",
-                "Submit on GitHub Issues (recommended): pre-filled bug form + attach exported .ZIP.",
+                "Tap [Export .ZIP] (saved straight to Downloads/KazeXorLogs) or [Copy Log] \u2014 passwords, cookies, tokens & PII are auto-redacted.",
+                "Tap [Report Bug] to open pre-filled GitHub Issues \u2192 tap Attach (\ud83d\udcce) \u2192 pick the .ZIP in Downloads/KazeXorLogs.",
                 "Or tap [Telegram] to share the clean log straight to Telegram / Android Share Sheet."
             };
         LinearLayout stepsBox = new LinearLayout(activity);
@@ -614,8 +737,9 @@ public final class AuroraSupportCenterDialog {
     }
 
     private static View buildComposerView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
-            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft,
-            int[] selectedCatIdx, String[] manualPreviewOverride, Dialog dialog, Runnable onBack) {
+            AuroraDiagnosticReport.SupportContext ctx, SupportDiagnosticsProvider provider,
+            AuroraDiagnosticReport.ReportDraft draft,
+            int[] selectedCatIdx, String[] manualPreviewOverride, Dialog dialog, Runnable onRefresh, Runnable onBack) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         AuroraI18n.applyLayoutDirection(root, uiLang);
@@ -674,8 +798,16 @@ public final class AuroraSupportCenterDialog {
         warn.setBackground(wBg);
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wlp.bottomMargin = AuroraMotion.dp(activity, 12);
+        wlp.bottomMargin = AuroraMotion.dp(activity, 10);
         body.addView(warn, wlp);
+
+        boolean isViComposer = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        if (!draft.isFeatureRequest) {
+            LinearLayout.LayoutParams cLrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cLrLp.bottomMargin = AuroraMotion.dp(activity, 10);
+            body.addView(buildLogReadinessCard(activity, p, uiLang, ctx, provider, onRefresh), cLrLp);
+        }
 
         // Editable Diagnostic Preview widget with 150ms debounce & manual-edit preservation
         final EditText previewEdit = new EditText(activity);
@@ -821,8 +953,17 @@ public final class AuroraSupportCenterDialog {
                 draft.includePatchMeta = checked;
                 refreshPreviewForce.run();
             }));
+        AuroraDiagnosticReport.LogReadiness toggleReadiness = AuroraDiagnosticReport.assessLogReadiness(
+            activity, ctx, isProviderLoggingDisabled(provider));
+        String crashSwitchSub = toggleReadiness.state == AuroraDiagnosticReport.LogReadinessState.LOG_READY
+            ? (isViComposer
+                ? ("Khuy\u00ean b\u1eadt \u2022 \u0110\u00ednh k\u00e8m " + toggleReadiness.lineCount + " d\u00f2ng log s\u1ea1ch \u0111\u00e3 che b\u00ed m\u1eadt")
+                : ("Recommended \u2022 Attaches " + toggleReadiness.lineCount + " redacted log lines"))
+            : (isViComposer
+                ? "Khuy\u00ean b\u1eadt \u0111\u1ec3 Dev b\u1eaft \u0111\u00fang d\u00f2ng code g\u00e2y l\u1ed7i (t\u1ef1 \u0111\u1ed9ng che b\u00ed m\u1eadt)"
+                : "Recommended so we can pinpoint the exact crash line (auto-redacted)");
         togglesCard.addView(AuroraComponents.makeSwitchRow(activity, p,
-            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_INCLUDE_CRASH), null,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_INCLUDE_CRASH), crashSwitchSub,
             draft.includeCrashExcerpt, (sw, checked) -> {
                 draft.includeCrashExcerpt = checked;
                 refreshPreviewForce.run();
@@ -913,11 +1054,10 @@ public final class AuroraSupportCenterDialog {
                     AuroraDiagnosticReport.buildGitHubIssueUrl(issueTitle, finalBody, draft.isFeatureRequest);
                 if (spec.bodyCopiedFallback) {
                     AuroraDiagnosticReport.copyToClipboard(activity, "KazeXor GitHub Report", finalBody, true);
-                    Toast.makeText(activity,
-                        AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_URL_TOO_LONG_COPIED),
-                        Toast.LENGTH_LONG).show();
+                    showClipboardPasteBeforeGitHubModal(activity, p, uiLang, spec.url);
+                } else {
+                    AuroraDiagnosticReport.openHttpsUrl(activity, spec.url, uiLang);
                 }
-                AuroraDiagnosticReport.openHttpsUrl(activity, spec.url, uiLang);
             });
         TextView emailBtn = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SEND_EMAIL), 1, v -> {
@@ -1240,6 +1380,57 @@ public final class AuroraSupportCenterDialog {
         modalRef[0].show();
     }
 
+    private static void showClipboardPasteBeforeGitHubModal(Activity activity, AuroraTokens.AuroraPalette p,
+            String uiLang, String githubUrl) {
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        LinearLayout outer = new LinearLayout(activity);
+        outer.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hdr = new TextView(activity);
+        hdr.setText(isVi ? "\u2713 \u0110\u00e3 ch\u00e9p s\u1eb5n B\u00e1o c\u00e1o & Log v\u00e0o B\u1ed9 nh\u1edb t\u1ea1m"
+            : "\u2713 Report & Log Copied to Clipboard");
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(AuroraTokens.ensureReadableInk(p.success, p.cardBase, 4.6));
+        hdr.setPadding(0, 0, 0, AuroraMotion.dp(activity, 8));
+        outer.addView(hdr);
+
+        TextView info = new TextView(activity);
+        info.setText(isVi
+            ? "B\u1ea3n log l\u1ed7i d\u00e0i n\u00ean kh\u00f4ng th\u1ec3 nh\u00e9t h\u1ebft v\u00e0o \u0111\u01b0\u1eddng link \u2014 h\u1ec7 th\u1ed1ng \u0111\u00e3 sao ch\u00e9p s\u1eb5n to\u00e0n b\u1ed9 b\u00e1o c\u00e1o s\u1ea1ch v\u00e0o B\u1ed9 nh\u1edb t\u1ea1m (Clipboard).\n\n"
+                + "2 b\u01b0\u1edbc g\u1eedi l\u00ean GitHub:\n"
+                + "1. B\u1ea5m [M\u1edf GitHub ngay] b\u00ean d\u01b0\u1edbi.\n"
+                + "2. Ch\u1ea1m gi\u1eef v\u00e0o \u00f4 n\u1ed9i dung tr\u00ean GitHub \u2192 ch\u1ecdn D\u00e1n (Paste) r\u1ed3i b\u1ea5m Submit!"
+            : "Your log is detailed and exceeds URL limits, so the full redacted report has been copied to your Clipboard.\n\n"
+                + "2 quick steps on GitHub:\n"
+                + "1. Tap [Open GitHub Now] below.\n"
+                + "2. Long-press the issue description box \u2192 tap Paste, then Submit!");
+        info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        info.setTextColor(p.textSecondary);
+        info.setLineSpacing(AuroraMotion.dp(activity, 2), 1.05f);
+        info.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
+        outer.addView(info);
+
+        final Dialog[] modalRef = new Dialog[1];
+        TextView openBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "M\u1edf GitHub ngay" : "Open GitHub Now", 0, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                AuroraDiagnosticReport.openHttpsUrl(activity, githubUrl, uiLang);
+            });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        olp.bottomMargin = AuroraMotion.dp(activity, 7);
+        outer.addView(openBtn, olp);
+
+        TextView closeBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+            });
+        outer.addView(closeBtn);
+        modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
+        modalRef[0].show();
+    }
+
     private static void showPostExportGuideModal(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
             AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft, java.io.File savedFile) {
         boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
@@ -1257,14 +1448,14 @@ public final class AuroraSupportCenterDialog {
         String pathHint = AuroraDiagnosticReport.formatExportLocationHint(activity, savedFile);
         TextView info = new TextView(activity);
         info.setText(isVi
-            ? ("T\u1ec7p \u0111\u00e3 l\u01b0u (đ\u00e3 x\u00f3a s\u1ea1ch PII/token):\n" + pathHint + "\n\n"
-                + "B\u01b0\u1edbc ti\u1ebfp theo:\n"
-                + "\u2022 Ch\u1ecdn [M\u1edf GitHub Issue] \u0111\u1ec3 d\u00e1n t\u00f3m t\u1eaft & \u0111\u00ednh k\u00e8m file n\u00e0y.\n"
-                + "\u2022 Ho\u1eb7c ch\u1ecdn [G\u1eedi qua Telegram] \u0111\u1ec3 chia s\u1ebb ngay b\u1ea3n log s\u1ea1ch.")
-            : ("Saved file (PII & tokens auto-redacted):\n" + pathHint + "\n\n"
-                + "Next steps:\n"
-                + "\u2022 Tap [Open GitHub Issue] to paste summary & attach this file.\n"
-                + "\u2022 Or tap [Send to Telegram] to share the clean report immediately."));
+            ? ("V\u1ecb tr\u00ed t\u1ec7p (d\u1ec5 t\u00ecm, \u0111\u00e3 x\u00f3a s\u1ea1ch PII/token):\n" + pathHint + "\n\n"
+                + "C\u00e1ch g\u1eedi cho Dev trong 2 ch\u1ea1m:\n"
+                + "1. B\u1ea5m [M\u1edf GitHub Issue] \u2192 b\u1ea5m bi\u1ec3u t\u01b0\u1ee3ng \u0111\u00ednh k\u00e8m (\ud83d\udcce) \u2192 v\u00e0o T\u1ea3i xu\u1ed1ng (Downloads) / KazeXorLogs \u2192 ch\u1ecdn t\u1ec7p tr\u00ean.\n"
+                + "2. Ho\u1eb7c b\u1ea5m [G\u1eedi Telegram] \u0111\u1ec3 chia s\u1ebb ngay b\u1ea3n log s\u1ea1ch.")
+            : ("Saved file (easy to pick, PII & tokens auto-redacted):\n" + pathHint + "\n\n"
+                + "Send to Dev in 2 taps:\n"
+                + "1. Tap [Open GitHub Issue] \u2192 tap Attach (\ud83d\udcce) \u2192 open Downloads / KazeXorLogs \u2192 select this file.\n"
+                + "2. Or tap [Send to Telegram] to share the clean report immediately."));
         info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
         info.setTextColor(p.textSecondary);
         info.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));

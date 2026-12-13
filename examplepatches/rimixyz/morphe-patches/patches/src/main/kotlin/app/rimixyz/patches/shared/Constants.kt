@@ -196,6 +196,21 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_PERIODCALENDAR = Compatibility(
+        name = "Period Calendar",
+        packageName = "com.popularapp.periodcalendar",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE91E63,
+        signatures = setOf(
+            // SHA-256 of the v2/v3 signing certificate from the analyzed APK (Source Stamp excluded).
+            "65e23127f684f86d247f4eef72e2f782383d876153a8e5056f219b44db4a52d2"
+        ),
+        targets = listOf(
+            // Analyzed APK: SHA-256 f19dbe7097107267a49dc61a842258abfcb040badfd1e083b3a27f371095a8dd.
+            AppTarget(version = "1.80.371", versionCode = 371, minSdk = 32)
+        )
+    )
+
     val COMPATIBILITY_POCOLAUNCHER = Compatibility(
         name = "POCO Launcher",
         packageName = "com.mi.android.globallauncher",
@@ -262,6 +277,22 @@ object Constants {
         targets = listOf(
             // XAPK analisado: base.apk 3a38df8ee6e1e34cc0dc0d3174321a1c47cabf7b1044fafe4b4def54ea7ae42d.
             AppTarget(version = "1.6.54", versionCode = 1006054)
+        )
+    )
+
+    val COMPATIBILITY_SLEEPCYCLE = Compatibility(
+        name = "Sleep Cycle",
+        packageName = "com.northcube.sleepcycle",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x311B92,
+        signatures = setOf(
+            // SHA-256 of the v2/v3 signing certificate from the analyzed base.apk (Source Stamp excluded).
+            "f9e746cd9d4be57e23663e9826baff5a4775e80257980a3f986eb1eb4eec9970"
+        ),
+        targets = listOf(
+            // Analyzed APKS: SHA-256 63087664a2a578f5677bd0132d1bd1fd3e6a6e2464eb6cf1ec1ce0b65418a47e.
+            // base.apk:      5b0172fd7a5af692b7f0c87bbf8b7722a7763894c58fa4f8689427c7cd31faa8.
+            AppTarget(version = "4.26.48", versionCode = 10461, minSdk = 29)
         )
     )
 
@@ -332,6 +363,42 @@ object Constants {
             // base.apk:          CDC5F5A7347644174D6CA6E5B01425D627129A19C57BA8B83A3B33D44ECDAA83.
             // versionName literal do manifest: "v4.0.11".
             AppTarget(version = "v4.0.11", versionCode = 640, minSdk = 29)
+        )
+    )
+
+    val COMPATIBILITY_THENOTCH = Compatibility(
+        name = "TheNotch",
+        packageName = "com.dattatech.thenotch",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        targets = listOf(
+            // Analyzed APKS: SHA-256 e055b4b3e9c0147fe3f1733f44cc1ce811bf57cab9c1267b2d9aaabeeb3ea18e.
+            // base.apk:      4ec37a20d9ec50a701de7fe49a2d779724c986d0cbc468179aa07478838a42a4.
+            AppTarget(version = "0.1.52", versionCode = 56, minSdk = 32)
+        )
+    )
+
+    val COMPATIBILITY_ACTION_NOTCH = Compatibility(
+        name = "Action Notch",
+        packageName = "com.androxus.touchthenotch",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        targets = listOf(
+            // Analyzed APKS: SHA-256 fdf964f0b40c2273f1bc1640c8c7ab43993782ea12cd5980f6e79395baefc421.
+            // base.apk:      2800fc4a7184ac2e64cabaa3b059a772a423b57de6e6d28769e615fb828318.
+            AppTarget(version = "1.7.3", versionCode = 73, minSdk = 29)
+        )
+    )
+
+    val COMPATIBILITY_AMPEREFLOW = Compatibility(
+        name = "AmpereFlow",
+        packageName = "com.androxus.batterymeter",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x43A047,
+        targets = listOf(
+            // Analyzed APKS: SHA-256 35DA82105F697CA872B26EB3223AFDADF36FDC321BF367F05173BF1E1818937B.
+            // base.apk:      35FEFC617FEF92EF8E7F66B63BE02DC9A80F90602B3CD769B8296690DB43A359.
+            AppTarget(version = "2.3.4", versionCode = 134, minSdk = 29)
         )
     )
 

@@ -1423,7 +1423,6 @@ Save comments to Favorites	Kommentare in Favoriten speichern
 Comment sort and dislike styles	Kommentarsortierung und Dislike-Stile
 Message bubble colors, Inbox archive and sharing to more chats	Farben der Nachrichtenblasen, Posteingangsarchiv und Teilen an mehr Chats
 Visual search	Visuelle Suche
-AI Self	AI Self
 Long-press menu on every post	Menü bei langem Drücken auf jedem Beitrag
 PineDrama's hold to speed up	PineDramas Halten zum Beschleunigen
 PineDrama's background play and Auto scroll	PineDramas Hintergrundwiedergabe und automatisches Scrollen
@@ -1946,29 +1945,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	„CAPTCHA-Popups ausblenden“ überspringt so etwas
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	CAPTCHA weg. Probleme? Aus: „CAPTCHA-Popups ausblenden“.
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Zurückgezogene Nachrichten
-Keep unsent messages	Zurückgezogene Nachrichten behalten
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Wenn jemand eine Nachricht zurückzieht, bleibt sie in deinem Chat, statt zu verschwinden. Nachrichten, die du selbst zurückziehst, werden weiterhin entfernt.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	Bisher behalten: %1$d
-Mark kept messages	Behaltene Nachrichten markieren
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Fügt hinter dem Text einer behaltenen Nachricht (zurückgezogen) an, damit du sie von den übrigen unterscheiden kannst.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(zurückgezogen)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Behaltene Nachrichten entfernen
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Entfernt alle behaltenen Nachrichten. In jedem Chat erscheint PineDramas übliche Meldung, dass eine Nachricht zurückgezogen wurde.
-Nothing has been kept	Es wurde nichts behalten
-Removing the kept messages	Behaltene Nachrichten werden entfernt
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Entfernt: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Einige sind noch da. Öffne erst den Posteingang.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	PineDrama ist nicht bereit. Öffne erst den Posteingang.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok kann das sehen. Damit könnte dein Konto gesperrt werden.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Die Teilen-Aufforderung nach einem Like ausblenden
 Stop the bubble that asks you to share a video with friends after you like it.	Stoppt die Blase, die dich auffordert, ein Video nach dem Liken mit Freunden zu teilen.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Vollbild ohne Einblendungen
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	Blendet im Vollbild den Countdown zum nächsten Video und den Titel über jeder neuen Episode aus. In der freien Ansicht erscheint die untere Leiste erst nach einem Tipp auf das Video, und Androids Status- und Navigationsleiste werden ausgeblendet.

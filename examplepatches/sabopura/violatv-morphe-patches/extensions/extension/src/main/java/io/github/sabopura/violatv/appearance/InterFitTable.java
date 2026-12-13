@@ -1,7 +1,7 @@
 package io.github.sabopura.violatv.appearance;
 
 /**
- * Written by gates/inter_fit.py from Twitch 32.3.0, 32.2.0, not by hand (gate F1 fails while it differs from what
+ * Written by gates/inter_fit.py from Twitch 32.4.0, 32.3.0, not by hand (gate F1 fails while it differs from what
  * the tool writes for the versions the patches declare).
  */
 final class InterFitTable {

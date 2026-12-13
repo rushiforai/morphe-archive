@@ -106,6 +106,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.TEXT_SIZE, "Text size");
         ROW_TITLES.put(PatchFamily.MORE_IMAGES_PER_POST, "More images per post");
         ROW_TITLES.put(PatchFamily.UNFOLD_LONG_TEXT, "Unfold long text");
+        ROW_TITLES.put(PatchFamily.NO_REPLY_KEYBOARD, "Open replies without the keyboard");
         ROW_TITLES.put(PatchFamily.FIX_HARD_TO_READ_TEXT, "Fix hard-to-read text");
         ROW_TITLES.put(PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, "Dark search bar");
         ROW_TITLES.put(PatchFamily.TURN_OFF_SCREENSHOT_SHARING, "Turn off screenshot sharing");
@@ -141,6 +142,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.DARK_BACKGROUND, "Dark background color");
         ROW_TITLES.put(PatchFamily.HIDE_EXPLORE_TAB, "Hide the Explore tab");
         ROW_TITLES.put(PatchFamily.HIDE_NOTIFICATIONS_TAB, "Hide the Notifications tab");
+        ROW_TITLES.put(PatchFamily.HIDE_FOR_YOU_TAB, "Hide the For you tab");
         ROW_TITLES.put(PatchFamily.HIDE_SIDE_MENU, "Hide the side menu");
         ROW_TITLES.put(PatchFamily.REORDER_TABS, "Reorder the bottom bar");
         ROW_TITLES.put(PatchFamily.FIX_PUSH_NOTIFICATIONS, "Fix push notifications");
@@ -276,7 +278,8 @@ public class HushTumblrPreferenceFragmentTest {
                 List<String> expected = new ArrayList<>();
                 if (!Collections.disjoint(build, PatchFamily.FEED_PAGE)) expected.add("Feed");
                 if (!Collections.disjoint(build, PatchFamily.POSTS_PAGE)) expected.add("Posts");
-                if (!Collections.disjoint(build, PatchFamily.INTERFACE_PAGE)) expected.add("Interface");
+                // In every build: the launcher menu's two switches are the settings entry's own.
+                expected.add("Interface");
                 if (!Collections.disjoint(build, PatchFamily.PRIVACY_PAGE)) expected.add("Privacy");
                 expected.addAll(EVERY_BUILD);
                 // Either notification patch needs this section, right after Links.

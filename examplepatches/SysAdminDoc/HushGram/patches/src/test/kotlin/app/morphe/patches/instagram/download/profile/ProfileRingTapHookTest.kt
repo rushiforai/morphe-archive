@@ -13,14 +13,22 @@ import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -54,6 +62,145 @@ class ProfileRingTapHookTest {
             .map { "$RING_TAP->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$RING_TAP_HOOK is not in the extension: $declared", RING_TAP_HOOK in declared)
         assertTrue("$RING_TAP_LOADED_HOOK is not in the extension: $declared", RING_TAP_LOADED_HOOK in declared)
+        assertTrue("$RING_TAP_LIVE_HOOK is not in the extension: $declared", RING_TAP_LIVE_HOOK in declared)
+        assertTrue("$RING_TAP_LOOK_FOR_LIVE_HOOK is not in the extension: $declared", RING_TAP_LOOK_FOR_LIVE_HOOK in declared)
+        assertTrue("$RING_TAP_COIN_SIDE_HOOK is not in the extension: $declared", RING_TAP_COIN_SIDE_HOOK in declared)
+    }
+
+    @Test
+    fun aBuildWithoutTheTurningPictureLeavesTheRestOfThePatchIn() {
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(RING_TAP))).findCoinSide())
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tap())).findCoinSide() }
+        assertTrue(missing.message, missing.message!!.contains("the extension has no $RING_TAP"))
+    }
+
+    /** #823, a fourth time: a tap on the avatar side of a turning picture goes to the ring's tap through the hook. */
+    @Test
+    fun eachDeclaredBuildSendsTheAvatarSideThroughTheHook() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                turns(bundle, bundle.name)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun eachOtherBuildSendsTheAvatarSideThroughTheHookToo() {
+        for (base in Fixtures.otherBuilds()) turns(base, base.parentFile.name)
+    }
+
+    private fun turns(bundle: File, label: String) {
+        // Every class reading a field off the turning picture: its tap and the tap's neighbors.
+        val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == COIN_FLIP_VIEW } }) { method ->
+            method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldReference()?.definingClass == COIN_FLIP_VIEW }
+        }
+        val readerClasses = FixtureDex.classes(bundle, readers.mapTo(HashSet()) { it.definingClass } + COIN_FLIP_VIEW).values
+        // Found here on its own: the static tap calling the ring's tap, with a context and six of Instagram's own.
+        val taps = readerClasses.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" && method.parameterTypes.size == 7 &&
+                method.code().any { instruction -> instruction.shape()?.let { Regex(TAP_SHAPE).matches(it) } == true }
+        }
+        val stock = taps.singleOrNull() ?: throw AssertionError("$label: expected one tap on the turning picture, found ${taps.map { "${it.definingClass}->${it.name}" }}")
+        val code = stock.code()
+        val read = code.indices.single { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.definingClass == COIN_FLIP_VIEW }
+        val sideType = code[read].fieldReference()!!.type
+        val side = registerOf(code[read])
+        assertEquals("$label: the photo's side loads next", Opcode.SGET_OBJECT, code[read + 1].opcode)
+        assertEquals("$label: of the same enum", sideType, code[read + 1].fieldReference()!!.type)
+        val photo = registerOf(code[read + 1])
+        val test = (read + 2..read + 4).first { code[it].opcode == Opcode.IF_NE }
+        val compared = code[test] as TwoRegisterInstruction
+        assertEquals("$label: the test compares the two", setOf(side, photo), setOf(compared.registerA, compared.registerB))
+        // The photo's side goes on to the ring's tap; the avatar's to a tap taking the picture and the header's ring.
+        val avatarSide = targetOf(code, test)
+        val ringTap = (test + 1 until code.size).first { code[it].shape()?.let { shape -> Regex(TAP_SHAPE).matches(shape) } == true }
+        assertTrue("$label: the ring's tap is on the photo's side", ringTap < avatarSide)
+        val avatarTap = (avatarSide until code.size).first { at ->
+            code[at].methodReference()?.parameterTypes?.map(CharSequence::toString)?.contains(COIN_FLIP_VIEW) == true
+        }
+        val ringType = code[avatarTap].methodReference()!!.parameterTypes.last().toString()
+        val ringRead = code.indices.first { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.type == ringType }
+        val holder = (code[ringRead] as TwoRegisterInstruction).registerB
+        val ringClass = FixtureDex.classes(bundle, setOf(ringType))[ringType] ?: throw AssertionError("$label: no $ringType")
+        val fieldTypes = ringClass.fields.map { it.type }.filter { it.startsWith("LX/") }.toSet()
+        val enums = FixtureDex.classes(bundle, fieldTypes + sideType).values
+        // The ring's state: the enum naming NO_REELS beside the states with a story.
+        val states = ringClass.fields.filter { field ->
+            enums.firstOrNull { it.type == field.type }?.let { kinds ->
+                val names = kinds.methods.filter { it.name == "<clinit>" }.flatMap { it.code() }.mapNotNull { it.stringLoaded() }
+                kinds.superclass == "Ljava/lang/Enum;" && NO_STORY_STATE in names && "UNSEEN_STORY" in names && "LIVE" in names
+            } == true
+        }
+        val state = states.singleOrNull() ?: throw AssertionError("$label: expected one ring state on $ringType, found ${states.map { it.name }}")
+
+        val context = PatchContexts.of((readerClasses + ringClass + enums + ExtensionDex.classDef(RING_TAP)).distinctBy { it.type })
+        val check = context.findCoinSide() ?: throw AssertionError("$label: the patch found no tap on the turning picture")
+        val where = "$label: ${check.type}->${check.name}"
+        assertEquals("$where: the tap", "${stock.definingClass}->${stock.name}", "${check.type}->${check.name}")
+        assertEquals("$where: right after the photo's side loads", read + 2, check.at)
+        assertEquals("$where: the test", test, check.test)
+        assertEquals("$where: the side's register", side, check.side)
+        assertEquals("$where: the photo's side's register", photo, check.photo)
+        assertEquals("$where: the side's enum", sideType, check.sideType)
+        assertEquals("$where: the ring's holder", holder, check.holder)
+        assertEquals("$where: the ring", code[ringRead].fieldReference()!!.text(), check.ring)
+        assertEquals("$where: its state", "${state.definingClass}->${state.name}:${state.type}", check.state)
+        // The borrowed local is written before anything reads it, from the hook's place on.
+        val firstUse = (check.at until code.size).first { at -> code[at].registerList().contains(check.free) }
+        assertTrue("$where: v${check.free} is written first, at $firstUse", code[firstUse].opcode.setsRegister() && registerOf(code[firstUse]) == check.free)
+        assertTrue("$where: and isn't read there", code[firstUse].registerList().drop(1).none { it == check.free })
+
+        val method = context.mutableClassDefBy(check.type).methods.single {
+            it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
+        }
+        val path = NeutralNativePath(method)
+        context.applyCoinSide(check)
+        val patched = method.code()
+        val at = check.at
+        assertEquals(
+            "$where: the hook's opcodes",
+            listOf(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST),
+            (at..at + 4).map { patched[it].opcode },
+        )
+        assertEquals("$where: the ring off its holder", listOf(check.free, holder), (patched[at] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$where: the ring", check.ring, patched[at].fieldReference()!!.text())
+        assertEquals("$where: then its state", listOf(check.free, check.free), (patched[at + 1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$where: the state", check.state, patched[at + 1].fieldReference()!!.text())
+        assertEquals("$where: the hook", RING_TAP_COIN_SIDE_HOOK, patched[at + 2].referenceText())
+        val hook = patched[at + 2] as FiveRegisterInstruction
+        assertEquals("$where: handed the side, the photo's side and the state", listOf(side, photo, check.free), listOf(hook.registerC, hook.registerD, hook.registerE))
+        assertEquals("$where: and only those", 3, hook.registerCount)
+        assertEquals("$where: the answer on the side's register", side, registerOf(patched[at + 3]))
+        assertEquals("$where: cast back to the side's enum", side, registerOf(patched[at + 4]))
+        assertEquals("$where: to that enum", sideType, patched[at + 4].referenceText())
+        assertEquals("$where: Instagram's test after it", Opcode.IF_NE, patched[test + 5].opcode)
+        assertEquals("$where: one hook", 1, patched.count { it.referenceText() == RING_TAP_COIN_SIDE_HOOK })
+        path.assertPreserved(where, method, (at..at + 4).toSet())
+    }
+
+    private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+    private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    private fun Instruction.shape(): String? = methodReference()?.let { "(${it.parameterTypes.joinToString("")})${it.returnType}" }
+
+    private fun Instruction.stringLoaded(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+    private fun FieldReference.text(): String = "$definingClass->$name:$type"
+
+    /** The registers this instruction names, its first (the one it writes, if it writes one) first. */
+    private fun Instruction.registerList(): List<Int> = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
+        is TwoRegisterInstruction -> listOf(registerA, registerB)
+        is OneRegisterInstruction -> listOf(registerA)
+        else -> emptyList()
     }
 
     @Test
@@ -81,6 +228,7 @@ class ProfileRingTapHookTest {
         assertEquals(3, read.moveResult)
         assertEquals(1, read.register)
         assertNull("a tap that never looks in the store gets only the flag's answer", context.findStoredStoryCheck(read))
+        assertNull("a tap with no test for LIVE lets nothing through", context.findLiveRingCheck(read))
 
         context.applyRingTap(read)
 
@@ -132,7 +280,17 @@ class ProfileRingTapHookTest {
         val shape = "(${stock.parameterTypes.joinToString("")})${stock.returnType}"
         assertTrue("$label: the tap's shape $shape", Regex(TAP_SHAPE).matches(shape))
 
-        val context = PatchContexts.of(classes + ExtensionDex.classDef(RING_TAP))
+        // The store and the class holding Instagram's Integer constants, which the tap only names.
+        val have = classes.mapTo(HashSet()) { it.type }
+        val named = stockCode.mapNotNull { instruction ->
+            when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                is FieldReference -> reference.definingClass
+                is MethodReference -> reference.definingClass
+                else -> null
+            }
+        }.filter { it.startsWith("LX/") && it !in have }.toSet()
+        val extra = FixtureDex.classes(bundle, named).values
+        val context = PatchContexts.of(classes + extra + ExtensionDex.classDef(RING_TAP))
         val read = context.findRingTap() ?: throw AssertionError("$label: the patch found no tap")
         val where = "$label: ${read.type}->${read.name}"
         assertEquals("$where: the tap", "${stock.definingClass}->${stock.name}", "${read.type}->${read.name}")
@@ -147,15 +305,180 @@ class ProfileRingTapHookTest {
         assertEquals("$where: and answers a boolean", "Z", asked.returnType)
         assertEquals("$where: its answer", registerOf(stockCode[stored.moveResult]), stored.register)
 
+        // #823, a live ring: the tap's one test of the ring's state against LIVE, the Integer 0, lands where the flag's no does.
+        val extras = extra.associateBy { it.type }
+        val picture = targetOf(stockCode, result + 1)
+        val liveTests = (0 until load).filter { at ->
+            val field = (stockCode.getOrNull(at - 1) as? ReferenceInstruction)?.reference as? FieldReference
+            stockCode[at].opcode == Opcode.IF_EQ && stockCode[at - 1].opcode == Opcode.SGET_OBJECT && field != null &&
+                extras[field.definingClass]?.let { boxedValues(it)[field.name] } == 0
+        }
+        val liveTest = liveTests.singleOrNull() ?: throw AssertionError("$where: expected one test for LIVE before the flag, found $liveTests")
+        assertEquals("$where: LIVE goes to the picture, as the flag's no does", picture, targetOf(stockCode, liveTest))
+        val live = context.findLiveRingCheck(read) ?: throw AssertionError("$where: the patch found no test for LIVE")
+        assertEquals("$where: the test for LIVE", liveTest, live.test)
+        assertEquals("$where: LIVE's register", registerOf(stockCode[liveTest - 1]), live.live)
+        val compared = stockCode[liveTest] as TwoRegisterInstruction
+        assertEquals("$where: the state's register", setOf(compared.registerA, compared.registerB), setOf(live.state, live.live))
+
+        // #823, a live the store holds under its broadcast: the look by account comes back null, and the store's finder of a live takes its turn.
+        val lookup = stored.lookup
+        val looked = (stockCode[lookup] as ReferenceInstruction).reference as MethodReference
+        val fetched = (stockCode[lookup - 2] as ReferenceInstruction).reference as MethodReference
+        val fallback = context.findLiveFallback(read, stored) ?: throw AssertionError("$where: no second look for a live")
+        assertEquals("$where: before the look's null test", Opcode.IF_EQZ, stockCode[fallback.test].opcode)
+        assertEquals("$where: on the look's answer", registerOf(stockCode[lookup + 1]), fallback.reel)
+        assertEquals("$where: the null test shows the picture", picture, targetOf(stockCode, fallback.test))
+        assertEquals("$where: the store comes from the same call", fetched.toString(), fallback.getter.toString())
+        assertEquals("$where: the account's id", (stockCode[lookup] as FiveRegisterInstruction).registerD, fallback.id)
+        // 458 writes the look's answer over the id, so the second look needs a copy made before the look.
+        assertEquals("$where: the look", lookup, fallback.lookup)
+        assertEquals("$where: the store's register", (stockCode[lookup] as FiveRegisterInstruction).registerC, fallback.store)
+        val kept = fallback.kept
+        assertEquals("$where: a copy of the id exactly when the answer replaces it", fallback.id == fallback.reel, kept != null)
+        if (kept != null) {
+            val locals = stock.implementation!!.registerCount - stock.parameterTypes.sumOf { if (it.toString() in setOf("J", "D")) 2 as Int else 1 } - 1
+            assertTrue("$where: the copy's register v$kept is a local", kept in 0 until locals)
+            assertTrue("$where: and none the second look reads", kept !in setOf(fallback.store, fallback.reel, fallback.session))
+            assertTrue("$where: the look and its null test leave v$kept alone", (lookup..lookup + 2).none { kept in stockCode[it].registerList() })
+        }
+        val copy = if (kept != null) 1 else 0
+        val store = extras[looked.definingClass] ?: throw AssertionError("$where: no ${looked.definingClass}")
+        val finders = store.methods.filter { method ->
+            method.name != looked.name && method.returnType == looked.returnType &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == "Ljava/util/Map;->values()Ljava/util/Collection;" }
+        }
+        assertEquals("$where: the store's one look through its stories by account", finders.map { it.name }, listOf(fallback.finder.name))
+
         val method = context.mutableClassDefBy(read.type).methods.single {
             it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
         }
         val path = NeutralNativePath(method)
         context.applyStoredStoryCheck(read, stored)
+        context.applyLiveFallback(read, fallback)
         context.applyRingTap(read)
-        assertAnswered(where, method, result, register)
-        assertLoaded(where, method, stored.moveResult + 2, stored.register)
-        path.assertPreserved(where, method, setOf(result + 1, result + 2, stored.moveResult + 3, stored.moveResult + 4))
+        context.applyLiveRingCheck(read, live)
+        // Two before the test for LIVE, two after the flag's read, ten before the null test (one of them
+        // in front of the look when the id needs a copy), two after the ask.
+        assertLiveLetThrough(where, method, liveTest, live)
+        assertAnswered(where, method, result + 2, register)
+        assertLooksForLive(where, method, fallback.test + 4 + copy, fallback)
+        assertLoaded(where, method, stored.moveResult + 14, stored.register)
+        path.assertPreserved(
+            where, method,
+            setOf(liveTest, liveTest + 1, result + 3, result + 4, stored.moveResult + 15, stored.moveResult + 16) +
+                (fallback.test + 4 + copy..fallback.test + 13) + (if (kept != null) setOf(lookup + 4) else emptySet()),
+        )
+    }
+
+    /** The test for LIVE at [at] now gets LIVE through the hook, handed the state and LIVE, back on LIVE's register. */
+    private fun assertLiveLetThrough(what: String, method: Method, at: Int, check: LiveRingCheck) {
+        val code = method.code()
+        assertEquals("$what: one LIVE hook", listOf(at), code.indices.filter { code[it].referenceText() == RING_TAP_LIVE_HOOK })
+        val hook = code[at] as FiveRegisterInstruction
+        assertEquals("$what: handed the state, then LIVE", listOf(check.state, check.live), listOf(hook.registerC, hook.registerD))
+        assertEquals("$what: and only those", 2, hook.registerCount)
+        assertEquals("$what: LIVE comes back", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
+        assertEquals("$what: on its register", check.live, registerOf(code[at + 1]))
+        assertEquals("$what: right before Instagram's test", Opcode.IF_EQ, code[at + 2].opcode)
+        val branches = (method.implementation!!.instructions.toList()).mapIndexedNotNull { index, instruction ->
+            (instruction as? BuilderOffsetInstruction)?.target?.location?.index?.takeIf { it == at + 2 }?.let { index }
+        }
+        assertEquals("$what: nothing jumps past the hook onto the test", emptyList<Int>(), branches)
+    }
+
+    /** A goto of any width as GOTO: the patcher writes the look's jump to Instagram's own null test as goto/16. */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
+    /**
+     * The second look, [at] the null test's old place: ten instructions, then the null test itself.
+     * With a kept copy of the id it's nine, on the store the look used, and the copy is made right
+     * in front of the look.
+     */
+    private fun assertLooksForLive(what: String, method: Method, at: Int, fallback: LiveFallback) {
+        val code = method.implementation!!.instructions.toList()
+        val reel = fallback.reel
+        val kept = fallback.kept
+        if (kept != null) {
+            assertEquals(
+                "$what: the second look's opcodes",
+                listOf(
+                    Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.MOVE_OBJECT_FROM16,
+                    Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.GOTO, Opcode.CONST_4, Opcode.IF_EQZ,
+                ),
+                (at..at + 9).map { kind(code[it].opcode) },
+            )
+            fun target(index: Int) = (code[index] as BuilderOffsetInstruction).target.location.index
+            assertEquals("$what: a story from the store goes straight to Instagram's null test", at + 9, target(at))
+            assertEquals("$what: the switch off skips to the null register", at + 8, target(at + 3))
+            assertEquals("$what: a live found goes to Instagram's null test", at + 9, target(at + 7))
+            assertEquals("$what: the switch is asked", RING_TAP_LOOK_FOR_LIVE_HOOK, code[at + 1].referenceText())
+            val back = code[at + 4] as TwoRegisterInstruction
+            assertEquals("$what: the kept id comes back on the look's register", listOf(reel, kept), listOf(back.registerA, back.registerB))
+            assertEquals("$what: the store's finder of a live", fallback.finder.toString(), code[at + 5].referenceText())
+            val find = code[at + 5] as FiveRegisterInstruction
+            assertEquals("$what: on the look's store, for the account", listOf(fallback.store, reel), listOf(find.registerC, find.registerD))
+            assertEquals("$what: and only those", 2, find.registerCount)
+            assertEquals("$what: every write is the look's register", listOf(reel, reel, reel, reel),
+                listOf(at + 2, at + 4, at + 6, at + 8).map { registerOf(code[it]) })
+            assertEquals("$what: Instagram's null test on that register", reel, registerOf(code[at + 9]))
+            assertEquals("$what: one look for a live", 1, code.count { it.referenceText() == RING_TAP_LOOK_FOR_LIVE_HOOK })
+            // The look sits three before the second look: the copy, the look, its answer.
+            val copy = code[at - 3]
+            assertEquals("$what: the id is copied right before the look", Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+            assertEquals("$what: from the id's register to the kept one", listOf(kept, fallback.id),
+                listOf((copy as TwoRegisterInstruction).registerA, copy.registerB))
+            val look = code[at - 2] as FiveRegisterInstruction
+            assertEquals("$what: then the look, on the store and the id", listOf(fallback.store, fallback.id), listOf(look.registerC, look.registerD))
+            assertEquals("$what: whose answer replaces the id", fallback.id, registerOf(code[at - 1]))
+            val jumps = code.mapIndexedNotNull { index, instruction ->
+                (instruction as? BuilderOffsetInstruction)?.target?.location?.index?.takeIf { it == at - 2 }?.let { index }
+            }
+            assertEquals("$what: nothing jumps past the copy onto the look", emptyList<Int>(), jumps)
+            return
+        }
+        assertEquals(
+            "$what: the second look's opcodes",
+            listOf(
+                Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.GOTO, Opcode.CONST_4, Opcode.IF_EQZ,
+            ),
+            (at..at + 10).map { kind(code[it].opcode) },
+        )
+        fun target(index: Int) = (code[index] as BuilderOffsetInstruction).target.location.index
+        assertEquals("$what: a story from the store goes straight to Instagram's null test", at + 10, target(at))
+        assertEquals("$what: the switch off skips to the null register", at + 9, target(at + 3))
+        assertEquals("$what: a live found goes to Instagram's null test", at + 10, target(at + 8))
+        assertEquals("$what: the switch is asked", RING_TAP_LOOK_FOR_LIVE_HOOK, code[at + 1].referenceText())
+        assertEquals("$what: the store from the session", fallback.getter.toString(), code[at + 4].referenceText())
+        assertEquals("$what: on the session's register", fallback.session, (code[at + 4] as RegisterRangeInstruction).startRegister)
+        assertEquals("$what: the store's finder of a live", fallback.finder.toString(), code[at + 6].referenceText())
+        val find = code[at + 6] as FiveRegisterInstruction
+        assertEquals("$what: on the store, for the account", listOf(reel, fallback.id), listOf(find.registerC, find.registerD))
+        assertEquals("$what: every write is the look's register", listOf(reel, reel, reel, reel),
+            listOf(at + 2, at + 5, at + 7, at + 9).map { registerOf(code[it]) })
+        assertEquals("$what: Instagram's null test on that register", reel, registerOf(code[at + 10]))
+        assertEquals("$what: one look for a live", 1, code.count { it.referenceText() == RING_TAP_LOOK_FOR_LIVE_HOOK })
+    }
+
+    /** What each static Integer field of [holder] is set to in its static initializer, by name. */
+    private fun boxedValues(holder: ClassDef): Map<String, Int> {
+        val code = holder.methods.firstOrNull { it.name == "<clinit>" }?.code().orEmpty()
+        val values = mutableMapOf<String, Int>()
+        for (at in 3 until code.size) {
+            val put = code[at].takeIf { it.opcode == Opcode.SPUT_OBJECT } ?: continue
+            val box = code[at - 2].referenceText() ?: continue
+            if (box != "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;") continue
+            val literal = code[at - 3] as? NarrowLiteralInstruction ?: continue
+            values[((put as ReferenceInstruction).reference as FieldReference).name] = literal.narrowLiteral
+        }
+        return values
+    }
+
+    private fun targetOf(code: List<Instruction>, at: Int): Int {
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        return addresses.indexOf(addresses[at] + (code[at] as OffsetInstruction).codeOffset)
     }
 
     private fun registerOf(instruction: Instruction): Int = (instruction as OneRegisterInstruction).registerA

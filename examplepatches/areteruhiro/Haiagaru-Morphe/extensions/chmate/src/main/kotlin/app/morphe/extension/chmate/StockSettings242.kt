@@ -73,8 +73,8 @@ internal class StockSettings242(host: Activity, fragment: Any, screen: Any) {
                 override fun commit(): Boolean {
                     val desired = pending ?: return false
                     if (widget.isEnabled && widget.isChecked != desired) widget.performClick()
-                    sync()
                     changed()
+                    sync()
                     return widget.isChecked == desired
                 }
             }

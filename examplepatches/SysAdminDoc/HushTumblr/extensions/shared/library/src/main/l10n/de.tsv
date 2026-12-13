@@ -261,7 +261,8 @@ Couldn't save the size. Try again.	Die Größe konnte nicht gespeichert werden. 
 More images per post	Mehr Bilder pro Beitrag
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Damit kannst du einem Beitrag bis zu 30 Bilder hinzufügen, wie auf der Tumblr-Website, statt 10.
 Fix hard-to-read text	Schwer lesbaren Text korrigieren
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Passt die verwandten Tags unter einem Trendthema an größere Schriftgrößen an, wo Tumblr sie halb abschneidet, und hinterlegt das Eingabefeld der Blogsuche, damit der Text auch über einem hellen Header lesbar ist.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Passt die verwandten Tags unter einem Trendthema an größere Schriftgrößen an, wo Tumblr sie halb abschneidet, und hält die Zahlen unter einem Beitrag in einer Zeile, etwas kleiner, wenn der Platz fehlt, damit die letzten Ziffern nicht in eine zweite Zeile rutschen. Außerdem hinterlegt es das Eingabefeld der Blogsuche, damit der Text auch über einem hellen Header lesbar ist.
 Dark search bar and Follow button	Dunkle Suchleiste und dunkler Folgen-Button
 Dark search bar	Dunkle Suchleiste
 Turns the white search bar on Explore dark.	Macht die weiße Suchleiste in Entdecken dunkel.
@@ -546,6 +547,8 @@ Couldn't save the video	Video nicht gespeichert
 ad networks at launch	Werbenetzwerke beim Start
 Explore's sponsored header	den gesponserten Kopfbereich in Entdecken
 long reblog trail entries	lange Einträge in Reblog-Ketten
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	die Zahlen unter einem Beitrag
 opening a cut post in place	das Öffnen gekürzter Beiträge an Ort und Stelle
 LiveRamp at launch	LiveRamp beim Start
 Crashlytics at launch	Crashlytics beim Start
@@ -630,3 +633,13 @@ Coffee Ko-fi donate	Kaffee Ko-fi spenden
 Tumblr can see this.	Tumblr kann das sehen.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
+Don't count photos	Fotos nicht mitzählen
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Wenn lange Beiträge gekürzt werden, zählen Fotos nicht zur Länge. Ein Beitrag wird dann nur wegen seines Textes gekürzt.
+Open replies without the keyboard	Antworten ohne Tastatur öffnen
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Öffnet die Antworten eines Beitrags, ohne die Tastatur einzublenden. Tippe auf das Antwortfeld, wenn du schreiben möchtest.
+Hide the For you tab	Tab „Für dich“ ausblenden
+Takes For you out of the tabs at the top of your dashboard.	Entfernt „Für dich“ aus den Tabs oben in deinem Dashboard.
+Hide the HushTumblr shortcut	HushTumblr-Verknüpfung ausblenden
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Entfernt die HushTumblr-Einstellungen aus dem Menü, das sich öffnet, wenn du das Tumblr-Symbol gedrückt hältst. Das Tumblr-Logo, der Home-Tab und die Tumblr-Einstellungen öffnen diesen Bildschirm weiterhin.
+Hide people shortcuts	Personen-Verknüpfungen ausblenden
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Entfernt die Personen, die Tumblr hinzufügt, aus dem Menü, das sich öffnet, wenn du das Tumblr-Symbol gedrückt hältst. Sie verschwinden auch aus den Vorschlägen im Teilen-Menü.

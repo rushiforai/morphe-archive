@@ -1,6 +1,6 @@
 # GitHub
 
-Patches for the GitHub app (`com.github.android`, version `1.287.0`, APKM from APKMirror).
+Patches for the GitHub app (`com.github.android`, versions `1.287.0` and `1.288.0`, APKM from APKMirror).
 
 ## Patches
 
@@ -56,9 +56,12 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Open issue forms in the app | An issue form (a `.yml` template in `.github/ISSUE_TEMPLATE`) opens as a form in the app instead of the browser, with its dropdowns, inputs, text areas and checkboxes, and the issue is created when you submit it. The form is read from the repository, private repositories included. If it cannot be read, the browser opens as before. |
 | Feature | Pin important branches | The branch picker lists `develop`, `main`, `master` and `staging` right after the default branch. The rest stays alphabetical, and so do search results. |
 | Feature | Pin recent branches | The branch picker lists the most recently pushed branches near the top, after any pinned ones, with how long ago. You pick how many: **Off**, 3, 5 (default), 10 or 15. They come from the repository's latest 100 pushes, merges and branch changes. |
+| Feature | Swipe between releases | A swipe left or right on a release opens the next or previous release of the list you opened it from. Swipes that start at a screen edge or on a code block that scrolls sideways are left alone. |
 | Feature | Show if a profile follows you | A **Follows you** row shows on the profile of someone who follows you. |
 | Feature | Linkify user location | The location on a profile opens in Google Maps, or the app you use for its links, when tapped. |
 | Feature | Home header text | The Home header shows your username instead of **Home**. You can pick your username (default), your name or **Home**. |
+| Feature | Hide Copilot button | Removes the **Create new agent session** button floating over Home. |
+| Feature | Default search category | Enter in search opens Code, Repositories, Issues, Pull requests, People or Organizations instead of All. You pick the category in settings. |
 | Feature | Hide + and - diff signs | The **+** and **-** at the start of diff lines are hidden, and the code stays aligned. |
 | Feature | Disable line wrapping in the editor | Lines stay on one row while you edit a file, and long ones scroll sideways with a swipe, which then no longer moves the cursor. The editor then uses the app's native text field. |
 | Feature | Add Find on page menu | Adds **Find on page** to the **⋮** menu of a repository, issue, pull request and file, and as a search button on a release. It opens the README, description, comments or the text of the file on a page of its own, in the app's colors, with a search field, the number of matches, and buttons for the previous and next match. |
@@ -99,5 +102,5 @@ java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<ver
 
 ## Getting the APK
 
-Download the `1.287.0` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
+Download the `1.288.0` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
 so it can take you to that page.

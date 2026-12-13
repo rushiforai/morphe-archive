@@ -79,7 +79,10 @@ val anonymousProfileViewingPatch = bytecodePatch(
     execute {
         markIncluded("isAnonymousProfileViewingIncluded")
 
-        SendProfileViewEventFingerprint.method.apply {
+        // Optional: 4.1.1283 inlines this method into its one caller (the search hero card), so it can be gone. The
+        // event still leaves through Tracker.send(builder, page, name), hooked below, which drops any event that
+        // carries vieweeMemberUrn - so a build without this method loses a log line, not the protection.
+        SendProfileViewEventFingerprint.matchOrNull()?.method?.apply {
             // At method entry every local register is free, so v0 can be used as scratch.
             addInstructionsWithLabels(
                 0,

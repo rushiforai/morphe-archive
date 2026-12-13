@@ -172,17 +172,17 @@ public final class NetflixWaveXTest {
         NetflixRuntime.startSleepAfterEpisodes(3);
         assertTrue(NetflixRuntime.isSleepAtEndOfEpisode());
         assertEquals(3, NetflixRuntime.getSleepRemainingEpisodes());
-        assertEquals("X0R · 3 Ep", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub · 3 Ep", NetflixPlayerToolbox.getAbLoopBadgeText());
 
         // End of ep 1 -> 2 remaining, continue playback
         assertFalse(NetflixRuntime.consumeEndOfEpisodeSleepTimer());
         assertEquals(2, NetflixRuntime.getSleepRemainingEpisodes());
-        assertEquals("X0R · 2 Ep", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub · 2 Ep", NetflixPlayerToolbox.getAbLoopBadgeText());
 
         // End of ep 2 -> 1 remaining, continue playback
         assertFalse(NetflixRuntime.consumeEndOfEpisodeSleepTimer());
         assertEquals(1, NetflixRuntime.getSleepRemainingEpisodes());
-        assertEquals("X0R · EndEp", NetflixPlayerToolbox.getAbLoopBadgeText());
+        assertEquals("Hub · EndEp", NetflixPlayerToolbox.getAbLoopBadgeText());
 
         // End of ep 3 -> triggers sleep stop & clears
         assertTrue(NetflixRuntime.consumeEndOfEpisodeSleepTimer());

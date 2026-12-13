@@ -3,20 +3,12 @@ package app.template.extension.learnwords;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONException;
@@ -32,6 +24,8 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.template.extension.ui.GboardUi;
+
 /**
  * "Learned words" settings screen: export the words Gboard learned to a JSON file, or import such
  * a file (merged with the words already there). The file is picked with the system file picker, so
@@ -45,22 +39,19 @@ public final class LearnedWordsBackupActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
-    private boolean night;
+    private GboardUi ui;
     private TextView countView;
+    private TextView captionView;
     private TextView statusView;
-    private Button exportButton;
-    private Button importButton;
+    private View exportRow;
+    private View importRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        setTheme(night
-                ? android.R.style.Theme_DeviceDefault_NoActionBar
-                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+        ui = GboardUi.begin(this);
         super.onCreate(savedInstanceState);
         setTitle("Learned words");
-        configureWindow();
+        ui.configureWindow();
         setContentView(buildContent());
         refreshCount();
     }
@@ -73,131 +64,48 @@ public final class LearnedWordsBackupActivity extends Activity {
 
     // ---- UI ----
 
-    private void configureWindow() {
-        Window window = getWindow();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false);
-        }
-        window.setStatusBarColor(background());
-        window.setNavigationBarColor(background());
-        View decor = window.getDecorView();
-        if (!night && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            int flags = decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            decor.setSystemUiVisibility(flags);
-        }
-    }
-
-    private int background() {
-        return night ? 0xFF1B1B1F : 0xFFFFFFFF;
-    }
-
-    private int textPrimary() {
-        return night ? 0xFFEAEAEA : 0xFF1B1B1F;
-    }
-
-    private int textSecondary() {
-        return night ? 0xFFB5B5BC : 0xFF5F6368;
-    }
-
     private View buildContent() {
-        final int pad = dp(20);
-        final LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
+        LinearLayout root = ui.root("Learned words");
+        LinearLayout column = ui.column();
 
-        root.addView(text("Learned words", 24, true, textPrimary()), wrap(0, 0, 0, dp(8)));
-        root.addView(text("Back up the words Gboard learned from your typing, or restore them "
-                + "from a backup file. Importing merges the file with the words already "
-                + "learned, so nothing is lost.", 15, false, textSecondary()),
-                wrap(0, 0, 0, dp(20)));
+        column.addView(ui.hint("Back up the words Gboard learned from your typing, or restore "
+                + "them from a backup file. Importing merges the file with the words already "
+                + "learned, so nothing is lost."));
 
-        countView = text("", 16, true, textPrimary());
-        root.addView(countView, wrap(0, 0, 0, dp(20)));
+        LinearLayout stat = ui.card();
+        countView = ui.text("", 32, ui.accent);
+        captionView = ui.text("", 14, ui.textSecondary);
+        stat.addView(countView);
+        stat.addView(captionView);
+        LinearLayout.LayoutParams statParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        statParams.bottomMargin = ui.dp(24);
+        column.addView(stat, statParams);
 
-        exportButton = button("Export backup", v -> startExport());
-        root.addView(exportButton, wrap(0, 0, 0, dp(12)));
-
-        importButton = button("Import backup", v -> startImport());
-        root.addView(importButton, wrap(0, 0, 0, dp(12)));
-
-        Button viewButton = button("View learned words",
+        exportRow = ui.row(GboardUi.ICON_UP, "Export backup",
+                "Save the learned words to a file");
+        exportRow.setOnClickListener(v -> startExport());
+        importRow = ui.row(GboardUi.ICON_DOWN, "Import backup",
+                "Merge a backup file with the learned words");
+        importRow.setOnClickListener(v -> startImport());
+        View viewRow = ui.row(GboardUi.ICON_LIST, "View learned words",
+                "Browse the words, most used first");
+        viewRow.setOnClickListener(
                 v -> startActivity(new Intent(this, LearnedWordsListActivity.class)));
-        root.addView(viewButton, wrap(0, 0, 0, dp(20)));
+        ui.group(column).add(exportRow).add(importRow).add(viewRow);
 
-        statusView = text("", 15, false, textSecondary());
-        root.addView(statusView, wrap(0, 0, 0, 0));
+        statusView = ui.hint("");
+        column.addView(statusView);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(background());
-        scroll.addView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            applyInsets(root, pad, insets);
-            return insets;
-        });
-        return scroll;
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void applyInsets(View root, int pad, WindowInsets insets) {
-        int left;
-        int top;
-        int right;
-        int bottom;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.graphics.Insets bars = insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            left = bars.left;
-            top = bars.top;
-            right = bars.right;
-            bottom = bars.bottom;
-        } else {
-            left = insets.getSystemWindowInsetLeft();
-            top = insets.getSystemWindowInsetTop();
-            right = insets.getSystemWindowInsetRight();
-            bottom = insets.getSystemWindowInsetBottom();
-        }
-        root.setPadding(pad + left, pad + top, pad + right, pad + bottom);
-    }
-
-    private TextView text(String value, int sp, boolean bold, int color) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        view.setTextColor(color);
-        if (bold) {
-            view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
-        }
-        return view;
-    }
-
-    private Button button(String label, View.OnClickListener listener) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setAllCaps(false);
-        button.setOnClickListener(listener);
-        return button;
-    }
-
-    private static LinearLayout.LayoutParams wrap(int l, int t, int r, int b) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(l, t, r, b);
-        return params;
-    }
-
-    private int dp(int value) {
-        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
-                getResources().getDisplayMetrics()));
+        ui.addScrolling(root, column);
+        return root;
     }
 
     private void setBusy(boolean busy) {
-        exportButton.setEnabled(!busy);
-        importButton.setEnabled(!busy);
+        exportRow.setEnabled(!busy);
+        importRow.setEnabled(!busy);
+        exportRow.setAlpha(busy ? 0.5f : 1f);
+        importRow.setAlpha(busy ? 0.5f : 1f);
     }
 
     private void showResult(final String message) {
@@ -213,18 +121,27 @@ public final class LearnedWordsBackupActivity extends Activity {
 
     private void refreshCount() {
         io.execute(() -> {
-            String label;
+            String big;
+            String caption;
             try {
-                label = LearnWordsRuntime.prepareForBackup(this)
-                        ? LearnWordsRuntime.learnedWordCount() + " learned words"
-                        : "Learned words are not loaded yet";
+                if (LearnWordsRuntime.prepareForBackup(this)) {
+                    big = String.format(Locale.getDefault(), "%,d",
+                            LearnWordsRuntime.learnedWordCount());
+                    caption = "learned words";
+                } else {
+                    big = "-";
+                    caption = "Learned words are not loaded yet";
+                }
             } catch (Throwable t) {
-                label = "Learned words are not available";
+                big = "-";
+                caption = "Learned words are not available";
             }
-            final String shown = label;
+            final String shownBig = big;
+            final String shownCaption = caption;
             main.post(() -> {
                 if (!isDestroyed()) {
-                    countView.setText(shown);
+                    countView.setText(shownBig);
+                    captionView.setText(shownCaption);
                 }
             });
         });

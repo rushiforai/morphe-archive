@@ -311,8 +311,8 @@ class PrivacyFixtureTest {
 
     /**
      * Completable telemetry answers Completable.complete()'s singleton. 14.46.0 merged complete() and
-     * never() into one class behind a byte tag (`tna`: `b` completes, `c` never does), and never()
-     * would leave the caller waiting for good.
+     * never() into one class behind a byte tag (`tna`: `b` completes, `c` never does; `lsa` on
+     * 14.47.0), and never() would leave the caller waiting for good.
      */
     @Test
     fun `completable telemetry stands in with the singleton that completes`() {
@@ -332,6 +332,9 @@ class PrivacyFixtureTest {
             assertEquals(build.name, services.map { it.returnType }.toSet(), setOf(classes.single { it.type == owner }.superclass))
             if (build.name.startsWith("pinterest-14.46.0-")) {
                 assertEquals(build.name, "sget-object v0, Ltna;->b:Ltna;\nreturn-object v0", bodies.single())
+            }
+            if (build.name.startsWith("pinterest-14.47.0-")) {
+                assertEquals(build.name, "sget-object v0, Llsa;->b:Llsa;\nreturn-object v0", bodies.single())
             }
         }
     }

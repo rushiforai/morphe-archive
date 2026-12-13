@@ -59,7 +59,7 @@ class BloksColorsTest {
     /** The resolver found but no hook in the extension refuses under the patch's name, and no resolver at all changes nothing. */
     @Test
     fun withoutTheHooksItRefuses() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) {
             PatchContexts.of(FixtureDex.classesLoading(bundle, BLOKS_COLOR_FAILURE)).swapBloksColors()
         }
@@ -94,7 +94,7 @@ class BloksColorsTest {
             val parsed = (code[at - 1] as OneRegisterInstruction).registerA
             assertEquals("$label: $hook comes after a parse", Opcode.MOVE_RESULT, code[at - 1].opcode)
             val parse = code[at - 2].reference() as MethodReference
-            assertEquals("$label: the parse", listOf("Ljava/lang/String;", "I"), parse.parameterTypes.map(Any::toString))
+            assertTrue("$label: the parse takes the hex color, with or without a default: $parse", parse.parameterTypes.map(Any::toString) in BLOKS_PARSE_SHAPES)
             assertEquals("$label: $hook's shape", listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.RETURN), code.subList(at, at + 3).map { it.opcode })
             assertEquals("$label: $hook takes the parsed color alone", listOf(parsed, 1), (code[at] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
             assertEquals("$label: $hook writes it back", parsed, (code[at + 1] as OneRegisterInstruction).registerA)

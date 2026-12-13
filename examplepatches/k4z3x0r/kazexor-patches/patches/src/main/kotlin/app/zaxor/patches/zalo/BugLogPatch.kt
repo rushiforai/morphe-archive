@@ -18,8 +18,8 @@ private const val DEFAULT_FEEDBACK_ENDPOINT = "https://zaxor-feedback.k4z3x0r.wo
 
 @Suppress("unused")
 val bugLogPatch = patch(
-    name = "Zalo X0R Core & Aurora Hub",
-    description = "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora X0R v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
+    name = "Zalo Core & Aurora Hub",
+    description = "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
     default = true,
 ) {
     val feedbackEndpoint by stringOption(
@@ -30,6 +30,7 @@ val bugLogPatch = patch(
     )
 
     compatibleWith(ZALO_COMPATIBILITY)
+    category("Backup & System")
 
     dependsOn(nativeSignaturePatch, restoreDevToolsMenuPatch, chatMediaCacheBreakdownPatch)
     extendWith(ZALO_EXTENSION_FILE)

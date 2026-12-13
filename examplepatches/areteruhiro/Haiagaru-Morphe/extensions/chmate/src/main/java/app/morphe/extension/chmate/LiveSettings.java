@@ -15,14 +15,21 @@ final class LiveSettings {
     static final class Toggle extends Switch {
         private android.widget.CompoundButton.OnCheckedChangeListener external;
         Runnable changed;
+        Runnable readSavedValue;
+        private boolean syncing;
         Toggle(Context c) {
             super(c);
-            super.setOnCheckedChangeListener((v,on)->{if(external!=null)external.onCheckedChanged(v,on);if(changed!=null)changed.run();
+            super.setOnCheckedChangeListener((v,on)->{if(syncing)return;if(external!=null)external.onCheckedChanged(v,on);if(changed!=null)changed.run();
                 String title=String.valueOf(getText());
                 if(isPressed()&&(title.contains("次回起動")||title.contains("再起動が必要"))&&getContext() instanceof android.app.Activity)SettingsRestart.confirm((android.app.Activity)getContext());
             });
         }
         @Override public void setOnCheckedChangeListener(android.widget.CompoundButton.OnCheckedChangeListener l){external=l;}
+        void syncSavedValue() {
+            if (readSavedValue == null) return;
+            syncing = true;
+            try { readSavedValue.run(); } finally { syncing = false; }
+        }
     }
     static final class Range extends android.widget.SeekBar {
         private OnSeekBarChangeListener listener;
@@ -83,8 +90,14 @@ final class LiveSettings {
         if(v==null)return;
         v.setTag(SettingLinkEntry.KEY_TAG,key);
         if(prefs==SettingsProfiles.prefs(v.getContext())){SettingsProfiles.booleanKey(key);SettingsProfiles.observedValue(key,v.isChecked());}
-        final boolean[] previous={v.isChecked()};
-        ((Toggle)v).changed=()->{boolean value=v.isChecked();if(previous[0]==value)return;previous[0]=value;
+        final boolean initial=v.isChecked();
+        final boolean[] previous={initial};
+        Toggle widget=(Toggle)v;
+        widget.readSavedValue=()->{
+            boolean saved=prefs.getBoolean(key,initial);
+            if(saved!=previous[0]){previous[0]=saved;widget.setChecked(saved);}
+        };
+        widget.changed=()->{boolean value=v.isChecked();if(previous[0]==value)return;previous[0]=value;
             prefs.edit().putBoolean(key,value).apply();if(effect!=null)effect.run();refreshed.run();SettingsEffects.changed(v.getContext(),key,value);};
     }
     void choice(Spinner v,String key){choice(v,key,i->i);}

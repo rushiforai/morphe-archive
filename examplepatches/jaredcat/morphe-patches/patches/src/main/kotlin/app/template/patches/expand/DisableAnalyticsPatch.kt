@@ -1,12 +1,12 @@
 package app.template.patches.expand
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_EXPAND
 import org.w3c.dom.Element
 
-private val disableFirebaseAnalyticsPatch = resourcePatch {
+private val disableFirebaseAnalyticsPatch = patch {
     compatibleWith(COMPATIBILITY_EXPAND)
 
     execute {
@@ -47,7 +47,7 @@ private val disableFirebaseAnalyticsPatch = resourcePatch {
  *       → com.adjust.sdk.Adjust.initSdk  ← we nop this
  */
 @Suppress("unused")
-val disableAdjustPatch = bytecodePatch(
+val disableAdjustPatch = patch(
     name = "Disable Analytics",
     description = "Prevents Adjust and Firebase Analytics from collecting or sending analytics.",
     default = false,

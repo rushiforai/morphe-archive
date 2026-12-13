@@ -97,6 +97,6 @@ run_cmd(f'"{APKSIGNER_BAT}" verify --verbose {final_apk}', "Verifying APK Signat
 
 apk_size = os.path.getsize(final_apk)
 print("\n==================================================")
-print("Gboard Pro v2.3.5 (Beta 4.0) BUILD SUCCESS!")
+print("Gboard Pro v2.4.0 (Beta 5.0) BUILD SUCCESS!")
 print(f"Final APK: {os.path.abspath(final_apk)} ({apk_size / (1024*1024):.2f} MB)")
 print("==================================================")

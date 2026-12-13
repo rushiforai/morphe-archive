@@ -8,6 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17.
  */
@@ -27,11 +28,13 @@ import com.android.tools.smali.dexlib2.Opcode
  * Reads from the configuration of a Shorts page whether the navigation bar is hidden.
  * The first instruction match is the field of the navigation bar settings in the configuration,
  * and the fourth one is the mode of the navigation bar.
+ *
+ * The class is found by the layout it inflates. 21.49 only inflates the linear one.
  */
-internal object ShortsNavigationBarModeFingerprint : Fingerprint(
+internal fun shortsNavigationBarModeFingerprint(layoutName: String) = Fingerprint(
     classFingerprint = Fingerprint(
         filters = listOf(
-            resourceLiteral(ResourceType.LAYOUT, "reel_watch_fragment")
+            resourceLiteral(ResourceType.LAYOUT, layoutName)
         )
     ),
     filters = listOf(

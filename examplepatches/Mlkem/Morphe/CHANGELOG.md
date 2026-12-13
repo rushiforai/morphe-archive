@@ -1,3 +1,33 @@
+## [1.0.0-dev.64](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.63...v1.0.0-dev.64) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **amazon:** make the Aeroplan tracking bar draggable in shopping and web review ([efc79ae](https://github.com/Mlkem/Morphe/commit/efc79ae3e47b4b1cadf33b67490898c17c74a8c8))
+
+## [1.0.0-dev.63](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.62...v1.0.0-dev.63) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **niagara:** support both Launcher 1.16.41 builds in automatic folders ([d55d474](https://github.com/Mlkem/Morphe/commit/d55d47422a3ed22df1c777c94e0b87205c39aa38))
+
+## [1.0.0-dev.62](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.61...v1.0.0-dev.62) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **walmart:** make Aeroplan status draggable on both shopping screens ([b0349ea](https://github.com/Mlkem/Morphe/commit/b0349ead6c60455c23c4863540643a3f4a170c5a))
+
+## [1.0.0-dev.61](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.60...v1.0.0-dev.61) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **zoomearth:** support both popup patch selections on 6.3.3 ([4290984](https://github.com/Mlkem/Morphe/commit/42909847ecc88094410bcf9d7f253390722184af))
+
+## [1.0.0-dev.60](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.59...v1.0.0-dev.60) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* support updated Niagara, Amazon, TAGTHAi and Wongnai apps ([f4d3c32](https://github.com/Mlkem/Morphe/commit/f4d3c328f8f6d6f2610f2bf0d409ee6bd55e815c))
+
 ## [1.0.0-dev.59](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.58...v1.0.0-dev.59) (2026-12-07)
 
 ### 🐛 Bug Fixes

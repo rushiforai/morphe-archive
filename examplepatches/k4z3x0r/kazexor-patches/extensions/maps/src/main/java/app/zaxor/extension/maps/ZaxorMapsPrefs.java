@@ -8,6 +8,8 @@
  */
 package app.zaxor.extension.maps;
 
+import app.zaxor.aurora.AuroraFlagLabStore;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -106,6 +108,10 @@ public final class ZaxorMapsPrefs {
 
     // KazeXor Clean-Room UI, Theme, Community Alerts, Car Host & Deep Privacy Keys
     public static final String KEY_NAV_ZOOM_CONTROLS = "maps_nav_zoom_controls";
+    public static final String KEY_SPEED_AUTO_ZOOM_TILT = "maps_speed_auto_zoom_tilt";
+    public static final String KEY_SPEED_AUTO_ZOOM_CITY_KMH = "maps_speed_auto_zoom_city_kmh";
+    public static final String KEY_ZOOM_CLUSTER_Y_PCT = "maps_zoom_cluster_y_pct";
+    public static final String KEY_USER_HAZARD_REPORTS_JSON = "maps_user_hazard_reports_json";
     public static final String KEY_HIDE_ADS_CLUTTER = "maps_hide_ads_clutter";
     public static final String KEY_HIDE_SIGNIN_PROMPTS = "maps_hide_signin_prompts";
     public static final String KEY_TRIM_ACCOUNT_MENU = "maps_trim_account_menu";
@@ -188,6 +194,7 @@ public final class ZaxorMapsPrefs {
     public static boolean thirdPartyAlertPatched() { return false; }
     public static boolean deepTelemetryPatched() { return false; }
     public static boolean locationProviderPatched() { return false; }
+    public static boolean phenotypeLabPatched() { return false; }
 
     // Fast volatile mirrors refreshed on process start / activity attach / toggle write
     public static volatile boolean MASTER_PAUSED = false;
@@ -259,6 +266,9 @@ public final class ZaxorMapsPrefs {
     public static volatile boolean GNSS_MONITOR_ENABLED = false;
     public static volatile boolean TUNNEL_DEAD_RECKONING = true;
     public static volatile boolean NAV_ZOOM_CONTROLS = false;
+    public static volatile boolean SPEED_AUTO_ZOOM_TILT = false;
+    public static volatile int SPEED_AUTO_ZOOM_CITY_KMH = 50;
+    public static volatile int ZOOM_CLUSTER_Y_PCT = 50;
     public static volatile boolean HIDE_ADS_CLUTTER = false;
     public static volatile boolean HIDE_SIGNIN_PROMPTS = false;
     public static volatile boolean TRIM_ACCOUNT_MENU = false;
@@ -443,6 +453,9 @@ public final class ZaxorMapsPrefs {
         m.put(KEY_GNSS_MONITOR_ENABLED, PrefType.BOOL);
         m.put(KEY_TUNNEL_DEAD_RECKONING, PrefType.BOOL);
         m.put(KEY_NAV_ZOOM_CONTROLS, PrefType.BOOL);
+        m.put(KEY_SPEED_AUTO_ZOOM_TILT, PrefType.BOOL);
+        m.put(KEY_SPEED_AUTO_ZOOM_CITY_KMH, PrefType.INT);
+        m.put(KEY_ZOOM_CLUSTER_Y_PCT, PrefType.INT);
         m.put(KEY_HIDE_ADS_CLUTTER, PrefType.BOOL);
         m.put(KEY_HIDE_SIGNIN_PROMPTS, PrefType.BOOL);
         m.put(KEY_TRIM_ACCOUNT_MENU, PrefType.BOOL);
@@ -501,9 +514,10 @@ public final class ZaxorMapsPrefs {
             Context app = ctx.getApplicationContext();
             if (app != null) appContext = app;
             else if (appContext == null) appContext = ctx;
+            AuroraFlagLabStore.registerContext(appContext);
             SharedPreferences p = prefs(ctx);
             MASTER_PAUSED = safeBool(p, KEY_MASTER_PAUSE, false);
-            FLOATING_PILL = floatingPillPatched() && safeBool(p, KEY_FLOATING_PILL, true);
+            FLOATING_PILL = floatingPillPatched() && safeBool(p, KEY_FLOATING_PILL, false);
             HIGH_REFRESH = highRefreshPatched() && safeBool(p, KEY_HIGH_REFRESH, true);
             PIP_ENABLED = !pipPatched() || safeBool(p, KEY_PIP_ENABLED, true);
             NO_LIVE_UPDATE = noLiveUpdatePatched() && safeBool(p, KEY_NO_LIVE_UPDATE, false);
@@ -597,6 +611,9 @@ public final class ZaxorMapsPrefs {
             GNSS_MONITOR_ENABLED = gnssSkyplotPatched() && safeBool(p, KEY_GNSS_MONITOR_ENABLED, false);
             TUNNEL_DEAD_RECKONING = gnssSkyplotPatched() && safeBool(p, KEY_TUNNEL_DEAD_RECKONING, true);
             NAV_ZOOM_CONTROLS = navZoomControlsPatched() && safeBool(p, KEY_NAV_ZOOM_CONTROLS, false);
+            SPEED_AUTO_ZOOM_TILT = navZoomControlsPatched() && safeBool(p, KEY_SPEED_AUTO_ZOOM_TILT, false);
+            SPEED_AUTO_ZOOM_CITY_KMH = Math.max(20, Math.min(80, safeInt(p, KEY_SPEED_AUTO_ZOOM_CITY_KMH, 50)));
+            ZOOM_CLUSTER_Y_PCT = Math.max(18, Math.min(82, safeInt(p, KEY_ZOOM_CLUSTER_Y_PCT, 50)));
             HIDE_ADS_CLUTTER = declutterUiPatched() && safeBool(p, KEY_HIDE_ADS_CLUTTER, false);
             HIDE_SIGNIN_PROMPTS = declutterUiPatched() && safeBool(p, KEY_HIDE_SIGNIN_PROMPTS, false);
             TRIM_ACCOUNT_MENU = declutterUiPatched() && safeBool(p, KEY_TRIM_ACCOUNT_MENU, false);
@@ -654,7 +671,7 @@ public final class ZaxorMapsPrefs {
 
     public static void setMasterPaused(Context ctx, boolean paused) {
         if (ctx == null) return;
-        prefs(ctx).edit().putBoolean(KEY_MASTER_PAUSE, paused).commit();
+        prefs(ctx).edit().putBoolean(KEY_MASTER_PAUSE, paused).apply();
         MASTER_PAUSED = paused;
         refresh(ctx);
     }
@@ -666,7 +683,7 @@ public final class ZaxorMapsPrefs {
 
     public static void setBool(Context ctx, String key, boolean value) {
         if (ctx == null) return;
-        prefs(ctx).edit().putBoolean(key, value).commit();
+        prefs(ctx).edit().putBoolean(key, value).apply();
         refresh(ctx);
     }
 
@@ -677,7 +694,7 @@ public final class ZaxorMapsPrefs {
 
     public static void setInt(Context ctx, String key, int value) {
         if (ctx == null) return;
-        prefs(ctx).edit().putInt(key, value).commit();
+        prefs(ctx).edit().putInt(key, value).apply();
         refresh(ctx);
     }
 
@@ -688,7 +705,7 @@ public final class ZaxorMapsPrefs {
 
     public static void setString(Context ctx, String key, String value) {
         if (ctx == null) return;
-        prefs(ctx).edit().putString(key, value != null ? value : "").commit();
+        prefs(ctx).edit().putString(key, value != null ? value : "").apply();
         refresh(ctx);
     }
 
@@ -900,7 +917,7 @@ public final class ZaxorMapsPrefs {
         sb.append("Master Pause: ").append(MASTER_PAUSED ? "ON (Paused)" : "OFF (Active)").append('\n');
         sb.append("UI Language: ").append(MapsI18n.getLanguageMode(ctx)).append('\n');
         sb.append("\n[Active Clean-Room Patch Modules]\n");
-        appendFlag(sb, "Maps X0R Aurora v5.1 Hub", auroraHubPatched(), true);
+        appendFlag(sb, "Maps Aurora Aurora v5.1 Hub", auroraHubPatched(), true);
         appendFlag(sb, "Floating Hub Pill", floatingPillPatched(), FLOATING_PILL);
         appendFlag(sb, "120Hz High Refresh Rate", highRefreshPatched(), HIGH_REFRESH);
         appendFlag(sb, "Clean-Room Clone Package", clonePackagePatched(), true);

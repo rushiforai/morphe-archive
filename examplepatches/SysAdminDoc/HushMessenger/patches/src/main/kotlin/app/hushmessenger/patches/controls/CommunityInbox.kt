@@ -354,7 +354,8 @@ private fun communityFolderGetterChecks(owner: String, folderGetter: Method, con
         folderGetter.parameterTypes.isEmpty() && folderGetter.communityCode().size == 21 &&
         communityCalls(folderGetter).map { it.toString() } == listOf("Ljava/util/Set;->contains(Ljava/lang/Object;)Z"))
     val f = folderGetter.communityCode()
-    communityRequire(folderGetter.implementation!!.registerCount == 3 && f.map { it.opcode } == listOf(
+    // 589 loads the key with const-string/jumbo; either form reads the same string.
+    communityRequire(folderGetter.implementation!!.registerCount == 3 && f.map { if (it.opcode == Opcode.CONST_STRING_JUMBO) Opcode.CONST_STRING else it.opcode } == listOf(
         Opcode.IGET_OBJECT, Opcode.CONST_STRING, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
         Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_NEZ, Opcode.MONITOR_ENTER,
         Opcode.SGET_OBJECT, Opcode.IF_NEZ, Opcode.SGET_OBJECT, Opcode.SPUT_OBJECT, Opcode.MONITOR_EXIT,
@@ -455,15 +456,16 @@ private fun communitySplitKey(byType: Map<String, ClassDef>, predicate: Method, 
 internal data class CommunityLayout(val read: Int, val list: Int, val alias: Int?, val moves: Int, val slot: Int, val scratch: List<Int>)
 
 /**
- * Two pinned layouts, picked by the body's register count. 588's builds (21 registers) read the list at 63 straight
- * into v15, the sink's tenth argument, which now takes an ImmutableList, with v0 and v3 free. 587 read it into v1,
- * aliased it into v17 for the sink's twelfth and moved the $onThreadInViewport after it. Family B (22 registers)
+ * Two pinned layouts, picked by the body's register count. 589's builds (21 registers) read the list at 60 straight
+ * into v15, the sink's tenth argument, which takes an ImmutableList, with v0 and v3 free. 588 read it at 63, before the
+ * search icon flag moved into one static getter; 587 read it into v1, aliased it into v17 for the sink's twelfth and
+ * moved the $onThreadInViewport after it. Family B (22 registers)
  * inlines the section builder's helpers, reads the list into v2 at 76, aliases it into v18 and moves the callback and
  * the data key after it, with v3 holding the builder and v0 and v1 free. CompatReport's communityLayout keeps the same table.
  */
 internal fun Method.communityLayout(): CommunityLayout? = if (implementation == null || AccessFlags.STATIC.isSet(accessFlags)) null
     else when (implementation!!.registerCount) {
-        21 -> CommunityLayout(63, 15, null, 0, 9, listOf(0, 3))
+        21 -> CommunityLayout(60, 15, null, 0, 9, listOf(0, 3))
         22 -> CommunityLayout(76, 2, 18, 2, 11, listOf(0, 1))
         else -> null
     }

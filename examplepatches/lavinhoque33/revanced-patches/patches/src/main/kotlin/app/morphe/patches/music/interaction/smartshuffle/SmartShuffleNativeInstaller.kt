@@ -2,14 +2,17 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-15.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-15.
  */
 package app.morphe.patches.music.interaction.smartshuffle
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -128,9 +131,11 @@ internal fun BytecodePatchContext.resolveSmartShuffleNative(): () -> Unit {
         "smartIsolatedResolve")
 
     // PlaybackStartDescriptor's semantic diagnostic orders video, playlist, index, videoIds.
-    val descriptor = Fingerprint(strings = listOf(
-        "PlaybackStartDescriptor:\n  VideoId:%s\n  PlaylistId:%s\n  Index:%d\n  VideoIds:%s"
-    )).match().originalMethod
+    // Music 9.50 appends another `%s` to the format, so the diagnostic is matched by its prefix.
+    val descriptor = Fingerprint(filters = listOf(string(
+        "PlaybackStartDescriptor:\n  VideoId:%s\n  PlaylistId:%s\n  Index:%d\n  VideoIds:%s",
+        StringComparisonType.STARTS_WITH,
+    ))).match().originalMethod
     val sourceCalls = descriptor.calls().filter {
         it.definingClass == descriptor.definingClass && it.returnType == "Ljava/lang/String;" &&
             it.parameterTypes.isEmpty()

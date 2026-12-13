@@ -26,6 +26,7 @@ import android.os.Build;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
@@ -53,6 +54,7 @@ import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.pinterest.ui.ArrowMark;
+import app.hushpinterest.extension.pinterest.ui.VolumeKeys;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
@@ -372,14 +374,17 @@ final class PinViewer {
             return true;
         }
 
-        /** A copy of the picture [pin]'s cell shows now, or null when its cell is gone or shows another pin. */
+        /**
+         * A copy of the picture [pin]'s cell shows now, without the title and three-dot button the
+         * cell paints under it, or null when its cell is gone or shows another pin.
+         */
         @Nullable
         Bitmap preview(@Nullable Object pin) {
             String id = PinMedia.id(pin);
             WeakReference<View> held = id == null ? null : cells.get(id);
             View cell = held == null ? null : held.get();
             if (cell == null || !cell.isAttachedToWindow() || !id.equals(PinMedia.id(PinDownloads.cellPin(cell)))) return null;
-            return GridDownloads.thumbnail(cell, PREVIEW_SIDE);
+            return GridDownloads.picture(cell, PREVIEW_SIDE, PinFacts.imageSize(pin));
         }
     }
 
@@ -407,6 +412,8 @@ final class PinViewer {
         private boolean waiting;
         /** The screen has left the pin it opened on. */
         private boolean moved;
+        /** The volume button whose press moved the screen, so its release goes nowhere; 0 for none. */
+        private int heldKey;
 
         Screen(Activity activity, @Nullable Feed feed, boolean offerPin) {
             super(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -598,6 +605,32 @@ final class PinViewer {
             }
             if (!moved) dismiss();
             report(result);
+        }
+
+        /**
+         * With `Volume buttons change pins` on and a grid to move through, volume down shows the next
+         * pin and volume up the one before, and the volume stays as it was.
+         */
+        @Override
+        public boolean onKeyDown(int keyCode, KeyEvent event) {
+            int direction = VolumeKeys.direction(keyCode);
+            if (direction == 0) return super.onKeyDown(keyCode, event);
+            if (event != null && event.getRepeatCount() > 0) return keyCode == heldKey || super.onKeyDown(keyCode, event);
+            if (keyCode == heldKey) heldKey = 0;
+            if (feed == null || !VolumeKeys.on()) return super.onKeyDown(keyCode, event);
+            heldKey = keyCode;
+            step(direction);
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "volume button moved the viewer");
+            return true;
+        }
+
+        @Override
+        public boolean onKeyUp(int keyCode, KeyEvent event) {
+            if (keyCode != 0 && keyCode == heldKey) {
+                heldKey = 0;
+                return true;
+            }
+            return super.onKeyUp(keyCode, event);
         }
 
         /** Moves to the pin after the shown one in the grid, or before it for a negative [direction]. */

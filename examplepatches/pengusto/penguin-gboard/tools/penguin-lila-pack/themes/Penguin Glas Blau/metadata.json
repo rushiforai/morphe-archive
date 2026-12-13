@@ -1,0 +1,11 @@
+{
+  "format_version": 3,
+  "id": "io.github.pengusto.gboard.glas.blau.v1",
+  "name": "Penguin Glas Blau",
+  "is_light_theme": false,
+  "prefer_key_border": true,
+  "lock_key_border": true,
+  "style_sheets": [
+    "glas.css"
+  ]
+}

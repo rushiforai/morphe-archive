@@ -280,8 +280,8 @@ public final class ZaloVietQrCardRenderer {
         footPaint.setTextSize(22f);
         footPaint.setTextAlign(Paint.Align.CENTER);
         canvas.drawText(
-            vi ? "EMVCo CRC-16 H\u1ee3p l\u1ec7 \u2022 T\u1ea1o ngo\u1ea1i tuy\u1ebfn 100% b\u1edfi Zalo X0R"
-               : "EMVCo CRC-16 Verified \u2022 100% Offline via Zalo X0R",
+            vi ? "EMVCo CRC-16 H\u1ee3p l\u1ec7 \u2022 T\u1ea1o ngo\u1ea1i tuy\u1ebfn 100% b\u1edfi Zalo Aurora"
+               : "EMVCo CRC-16 Verified \u2022 100% Offline via Zalo Aurora",
             w / 2f, h - 34f, footPaint);
         return bmp;
     }

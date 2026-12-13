@@ -143,16 +143,22 @@ public final class NotificationPrivacyShield {
             Context context = ZaloEnv.appContext(Patch.NOTIFICATION_PRIVACY_SHIELD);
             int mode = currentMode(context);
             if (context == null) return notification;
-            if (mode != MODE_STEALTH_ALL && isLockedChatNotification(context, notification, notifModel)) {
+            boolean lockedChat = isLockedChatNotification(context, notification, notifModel);
+            if (mode != MODE_STEALTH_ALL && lockedChat) {
                 mode = MODE_STEALTH_ALL;
             }
-            if (mode == MODE_OFF) return notification;
 
             Bundle extras = notification.extras;
             String extraType = extras == null ? "" : safe(extras.getString("EXTRA_KEY_TYPE"));
             String channelId = Build.VERSION.SDK_INT >= 26 ? safe(notification.getChannelId()) : "";
-            if (shouldExempt(notification.flags, notification.category,
-                    notification.fullScreenIntent != null, extraType, channelId)) {
+            boolean exempt = shouldExempt(notification.flags, notification.category,
+                    notification.fullScreenIntent != null, extraType, channelId);
+
+            if (mode == MODE_OFF) {
+                return app.zaxor.extension.zalo.chat.ChatHeadAction.maybeAutoExpandIncomingBubble(
+                    context, notification, exempt, false);
+            }
+            if (exempt) {
                 return notification;
             }
 
@@ -166,6 +172,8 @@ public final class NotificationPrivacyShield {
                 context, notification, channelId, maskedTitle, maskedBody, false, Notification.VISIBILITY_PUBLIC, null);
 
             if (mode == MODE_LOCK_SCREEN) {
+                notification = app.zaxor.extension.zalo.chat.ChatHeadAction.maybeAutoExpandIncomingBubble(
+                    context, notification, false, false);
                 notification.visibility = lockVisibility;
                 notification.publicVersion = redactedPublic;
                 ZaxorLog.i(Patch.NOTIFICATION_PRIVACY_SHIELD, TAG,

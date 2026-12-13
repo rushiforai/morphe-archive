@@ -249,7 +249,7 @@ final class CaptionSession {
                         : cached == null ? null : cached[slot];
             }
             result.add(value);
-            if (value == null) missing.add(source.get(index).text);
+            if (value == null) missing.add(translationText(source.get(index)));
         }
         if (missing.isEmpty()) return result;
 
@@ -396,9 +396,9 @@ final class CaptionSession {
         } else {
             second = output == null ? null : output[SECONDARY_SLOT];
         }
-        if (first == null) first = translator.cached(sourceLanguage, primaryLanguage, cue.text);
+        if (first == null) first = translator.cached(sourceLanguage, primaryLanguage, translationText(cue));
         if (second == null && secondaryLanguage != null)
-            second = translator.cached(sourceLanguage, secondaryLanguage, cue.text);
+            second = translator.cached(sourceLanguage, secondaryLanguage, translationText(cue));
         boolean unavailable = translatePrimary && (FAILED_OUTPUT.equals(first) || (first == null && attempts[found] > 0));
         if (translatePrimary && FAILED_OUTPUT.equals(first)) first = null;
         if (translateSecondary && secondaryLanguage != null && FAILED_OUTPUT.equals(second)) second = null;
@@ -419,6 +419,14 @@ final class CaptionSession {
         lastIndex = found;
         lastDisplayTime = time;
         return displayed;
+    }
+
+    /**
+     * @return The text of a cue as the translator reads it. The line breaks that the creator wrote are only a
+     * layout, so a translation is made from the sentence on one line.
+     */
+    private static String translationText(StableCaptionBlockPolicy.Block cue) {
+        return cue.text.indexOf('\n') < 0 ? cue.text : cue.text.replace('\n', ' ');
     }
 
     private int indexOfCue(long time) {

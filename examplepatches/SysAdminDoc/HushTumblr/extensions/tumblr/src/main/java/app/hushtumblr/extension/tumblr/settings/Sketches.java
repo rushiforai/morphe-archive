@@ -113,6 +113,7 @@ final class Sketches {
         toggle(Settings.HIDE_NOTIFICATIONS_COUNT, (p, on) -> hideCount(p, on, NOTIFICATIONS));
         // Interface: the dashboard's header and the screens round it.
         toggle(Settings.HIDE_SIDE_MENU, Sketches::hideSideMenu);
+        toggle(Settings.HIDE_FOR_YOU_TAB, Sketches::hideForYouTab);
         toggle(Settings.HIDE_AD_FREE_BANNER, Sketches::hideAdFreeBanner);
         toggle(Settings.HIDE_TUMBLRMART, Sketches::hideDiamond);
         toggle(Settings.FIT_FULL_SCREEN_VIDEOS, Sketches::fitFullScreenVideos);
@@ -360,6 +361,13 @@ final class Sketches {
         p.dashboard();
         p.fill(STATUS, STATUS + Phone.HEADER, p.screen);
         p.header(STATUS, on ? 0 : p.accent, 0);
+    }
+
+    /** The header's For you tab beside Following in the accent, then the header with Following alone. */
+    private static void hideForYouTab(Phone p, boolean on) {
+        p.dashboard();
+        p.fill(STATUS, STATUS + Phone.HEADER, p.screen);
+        p.header(STATUS, 0, 0, on ? 0 : p.accent);
     }
 
     /** The Ad-Free Browsing banner at the top of the dashboard, then the posts moved up into its place. */

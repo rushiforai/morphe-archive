@@ -159,6 +159,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final String DOCUMENT_READ_FAILED = "Failed to import file.";
     public static final String ACTION_UPDATES =
             "com.akshaykadam.pixelboard.action.UPDATES";
+    public static final String ACTION_SHARE =
+            "com.akshaykadam.pixelboard.action.SHARE";
     private boolean standaloneFeatureMode;
     private Palette palette;
     private FrameLayout toolbarView;
@@ -231,7 +233,9 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        setTheme(resolveActivityTheme());
+        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a"
+                .equals(targetPackageVersionName(getPackageName()));
+        setTheme(resolveActivityTheme(useLegacyThemeResources));
         try {
             int dynamicAttr = getResources().getIdentifier("dynamicColorThemeOverlay", "attr", getPackageName());
             if (dynamicAttr != 0) {
@@ -242,12 +246,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         } catch (Throwable ignored) {
         }
-        try {
-            int settingsOverlay = getResources().getIdentifier("style_0x7f1504f7", "style", getPackageName());
-            if (settingsOverlay != 0) {
-                getTheme().applyStyle(settingsOverlay, true);
+        if (useLegacyThemeResources) {
+            try {
+                int settingsOverlay = getResources().getIdentifier("style_0x7f1504f7", "style", getPackageName());
+                if (settingsOverlay != 0) {
+                    getTheme().applyStyle(settingsOverlay, true);
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         super.onCreate(savedInstanceState);
         try {
@@ -1618,21 +1624,23 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
     }
 
-    private int resolveActivityTheme() {
-        try {
-            int expressiveTheme = getResources().getIdentifier(
-                    Build.VERSION.SDK_INT >= 36 ? "style_0x7f150337" : "style_0x7f150336",
-                    "style", getPackageName());
-            if (expressiveTheme == 0) {
-                expressiveTheme = getResources().getIdentifier("style_0x7f150336", "style", getPackageName());
+    private int resolveActivityTheme(boolean useLegacyThemeResources) {
+        if (useLegacyThemeResources) {
+            try {
+                int expressiveTheme = getResources().getIdentifier(
+                        Build.VERSION.SDK_INT >= 36 ? "style_0x7f150337" : "style_0x7f150336",
+                        "style", getPackageName());
+                if (expressiveTheme == 0) {
+                    expressiveTheme = getResources().getIdentifier("style_0x7f150336", "style", getPackageName());
+                }
+                if (expressiveTheme == 0) {
+                    expressiveTheme = getResources().getIdentifier("style_0x7f150337", "style", getPackageName());
+                }
+                if (expressiveTheme != 0) {
+                    return expressiveTheme;
+                }
+            } catch (Throwable ignored) {
             }
-            if (expressiveTheme == 0) {
-                expressiveTheme = getResources().getIdentifier("style_0x7f150337", "style", getPackageName());
-            }
-            if (expressiveTheme != 0) {
-                return expressiveTheme;
-            }
-        } catch (Throwable ignored) {
         }
         try {
             ActivityInfo info = getPackageManager().getActivityInfo(
@@ -2944,6 +2952,11 @@ public final class GboardPatchesSettingsActivity extends Activity
             return false;
         }
         standaloneFeatureMode = false;
+        if (ACTION_SHARE.equals(intent.getAction())) {
+            GboardPatchesSettingsProvider.sharePixelBoardApk(this);
+            finish();
+            return true;
+        }
         if (ACTION_UPDATES.equals(intent.getAction())) {
             for (GboardPatchesSettingsContract.Feature feature : features) {
                 if (feature instanceof PixelBoardUpdateFeature) {
@@ -3125,9 +3138,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         }
         if (patchesPrefs != null) {
-            GboardRoundedKeysSettings.ensureDefaults(context, patchesPrefs);
             GboardGoogleSansSettings.ensureDefaults(context, patchesPrefs);
             GboardUndoSettings.ensureDefaults(context, patchesPrefs);
+            GboardExpressiveLookSettings.ensureDefaults(patchesPrefs);
         }
 
         boolean aiWritingToolsEnabled = writingPrefs == null
@@ -3137,13 +3150,12 @@ public final class GboardPatchesSettingsActivity extends Activity
         boolean advancedVoiceEnabled = voicePrefs == null
                 || GboardAdvancedVoiceSettings.readEnabled(voicePrefs);
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
-        boolean verbatimModeEnabled = GboardRamblerSettings.isVerbatimModeEnabled(context);
-        boolean roundedKeysEnabled = patchesPrefs == null
-                || GboardRoundedKeysSettings.readEnabled(patchesPrefs);
+        boolean expressiveLookEnabled = patchesPrefs == null
+                || GboardExpressiveLookSettings.readEnabled(patchesPrefs);
+        boolean keyBounceEnabled = patchesPrefs == null
+                || GboardExpressiveLookSettings.readKeyBounceEnabled(patchesPrefs);
         boolean frequentEmojisEnabled = patchesPrefs != null
                 && GboardEmojiSettings.readFrequentEmojisEnabled(patchesPrefs);
-        boolean skipDuplicateLanguagePairs = patchesPrefs != null
-                && GboardLanguageCycleSettings.readSkipDuplicatePairs(patchesPrefs);
 
         List<GboardPatchesSettingsContract.Row> writingToolsRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -3187,8 +3199,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }));
 
         ramblerRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Use Rambler AI Dictation",
-                "Route voice typing through Gemini Rambler. Turn off to use classic Gboard Voice Typing without AI rewriting or summarizing.",
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_summary),
                 advancedVoiceEnabled,
                 ramblerEnabled,
                 value -> {
@@ -3196,25 +3208,28 @@ public final class GboardPatchesSettingsActivity extends Activity
                     renderCurrentScreenSafely();
                 }));
 
-        ramblerRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Verbatim Dictation Mode",
-                "Transcribe exact spoken words, repetitions, and sentence structure without summarizing, rephrasing, or dropping details.",
-                advancedVoiceEnabled && ramblerEnabled,
-                verbatimModeEnabled,
-                value -> GboardRamblerSettings.writeVerbatimModeEnabled(context, value)));
-
         List<GboardPatchesSettingsContract.Row> uiRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_rounded_keys_enabled_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_rounded_keys_enabled_summary),
+                GboardSettingsText.get(context, R.string.gboard_patches_expressive_look_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_expressive_look_summary),
                 true,
-                roundedKeysEnabled,
+                expressiveLookEnabled,
                 value -> {
-                    if (patchesPrefs != null) {
-                        GboardRoundedKeysSettings.writeEnabled(patchesPrefs, value);
+                    if (GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value)) {
                         GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
+                        renderCurrentScreenSafely();
+                    }
+                }));
+
+        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_summary),
+                expressiveLookEnabled,
+                keyBounceEnabled,
+                value -> {
+                    if (GboardExpressiveLookSettings.writeKeyBounceEnabled(patchesPrefs, value)) {
                         renderCurrentScreenSafely();
                     }
                 }));
@@ -3231,22 +3246,17 @@ public final class GboardPatchesSettingsActivity extends Activity
                     }
                 }));
 
-        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_language_cycle_skip_duplicates_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_language_cycle_skip_duplicates_summary),
-                true,
-                skipDuplicateLanguagePairs,
-                value -> {
-                    if (patchesPrefs != null) {
-                        GboardLanguageCycleSettings.writeSkipDuplicatePairs(patchesPrefs, value);
-                    }
-                }));
-
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
-        sections.add(new GboardPatchesSettingsContract.Section("Writing Tools", writingToolsRows));
-        sections.add(new GboardPatchesSettingsContract.Section("Rambler & Voice", ramblerRows));
-        sections.add(new GboardPatchesSettingsContract.Section("UI & Keyboard", uiRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_writing_tools),
+                writingToolsRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_rambler_voice),
+                ramblerRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_ui_keyboard),
+                uiRows));
 
         return new GboardPatchesSettingsContract.Screen(
                 GboardSettingsText.get(context, R.string.gboard_patches_activity_title),
@@ -3286,6 +3296,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 () -> showLanguageDialog(host)));
         List<GboardPatchesSettingsContract.Row> aboutRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
+        if (isReleaseApkSharingAvailable(context)) {
+            aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
+                    GboardSettingsText.get(context, R.string.gboard_patches_share_apk_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_share_apk_summary),
+                    true,
+                    () -> GboardPatchesSettingsProvider.sharePixelBoardApk(context)));
+        }
         aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
                 aboutAuthor,
@@ -3316,6 +3333,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                                 GboardSettingsText.get(context,
                                         R.string.gboard_patches_section_preferences),
                                 preferenceRows)));
+    }
+
+    private static boolean isReleaseApkSharingAvailable(Context context) {
+        return context != null && context.getResources().getIdentifier(
+                "pixelboard_patches_updates_title", "string", context.getPackageName()) != 0;
     }
 
     private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {

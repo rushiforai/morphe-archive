@@ -47,7 +47,7 @@ private fun applyPantaIcons() = with(context) {
     val monochromeBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_monochrome.xml")
         ?.use { it.readBytes() }
 
-    val monochromeTargets = mutableSetOf("drawable_0x7f080516.xml", "drawable_0x7f08054d.xml")
+    val monochromeTargets = mutableSetOf<String>()
     val mipmapDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("mipmap") } ?: emptyArray()
     for (mipmapDir in mipmapDirs) {
         val xmlFiles = mipmapDir.listFiles { f -> f.isFile && f.extension == "xml" } ?: emptyArray()
@@ -63,18 +63,26 @@ private fun applyPantaIcons() = with(context) {
         }
     }
 
-    // 2. Replace legacy density mipmap background/foreground webps (mipmap_0x7f110001 / 02).
+    // 2. Replace legacy density mipmap background/foreground webps only where they already exist
+    //    (keeps split .apkm bundles with a subset of densities clean and safe).
     for ((density, px) in DENSITY_SIZES) {
-        copyIconResource(cl, "panta/icons/mipmaps/bg_$px.webp", File(resDir, "mipmap-$density/mipmap_0x7f110001.webp"))
-        copyIconResource(cl, "panta/icons/mipmaps/fg_$px.webp", File(resDir, "mipmap-$density/mipmap_0x7f110002.webp"))
+        val bgTarget = File(resDir, "mipmap-$density/mipmap_0x7f110001.webp")
+        if (bgTarget.isFile) {
+            copyIconResource(cl, "panta/icons/mipmaps/bg_$px.webp", bgTarget)
+        }
+        val fgTarget = File(resDir, "mipmap-$density/mipmap_0x7f110002.webp")
+        if (fgTarget.isFile) {
+            copyIconResource(cl, "panta/icons/mipmaps/fg_$px.webp", fgTarget)
+        }
     }
 
-    // 3. Replace monochrome vector drawables for Android 13+ Material You themed icons.
+    // 3. Replace monochrome vector drawables discovered from <adaptive-icon> for Material You themed icons.
     if (monochromeBytes != null && monochromeBytes.isNotEmpty()) {
         for (targetName in monochromeTargets) {
             val monoTarget = File(resDir, "drawable/$targetName")
-            monoTarget.parentFile?.mkdirs()
-            monoTarget.writeBytes(monochromeBytes)
+            if (monoTarget.isFile) {
+                monoTarget.writeBytes(monochromeBytes)
+            }
         }
     }
 }

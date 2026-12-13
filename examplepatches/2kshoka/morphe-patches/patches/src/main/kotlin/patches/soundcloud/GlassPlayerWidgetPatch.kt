@@ -909,6 +909,7 @@ val glassPlayerWidgetPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(INTERFACE)
     dependsOn(originalInput, glassPlayerWidgetResourcePatch)
     extendWith("extensions/soundcloud.mpe")
 

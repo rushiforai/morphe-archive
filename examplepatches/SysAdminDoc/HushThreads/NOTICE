@@ -48,6 +48,12 @@ pull request #31, with the idea taken from HushGram's share sheet group
 buttons. The Arabic translation was contributed by hamedhani1998.
 Filter comments, and its reading of a reply's link preview, were contributed
 by Cuhosuaxemay in pull requests #21 and #35.
+The script that names a downloaded Threads bundle by its checksum,
+scripts/identify-apkm.py, was contributed by kuro1337WStuff in pull
+request #40.
+The text file a saved video can take, with the poster, the post's text and
+the replies Threads already loaded, was contributed by kuro1337WStuff in pull
+request #41.
 The Copy username and Copy bio buttons on a full size profile picture take
 their idea from gnadgnaoh's NexAlloy-XES, which offers both next to its own
 full size view. None of its code is used.

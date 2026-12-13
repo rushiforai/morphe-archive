@@ -75,9 +75,15 @@ class MapsExtensionSyncTest {
                 "interceptEnterPip(Activity",
                 "interceptEnterPipParams(Activity",
                 "interceptIntentPutExtraString(Intent",
+                "interceptIntentPutExtraCharSequence(Intent",
                 "interceptLastKnownLocation(LocationManager",
+                "interceptRequestLocationUpdates(",
+                "interceptRequestLocationUpdatesLooper(",
+                "interceptRemoveUpdates(LocationManager",
+                "interceptIsProviderEnabled(LocationManager",
                 "interceptInstallerPackageName(PackageManager",
                 "interceptInstallSourceInfo(PackageManager",
+                "interceptNewIntent(Activity",
                 "shouldConsumeBackPress(Activity",
             ),
             "MapsX0RSettingsActivity.java" to listOf(
@@ -162,7 +168,7 @@ class MapsExtensionSyncTest {
             ),
             "MapsCarHostAndEvBridge.java" to listOf("initialize(", "formatExternalAlert(", "readEvOrDeviceBatterySummary(", "readCarVehiclePropertyEvSummary(", "isAnyCarHostAllowed("),
             "MapsX0RCarAppService.java" to listOf("onBind("),
-            "MapsDeepPrivacyAndLocationEngine.java" to listOf("isBlockedTelemetryUrl(", "resolveLocationProvider(", "normalizeProviderMode("),
+            "MapsDeepPrivacyAndLocationEngine.java" to listOf("isBlockedTelemetryUrl(", "resolveLocationProvider(", "normalizeProviderMode(", "isProviderAllowed("),
             "MapsFloatingMediaStrip.java" to listOf("dismissCurrentTrack(", "isDismissed("),
             "MapsApiIdentityBridge.java" to listOf(
                 "initialize(Context",
@@ -288,6 +294,18 @@ class MapsExtensionSyncTest {
         assertTrue(kernelKt.contains("DO_NOT_ENFORCE"))
         assertTrue(kernelKt.contains("guardedStartActivity"))
         assertTrue(kernelKt.contains("guardedFinish"))
+
+        // Issue #118: Maps 26.49.00 officially ships a minAPI29 variant — never regress Android 10–11 support
+        val latestTarget = MapsConstants.COMPATIBILITY_MAPS.targets.first { it.version == MapsConstants.MAPS_LATEST_VERSION }
+        assertTrue(
+            (latestTarget.minSdk ?: 0) <= 29,
+            "Latest Google Maps target must allow Android 10–11 (minSdk <= 29), found ${latestTarget.minSdk}",
+        )
+        val hubKt = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps/settings/MapsSettingsHubPatch.kt").readText()
+        assertTrue(
+            hubKt.contains("ensureGoogleCertificatesDynamiteCrashGuarded()"),
+            "Base Maps hub patch must guard GoogleCertificates Dynamite crashes for both Clone and non-Clone installs (#118).",
+        )
     }
 
     private fun locateRepoRoot(): File? {

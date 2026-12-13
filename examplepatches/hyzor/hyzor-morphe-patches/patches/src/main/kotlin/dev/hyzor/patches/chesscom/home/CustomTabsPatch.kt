@@ -42,17 +42,18 @@ val customTabsPatch = patch(
 
         val stateClass = mutableClassDefBy(NavigationBarStateToStringFingerprint.originalClassDef)
 
-        // The state keeps only the middle tabs; the app adds Play and More.
+        // The state keeps only the middle tabs; the app adds Play and More. 4.10.36 inserted a
+        // boolean field ahead of the list, so the tabs now sit in the fourth parameter.
         stateClass.methods.single {
             it.name == "<init>" &&
                 it.parameterTypes.map { type -> type.toString() } ==
-                listOf("I", "I", "Ljava/util/List;", "Z")
+                listOf("I", "I", "Z", "Ljava/util/List;", "Z")
         }.apply {
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p3 .. p3 }, $HOME_TABS->middleTabs(Ljava/util/List;)Ljava/util/List;
-                    move-result-object p3
+                    invoke-static/range { p4 .. p4 }, $HOME_TABS->middleTabs(Ljava/util/List;)Ljava/util/List;
+                    move-result-object p4
                 """,
             )
         }

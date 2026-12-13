@@ -194,6 +194,33 @@ public class CaptionLineBreakerTest {
     }
 
     @Test
+    public void koreanPredicateEndingIsAPauseWhenThereIsNoPeriod() {
+        // Both breaks leave lines of similar length, so only the ending of the first line tells them apart.
+        assertEquals(
+                List.of("\uBE44\uAC00 \uC654\uC5B4\uC694", "\uADF8\uB798\uC11C \uC6B0\uB9AC\uB294 \uAC14\uC5B4\uC694"),
+                wrap("\uBE44\uAC00 \uC654\uC5B4\uC694 \uADF8\uB798\uC11C \uC6B0\uB9AC\uB294 \uAC14\uC5B4\uC694", 26));
+    }
+
+    @Test
+    public void recognizesTheEndOfASentence() {
+        assertTrue(CaptionLineBreaker.endsSentence("It is done.", "Next"));
+        assertTrue(CaptionLineBreaker.endsSentence("Really?", "and then"));
+        assertTrue(CaptionLineBreaker.endsSentence("He said \"stop.\"", "Then"));
+        assertTrue(CaptionLineBreaker.endsSentence("\uC218\uC5C5\uC744 \uB4E4\uC5C8\uC2B5\uB2C8\uB2E4.",
+                "\uADF8\uB9AC\uACE0"));
+        assertTrue(CaptionLineBreaker.endsSentence("\u4eca\u65e5\u306f\u6674\u308c\u3067\u3059\u3002", null));
+        assertTrue(CaptionLineBreaker.endsSentence("Wait...", "What"));
+
+        assertFalse(CaptionLineBreaker.endsSentence("We met Dr.", "Jones"));
+        assertFalse(CaptionLineBreaker.endsSentence("the end. ", " and so on"));
+        assertFalse(CaptionLineBreaker.endsSentence("I think so", "Next"));
+        assertFalse(CaptionLineBreaker.endsSentence("Hello there,", "Next"));
+        assertFalse(CaptionLineBreaker.endsSentence("Wait...", "and see"));
+        assertFalse(CaptionLineBreaker.endsSentence("e.g.", "this"));
+        assertFalse(CaptionLineBreaker.endsSentence("", "Next"));
+    }
+
+    @Test
     public void recognizesBlocksThatEndBeforeTheirPhraseDoes() {
         assertTrue(CaptionLineBreaker.endsAwkwardly("We met Dr."));
         assertTrue(CaptionLineBreaker.endsAwkwardly("Then she walked into the"));

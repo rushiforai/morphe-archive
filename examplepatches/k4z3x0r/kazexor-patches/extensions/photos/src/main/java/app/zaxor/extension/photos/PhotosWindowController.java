@@ -129,6 +129,7 @@ public final class PhotosWindowController {
             PhotosVideoPlaybackController.syncBecomingNoisyReceiver(activity, isViewer);
             PhotosExifHudController.syncViewerHudChip(activity, isViewer);
             PhotosBottomNavController.applyToHomeActivity(activity, isHome && !isViewer);
+            applyAuroraDockStyle(activity, isHome && !isViewer);
             applyViewerOrientationLock(activity, isViewer);
             applyGrayscaleViewingLayer(activity);
         }
@@ -1032,7 +1033,106 @@ public final class PhotosWindowController {
         }
     }
 
+    static android.graphics.Typeface resolveStoryTypeface(String mode) {
+        if ("editorial_serif".equals(mode)) return android.graphics.Typeface.SERIF;
+        if ("mono_tech".equals(mode)) return android.graphics.Typeface.MONOSPACE;
+        if ("clean_sans".equals(mode)) return android.graphics.Typeface.SANS_SERIF;
+        return android.graphics.Typeface.DEFAULT;
+    }
+
+    private static void applyAuroraDockStyle(Activity activity, boolean isHomeGrid) {
+        if (!isHomeGrid) return;
+        String style = PhotosSettings.getDockStyle();
+        if ("stock".equals(style)) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        styleNavBarRecursive((ViewGroup) decor, style, activity.getResources().getDisplayMetrics());
+    }
+
+    private static void styleNavBarRecursive(ViewGroup group, String style, DisplayMetrics dm) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            String cls = child.getClass().getName();
+            if (cls.contains("BottomNavigationView") || cls.contains("NavigationBarView")) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    int side = "pill".equals(style) ? Math.round(16f * dm.density) : 0;
+                    int bot = "pill".equals(style) ? Math.round(10f * dm.density) : 0;
+                    if (mlp.leftMargin != side || mlp.rightMargin != side || mlp.bottomMargin != bot) {
+                        mlp.leftMargin = side;
+                        mlp.rightMargin = side;
+                        mlp.bottomMargin = bot;
+                        child.setLayoutParams(mlp);
+                    }
+                }
+                if ("pill".equals(style)) {
+                    android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                    bg.setCornerRadius(28f * dm.density);
+                    bg.setColor(0xEE181A20);
+                    bg.setStroke(Math.max(1, Math.round(dm.density)), 0x33FFFFFF);
+                    child.setBackground(bg);
+                    child.setElevation(8f * dm.density);
+                } else if ("compact".equals(style)) {
+                    child.setScaleY(0.88f);
+                }
+                if ("icon_only".equals(style) && child instanceof ViewGroup) {
+                    hideNavLabelsRecursive((ViewGroup) child);
+                }
+                return;
+            }
+            if (child instanceof ViewGroup) {
+                styleNavBarRecursive((ViewGroup) child, style, dm);
+            }
+        }
+    }
+
+    private static void hideNavLabelsRecursive(ViewGroup vg) {
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            View c = vg.getChildAt(i);
+            if (c instanceof android.widget.TextView) {
+                c.setVisibility(View.GONE);
+            } else if (c instanceof ViewGroup) {
+                hideNavLabelsRecursive((ViewGroup) c);
+            }
+        }
+    }
+
     // ---- Draggable Floating X0R Quick-Access Pill (Zero Overlay Permission) ----
+
+    static boolean isStockPhotosSettingsClass(String className) {
+        if (className == null || className.isEmpty()) return false;
+        if (className.endsWith("PhotosSettingsActivity")) return false;
+        return className.contains("SettingsActivity")
+                || className.contains("PreferenceActivity")
+                || className.contains(".settings.");
+    }
+
+    private static void attachExclusiveSettingsEntry(final Activity activity) {
+        try {
+            boolean vi = PhotosI18n.isVietnamese();
+            int active = 0;
+            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                if (PhotosSettings.isFeatureActive(f)) active++;
+            }
+            String sub = app.zaxor.aurora.AuroraExclusiveSettingsEntry.formatLiveSubtitle(
+                    vi, active, PhotosSettings.isMasterPaused());
+            app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec spec =
+                    new app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec(
+                            "Photos X0R",
+                            sub,
+                            "STUDIO",
+                            Color.parseColor("#4285F4"),
+                            Color.parseColor("#34A853"),
+                            PhotosSettings.isMasterPaused(),
+                            () -> PhotosAppLock.runWhenUnlocked(activity, () -> PhotosRuntime.openSettingsHub(activity))
+                    );
+            app.zaxor.aurora.AuroraExclusiveSettingsEntry.attachToSettingsActivity(activity, spec);
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static void applyFloatingPill(Activity activity, boolean isHome) {
         Window w = activity.getWindow();
@@ -1042,6 +1142,13 @@ public final class PhotosWindowController {
         ViewGroup vg = (ViewGroup) decor;
         View existing = vg.findViewWithTag(PILL_TAG);
 
+        String clsName = activity.getClass().getName();
+        boolean isStockSettings = isStockPhotosSettingsClass(clsName);
+        if (isStockSettings) {
+            if (existing != null) vg.removeView(existing);
+            attachExclusiveSettingsEntry(activity);
+            return;
+        }
         boolean want = isHome && PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_SETTINGS_PILL);
         if (!want) {
             if (existing != null) vg.removeView(existing);
@@ -1066,7 +1173,7 @@ public final class PhotosWindowController {
 
         TextView pill = new TextView(activity);
         pill.setTag(PILL_TAG);
-        pill.setText("X0R");
+        pill.setText("Hub");
         pill.setTextColor(Color.WHITE);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         pill.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1078,7 +1185,7 @@ public final class PhotosWindowController {
         pill.setPadding(hPad, vPad, hPad, vPad);
         pill.setClickable(true);
         pill.setFocusable(true);
-        pill.setContentDescription(PhotosI18n.t("Open Photos X0R Settings", "Mở cài đặt Photos X0R"));
+        pill.setContentDescription(PhotosI18n.t("Open Photos Aurora Settings", "Mở cài đặt Photos Aurora"));
         AuroraComponents.setButtonRole(pill);
         pill.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 10f, dm));
 

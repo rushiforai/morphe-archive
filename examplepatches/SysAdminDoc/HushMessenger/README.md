@@ -1,10 +1,10 @@
 ![HushMessenger. Keep the conversation. Cut the friction.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.32.0"><img src="https://img.shields.io/badge/version-0.32.0-0084FF" alt="Version 0.32.0"></a>
+  <a href="https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.33.0"><img src="https://img.shields.io/badge/version-0.33.0-0084FF" alt="Version 0.33.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B%20arm64%20%7C%20armv7-3DDC84" alt="Platform Android 9 or newer, arm64 and armv7">
-  <img src="https://img.shields.io/badge/Messenger-588.1.0.66.98-0084FF" alt="Messenger 588.1.0.66.98">
+  <img src="https://img.shields.io/badge/Messenger-590.0.0.61.199-0084FF" alt="Messenger 590.0.0.61.199">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 HushMessenger is a set of [Morphe](https://morphe.software) patches for Facebook Messenger. You bring the Messenger APK, Morphe patches it on your phone, and you get a Messenger with a settings screen full of switches that stock Messenger doesn't have. Hide the ads, the suggested people, the stories row and Meta AI. Stop sending read receipts and typing indicators. Watch stories without showing up in the viewer list. Keep a log of messages so an unsend can't take them back. Send photos at their real quality, use your own font, let Material You color the app, and more.
 
-Every switch starts off, so a freshly patched Messenger behaves like stock until you turn something on. The current release has 145 patches. What changed in each version is in the [changelog](CHANGELOG.md).
+Every switch starts off, so a freshly patched Messenger behaves like stock until you turn something on. The current release has 146 patches. What changed in each version is in the [changelog](CHANGELOG.md).
 
 **[Add HushMessenger to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushMessenger)**
 
@@ -30,12 +30,12 @@ Every switch starts off, so a freshly patched Messenger behaves like stock until
 
 ## Install
 
-1. **Get the APK.** The current release, v0.31.0, patches Messenger 588.1.0.66.98. Download it from [APKMirror's 588.1.0.66.98 page](https://www.apkmirror.com/apk/facebook-2/messenger/facebook-messenger-588-1-0-66-98-release/). All 20 APK builds APKMirror had for that version on November 25 work, and [Supported Messenger builds](#supported-messenger-builds) lists them. Most phones (arm64) should take a `nodpi` one, `347617499`, `347617515` or `347617532`. A 32-bit (armv7) phone takes `347617497`, `347617513`, `347617566` or `347617583`.
-2. **Add the source.** Open the link above on your phone with Morphe Manager (2.8.0 or newer) installed. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushMessenger`. The card should show **145 patches** and **Signed by `4d8d c2b3 fbcd 3ab6`**, which is this project's key. If it shows an older version, tap its refresh button.
+1. **Get the APK.** The current release, v0.33.0, patches Messenger 590.0.0.61.199. Download it from [APKMirror's 590.0.0.61.199 page](https://www.apkmirror.com/apk/facebook-2/messenger/facebook-messenger-590-0-0-61-199-release/). All four APK builds APKMirror had for that version on December 9 work, and [Supported Messenger builds](#supported-messenger-builds) lists them. Most phones should take a 360-480 dpi one, `348023523` or `348023597`. They're all arm64, so a 32-bit (armv7) phone stays on [v0.32.0](https://github.com/SysAdminDoc/HushMessenger/blob/v0.32.0/README.md#install) and Messenger 588 for now.
+2. **Add the source.** Open the link above on your phone with Morphe Manager (2.11.0 or newer) installed. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushMessenger`. The card should show **146 patches** and **Signed by `4d8d c2b3 fbcd 3ab6`**, which is this project's key. If it shows an older version, tap its refresh button.
 3. **Patch Messenger.** The default selection includes every switch. Six patches start unselected because they change the app itself with no switch to undo them (see [Patches without a switch](#patches-without-a-switch)). To add one, turn on **Settings > Advanced > Expert mode** in Manager and use **Choose patches**.
 4. **Keep one source.** Don't add the remote source and a local copy together, and don't mix in Messenger patches from other sources.
 
-Prefer a local source? Download [`patches-0.32.0.mpp`](https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.32.0) and add it through **Sources > + > Local**. It won't update itself. The `.mpp` file is a patch bundle, not a Messenger APK. Morphe Desktop 2.4.0 or newer can load the same source too.
+Prefer a local source? Download [`patches-0.33.0.mpp`](https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.33.0) and add it through **Sources > + > Local**. It won't update itself. The `.mpp` file is a patch bundle, not a Messenger APK. Morphe Desktop 2.7.0 or newer can load the same source too.
 
 There are Hush patch sources for other apps too: [Hushfacebook](https://github.com/SysAdminDoc/HushFacebook) for Facebook, [HushGram](https://github.com/SysAdminDoc/HushGram) for Instagram, [HushPine](https://github.com/SysAdminDoc/HushPine) for PineDrama, [HushPinterest](https://github.com/SysAdminDoc/HushPinterest) for Pinterest, [HushTelegram](https://github.com/SysAdminDoc/HushTelegram) for Telegram, [HushThreads](https://github.com/SysAdminDoc/HushThreads) for Threads, [Hushfeed](https://github.com/SysAdminDoc/HushFeed) for TikTok and [HushTumblr](https://github.com/SysAdminDoc/HushTumblr) for Tumblr. Each one is a separate source in Manager, so add only the ones for apps you patch.
 
@@ -103,49 +103,31 @@ These start unselected:
 | Field | Value |
 | --- | --- |
 | Package | `com.facebook.orca` |
-| Version | `588.1.0.66.98` |
-| Version codes, arm64-v8a | `347617499`, `347617503`, `347617515`, `347617516`, `347617517`, `347617519`, `347617532`, `347617533`, `347617535`, `347617537`, `347617569`, `347617572`, `347617586`, `347617587`, `347617588`, `347617590` |
-| Version codes, armeabi-v7a | `347617497`, `347617513`, `347617566`, `347617583` |
-| Icons for every screen density (nodpi) | `347617499`, `347617515`, `347617532` |
-| Icons for one screen density | 120-160 dpi `347617516`, `347617533`, `347617569`, `347617586`. 213-240 dpi `347617517`, `347617587`. 280-320 dpi `347617535`, `347617588`. 360-480 dpi `347617503`, `347617519`, `347617572` and the armeabi-v7a builds. 560-640 dpi `347617537`, `347617590` |
+| Version | `590.0.0.61.199` |
+| Version codes, arm64-v8a | `348023504`, `348023523`, `348023594`, `348023597` |
+| Icons for one screen density | 120-160 dpi `348023504`, `348023594`. 360-480 dpi `348023523`, `348023597` |
 | Minimum Android version | Android 9 (API 28) |
-| APKMirror download | [588.1.0.66.98](https://www.apkmirror.com/apk/facebook-2/messenger/facebook-messenger-588-1-0-66-98-release/) |
+| APKMirror download | [590.0.0.61.199](https://www.apkmirror.com/apk/facebook-2/messenger/facebook-messenger-590-0-0-61-199-release/) |
 
-That's every APK build APKMirror lists for 588 (its three bundle uploads aren't covered). The patch checks the version code before it changes anything and stops on a build that isn't listed. Older Messenger versions need the release that targeted them, and the [changelog](CHANGELOG.md) names each one.
+That's every APK build APKMirror lists for 590. It has no armeabi-v7a build yet. v0.32.0 took Messenger 588.1.0.66.98, which [its own README](https://github.com/SysAdminDoc/HushMessenger/blob/v0.32.0/README.md#supported-messenger-builds) lists, and it's still the one for a 32-bit phone until 590 gets an armv7 build. The patch checks the version code before it changes anything and stops on a build that isn't listed. Older Messenger versions need the release that targeted them, and the [changelog](CHANGELOG.md) names each one.
 
 SHA-256 of the stock APKs the checks ran against:
 
 ```text
-347617497  e4ae955e377e12b476af63600c2ac3fd3188fee7e0a297212b3801f9b92091c9
-347617499  d11c8f4eb4e3b32aa08590f29c1211834eef251cbceff9cafc99b1bd257187fc
-347617503  a5794bf5610a6d2905754899ea560e19005d45d8ad3ac0b0e87e29f1acc4284e
-347617513  ecb09cabf8f01c3463d88bc104d9aff5e200f0366d143424329bea75f0bc9852
-347617515  30ad524ac1c06efd75b5fd123efc89c4f61462a7eeb7b666c4f71cfd24de3aa7
-347617516  3b0e1c7cd16a1c34a2be9e7efe0dce4940fc6b304da95f1611ae0bf2669356d6
-347617517  57465ea279bd2d4cbeb32e47cba99c82dcf6cceeca9105349fdb2f6020480ae1
-347617519  013013e3f7cac64142c4be06000167f01ca418004e3bfc2b2c82306ede3c748f
-347617532  a2b96d692ee6351a4ea1dc9bb7fe2756abd842c7ca5d5c40d9084dbe16c0f7df
-347617533  70c2af1fbfcb46bef6b588924703b3397c77ea3f07cfec6a86b72103ee12353e
-347617535  52197eac8735910011475bf1ca7e02d23b76e4ebb2873d08122241d4140053be
-347617537  f487dadedde761c4c130f3c172d72b3bd68908dd079c7cd78e666df85e9281e7
-347617566  e21387289953104aa1b2f2e57e1c6aff1ebf5b3c0f60a1c8354c5a85a481c76b
-347617569  59789848deba05445b2cc43a9862453d1395dae96b3d1fb9295a377695da92b2
-347617572  872c0bba87d4e214ad78edaecca12e32b70b387e3d469276c7ef47688bab105b
-347617583  da2370cfb9ff8feee8f7d2de4a22d089978658d25c9903da19da4e9c85b5ed3f
-347617586  8d40cab334317717b4e6deb3bc319d2f72afe0ef6275b0315f785cca66db8ffa
-347617587  775e4b51daf6080276e87073feba2866c557b2c49221d044c2789fbc65071970
-347617588  bb801c6a5599d47387a9aa7ee823f2c9937c137377afb0df67bc11e4d5c37c22
-347617590  6a98604b1aef871c32ef11f77f24e5e8e6268c98710dccc9282a198858457857
+348023504  6db447899d4dcbe17b86d938e37cd3c8249e74060a86bb56b9ed2dedf883a668
+348023523  141906a89e9bdee097151caa9f3fb366145d7eaf4287278aab3055d2d382edc2
+348023594  2e0cbdfb01580e580618e0e2e1f91b828f61a7c8fb91b07efc9bc8e92ea3ce89
+348023597  027e3dca7f743b93ac6de42fb101056731b9a357381350feeedb9a422da0fa72
 ```
 
 On Windows, compare your file with `Get-FileHash -Algorithm SHA256 .\messenger.apk`. Meta sometimes publishes different APKs under one version name.
 
 ## Verify a download
 
-The [v0.32.0 release](https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.32.0) ships `SHA256SUMS.txt` beside the bundle. Compare its `.mpp` hash with your download.
+The [v0.33.0 release](https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.33.0) ships `SHA256SUMS.txt` beside the bundle. Compare its `.mpp` hash with your download.
 
 ```text
-da44bf7c3781d7d839795b2c2f1cb235651f36bec37fe3c7b10936aa86410dcf  patches-0.32.0.mpp
+b3a3e8df12f5fe223c593ddf891b514c885d0784e75271870526b98e0ad80ed2  patches-0.33.0.mpp
 ```
 
 `SHA256SUMS.txt.sig` is an SSH signature made with the project's release key. Its fingerprint is `SHA256:Z+UfHy7IUbtgNRO/wHkIr68+u4I+SIKPY9avfx/VAPU` and its public half is in [`scripts/release_signers`](scripts/release_signers). Morphe doesn't check this one, so that's up to you. Download the three files from the same tag and run this (OpenSSH 8.1 or newer, which Windows 10 and later include). In PowerShell, wrap it in `cmd /c "..."`.
@@ -179,7 +161,7 @@ $env:GITHUB_TOKEN = gh auth token
 python -m unittest discover -s scripts/tests -v
 ```
 
-The bundle lands in `patches/build/libs/`, and clean builds from the same source give the same checksum. `:patches:check` wants the exact stock APK of every supported build in a folder named by `HUSH_NATIVE_FIXTURES`, each file named with its version code after the last dash, like `messenger-588.1-347617503.apk`. `:patches:test` runs without them and skips the tests that replay on those APKs.
+The bundle lands in `patches/build/libs/`, and clean builds from the same source give the same checksum. `:patches:check` wants the exact stock APK of every supported build in a folder named by `HUSH_NATIVE_FIXTURES`, each file named with its version code after the last dash, like `messenger-590.0-348023523.apk`. `:patches:test` runs without them and skips the tests that replay on those APKs.
 
 Where things live:
 

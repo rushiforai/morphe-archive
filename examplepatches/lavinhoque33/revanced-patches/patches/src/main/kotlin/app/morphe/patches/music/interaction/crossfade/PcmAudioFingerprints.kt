@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-12.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.music.interaction.crossfade
@@ -317,14 +318,28 @@ internal fun BytecodePatchContext.discoverPcmCrossfade(): PcmDiscovery {
 
     // 9.45 extracts three renderer branches into a static chain factory. Its ordinary and subclass
     // paths still reach the same hooked constructor; count those call sites as well as direct ones.
+    // 9.50 builds the sink in a static helper instead, which creates either a chain subclass or the chain
+    // itself on its two mutually exclusive paths, so each call of the helper is one branch.
+    val chainSubclassConstructors = mutableSetOf<String>()
+    classDefForEach { owner ->
+        if (owner.superclass != chain.definingClass) return@classDefForEach
+
+        owner.methods.filter { it.name == "<init>" }.forEach { constructor ->
+            if (constructor.code().any { it.getReference<MethodReference>()?.toString() == chain.toString() }) {
+                chainSubclassConstructors.add(constructor.toString())
+            }
+        }
+    }
+
     val chainFactories = mutableSetOf<String>()
     classDefForEach { owner ->
-        owner.methods.filter {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == chain.definingClass
-        }.forEach { method ->
-            if (method.code().any { it.getReference<MethodReference>()?.toString() == chain.toString() }) {
-                chainFactories.add(method.toString())
+        owner.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.forEach { method ->
+            val returnsChain = method.returnType == chain.definingClass
+            val constructsChain = method.code().any {
+                val reference = it.getReference<MethodReference>()?.toString()
+                reference == chain.toString() || (!returnsChain && reference in chainSubclassConstructors)
             }
+            if (constructsChain) chainFactories.add(method.toString())
         }
     }
 

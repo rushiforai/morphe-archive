@@ -32,7 +32,7 @@ public final class LocketUploadDebug {
         onPutFilePath(storageUrl, localPath);
     }
 
-    /** Called from Firebase Storage's putFile entry point (2.2.0). */
+    /** Called from Firebase Storage's putFile entry point (2.2.3). */
     public static void onPutFilePath(String storageUrl, String localPath) {
         if (!LocketSettings.isUploadDebugActive()) {
             return;

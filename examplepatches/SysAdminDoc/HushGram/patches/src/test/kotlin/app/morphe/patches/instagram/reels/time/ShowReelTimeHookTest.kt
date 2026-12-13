@@ -10,7 +10,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.util.namedRegisters
@@ -132,6 +133,26 @@ class ShowReelTimeHookTest {
         assertNothingElseChanged("the stand-in", before, context, sites)
     }
 
+    /**
+     * 458 makes the column with a range call whose list of parts sits past v15, where the hook's call
+     * can't name it. The hook copies the list into a second free local and hands that over.
+     */
+    @Test
+    fun aListOfPartsPastV15IsCopiedLowForTheHook() {
+        val input = classes(base = 15)
+        val context = PatchContexts.of(input)
+        val render = input.methodNamed(title, "render")
+
+        val sites = context.findReelTime()
+
+        assertEquals("the column's parts", 16, sites.list)
+        assertEquals("the first two locals nothing reads after the column is made", listOf(0, 1), listOf(sites.scratch, sites.listScratch))
+
+        context.showReelTime(sites)
+
+        assertRenderHook("the range stand-in", context.mutableClassDefBy(title).methods.single { it.name == "render" }, render.code(), sites)
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -141,7 +162,6 @@ class ShowReelTimeHookTest {
             classes(renderLoads = 2) to "expected one method loading \"$TITLE_COMPONENT\", found Lfixture/",
             classes(returnsTwice = true) to "expected $shown to answer its column in one place, found 2",
             classes(columnTakesList = false) to "expected the column $shown makes to take one list of parts, found [Z]",
-            classes(base = 15) to "$shown keeps the column's parts in v16, past what the hook's call can name",
             classes(jumpToColumn = true) to "a jump enters $shown where it makes its column",
             classes(thisReused = true) to "the Reels title: $title->render writes over this",
             classes(makerFlag = "I") to "expected $shown to make its subtitle through one instance method of $title taking one flag, found []",
@@ -496,22 +516,31 @@ class ShowReelTimeHookTest {
         internal fun assertRenderHook(what: String, method: Method, original: List<Instruction>, sites: ReelTimeSites) {
             val code = method.code()
             val at = sites.columnAt
+            // 458 keeps the list past v15, so the hook copies it into a second local first: three instructions.
+            val copied = sites.listScratch
+            val added = if (copied == null) 2 else 3
+            assertEquals("$what: the list is copied low only when it's past v15", sites.list > 15, copied != null)
             assertEquals("$what: one call of the hook", 1, code.count { it.referenceText() == ADD_TIME_LINE })
-            assertEquals("$what: the hook at $at", listOf("move-object/from16", "invoke-static $ADD_TIME_LINE"), code.subList(at, at + 2).map { it.text() })
+            assertEquals(
+                "$what: the hook at $at",
+                List(added - 1) { "move-object/from16" } + "invoke-static $ADD_TIME_LINE", code.subList(at, at + added).map { it.text() },
+            )
             assertEquals("$what: the title into the scratch local", listOf(sites.scratch, method.self()), code[at].namedRegisters())
-            assertEquals("$what: the title and the list of parts", listOf(sites.scratch, sites.list), code[at + 1].namedRegisters())
-            assertEquals("$what: two instructions go in, nothing else", original.size + 2, code.size)
+            if (copied != null) assertEquals("$what: the list of parts into the second local", listOf(copied, sites.list), code[at + 1].namedRegisters())
+            assertEquals("$what: the title and the list of parts", listOf(sites.scratch, copied ?: sites.list), code[at + added - 1].namedRegisters())
+            assertEquals("$what: $added instructions go in, nothing else", original.size + added, code.size)
             assertEquals("$what: the code in front of the hook", shape(original.take(at)), shape(code.take(at)))
-            assertEquals("$what: the code behind the hook", shape(original.drop(at)), shape(code.drop(at + 2)))
-            val column = code[at + 2]
+            assertEquals("$what: the code behind the hook", shape(original.drop(at)), shape(code.drop(at + added)))
+            val column = code[at + added]
             assertEquals("$what: the column is made next", "<init>", (column.reference() as MethodReference).name)
             assertTrue("$what: from the list the hook was handed", sites.list in column.namedRegisters())
+            val borrowed = listOfNotNull(sites.scratch, copied)
             assertTrue(
-                "$what: the scratch v${sites.scratch} is a register the call can name that the column doesn't read",
-                sites.scratch <= 15 && sites.list <= 15 && sites.scratch !in column.namedRegisters(),
+                "$what: the scratch locals $borrowed are registers the call can name that the column doesn't read",
+                borrowed.all { it <= 15 && it !in column.namedRegisters() } && borrowed.distinct().size == borrowed.size,
             )
-            assertEquals("$what: and answered", Opcode.RETURN_OBJECT, code[at + 3].opcode)
-            assertEquals("$what: the column is what's answered", column.namedRegisters().first(), code[at + 3].namedRegisters().single())
+            assertEquals("$what: and answered", Opcode.RETURN_OBJECT, code[at + added + 1].opcode)
+            assertEquals("$what: the column is what's answered", column.namedRegisters().first(), code[at + added + 1].namedRegisters().single())
         }
 
         /**
@@ -594,9 +623,9 @@ class ShowReelTimeHookTest {
         /**
          * The media stub answers the post of the title's reel, null for anything else and for a title
          * with no reel or item. The time stub calls the post's getter, and the component stub calls
-         * the maker the patch added with the flag off.
+         * the maker the patch added with the flag off. [mediaType] is the build's Media, renamed on 458.
          */
-        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites) {
+        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites, mediaType: String = MEDIA) {
             val methods = context.mutableClassDefBy(REEL_POST_TIME).methods
             val reel = sites.reel.type
             val item = sites.item.type
@@ -608,7 +637,7 @@ class ShowReelTimeHookTest {
                     "instance-of ${sites.title}", "if-nez", "const/4", "return-object", "check-cast ${sites.title}",
                     "iget-object ${sites.title}->${sites.reel.name}:$reel", "if-eqz",
                     "iget-object $reel->${sites.item.name}:$item", "if-eqz",
-                    "iget-object $item->${sites.media.name}:$MEDIA", "return-object",
+                    "iget-object $item->${sites.media.name}:$mediaType", "return-object",
                 ),
                 media.code().map { it.text() },
             )
@@ -621,7 +650,7 @@ class ShowReelTimeHookTest {
             assertEquals("$what: the time stub's registers", 1, takenAt.implementation!!.registerCount)
             assertEquals(
                 "$what: the time stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
                 takenAt.code().map { it.text() },
             )
             val component = methods.single { it.toString() == COMPONENT_STUB }
@@ -645,17 +674,20 @@ class ShowReelTimeHookTest {
         internal fun assertNothingElseChanged(what: String, before: Map<String, List<Pair<String, ReelTimeCode>>>, context: BytecodePatchContext, sites: ReelTimeSites) {
             val changed = setOf(sites.render.toString(), sites.pick.toString(), MEDIA_STUB, TAKEN_AT_STUB, COMPONENT_STUB)
             val added = "${sites.title}->$TIME_LINE_MAKER(Z${sites.state})${sites.subtitle}"
+            // 458 keeps taken_at in Media's holder, so the patch writes Media the getter the stub calls.
+            val written = sites.takenAt.takeIf { it.name.startsWith(HELD_GETTER_PREFIX) }?.toString()
             for ((type, methods) in before) {
                 val after = snapshot(context.mutableClassDefBy(type).methods)
+                val gained = setOfNotNull(added.takeIf { type == sites.title }, written.takeIf { type == sites.takenAt.definingClass })
                 assertEquals(
                     "$what: $type's methods",
-                    methods.map { it.first }.toSet() + if (type == sites.title) setOf(added) else emptySet(),
+                    methods.map { it.first }.toSet() + gained,
                     after.map { it.first }.toSet(),
                 )
                 assertEquals(
                     "$what: $type changed",
                     methods.filter { it.first !in changed }.toMap(),
-                    after.filter { it.first !in changed && it.first != added }.toMap(),
+                    after.filter { it.first !in changed && it.first !in gained }.toMap(),
                 )
             }
         }

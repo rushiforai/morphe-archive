@@ -148,7 +148,7 @@ private val nicoidResources = rawResourcePatch {
 @Suppress("unused")
 val nicoidModPatch = bytecodePatch(
     name = "nicoid Re",
-    description = "Morphe patch for nicoid. Supports the current NicoNico video service, dark mode, and Android 16, with additional feature improvements.",
+    description = "Morphe patch for nicoid 6.49 with Android 17 compatibility, dark mode, and improvements to Niconico video and live playback",
     default = true
 ) {
     compatibleWith(nicoid649)

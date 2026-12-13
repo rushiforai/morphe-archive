@@ -18,7 +18,6 @@ import app.nyandex.patches.yandexmusic.util.hasStringConstant
 import app.nyandex.patches.yandexmusic.util.instructionsList
 import app.nyandex.patches.yandexmusic.util.methodReference
 import app.nyandex.patches.yandexmusic.util.stringValue
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import java.util.logging.Logger
@@ -47,7 +46,8 @@ val cleanShareLinksPatch = patch(
 
 /**
  * Every shared or copied link to a track, album, artist, playlist, chart, video or concert is
- * built by one static method (`vit.a(target, inviteId, refId)` in 2026.11.2): it builds the path,
+ * built by one method (static `vit.a(target, inviteId, refId)` in 2026.11.2, an instance method
+ * since 2026.12.1): it builds the path,
  * then appends `utm_medium=copy_link`, the optional `invite_id` and `ref_id` with
  * `Uri.Builder.appendQueryParameter` and returns `build().toString()`. The finished string is
  * passed through the extension before it is returned.
@@ -61,8 +61,7 @@ private fun hookShareLinkBuilder() {
     } ?: throw PatchException("Share link builder was not found")
 
     val method = mutableClassDefBy(builder.type).methods.singleOrNull { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == STRING &&
-            method.hasStringConstant("copy_link") && method.hasStringConstant("ref_id")
+        method.returnType == STRING && method.hasStringConstant("copy_link") && method.hasStringConstant("ref_id")
     } ?: throw PatchException("Share link builder method was not found in ${builder.type}")
 
     val instructions = method.instructionsList()

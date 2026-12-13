@@ -825,7 +825,10 @@ public final class Settings {
 
     private static void buildSupport(Context context, LinearLayout column) {
         Button star = makeButton(context, "Star on GitHub", SURFACE_CONTAINER_HIGH, ON_SURFACE, true);
-        star.setOnClickListener(v -> openUrl(context, REPO_URL));
+        star.setOnClickListener(v -> {
+            Config.markRepoStarred();
+            openUrl(context, REPO_URL);
+        });
         column.addView(star, stackedButtonParams(context, 16));
 
         Button sponsors = makeButton(context, "Sponsor on GitHub", SURFACE_CONTAINER_HIGH, ON_SURFACE, true);

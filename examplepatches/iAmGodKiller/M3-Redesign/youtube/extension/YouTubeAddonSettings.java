@@ -1,23 +1,55 @@
 package app.morphe.extension.youtube.patches.fullscreen;
 
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.preference.Preference;
+import android.preference.PreferenceFragment;
+import android.preference.PreferenceGroup;
+import android.preference.PreferenceManager;
+import android.preference.PreferenceScreen;
+
+import androidx.annotation.Nullable;
+
+import java.util.Locale;
+
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 
 /**
- * Centralized exportable Morphe settings for all YouTube add-on patches.
+ * Centralized exportable Morphe settings and preference-fragment lifecycle hooks for all
+ * YouTube add-on patches.
  * Every patch has a master toggle (when OFF, the patch performs zero work / passes through
- * untouched) plus rich per-feature customization settings with parent Availability dependencies.
+ * untouched) plus per-feature customization settings with parent Availability dependencies.
  */
-@SuppressWarnings("unused")
+@SuppressWarnings({"unused", "deprecation"})
 public final class YouTubeAddonSettings {
+
+    public static final String RESET_KEY_TSB = "morphe_yt_tsb_reset";
+    public static final String RESET_KEY_FULLSCREEN_BLACK_BAR = "morphe_yt_fullscreen_black_bar_reset";
+    public static final String RESET_KEY_SCROLL_TOOLBAR = "morphe_yt_scroll_toolbar_reset";
+    public static final String RESET_KEY_LIBRARY_ICON = "morphe_yt_library_icon_reset";
+    public static final String RESET_KEY_TABLET_WATCH = "morphe_yt_tablet_watch_reset";
+    public static final String RESET_KEY_SLEEP_TIMER = "morphe_yt_sleep_timer_reset";
+    public static final String RESET_KEY_SUBS_SEARCH = "morphe_yt_subs_search_reset";
+    public static final String RESET_KEY_UNIFIED_MENUS = "morphe_yt_unified_menus_reset";
+
+    private static final int TSB_EXTRA_TOP_PADDING_MIN_DP = 0;
+    private static final int TSB_EXTRA_TOP_PADDING_MAX_DP = 24;
+    private static final int SUBS_SEARCH_MAX_PAGES_MIN = 2;
+    private static final int SUBS_SEARCH_MAX_PAGES_MAX = 15;
+    private static final int SEEK_BAR_STEP = 1;
+
+    private static boolean seekBarsRegistered;
 
     private YouTubeAddonSettings() {
     }
 
     // -------------------------------------------------------------------------
-    // 1. Glass navigation bar blur (merged into Morphe -> Navigation -> Glass navigation bar)
+    // 1. Glass navigation bar blur (Navigation -> Navigation bar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting GLASS_BLUR_ENABLED =
             new BooleanSetting("morphe_yt_glass_blur_enabled", false, false);
@@ -28,7 +60,7 @@ public final class YouTubeAddonSettings {
             new BooleanSetting("morphe_yt_glass_hide_shadow", true, false, Setting.parent(GLASS_BLUR_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 2. Transparent status bar (YouTube) (Morphe -> General -> Transparent status bar)
+    // 2. Transparent status bar (YouTube) (Appearance)
     // -------------------------------------------------------------------------
     public static final BooleanSetting TSB_ENABLED =
             new BooleanSetting("morphe_yt_tsb_enabled", false, true);
@@ -44,7 +76,7 @@ public final class YouTubeAddonSettings {
             new IntegerSetting("morphe_yt_tsb_extra_top_padding_dp", 0, false, Setting.parent(TSB_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 3. Remove top black bar (Morphe -> Fullscreen -> Remove top black bar)
+    // 3. Remove top black bar (Player -> Fullscreen)
     // -------------------------------------------------------------------------
     public static final BooleanSetting FULLSCREEN_BLACK_BAR_ENABLED =
             new BooleanSetting("morphe_yt_fullscreen_black_bar_enabled", false, false);
@@ -60,7 +92,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(FULLSCREEN_BLACK_BAR_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 4. Scroll away home toolbar (Morphe -> Navigation -> Scroll away home toolbar)
+    // 4. Scroll away home toolbar (Navigation)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SCROLL_TOOLBAR_ENABLED =
             new BooleanSetting("morphe_yt_scroll_toolbar_enabled", false, false);
@@ -79,7 +111,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(SCROLL_TOOLBAR_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 5. Swap profile photo with Library icon (Morphe -> Navigation -> Library tab icon)
+    // 5. Swap profile photo with Library icon (Navigation -> Navigation bar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting LIBRARY_ICON_ENABLED =
             new BooleanSetting("morphe_yt_library_icon_enabled", false, false);
@@ -95,7 +127,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(LIBRARY_ICON_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 6. Tablet landscape watch layout (Morphe -> Player -> Tablet landscape watch layout)
+    // 6. Tablet landscape watch layout (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting TABLET_WATCH_ENABLED =
             new BooleanSetting("morphe_yt_tablet_watch_enabled", false, false);
@@ -116,7 +148,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(TABLET_WATCH_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 7. Sleep timer player button (Morphe -> Player -> Sleep timer player button)
+    // 7. Sleep timer player button (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SLEEP_TIMER_ENABLED =
             new BooleanSetting("morphe_yt_sleep_timer_enabled", false, false);
@@ -131,7 +163,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(SLEEP_TIMER_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 8. Subscriptions tab search (Morphe -> Feed -> Subscriptions tab search)
+    // 8. Subscriptions tab search (Feed)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SUBS_SEARCH_ENABLED =
             new BooleanSetting("morphe_yt_subs_search_enabled", false, false);
@@ -147,7 +179,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(SUBS_SEARCH_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 9. Unified menus (Morphe -> Player -> Unified menus)
+    // 9. Unified menus (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting UNIFIED_MENUS_ENABLED =
             new BooleanSetting("morphe_yt_unified_menus_enabled", false, false);
@@ -167,4 +199,291 @@ public final class YouTubeAddonSettings {
     public static final StringSetting UNIFIED_MENUS_SECTION_ORDER =
             new StringSetting("morphe_yt_unified_menus_section_order", "ACTIONS_FIRST", false,
                     Setting.parent(UNIFIED_MENUS_ENABLED));
+
+    // -------------------------------------------------------------------------
+    // 10. Tablet video action bar layout (Player -> next to Video action bar layout)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting TABLET_ACTION_BAR_ENABLED =
+            new BooleanSetting("morphe_yt_tablet_action_bar_enabled", false, true);
+
+    private static final SharedPreferences.OnSharedPreferenceChangeListener PREF_CHANGE_LISTENER =
+            (sharedPreferences, key) -> {
+                if (key == null || !key.startsWith("morphe_yt_")) {
+                    return;
+                }
+                try {
+                    dispatchLiveRefresh(key);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "YouTubeAddonSettings live refresh failure for " + key, ex);
+                }
+            };
+
+    /**
+     * Hooked at index 0 of YouTubePreferenceFragment.initialize() before XML inflation.
+     * Ensures all Setting static fields are initialized, registers SeekBarPreference configs,
+     * migrates legacy glass blur prefs, and attaches the live refresh listener.
+     */
+    public static void onPreferenceFragmentInitialize(@Nullable PreferenceFragment fragment) {
+        try {
+            if (!seekBarsRegistered) {
+                seekBarsRegistered = true;
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        TSB_EXTRA_TOP_PADDING_DP,
+                        TSB_EXTRA_TOP_PADDING_MIN_DP,
+                        TSB_EXTRA_TOP_PADDING_MAX_DP,
+                        SEEK_BAR_STEP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        SUBS_SEARCH_MAX_PAGES,
+                        SUBS_SEARCH_MAX_PAGES_MIN,
+                        SUBS_SEARCH_MAX_PAGES_MAX,
+                        SEEK_BAR_STEP,
+                        " pages"
+                ));
+            }
+            if (fragment == null) {
+                return;
+            }
+            Activity activity = fragment.getActivity();
+            if (activity != null) {
+                YouTubeGlassBlurHelper.ensureGlassBlurPrefLoaded(activity);
+            }
+            PreferenceManager pm = fragment.getPreferenceManager();
+            if (pm != null) {
+                SharedPreferences prefs = pm.getSharedPreferences();
+                if (prefs != null) {
+                    prefs.unregisterOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
+                    prefs.registerOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onPreferenceFragmentInitialize failure", ex);
+        }
+    }
+
+    /**
+     * Hooked right after super.initialize() and before sortPreferenceGroups / setPreferenceScreenToolbar.
+     * If a target Morphe screen was omitted because the user deselected all official patches for that
+     * category, moves any add-on preference that fell back to root into the best existing official screen
+     * so the Morphe root screen stays completely clean and toolbar wiring applies to every sub-screen.
+     */
+    public static void onPreferenceFragmentInflated(@Nullable PreferenceFragment fragment) {
+        try {
+            if (fragment == null) {
+                return;
+            }
+            PreferenceScreen root = fragment.getPreferenceScreen();
+            if (root == null) {
+                return;
+            }
+            for (int i = root.getPreferenceCount() - 1; i >= 0; i--) {
+                Preference child = root.getPreference(i);
+                String key = child.getKey();
+                if (key == null || !key.startsWith("morphe_yt_")) {
+                    continue;
+                }
+                String[] fallbackTargets = getFallbackScreenKeys(key);
+                if (fallbackTargets == null) {
+                    continue;
+                }
+                PreferenceGroup target = findFirstExistingGroup(root, fallbackTargets);
+                if (target != null && target != root) {
+                    root.removePreference(child);
+                    target.addPreference(child);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onPreferenceFragmentInflated failure", ex);
+        }
+    }
+
+    static boolean resetFeature(@Nullable String resetKey) {
+        if (resetKey == null) {
+            return false;
+        }
+        boolean restartNeeded = false;
+        switch (resetKey) {
+            case RESET_KEY_TSB:
+                restartNeeded |= resetSetting(TSB_ENABLED);
+                restartNeeded |= resetSetting(TSB_TRANSPARENT_TOP_BAR);
+                restartNeeded |= resetSetting(TSB_TRANSPARENT_SHORTS);
+                restartNeeded |= resetSetting(TSB_SUPPRESS_SCRIMS);
+                restartNeeded |= resetSetting(TSB_SEARCH_SAFE_PADDING);
+                restartNeeded |= resetSetting(TSB_EXTRA_TOP_PADDING_DP);
+                YouTubeTransparentStatusBarHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_FULLSCREEN_BLACK_BAR:
+                restartNeeded |= resetSetting(FULLSCREEN_BLACK_BAR_ENABLED);
+                restartNeeded |= resetSetting(FULLSCREEN_PORTRAIT_ONLY);
+                restartNeeded |= resetSetting(FULLSCREEN_COLLAPSE_SCRIM);
+                restartNeeded |= resetSetting(FULLSCREEN_CUTOUT_MODE);
+                YouTubeFullscreenFilter.refreshFromSettings();
+                break;
+            case RESET_KEY_SCROLL_TOOLBAR:
+                restartNeeded |= resetSetting(SCROLL_TOOLBAR_ENABLED);
+                restartNeeded |= resetSetting(SCROLL_TOOLBAR_MODE);
+                restartNeeded |= resetSetting(SCROLL_CHIP_BAR);
+                restartNeeded |= resetSetting(SCROLL_SUBPAGES);
+                restartNeeded |= resetSetting(SCROLL_PAUSE_IN_SEARCH);
+                YouTubeScrollToolbarHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_LIBRARY_ICON:
+                restartNeeded |= resetSetting(LIBRARY_ICON_ENABLED);
+                restartNeeded |= resetSetting(LIBRARY_ICON_STYLE);
+                restartNeeded |= resetSetting(LIBRARY_ICON_MATCH_SIZE);
+                restartNeeded |= resetSetting(LIBRARY_ICON_HIDE_RING);
+                YouTubeLibraryIconHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_TABLET_WATCH:
+                restartNeeded |= resetSetting(TABLET_WATCH_ENABLED);
+                restartNeeded |= resetSetting(TABLET_WATCH_AUTO_OPEN_COMMENTS);
+                restartNeeded |= resetSetting(TABLET_WATCH_SHOW_COMMENT_PILL);
+                restartNeeded |= resetSetting(TABLET_WATCH_HIDE_COMMENTS_HEADER);
+                restartNeeded |= resetSetting(TABLET_WATCH_COLLAPSE_COMPOSER);
+                restartNeeded |= resetSetting(TABLET_WATCH_UNIFIED_SCROLL);
+                YouTubeTabletWatchLayout.refreshFromSettings();
+                break;
+            case RESET_KEY_SLEEP_TIMER:
+                restartNeeded |= resetSetting(SLEEP_TIMER_ENABLED);
+                restartNeeded |= resetSetting(SLEEP_TIMER_SHOW_FULLSCREEN);
+                restartNeeded |= resetSetting(SLEEP_TIMER_SHOW_INLINE);
+                restartNeeded |= resetSetting(SLEEP_TIMER_HAPTIC);
+                YouTubeSleepTimerHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_SUBS_SEARCH:
+                restartNeeded |= resetSetting(SUBS_SEARCH_ENABLED);
+                restartNeeded |= resetSetting(SUBS_SEARCH_DEFAULT_MODE);
+                restartNeeded |= resetSetting(SUBS_SEARCH_INCLUDE_SHORTS);
+                restartNeeded |= resetSetting(SUBS_SEARCH_MAX_PAGES);
+                YouTubeSubscriptionsSearchRequest.clearSessionCache();
+                YouTubeSubscriptionsSearchHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_UNIFIED_MENUS:
+                restartNeeded |= resetSetting(UNIFIED_MENUS_ENABLED);
+                restartNeeded |= resetSetting(UNIFIED_MENUS_INCLUDE_PLAYER);
+                restartNeeded |= resetSetting(UNIFIED_MENUS_FLATTEN_MORE);
+                restartNeeded |= resetSetting(UNIFIED_MENUS_UNIFY_PLAYER_GEAR);
+                restartNeeded |= resetSetting(UNIFIED_MENUS_HIDE_PLAYER_GEAR);
+                restartNeeded |= resetSetting(UNIFIED_MENUS_SECTION_ORDER);
+                YouTubeUnifiedMenusHelper.refreshFromSettings();
+                break;
+            default:
+                break;
+        }
+        return restartNeeded;
+    }
+
+    private static <T> boolean resetSetting(Setting<T> setting) {
+        T current = setting.get();
+        T def = setting.defaultValue;
+        final boolean changed = (current == null) ? (def != null) : !current.equals(def);
+        if (changed) {
+            setting.save(def);
+        }
+        return changed && setting.rebootApp;
+    }
+
+    private static void dispatchLiveRefresh(String key) {
+        if (key.startsWith("morphe_yt_glass_")) {
+            YouTubeGlassBlurHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_tsb_")) {
+            YouTubeTransparentStatusBarHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_fullscreen_")) {
+            YouTubeFullscreenFilter.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_scroll_")) {
+            YouTubeScrollToolbarHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_library_icon_")) {
+            YouTubeLibraryIconHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_tablet_watch_")) {
+            YouTubeTabletWatchLayout.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_sleep_timer_")) {
+            YouTubeSleepTimerHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_subs_search_")) {
+            if (SUBS_SEARCH_MAX_PAGES.key.equals(key)) {
+                YouTubeSubscriptionsSearchRequest.clearSessionCache();
+            }
+            YouTubeSubscriptionsSearchHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_unified_menus_")) {
+            YouTubeUnifiedMenusHelper.refreshFromSettings();
+        }
+    }
+
+    @Nullable
+    private static String[] getFallbackScreenKeys(String key) {
+        if (key.startsWith("morphe_yt_glass_")
+                || key.startsWith("morphe_yt_scroll_toolbar_")
+                || key.startsWith("morphe_yt_library_icon_")) {
+            return new String[]{
+                    "morphe_navigation_bar_screen",
+                    "morphe_navigation_screen",
+                    "morphe_appearance_screen",
+                    "morphe_general_screen"
+            };
+        }
+        if (key.startsWith("morphe_yt_transparent_status_bar_")) {
+            return new String[]{
+                    "morphe_appearance_screen",
+                    "morphe_general_screen"
+            };
+        }
+        if (key.startsWith("morphe_yt_remove_top_black_bar_")) {
+            return new String[]{
+                    "morphe_player_fullscreen_category",
+                    "morphe_player_screen",
+                    "morphe_appearance_screen",
+                    "morphe_general_screen"
+            };
+        }
+        if (key.startsWith("morphe_yt_tablet_watch_")
+                || key.startsWith("morphe_yt_tablet_action_bar_")
+                || key.startsWith("morphe_yt_sleep_timer_")
+                || key.startsWith("morphe_yt_unified_menus_")) {
+            return new String[]{
+                    "morphe_player_screen",
+                    "morphe_general_screen"
+            };
+        }
+        if (key.startsWith("morphe_yt_subs_search_")) {
+            return new String[]{
+                    "morphe_feed_screen",
+                    "morphe_general_screen"
+            };
+        }
+        return null;
+    }
+
+    @Nullable
+    private static PreferenceGroup findFirstExistingGroup(PreferenceGroup root, String[] candidateKeys) {
+        for (String candidate : candidateKeys) {
+            PreferenceGroup found = findGroupByKeyPrefix(root, candidate);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static PreferenceGroup findGroupByKeyPrefix(PreferenceGroup group, String keyPrefix) {
+        String lowerPrefix = keyPrefix.toLowerCase(Locale.US);
+        for (int i = 0, n = group.getPreferenceCount(); i < n; i++) {
+            Preference child = group.getPreference(i);
+            if (!(child instanceof PreferenceGroup childGroup)) {
+                continue;
+            }
+            String key = childGroup.getKey();
+            if (key != null) {
+                String lowerKey = key.toLowerCase(Locale.US);
+                if (lowerKey.equals(lowerPrefix) || lowerKey.startsWith(lowerPrefix + "_sort_by")) {
+                    return childGroup;
+                }
+            }
+            PreferenceGroup deeper = findGroupByKeyPrefix(childGroup, keyPrefix);
+            if (deeper != null) {
+                return deeper;
+            }
+        }
+        return null;
+    }
 }

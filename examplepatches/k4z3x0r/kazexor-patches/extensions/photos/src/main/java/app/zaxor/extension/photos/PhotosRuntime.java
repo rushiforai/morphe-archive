@@ -75,7 +75,7 @@ public final class PhotosRuntime {
         registerDynamicShortcut(app);
         scheduleMicroGPhenotypeBootstrap(app);
 
-        PhotosLogger.info("Photos X0R initialized (version=" + BuildConfig.BUNDLE_VERSION
+        PhotosLogger.info("Photos Aurora initialized (version=" + BuildConfig.BUNDLE_VERSION
                 + ", applied=" + PhotosSettings.getAppliedCount()
                 + ", safeMode=" + PhotosLogger.isSafeModeActive()
                 + ", pkg=" + app.getPackageName() + ")");
@@ -216,7 +216,7 @@ public final class PhotosRuntime {
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null) return false;
-            ClipData clip = ClipData.newPlainText(label != null ? label : "Photos X0R", text);
+            ClipData clip = ClipData.newPlainText(label != null ? label : "Photos Aurora", text);
             PersistableBundle extras = new PersistableBundle();
             extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
             if (Build.VERSION.SDK_INT >= 33) {
@@ -325,8 +325,8 @@ public final class PhotosRuntime {
 
             int iconRes = app.getApplicationInfo().icon;
             ShortcutInfo.Builder b = new ShortcutInfo.Builder(app, SHORTCUT_ID)
-                    .setShortLabel("Photos X0R")
-                    .setLongLabel("Photos X0R · " + PhotosI18n.t("Control Hub", "Trung tâm điều khiển"))
+                    .setShortLabel("Photos Aurora")
+                    .setLongLabel("Photos Aurora · " + PhotosI18n.t("Control Hub", "Trung tâm điều khiển"))
                     .setIntent(launch);
             if (iconRes != 0) {
                 b.setIcon(Icon.createWithResource(app, iconRes));

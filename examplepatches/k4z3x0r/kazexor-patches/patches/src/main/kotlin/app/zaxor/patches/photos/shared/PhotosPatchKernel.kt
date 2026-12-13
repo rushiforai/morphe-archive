@@ -24,6 +24,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_PREFIX
 import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -494,93 +495,217 @@ internal object PhotosPatchKernel {
 
     // ---- Clean-Room MicroG Service Routing Table ----
 
-    object MicroGRouteTable {
-        const val VENDOR_NAMESPACE = "app.revanced"
-        const val GMS_PACKAGE = "$VENDOR_NAMESPACE.android.gms"
-        const val MORPHE_GMS_PACKAGE = "app.morphe.android.gms"
-        const val C2DM_NAMESPACE = "$VENDOR_NAMESPACE.android.c2dm"
+    class MicroGRouteTable(
+        val vendorNamespace: String = VENDOR_NAMESPACE,
+    ) {
+        val gmsPackage: String = "$vendorNamespace.android.gms"
+        val c2dmNamespace: String = "$vendorNamespace.android.c2dm"
 
-        val PERMISSION_MAP = mapOf(
-            "com.google.android.c2dm.permission.RECEIVE" to "$C2DM_NAMESPACE.permission.RECEIVE",
-            "com.google.android.c2dm.permission.SEND" to "$C2DM_NAMESPACE.permission.SEND",
-            "com.google.android.providers.gsf.permission.READ_GSERVICES" to "$VENDOR_NAMESPACE.android.providers.gsf.permission.READ_GSERVICES",
+        val permissionMap: Map<String, String> = mapOf(
+            "com.google.android.c2dm.permission.RECEIVE" to "$c2dmNamespace.permission.RECEIVE",
+            "com.google.android.c2dm.permission.SEND" to "$c2dmNamespace.permission.SEND",
+            "com.google.android.providers.gsf.permission.READ_GSERVICES" to
+                "$vendorNamespace.android.providers.gsf.permission.READ_GSERVICES",
+            "com.google.android.gtalkservice.permission.GTALK_SERVICE" to
+                "$vendorNamespace.android.gtalkservice.permission.GTALK_SERVICE",
+            "com.google.android.googleapps.permission.GOOGLE_AUTH" to
+                "$vendorNamespace.android.googleapps.permission.GOOGLE_AUTH",
+            "com.google.android.googleapps.permission.GOOGLE_AUTH.cp" to
+                "$vendorNamespace.android.googleapps.permission.GOOGLE_AUTH.cp",
+            "com.google.android.googleapps.permission.GOOGLE_AUTH.local" to
+                "$vendorNamespace.android.googleapps.permission.GOOGLE_AUTH.local",
+            "com.google.android.googleapps.permission.GOOGLE_AUTH.mail" to
+                "$vendorNamespace.android.googleapps.permission.GOOGLE_AUTH.mail",
+            "com.google.android.googleapps.permission.GOOGLE_AUTH.writely" to
+                "$vendorNamespace.android.googleapps.permission.GOOGLE_AUTH.writely",
+            "com.google.android.gms.auth.permission.GOOGLE_ACCOUNT_CHANGE" to
+                "$gmsPackage.auth.permission.GOOGLE_ACCOUNT_CHANGE",
         )
 
-        val ACTION_MAP = mapOf(
-            "com.google.android.c2dm.intent.REGISTER" to "$C2DM_NAMESPACE.intent.REGISTER",
-            "com.google.android.c2dm.intent.REGISTRATION" to "$C2DM_NAMESPACE.intent.REGISTRATION",
-            "com.google.android.c2dm.intent.RECEIVE" to "$C2DM_NAMESPACE.intent.RECEIVE",
-            "com.google.iid.TOKEN_REQUEST" to "$VENDOR_NAMESPACE.iid.TOKEN_REQUEST",
+        val actionMap: Map<String, String> = mapOf(
+            "com.google.android.c2dm.intent.REGISTER" to "$c2dmNamespace.intent.REGISTER",
+            "com.google.android.c2dm.intent.REGISTRATION" to "$c2dmNamespace.intent.REGISTRATION",
+            "com.google.android.c2dm.intent.RECEIVE" to "$c2dmNamespace.intent.RECEIVE",
+            "com.google.android.c2dm.intent.UNREGISTER" to "$c2dmNamespace.intent.UNREGISTER",
+            "com.google.iid.TOKEN_REQUEST" to "$vendorNamespace.iid.TOKEN_REQUEST",
         )
 
         /**
-         * GMS / MDD / Auth / Cast / Phenotype service-binding and activity intent actions declared
-         * under `app.revanced.*` by MicroG-RE (`app.revanced.android.gms`). Routing these ensures
-         * Phenotype Heterodyne sync and on-demand MDD model downloads (e.g. Portrait blur / Editor V2)
-         * bind cleanly to MicroG-RE instead of failing silently with unresolved intents.
+         * Verified GMS / MDD / Auth / Account / Cast / Phenotype service-binding and activity
+         * intent actions declared under MicroG-RE (`app.revanced.*`) or Morphe GmsCore
+         * (`app.morphe.*`). Deliberately preserves `com.google.android.gms.auth.GetToken`,
+         * `com.google.android.gms.phenotype.UPDATE`, and all AIDL interface descriptors.
          */
-        val SERVICE_AND_INTENT_MAP = mapOf(
-            "com.google.android.gms.phenotype.service.START" to "$GMS_PACKAGE.phenotype.service.START",
-            "com.google.android.mdd.service.START" to "$VENDOR_NAMESPACE.android.mdd.service.START",
-            "com.google.android.gms.auth.service.START" to "$GMS_PACKAGE.auth.service.START",
-            "com.google.android.gms.auth.api.signin.service.START" to "$GMS_PACKAGE.auth.api.signin.service.START",
-            "com.google.android.gms.auth.api.credentials.service.START" to "$GMS_PACKAGE.auth.api.credentials.service.START",
-            "com.google.android.gms.signin.service.START" to "$GMS_PACKAGE.signin.service.START",
+        val serviceAndIntentMap: Map<String, String> = mapOf(
+            // Account & Auth (required for Google account discovery & sign-in in Photos)
+            "com.google.android.gms.accounts.ACCOUNT_SERVICE" to "$gmsPackage.accounts.ACCOUNT_SERVICE",
+            "com.google.android.gms.auth.service.START" to "$gmsPackage.auth.service.START",
+            "com.google.android.gms.auth.account.authapi.START" to "$gmsPackage.auth.account.authapi.START",
+            "com.google.android.gms.auth.account.data.service.START" to "$gmsPackage.auth.account.data.service.START",
+            "com.google.android.gms.auth.api.signin.service.START" to "$gmsPackage.auth.api.signin.service.START",
+            "com.google.android.gms.auth.api.credentials.service.START" to "$gmsPackage.auth.api.credentials.service.START",
+            "com.google.android.gms.auth.api.identity.service.signin.START" to
+                "$gmsPackage.auth.api.identity.service.signin.START",
+            "com.google.android.gms.auth.api.identity.service.authorization.START" to
+                "$gmsPackage.auth.api.identity.service.authorization.START",
+            "com.google.android.gms.auth.api.identity.service.credentialsaving.START" to
+                "$gmsPackage.auth.api.identity.service.credentialsaving.START",
+            "com.google.android.gms.auth.config.service.START" to "$gmsPackage.auth.config.service.START",
+            "com.google.android.gms.auth.be.appcert.AppCertService" to "$gmsPackage.auth.be.appcert.AppCertService",
+            "com.google.android.gms.auth.login.LOGIN" to "$gmsPackage.auth.login.LOGIN",
+            "com.google.android.gms.auth.GOOGLE_SIGN_IN" to "$gmsPackage.auth.GOOGLE_SIGN_IN",
+            "com.google.android.gms.signin.service.START" to "$gmsPackage.signin.service.START",
+            "com.google.android.gms.common.account.CHOOSE_ACCOUNT" to "$gmsPackage.common.account.CHOOSE_ACCOUNT",
+            "com.google.android.gms.common.account.CHOOSE_ACCOUNT_USERTILE" to
+                "$gmsPackage.common.account.CHOOSE_ACCOUNT_USERTILE",
+            "com.google.android.gms.accountsettings.action.VIEW_SETTINGS" to
+                "$gmsPackage.accountsettings.action.VIEW_SETTINGS",
+            "com.google.android.gms.accountsettings.action.BROWSE_SETTINGS" to
+                "$gmsPackage.accountsettings.action.BROWSE_SETTINGS",
+            "com.google.android.gms.accountsettings.MY_ACCOUNT" to "$gmsPackage.accountsettings.MY_ACCOUNT",
+            "com.google.android.gms.accountsettings.PRIVACY_SETTINGS" to "$gmsPackage.accountsettings.PRIVACY_SETTINGS",
+            "com.google.android.gms.accountsettings.SECURITY_SETTINGS" to "$gmsPackage.accountsettings.SECURITY_SETTINGS",
+            // Phenotype, MDD, Sync, Cast, People, DroidGuard & Wearable
+            "com.google.android.gms.phenotype.service.START" to "$gmsPackage.phenotype.service.START",
+            "com.google.android.mdd.service.START" to "$vendorNamespace.android.mdd.service.START",
+            "com.google.android.mobstore.service.START" to "$vendorNamespace.android.mobstore.service.START",
+            "com.google.android.gms.mdisync.service.START" to "$gmsPackage.mdisync.service.START",
+            "com.google.android.gms.cloudmessaging.service.START" to "$gmsPackage.cloudmessaging.service.START",
+            "com.google.android.gms.clearcut.service.START" to "$gmsPackage.clearcut.service.START",
+            "com.google.android.gms.common.telemetry.service.START" to "$gmsPackage.common.telemetry.service.START",
+            "com.google.android.gms.usagereporting.service.START" to "$gmsPackage.usagereporting.service.START",
+            "com.google.android.gms.audit.service.START" to "$gmsPackage.audit.service.START",
             "com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START" to
-                "$GMS_PACKAGE.chimera.container.moduleinstall.ModuleInstallService.START",
-            "com.google.android.gms.droidguard.service.START" to "$GMS_PACKAGE.droidguard.service.START",
-            "com.google.android.gms.gmscompliance.service.START" to "$GMS_PACKAGE.gmscompliance.service.START",
-            "com.google.android.gms.pseudonymous.service.START" to "$GMS_PACKAGE.pseudonymous.service.START",
-            "com.google.android.gms.people.service.START" to "$GMS_PACKAGE.people.service.START",
+                "$gmsPackage.chimera.container.moduleinstall.ModuleInstallService.START",
+            "com.google.android.gms.droidguard.service.START" to "$gmsPackage.droidguard.service.START",
+            "com.google.android.gms.gmscompliance.service.START" to "$gmsPackage.gmscompliance.service.START",
+            "com.google.android.gms.pseudonymous.service.START" to "$gmsPackage.pseudonymous.service.START",
+            "com.google.android.gms.people.service.START" to "$gmsPackage.people.service.START",
             "com.google.android.gms.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE" to
-                "$GMS_PACKAGE.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE",
-            "com.google.android.gms.cast.remote_display.service.START" to "$GMS_PACKAGE.cast.remote_display.service.START",
-            "com.google.android.gms.inappreach.service.START" to "$GMS_PACKAGE.inappreach.service.START",
-            "com.google.android.gms.location.reporting.service.START" to "$GMS_PACKAGE.location.reporting.service.START",
-            "com.google.android.gms.semanticlocationhistory.service.START" to "$GMS_PACKAGE.semanticlocationhistory.service.START",
-            "com.google.android.gms.nearby.connection.service.START" to "$GMS_PACKAGE.nearby.connection.service.START",
+                "$gmsPackage.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE",
+            "com.google.android.gms.cast.remote_display.service.START" to "$gmsPackage.cast.remote_display.service.START",
+            "com.google.android.gms.inappreach.service.START" to "$gmsPackage.inappreach.service.START",
+            "com.google.android.gms.location.reporting.service.START" to "$gmsPackage.location.reporting.service.START",
+            "com.google.android.gms.semanticlocationhistory.service.START" to
+                "$gmsPackage.semanticlocationhistory.service.START",
+            "com.google.android.gms.nearby.connection.service.START" to "$gmsPackage.nearby.connection.service.START",
             "com.google.android.gms.nearby.messages.service.NearbyMessagesService.START" to
-                "$GMS_PACKAGE.nearby.messages.service.NearbyMessagesService.START",
-            "com.google.android.gms.nearby.sharing.START_SERVICE" to "$GMS_PACKAGE.nearby.sharing.START_SERVICE",
+                "$gmsPackage.nearby.messages.service.NearbyMessagesService.START",
+            "com.google.android.gms.nearby.sharing.START_SERVICE" to "$gmsPackage.nearby.sharing.START_SERVICE",
             "com.google.android.gms.googlehelp.service.GoogleHelpService.START" to
-                "$GMS_PACKAGE.googlehelp.service.GoogleHelpService.START",
-            "com.google.android.gms.auth.GOOGLE_SIGN_IN" to "$GMS_PACKAGE.auth.GOOGLE_SIGN_IN",
-            "com.google.android.gms.accountsettings.action.VIEW_SETTINGS" to "$GMS_PACKAGE.accountsettings.action.VIEW_SETTINGS",
-            "com.google.android.gms.googlehelp.HELP" to "$GMS_PACKAGE.googlehelp.HELP",
+                "$gmsPackage.googlehelp.service.GoogleHelpService.START",
+            "com.google.android.gms.googlehelp.HELP" to "$gmsPackage.googlehelp.HELP",
             "com.google.android.gms.location.settings.GOOGLE_LOCATION_SETTINGS" to
-                "$GMS_PACKAGE.location.settings.GOOGLE_LOCATION_SETTINGS",
-            "com.google.android.gms.wearable.BIND" to "$GMS_PACKAGE.wearable.BIND",
-            "com.google.android.gms.wearable.BIND_LISTENER" to "$GMS_PACKAGE.wearable.BIND_LISTENER",
-            "com.google.android.gms.wearable.DATA_CHANGED" to "$GMS_PACKAGE.wearable.DATA_CHANGED",
-            "com.google.android.gms.wearable.MESSAGE_RECEIVED" to "$GMS_PACKAGE.wearable.MESSAGE_RECEIVED",
+                "$gmsPackage.location.settings.GOOGLE_LOCATION_SETTINGS",
+            "com.google.android.gms.wearable.BIND" to "$gmsPackage.wearable.BIND",
+            "com.google.android.gms.wearable.BIND_LISTENER" to "$gmsPackage.wearable.BIND_LISTENER",
+            "com.google.android.gms.wearable.DATA_CHANGED" to "$gmsPackage.wearable.DATA_CHANGED",
+            "com.google.android.gms.wearable.MESSAGE_RECEIVED" to "$gmsPackage.wearable.MESSAGE_RECEIVED",
         )
 
-        private val EXACT_LITERALS = PERMISSION_MAP + ACTION_MAP + SERVICE_AND_INTENT_MAP + mapOf(
-            "com.google" to VENDOR_NAMESPACE,
-            "subscribedfeeds" to "$VENDOR_NAMESPACE.subscribedfeeds",
-            "com.google.android.gms" to GMS_PACKAGE,
-            "com.google.android.gms.auth.accounts" to "$GMS_PACKAGE.auth.accounts",
-            "com.google.android.gms.chimera" to "$GMS_PACKAGE.chimera",
-            "com.google.android.gms.fonts" to "$GMS_PACKAGE.fonts",
-            "com.google.android.gms.phenotype" to "$GMS_PACKAGE.phenotype",
+        private val exactLiterals: Map<String, String> = permissionMap + actionMap + serviceAndIntentMap + mapOf(
+            "com.google" to vendorNamespace,
+            "subscribedfeeds" to "$vendorNamespace.subscribedfeeds",
+            "com.google.android.gms" to gmsPackage,
+            "com.google.android.gsf" to "$vendorNamespace.android.gsf",
+            "com.google.android.gsf.login" to "$vendorNamespace.android.gsf.login",
+            "com.google.android.gms.auth.accounts" to "$gmsPackage.auth.accounts",
+            "com.google.android.gms.chimera" to "$gmsPackage.chimera",
+            "com.google.android.gms.fonts" to "$gmsPackage.fonts",
+            "com.google.android.gms.phenotype" to "$gmsPackage.phenotype",
         )
 
-        private val CONTENT_URI_PREFIXES = listOf(
-            "content://com.google.android.gms.phenotype" to "content://$GMS_PACKAGE.phenotype",
-            "content://com.google.android.gsf.gservices" to "content://$VENDOR_NAMESPACE.android.gsf.gservices",
-            "content://com.google.settings" to "content://$VENDOR_NAMESPACE.settings",
-            "content://subscribedfeeds" to "content://$VENDOR_NAMESPACE.subscribedfeeds",
+        private val contentUriPrefixes: List<Pair<String, String>> = listOf(
+            "content://com.google.android.gms.phenotype" to "content://$gmsPackage.phenotype",
+            "content://com.google.android.gms." to "content://$gmsPackage.",
+            "content://com.google.android.gsf.gservices" to "content://$vendorNamespace.android.gsf.gservices",
+            "content://com.google.settings" to "content://$vendorNamespace.settings",
+            "content://subscribedfeeds" to "content://$vendorNamespace.subscribedfeeds",
         )
 
         fun mapDexString(raw: String): String? {
-            EXACT_LITERALS[raw]?.let { return it }
-            for ((srcPrefix, dstPrefix) in CONTENT_URI_PREFIXES) {
+            exactLiterals[raw]?.let { return it }
+            for ((srcPrefix, dstPrefix) in contentUriPrefixes) {
                 if (raw.startsWith(srcPrefix)) {
                     return dstPrefix + raw.substring(srcPrefix.length)
                 }
             }
             return null
         }
+
+        companion object {
+            const val VENDOR_NAMESPACE = "app.revanced"
+            const val MORPHE_VENDOR_NAMESPACE = "app.morphe"
+            const val GMS_PACKAGE = "$VENDOR_NAMESPACE.android.gms"
+            const val MORPHE_GMS_PACKAGE = "$MORPHE_VENDOR_NAMESPACE.android.gms"
+            const val C2DM_NAMESPACE = "$VENDOR_NAMESPACE.android.c2dm"
+
+            private val DEFAULT_TABLE = MicroGRouteTable(VENDOR_NAMESPACE)
+            val PERMISSION_MAP: Map<String, String> get() = DEFAULT_TABLE.permissionMap
+            val ACTION_MAP: Map<String, String> get() = DEFAULT_TABLE.actionMap
+            val SERVICE_AND_INTENT_MAP: Map<String, String> get() = DEFAULT_TABLE.serviceAndIntentMap
+
+            fun mapDexString(raw: String): String? = DEFAULT_TABLE.mapDexString(raw)
+        }
+    }
+
+    /**
+     * Clean-room guard against `IllegalStateException: Missing DynamiteApplicationContext.` thrown
+     * by system GMS `GoogleCertificatesImpl.<init>()` inside `DynamiteModule.instantiate(String)`
+     * on Android 16–17 non-root MicroG-RE installs.
+     */
+    fun ensurePhotosGoogleCertificatesDynamiteGuarded(): Int {
+        val state = currentPhotosState()
+        if (state.googleCertsGuarded) return 0
+        state.googleCertsGuarded = true
+
+        var dynamiteClassType: String? = null
+        var dynamiteMethodName: String? = null
+        classDefForEach { cls ->
+            if (dynamiteClassType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (m.returnType != "Landroid/os/IBinder;") continue
+                if (m.parameterTypes.size != 1 || m.parameterTypes[0].toString() != "Ljava/lang/String;") continue
+                val insns = m.implementation?.instructions ?: continue
+                var hasErrMsg = false
+                var callsNewInstance = false
+                for (insn in insns) {
+                    if (insn.photosStringRef() == "Failed to instantiate module class: ") hasErrMsg = true
+                    val ref = insn.photosMethodRef()
+                    if (ref != null && ref.definingClass == "Ljava/lang/Class;" &&
+                        ref.name == "newInstance" && ref.parameterTypes.isEmpty()
+                    ) {
+                        callsNewInstance = true
+                    }
+                }
+                if (hasErrMsg && callsNewInstance) {
+                    dynamiteClassType = cls.type
+                    dynamiteMethodName = m.name
+                    break
+                }
+            }
+        }
+
+        val resolvedCls = dynamiteClassType ?: return 0
+        val resolvedName = dynamiteMethodName ?: return 0
+        val mutCls = mutableClassDefBy(resolvedCls)
+        val mutMethod = mutCls.methods.firstOrNull { m ->
+            m.name == resolvedName && m.returnType == "Landroid/os/IBinder;" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        }
+        val impl = mutMethod?.implementation as? MutableMethodImplementation ?: return 0
+        var guarded = 0
+        val groupedBySpan = impl.tryBlocks.toList().groupBy { it.start to it.end }
+        for ((span, blocks) in groupedBySpan) {
+            val caught = blocks.mapNotNull { it.exceptionHandler.exceptionType }.toSet()
+            if ("Ljava/lang/ClassNotFoundException;" !in caught || "Ljava/lang/RuntimeException;" in caught) continue
+            val cnf = blocks.firstOrNull { it.exceptionHandler.exceptionType == "Ljava/lang/ClassNotFoundException;" }
+                ?: continue
+            impl.addCatch("Ljava/lang/RuntimeException;", span.first, span.second, cnf.exceptionHandler.handler)
+            guarded++
+            break
+        }
+        return guarded
     }
 
     /**

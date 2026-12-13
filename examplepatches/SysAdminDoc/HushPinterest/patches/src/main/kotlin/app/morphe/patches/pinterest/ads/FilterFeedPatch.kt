@@ -14,6 +14,7 @@ import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.optionalTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 
 private const val PATCH = "Filter feed"
@@ -31,7 +32,11 @@ private const val PATCH = "Filter feed"
  * Home suggestions are rows of Pinterest's own on the same list hook, plus the pin's "See more like
  * this?" bubble on a hook of its own ([installFeedbackFlyout]). Pins from people you've blocked leave
  * the same lists as muted words, with who you've blocked learned from Pinterest's block results and
- * its Blocked accounts list ([installBlockedPeople]).
+ * its Blocked accounts list ([installBlockedPeople]). Either can blur its pins in place instead,
+ * through the pin grid cell hooks Hide AI-labeled pins also uses ([installBlurCells]).
+ * Boards can open on All saves when a board's "Show recommendations first" would move them to
+ * Pinterest's suggestions, on a hook at the start of the board's tab select ([installSavesFirst]);
+ * nothing on the account changes.
  */
 @Suppress("unused")
 val filterFeedPatch = bytecodePatch(
@@ -39,8 +44,9 @@ val filterFeedPatch = bytecodePatch(
     description = "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from " +
         "people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +
         "to explore, pins you've already seen out of your home feed and search, and Pinterest's suggestion rows out " +
-        "of your home feed. Starts off. Set it up in HushPinterest " +
-        "settings > Feed.",
+        "of your home feed. Muted pins and blocked people's pins can stay in place instead, blurred until you tap " +
+        "one. It can also open your boards on All saves instead of Pinterest's recommendations. " +
+        "Starts off. Set it up in HushPinterest settings > Feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, pinterestExtensionPatch, feedListHookPatch)
@@ -57,6 +63,8 @@ val filterFeedPatch = bytecodePatch(
         requireStatusMethod("feedHomeSuggestions")
         requireStatusMethod("feedbackFlyout")
         requireStatusMethod("feedBlockedPeople")
+        requireStatusMethod("boardsOpenOnSaves")
+        requireStatusMethod("blurFilteredPins")
         if (feedListHoldersHooked == 0) throw PatchException("$PATCH: no list holder was hooked")
         val homeFields = homeFieldsOrNull()
         val homePage = homePageOrNull()
@@ -87,6 +95,19 @@ val filterFeedPatch = bytecodePatch(
         blockedPeopleOrNull(PATCH)?.let { blocked ->
             installBlockedPeople(blocked)
             enableCapability("feedBlockedPeople")
+        }
+        // Boards stay on All saves when Pinterest would move them to its recommendations tab.
+        try {
+            val tabs = savesFirstOrNull() ?: throw PatchException("Open boards on All saves: no board tab enum")
+            installSavesFirst(tabs)
+            enableCapability("boardsOpenOnSaves")
+        } catch (missing: PatchException) {
+            patchLog.warning("$PATCH: ${missing.message}, so boards open the way Pinterest picks")
+        }
+        // Blur muted and blocked pins: the pin grid cell's hooks Blur AI pins uses, put in once whichever asks first.
+        optionalTarget(PATCH, "blurred pins") {
+            installBlurCells(blurCells())
+            enableCapability("blurFilteredPins")
         }
         enableCapability("feedVideoPins")
         enableCapability("feedMutedWords")

@@ -1189,6 +1189,8 @@ public class MediaSaveTest {
         final List<Uri> inserts = new ArrayList<>();
         /** Every new entry is turned down, the way a full or locked MediaStore does. */
         boolean refuseInsert;
+        /** Every new entry in the Files table is turned down, and the video and image tables take theirs. */
+        boolean refuseFiles;
         boolean refuseUpdate;
         boolean refuseDeletion;
         private long nextId = 1;
@@ -1201,8 +1203,31 @@ public class MediaSaveTest {
             return true;
         }
 
+        /**
+         * The top folders a row's RELATIVE_PATH may start with in each table, as Android's
+         * MediaProvider holds them from Android 10 (ensureFileColumns): a text file in the Files
+         * table may go to Download or Documents, never Movies, which is what a phone refuses and a
+         * gallery that took anything let through.
+         */
+        private static List<String> allowedTopFolders(Uri table) {
+            String path = String.valueOf(table.getPath());
+            if (path.contains("/video/")) return Arrays.asList(Environment.DIRECTORY_DCIM, Environment.DIRECTORY_MOVIES);
+            if (path.contains("/images/")) return Arrays.asList(Environment.DIRECTORY_DCIM, Environment.DIRECTORY_PICTURES);
+            return Arrays.asList(Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_DOCUMENTS);
+        }
+
         @Override public synchronized Uri insert(Uri uri, ContentValues values) {
             if (refuseInsert) return null;
+            if (refuseFiles && String.valueOf(uri.getPath()).endsWith("/file")) return null;
+            String relative = values.getAsString(MediaStore.MediaColumns.RELATIVE_PATH);
+            if (relative != null) {
+                String top = relative.split("/", 2)[0];
+                List<String> allowed = allowedTopFolders(uri);
+                if (!allowed.contains(top)) {
+                    throw new IllegalArgumentException("Primary directory " + top + " not allowed for " + uri
+                            + "; allowed directories are " + allowed);
+                }
+            }
             long id = nextId++;
             rows.put(id, new ContentValues(values));
             Uri item = ContentUris.withAppendedId(uri, id);

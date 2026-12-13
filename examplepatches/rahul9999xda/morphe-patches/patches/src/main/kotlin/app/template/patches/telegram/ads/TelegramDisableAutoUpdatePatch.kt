@@ -1,203 +1,119 @@
 package app.template.patches.telegram.ads
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.TelegramR8IsAppUpdateAvailableWebFingerprint
-import app.template.patches.telegram.Telegram1342UpdateObjectStoreAndroidFingerprint
-import app.template.patches.telegram.Telegram1344ShowAppUpdateWebFingerprint
-import app.template.patches.telegram.Telegram1344UpdateFileProgressWebFingerprint
-import app.template.patches.telegram.Telegram1344UpdateAppUpdateViewsWebFingerprint
-import app.template.patches.telegram.Telegram1344UpdateObjectStoreAndroidFingerprint
-import app.template.patches.telegram.Telegram1343UpdateObjectStoreAndroidFingerprint
-import app.template.patches.telegram.Telegram1342UpdateObjectStoreWebFingerprint
-import app.template.patches.telegram.Telegram1343UpdateObjectStoreWebFingerprint
-import app.template.patches.telegram.Telegram1341UpdateObjectStoreAndroidFingerprint
-import app.template.patches.telegram.Telegram1341UpdateObjectStoreWebFingerprint
-import app.template.patches.telegram.Telegram1340UpdateObjectStoreNormalFingerprint
-import app.template.patches.telegram.Telegram1340UpdateObjectStoreWebFingerprint
-import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalNormalFingerprint
-import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private val sharedConfigIsAppUpdateAvailableFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/SharedConfig;",
-    name = "isAppUpdateAvailable",
-    returnType = "Z",
+private fun telegram1346AppUpdateRequestIndex(method: Method): Int? {
+    val instructions = method.implementation?.instructions?.toList() ?: return null
+    val allocations = instructions.indices.filter { index ->
+        val type = (instructions[index] as? ReferenceInstruction)?.reference as? TypeReference
+        instructions[index].opcode == Opcode.NEW_INSTANCE &&
+            type?.type == "Lorg/telegram/tgnet/TLRPC\$TL_help_getAppUpdate;"
+    }
+    if (allocations.size != 1) return null
+    val requestRegister = (instructions[allocations.single()] as? OneRegisterInstruction)?.registerA
+        ?: return null
+    val calls = instructions.indices.filter { index ->
+        val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        val registers = instructions[index] as? FiveRegisterInstruction
+        reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
+            reference.name == "sendRequest" &&
+            reference.parameterTypes.map { it.toString() } ==
+                listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;") &&
+            reference.returnType == "I" &&
+            registers?.registerCount == 3 &&
+            registers.registerD == requestRegister &&
+            index > allocations.single() &&
+            instructions.getOrNull(index + 1)?.opcode == Opcode.RETURN_VOID
+    }
+    return calls.singleOrNull()
+}
+
+private val telegram1346UpdateRequestAndroidFingerprint = Fingerprint(
+    definingClass = "Ly84;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    custom = { method, _ -> telegram1346AppUpdateRequestIndex(method) != null },
 )
 
-private val sharedConfigSetNewAppVersionAvailableFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/SharedConfig;",
-    name = "setNewAppVersionAvailable",
-    returnType = "Z",
-    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;"),
+private val telegram1346UpdateRequestWebFingerprint = Fingerprint(
+    definingClass = "La94;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    custom = { method, _ -> telegram1346AppUpdateRequestIndex(method) != null },
 )
 
-private val messagesControllerCheckPromoInfoInternalFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/MessagesController;",
-    name = "checkPromoInfoInternal",
-    returnType = "V",
-    parameters = listOf("Z"),
+// The Play APK no longer contains the normal updater UI. Web retains the
+// SharedConfig availability predicate; both variants retain promo-info handling.
+private val telegram1346UpdateAvailableWebFingerprint = Fingerprint(
+    definingClass = "Lgba;", name = "s", returnType = "Z", parameters = emptyList(),
 )
 
-// Telegram 13.4.0 current R8 update-cache fields. The previous pz.j1/rz.j1
-// assumptions do not exist in these APKs; retain no false current-build alias.
-private val telegramR8UpdateObjectStoreAndroidFingerprint =
-    Telegram1340UpdateObjectStoreNormalFingerprint
-private val telegramR8UpdateObjectStoreWebFingerprint =
-    Telegram1340UpdateObjectStoreWebFingerprint
+private val telegram1346CheckPromoInfoInternalAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "L", returnType = "V", parameters = listOf("Z"),
+)
 
-// Telegram Web 13.4.3 update-response runnable. The crash log identifies
-// h25.run() dereferencing TL_help_appUpdate.can_not_skip after the update cache
-// was cleared by the old SPUT_OBJECT replacement.
-private val telegram1343WebUpdateRunnableFingerprint = Fingerprint(
-    definingClass = "Lh25;",
-    name = "run",
-    returnType = "V",
-    parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;",
-            name = "can_not_skip",
-            type = "Z",
-            opcode = Opcode.IGET_BOOLEAN,
-        ),
-    ),
+private val telegram1346CheckPromoInfoInternalWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "L", returnType = "V", parameters = listOf("Z"),
 )
 
 @Suppress("unused")
-val telegramDisableAutoUpdatePatch = bytecodePatch(
+val telegramDisableAutoUpdatePatch = patch(
     name = "Disable auto-update",
-    description = "Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion.",
+    description = "Disables Telegram 13.4.6 update requests, update availability and proxy sponsor-channel insertion.",
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
 
     execute {
-        // Do not null Telegram Web's update-response cache. Its h25.run() callback
-        // dereferences TL_help_appUpdate.can_not_skip and crashes when this object
-        // has been erased. Suppress that update UI runnable instead, while leaving
-        // the response object intact for Telegram's other consumers.
-        // Telegram Web 13.4.4 moved the update prompt into LaunchActivity.L0.
-        // Suppress this UI entry point without clearing the TL_help_appUpdate object.
-        val current1344WebUpdateMethod = Telegram1344ShowAppUpdateWebFingerprint.methodOrNull
-        if (current1344WebUpdateMethod != null) {
-            require(current1344WebUpdateMethod.accessFlags and 0x8 == 0 &&
-                current1344WebUpdateMethod.returnType == "V") {
-                "Telegram 13.4.4 Web app-update presenter signature changed"
+        val requestMethods = listOfNotNull(
+            telegram1346UpdateRequestAndroidFingerprint.methodOrNull,
+            telegram1346UpdateRequestWebFingerprint.methodOrNull,
+        ).distinct()
+        require(requestMethods.size <= 1) {
+            "Expected at most one Telegram 13.4.6 update request dispatcher, found ${requestMethods.size}"
+        }
+        requestMethods.singleOrNull()?.let { method ->
+            val requestIndex = requireNotNull(telegram1346AppUpdateRequestIndex(method)) {
+                "Telegram 13.4.6 TL_help_getAppUpdate sendRequest branch could not be isolated"
             }
-            current1344WebUpdateMethod.addInstructions(0, "return-void")
+            val invoke = requireNotNull(method.implementation).instructions.elementAt(requestIndex)
+            require(invoke.opcode == Opcode.INVOKE_VIRTUAL && invoke.opcode.format.size == 6) {
+                "Telegram 13.4.6 update request invoke width changed"
+            }
+            method.addInstructions(requestIndex, "nop\nnop")
+            method.replaceInstruction(requestIndex + 2, "nop")
+            val verified = requireNotNull(method.implementation).instructions.toList()
+            require(verified.drop(requestIndex).take(3).let { block ->
+                block.size == 3 && block.all { it.opcode == Opcode.NOP } &&
+                    block.sumOf { it.opcode.format.size } == 6
+            }) {
+                "Telegram 13.4.6 update request suppression changed instruction width"
+            }
         }
 
-        // Web 13.4.4 has a separate update banner/progress view. Hiding only the
-        // modal presenter leaves the bottom update banner visible after a cached
-        // update has already been received.
-        if (current1344WebUpdateMethod != null) {
-            val updateBanner = requireNotNull(Telegram1344UpdateAppUpdateViewsWebFingerprint.methodOrNull) {
-                "Telegram Web 13.4.4 update banner method Lp4c.updateAppUpdateViews(I,Z)V was not found"
-            }
-            val updateProgress = requireNotNull(Telegram1344UpdateFileProgressWebFingerprint.methodOrNull) {
-                "Telegram Web 13.4.4 update progress method Lp4c.updateFileProgress(Object[])V was not found"
-            }
-            updateBanner.addInstructions(0, "return-void")
-            updateProgress.addInstructions(0, "return-void")
-        }
-
-        val webUpdateStore = Telegram1343UpdateObjectStoreWebFingerprint.methodOrNull
-        if (webUpdateStore != null && current1344WebUpdateMethod == null) {
-            val webUpdateRunnable = requireNotNull(
-                telegram1343WebUpdateRunnableFingerprint.methodOrNull
-            ) {
-                "Telegram Web 13.4.3 update-response runnable h25.run() was not found"
-            }
-            webUpdateRunnable.addInstructions(0, "return-void")
-        }
-
-        val updateAvailable =
-            TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
-                ?: sharedConfigIsAppUpdateAvailableFingerprint.methodOrNull
-        updateAvailable?.addInstructions(0, """
+        telegram1346UpdateAvailableWebFingerprint.methodOrNull?.addInstructions(0, """
             const/4 v0, 0x0
             return v0
         """)
 
-        // Always clear the verified update-object writes, even when a separate
-        // availability predicate also resolves. The old if/else skipped these
-        // writes whenever that predicate existed, allowing cached Android 13.4.4
-        // update data to repopulate the popup and persistent update banner.
-        val current1344AndroidUpdateStores =
-            Telegram1344UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty()
-        if (Telegram1344UpdateObjectStoreAndroidFingerprint.methodOrNull != null) {
-            require(current1344AndroidUpdateStores.isNotEmpty()) {
-                "Telegram 13.4.4 Android update cache field Lj8a.e1 had no writable instructions"
-            }
+        val promoMethods = listOfNotNull(
+            telegram1346CheckPromoInfoInternalAndroidFingerprint.methodOrNull,
+            telegram1346CheckPromoInfoInternalWebFingerprint.methodOrNull,
+        ).distinct()
+        require(promoMethods.size == 1) {
+            "Expected exactly one Telegram 13.4.6 checkPromoInfoInternal(Z)V method, found ${promoMethods.size}"
         }
-        val updateStores = (
-            current1344AndroidUpdateStores +
-                Telegram1343UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
-                // Web 13.4.3 is handled by suppressing h25.run(); never clear
-                // its TL_help_appUpdate object because that callback requires it.
-                Telegram1342UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
-                Telegram1342UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
-                Telegram1341UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
-                Telegram1341UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
-                telegramR8UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
-                telegramR8UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty()
-            ).distinctBy { match -> match.method to match.instructionMatches.map { it.index } }
-        if (updateStores.isNotEmpty()) {
-            updateStores.forEach { match ->
-                match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
-                    val instruction = requireNotNull(match.method.implementation?.instructions?.elementAtOrNull(index)) {
-                        "Update-cache write instruction $index disappeared before mutation"
-                    }
-                    val register = (instruction as? OneRegisterInstruction)?.registerA
-                        ?: error("Update-cache SPUT_OBJECT at $index has no single source register")
-                    val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                        ?: error("Update-cache SPUT_OBJECT at $index has no field reference")
-                    require(field.type == "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;") {
-                        "Unexpected update-cache field type ${field.type}"
-                    }
-                    match.method.replaceInstruction(
-                        index,
-                        "const/4 v$register, 0x0\nsput-object v$register, ${field.definingClass}->${field.name}:${field.type}",
-                    )
-                }
-            }
-        } else {
-            require(
-                updateAvailable != null ||
-                    sharedConfigSetNewAppVersionAvailableFingerprint.methodOrNull != null ||
-                    telegram1343WebUpdateRunnableFingerprint.methodOrNull != null ||
-                    current1344WebUpdateMethod != null
-            ) {
-                "Missing current Telegram update-cache and update UI hooks"
-            }
-        }
-
-        // setNewAppVersionAvailable(TL_help_appUpdate) was removed/inlined by R8 in
-        // 13.2.2; keep the named hook only for legacy variants where it is local.
-        sharedConfigSetNewAppVersionAvailableFingerprint.methodOrNull?.addInstructions(0, """
-            const/4 v0, 0x0
-            return v0
-        """)
-
-        val checkPromoInfo =
-            TelegramR8CheckPromoInfoInternalNormalFingerprint.methodOrNull
-                ?: TelegramR8CheckPromoInfoInternalWebFingerprint.methodOrNull
-                ?: messagesControllerCheckPromoInfoInternalFingerprint.methodOrNull
-        checkPromoInfo?.addInstructions(0, "return-void")
-
-
+        promoMethods.single().addInstructions(0, "return-void")
     }
 }

@@ -78,12 +78,13 @@ class UiFixtureTest {
         "amoledBlack" to "blackButtons", "amoledBlack" to "blackSearchGuides",
         "amoledBlack" to "blackSettingsCard", "amoledBlack" to "blackSearchBubbles",
         "amoledBlack" to "transparentGestureBar", "amoledBlack" to "transparentStatusBar",
+        "amoledBlack" to "pinUnderStatusBar",
         "hideSearchHistory" to "recentSearchRows", "hideSearchHistory" to "recentSearchHeading",
         "hideComments" to "suggestedReplies", "hideComments" to "commentPreviews",
         "hideNavigationButtons" to "homeTabs", "hideSearchHistory" to "searchLanding",
         "hideNavigationButtons" to "searchKeyboard", "hidePinMenuItems" to "pinMenuRows",
         "hideSearchHistory" to "searchSuggestions", "hideHeaderButtons" to "creatorHub",
-        "hideNavigationButtons" to "navBadge",
+        "hideNavigationButtons" to "navBadge", "hideNavigationButtons" to "landingTab",
     )
 
     @Test fun `every interface family matches each supported vendor build without a warning`() {
@@ -615,6 +616,52 @@ class UiFixtureTest {
             assertFlag(context, "transparentStatusBar", true)
             assertFlag(context, "blackBottomBar", true)
             assertFlag(context, "amoledBlack", true)
+        }
+    }
+
+    private fun List<ClassDef>.pinPageViewCreated(page: String) = single { it.type == page }.methods.single {
+        it.name == "onViewCreated" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+    }
+
+    @Test fun `each pin page hands its whole view to Transparent status bar first thing in its onViewCreated`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val warnings = PatchLogCapture.warnings { amoledBlackPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", emptyList<String>(), warnings)
+            assertFlag(context, "transparentStatusBar", true)
+            assertFlag(context, "pinUnderStatusBar", true)
+            for (page in PIN_PAGES) {
+                val what = "${build.name}: $page"
+                val stock = classes.pinPageViewCreated(page)
+                val created = context.mutable(stock).implementation!!
+                val hook = created.instructions.first()
+                assertEquals(what, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                assertEquals(what, PIN_PAGE_HOOK, (hook as ReferenceInstruction).reference.toString())
+                assertEquals("$what: the page's view", created.registerCount - 2, (hook as RegisterRangeInstruction).startRegister)
+                assertEquals(what, 1, hook.registerCount)
+                assertEquals(what, PinPageKit.kinds(stock.instructions()), PinPageKit.kinds(created.instructions.drop(1)))
+                assertEquals("$what: one hand-over", 1, created.instructions.count { PinPageKit.target(it) == PIN_PAGE_HOOK })
+            }
+        }
+    }
+
+    @Test fun `a build missing either pin page changes neither, keeps Transparent status bar and says the pin page stays`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        for (gone in PIN_PAGES) {
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.filter { it.type != gone })
+            val warnings = PatchLogCapture.warnings { amoledBlackPatch.execute(context) }
+            assertEquals("$gone: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), warnings.single().contains("pin page"))
+            assertFlag(context, "transparentStatusBar", true)
+            // The settings row reads this one to leave out that an open pin scrolls under the bar.
+            assertFlag(context, "pinUnderStatusBar", false)
+            assertFlag(context, "amoledBlack", true)
+            val kept = PIN_PAGES.single { it != gone }
+            val stock = classes.pinPageViewCreated(kept)
+            assertEquals("$gone gone: $kept stays as it is", PinPageKit.kinds(stock.instructions()),
+                PinPageKit.kinds(PinPageKit.patched(context, stock)))
         }
     }
 
@@ -1177,11 +1224,11 @@ class UiFixtureTest {
         val anchors = setOf("sg_android_new_screenshot_api_14", "ai_fwd_android_assistant_ask_mode", "BottomNavTabModel(type=",
             "BottomNavBar tab insertion out of range", "confirmEmailButton", "inAppUpdateManager", PLAY_CORE_UPDATE_CHECK,
             "unifiedCommentsModulePresenterFactory", "CommentsZone(isVisible=", INBOX_UPDATES_FEED, ONE_BAR_MODULES,
-            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED, SECTION_PICKER_STATE)
+            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED, SECTION_PICKER_STATE, PENDING_TAB_KEPT)
         val required = (SEARCH_HISTORY_VIEWS + TYPEAHEAD_ROW + COMMENT_PREVIEW + COMMENTS_IMAGES + COMMENTS_QUICK_REPLIES + HEADER_BAR + BOTTOM_BAR +
             BLUR_VIEW + PIN_MENU + "Lcom/pinterest/activity/pin/view/modules/PinCloseupVideoModule;" +
             BOARD_TOOL_BAR + PROFILE_PILL + PROFILE_FILTER_BAR + BOARD_HEADER_IMAGE + TOAST_CONTAINER + TAB_LAYOUT +
-            GESTALT_BUTTON + SEARCH_GUIDE + GESTALT_INDICATOR).toSet()
+            GESTALT_BUTTON + SEARCH_GUIDE + GESTALT_INDICATOR + PIN_PAGES).toSet()
         val found = mutableMapOf<String, ClassDef>()
         // Every class with a section adder, kept below only when it holds the Updates feed.
         val adders = mutableListOf<ClassDef>()
@@ -1215,6 +1262,8 @@ class UiFixtureTest {
         // The greeting header's ids class, which Hide navigation buttons checks for Create's id.
         found += FixtureDex.classes(build, found.values.flatMap { it.methods }.flatMap { it.fields() }
             .filter { it.name == GREETING_NEWSHUB }.map { it.definingClass }.toSet() - found.keys)
+        // The bottom bar's interface, which Opening tab asks where a tab sits.
+        found += FixtureDex.classes(build, found[BOTTOM_BAR]?.interfaces.orEmpty().toSet() - found.keys)
         // The interfaces the typing-screen row shares with the recent-search pill name its recent search bind.
         found += FixtureDex.classes(build, listOfNotNull(found[TYPEAHEAD_ROW], found[RECENT_SEARCH_PILL])
             .flatMap { it.interfaces }.toSet() - found.keys)

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-25.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -46,7 +47,11 @@ private val ClassStyleBinderFingerprint = Fingerprint(
 private val ComponentStyleBinderFingerprint = Fingerprint(
     strings = listOf("deprecated_option_force_clip_bounds"),
     returnType = "V",
-    custom = { method, _ -> method.parameterTypes.getOrNull(3) == "Ljava/lang/Object;" },
+    // YouTube Music 9.50 inserted a parameter before the `Object` one.
+    custom = { method, _ ->
+        method.parameterTypes.getOrNull(3) == "Ljava/lang/Object;" ||
+                method.parameterTypes.getOrNull(4) == "Ljava/lang/Object;"
+    },
 )
 
 private val ExpandedComposerFingerprint = Fingerprint(
@@ -63,7 +68,9 @@ private val ExpandedComposerFingerprint = Fingerprint(
 internal fun BytecodePatchContext.findElementsFillSites(contextType: String): List<Pair<MutableMethod, Int>> {
     val classStyle = ClassStyleBinderFingerprint.method
     val componentStyle = ComponentStyleBinderFingerprint.method
-    check(listOf(classStyle, componentStyle).all { it.parameterTypes[1] == contextType })
+    check(listOf(classStyle, componentStyle).all { it.parameterTypes[1] == contextType }) {
+        "Elements style binders do not take the conversion context"
+    }
 
     val directPaint = classStyle.implementation!!.instructions.zipWithNext().withIndex().single { (_, pair) ->
         val (write, bind) = pair
@@ -88,7 +95,7 @@ internal fun BytecodePatchContext.installLightCommentComposer(contextType: Strin
         val write = method.getInstruction<TwoRegisterInstruction>(index)
         val paint = write.registerA
         val presenter = method.findFreeRegister(index, paint, write.registerB)
-        check(presenter < 16)
+        check(presenter < 16) { "No low free register at the Elements fill site" }
         val callback = "$MUSIC_LIGHT_THEME_CLASS_DESCRIPTOR->styleCommentComposerFill(${VIEW}I)I"
         Triple(method, index, """
             invoke-static {}, $MUSIC_LIGHT_THEME_CLASS_DESCRIPTOR->isEnabled()Z
@@ -107,9 +114,17 @@ internal fun BytecodePatchContext.installLightCommentComposer(contextType: Strin
     val panel = CommentsPanelFingerprint.match()
     val identity = panel.method.implementation!!.instructions
     val idIndex = identity.indexOfFirst { it.getReference<StringReference>()?.string == COMMENTS_PANEL_ID }
-    check(idIndex >= 2 && identity[idIndex - 1].opcode == Opcode.MOVE_RESULT_OBJECT)
-    val readPanelId = identity[idIndex - 2].getReference<MethodReference>()!!
-    check(identity[idIndex - 2].opcode == Opcode.INVOKE_STATIC && readPanelId.returnType == "Ljava/lang/String;")
+    check(idIndex >= 2) { "Comments panel id is not read" }
+
+    // The id read ends just before the string compare. YouTube Music 9.50 stores it in between.
+    val readIndex = (idIndex - 1 downTo maxOf(1, idIndex - 4)).firstOrNull {
+        val read = identity[it - 1]
+        identity[it].opcode == Opcode.MOVE_RESULT_OBJECT && read.opcode == Opcode.INVOKE_STATIC &&
+                read.getReference<MethodReference>()?.let { call ->
+                    call.returnType == "Ljava/lang/String;" && call.parameterTypes.size == 1
+                } == true
+    } ?: error("Comments panel id read is not recognized")
+    val readPanelId = identity[readIndex - 1].getReference<MethodReference>()!!
     val panelType = readPanelId.parameterTypes.single()
     val panelData = identity.first {
         it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.type == panelType
@@ -148,7 +163,7 @@ internal fun BytecodePatchContext.installLightCommentComposer(contextType: Strin
         val used = intArrayOf(bind.registerC, bind.registerD, bind.registerE, bind.registerF, source)
         val panelId = method.findFreeRegister(index, *used)
         val wrapper = method.findFreeRegister(index, *used, panelId)
-        check(maxOf(panelId, wrapper) < 16)
+        check(maxOf(panelId, wrapper) < 16) { "No low free registers at the Comments footer bind" }
 
         // The update route already has the incoming panel proto; the simple bind reads the current one.
         val readPanel = if (panelSource == "p0") "iget-object v$wrapper, v$wrapper, $panelData" else ""
@@ -173,7 +188,7 @@ internal fun BytecodePatchContext.installLightCommentComposer(contextType: Strin
             nop
         """)
     }
-    check(bindSites.isNotEmpty())
+    check(bindSites.isNotEmpty()) { "No Comments footer bind site" }
     bindSites.forEach { (method, index, instructions) -> method.addInstructionsAtControlFlowLabel(index, instructions) }
     fillSites.forEach { (method, index, instructions) -> method.addInstructionsAtControlFlowLabel(index, instructions) }
     viewGetter

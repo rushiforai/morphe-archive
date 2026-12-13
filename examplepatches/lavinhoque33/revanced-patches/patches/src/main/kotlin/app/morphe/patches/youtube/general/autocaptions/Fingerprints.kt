@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * Modified by lavinhoque33, 2026-11-14, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  * https://github.com/MorpheApp/morphe-patches/pull/3566
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
@@ -28,6 +29,7 @@ import app.morphe.patches.shared.mapping.resourceLiteral
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -1099,4 +1101,24 @@ internal object CaptionScheduledCueConstructorFingerprint : Fingerprint(
         ),
         fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "this", type = "Ljava/util/List;")
     )
+)
+
+/**
+ * The cache of the native caption cues of a video, which is indexed by the time of the caption source in a
+ * sorted map and hands its work to executors. It is the only class with such fields and a method named c
+ * that takes a clock, in every supported version.
+ */
+private fun isCaptionCueCache(classDef: ClassDef) =
+    classDef.fields.any { it.type == "Ljava/util/TreeMap;" } &&
+        classDef.fields.any { it.type == "Ljava/util/concurrent/Executor;" }
+
+/**
+ * Loads the cues around a playback clock into the cache, at a seek and at clock updates. Takes the clock
+ * in milliseconds.
+ */
+internal object CaptionCueCacheLoadFingerprint : Fingerprint(
+    name = "c",
+    returnType = "V",
+    parameters = listOf("J"),
+    custom = { _, classDef -> isCaptionCueCache(classDef) }
 )

@@ -1,0 +1,177 @@
+title: "patch: "
+labels: ["type: request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Before you post, please read the [pinned post](https://github.com/semicoloncolonel/mobile-enhancement-patches/discussions), which lists what is out of scope and which apps cannot be patched.
+
+        If someone has already posted your idea, upvote it with the arrow on the first post instead of starting a new one. Votes on one post are how I see what people want most. A comment that says only "+1" does not count as a vote.
+
+        This category is for ideas for new or enhanced patches of a supported app, such as widening an ad patch to cover more ads. To suggest an app that is not supported yet, use [Apps](https://github.com/semicoloncolonel/mobile-enhancement-patches/discussions/categories/apps). For an Android TV app or patch, use the [TV patch source's discussions](https://github.com/semicoloncolonel/tv-stream-patches/discussions). To report a problem with a patch that already exists, [open an issue](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new/choose) instead.
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you post
+      options:
+        - label: "I searched the [patch ideas](https://github.com/semicoloncolonel/mobile-enhancement-patches/discussions/categories/patches) and the [open and closed issues](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues?q=is%3Aissue) and did not find this idea."
+          required: true
+        - label: "I read the pinned post, and this idea is not out of scope or on the list of apps that cannot be patched."
+          required: true
+        - label: "I read [What the patches do](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/patches.md), and no patch in this source already does this."
+          required: true
+        - label: "I searched the [Morphe patches site](https://morphe-patches.software/) and no other patch source already does this."
+          required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of idea
+      options:
+        - A new patch
+        - An enhancement to an existing patch
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: The supported app the idea is for.
+      options:
+        - "ABC News"
+        - "Al Jazeera"
+        - "Amazon Shopping"
+        - "AMC+"
+        - "AP News"
+        - "Apple TV"
+        - "BBC: World News & Stories"
+        - "Best Buy"
+        - "Beta Maniac"
+        - "BJ's Wholesale Club"
+        - "Bumble"
+        - "Bumble For Friends"
+        - "C-SPAN Now"
+        - "CBS News"
+        - "Checkout 51"
+        - "CNA"
+        - "CNBC"
+        - "CNN"
+        - "Consumer Reports"
+        - "Costco"
+        - "CVS"
+        - "DealNews"
+        - "DealSeek"
+        - "Disney+"
+        - "DrawNames"
+        - "eBay"
+        - "ESPN"
+        - "Fandango at Home"
+        - "Fawesome"
+        - "FEMA"
+        - "Flipp"
+        - "Fox Local"
+        - "Fox News"
+        - "Fox One"
+        - "FreeDrama"
+        - "GoWish"
+        - "HBO Max"
+        - "Hinge"
+        - "Hulu"
+        - "JustWatch"
+        - "Kanopy"
+        - "Koupon"
+        - "Libby"
+        - "Lowe's"
+        - "Medscape"
+        - "MGM+"
+        - "Mint Mobile"
+        - "MLB"
+        - "Moviebase"
+        - "Movies Anywhere"
+        - "MS NOW"
+        - "My Verizon"
+        - "myAT&T"
+        - "MyTSA"
+        - "National Forests & Grasslands"
+        - "NBA"
+        - "NBC News"
+        - "Netflix"
+        - "NewsBreak"
+        - "NewsNation"
+        - "NFL"
+        - "NHK WORLD-JAPAN"
+        - "Nikkei Asia"
+        - "NPR"
+        - "NPS"
+        - "NYT Cooking"
+        - "NYT Games"
+        - "Paramount+"
+        - "PBS"
+        - "Peacock"
+        - "Plex"
+        - "Pluto TV"
+        - "Prime Video"
+        - "Recreation.gov"
+        - "RetailMeNot"
+        - "Reuters"
+        - "Sam's Club"
+        - "Settings Home"
+        - "Shudder"
+        - "SiriusXM"
+        - "Slickdeals"
+        - "South China Morning Post"
+        - "Starz"
+        - "Substack"
+        - "Sundance Now"
+        - "T-Life"
+        - "T-Mobile Play"
+        - "Target"
+        - "The Athletic"
+        - "The Business Times"
+        - "The Daily Wire"
+        - "The Economist"
+        - "The Home Depot"
+        - "The New York Times"
+        - "The Straits Times"
+        - "The Wall Street Journal"
+        - "The Washington Post"
+        - "The Weather Channel"
+        - "theScore"
+        - "Truth Social"
+        - "Tubi"
+        - "USA TODAY"
+        - "Viki"
+        - "Visible"
+        - "Walgreens"
+        - "Walmart"
+        - "Watch Duty"
+        - "WebMD"
+        - "White House"
+        - "Xfinity"
+        - "Xinhua News"
+        - "Xumo Play"
+        - "Yahoo Finance"
+        - "Yahoo News"
+        - "Yonhap News English"
+        - "YouTube TV"
+        - "Zedge Wallpapers & Ringtones"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The version you have installed, from the app's page in Android Settings.
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What the patch should do
+      description: For example, which ads, prompts, or tracking to remove. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Links, other projects that patch this app, or anything else that could help.

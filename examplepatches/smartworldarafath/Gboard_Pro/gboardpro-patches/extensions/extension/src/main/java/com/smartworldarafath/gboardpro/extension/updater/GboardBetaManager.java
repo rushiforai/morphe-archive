@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Coordinates pre-release Beta testing builds, animated APK downloads,
@@ -45,6 +47,10 @@ public final class GboardBetaManager {
     private static final String TAG = "GboardProBeta";
     public static final String GITHUB_RELEASES_LIST_API =
             "https://api.github.com/repos/smartworldarafath/Gboard_Pro/releases?per_page=15";
+    public static final String GITHUB_RELEASES_WEB =
+            "https://github.com/smartworldarafath/Gboard_Pro/releases";
+    private static final String GITHUB_EXPANDED_ASSETS_PREFIX =
+            "https://github.com/smartworldarafath/Gboard_Pro/releases/expanded_assets/";
     public static final String BETA_MARKER_TAG = "[BETA-TEST-APK]";
 
     public static final String PREF_NAME = "gboard_pro_beta_prefs";
@@ -285,7 +291,9 @@ public final class GboardBetaManager {
             BetaBuildInfo found = fetchRemoteBetaApk();
             activeBetaBuild = found;
             if (downloadState != DownloadState.DOWNLOADING && downloadState != DownloadState.COMPLETED) {
-                downloadState = found != null ? DownloadState.AVAILABLE : DownloadState.NO_ACTIVE_BETA;
+                downloadState = found != null
+                        ? DownloadState.AVAILABLE
+                        : (lastError != null ? DownloadState.ERROR : DownloadState.NO_ACTIVE_BETA);
             }
             postToMain(() -> {
                 if (callback != null) {
@@ -342,19 +350,109 @@ public final class GboardBetaManager {
     }
 
     private static BetaBuildInfo fetchRemoteBetaApkStatic() throws Exception {
+        try {
+            return fetchRemoteBetaApkFromWebHtml();
+        } catch (Throwable webErr) {
+            Log.w(TAG, "GitHub web beta check failed, falling back to REST API: " + webErr.getMessage());
+            try {
+                String json = fetchHttpText(GITHUB_RELEASES_LIST_API, "application/vnd.github.v3+json");
+                return parseBetaBuildFromApiJson(json);
+            } catch (Throwable apiErr) {
+                if (webErr instanceof Exception e) {
+                    throw e;
+                }
+                throw new Exception(apiErr.getMessage() != null ? apiErr.getMessage() : "Unable to check beta builds");
+            }
+        }
+    }
+
+    private static BetaBuildInfo parseBetaBuildFromApiJson(String jsonBody) throws Exception {
+        JSONArray arr = new JSONArray(jsonBody);
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject rel = arr.optJSONObject(i);
+            if (rel == null) continue;
+            boolean draft = rel.optBoolean("draft", false);
+            boolean prerelease = rel.optBoolean("prerelease", false);
+            if (draft || !prerelease) continue;
+
+            String tagName = rel.optString("tag_name", "");
+            String name = rel.optString("name", "");
+            String body = rel.optString("body", "");
+            boolean markedForBetaTesting = body.contains(BETA_MARKER_TAG)
+                    || tagName.toLowerCase(Locale.US).contains("beta-test")
+                    || name.toLowerCase(Locale.US).contains("beta testing");
+            if (!markedForBetaTesting) {
+                continue;
+            }
+
+            String apkUrl = "";
+            String apkName = "";
+            long apkSize = 0L;
+            JSONArray assets = rel.optJSONArray("assets");
+            if (assets != null) {
+                for (int a = 0; a < assets.length(); a++) {
+                    JSONObject asset = assets.optJSONObject(a);
+                    if (asset == null) continue;
+                    String assetName = asset.optString("name", "");
+                    if (assetName.endsWith(".apk")) {
+                        apkUrl = asset.optString("browser_download_url", "");
+                        apkName = assetName;
+                        apkSize = asset.optLong("size", 0L);
+                        break;
+                    }
+                }
+            }
+            if (apkUrl.isEmpty()) {
+                continue;
+            }
+
+            String version = tagName.startsWith("v") ? tagName.substring(1) : tagName;
+            List<String> features = extractBulletFeaturesWithoutEmojis(body);
+            return new BetaBuildInfo(tagName, version, stripEmojis(name), apkUrl, apkName, apkSize, features);
+        }
+        return null;
+    }
+
+    private static BetaBuildInfo fetchRemoteBetaApkFromWebHtml() throws Exception {
+        String html = fetchHttpText(GITHUB_RELEASES_WEB, "text/html,application/xhtml+xml");
+        List<WebReleaseSection> sections = parseWebReleaseSections(html);
+        for (WebReleaseSection sec : sections) {
+            if (!sec.prerelease) continue;
+            boolean markedForBetaTesting = sec.bodyMarkdown.contains(BETA_MARKER_TAG)
+                    || sec.tagName.toLowerCase(Locale.US).contains("beta-test")
+                    || sec.title.toLowerCase(Locale.US).contains("beta testing");
+            if (!markedForBetaTesting) continue;
+
+            ApkAssetInfo apk = fetchApkAssetFromExpandedAssets(sec.tagName);
+            if (apk == null || TextUtils.isEmpty(apk.downloadUrl)) {
+                continue;
+            }
+            String version = sec.tagName.startsWith("v") ? sec.tagName.substring(1) : sec.tagName;
+            List<String> features = extractBulletFeaturesWithoutEmojis(sec.bodyMarkdown);
+            return new BetaBuildInfo(
+                    sec.tagName, version, stripEmojis(sec.title),
+                    apk.downloadUrl, apk.fileName, apk.sizeBytes, features);
+        }
+        return null;
+    }
+
+    static String fetchHttpText(String urlStr, String acceptHeader) throws Exception {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(GITHUB_RELEASES_LIST_API);
+            URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "Gboard-Pro-Android-App");
-            conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(5000);
+            if (!TextUtils.isEmpty(acceptHeader)) {
+                conn.setRequestProperty("Accept", acceptHeader);
+            }
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(8000);
+            conn.setInstanceFollowRedirects(true);
             conn.setDoInput(true);
 
             int code = conn.getResponseCode();
-            if (code != 200) {
+            if (code != HttpURLConnection.HTTP_OK) {
                 throw new Exception("GitHub returned HTTP " + code);
             }
 
@@ -366,51 +464,7 @@ public final class GboardBetaManager {
                 sb.append(line).append('\n');
             }
             reader.close();
-
-            JSONArray arr = new JSONArray(sb.toString());
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject rel = arr.optJSONObject(i);
-                if (rel == null) continue;
-                boolean draft = rel.optBoolean("draft", false);
-                boolean prerelease = rel.optBoolean("prerelease", false);
-                if (draft || !prerelease) continue;
-
-                String tagName = rel.optString("tag_name", "");
-                String name = rel.optString("name", "");
-                String body = rel.optString("body", "");
-                boolean markedForBetaTesting = body.contains(BETA_MARKER_TAG)
-                        || tagName.toLowerCase(Locale.US).contains("beta-test")
-                        || name.toLowerCase(Locale.US).contains("beta testing");
-                if (!markedForBetaTesting) {
-                    continue;
-                }
-
-                String apkUrl = "";
-                String apkName = "";
-                long apkSize = 0L;
-                JSONArray assets = rel.optJSONArray("assets");
-                if (assets != null) {
-                    for (int a = 0; a < assets.length(); a++) {
-                        JSONObject asset = assets.optJSONObject(a);
-                        if (asset == null) continue;
-                        String assetName = asset.optString("name", "");
-                        if (assetName.endsWith(".apk")) {
-                            apkUrl = asset.optString("browser_download_url", "");
-                            apkName = assetName;
-                            apkSize = asset.optLong("size", 0L);
-                            break;
-                        }
-                    }
-                }
-                if (apkUrl.isEmpty()) {
-                    continue;
-                }
-
-                String version = tagName.startsWith("v") ? tagName.substring(1) : tagName;
-                List<String> features = extractBulletFeaturesWithoutEmojis(body);
-                return new BetaBuildInfo(tagName, version, stripEmojis(name), apkUrl, apkName, apkSize, features);
-            }
-            return null;
+            return sb.toString();
         } finally {
             if (conn != null) {
                 try {
@@ -419,6 +473,129 @@ public final class GboardBetaManager {
                 }
             }
         }
+    }
+
+    static final class WebReleaseSection {
+        final String tagName;
+        final String title;
+        final boolean prerelease;
+        final String publishedAt;
+        final String bodyMarkdown;
+
+        WebReleaseSection(String tagName, String title, boolean prerelease, String publishedAt, String bodyMarkdown) {
+            this.tagName = tagName;
+            this.title = title;
+            this.prerelease = prerelease;
+            this.publishedAt = publishedAt;
+            this.bodyMarkdown = bodyMarkdown;
+        }
+    }
+
+    static final class ApkAssetInfo {
+        final String downloadUrl;
+        final String fileName;
+        final long sizeBytes;
+
+        ApkAssetInfo(String downloadUrl, String fileName, long sizeBytes) {
+            this.downloadUrl = downloadUrl;
+            this.fileName = fileName;
+            this.sizeBytes = sizeBytes;
+        }
+    }
+
+    static List<WebReleaseSection> parseWebReleaseSections(String html) {
+        if (TextUtils.isEmpty(html)) return Collections.emptyList();
+        List<WebReleaseSection> out = new ArrayList<>();
+        String marker = "<section id=\"release-";
+        int idx = html.indexOf(marker);
+        while (idx >= 0) {
+            int nextIdx = html.indexOf(marker, idx + marker.length());
+            int endIdx = nextIdx >= 0 ? nextIdx : Math.min(html.length(), idx + 30000);
+            String sec = html.substring(idx, endIdx);
+
+            int tagStart = marker.length();
+            int tagEnd = sec.indexOf('"', tagStart);
+            if (tagEnd > tagStart) {
+                String tagName = sec.substring(tagStart, tagEnd).trim();
+                boolean prerelease = sec.contains("Pre-release") && sec.contains("Label--warning");
+                String title = extractTagTitle(sec, tagName);
+                String publishedAt = "";
+                Matcher dm = Pattern.compile("datetime=\"([^\"]+)\"").matcher(sec);
+                if (dm.find()) {
+                    publishedAt = dm.group(1);
+                }
+                String body = extractMarkdownBody(sec);
+                out.add(new WebReleaseSection(tagName, title, prerelease, publishedAt, body));
+            }
+            idx = nextIdx;
+        }
+        return out;
+    }
+
+    private static String extractTagTitle(String sec, String fallbackTag) {
+        Matcher m = Pattern.compile("/releases/tag/[^\"]+\"[^>]*>([^<]+)</a>").matcher(sec);
+        if (m.find()) {
+            String raw = decodeBasicHtmlEntities(m.group(1)).trim();
+            if (!raw.isEmpty()) return raw;
+        }
+        return fallbackTag;
+    }
+
+    private static String extractMarkdownBody(String sec) {
+        int mdIdx = sec.indexOf("class=\"markdown-body");
+        if (mdIdx < 0) return "";
+        int openEnd = sec.indexOf('>', mdIdx);
+        if (openEnd < 0) return "";
+        int closeDiv = sec.indexOf("</div>", openEnd);
+        String raw = closeDiv > openEnd ? sec.substring(openEnd + 1, closeDiv) : sec.substring(openEnd + 1);
+        String text = raw
+                .replaceAll("(?i)<li[^>]*>", "\n- ")
+                .replaceAll("(?i)<h[1-6][^>]*>", "\n### ")
+                .replaceAll("(?i)</(p|li|h[1-6]|ul|ol|div|br)\\s*>", "\n")
+                .replaceAll("<[^>]+>", "");
+        return decodeBasicHtmlEntities(text).replaceAll("\n{3,}", "\n\n").trim();
+    }
+
+    static ApkAssetInfo fetchApkAssetFromExpandedAssets(String tagName) {
+        if (TextUtils.isEmpty(tagName)) return null;
+        try {
+            String assetsHtml = fetchHttpText(
+                    GITHUB_EXPANDED_ASSETS_PREFIX + Uri.encode(tagName), "text/html");
+            Matcher hrefM = Pattern.compile(
+                    "href=\"(/smartworldarafath/Gboard_Pro/releases/download/[^\"]+\\.apk)\"")
+                    .matcher(assetsHtml);
+            if (!hrefM.find()) return null;
+            String relPath = hrefM.group(1);
+            String downloadUrl = "https://github.com" + relPath;
+            int slash = relPath.lastIndexOf('/');
+            String fileName = slash >= 0 ? relPath.substring(slash + 1) : "Gboard_Pro.apk";
+
+            long sizeBytes = 0L;
+            String after = assetsHtml.substring(hrefM.end(), Math.min(assetsHtml.length(), hrefM.end() + 900));
+            Matcher sizeM = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(MB|KB|Bytes)").matcher(after);
+            if (sizeM.find()) {
+                double val = Double.parseDouble(sizeM.group(1));
+                String unit = sizeM.group(2);
+                if ("MB".equalsIgnoreCase(unit)) sizeBytes = (long) (val * 1024d * 1024d);
+                else if ("KB".equalsIgnoreCase(unit)) sizeBytes = (long) (val * 1024d);
+                else sizeBytes = (long) val;
+            }
+            return new ApkAssetInfo(downloadUrl, fileName, sizeBytes);
+        } catch (Throwable t) {
+            Log.w(TAG, "Expanded assets lookup failed for " + tagName + ": " + t.getMessage());
+            return null;
+        }
+    }
+
+    private static String decodeBasicHtmlEntities(String s) {
+        if (s == null) return "";
+        return s.replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&nbsp;", " ");
     }
 
     public static List<String> extractBulletFeaturesWithoutEmojis(String body) {

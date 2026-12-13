@@ -74,6 +74,33 @@ private const val TEXT_ENTRY = "invoke-static {v1}, Ljava/lang/String;->valueOf(
 /** 587's form: the flag is logged as its String, paired with the name in a new object. */
 private val TEXT_DECISION_BODY = DECISION_BODY.replace("invoke-static {v0, v1}, $ENTRY", TEXT_ENTRY)
 
+/**
+ * 589's form: the flags settle one answer and the skip block comes ahead of the ringing. Either flag jumps forward to
+ * where that answer is set to skip, and the answer then runs the log or jumps past it to the ringing.
+ */
+private val AHEAD_DECISION_BODY = """
+    $LOOKUP
+    iget-boolean v1, p0, $DECIDER->A00:Z
+    iget-boolean v2, p0, $DECIDER->A01:Z
+    if-nez v1, :skip
+    if-nez v2, :skip
+    const/4 v4, 0x1
+    goto :decide
+    :skip
+    const/4 v4, 0x0
+    :decide
+    if-nez v4, :ring
+    const-string v0, "$RINGTONE_DISABLED"
+    invoke-static {v0, v1}, $ENTRY
+    const-string v0, "$NOTIFICATIONS_BLOCKED"
+    invoke-static {v0, v2}, $ENTRY
+    return-void
+    :ring
+    const-string v0, "$RING_MARK"
+    const-string v0, "Maybe start vibrate"
+    return-void
+""".trimIndent()
+
 /** The poster, with no local register at all: it posts with the call id it was given through the service it was handed. */
 private const val POSTER_BODY = "invoke-virtual {p2, p3, p0}, $START_FOREGROUND\nreturn-void"
 
@@ -128,9 +155,9 @@ class QuietCallsTest {
     @Test fun eachProfileHooksItsOwnDecisionAndPoster() {
         assertEquals(setOf(SYNTHETIC_RING_DECISION), SYNTHETIC_PROFILE.hooks.getValue(QUIET_CALL_RING))
         assertEquals(setOf(SYNTHETIC_CALL_POSTER), SYNTHETIC_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
-        assertEquals(setOf("LX/BcW;->run()V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_RING))
-        assertEquals(setOf("$RTC_NOTIFICATION_SERVICE->A00(Landroid/app/Notification;Landroid/content/Context;LX/Bwg;LX/D1J;LX/Bdu;" +
-            "${RTC_NOTIFICATION_SERVICE}LX/NSb;Ljava/lang/Integer;Ljava/lang/String;IZZZ)V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
+        assertEquals(setOf("LX/AqU;->run()V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_RING))
+        assertEquals(setOf("$RTC_NOTIFICATION_SERVICE->A00(Landroid/app/Notification;Landroid/content/Context;LX/Awy;LX/BLi;LX/Ari;" +
+            "${RTC_NOTIFICATION_SERVICE}LX/Q62;Ljava/lang/Integer;Ljava/lang/String;IZZZ)V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
     }
 
     // The switch says the phone stays quiet. A decision that skips the ringtone some other way could ring anyway, and a
@@ -233,6 +260,44 @@ class QuietCallsTest {
         assertEquals(24, (code[at + 1] as OneRegisterInstruction).registerA)
         assertEquals(24, (code[at + 2] as OneRegisterInstruction).registerA)
         assertEquals(code.branchTarget(at - 1), code.branchTarget(at + 2))
+    }
+
+    @Test fun theSkipBlockAheadOfTheRingingIsGuardedToo() {
+        val ahead = quietCallsFixture(decision(AHEAD_DECISION_BODY))
+        assertEquals(listOf(SYNTHETIC_RING_DECISION), found(ahead, QUIET_CALL_RING))
+        validateControls(mirroredControls(ahead), both)
+        val method = decision(AHEAD_DECISION_BODY)
+        val before = method.code()
+        injectControl(QUIET_CALLS, mapOf(QUIET_CALL_RING to listOf(method)))
+        val code = method.code()
+        assertEquals(QUIET_CALL_CHAT_CALL, (code[0] as ReferenceInstruction).reference.toString())
+        // Stock's branch and the guard's both land on the answer that says skip, which then runs the log.
+        assertEquals(11, code.branchTarget(4))
+        assertEquals("$SETTINGS->quietIncomingCalls()Z", (code[5] as ReferenceInstruction).reference.toString())
+        assertEquals(1, (code[6] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NEZ, code[7].opcode)
+        assertEquals(1, (code[7] as OneRegisterInstruction).registerA)
+        assertEquals(11, code.branchTarget(7))
+        assertEquals(Opcode.CONST_4, code[11].opcode)
+        assertEquals(4, (code[11] as OneRegisterInstruction).registerA)
+        assertEquals(RINGTONE_DISABLED, ((code[13] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals(before.drop(4).map { it.opcode }, code.drop(8).map { it.opcode })
+
+        // A branch that lands past the log, or goes back, still isn't the ringtone-off branch.
+        val cases = mapOf(
+            "a branch past the log" to AHEAD_DECISION_BODY.replace("if-nez v1, :skip", "if-nez v1, :late")
+                .replace("const-string v0, \"$NOTIFICATIONS_BLOCKED\"", ":late\nconst-string v0, \"$NOTIFICATIONS_BLOCKED\""),
+            "a branch back" to AHEAD_DECISION_BODY.replace("iget-boolean v1, p0, $DECIDER->A00:Z", ":back\niget-boolean v1, p0, $DECIDER->A00:Z")
+                .replace("if-nez v1, :skip", "if-nez v1, :back"),
+            "a branch after the log" to AHEAD_DECISION_BODY.replace("if-nez v1, :skip\n", "")
+                .replace("return-void\n:ring", "if-nez v1, :skip\nreturn-void\n:ring"),
+        )
+        for ((case, body) in cases) {
+            check(body != AHEAD_DECISION_BODY) { case }
+            val classes = quietCallsFixture(decision(body))
+            assertTrue(found(classes, QUIET_CALL_RING).isEmpty(), case)
+            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_CALL_RING)) }
+        }
     }
 
     @Test fun thePosterHandsItsNotificationToTheExtensionFirst() {

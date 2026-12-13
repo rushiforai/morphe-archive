@@ -185,6 +185,32 @@ private fun Instruction.called() = ((this as? ReferenceInstruction)?.reference a
 
 private fun Instruction.loaded() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
+/** The string loaded at [at]: a literal, or the one a key there looks up in the active string tables. */
+private fun List<Instruction>.placeAt(at: Int) = this[at].loaded() ?: tableLookupAt(at + 1, activeStringTables)
+
+/** 590's Redex string table the editor's send loads its place from, cut down to two names under 0x227 and 0x228. */
+private const val PLACES = "LX/19d;->A00(I)Ljava/lang/String;"
+
+private fun placeTable() = fixtureClass("LX/19d;", listOf(fixtureMethod(PLACES, """
+    packed-switch p0, :keys
+    const-string v0, ""
+    return-object v0
+    :montage
+    const-string v0, "montage"
+    return-object v0
+    :thread
+    const-string v0, "thread_view"
+    return-object v0
+    :keys
+    .packed-switch 0x227
+        :montage
+        :thread
+    .end packed-switch
+""".trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+
+/** The place as 590 loads it: the key, the table lookup and its move-result, into the same register. */
+private fun tablePlace(key: Int) = "const/16 v0, $key\ninvoke-static {v0}, $PLACES\nmove-result-object v0"
+
 /** A call's [n]th argument register, from either form of the call. */
 private fun Instruction.argument(n: Int) = when (this) {
     is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG)[n]
@@ -202,6 +228,7 @@ private fun Method.landings(): List<Instruction> = code().let { code ->
 class MediaCaptionDirectTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
+        activeStringTables = emptyMap()
     }
 
     private fun all(direct: List<MutableClass> = mediaCaptionDirectFixture()) = mediaCaptionFixture() + direct
@@ -231,6 +258,31 @@ class MediaCaptionDirectTest {
         val ranged = directSend(rangeBody(9), 22)
         assertEquals(listOf(13, 11), assertNotNull(ranged.mediaCaptionDirectSite()).let { listOf(it.media, it.message) })
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_DIRECT), found(MEDIA_CAPTION_DIRECT, all(mediaCaptionDirectFixture(send = directSend(rangeBody(9), 22)))))
+    }
+
+    // 590 (LX/am3;->A00) loads "thread_view" from a Redex string table: the hook goes in front of the key, and the media
+    // goes into the register the lookup's move-result fills.
+    @Test fun aPlaceLoadedThroughAStringTableIsHookedInFrontOfItsKey() {
+        val body = swapped(DIRECT_BODY, PLACE, tablePlace(0x228))
+        assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_DIRECT), found(MEDIA_CAPTION_DIRECT, all(mediaCaptionDirectFixture(send = directSend(body))) + placeTable()))
+        // Another key names another place, and with no table the key names nothing.
+        val montage = swapped(DIRECT_BODY, PLACE, tablePlace(0x227))
+        assertTrue(found(MEDIA_CAPTION_DIRECT, all(mediaCaptionDirectFixture(send = directSend(montage))) + placeTable()).isEmpty())
+        assertTrue(found(MEDIA_CAPTION_DIRECT, all(mediaCaptionDirectFixture(send = directSend(body)))).isEmpty())
+        activeStringTables = redexStringTables(listOf(placeTable()))
+        val direct = directSend(body)
+        val before = direct.code()
+        val site = assertNotNull(direct.mediaCaptionDirectSite())
+        assertEquals(Opcode.CONST_16, before[site.at].opcode)
+        assertEquals("thread_view", before.placeAt(site.at))
+        assertEquals(listOf(0, 12), listOf(site.media, site.message))
+        direct.injectMediaCaptionDirect()
+        val after = direct.code()
+        assertEquals(DIRECT_MEDIA, (after[site.at] as ReferenceInstruction).reference.toString())
+        assertEquals(EDITOR_SENDING_CALL, after[site.at + 1].called())
+        assertEquals("thread_view", after.placeAt(site.at + 2))
+        assertEquals(DIRECT_SEND, after[site.at + 5].called())
+        assertTrue(site.at !in direct.jumpTargets() && site.at + 1 !in direct.jumpTargets())
     }
 
     // #236: a chat in a bubble opens the editor in a task of its own, so the editor sends the photo to the chat by itself
@@ -364,6 +416,8 @@ class MediaCaptionDirectTest {
             activeProfile = controlProfileFor(code)
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            // 590 loads the place from a Redex string table, which findControls reads before the finders run.
+            activeStringTables = redexStringTables(classes)
             val editors = findMediaCaptionEditor(classes, findMediaCaption(classes))
             val chats = findMediaCaptionChat(classes, editors)
             val directs = findMediaCaptionDirect(classes)
@@ -389,10 +443,18 @@ class MediaCaptionDirectTest {
             val direct = MutableMethod(directs.single())
             val before = direct.code()
             val site = assertNotNull(direct.mediaCaptionDirectSite(), code)
-            assertEquals("thread_view", before[site.at].loaded(), code)
-            assertEquals((before[site.at] as OneRegisterInstruction).registerA, site.media, code)
-            assertEquals(before[site.at + 1].argument(2), site.message, code)
-            assertEquals(editorOwnTaskFlag(classes), site.flag, code)
+            // A literal, or (590) a key, its table lookup and the move-result that leaves the place in its register.
+            val placed = if (before[site.at].loaded() != null) site.at else site.at + 2
+            assertEquals("thread_view", before.placeAt(site.at), code)
+            assertEquals((before[placed] as OneRegisterInstruction).registerA, site.media, code)
+            assertEquals(before[placed + 1].argument(2), site.message, code)
+            // 589's send helper starts the block itself, so the editor's own-task flag guards its one caller instead.
+            val flag = editorOwnTaskFlag(classes)
+            if (site.flag == null) {
+                val id = direct.hookId()
+                val guarded = classes.flatMap { it.methods }.count { it.captionHelperGuard(id) == flag }
+                assertEquals(1, guarded, code)
+            } else assertEquals(flag, site.flag, code)
             val landings = direct.landings()
             direct.injectMediaCaptionDirect()
             val after = direct.code()
@@ -401,7 +463,7 @@ class MediaCaptionDirectTest {
             assertEquals(listOf(site.media, site.message), (after[site.at] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }, code)
             assertEquals(EDITOR_SENDING_CALL, after[site.at + 1].called(), code)
             assertEquals(site.media, after[site.at + 1].argument(0), code)
-            assertEquals("thread_view", after[site.at + 2].loaded(), code)
+            assertEquals("thread_view", after.placeAt(site.at + 2), code)
             assertStockKept(before.withoutPadding(), after.filterIndexed { i, _ -> i != site.at && i != site.at + 1 }.withoutPadding(), "$code editor's send")
             val moved = direct.landings()
             assertEquals(landings.size, moved.size, code)

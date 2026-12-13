@@ -18,6 +18,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-10.
  *
@@ -128,6 +129,7 @@ import app.morphe.patches.youtube.utils.playservice.is_21_10_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_17_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_25_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_39_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverHook
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverPatch
@@ -941,6 +943,27 @@ private val shortsCustomActionsPatch = bytecodePatch(
     }
 }
 
+/** The height of the bottom bar container is read here, by a method without parameters in 21.49 and later. */
+private fun readsBottomBarContainerHeight(method: Method) =
+    method.returnType == "I" &&
+            method.parameters.isEmpty() &&
+            method.containsLiteralInstruction(bottomBarContainer) &&
+            method.indexOfFirstInstruction {
+                getReference<MethodReference>()?.name == "getHeight"
+            } >= 0
+
+/** Replaces the height that [moveResultIndex], the move-result of reading the height, holds. */
+private fun MutableMethod.hookNavigationBarHeight(moveResultIndex: Int) {
+    val heightRegister = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
+
+    addInstructions(
+        moveResultIndex + 1, """
+            invoke-static {v$heightRegister}, $SHORTS_CLASS_DESCRIPTOR->setNavigationBarHeight(I)I
+            move-result v$heightRegister
+            """
+    )
+}
+
 private val shortsNavigationBarPatch = bytecodePatch(
     description = "shortsNavigationBarPatch"
 ) {
@@ -959,22 +982,32 @@ private val shortsNavigationBarPatch = bytecodePatch(
                         method.containsStringInstruction("r_pfvc") &&
                         method.containsLiteralInstruction(bottomBarContainer)
             }.forEach { method ->
-                mutableClassDefBy(classDef)
-                    .findMutableMethodOf(method).apply {
-                        val constIndex = indexOfFirstLiteralInstruction(bottomBarContainer)
-                        val targetIndex = indexOfFirstInstructionOrThrow(constIndex) {
-                            getReference<MethodReference>()?.name == "getHeight"
-                        } + 1
-                        val heightRegister =
-                            getInstruction<OneRegisterInstruction>(targetIndex).registerA
-                        addInstructions(
-                            targetIndex + 1, """
-                                invoke-static {v$heightRegister}, $SHORTS_CLASS_DESCRIPTOR->setNavigationBarHeight(I)I
-                                move-result v$heightRegister
-                                """
-                        )
-                        count++
+                val mutableClass = mutableClassDefBy(classDef)
+                mutableClass.findMutableMethodOf(method).apply {
+                    val constIndex = indexOfFirstLiteralInstruction(bottomBarContainer)
+                    val heightIndex = indexOfFirstInstruction(constIndex) {
+                        getReference<MethodReference>()?.name == "getHeight"
                     }
+
+                    if (heightIndex >= 0) {
+                        hookNavigationBarHeight(heightIndex + 1)
+                        count++
+                    } else {
+                        // 21.49+ reads the height of the bottom bar container in a separate method.
+                        classDef.methods.filter(::readsBottomBarContainerHeight).forEach { getter ->
+                            mutableClass.findMutableMethodOf(getter).apply {
+                                hookNavigationBarHeight(
+                                    indexOfFirstInstructionOrThrow(
+                                        indexOfFirstLiteralInstructionOrThrow(bottomBarContainer)
+                                    ) {
+                                        getReference<MethodReference>()?.name == "getHeight"
+                                    } + 1
+                                )
+                            }
+                            count++
+                        }
+                    }
+                }
             }
         }
 
@@ -1840,7 +1873,8 @@ val shortsComponentPatch = bytecodePatch(
         addLithoFilter(BUTTON_FILTER_CLASS_DESCRIPTOR)
 
         if (is_20_07_or_greater) {
-            ShortsNavigationBarModeFingerprint.match().let {
+            val layoutName = if (is_21_49_or_greater) "reel_watch_fragment_linear" else "reel_watch_fragment"
+            shortsNavigationBarModeFingerprint(layoutName).match().let {
                 val navigationBarField = it.instructionMatches.first().fieldReference
                 val navigationBarModeField = it.instructionMatches[3].fieldReference
 

@@ -3,6 +3,8 @@
  * https://github.com/anddea/revanced-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.fullscreen
@@ -176,7 +178,7 @@ internal val openVideosFullscreenHookPatch = bytecodePatch {
 
         OpenVideosFullscreenPortraitFingerprint.let {
             it.method.apply {
-                val index = it.instructionMatches.first().index
+                val index = it.instructionMatches[1].index
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
 
                 addInstructions(

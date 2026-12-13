@@ -21,25 +21,25 @@ Bundle index. The full description of every patch, its options and its supported
 is in [PATCHES.md](PATCHES.md).
 
 <!-- PATCHES_START -->
-> **[v1.22.2](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.22.3](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.handmark.expressweather" width="24" height="24" align="absmiddle" alt=""> [**1Weather**](PATCHES.md#1weather-comhandmarkexpressweather) | 4 | `13.2.0` | [`com.handmark.expressweather`](https://play.google.com/store/apps/details?id=com.handmark.expressweather) |
-| 2 | <img src="https://publicmetadata.co.uk/com.calm.android" width="24" height="24" align="absmiddle" alt=""> [**Calm**](PATCHES.md#calm-comcalmandroid) | 1 | `7.6.1` | [`com.calm.android`](https://play.google.com/store/apps/details?id=com.calm.android) |
-| 3 | <img src="https://publicmetadata.co.uk/com.chess" width="24" height="24" align="absmiddle" alt=""> [**Chess.com**](PATCHES.md#chesscom-comchess) | 20 | `4.10.33-googleplay` | [`com.chess`](https://play.google.com/store/apps/details?id=com.chess) |
+| 2 | <img src="https://publicmetadata.co.uk/com.calm.android" width="24" height="24" align="absmiddle" alt=""> [**Calm**](PATCHES.md#calm-comcalmandroid) | 1 | `7.7.2` | [`com.calm.android`](https://play.google.com/store/apps/details?id=com.calm.android) |
+| 3 | <img src="https://publicmetadata.co.uk/com.chess" width="24" height="24" align="absmiddle" alt=""> [**Chess.com**](PATCHES.md#chesscom-comchess) | 20 | `4.10.36-googleplay` | [`com.chess`](https://play.google.com/store/apps/details?id=com.chess) |
 | 4 | <img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" align="absmiddle" alt=""> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 6 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
 | 5 | <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="24" height="24" align="absmiddle" alt=""> [**FolderSync**](PATCHES.md#foldersync-dktacitandroidfoldersynclite) | 2 | `4.17.0` | [`dk.tacit.android.foldersync.lite`](https://play.google.com/store/apps/details?id=dk.tacit.android.foldersync.lite) |
 | 6 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
-| 7 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90500 (9.0.5)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
-| 8 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.51.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
-| 9 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.4` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
+| 7 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90700 (9.0.7)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
+| 8 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.52.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
+| 9 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
 | 10 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
-| 11 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261125` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
+| 11 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261206` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
 | 12 | <img src="https://publicmetadata.co.uk/com.snorelab.app" width="24" height="24" align="absmiddle" alt=""> [**SnoreLab**](PATCHES.md#snorelab-comsnorelabapp) | 2 | `2.34.0.8791` | [`com.snorelab.app`](https://play.google.com/store/apps/details?id=com.snorelab.app) |
 | 13 | <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="24" height="24" align="absmiddle" alt=""> [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 2 | `3.7.0b` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
-| 14 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.0` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
-| 15 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.31.0` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
+| 14 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.1` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
+| 15 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.32.0` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
 <!-- PATCHES_END -->
 
 ## 📱 Apps
@@ -59,16 +59,16 @@ dialog, the Blend/InMobi/CloudX ad stack, Firebase Analytics events and user pro
 Crashlytics, MoEngage, and the app's own DataStore/Swish backend including its INSTALL
 beacon, plus the Firebase manifest flags and the advertising-ID permissions. The InMobi
 SingleHandshake compliance call stays (killing it makes the app show a fake-EEA privacy
-dialog). Targets the 13.2.0 APK.
+dialog).
 
 [Port notes, hook map and verification →](docs/apps/1weather.md)
 
 ### Calm
 
-Forces the `Subscription.valid` flag and both repository helpers, neutralises the free-session
+Forces the `Subscription.valid` flag and its repository helper, neutralises the free-session
 limit and the server-set content locks, and hides the Home/Sleep/Discover premium upsell cards
 while leaving the subscriber-only Bedtime Reminder. Server-side entitlements and CDN checks are
-unchanged, so some media (for example Daily Move) can still return HTTP 401. Targets the 7.6.1
+unchanged, so some media (for example Daily Move) can still return HTTP 401. Targets the
 arm64 APKM.
 
 [Port notes, hook map and verification →](docs/apps/calm.md)
@@ -93,7 +93,7 @@ Firebase Analytics, and strips the advertising-ID permissions from the ad SDKs. 
 dark theme patch (ported from hxreborn/morphe-patches) replaces the dark theme's dark-grey
 backgrounds with pure black.
 
-[6.107.4 hook changes and verification →](docs/apps/duolingo.md)
+[Hook changes and verification →](docs/apps/duolingo.md)
 
 ### FolderSync
 
@@ -191,7 +191,7 @@ manifest flags.
 
 ### Sparkle TV
 
-Returns `true` at the single `kh.x.e` gatekeeper and pins the license mask, including the
+Returns `true` at the single `kh.y.e` gatekeeper and pins the license mask, including the
 setup wizard's own copy. VOD artwork is capped at 960×540dp so movies and series render on a
 4K/640 dpi TV. Disable tracking silences Firebase Analytics, Crashlytics and Firebase Sessions
 and drops the advertising-ID permissions. Android TV, APK.
@@ -229,19 +229,18 @@ device checklist is in [AGENTS.md](AGENTS.md#testing-on-a-device).
 Read [AGENTS.md](AGENTS.md) first: it covers the repository layout, how Morphe patches
 work, building, and testing on a phone.
 
-Requires JDK 21+ and a GitHub token with `read:packages`, because the
-`app.morphe.patches` Gradle plugin resolves from GitHub Packages:
+Requires JDK 21+. No GitHub token is needed to build: the
+`software.morphe.patches` Gradle plugin resolves from the Gradle Plugin Portal and
+Morphe Patcher from Maven Central.
 
 ```
-export GITHUB_ACTOR=<your-github-username>
-export GITHUB_TOKEN=<token with read:packages>
 ./gradlew :patches:buildAndroid
 ```
 
 The bundle lands in `patches/build/libs/patches-*.mpp`.
 
 New patching work uses the globally installed Morphe CLI (`morphe --version` →
-Morphe Desktop 2.4.0) and the project signing key kept outside this repository at
+Morphe Desktop 2.7.0+) and the project signing key kept outside this repository at
 `$HOME/Projects/hyzor/.signing/hyzor-morphe-patches.keystore`. Never let Morphe generate a
 key, and never commit the key. The full command, the key's alias and the
 `.tmp/<app>/<version>/` working-directory convention are in
@@ -269,15 +268,16 @@ attribution:
   [MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template).
 - **1Weather:** port of the 1Weather patches in
   [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
-  (GPL-3.0-only), re-resolved for 13.2.0 (the fingerprints resolved unchanged; the
-  bundle targets the plain APK instead of upstream's APKS).
+  (GPL-3.0-only); the fingerprints resolved unchanged and the bundle targets the plain
+  APK instead of upstream's APKS.
 - **Calm:** port of the "Unlock Premium" patch in
-  [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches) (GPLv3),
-  re-resolved for 7.6.1 (repositories moved to `data.repository`, the refresh DTO was removed
-  and the pack-cell factory signature changed).
+  [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches) (GPLv3);
+  repositories moved to `data.repository`, the refresh DTO was removed and the pack-cell
+  factory signature changed; both repositories and the pack holders R8-renamed, and the
+  session-lock hook folded into the free-access gate.
 - **Sleep as Android:** descends from
   [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
-  (GPLv3). The 20261125 compatibility target, the two extra premium fingerprint hooks, the
+  (GPLv3). The compatibility target, the two extra premium fingerprint hooks, the
   cloud patch and the Disable tracking patch are new here.
 - **SnoreLab:** port of
   [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3).
@@ -285,46 +285,41 @@ attribution:
   [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) (GPLv3).
 - **Chess.com:** port of
   [Noam's Morphe Patches](https://github.com/ImNoammm/Noams-Morphe-Patches) (GPLv3); the
-  4.10.27 and 4.10.33 support is new here. The clone patch derives from
+  support work for the current target is new here. The clone patch derives from
   [PrathxmOp/Prathxm-Patches](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0).
 - **Duolingo:** port of
-  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3), re-resolved
-  for 6.104.5; the AMOLED dark theme patch is ported from
-  [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (GPL-3.0-only),
-  re-resolved for 6.107.4.
+  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3); the AMOLED
+  dark theme patch is ported from
+  [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (GPL-3.0-only).
 - **Nova Launcher:** port of
   [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) and
-  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (both GPLv3),
-  re-resolved for 9.0.5. The privacy patches are ported back from
+  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (both GPLv3).
+  The privacy patches are ported back from
   [springfurst/morphe-patches](https://github.com/springfurst/morphe-patches) (GPLv3), whose
   Enable Prime patch derives from this repository.
 - **FolderSync:** port of
   [arandomhooman/hoomans-morphe-patches](https://github.com/arandomhooman/hoomans-morphe-patches)
-  (GPLv3), re-resolved for 4.17.0.
+  (GPLv3).
 - **Projectivy Launcher:** port of the 4.71 "Unlock Premium" patch in
   [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
-  (GPLv3), re-resolved for 4.74; the "Disable tracking" patch is ported from
+  (GPLv3); the "Disable tracking" patch is ported from
   [hxreborn/revanced-patches](https://gitlab.com/hxreborn/revanced-patches) (GPL-3.0-only)
-  through [nl-morphe-patches](https://gitlab.com/johninnld/nl-morphe-patches), re-resolved for
-  4.74.
+  through [nl-morphe-patches](https://gitlab.com/johninnld/nl-morphe-patches).
 - **Solid Explorer:** port of
   [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3); the `isPro()`
   license condition, the à-la-carte product hook and the "Disable telemetry" patch are adapted
   from
   [BholeyKaBhakt/android-patches-xtra](https://github.com/BholeyKaBhakt/android-patches-xtra)
-  (GPLv3), re-resolved for 3.6.5 and 3.7.0b.
+  (GPLv3).
 - **nzb360:** port of
-  [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) (GPLv3),
-  re-resolved for 25.4.
+  [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) (GPLv3).
 - **Trakt:** port of
-  [ineednotitle/Proteus-Patches](https://github.com/ineednotitle/Proteus-Patches) (GPLv3),
-  re-resolved for 3.31.0.
+  [ineednotitle/Proteus-Patches](https://github.com/ineednotitle/Proteus-Patches) (GPLv3).
 - **Sparkle TV:** port of the "Unlock Plus" patch in
-  [HSlightsteel/slight-patches](https://github.com/HSlightsteel/slight-patches) (GPLv3),
-  re-resolved for 2.4.0.
+  [HSlightsteel/slight-patches](https://github.com/HSlightsteel/slight-patches) (GPLv3).
 - **Notesnook:** port of the "Unlock pro" and "Material You theme" patches and their Java
   extension in [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
-  (GPL-3.0-only), re-resolved for 3.4.18 (React Native moved the OkHttp callback out of
+  (GPL-3.0-only) (React Native moved the OkHttp callback out of
   `NetworkingModule$ResponseHandler`, and the theme hook now runs after the MMKV install
   with a computed scratch register, because the upstream injected `t0`, which no smali
   version accepts).

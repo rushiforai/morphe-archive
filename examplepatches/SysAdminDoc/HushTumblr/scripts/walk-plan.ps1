@@ -21,6 +21,20 @@ function Get-WalkPlan {
     }
 }
 
+function Test-WalkSettingsHome {
+    <#
+    .SYNOPSIS
+        Whether a dump shows the Hush settings home: its search box, with no category chip selected.
+    .DESCRIPTION
+        Every category page keeps the same search box above its chips, so the box alone can't tell
+        the home from a page. Only a page has a selected chip.
+    #>
+    param($Nodes, [string]$Package = 'com.tumblr')
+    $own = @($Nodes | Where-Object { $_.Package -ceq $Package })
+    return @($own | Where-Object { $_.Text -ceq 'Search settings' }).Count -eq 1 -and
+        @($own | Where-Object { $_.Selected -and $_.Text }).Count -eq 0
+}
+
 function Get-WalkObservation {
     param($Route, $Nodes, [string]$Activity)
     $own = @($Nodes | Where-Object { $_.Package -ceq 'com.tumblr' })
@@ -42,9 +56,11 @@ function Get-WalkObservation {
     # Store only the expected public marker, never a search draft, account name or post body.
     $markerMatches = $marker -ceq $Route.value
     $blocked = @($ids | Where-Object { $_ -cmatch ':id/(?:login|signup|sign_up|error_message|error_text|retry_button|no_connection)(?:_|$)' }).Count -gt 0
-    $settingsLanding = @($own | Where-Object { $_.Text -ceq 'Search settings' }).Count -eq 1
+    $settingsLanding = Test-WalkSettingsHome $own
+    # A category page shows its name twice, as its title and as its chip in the row of category
+    # chips under the search box. The chip row scrolls the page's own chip into view, selected.
     $page = $false
-    if ($Route.page) { $page = @($own | Where-Object { $_.Text -ceq $Route.page }).Count -eq 1 }
+    if ($Route.page) { $page = @($own | Where-Object { $_.Selected -and $_.Text -ceq $Route.page }).Count -eq 1 }
     return [ordered]@{ activity = $Activity; resourceIds = @($ids); markerMatches = [bool]$markerMatches
         markerValue = if ($markerMatches) { $Route.value } else { '' }
         blocked = [bool]$blocked; settingsHome = [bool]$settingsLanding; pageTitleMatches = [bool]$page }

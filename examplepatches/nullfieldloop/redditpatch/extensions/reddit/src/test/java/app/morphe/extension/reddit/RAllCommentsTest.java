@@ -50,4 +50,23 @@ public class RAllCommentsTest {
         assertTrue(RAllComments.isHidden(list, 2));
         assertFalse(RAllComments.isHidden(list, 3));
     }
+
+    @Test
+    public void jumpsBetweenTopLevelComments() {
+        //               0  1  2  3  4  5
+        int[] depths = {0, 1, 2, 0, 1, 0};
+        // From the post header (-1) the first top-level comment is next.
+        org.junit.Assert.assertEquals(0, RAllComments.nextTopLevelIndex(depths, -1, true));
+        org.junit.Assert.assertEquals(3, RAllComments.nextTopLevelIndex(depths, 0, true));
+        org.junit.Assert.assertEquals(3, RAllComments.nextTopLevelIndex(depths, 1, true));
+        org.junit.Assert.assertEquals(5, RAllComments.nextTopLevelIndex(depths, 3, true));
+        org.junit.Assert.assertEquals(-1, RAllComments.nextTopLevelIndex(depths, 5, true));
+        // Backwards.
+        org.junit.Assert.assertEquals(3, RAllComments.nextTopLevelIndex(depths, 5, false));
+        org.junit.Assert.assertEquals(3, RAllComments.nextTopLevelIndex(depths, 4, false));
+        org.junit.Assert.assertEquals(0, RAllComments.nextTopLevelIndex(depths, 3, false));
+        org.junit.Assert.assertEquals(-1, RAllComments.nextTopLevelIndex(depths, 0, false));
+        org.junit.Assert.assertEquals(-1, RAllComments.nextTopLevelIndex(new int[0], -1, true));
+        org.junit.Assert.assertEquals(-1, RAllComments.nextTopLevelIndex(null, 0, true));
+    }
 }

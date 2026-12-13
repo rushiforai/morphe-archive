@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,7 +28,8 @@ internal const val HIDE_CALL_BUTTONS = "hide_call_buttons"
 internal const val HIDE_CALL_BAR = "hide_call_bar"
 internal const val MARK_READ = "Lapp/hushmessenger/extension/MarkReadButton;"
 internal const val MARK_READ_ADD = "$MARK_READ->add(Ljava/util/List;Ljava/lang/Object;)V"
-internal const val MARK_READ_ADD_TO = "$MARK_READ->addTo(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;"
+internal const val MARK_READ_ADD_TO = "$MARK_READ->addTo(Ljava/util/List;)Ljava/util/List;"
+internal const val MARK_READ_ENTER = "$MARK_READ->enter(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val MARK_READ_BUILD = "$MARK_READ->build(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val MARK_READ_BUTTON_BUILD = "$MARK_READ->button(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 /** MarkReadButton.DETAILS_TAG, the chat details button's test tag, which both top bars' details builder sets. */
@@ -62,12 +64,13 @@ private const val LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Buil
 
 /**
  * Where Messenger's newer chat top bar, its factory, hands back the button list its builder just built: [site] is the
- * one return the details button reaches, of [list], built by the [build] call. [session], [thread] and [mig] are the
- * parameters that are never reassigned, and [scratch] three low locals the call may use, since only [list] is read
- * after the site.
+ * first return the details button reaches, of [list], built by the [build] call. [session], [thread] and [mig] are
+ * the parameters, which the hook hands over on entry, and [scratch] three low locals it moves them through there.
  */
 internal data class MarkReadFactory(
     val site: Int, val list: Int, val session: Int, val thread: Int, val mig: Int, val scratch: List<Int>, val build: String,
+    /** 590's further returns of the same list, cut or whole, each with the register it returns. */
+    val more: List<Pair<Int, Int>> = emptyList(),
 )
 
 /**
@@ -103,6 +106,8 @@ internal data class MarkReadRecipe(
     val factorySite: MarkReadFactory,
     /** The details button's builder, which both bars call. */
     val details: String,
+    /** The type the provider's Object result is cast to (590), or null where the provider returns it already. */
+    val iconCast: String? = null,
 ) {
     /** The top bar methods whose seam is in. Two controls share it, and whichever comes first writes it. */
     val seamWritten = mutableSetOf<String>()
@@ -168,14 +173,15 @@ internal fun Method.markReadSite(list: Int, socket: Int, socketType: String): In
 
 /**
  * Messenger's top bar keeps the first [MARK_READ_MOST_BUTTONS] buttons: the one reaching definition of its one subList
- * end is that constant, handed to the cut directly with no move before it.
+ * end is that constant, handed to the cut directly or through one move. 589's armv7 bars keep it in a high register and
+ * move it down before the cut; arm64's and 588's hand it over directly.
  */
 internal fun Method.markReadCapMatches(): Boolean {
     val code = markCode()
     val cut = code.indices.singleOrNull { code[it].markRef()?.toString() == SUB_LIST } ?: return false
     val end = code[cut].markArgs().getOrNull(2) ?: return false
     val flow = try { ReadFlow(this) } catch (_: PatchException) { return false }
-    return flow.narrowConstantAt(cut, end, depth = 0) == MARK_READ_MOST_BUTTONS
+    return flow.narrowConstantAt(cut, end, depth = 1) == MARK_READ_MOST_BUTTONS
 }
 
 /**
@@ -202,28 +208,59 @@ private fun Instruction.isListBuildHelper(byType: Map<String, ClassDef>): Boolea
  * that call reaches exactly one return: the list an ImmutableList builder just built, directly or through a call [isBuild]
  * accepts, with nothing between that build and the return that writes the list, branches or is landed on. Returns the
  * details button never reaches, such as early lists, are left alone. The account, chat and colors are parameters
- * of their own types, each declared once and never reassigned. Null when the shape moved.
+ * of their own types, each declared once. The hook hands them over on entry, since 590 reuses their registers before
+ * it builds the list. Null when the shape moved.
  */
 internal fun Method.markReadFactorySite(details: String, isBuild: (Instruction) -> Boolean): MarkReadFactory? {
     if (returnType !in FACTORY_RETURNS || implementation == null) return null
     val code = markCode()
     val call = code.indices.singleOrNull { code[it].markRef()?.toString() == details } ?: return null
-    val reached = mutableSetOf<Int>()
-    try {
-        val flow = ReadFlow(this)
-        val pending = ArrayDeque<Int>().apply { add(call) }
-        while (pending.isNotEmpty()) {
-            val at = pending.removeFirst()
-            if (reached.add(at)) pending.addAll(flow.successors(at))
+    val flow = try { ReadFlow(this) } catch (_: PatchException) { return null }
+    fun reach(from: Int): Set<Int>? = try {
+        mutableSetOf<Int>().also { reached ->
+            val pending = ArrayDeque<Int>().apply { add(from) }
+            while (pending.isNotEmpty()) {
+                val at = pending.removeFirst()
+                if (reached.add(at)) pending.addAll(flow.successors(at))
+            }
         }
-    } catch (_: PatchException) { return null }
-    val site = reached.singleOrNull { code[it].opcode == Opcode.RETURN_OBJECT } ?: return null
-    val list = (code[site] as OneRegisterInstruction).registerA
-    val build = (site - 1 downTo 0).firstOrNull { code[it].markRef()?.toString() == LIST_BUILD || isBuild(code[it]) } ?: return null
-    if (code[build + 1].opcode != Opcode.MOVE_RESULT_OBJECT || (code[build + 1] as OneRegisterInstruction).registerA != list) return null
-    if ((build + 2 until site).any { code[it].markWrites(list) || code[it] is OffsetInstruction }) return null
+    } catch (_: PatchException) { null }
+    val reached = reach(call) ?: return null
+    val returns = reached.filter { code[it].opcode == Opcode.RETURN_OBJECT }.sorted()
     val edges = markEdges() ?: return null
-    if (edges.any { (_, to) -> to in build + 1..site }) return null
+    val sites: List<Pair<Int, Int>>
+    val build: Int
+    if (returns.size == 1) {
+        val site = returns.single()
+        val list = (code[site] as OneRegisterInstruction).registerA
+        build = (site - 1 downTo 0).firstOrNull { code[it].markRef()?.toString() == LIST_BUILD || isBuild(code[it]) } ?: return null
+        if (code[build + 1].opcode != Opcode.MOVE_RESULT_OBJECT || (code[build + 1] as OneRegisterInstruction).registerA != list) return null
+        if ((build + 2 until site).any { code[it].markWrites(list) || code[it] is OffsetInstruction }) return null
+        if (edges.any { (_, to) -> to in build + 1..site }) return null
+        sites = listOf(site to list)
+    } else {
+        // 590 builds the list once, then returns it whole or cut to the buttons the bar shows. Every way on from the build
+        // leads to those returns alone, nothing else lands there, and each return gets the hook.
+        build = reached.filter { code[it].markRef()?.toString() == LIST_BUILD || isBuild(code[it]) }.singleOrNull() ?: return null
+        val built = code.getOrNull(build + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return null
+        val list = built.registerA
+        val after = reach(build + 1) ?: return null
+        if (build in after || after.filter { code[it].opcode == Opcode.RETURN_OBJECT }.sorted() != returns) return null
+        if (edges.any { (from, to) -> to in after && from !in after }) return null
+        if (after.any { it != build + 1 && code[it].markWrites(list) }) return null
+        sites = returns.map { r ->
+            val out = (code[r] as OneRegisterInstruction).registerA
+            if (out != list) {
+                // A cut: a virtual call on the list returning an ImmutableList, its answer moved out, then only a null check.
+                val cut = (r - 1 downTo build + 2).firstOrNull { code[it].opcode == Opcode.MOVE_RESULT_OBJECT && (code[it] as OneRegisterInstruction).registerA == out }
+                    ?: return null
+                val ref = code[cut - 1].markRef() as? MethodReference ?: return null
+                if (code[cut - 1].opcode != Opcode.INVOKE_VIRTUAL || code[cut - 1].markArgs().firstOrNull() != list || ref.returnType != IMMUTABLE_LIST) return null
+                if ((cut + 1 until r).any { code[it].markWrites(out) || code[it] is OffsetInstruction } || edges.any { (_, to) -> to in cut..r }) return null
+            }
+            r to out
+        }
+    }
     val types = parameterTypes.map { it.toString() }
     val self = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
     fun words(of: List<String>) = of.sumOf { if (it == "J" || it == "D") 2 else 1 }
@@ -231,12 +268,13 @@ internal fun Method.markReadFactorySite(details: String, isBuild: (Instruction) 
     val session = param(FB_USER_SESSION) ?: return null
     val thread = param(THREAD_KEY_TYPE) ?: return null
     val mig = param(MIG_SCHEME) ?: return null
-    if (code.any { insn -> insn.markWrites(session) || insn.markWrites(thread) || insn.markWrites(mig) }) return null
     // Locals only: an instance factory's receiver sits right above them.
     val locals = implementation!!.registerCount - words(types) - self
-    val scratch = (0 until minOf(16, locals)).filter { it != list }.take(3)
-    if (list > 15 || scratch.size < 3) return null
-    return MarkReadFactory(site, list, session, thread, mig, scratch, code[build].markRef().toString())
+    val outs = sites.map { it.second }
+    val scratch = (0 until minOf(16, locals)).filter { it !in outs }.take(3)
+    if (outs.any { it > 15 } || scratch.size < 3) return null
+    val (site, list) = sites.first()
+    return MarkReadFactory(site, list, session, thread, mig, scratch, code[build].markRef().toString(), sites.drop(1))
 }
 
 /**
@@ -280,7 +318,7 @@ internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<Stri
     if (qr.fields.none { it.name == iconField.name && it.type == iconField.type && !AccessFlags.STATIC.isSet(it.accessFlags) }) return null
     val iconSource = markIconSource(qr, iconField) ?: return null
     val provider = scan.iconProvider ?: return null
-    val providerType = provider.substringAfter(')')
+    val providerType = scan.iconCast ?: provider.substringAfter(')')
     val setterMethod = markIconSetter(classes, providerType, builder) ?: return null
     val setter = setterMethod.hookId()
     val iconType = setterMethod.parameterTypes[0].toString()
@@ -325,7 +363,7 @@ internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<Stri
     if (byType[IMMUTABLE_LIST]?.methods?.none { it.hookId() == LIST_COPY && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) } != false) return null
     return MarkReadRecipe(bar, click, socketType, session, thread, scheme, scan.mig ?: return null, builder, scan.builderScheme ?: return null,
         tag, scan.listenerField ?: return null, iconSource, provider, setter, icon, listenerType,
-        scan.listenerCase ?: return null, target, specType, site, list, pluginRead.registerB, titleBar, titleBarSite, detailsRef)
+        scan.listenerCase ?: return null, target, specType, site, list, pluginRead.registerB, titleBar, titleBarSite, detailsRef, scan.iconCast)
 }
 
 // resolveMarkReadRecipe's scans and lookups live in the functions below. Inlined into it they made it over 8000 bytes
@@ -358,6 +396,7 @@ private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruct
     var tagField: String? = null
     var listenerField: String? = null
     var iconProvider: String? = null
+    var iconCast: String? = null
     var iconRead: FieldReference? = null
     var listener: String? = null
     var listenerCase: Int? = null
@@ -375,10 +414,18 @@ private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruct
                     if (ref.definingClass == QR_BUTTON && ref.type != THREAD_SCHEME && ref.type != CONTEXT) iconRead = ref
                 }
                 insn.opcode == Opcode.INVOKE_STATIC && ref is MethodReference && ref.params().size == 1 && iconRead != null &&
-                    ref.params() == listOf(iconRead!!.type) && ref.returnType.startsWith("L") && iconProvider == null -> {
-                    // The provider takes the register the icon field was just read into.
+                    ref.returnType.startsWith("L") && iconProvider == null -> {
+                    // The provider takes the register the icon field was just read into. 590's takes the field's interface and
+                    // returns an Object the block casts right after.
                     val read = c[i - 1] as? TwoRegisterInstruction
-                    if (c[i - 1].opcode == Opcode.IGET_OBJECT && read?.registerA == insn.markArgs().first()) iconProvider = ref.toString()
+                    val result = c.getOrNull(i + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+                    val cast = c.getOrNull(i + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST && result != null && (it as OneRegisterInstruction).registerA == result.registerA }
+                        ?.markRef()?.toString()
+                    if (c[i - 1].opcode == Opcode.IGET_OBJECT && c[i - 1].markRef()?.toString() == iconRead.toString() &&
+                        read?.registerA == insn.markArgs().first() && (ref.params() == listOf(iconRead!!.type) || cast != null)) {
+                        iconProvider = ref.toString()
+                        iconCast = cast?.takeIf { it != ref.returnType }
+                    }
                 }
                 insn.opcode == Opcode.IPUT_OBJECT && ref is FieldReference && ref.definingClass == builder -> {
                     val value = (insn as TwoRegisterInstruction).registerA
@@ -410,7 +457,8 @@ private fun markIconSource(qr: ClassDef, iconField: FieldReference): String? =
             val store = ic[k].markRef() as? FieldReference
             val source = ic[k - 2].markRef() as? MethodReference
             if (ic[k].opcode == Opcode.IPUT_OBJECT && store?.name == iconField.name && ic[k - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                ic[k - 2].opcode == Opcode.INVOKE_STATIC && source != null && source.parameterTypes.isEmpty() && source.returnType == iconField.type) source.toString() else null
+                // 590's source returns a subtype of the field's lazy; the store into the field vouches for it.
+                ic[k - 2].opcode == Opcode.INVOKE_STATIC && source != null && source.parameterTypes.isEmpty() && source.returnType.startsWith("L")) source.toString() else null
         }
     }.distinct().singleOrNull()
 
@@ -525,14 +573,20 @@ internal fun MutableMethod.injectMarkReadBar() {
     }
     val f = recipe.factorySite
     val (a, b, c) = f.scratch
-    addInstructions(f.site, """
+    // Later returns first, so the earlier indexes hold. 590's shared return is landed on, so its landings take the hook too.
+    for ((site, list) in (listOf(f.site to f.list) + f.more).sortedByDescending { it.first }) addInstructionsAtControlFlowLabel(site, """
+        invoke-static {v$list}, $MARK_READ_ADD_TO
+        move-result-object v$list
+        invoke-static {v$list}, $LIST_COPY
+        move-result-object v$list
+    """.trimIndent())
+    // The account, chat and colors go over on entry, where the parameters still hold them, as 590 reuses their registers
+    // before it builds the list. No local is live there yet, and a jump back to the top still lands on the stock code.
+    addInstructions(0, """
         move-object/from16 v$a, v${f.session}
         move-object/from16 v$b, v${f.thread}
         move-object/from16 v$c, v${f.mig}
-        invoke-static {v${f.list}, v$a, v$b, v$c}, $MARK_READ_ADD_TO
-        move-result-object v${f.list}
-        invoke-static {v${f.list}}, $LIST_COPY
-        move-result-object v${f.list}
+        invoke-static {v$a, v$b, v$c}, $MARK_READ_ENTER
     """.trimIndent())
 }
 
@@ -618,6 +672,7 @@ internal fun markReadBuilder(stub: MutableMethod, recipe: MarkReadRecipe): Mutab
         move-result-object v0
         invoke-static {v0}, ${recipe.iconProvider}
         move-result-object v0
+        ${recipe.iconCast?.let { "check-cast v0, $it" }.orEmpty()}
         sget-object v2, ${recipe.icon}
         invoke-static {v2, v0, v3}, ${recipe.iconSetter}
         const-string v0, "$MARK_READ_VIEW_TAG"

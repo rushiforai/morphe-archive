@@ -7,12 +7,14 @@
  */
 package app.morphe.extension.hushthreads.download;
 
+import app.morphe.extension.hushthreads.comments.LoadedReplies;
 import app.morphe.extension.shared.settings.EnumSetting;
+import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.StringSetting;
 
 /**
- * The save's stored choices that aren't switches: the quality, the folder and the video file
- * name. {@link app.morphe.extension.hushthreads.settings.Settings} holds only switches, which is
+ * The save's stored choices that aren't switches: the quality, the folder, the video file name,
+ * and how many replies a video's text file lists and how deep. {@link app.morphe.extension.hushthreads.settings.Settings} holds only switches, which is
  * all a settings file carries, so these are kept here, the way the release check keeps its own.
  * A paused Threads makes no HushThreads saves for them to steer.
  */
@@ -44,4 +46,18 @@ public final class SaveSettings {
      */
     public static final StringSetting FILENAME_TEMPLATE =
             new StringSetting("hushthreads_filename_template", FileNameTemplate.DEFAULT);
+
+    /**
+     * The most replies a saved video's text file lists, from the ones Threads already loaded,
+     * in Threads' order. Read only while Save replies with a video is on.
+     */
+    public static final IntegerSetting REPLY_LIMIT =
+            new IntegerSetting("hushthreads_save_reply_limit", 100).withRange(1, LoadedReplies.MAX_REPLIES);
+
+    /**
+     * How far below the post's own replies the text file goes: 0 for the post's replies alone,
+     * then a level for each reply under a reply that Threads loaded when it was opened.
+     */
+    public static final IntegerSetting REPLY_DEPTH =
+            new IntegerSetting("hushthreads_save_reply_depth", 1).withRange(0, LoadedReplies.MAX_LEVELS);
 }

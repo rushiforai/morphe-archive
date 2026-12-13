@@ -103,4 +103,23 @@ public class UpdateCheckerLogicTest {
         assertNull(UpdateChecker.extractReleaseBody("{\"body\": \"   \"}"));
         assertNull(UpdateChecker.extractReleaseBody("{}"));
     }
+
+    @Test
+    public void starPromptWaitsFourDaysAndFiresOnce() {
+        long day = 24L * 60L * 60L * 1000L;
+        long start = 1_700_000_000_000L;
+        assertFalse(UpdateChecker.shouldShowStarPrompt(false, false, 0L, start + 5 * day));
+        assertFalse(UpdateChecker.shouldShowStarPrompt(false, false, start, start + 4 * day - 1));
+        assertTrue(UpdateChecker.shouldShowStarPrompt(false, false, start, start + 4 * day));
+        assertFalse(UpdateChecker.shouldShowStarPrompt(true, false, start, start + 10 * day));
+        assertFalse(UpdateChecker.shouldShowStarPrompt(false, true, start, start + 10 * day));
+        assertFalse(UpdateChecker.shouldShowStarPrompt(false, false, start, start - day));
+    }
+
+    @Test
+    public void stripInlinePreservesBoldWhenRequested() {
+        String raw = "**Lead.** See *italic*, `code`, and [docs](https://example.com).";
+        assertEquals("**Lead.** See italic, code, and docs.", UpdateChecker.stripInline(raw, false));
+        assertEquals("Lead. See italic, code, and docs.", UpdateChecker.stripInline(raw, true));
+    }
 }

@@ -115,15 +115,35 @@ public final class ConversationMenuRegistry {
             Context context = extractContext(menuView);
             Object row = findField(menuView.getClass(), "E1").get(menuView);
             String convId = extractConvId(row);
-            for (Contributor contributor : CONTRIBUTORS) {
-                try {
-                    if (contributor.handleClick(itemId, menuView, context, convId, row)) {
-                        dismissMenu(menuView);
-                        return true;
+            // Clear Zalo's pending clicked-item field (`I1`) BEFORE invoking contributors so:
+            // (1) re-entrant Y6() calls during dialog presentation never re-fire the contributor,
+            // (2) dismissMenu() -> s5() sees I1 == null and executes the clean H1.H4(E1) release
+            //     path so MessagesView drops this menuView instead of re-opening dialogs later
+            //     on Profile navigation (MessagesView.E5) or list refreshes (MessagesView.k8) (#117).
+            // Restore I1 in finally only when no Zaxor contributor claimed the item (native Zalo item).
+            clickedField.set(menuView, null);
+            boolean consumed = false;
+            try {
+                for (Contributor contributor : CONTRIBUTORS) {
+                    try {
+                        if (contributor.handleClick(itemId, menuView, context, convId, row)) {
+                            consumed = true;
+                            break;
+                        }
+                    } catch (Throwable failure) {
+                        ZaxorLog.swallowedOnce(Patch.CORE, TAG, "contributor click failed", failure);
                     }
-                } catch (Throwable failure) {
-                    ZaxorLog.swallowedOnce(Patch.CORE, TAG, "contributor click failed", failure);
                 }
+            } finally {
+                if (!consumed) {
+                    try {
+                        clickedField.set(menuView, clicked);
+                    } catch (Throwable ignored) { }
+                }
+            }
+            if (consumed) {
+                dismissMenu(menuView);
+                return true;
             }
             return false;
         } catch (Throwable failure) {

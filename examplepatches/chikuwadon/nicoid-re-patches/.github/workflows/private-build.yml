@@ -1335,7 +1335,9 @@ jobs:
       - name: Verify patched Java 25 runtime
         run: python3 .github/scripts/verify-java25-cspu.py
       - name: Verify performance report parsing
-        run: python3 porting/quality-audit/test_device_metrics.py
+        run: |
+          python3 porting/quality-audit/test_device_metrics.py
+          python3 -m unittest discover -s porting/quality-audit -p test_diagnostics.py -v
       - name: Build and verify development candidate
         id: candidate
         env:
@@ -1345,6 +1347,100 @@ jobs:
         with:
           name: ${{ steps.candidate.outputs.artifact }}
           path: ${{ steps.candidate.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Verify development runtime and regression models
+        run: |
+          set -euo pipefail
+          dir=porting/revisions/v2.4.6-dev.10
+          file="$RUNNER_TEMP/nicoid-re-v2.4.6-dev.10.mpp"
+          inputs="$RUNNER_TEMP/dev-mpp-inputs"
+          python3 "$dir/build.py" "$inputs/smali/tools" "$file" "$inputs"
+          python3 "$dir/check_ui.py" "$file" "$inputs/smali/tools"
+          python3 "$dir/tests/test_login_security.py"
+          python3 "$dir/tests/test_webview_security.py"
+          mkdir -p "$RUNNER_TEMP/dev10-login-test"
+          javac --release 8 -d "$RUNNER_TEMP/dev10-login-test" \
+            "$dir/tests/android/os/Build.java" \
+            "$dir/tests/android/webkit/WebSettings.java" \
+            "$dir/tests/android/webkit/WebView.java" \
+            "$dir/WebViewSecurityPolicy.java" \
+            "$dir/tests/e/e/a/WebViewSecurityPolicyTest.java"
+          java -cp "$RUNNER_TEMP/dev10-login-test" e.e.a.WebViewSecurityPolicyTest
+          mkdir -p "$RUNNER_TEMP/dev9-menu-test"
+          javac --release 8 -cp "$inputs/android.jar" -d "$RUNNER_TEMP/dev9-menu-test" \
+            "porting/revisions/v2.4.6-dev.9/UploaderMenu277.java" \
+            "porting/revisions/v2.4.6-dev.9/RuntimeSymbols.java" \
+            "porting/revisions/v2.4.6-dev.9/UploaderOrderTest.java"
+          java -cp "$RUNNER_TEMP/dev9-menu-test:$inputs/android.jar" e.e.a.UploaderOrderTest
+          NICOID_BACKUP_JSON_JAR="$inputs/android.jar" \
+            python3 "$dir/../v2.1.2-dev.14/tests/test_backup_runtime.py"
+          for test in platform246 frames livedraw split live; do
+            python3 "$dir/../v2.4.6-dev.3/$test.py"
+          done
+          bash "$dir/../v2.4.6-dev.1/check.sh" "$file" 2.4.6-dev.10
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nicoid-re-v2.4.6-dev.10-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.4.6-dev.10.mpp
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Build v2.4.7 candidate without publishing
+        run: |
+          set -euo pipefail
+          dir=porting/revisions/v2.4.6-dev.10
+          inputs="$RUNNER_TEMP/dev-mpp-inputs"
+          file="$RUNNER_TEMP/nicoid-re-v2.4.7-candidate.mpp"
+          python3 "$dir/build.py" "$inputs/smali/tools" "$file" "$inputs" 2.4.7
+          python3 "$dir/check_ui.py" "$file" "$inputs/smali/tools"
+          bash "$dir/../v2.4.6-dev.1/check.sh" "$file" 2.4.7
+          python3 .github/scripts/verify_android_mpp.py "$file" 2.4.7
+          python3 - "$RUNNER_TEMP/nicoid-re-v2.4.6-dev.10.mpp" "$file" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as a, ZipFile(sys.argv[2]) as b:
+              if a.namelist() != b.namelist():
+                  raise ValueError("MPP member inventory drift")
+              changed = {n for n in a.namelist() if a.read(n) != b.read(n)}
+              if changed != {"META-INF/MANIFEST.MF", "nicoid/helpers.mpe"}:
+                  raise ValueError(f"Unexpected stable candidate differences: {changed}")
+          PY
+          python3 "$dir/update_description.py" "$file" "$inputs/smali/tools"
+          python3 .github/scripts/verify_android_mpp.py "$file" 2.4.7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nicoid-re-v2.4.7-candidate-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.4.7-candidate.mpp
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Build stable-version recovery candidate without publishing
+        run: |
+          set -euo pipefail
+          dir=porting/revisions/v2.4.6-dev.10
+          inputs="$RUNNER_TEMP/dev-mpp-inputs"
+          file="$RUNNER_TEMP/nicoid-re-v2.4.6-recovery.mpp"
+          python3 "$dir/build.py" "$inputs/smali/tools" "$file" "$inputs" 2.4.6
+          python3 "$dir/check_ui.py" "$file" "$inputs/smali/tools"
+          bash "$dir/../v2.4.6-dev.1/check.sh" "$file" 2.4.6
+          python3 .github/scripts/verify_android_mpp.py "$file" 2.4.6
+          python3 - "$RUNNER_TEMP/nicoid-re-v2.4.6-dev.10.mpp" "$file" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as a, ZipFile(sys.argv[2]) as b:
+              if a.namelist() != b.namelist():
+                  raise ValueError("MPP member inventory drift")
+              changed = {n for n in a.namelist() if a.read(n) != b.read(n)}
+              if changed != {"META-INF/MANIFEST.MF", "nicoid/helpers.mpe"}:
+                  raise ValueError(f"Unexpected stable candidate differences: {changed}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nicoid-re-v2.4.6-recovery-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.4.6-recovery.mpp
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

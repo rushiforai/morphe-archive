@@ -11,10 +11,12 @@ import io.airlift.compress.zstd.ZstdCompressor
 import io.airlift.compress.zstd.ZstdDecompressor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 
 private const val SCRIPT = "assets/scripts/game_state.gdc"
 private const val ZSTD_MAGIC = 0xFD2FB528.toInt()
 private const val SKIPPABLE_MAGIC = 0x184D2A50
+private const val HEAD_SIZE = 262144
 
 // Godot 4 compiles a script to tokens: a 16 byte header (identifier, constant, line and token counts), the
 // identifiers (a length, then one XOR 0xB6B6B6B6 UTF-32 code unit each), the constants (Variants), a line and a column
@@ -252,6 +254,16 @@ private fun blockHeader(bytes: ByteArray, at: Int): Int =
     (bytes[at].toInt() and 0xFF) or ((bytes[at + 1].toInt() and 0xFF) shl 8) or ((bytes[at + 2].toInt() and 0xFF) shl 16)
 
 /**
+ * The first [HEAD_SIZE] bytes of the stock script as a zstd frame packed at level 19, shipped as
+ * `game_state-<first 6 bytes of the stock file's SHA-256>.zst`. The game packed the script at level 3 and aircompressor
+ * packs looser than that, so a frame that is smaller than the blocks it replaces is what leaves room for the edits.
+ */
+private fun stockHead(script: ByteArray): ByteArray? {
+    val digest = MessageDigest.getInstance("SHA-256").digest(script).take(6).joinToString("") { "%02x".format(it) }
+    return object {}.javaClass.getResourceAsStream("/warunglife/game_state-$digest.zst")?.use { it.readBytes() }
+}
+
+/**
  * Packs [data] into the zstd frame of [script], keeping the first blocks that lie before [editedFrom] as they are (a
  * run of blocks is a frame of its own once the last one is marked) and encoding only the rest. The game only loads the
  * script when it has its original size, so the result is padded to exactly that with a skippable frame.
@@ -265,9 +277,10 @@ private fun pack(script: ByteArray, data: ByteArray, editedFrom: Int): ByteArray
     val decompressor = ZstdDecompressor()
     val readBack = ByteArray(data.size)
     var end = 21
-    var best: ByteArray? = null
-    var copied = 0
-    while (true) {
+    val head = stockHead(script)?.takeIf { editedFrom >= HEAD_SIZE }
+    var best: ByteArray? = head
+    var copied = if (head != null) HEAD_SIZE else 0
+    while (head == null) {
         val header = blockHeader(script, end)
         if (header and 1 != 0 || (header shr 1) and 3 != 2) break
         // A frame of its own has no content size, because blocks do not decode to a fixed length: magic, descriptor

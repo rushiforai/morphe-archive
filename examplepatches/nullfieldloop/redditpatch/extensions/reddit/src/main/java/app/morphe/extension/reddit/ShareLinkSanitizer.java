@@ -33,6 +33,12 @@ public final class ShareLinkSanitizer {
 
     private ShareLinkSanitizer() {}
 
+    /** Patched share-link builder: the cleaned link, or null to let Reddit build its own short link. */
+    public static String sanitizeIfEnabled(String url) {
+        if (url == null || !RedditPatchSettings.isSanitizeShareLinksEnabled()) return null;
+        return sanitizeUrl(url);
+    }
+
     public static String sanitizeUrl(String url) {
         if (url == null || url.isEmpty()) {
             return url;

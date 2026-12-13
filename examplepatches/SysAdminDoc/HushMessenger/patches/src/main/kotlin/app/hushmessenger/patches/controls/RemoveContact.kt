@@ -85,6 +85,8 @@ internal class RemoveContactRecipe(
     val slots: List<RemovalSlot>,
     val executor: String,
     val registrar: String,
+    /** The static call that makes the one-key set (590), or null where the build makes it with the constructor (589). */
+    val setFactory: String? = null,
 )
 
 internal var removeContactRecipe: RemoveContactRecipe? = null
@@ -248,19 +250,20 @@ internal fun resolveRemoveContact(classes: Iterable<ClassDef>): RemoveContactRec
     val code = found.builder.contactCode()
     fun call(id: String) = code.firstNotNullOf { i -> i.contactCall()?.takeIf { it.toString() == id } }
     fun field(id: String) = code.firstNotNullOf { i -> i.contactField()?.takeIf { it.toString() == id } }
-    if (!openConstructor(found.helper) || !openConstructor(found.transform, CONTACT_FUNCTION, CONTACT_FUTURE) ||
-        !openConstructor(CONTACT_SINGLE_SET, CONTACT_OBJECT)) return null
+    val setOpen = found.setFactory?.let { openMethod(call(it)) } ?: openConstructor(CONTACT_SINGLE_SET, CONTACT_OBJECT)
+    if (!openConstructor(found.helper) || !openConstructor(found.transform, CONTACT_FUNCTION, CONTACT_FUTURE) || !setOpen) return null
     if (listOf(found.settable, found.userKey, found.fetch, found.registrar).any { !openMethod(call(it)) }) return null
     if (!openField(field(found.fetcher), static = false) || !openField(field(found.executor), static = false)) return null
     if (listOf(found.mode, found.caller, found.function).any { !openField(field(it), static = true) }) return null
     return RemoveContactRecipe(sites, found.builder, found.helper, found.settable, found.userKey, found.fetcher, found.mode, found.caller,
-        found.fetch, found.flag, found.function, found.transform, callbackType, found.case, found.slots, found.executor, found.registrar)
+        found.fetch, found.flag, found.function, found.transform, callbackType, found.case, found.slots, found.executor, found.registrar,
+        found.setFactory)
 }
 
 /** A removal start read from one method, before the callback's case and the access checks. */
 private class RemovalStart(val builder: Method, val helper: String, val settable: String, val userKey: String, val fetcher: String,
     val mode: String, val caller: String, val fetch: String, val flag: Int, val function: String, val transform: String,
-    val case: Int, val slots: List<RemovalSlot>, val executor: String, val registrar: String)
+    val case: Int, val slots: List<RemovalSlot>, val executor: String, val registrar: String, val setFactory: String?)
 
 /**
  * The removal's start in this method, read by which instruction last wrote each register the calls take. The method has
@@ -303,14 +306,30 @@ private fun Method.removalStart(callbackType: String, callbackInit: String): Rem
     val settableCall = settable ?: return null
     fun readsHelper(at: Int) = (code[at] as? TwoRegisterInstruction)?.let { writer(at, it.registerB) == helperWrite } == true
 
-    // The user key from the id, in a one-element set.
+    // The user key from the id, in a one-element set: 589 makes the set with its constructor, 590 through a static call.
     val keyCall = code.indices.singleOrNull {
         code[it].opcode == Opcode.INVOKE_STATIC && code[it].contactCall()?.let { c -> c.returnType == CONTACT_USER_KEY && c.contactParams() == listOf(CONTACT_STRING) } == true
     } ?: return null
     if (code.getOrNull(keyCall + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    val setMade = code.indices.singleOrNull { code[it].opcode == Opcode.INVOKE_DIRECT && code[it].contactCall()?.toString() == "$CONTACT_SINGLE_SET-><init>($CONTACT_OBJECT)V" } ?: return null
-    val setArgs = code[setMade].contactArgs()
-    if (setArgs.size != 2 || writer(setMade, setArgs[1]) != keyCall + 1) return null
+    val setInits = code.indices.filter { code[it].opcode == Opcode.INVOKE_DIRECT && code[it].contactCall()?.toString() == "$CONTACT_SINGLE_SET-><init>($CONTACT_OBJECT)V" }
+    val setFactories = code.indices.filter {
+        code[it].opcode == Opcode.INVOKE_STATIC && code[it].contactCall()?.let { c -> c.returnType == CONTACT_SINGLE_SET && c.contactParams() == listOf(CONTACT_OBJECT) } == true
+    }
+    if (setInits.size + setFactories.size != 1) return null
+    val setFactoryAt = setFactories.singleOrNull()
+    // Where the set is written, and the register its key comes from.
+    val (setWrite, setKey) = if (setFactoryAt != null) {
+        if (code.getOrNull(setFactoryAt + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        (setFactoryAt + 1) to code[setFactoryAt].contactArgs().singleOrNull()
+    } else {
+        val setArgs = code[setInits.single()].contactArgs()
+        if (setArgs.size != 2) return null
+        val setNew = writer(setInits.single(), setArgs[0]) ?: return null
+        if (code[setNew].contactType() != CONTACT_SINGLE_SET) return null
+        setNew to setArgs[1]
+    }
+    val keyAt = setFactoryAt ?: setInits.single()
+    if (setKey == null || writer(keyAt, setKey) != keyCall + 1) return null
 
     // The fetch: (caller, fetcher, mode, set, flag). Its answer becomes the contact through a function.
     val fetchAt = code.indices.singleOrNull {
@@ -329,7 +348,7 @@ private fun Method.removalStart(callbackType: String, callbackInit: String): Rem
     if (fetcherRead.opcode != Opcode.IGET_OBJECT || fetcherRead.contactField()?.definingClass != helperType ||
         fetcherRead.contactField()?.type != fetch.contactParams()[1] || !readsHelper(fetcherAt)) return null
     if (modeRead.opcode != Opcode.SGET_OBJECT || modeRead.contactField()?.type != fetch.contactParams()[2]) return null
-    if (writer(fetchAt, fetchArgs[3]) != writer(setMade, setArgs[0]) || code[writer(setMade, setArgs[0]) ?: return null].contactType() != CONTACT_SINGLE_SET) return null
+    if (writer(fetchAt, fetchArgs[3]) != setWrite) return null
     if (code.getOrNull(fetchAt + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
 
     val transformAt = code.indices.singleOrNull {
@@ -342,10 +361,12 @@ private fun Method.removalStart(callbackType: String, callbackInit: String): Rem
     if (writer(transformAt, transformArgs[2]) != fetchAt + 1 || code[transformMade].opcode != Opcode.NEW_INSTANCE ||
         code[transformMade].contactType() != transform || functionRead.opcode != Opcode.SGET_OBJECT) return null
 
-    // The callback goes on the turned fetch, run by the helper's executor.
+    // The callback goes on the turned fetch, run by the helper's executor. 589 adds a second listener (on the settable
+    // future) through the same call, so the one taken is the call that hands over the callback.
     val registerAt = code.indices.singleOrNull {
         code[it].opcode == Opcode.INVOKE_STATIC && code[it].contactArgs().size == 3 &&
-            code[it].contactCall()?.let { c -> c.returnType == "V" && c.contactParams().drop(1) == listOf(CONTACT_FUTURE, CONTACT_EXECUTOR) } == true
+            code[it].contactCall()?.let { c -> c.returnType == "V" && c.contactParams().drop(1) == listOf(CONTACT_FUTURE, CONTACT_EXECUTOR) } == true &&
+            writer(it, code[it].contactArgs()[0]) == callbackMade
     } ?: return null
     val registerArgs = code[registerAt].contactArgs()
     if (registerAt < made || writer(registerAt, registerArgs[0]) != callbackMade || writer(registerAt, registerArgs[1]) != transformMade) return null
@@ -356,7 +377,8 @@ private fun Method.removalStart(callbackType: String, callbackInit: String): Rem
 
     return RemovalStart(this, helperType, settableCall, code[keyCall].contactCall().toString(), fetcherRead.contactField().toString(),
         modeRead.contactField().toString(), callerRead.contactField().toString(), fetch.toString(), flag, functionRead.contactField().toString(),
-        transform, case, slots, executorRead.contactField().toString(), code[registerAt].contactCall().toString())
+        transform, case, slots, executorRead.contactField().toString(), code[registerAt].contactCall().toString(),
+        setFactoryAt?.let { code[it].contactCall().toString() })
 }
 
 /** Each socket's rows and tap methods, or none when any piece of the removal doesn't resolve. */
@@ -428,8 +450,10 @@ internal fun removeContactBuilder(stub: MutableMethod, recipe: RemoveContactReci
         "iget-object v3, v0, ${recipe.fetcher}",
         "sget-object v4, ${recipe.mode}",
         "sget-object v5, ${recipe.caller}",
-        "new-instance v6, $CONTACT_SINGLE_SET",
-        "invoke-direct {v6, v2}, $CONTACT_SINGLE_SET-><init>($CONTACT_OBJECT)V",
+    ) + (
+        recipe.setFactory?.let { listOf("invoke-static {v2}, $it", "move-result-object v6") }
+            ?: listOf("new-instance v6, $CONTACT_SINGLE_SET", "invoke-direct {v6, v2}, $CONTACT_SINGLE_SET-><init>($CONTACT_OBJECT)V")
+    ) + listOf(
         "const/16 v7, ${recipe.flag}",
         "invoke-static {v5, v3, v4, v6, v7}, ${recipe.fetch}",
         "move-result-object v3",

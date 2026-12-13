@@ -17,6 +17,7 @@ tree="$staging/contents"
 mkdir -p "$tree"
 unzip -q "$BUILD_DIR/gemini-patches.jar" -d "$tree"
 mkdir -p "$tree/META-INF"
+cp -- "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$tree/META-INF/"
 {
   printf '%s\n' 'Manifest-Version: 1.0' 'Name: Gemini microG patches' \
     'Description: Gemini login and Secure Folder support with microG'

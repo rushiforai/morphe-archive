@@ -97,7 +97,7 @@ enum class Group(
     EMOTES("Third-party emotes", "7TV, BetterTTV and FrankerFaceZ emotes in chat, the emote picker and suggestions.",
         Text("Emotes", "外部のエモート"), Text("7TV, BetterTTV, FrankerFaceZ", "7TV・BetterTTV・FrankerFaceZ"), Icon.SMILE, Hue.PINK),
     DANMAKU("Danmaku chat", "Shows chat messages flying across the video.",
-        Text("Danmaku", "弾幕"), Text("Show, size, speed, areas to keep clear", "表示・大きさ・速さ・よける所"), Icon.DANMAKU, Hue.TEAL),
+        Text("Danmaku", "弾幕"), Text("Show, color, filter, translate, areas to keep clear", "表示・色・絞り込み・翻訳・よける所"), Icon.DANMAKU, Hue.TEAL),
     REWARDS("Channel points and Drops", "Claims channel points and Drops automatically.",
         Text("Points and Drops", "ポイントと Drops"), Text("Claim automatically", "自動で受け取る"), Icon.GIFT, Hue.GOLD),
     INTERFACE("Interface", "Hides upsells and clutter, and adjusts navigation, colors and numbers.",

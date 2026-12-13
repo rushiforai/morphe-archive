@@ -27,8 +27,9 @@ import java.util.List;
  * </ul>
  * Everything is measured where it is on the screen: even with the card and Maps' navigation card on the same side,
  * the centre lands in the part neither covers. (The card itself keeps to the side away from Maps' own controls, see
- * {@link #controlsOnRight}.) Maps' own buttons keep
- * their places (they follow the other, primary bounds), and so do Maps' panels (fixed margins).
+ * {@link #controlsOnRight}.) Maps' own buttons follow the other, primary bounds: while the card is open those end at
+ * the card ({@link #buttonsLeft}, {@link #buttonsRight}), so Maps lays its buttons and Google logo out beside it, as
+ * Google's own media card does. Maps' panels keep their places (fixed margins).
  * <p>
  * The card tells it where everything is as it draws ({@link #track}); when that changes, it asks Maps to build its
  * safe area again. Logcat tag: {@code MapsNowPlaying}.
@@ -70,6 +71,50 @@ public final class MapCentre {
         int result = edges(left, right)[1];
         report(false, left, right, result);
         return result;
+    }
+
+    // Injection points: Maps' safe area for its buttons (the primary bounds: its round buttons, Re-center, the speed
+    // limit, the Google logo...), left and right edge in its window (px). While the card is open they end at the card,
+    // as in Google's own media card: Maps lays its buttons out beside it, even the ones it shows later.
+
+    /** The buttons' left edge: after the open card when the card is on the left. */
+    public static int buttonsLeft(int left, int right) {
+        int[] card = openCard();
+        int result = card != null && !cardOnRight(card, left, right) ? Math.min(right, Math.max(left, card[1])) : left;
+        reportButtons(true, left, right, result);
+        return result;
+    }
+
+    /** The buttons' right edge: before the open card when the card is on the right. */
+    public static int buttonsRight(int left, int right) {
+        int[] card = openCard();
+        int result = card != null && cardOnRight(card, left, right) ? Math.max(left, Math.min(right, card[0])) : right;
+        reportButtons(false, left, right, result);
+        return result;
+    }
+
+    /** The open card's strip {left, right} (px, in Maps' window), or null. */
+    private static int[] openCard() {
+        int[][] c = covered;
+        return c == null || c.length == 0 ? null : c[0];
+    }
+
+    private static boolean cardOnRight(int[] card, int left, int right) {
+        return card[0] + card[1] > left + right;
+    }
+
+    private static volatile String lastButtons;
+
+    private static void reportButtons(boolean leftEdge, int left, int right, int result) {
+        try {
+            String line = "buttons " + (leftEdge ? "left" : "right") + " edge: " + left + ".." + right
+                    + (result != (leftEdge ? left : right) ? (leftEdge ? ", start at " : ", end at ") + result
+                    : ", kept");
+            if (line.equals(lastButtons)) return;
+            lastButtons = line;
+            Log.i(TAG, "map centre: " + line);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

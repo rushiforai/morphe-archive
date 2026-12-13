@@ -17,6 +17,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
@@ -32,6 +33,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PERF_BOOST_CLASS = "Lapp/zaxor/extension/locket/LocketPerformanceBoost;"
@@ -48,6 +51,16 @@ private val glideInternalDiskCacheInitFingerprint = Fingerprint(
     parameters = listOf("Landroid/content/Context;"),
     returnType = "V",
     strings = listOf("image_manager_disk_cache"),
+)
+
+private val coil3DiskCacheInitFingerprint = Fingerprint(
+    strings = listOf("coil3_disk_cache"),
+)
+
+private val fetchUsersBatchCapFingerprint = Fingerprint(
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("android_fetch_users_batch_size"),
 )
 
 private val appCheckRefreshEnabledFingerprint = Fingerprint(
@@ -72,6 +85,26 @@ private val appCheckProviderGetTokenFingerprint = Fingerprint(
 
 private val firebaseContextProviderErrorLogFingerprint = Fingerprint(
     strings = listOf("Error getting App Check token. Error: "),
+)
+
+private val inlinedFirebaseContextProviderFingerprint = Fingerprint(
+    custom = { method, _ ->
+        val insns = method.implementation?.instructions ?: return@Fingerprint false
+        var hasAtomicGet = false
+        var hasWhenAll = false
+        var hasForResult = false
+        var hasFirebaseAuth = false
+        for (ins in insns) {
+            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            when {
+                ref.definingClass == "Ljava/util/concurrent/atomic/AtomicReference;" && ref.name == "get" -> hasAtomicGet = true
+                ref.definingClass == "Lcom/google/android/gms/tasks/Tasks;" && ref.name == "whenAll" -> hasWhenAll = true
+                ref.definingClass == "Lcom/google/android/gms/tasks/Tasks;" && ref.name == "forResult" -> hasForResult = true
+                ref.definingClass == "Lcom/google/firebase/auth/FirebaseAuth;" -> hasFirebaseAuth = true
+            }
+        }
+        hasAtomicGet && hasWhenAll && hasForResult && hasFirebaseAuth
+    },
 )
 
 /**
@@ -126,7 +159,7 @@ internal val iosSmoothHistoryBoostPatch = patch {
         val isByteMaxPerHost = dispatcherInsns.getOrNull(idxMaxPerHost + 1)?.opcode == Opcode.IPUT_BYTE
         val isByteMaxTotal = dispatcherInsns.getOrNull(idxMaxTotal + 1)?.opcode == Opcode.IPUT_BYTE
         if (isByteMaxPerHost) {
-            dispatcherMethod.addInstructions(idxMaxPerHost + 1, "const/16 v$perHostReg, 0x18")
+            dispatcherMethod.addInstructions(idxMaxPerHost + 1, "const/16 v$perHostReg, 0x20")
         } else {
             dispatcherMethod.addInstructions(
                 idxMaxPerHost + 1,
@@ -148,70 +181,107 @@ internal val iosSmoothHistoryBoostPatch = patch {
             )
         }
 
-        // 2. Glide InternalCacheDiskCacheFactory: override 250 MiB constant with 768 MiB boost (when present).
-        val glideDiskMethod = glideInternalDiskCacheInitFingerprint.methodOrNull ?: return@execute
-        val glideInsns = glideDiskMethod.implementation?.instructions?.toList()
-            ?: throw PatchException("Missing implementation on LK6/f;-><init>(Context)V.")
-        val idxDiskBytes = glideInsns.indexOfFirst {
-            it is WideLiteralInstruction && it.wideLiteral == 262_144_000L
+        // 2. Glide (1.247.3) & Coil3 (2.2.3+) Disk Cache: override 250 MiB ceiling with 768 MiB boost.
+        glideInternalDiskCacheInitFingerprint.methodOrNull?.let { glideDiskMethod ->
+            val glideInsns = glideDiskMethod.implementation?.instructions?.toList()
+                ?: throw PatchException("Missing implementation on LK6/f;-><init>(Context)V.")
+            val idxDiskBytes = glideInsns.indexOfFirst {
+                it is WideLiteralInstruction && it.wideLiteral == 262_144_000L
+            }
+            if (idxDiskBytes < 0) {
+                throw PatchException("Could not find 250 MiB constant in Glide InternalCacheDiskCacheFactory.")
+            }
+            val diskReg = (glideInsns[idxDiskBytes] as OneRegisterInstruction).registerA
+            glideDiskMethod.addInstructions(
+                idxDiskBytes + 1,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->getGlideDiskCacheBytes()J
+                    move-result-wide v$diskReg
+                """.trimIndent(),
+            )
         }
-        if (idxDiskBytes < 0) {
-            throw PatchException("Could not find 250 MiB constant in Glide InternalCacheDiskCacheFactory.")
+
+        coil3DiskCacheInitFingerprint.methodOrNull?.let { coilDiskMethod ->
+            val coilInsns = coilDiskMethod.implementation?.instructions?.toList().orEmpty()
+            val idxCoilMax = coilInsns.indexOfFirst {
+                it is WideLiteralInstruction && it.wideLiteral == 262_144_000L
+            }
+            if (idxCoilMax >= 0) {
+                val coilReg = (coilInsns[idxCoilMax] as OneRegisterInstruction).registerA
+                coilDiskMethod.addInstructions(
+                    idxCoilMax + 1,
+                    """
+                        invoke-static {}, $PERF_BOOST_CLASS->getGlideDiskCacheBytes()J
+                        move-result-wide v$coilReg
+                    """.trimIndent(),
+                )
+            }
         }
-        val diskReg = (glideInsns[idxDiskBytes] as OneRegisterInstruction).registerA
-        glideDiskMethod.addInstructions(
-            idxDiskBytes + 1,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->getGlideDiskCacheBytes()J
-                move-result-wide v$diskReg
-            """.trimIndent(),
-        )
+
+        // 2b. Native 2.2.3 LocketProfiles fetch_users batch cap: raise hardcoded 20.0 (#4034) -> 100.0 (#4059)
+        // so 200+ friend lists fetch in 2-3 batches instead of 11 sequential calls that trigger throttled:minute.
+        fetchUsersBatchCapFingerprint.methodOrNull?.let { batchMethod ->
+            val batchInsns = batchMethod.implementation?.instructions?.toList().orEmpty()
+            val idxBatchCap = batchInsns.indexOfFirst {
+                it is WideLiteralInstruction && it.wideLiteral == 0x4034000000000000L
+            }
+            if (idxBatchCap >= 0) {
+                val batchReg = (batchInsns[idxBatchCap] as OneRegisterInstruction).registerA
+                batchMethod.addInstructions(
+                    idxBatchCap + 1,
+                    "const-wide/high16 v$batchReg, 0x4059000000000000L",
+                )
+            }
+        }
 
         // 3. Silence doomed Play Integrity / App Check auto-refresh loop on re-signed APKs.
-        val acRefreshMethod = appCheckRefreshEnabledFingerprint.method
-        if (acRefreshMethod.localRegisterCount() < 1) {
-            throw PatchException("isAppCheckTokenRefreshEnabled requires >= 1 local register.")
+        appCheckRefreshEnabledFingerprint.methodOrNull?.let { acRefreshMethod ->
+            if (acRefreshMethod.localRegisterCount() < 1) {
+                throw PatchException("isAppCheckTokenRefreshEnabled requires >= 1 local register.")
+            }
+            acRefreshMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_stock_ac_refresh
+                    const/4 v0, 0x0
+                    return v0
+                    :zaxor_stock_ac_refresh
+                """.trimIndent(),
+            )
         }
-        acRefreshMethod.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
-                move-result v0
-                if-eqz v0, :zaxor_stock_ac_refresh
-                const/4 v0, 0x0
-                return v0
-                :zaxor_stock_ac_refresh
-            """.trimIndent(),
-        )
-        val acSetRefreshMethod = appCheckSetAutoRefreshFingerprint.method
-        acSetRefreshMethod.addInstructions(
-            0,
-            """
-                invoke-static/range { p2 .. p2 }, $PERF_BOOST_CLASS->filterAppCheckAutoRefresh(Z)Z
-                move-result p2
-            """.trimIndent(),
-        )
+        appCheckSetAutoRefreshFingerprint.methodOrNull?.let { acSetRefreshMethod ->
+            acSetRefreshMethod.addInstructions(
+                0,
+                """
+                    invoke-static/range { p2 .. p2 }, $PERF_BOOST_CLASS->filterAppCheckAutoRefresh(Z)Z
+                    move-result p2
+                """.trimIndent(),
+            )
+        }
         // Fast-fail Play Integrity provider token fetches in <0.1ms so Firestore/Functions
         // never stall 600-900ms waiting on doomed Play Services attestation 403s.
-        val acProviderMethod = appCheckProviderGetTokenFingerprint.method
-        if (acProviderMethod.localRegisterCount() < 2) {
-            throw PatchException("AppCheck provider getToken requires >= 2 local registers.")
+        appCheckProviderGetTokenFingerprint.methodOrNull?.let { acProviderMethod ->
+            if (acProviderMethod.localRegisterCount() < 2) {
+                throw PatchException("AppCheck provider getToken requires >= 2 local registers.")
+            }
+            acProviderMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_stock_ac_provider
+                    new-instance v0, Ljava/lang/IllegalStateException;
+                    const-string v1, "App Check bypassed on patched build"
+                    invoke-direct {v0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+                    invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forException(Ljava/lang/Exception;)Lcom/google/android/gms/tasks/Task;
+                    move-result-object v0
+                    return-object v0
+                    :zaxor_stock_ac_provider
+                """.trimIndent(),
+            )
         }
-        acProviderMethod.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
-                move-result v0
-                if-eqz v0, :zaxor_stock_ac_provider
-                new-instance v0, Ljava/lang/IllegalStateException;
-                const-string v1, "App Check bypassed on patched build"
-                invoke-direct {v0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-                invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forException(Ljava/lang/Exception;)Lcom/google/android/gms/tasks/Task;
-                move-result-object v0
-                return-object v0
-                :zaxor_stock_ac_provider
-            """.trimIndent(),
-        )
 
         // Zero-allocation silent fast-path on Firebase Functions' FirebaseContextProvider.getAppCheckToken(Z):
         // returns Tasks.forResult(null) directly (matching its exact error fallback) without allocating
@@ -232,19 +302,58 @@ internal val iosSmoothHistoryBoostPatch = patch {
                     ref?.definingClass == "Lcom/google/android/gms/tasks/Tasks;" && ref.name == "forResult"
                 } == true
         }
-        fcpGetAppCheckMethod?.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
-                move-result v0
-                if-eqz v0, :zaxor_stock_fcp_ac
-                const/4 v0, 0x0
-                invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
-                move-result-object v0
-                return-object v0
-                :zaxor_stock_fcp_ac
-            """.trimIndent(),
-        )
+        if (fcpGetAppCheckMethod != null) {
+            fcpGetAppCheckMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_stock_fcp_ac
+                    const/4 v0, 0x0
+                    invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
+                    move-result-object v0
+                    return-object v0
+                    :zaxor_stock_fcp_ac
+                """.trimIndent(),
+            )
+        } else {
+            // Locket 2.2.3+ R8 inlines FirebaseContextProvider.getContext(Z) into a merged Task
+            // Continuation. Match the unique method calling AtomicReference.get(), FirebaseAuth,
+            // and Tasks.whenAll(), then short-circuit the AtomicReference<InteropAppCheckTokenProvider>.get()
+            // result to null when App Check silencing is active so FirebaseAuth still attaches while App Check skips 403s.
+            inlinedFirebaseContextProviderFingerprint.methodOrNull?.let { mutableMethod ->
+                val insns = mutableMethod.implementation?.instructions?.toList().orEmpty()
+                val getIdx = insns.indexOfFirst { ins ->
+                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == "Ljava/util/concurrent/atomic/AtomicReference;" && ref.name == "get"
+                }
+                if (getIdx >= 1 && getIdx + 2 < insns.size) {
+                    val igetInsn = insns[getIdx - 1] as? Instruction22c
+                    val moveInsn = insns[getIdx + 1] as? Instruction11x
+                    if (igetInsn != null &&
+                        moveInsn != null &&
+                        moveInsn.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                        moveInsn.registerA == igetInsn.registerA &&
+                        moveInsn.registerA < 16
+                    ) {
+                        val reg = moveInsn.registerA
+                        val afterGetInsn = insns[getIdx + 2]
+                        mutableMethod.addInstructionsWithLabels(
+                            getIdx - 1,
+                            """
+                                invoke-static {}, $PERF_BOOST_CLASS->shouldSilenceAppCheckAutoRefresh()Z
+                                move-result v$reg
+                                if-eqz v$reg, :zaxor_stock_inlined_fcp_ac
+                                const/4 v$reg, 0x0
+                                goto :zaxor_after_inlined_fcp_ac
+                                :zaxor_stock_inlined_fcp_ac
+                            """.trimIndent(),
+                            ExternalLabel("zaxor_after_inlined_fcp_ac", afterGetInsn),
+                        )
+                    }
+                }
+            }
+        }
 
         // 4. Hermes HBC v96 History, Gallery, Friends & Journal cache/pagination boosts.
         queueBundleMutations(

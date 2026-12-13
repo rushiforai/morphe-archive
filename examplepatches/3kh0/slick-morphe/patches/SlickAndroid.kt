@@ -21,6 +21,7 @@ val slickAndroid =
             cacheCleaner,
             featureFlags,
             blankEmoji,
+            noiseSuppression,
             blockTelemetry,
         )
     }

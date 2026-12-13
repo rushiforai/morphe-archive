@@ -67,10 +67,11 @@ private fun Method.galleryChatEvent(): Int? {
 
 /**
  * Where the coroutine opens the editor with the item it copied, and the registers the hook there uses. [jump] is the copy's
- * goto on to the builder when the copy doesn't sit right before it, or null.
+ * goto on to the builder when the copy doesn't sit right before it, or null. [chatField] is the coroutine's field the hook
+ * reads the chat from again when the run reuses the chat's register (590), with [chat] then the coroutine's register.
  */
 internal class GalleryChatSite(val at: Int, val intent: Int, val media: Int, val chat: Int, val chatType: String, val params: Int,
-    val unit: String, val jump: Int? = null)
+    val unit: String, val jump: Int? = null, val chatField: String? = null)
 
 /**
  * The coroutine copies the picked item into a MediaResource and builds the editor's params with it right after:
@@ -106,18 +107,21 @@ internal fun Method.galleryChatSite(chats: Set<String>): GalleryChatSite? {
     // The hook past the end is only reached by the goto, so nothing may fall into it from the method's own last instruction.
     if (jump != null && code.last().let { it !is PayloadInstruction && it.opcode !in GALLERY_ENDS && it.opcode !in GALLERY_GOTOS }) return null
     val params = (code[at] as OneRegisterInstruction).registerA
-    // On from the builder, straight to the editor and the return after it.
-    var open = at + 1
-    while (open < code.size) {
-        val ref = code[open].galleryMethod()
-        if (code[open].opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == "V" &&
-            ref.parameterTypes.map { it.toString() }.let { it.size == 4 && it[1] == EDITOR_PARAMS && it[2] == NAVIGATION_TRIGGER && it[3] == "I" }) break
-        if (code[open].endsRun()) return null
-        open++
+    fun opensEditor(i: Int) = code[i].opcode == Opcode.INVOKE_STATIC && code[i].galleryMethod()?.let { ref ->
+        ref.returnType == "V" && ref.parameterTypes.map { it.toString() }.let { it.size == 4 && it[1] == EDITOR_PARAMS && it[2] == NAVIGATION_TRIGGER && it[3] == "I" }
+    } == true
+    // On from the builder, straight to the editor and the return after it. 590 forks on a flag between the two and reaches that
+    // return through a goto; the hook at the builder skips both ways, so there the one editor call after the builder counts.
+    val straight = (at + 1 until code.size).firstOrNull { opensEditor(it) || code[it].endsRun() }?.takeIf(::opensEditor)
+    val open = straight ?: (at + 1 until code.size).filter(::opensEditor).singleOrNull() ?: return null
+    val back = when {
+        straight != null -> open + 1
+        code.getOrNull(open + 1)?.opcode in GALLERY_GOTOS -> code.branchTarget(open + 1)
+        else -> return null
     }
-    if (open + 2 >= code.size || code[open + 1].opcode != Opcode.SGET_OBJECT || code[open + 2].opcode != Opcode.RETURN_OBJECT ||
-        (code[open + 1] as OneRegisterInstruction).registerA != (code[open + 2] as OneRegisterInstruction).registerA) return null
-    val unit = code[open + 1].galleryField()?.takeIf { it.type == it.definingClass } ?: return null
+    if (back <= open || back + 1 >= code.size || code[back].opcode != Opcode.SGET_OBJECT || code[back + 1].opcode != Opcode.RETURN_OBJECT ||
+        (code[back] as OneRegisterInstruction).registerA != (code[back + 1] as OneRegisterInstruction).registerA) return null
+    val unit = code[back].galleryField()?.takeIf { it.type == it.definingClass } ?: return null
     if ((at + 1 until open).none { i ->
             val put = code[i] as? TwoRegisterInstruction
             code[i].opcode == Opcode.IPUT_OBJECT && put!!.registerA == media && put.registerB == params &&
@@ -134,13 +138,25 @@ internal fun Method.galleryChatSite(chats: Set<String>): GalleryChatSite? {
         .singleOrNull() ?: return null
     val intent = (code[typed] as FiveRegisterInstruction).registerC
     val cast = (start until copied).filter { code[it].opcode == Opcode.CHECK_CAST && code[it].galleryType() in chats }.singleOrNull() ?: return null
-    val chat = (code[cast] as OneRegisterInstruction).registerA
-    if (!lastWrite(intent, typed) || !lastWrite(chat, cast)) return null
+    var chat = (code[cast] as OneRegisterInstruction).registerA
+    if (!lastWrite(intent, typed)) return null
+    var chatField: String? = null
+    if (!lastWrite(chat, cast)) {
+        // 590 casts the chat straight out of the coroutine's own field and reuses the register before the copy, so the hook
+        // reads the field again through the coroutine's register, which nothing writes after.
+        val read = code.getOrNull(cast - 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == chat }
+            ?: return null
+        val field = read.galleryField()?.takeIf { it.definingClass == definingClass } ?: return null
+        val self = (read as TwoRegisterInstruction).registerB
+        if (cast - 1 < start || !lastWrite(self, cast) || (cast until copied).any { code[it].opcode == Opcode.IPUT_OBJECT && code[it].galleryField()?.toString() == field.toString() }) return null
+        chat = self
+        chatField = field.toString()
+    }
     val registers = listOf(intent, media, chat, params)
-    if (registers.distinct().size != 4 || registers.any { it > 15 || it >= parameterRegister(0) }) return null
+    if (registers.distinct().size != 4 || registers.any { it > 15 } || listOf(intent, media, params).any { it >= parameterRegister(0) }) return null
     val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
     if (jump == null && implementation!!.tryBlocks.any { addresses[at] - it.startCodeAddress in 0 until it.codeUnitCount }) return null
-    return GalleryChatSite(at, intent, media, chat, code[cast].galleryType()!!, params, unit.toString(), jump)
+    return GalleryChatSite(at, intent, media, chat, code[cast].galleryType()!!, params, unit.toString(), jump, chatField)
 }
 
 /**
@@ -321,17 +337,36 @@ private fun trayGate(classes: Iterable<ClassDef>, all: List<ClassDef>): Method? 
  * merges coroutines into one class whose resume switches to each one's helper:
  *
  *     invoke-static {p0, p1}, <class>->A03(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ *
+ * 589's armv7 builds do the same, but the resume copies the result into a low register first and hands that on.
  */
 private fun Method.coroutineSteps(byType: Map<String, ClassDef>): List<Method> {
     val self = parameterRegister(0)
     val result = parameterRegister(1)
-    val handed = implementation!!.instructions.filter { call ->
+    val code = implementation!!.instructions.toList()
+    val flow = try { ReadFlow(this) } catch (_: PatchException) { null }
+    val handed = code.indices.filter { at ->
+        val call = code[at]
         call.opcode == Opcode.INVOKE_STATIC && (call as FiveRegisterInstruction).registerCount == 2 &&
-            call.registerC == self && call.registerD == result
-    }.mapNotNull { it.galleryMethod()?.toString() }.toSet()
+            flow?.holdsParameter(code, at, call.registerC, self) == true && flow.holdsParameter(code, at, call.registerD, result)
+    }.mapNotNull { code[it].galleryMethod()?.toString() }.toSet()
     return listOf(this) + byType.getValue(definingClass).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.hookId().endsWith(COROUTINE_STEP) && it.hookId() in handed
     }
+}
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * Whether [register] holds parameter [param] at [at]: the parameter's own register, never written before, or the one
+ * move-object copy of it that reaches there, made while the parameter was still untouched.
+ */
+private fun ReadFlow.holdsParameter(code: List<Instruction>, at: Int, register: Int, param: Int): Boolean {
+    val definitions = definitionsAt(at, register)
+    if (register == param) return definitions == setOf(-1)
+    val copy = definitions.singleOrNull()?.takeIf { it >= 0 } ?: return false
+    return code[copy].opcode in OBJECT_MOVES && (code[copy] as TwoRegisterInstruction).registerB == param &&
+        definitionsAt(copy, param) == setOf(-1)
 }
 
 /**
@@ -424,17 +459,21 @@ internal fun MutableMethod.injectGalleryToChat() {
     val intent = "v${site.intent}"
     val media = "v${site.media}"
     val list = "v${site.params}"
-    val hook = """
-        invoke-static {$intent, $media}, $GALLERY_CHAT_ITEM_CALL
-        move-result-object $list
-        if-eqz $list, :editor
-        new-instance $intent, $INSERT_PREVIEW
-        const/4 $media, 0x0
-        invoke-direct {$intent, $media, $list}, $INSERT_PREVIEW_INIT
-        invoke-static {v${site.chat}, $intent}, ${route.dispatcher}
-        sget-object $intent, ${site.unit}
-        return-object $intent
-    """.trimIndent()
+    // With the chat's register reused, the chat comes back out of the coroutine's field into the free media register.
+    val chat = if (site.chatField == null) "v${site.chat}" else media
+    val reread = site.chatField?.let { listOf("iget-object $media, v${site.chat}, $it", "check-cast $media, ${site.chatType}") }.orEmpty()
+    val hook = (listOf(
+        "invoke-static {$intent, $media}, $GALLERY_CHAT_ITEM_CALL",
+        "move-result-object $list",
+        "if-eqz $list, :editor",
+        "new-instance $intent, $INSERT_PREVIEW",
+        "const/4 $media, 0x0",
+        "invoke-direct {$intent, $media, $list}, $INSERT_PREVIEW_INIT",
+    ) + reread + listOf(
+        "invoke-static {$chat, $intent}, ${route.dispatcher}",
+        "sget-object $intent, ${site.unit}",
+        "return-object $intent",
+    )).joinToString("\n")
     val jump = site.jump
     if (jump == null) {
         addInstructionsWithLabels(at, hook, ExternalLabel("editor", getInstruction(at)))

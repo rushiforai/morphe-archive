@@ -32,6 +32,8 @@ public final class AmoledTheme {
 
     /** Zalo's stock dark layer background (ng95), used for Zinstant cards. */
     private static final int DARK_LAYER = 0xFF171717;
+    /** Dark grey header/bar fill occasionally sent by Zinstant payloads. */
+    private static final int DARK_BAR = 0xFF121212;
 
     private static final int BLACK = 0xFF000000;
 
@@ -43,7 +45,7 @@ public final class AmoledTheme {
 
     /** Called with every Zinstant background color before it is stored. */
     public static int zinstantBackground(int color) {
-        return color == DARK_LAYER ? BLACK : color;
+        return (color == DARK_LAYER || color == DARK_BAR) ? BLACK : color;
     }
 
     /** Group call: the root has no children yet, so the scrim goes to the bottom. */

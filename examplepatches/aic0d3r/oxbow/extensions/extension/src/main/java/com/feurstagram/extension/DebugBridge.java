@@ -60,8 +60,8 @@ public final class DebugBridge {
     private static final String LANDING_KEY = "landing_page";
 
     private static final String[] ACTIONS = {
-            "SET", "GET", "REMOVE", "DUMP", "NAV", "TRACE", "UPDATE", "WHATSNEW", "RESET", "RESTART", "SETTINGS", "PING",
-            "TREE", "CLICK", "TOUCH", "FIELDS",
+            "SET", "GET", "REMOVE", "DUMP", "NAV", "TRACE", "UPDATE", "WHATSNEW", "STARPROMPT",
+            "RESET", "RESTART", "SETTINGS", "PING", "TREE", "CLICK", "TOUCH", "FIELDS",
     };
 
     private static boolean sInstalled;
@@ -175,6 +175,8 @@ public final class DebugBridge {
                 return update();
             case "WHATSNEW":
                 return whatsNew();
+            case "STARPROMPT":
+                return starPrompt();
             case "TRACE":
                 sNetworkTrace = intent.getBooleanExtra("value", !sNetworkTrace);
                 return "network trace " + (sNetworkTrace ? "on (logcat -s FeurNet:I)" : "off");
@@ -665,6 +667,16 @@ public final class DebugBridge {
             if (activity != null) UpdateChecker.showLatestNotes(activity);
         });
         return "showing latest release notes";
+    }
+
+    private static String starPrompt() {
+        ViewGroup tabBar = sTabBar.get();
+        if (tabBar == null) return "ERROR no tab bar (open the app first)";
+        tabBar.post(() -> {
+            Context activity = Settings.getActivityContext(tabBar);
+            if (activity != null) UpdateChecker.showStarPrompt(activity);
+        });
+        return "showing star prompt";
     }
 
     private static String settings() {

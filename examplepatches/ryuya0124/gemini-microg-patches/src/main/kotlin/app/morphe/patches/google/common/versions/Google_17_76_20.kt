@@ -20,6 +20,7 @@ val google177620 = google177217.copy(
         "Authenticated chat, Secure Folder and the conversation warning hook remain unverified for this version"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Ldtco;"),
         HookId.GEMINI_LOCATION_FALLBACK to TargetSpec(
             className = "Lalyn;", methodName = "b",
             methodDescriptor = "(Lhist;)Ljava/lang/Object;", fieldName = "a", fieldType = "Landroid/content/Context;",

@@ -89,7 +89,10 @@ internal const val GMA_INTERSTITIAL = "android_ad_gma_interstitial"
  * killswitch reads as on and the experiment check says no, so the pin-click gate opens the pin at
  * once on its own killswitch path and no prefetch runs. That gate serves both triggers Pinterest
  * wires up, a related pin tapped on a closeup and a search result. The side-swipe trigger is
- * declared, but nothing hands it to the gate (14.44.0, 2026-11-14).
+ * declared, but nothing hands it to the gate (14.44.0, 2026-11-14). 14.47.0 moves the gate into the
+ * killswitch's class and wires up the side swipe through it; the result it builds there answers a
+ * killswitch read as on with its KILL_SWITCH result before any experiment check, so a swipe gets no
+ * ad either (2026-12-12).
  *
  * The four views keep their names in 14.39.0.
  */
@@ -254,8 +257,9 @@ private fun BytecodePatchContext.metaConsentCheck(): MutableMethod? {
  * method answering a boolean with no parameters that names [INTERSTITIAL_KILLSWITCH], and the
  * experiment check, the instance `(kind, Z)Z` naming [HOUSE_INTERSTITIAL] (through 14.45.0 it named
  * [GMA_INTERSTITIAL] too; 14.46.0's `w6o.b` answers yes for the Google kinds without asking). The
- * pin-click gate names the house experiment too, but it's static and answers nothing. Null, with a
- * warning, unless exactly one of each fits and each has a local register for its answer.
+ * pin-click gate names the house experiment too (from 14.47.0 its result builder does), but it
+ * answers no boolean. Null, with a warning, unless exactly one of each fits and each has a local
+ * register for its answer.
  */
 private fun BytecodePatchContext.interstitialChecks(): Pair<MutableMethod, MutableMethod>? {
     val reads = mutableListOf<Method>()

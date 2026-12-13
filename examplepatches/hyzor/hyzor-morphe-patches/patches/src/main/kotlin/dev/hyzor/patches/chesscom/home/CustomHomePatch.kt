@@ -27,6 +27,8 @@ private val REDESIGN_SECTIONS = listOf(
     "DailyGameSection(", "ActivityFeedSection(",
 )
 private const val ACTIVITIES = "Lcom/chess/home/play/RecommendedActivitiesSection;"
+/** 4.10.36 replaced the online-now users List with this interface (Loaded wraps it, NotLoaded is empty). */
+private const val ONLINE_NOW = "Lcom/chess/home/play/u3;"
 
 @Suppress("unused")
 val customHomePatch = patch(
@@ -49,7 +51,7 @@ val customHomePatch = patch(
                     val type = parameter.toString()
                     val method = when {
                         type == ACTIVITIES -> "recommendedActivities"
-                        type == "Ljava/util/List;" -> "onlineNow"
+                        type == ONLINE_NOW -> "onlineNow"
                         sectionPrefix(type) != null -> "section"
                         else -> return@mapIndexedNotNull null
                     }

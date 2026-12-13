@@ -1164,7 +1164,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "layouts": {
                         // Every shown, on-screen view that draws a Layout of its own rather than
-                        // being a TextView (PineDrama's X.0Oh1 draws captions and descriptions this
+                        // being a TextView (PineDrama's X.0Bjv draws captions and descriptions this
                         // way), with its class, place, size, text size in px and the layout's
                         // lines and width. How the caption size was shown to stay off the other
                         // text; the text itself never leaves the phone.
@@ -1219,13 +1219,13 @@ public final class Probe extends Instrumentation {
                     case "profileviewgates": {
                         // What PineDrama 47.0.3 checks before it reports a profile view
                         // (ProfilePlatformViewModel.a73 before ProfileViewerApiService.reportView),
-                        // read in this process: the feature gate X.0mpc.LIZ(), the under-16 flag,
+                        // read in this process: the feature gate X.0g3a.LIZ(), the under-16 flag,
                         // the viewer's "profile_view_history" privacy value (1 reports), the
-                        // cooldown flag X.0dOZ and the follower cap it replaces. Names are this
+                        // cooldown flag X.0XAf and the follower cap it replaces. Names are this
                         // build's; each read says what it found or why it could not.
                         StringBuilder out = new StringBuilder();
                         String[][] reads = {
-                                {"featureGate", "X.0mpc", "LIZ"},
+                                {"featureGate", "X.0g3a", "LIZ"},
                         };
                         for (String[] read : reads) {
                             try {
@@ -1236,7 +1236,7 @@ public final class Probe extends Instrumentation {
                             }
                         }
                         try {
-                            Object feature = loader.loadClass("X.07EE").getMethod("LIZIZ").invoke(null);
+                            Object feature = loader.loadClass("X.07qH").getMethod("LIZIZ").invoke(null);
                             out.append(" under16=").append(feature.getClass().getMethod("LIZIZ").invoke(feature));
                         } catch (Throwable failure) {
                             out.append(" under16=?(").append(failure.getClass().getSimpleName()).append(')');
@@ -1258,16 +1258,16 @@ public final class Probe extends Instrumentation {
                             out.append(" privacy=?(").append(failure.getClass().getSimpleName()).append(": ").append(failure.getMessage()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0dOZ").getField("LIZ").get(null);
+                            Object lazy = loader.loadClass("X.0XAf").getField("LIZ").get(null);
                             out.append(" cooldownFlag=").append(lazy.getClass().getMethod("getValue").invoke(lazy));
                         } catch (Throwable failure) {
                             out.append(" cooldownFlag=?(").append(failure.getClass().getSimpleName()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0mD7").getField("LIZIZ").get(null);
+                            Object lazy = loader.loadClass("X.0gEo").getField("LIZIZ").get(null);
                             Object config = lazy.getClass().getMethod("getValue").invoke(lazy);
                             Object cap = config == null ? null : config.getClass().getField("enabledMaxFollowers").get(config);
-                            Object me = loader.loadClass("X.0Hb5").getMethod("LIZ").invoke(null);
+                            Object me = loader.loadClass("X.0ZMq").getMethod("LIZ").invoke(null);
                             Object followers = me == null ? null : me.getClass().getField("historyMaxFollowerCount").get(me);
                             out.append(" followerCap=").append(cap == null ? "5000 (default)" : cap).append(" myHistoryMaxFollowers=").append(followers);
                         } catch (Throwable failure) {
@@ -2300,9 +2300,11 @@ public final class Probe extends Instrumentation {
                         Class<?> tools = loader.loadClass("app.morphe.extension.pinedrama.captions.CaptionTools");
                         Method clearNow = loader.loadClass("app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch")
                                 .getMethod("isClearDisplayNow");
-                        android.content.res.Resources resources = activity.getResources();
-                        int strip = resources.getIdentifier("dln", "id", activity.getPackageName());
-                        int drawn = resources.getIdentifier("dlu", "id", activity.getPackageName());
+                        // The extension's own names for the strip and its text, so a retarget moves both.
+                        Class<?> style = loader.loadClass("app.morphe.extension.pinedrama.captions.CaptionStyle");
+                        int strip = captionId(loader, activity, (String[]) staticField(style, "BACKGROUND_IDS"));
+                        int drawn = captionId(loader, activity, (String[]) staticField(style, "TEXT_IDS"));
+                        if (strip == 0 || drawn == 0) throw new IllegalStateException("caption ids not on this build");
                         int[] counts = new int[9];
                         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
                         long start = android.os.SystemClock.uptimeMillis();
@@ -2521,7 +2523,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "countformat": {
                         // One of PineDrama's static count formatters run with a count the check
-                        // picks, and the text it wrote: -e class X.01An -e method LIZIZ -e count
+                        // picks, and the text it wrote: -e class X.09me -e method LIZIZ -e count
                         // 123456. One that takes (long) gets just the count, one that takes
                         // (Aweme, long) the video on screen as well. A check can read what Show
                         // exact counts makes of a big count whatever the feed serves. The class
@@ -2574,7 +2576,7 @@ public final class Probe extends Instrumentation {
                         // sibling LIZIZ skips that. -e set N writes N, which the next start applies;
                         // -e set unset removes it.
                         String storeClass = intent.getStringExtra("store");
-                        if (storeClass == null) storeClass = "X.02TQ";
+                        if (storeClass == null) storeClass = "X.0NdO";
                         String storeMethod = intent.getStringExtra("method");
                         if (storeMethod == null) storeMethod = "LIZJ";
                         Method factory = loader.loadClass(storeClass)
@@ -4559,21 +4561,30 @@ public final class Probe extends Instrumentation {
             return String.valueOf(System.currentTimeMillis() / 1000 - ((Number) createTime).longValue());
         }
 
-        /** PineDrama's caption strip shown, with the view that draws its cue visible at a height. */
+        /** The first of the extension's caption names that this build defines, through BuildNames. */
+        private static int captionId(ClassLoader loader, android.app.Activity activity, String[] names) throws Exception {
+            Method entry = loader.loadClass("app.morphe.extension.shared.BuildNames").getMethod("entryName", String.class);
+            for (String name : names) {
+                Object own = entry.invoke(null, name);
+                int id = own == null ? 0 : activity.getResources().getIdentifier((String) own, "id", activity.getPackageName());
+                if (id != 0) return id;
+            }
+            return 0;
+        }
+
+        /** PineDrama's caption strip shown, with its caption text visible at a height inside it. */
         private static boolean captionDrawn(int strip, int drawn) throws Exception {
             if (strip == 0 || drawn == 0) return false;
             java.util.ArrayDeque<android.view.View> pending = new java.util.ArrayDeque<>(windowRoots());
             while (!pending.isEmpty()) {
                 android.view.View view = pending.removeFirst();
+                if (view.getId() == strip && view.isShown()) {
+                    android.view.View text = view.findViewById(drawn);
+                    if (text != null && text != view && text.isShown() && text.getHeight() > 0) return true;
+                }
                 if (!(view instanceof android.view.ViewGroup)) continue;
                 android.view.ViewGroup group = (android.view.ViewGroup) view;
-                boolean isStrip = view.getId() == strip && view.isShown();
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    android.view.View child = group.getChildAt(i);
-                    if (isStrip && child.getId() == drawn && child.getVisibility() == android.view.View.VISIBLE
-                            && child.getHeight() > 0) return true;
-                    pending.add(child);
-                }
+                for (int i = 0; i < group.getChildCount(); i++) pending.add(group.getChildAt(i));
             }
             return false;
         }
@@ -4612,7 +4623,7 @@ public final class Probe extends Instrumentation {
                 if (readOnly) return;
                 // 47.5.3's reset callback: LIZ() when the timeout runs out, LIZIZ(installInfo)
                 // when new install info arrives.
-                Class<?> callbackType = loader.loadClass("X.07DP");
+                Class<?> callbackType = loader.loadClass("X.0am1");
                 final java.util.concurrent.CountDownLatch answered = new java.util.concurrent.CountDownLatch(1);
                 final String[] outcome = {"no answer"};
                 Object callback = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[]{callbackType},

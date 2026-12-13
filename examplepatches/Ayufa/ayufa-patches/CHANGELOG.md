@@ -1,3 +1,15 @@
+## [1.8.2](https://github.com/Ayufa/ayufa-patches/compare/v1.8.1...v1.8.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **simeji:** fix VIP spoofing on Android 8 and cover additional 23.8 VIP/Pro checks ([0c30a8a](https://github.com/Ayufa/ayufa-patches/commit/0c30a8aca57b7ce9829e0c97f673cd8a26e4d014))
+
+## [1.8.2-dev.1](https://github.com/Ayufa/ayufa-patches/compare/v1.8.1...v1.8.2-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **simeji:** fix VIP spoofing on Android 8 and cover additional 23.8 VIP/Pro checks ([0c30a8a](https://github.com/Ayufa/ayufa-patches/commit/0c30a8aca57b7ce9829e0c97f673cd8a26e4d014))
+
 ## [1.8.1](https://github.com/Ayufa/ayufa-patches/compare/v1.8.0...v1.8.1) (2026-12-08)
 
 ### 🐛 Bug Fixes

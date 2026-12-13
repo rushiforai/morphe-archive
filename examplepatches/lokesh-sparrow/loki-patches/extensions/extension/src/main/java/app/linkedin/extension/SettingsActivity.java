@@ -472,9 +472,13 @@ public class SettingsActivity extends Activity {
             });
         }
         page.act("Copy report", "Puts the report on the clipboard, to paste into a GitHub issue or a chat. " +
-                "Links and IDs are stripped.", this::copyDiagnosticReport);
+                "Links and IDs are stripped. A full copy is saved to Downloads/Loki Patches at the same time.",
+                this::copyDiagnosticReport);
         page.act("Share report", "Sends the report to WhatsApp, Gmail, Telegram or any other app.",
                 this::shareDiagnosticReport);
+        page.act("Save report to file", "Writes the full report - the whole log and the app's own warnings - to "
+                + "Downloads/Loki Patches, keeping this app's newest 10 reports. Nothing is cut to fit a paste.",
+                this::saveDiagnosticReport);
         page.act("Clear log", "Deletes the saved log.", this::clearDiagnosticLog);
         return page;
     }
@@ -1477,17 +1481,39 @@ public class SettingsActivity extends Activity {
     // region Backup and diagnostics
 
     private String diagnosticReport() {
+        return shortReport();
+    }
+
+    /** What the clipboard gets: the newest lines only, short enough to paste. */
+    private String shortReport() {
         return linkedIn ? Diagnostics.report(this) : LokiLog.report(this);
     }
 
+    /** What a file gets: nothing cut. */
+    private String fullReport() {
+        return linkedIn ? Diagnostics.report(this, true) : LokiLog.report(this, true);
+    }
+
+    /** Keeps a copy on disk, so a report outlives the clipboard, the log and an app update. */
+    private String saveReportCopy() {
+        return app.loki.extension.ReportFiles.save(this, appName(), getPackageName(), fullReport());
+    }
+
+    /**
+     * Both at once: on the clipboard for a quick paste, and in Downloads/Loki Patches for later. Every app the menu
+     * runs in writes its own file, named after the app, into the same folder.
+     */
     private void copyDiagnosticReport() {
         try {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(ClipData.newPlainText(BRAND, diagnosticReport()));
-            toast("Report copied — paste it into your bug report.");
+            clipboard.setPrimaryClip(ClipData.newPlainText(BRAND, shortReport()));
         } catch (Exception e) {
             toast("Couldn't copy the report");
+            return;
         }
+        String where = saveReportCopy();
+        toast(where == null ? "Report copied — paste it into your bug report."
+                : "Report copied, and saved to " + where);
     }
 
     private void shareDiagnosticReport() {
@@ -1499,6 +1525,37 @@ public class SettingsActivity extends Activity {
             startActivity(Intent.createChooser(send, tr("Share report")));
         } catch (Exception e) {
             toast("Couldn't share the report");
+        }
+    }
+
+    /** Saves the full report straight to Downloads/Loki Patches; the picker only when that is refused. */
+    private void saveDiagnosticReport() {
+        String where = saveReportCopy();
+        if (where != null) {
+            toast("Report saved to " + where);
+            return;
+        }
+        String app = appName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+        String time = new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date());
+        Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        save.addCategory(Intent.CATEGORY_OPENABLE);
+        save.setType("text/plain");
+        save.putExtra(Intent.EXTRA_TITLE, "loki-" + app + "-report-" + time + ".txt");
+        try {
+            startActivityForResult(save, REQUEST_SAVE_REPORT);
+        } catch (Exception e) {
+            toast("No app can save files on this phone");
+        }
+    }
+
+    private void writeReport(Uri file) {
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+            if (out == null) throw new IllegalStateException("no stream");
+            String text = fullReport();
+            out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            toast("Report saved");
+        } catch (Exception e) {
+            toast("Couldn't save the report");
         }
     }
 
@@ -1515,6 +1572,7 @@ public class SettingsActivity extends Activity {
     private static final int REQUEST_IMPORT = 0x4C02;
     private static final int REQUEST_WORDS_BACKUP = 0x4C03;
     private static final int REQUEST_WORDS_RESTORE = 0x4C04;
+    private static final int REQUEST_SAVE_REPORT = 0x4C05;
 
     /** Gboard: the apps whose text boxes always get incognito; picked from the apps in the launcher. */
     void pickIncognitoApps() {
@@ -1680,6 +1738,8 @@ public class SettingsActivity extends Activity {
             readBackup(file);
         } else if (requestCode == REQUEST_WORDS_BACKUP) {
             writeGboardWords(file);
+        } else if (requestCode == REQUEST_SAVE_REPORT) {
+            writeReport(file);
         } else if (requestCode == REQUEST_WORDS_RESTORE) {
             readGboardWords(file);
         }

@@ -53,7 +53,7 @@ internal object MapsConstants {
     val COMPATIBILITY_MAPS = Compatibility(
         name = "Google Maps",
         packageName = PACKAGE_NAME,
-        description = "100% Clean-Room KazeXor Maps X0R: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+        description = "100% Clean-Room Maps Aurora: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x14B8A6,
         formFactor = FormFactor.MOBILE,
@@ -62,7 +62,7 @@ internal object MapsConstants {
             AppTarget(
                 version = MAPS_LATEST_VERSION,
                 versionCodes = SupportedAbi.entries.associateWith { MAPS_LATEST_VERSION_CODE },
-                minSdk = 32,
+                minSdk = 29,
             ),
             AppTarget(
                 version = null,

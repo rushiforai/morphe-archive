@@ -66,9 +66,9 @@ final class Inbox {
     }
     record AiCellShape(int label, int sources, int size, int menu, int menuSources, int registers) {}
     static final List<AiCellShape> AI_CELL_SHAPES = List.of(
-        new AiCellShape(GENERATE_AI_LABEL, 4, 107, GENERATE_MENU_LABEL, 1, 24),
-        // 588's armv7 builds: their own Generate label, and a render two instructions shorter (one call fewer for the tint).
-        new AiCellShape(GENERATE_AI_LABEL, 4, 105, GENERATE_MENU_LABEL_ARMV7, 1, 24));
+        new AiCellShape(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL, 1, 33),
+        // 590's 348023504: its own Generate label, the same render.
+        new AiCellShape(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL_504, 1, 33));
     record FoundAiCell(AiCell cell, Method render) {}
     static List<FoundAiCell> discoverAiCells(List<ClassDef> classes) {
         var byType = new HashMap<String, List<ClassDef>>();
@@ -79,19 +79,19 @@ final class Inbox {
         }
         var result = new ArrayList<FoundAiCell>();
         for (var cls : classes) {
-            int fields = 0; for (var f : cls.getFields()) if (f.getName().equals("A00") && f.getType().equals("I") && !AccessFlags.STATIC.isSet(f.getAccessFlags())) fields++;
+            int fields = 0; for (var f : cls.getFields()) if (f.getName().equals(AI_CELL_LABEL_FIELD) && f.getType().equals("I") && !AccessFlags.STATIC.isSet(f.getAccessFlags())) fields++;
             if (fields != 1) continue;
             String type = cls.getType();
             var ctors = new ArrayList<Method>();
             for (var m : cls.getMethods()) { var p = bubbleParameters(m);
-                if (m.getName().equals("<init>") && p.size() == 11 && p.getFirst().equals(BUBBLE_SESSION) && p.getLast().equals("I") &&
-                        p.subList(7, 9).equals(List.of("Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;"))) ctors.add(m); }
+                if (m.getName().equals("<init>") && p.size() == AI_CELL_PARAMETERS && p.getFirst().equals(BUBBLE_SESSION) && p.getLast().equals("I") &&
+                        p.subList(8, 10).equals(List.of("Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;"))) ctors.add(m); }
             if (ctors.size() != 1) continue;
             var ctor = ctors.getFirst(); var b = instructions(ctor);
-            if (AccessFlags.STATIC.isSet(ctor.getAccessFlags()) || ctor.getImplementation() == null || ctor.getImplementation().getRegisterCount() != 12 || b.size() != 15 ||
-                    b.get(5).getOpcode() != Opcode.IPUT || !(b.get(5) instanceof TwoRegisterInstruction store) || store.getRegisterA() != 11 || store.getRegisterB() != 0 ||
-                    !Objects.equals(ref(b.get(5)), type + "->A00:I") || b.stream().filter(i -> Objects.equals(ref(i), type + "->A00:I")).count() != 1 ||
-                    b.subList(0, 5).stream().anyMatch(i -> mediaWrites(i, 0) || mediaWrites(i, 11)) ||
+            if (AccessFlags.STATIC.isSet(ctor.getAccessFlags()) || ctor.getImplementation() == null || ctor.getImplementation().getRegisterCount() != AI_CELL_PARAMETERS + 1 || b.size() != AI_CELL_PARAMETERS + 4 ||
+                    b.get(5).getOpcode() != Opcode.IPUT || !(b.get(5) instanceof TwoRegisterInstruction store) || store.getRegisterA() != AI_CELL_PARAMETERS || store.getRegisterB() != 0 ||
+                    !Objects.equals(ref(b.get(5)), type + "->" + AI_CELL_LABEL_FIELD + ":I") || b.stream().filter(i -> Objects.equals(ref(i), type + "->" + AI_CELL_LABEL_FIELD + ":I")).count() != 1 ||
+                    b.subList(0, 5).stream().anyMatch(i -> mediaWrites(i, 0) || mediaWrites(i, AI_CELL_PARAMETERS)) ||
                     b.stream().anyMatch(i -> i instanceof OffsetInstruction) || !ctor.getImplementation().getTryBlocks().isEmpty()) continue;
             if (byType.get(type).size() != 1) continue;
             var own = new ArrayList<Method>();
@@ -160,7 +160,7 @@ final class Inbox {
             if (Set.of(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE).contains(instruction.getOpcode()) && instruction instanceof ReferenceInstruction r &&
                     r.getReference() instanceof MethodReference m && m.getDefiningClass().equals(cell.type()) && m.getName().equals("<init>")) {
                 var args = bubbleArgs(instruction);
-                return m.getParameterTypes().size() == 11 && m.getParameterTypes().getLast().toString().equals("I") && !args.isEmpty() && args.getLast() == register;
+                return m.getParameterTypes().size() == AI_CELL_PARAMETERS && m.getParameterTypes().getLast().toString().equals("I") && !args.isEmpty() && args.getLast() == register;
             }
             if (instruction instanceof OffsetInstruction || mediaWrites(instruction, register) || MEDIA_EXITS.contains(instruction.getOpcode())) return false;
             i++;
@@ -416,7 +416,7 @@ final class Inbox {
     static int[] communityLayout(Method invoke) {
         if(invoke.getImplementation()==null || AccessFlags.STATIC.isSet(invoke.getAccessFlags())) return null;
         return switch(invoke.getImplementation().getRegisterCount()) {
-            case 21 -> new int[]{63,15,-1,0,0,3,9};
+            case 21 -> new int[]{60,15,-1,0,0,3,9};
             case 22 -> new int[]{76,2,18,2,0,1,11};
             default -> null;
         };
@@ -580,7 +580,7 @@ final class Inbox {
         require(owner.equals(folderGetter.getDefiningClass()) && AccessFlags.PUBLIC.isSet(classes.get(owner).getAccessFlags()) && AccessFlags.PUBLIC.isSet(folderGetter.getAccessFlags()) && !AccessFlags.STATIC.isSet(folderGetter.getAccessFlags()),"current native folder getter inaccessible");
         var folderCode=instructions(folderGetter);
         require(folderGetter.getParameterTypes().isEmpty() && folderGetter.getImplementation().getRegisterCount()==3 &&
-            folderCode.stream().map(Instruction::getOpcode).toList().equals(List.of(Opcode.IGET_OBJECT,Opcode.CONST_STRING,Opcode.INVOKE_INTERFACE,Opcode.MOVE_RESULT,Opcode.IF_EQZ,
+            folderCode.stream().map(i->i.getOpcode()==Opcode.CONST_STRING_JUMBO?Opcode.CONST_STRING:i.getOpcode()).toList().equals(List.of(Opcode.IGET_OBJECT,Opcode.CONST_STRING,Opcode.INVOKE_INTERFACE,Opcode.MOVE_RESULT,Opcode.IF_EQZ,
                 Opcode.IGET_OBJECT,Opcode.RETURN_OBJECT,Opcode.SGET_OBJECT,Opcode.IF_NEZ,Opcode.MONITOR_ENTER,Opcode.SGET_OBJECT,Opcode.IF_NEZ,Opcode.SGET_OBJECT,
                 Opcode.SPUT_OBJECT,Opcode.MONITOR_EXIT,Opcode.GOTO,Opcode.MOVE_EXCEPTION,Opcode.MONITOR_EXIT,Opcode.THROW,Opcode.SGET_OBJECT,Opcode.RETURN_OBJECT)) &&
             calls(folderGetter).stream().map(this::id).toList().equals(List.of("Ljava/util/Set;->contains(Ljava/lang/Object;)Z")) &&
@@ -612,7 +612,7 @@ final class Inbox {
         // v0 and v1 free.
         var layout=communityLayout(invoke);
         require(layout!=null,"presentation body shape changed");
-        require(listReads.size()==2 && listReads.get(0)==5 && listReads.get(1)==layout[0],"presentation read shape changed: "+listReads);
+        require(listReads.size()==2 && listReads.get(0)==5 && listReads.get(1)==layout[0],"presentation read shape changed: "+listReads+" in "+id(invoke)+" registers "+invoke.getImplementation().getRegisterCount());
         int secondRead=listReads.get(1), listRegister=layout[1];
         require(hasString(invoke,"searchBarSection") && code.get(secondRead) instanceof TwoRegisterInstruction read && read.getRegisterA()==listRegister && read.getRegisterB()==4,"header or local presentation read changed");
         int aliasAt=-1, sinkAt, passed;
@@ -700,6 +700,7 @@ final class Inbox {
     static final String INBOX_ITEMS_TRACE = "ThreadListItemSupplierImplementation.getInboxItems";
     static final String INBOX_SUBSCRIBE_WARNING =
         "useSecondaryParentThreadKey set without a parentThreadKey; folder read falls back to the full Meta AI inbox";
+    static final Set<List<String>> INBOX_SUBSCRIBE_PARAMS = Set.of(List.of(INBOX_SUPPLIER, "Z"), List.of(INBOX_SUPPLIER, FUNCTION0, "Z"));
 
     static String inboxString(Instruction i) {
         return i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference sr ? sr.getString() : null;
@@ -752,9 +753,10 @@ final class Inbox {
         for (var m : supplier.getMethods())
             if (AccessFlags.STATIC.isSet(m.getAccessFlags()) && !"V".equals(m.getReturnType()) && inboxParams(m).equals(List.of(INBOX_SUPPLIER, "Z")) &&
                 instructions(m).stream().anyMatch(i -> INBOX_SUBSCRIBE_WARNING.equals(inboxString(i)))) helpers.add(hookId(m));
+        // 589's subscribe call and observer also carry a Function0 the observer runs once rows arrive; stock's retries pass null.
         Method subscribe = null;
         for (var m : supplier.getMethods()) {
-            if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType()) || !inboxParams(m).equals(List.of(INBOX_SUPPLIER, "Z")) ||
+            if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType()) || !INBOX_SUBSCRIBE_PARAMS.contains(inboxParams(m)) ||
                 instructions(m).stream().noneMatch(i -> INBOX_SUBSCRIBE_WARNING.equals(inboxString(i)) ||
                     (i.getOpcode() == Opcode.INVOKE_STATIC && helpers.contains(ref(i))))) continue;
             if (subscribe != null) return null;
@@ -762,12 +764,14 @@ final class Inbox {
         }
         if (subscribe == null) return null;
         var body = instructions(subscribe);
+        boolean withDone = inboxParams(subscribe).size() == 3;
+        var observerParams = withDone ? List.of(INBOX_SUPPLIER, FUNCTION0, "I") : List.of(INBOX_SUPPLIER, "I");
         // The observer has a class of its own, built from the supplier and the subscription's generation. Mirrors OBSERVER_INIT in InboxRefresh.kt.
         int at = -1;
         for (int i = 0; i < body.size(); i++) {
             if (body.get(i).getOpcode() == Opcode.INVOKE_DIRECT && body.get(i) instanceof ReferenceInstruction ri &&
                 ri.getReference() instanceof MethodReference mr && "<init>".equals(mr.getName()) && "V".equals(mr.getReturnType()) &&
-                inboxParams(mr).equals(List.of(INBOX_SUPPLIER, "I"))) {
+                inboxParams(mr).equals(observerParams)) {
                 if (at >= 0) return null;
                 at = i;
             }
@@ -775,7 +779,7 @@ final class Inbox {
         if (at < 1 || body.get(at - 1).getOpcode() != Opcode.NEW_INSTANCE) return null;
         var init = (FiveRegisterInstruction) body.get(at);
         var observerType = ((TypeReference) ((ReferenceInstruction) body.get(at - 1)).getReference()).getType();
-        if (init.getRegisterCount() != 3 || register(body.get(at - 1)) != init.getRegisterC() ||
+        if (init.getRegisterCount() != observerParams.size() + 1 || register(body.get(at - 1)) != init.getRegisterC() ||
             !observerType.equals(((MethodReference) ((ReferenceInstruction) body.get(at)).getReference()).getDefiningClass())) return null;
         var observer = byType.get(observerType);
         if (observer == null) return null;
@@ -942,6 +946,7 @@ final class Inbox {
         var anchors = new ArrayList<Method>();
         var shared = new HashSet<String>();
         var getters = new HashSet<String>();
+        var own = new HashSet<String>();
         for (var cls : classes) for (var method : cls.getMethods()) {
             if (method.getImplementation() == null) continue;
             boolean reads = false, anchor = false;
@@ -954,7 +959,11 @@ final class Inbox {
                 readers.add(method);
                 if (emojiDrawerGetter(method)) {
                     if (AccessFlags.STATIC.isSet(method.getAccessFlags())) getters.add(hookId(method));
-                    else for (var iface : cls.getInterfaces()) shared.add(iface + "->" + method.getName() + "()Z");
+                    else {
+                        // 590's renderer calls its instance getter straight.
+                        own.add(hookId(method));
+                        for (var iface : cls.getInterfaces()) shared.add(iface + "->" + method.getName() + "()Z");
+                    }
                 }
             }
             if (anchor) anchors.add(method);
@@ -963,6 +972,7 @@ final class Inbox {
         var anchor = hookId(anchors.get(0));
         boolean linked = readers.stream().anyMatch(reader -> hookId(reader).equals(anchor)) || instructions(anchors.get(0)).stream().anyMatch(i ->
             (i.getOpcode() == Opcode.INVOKE_STATIC && getters.contains(((ReferenceInstruction) i).getReference().toString())) ||
+            (i.getOpcode() == Opcode.INVOKE_VIRTUAL && own.contains(((ReferenceInstruction) i).getReference().toString())) ||
             (i.getOpcode() == Opcode.INVOKE_INTERFACE && shared.contains(((ReferenceInstruction) i).getReference().toString())));
         return linked ? readers : List.of();
     }

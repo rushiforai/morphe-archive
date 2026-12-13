@@ -29,6 +29,7 @@ class SmartShuffleHookTest {
         assertTrue(supportsSmartShuffle("9.15.51"))
         assertTrue(supportsSmartShuffle("9.40.51"))
         assertTrue(supportsSmartShuffle("9.45.51"))
+        assertTrue(supportsSmartShuffle("9.50.51"))
     }
 
     @Test

@@ -85,9 +85,7 @@ final class RowMarks {
             // Analytics, crash and ad tracker reports held back.
             Settings.DISABLE_ANALYTICS.key,
             // Account safety puzzles skipped while browsing.
-            Settings.HIDE_CAPTCHA_POPUPS.key,
-            // Unsent messages kept against the sender's recall.
-            Settings.KEEP_UNSENT_MESSAGES.key)));
+            Settings.HIDE_CAPTCHA_POPUPS.key)));
 
     /** The red on the dark look: Material's error at tone 60, 5.3:1 on the black page. */
     static final int DARK_RED = 0xFFFF5449;

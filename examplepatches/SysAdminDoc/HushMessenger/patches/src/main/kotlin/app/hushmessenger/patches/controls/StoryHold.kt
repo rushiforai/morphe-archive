@@ -81,7 +81,21 @@ internal fun findStoryHold(classes: Iterable<ClassDef>): List<Method> {
         it.name == advance.callback.name && it.parameterTypes.map { type -> type.toString() } == advance.callback.parameterTypes.map { type -> type.toString() } &&
             it.returnType == advance.callback.returnType
     } ?: return emptyList()
-    return if (callback.isStoryAdvanceCallback()) listOf(completion) else emptyList()
+    if (callback.implementation != null) return if (callback.isStoryAdvanceCallback()) listOf(completion) else emptyList()
+    // 590 makes the callback abstract: then every subclass's override has to move the viewer on.
+    val byType = all.associateBy { it.type }
+    fun extendsCallbackClass(cls: ClassDef): Boolean {
+        var parent = cls.superclass
+        while (parent != null) {
+            if (parent == callback.definingClass) return true
+            parent = byType[parent]?.superclass
+        }
+        return false
+    }
+    val overrides = all.filter(::extendsCallbackClass).flatMap { cls ->
+        cls.methods.filter { it.name == callback.name && it.parameterTypes.map(Any::toString) == callback.parameterTypes.map(Any::toString) && it.returnType == callback.returnType }
+    }
+    return if (overrides.isNotEmpty() && overrides.all { it.isStoryAdvanceCallback() }) listOf(completion) else emptyList()
 }
 
 internal fun MutableMethod.validateStoryHold(): StoryAdvance = storyAdvance() ?: storyHoldChanged("no hand-off to hold in ${hookId()}")

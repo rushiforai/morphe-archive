@@ -39,7 +39,8 @@ import app.hushtumblr.extension.tumblr.settings.TextSettings;
  * <p>Row heights aren't known when the rows are picked, so each row counts as an estimate in lines
  * of text: a text block by its length, an image row by how many images share it, a video as one
  * video. A post is long when its rows past the cap add up to {@link #minHidden} lines or more, so
- * a post that only just runs over stays whole. The first row always stays.
+ * a post that only just runs over stays whole. The first row always stays. With Don't count photos
+ * on, images take none of the length ({@link #countsPhotos}).
  *
  * <p>A reblog trail entry is cut a different way, see {@link #trail}: Tumblr builds each entry once,
  * with its author's cut, and every screen reads that cut, so the extension answers the cut instead.
@@ -283,19 +284,29 @@ public final class LongPosts {
     static int keep(List<?> rows) {
         int cap = cap();
         int least = minHidden(cap);
+        boolean photos = countsPhotos();
         int count = rows.size();
         int kept = 0;
         long used = 0;
         while (kept < count) {
-            int lines = lines(rows.get(kept));
+            int lines = lines(rows.get(kept), photos);
             if (kept > 0 && used + lines > cap) break;
             used += lines;
             kept++;
         }
         if (kept >= count) return -1;
         long hidden = 0;
-        for (int at = kept; at < count && hidden < least; at++) hidden += lines(rows.get(at));
+        for (int at = kept; at < count && hidden < least; at++) hidden += lines(rows.get(at), photos);
         return hidden < least ? -1 : kept;
+    }
+
+    /**
+     * Whether images count toward the length. They don't with Don't count photos on (#28): a row of
+     * images then takes none of it, so a post of pictures stays whole and a post is cut for its text
+     * alone. A cut still keeps only the first rows, so an image under the cut waits behind Read more.
+     */
+    static boolean countsPhotos() {
+        return !Settings.LONG_POSTS_SKIP_PHOTOS.get();
     }
 
     /**
@@ -313,8 +324,17 @@ public final class LongPosts {
         return TextSettings.LONG_POST_SIZES.contains(size) ? Integer.parseInt(size) : CAP;
     }
 
-    /** About how many lines of text [row] is as tall as. */
+    /** About how many lines of text [row] is as tall as, images counted. */
     static int lines(@Nullable Object row) {
+        return lines(row, true);
+    }
+
+    /**
+     * About how many lines of text [row] is as tall as. Without [photos], its images count for
+     * nothing: a row of images alone is no lines, and one with text or a video beside them is as tall
+     * as that.
+     */
+    static int lines(@Nullable Object row, boolean photos) {
         List<?> blocks = blocksOf(row);
         if (blocks.isEmpty()) return OTHER;
         int images = 0;
@@ -331,6 +351,7 @@ public final class LongPosts {
             else if (kind == PostRules.Kind.PHOTO) images++;
             else most = Math.max(most, OTHER);
         }
+        if (images > 0 && !photos) return most;
         // Images in one row share its width, so each is that much shorter.
         if (images > 0) most = Math.max(most, Math.max(OTHER, IMAGE / images));
         return most == 0 ? OTHER : most;

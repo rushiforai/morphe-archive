@@ -45,7 +45,10 @@ import io.github.sabopura.violatv.core.Trace;
  */
 public final class Layer extends Drawable implements Runnable {
     public static final int WHITE = 0xFFFFFFFF;
+    public static final int BLACK = 0xFF000000;
     public static final int PURPLE = 0xFFBF94FF;
+    /** Text darker than this (BT.601 perceived luminance, 0-255) gets a white outline instead of black. */
+    static final int DARK_MAX_LUMINANCE = 64;
     /** An image's height, and how far above the text's baseline it reaches, in text sizes. */
     static final float IMAGE_HEIGHT = 1.2f, IMAGE_RISE = 1f;
     /** How much of their opacity the messages keep while the player's controls show, and how long they take to fade there or back. */
@@ -193,7 +196,13 @@ public final class Layer extends Drawable implements Runnable {
         return player.isAttachedToWindow();
     }
 
-    /** Sends [line] across, in purple when [highlight]; dropped when every lane is busy. */
+    /** The application context of this layer's player, or null. */
+    Context appContext() {
+        Context context = player.getContext();
+        return context == null ? null : context.getApplicationContext();
+    }
+
+    /** Sends [line] across, in purple when [highlight] or the chosen text color; dropped when every lane is busy. */
     void add(Line line, boolean highlight) {
         if (!player.isAttachedToWindow()) {
             leave();
@@ -210,7 +219,7 @@ public final class Layer extends Drawable implements Runnable {
             letWait();
         }
         long now = SystemClock.uptimeMillis();
-        Flight flight = new Flight(line, fill, size, highlight ? PURPLE : WHITE, now);
+        Flight flight = new Flight(line, fill, size, highlight ? PURPLE : textColor(), now);
         long duration = duration(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SPEED));
         int lane = freeLane(lanes, now, flight.width, this.width, duration, size, waitingLane);
         if (lane >= 0) fly(flight, lane);
@@ -312,12 +321,13 @@ public final class Layer extends Drawable implements Runnable {
         float size = fill.getTextSize();
         // The band as the view is now (turned, resized): a message whose lane no longer fits in it is left undrawn.
         int count = lanes(textSize());
-        outline.setAlpha(alpha);
         picture.setAlpha(alpha);
         for (Flight flight : flights) {
             if (flight.lane >= count) continue;
             float x = x(width, flight.width, now - flight.start, duration);
             float y = band[0] + (flight.lane + 1) * size * 1.25f;
+            outline.setColor(outlineColor(flight.color));
+            outline.setAlpha(alpha);
             fill.setColor(flight.color);
             fill.setAlpha(alpha);
             for (int i = 0; i < flight.texts.length; i++) {
@@ -412,12 +422,14 @@ public final class Layer extends Drawable implements Runnable {
 
     /** Takes every message in flight off the player (danmaku was turned off); the layer stays for the next ones. */
     void clear() {
+        DanmakuTranslate.reset();
         emptyLanes();
         invalidateSelf();
     }
 
     /** Stops flying and takes the layer off the video's view (the player left, or a newer layer took its place). */
     void leave() {
+        DanmakuTranslate.reset();
         Danmaku.left(this);
         player.removeOnAttachStateChangeListener(watch);
         emptyLanes();
@@ -562,6 +574,51 @@ public final class Layer extends Drawable implements Runnable {
             case "half": return 0.5f;
             default: return 1f;
         }
+    }
+
+    /** The chosen text color for regular danmaku messages (opaque; opacity has its own setting). */
+    public static int textColor() {
+        String picked = Settings.choice(Features.CHOICE_DANMAKU_CHAT_COLOR);
+        if (picked == null) return WHITE;
+        switch (picked) {
+            case "yellow": return 0xFFFFE066;
+            case "cyan": return 0xFF66E8FF;
+            case "green": return 0xFF7CFF8A;
+            case "pink": return 0xFFFF8AD8;
+            case "orange": return 0xFFFFA84C;
+            case "black": return BLACK;
+            case "custom":
+                String[] hex = Settings.words(Features.LIST_DANMAKU_CHAT_COLOR_HEX);
+                return hex.length == 0 ? WHITE : parseHex(hex[0]);
+            default: return WHITE;
+        }
+    }
+
+    /** Parses a hex color (#RGB, #RRGGBB, or #AARRGGBB, with or without #) into an opaque ARGB int, or [WHITE]. */
+    public static int parseHex(String raw) {
+        if (raw == null) return WHITE;
+        String s = raw.trim();
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.length() == 3) {
+            s = "" + s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+        } else if (s.length() == 8) {
+            s = s.substring(2);
+        }
+        if (s.length() != 6) return WHITE;
+        try {
+            return 0xFF000000 | Integer.parseInt(s, 16);
+        } catch (NumberFormatException invalid) {
+            return WHITE;
+        }
+    }
+
+    /** Uses a white outline for very dark text colors so they stay readable over dark video scenes, and black otherwise. */
+    public static int outlineColor(int color) {
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+        int luminance = (299 * r + 587 * g + 114 * b) / 1000;
+        return luminance < DARK_MAX_LUMINANCE ? WHITE : BLACK;
     }
 
     @Override

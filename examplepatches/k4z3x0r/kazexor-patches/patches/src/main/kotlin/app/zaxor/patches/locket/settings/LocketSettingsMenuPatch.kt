@@ -16,7 +16,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -27,6 +29,11 @@ import app.zaxor.patches.shared.isParamIntact
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_SETTINGS
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_BRIDGE_DISPATCHER_CLASS
@@ -269,6 +276,182 @@ internal val locketSettingsMenuPatch = patch {
             }
         }
 
+        // Native 2.2.3+ Compose Settings entry row injection (Issue #116):
+        // Structurally resolve SettingsItem enum -> SUPPORT enum field -> SettingsRow composable ->
+        // Support section lambda, and append a native Compose "Locket X0R" row right after SUPPORT
+        // reusing the existing icon/size/Composer registers (zero hardcoded R8 names or 0x7f IDs).
+        var nativeComposeSettingsRowInjected = false
+        val settingsEnumClinit = Fingerprint(
+            name = "<clinit>",
+            returnType = "V",
+            parameters = emptyList(),
+            strings = listOf("APP_ICON", "WIDGET_FRAME", "CAMERA_THEME", "SUGGESTION", "SUPPORT"),
+        ).methodOrNull
+        if (settingsEnumClinit != null) {
+            val enumType = settingsEnumClinit.definingClass
+            val clinitInsns = settingsEnumClinit.instructions
+            var supportFieldName: String? = null
+            val supportStrIdx = clinitInsns.indexOfFirst { insn ->
+                insn.opcode == Opcode.CONST_STRING &&
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "SUPPORT"
+            }
+            if (supportStrIdx >= 0) {
+                for (i in (supportStrIdx + 1)..minOf(clinitInsns.lastIndex, supportStrIdx + 8)) {
+                    if (clinitInsns[i].opcode == Opcode.SPUT_OBJECT) {
+                        val ref = (clinitInsns[i] as? ReferenceInstruction)?.reference as? FieldReference
+                        if (ref != null && ref.definingClass == enumType && ref.type == enumType) {
+                            supportFieldName = ref.name
+                            break
+                        }
+                    }
+                }
+            }
+            if (supportFieldName != null) {
+                var rowMethodClass: String? = null
+                var rowMethodName: String? = null
+                var rowMethodDesc: String? = null
+                classDefForEach { cls ->
+                    if (rowMethodClass != null) return@classDefForEach
+                    if (cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                        cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                        cls.type.startsWith("Lkotlin/")
+                    ) {
+                        return@classDefForEach
+                    }
+                    for (m in cls.methods) {
+                        if (!AccessFlags.PUBLIC.isSet(m.accessFlags) ||
+                            !AccessFlags.STATIC.isSet(m.accessFlags) ||
+                            !AccessFlags.FINAL.isSet(m.accessFlags) ||
+                            m.returnType != "V" ||
+                            m.parameterTypes.size != 13
+                        ) {
+                            continue
+                        }
+                        val params = m.parameterTypes
+                        if (params[0].toString() == enumType &&
+                            params[1].toString() == "I" &&
+                            params[2].toString() == "F" &&
+                            params[3].toString() == "F" &&
+                            params[4].toString() == "Lkotlin/jvm/functions/Function1;" &&
+                            params[5].toString() == "Ljava/lang/String;" &&
+                            params[6].toString() == "Ljava/lang/String;" &&
+                            params[7].toString() == "J" &&
+                            params[8].toString() == "Z" &&
+                            params[9].toString() == "Z" &&
+                            params[11].toString() == "I" &&
+                            params[12].toString() == "I"
+                        ) {
+                            rowMethodClass = cls.type
+                            rowMethodName = m.name
+                            rowMethodDesc = "(${params.joinToString("")})V"
+                            break
+                        }
+                    }
+                }
+                if (rowMethodClass != null && rowMethodName != null && rowMethodDesc != null) {
+                    val targetRowRef = "$rowMethodClass->$rowMethodName$rowMethodDesc"
+                    var supportCardType: String? = null
+                    classDefForEach { cls ->
+                        if (supportCardType != null) return@classDefForEach
+                        if (cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                            cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                            cls.type.startsWith("Lkotlin/")
+                        ) {
+                            return@classDefForEach
+                        }
+                        val matchesSupportCard = cls.methods.any { m ->
+                            m.name == "invoke" &&
+                                m.returnType == "Ljava/lang/Object;" &&
+                                m.parameterTypes.size == 2 &&
+                                m.implementation?.instructions?.toList()?.let { insns ->
+                                    val sgetIdx = insns.indexOfFirst { insn ->
+                                        insn.opcode == Opcode.SGET_OBJECT && run {
+                                            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                            ref != null && ref.definingClass == enumType && ref.name == supportFieldName
+                                        }
+                                    }
+                                    sgetIdx >= 0 && ((sgetIdx + 1)..minOf(insns.lastIndex, sgetIdx + 16)).any { idx ->
+                                        insns[idx].opcode == Opcode.INVOKE_STATIC_RANGE && run {
+                                            val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                                            ref != null && ref.definingClass == rowMethodClass && ref.name == rowMethodName
+                                        }
+                                    }
+                                } == true
+                        }
+                        if (matchesSupportCard) {
+                            supportCardType = cls.type
+                        }
+                    }
+                    val resolvedCardType = supportCardType
+                    if (resolvedCardType != null) {
+                        val cardClass = mutableClassDefBy(resolvedCardType)
+                        val invokeMethod = cardClass.methods.firstOrNull { m ->
+                            m.name == "invoke" &&
+                                m.returnType == "Ljava/lang/Object;" &&
+                                m.parameterTypes.size == 2 &&
+                                m.implementation != null
+                        }
+                        if (invokeMethod != null) {
+                            val insns = invokeMethod.instructions
+                            val sgetIdx = insns.indexOfFirst { insn ->
+                                insn.opcode == Opcode.SGET_OBJECT && run {
+                                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                    ref != null && ref.definingClass == enumType && ref.name == supportFieldName
+                                }
+                            }
+                            val callIdx = if (sgetIdx >= 0) {
+                                ((sgetIdx + 1)..minOf(insns.lastIndex, sgetIdx + 16)).firstOrNull { idx ->
+                                    insns[idx].opcode == Opcode.INVOKE_STATIC_RANGE && run {
+                                        val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                                        ref != null && ref.definingClass == rowMethodClass && ref.name == rowMethodName
+                                    }
+                                } ?: -1
+                            } else {
+                                -1
+                            }
+                            if (callIdx >= 0) {
+                                val rangeInsn = insns[callIdx] as? RegisterRangeInstruction
+                                if (rangeInsn != null && rangeInsn.registerCount == 14) {
+                                    val r0 = rangeInsn.startRegister
+                                    val rEnd = r0 + 13
+                                    if (rEnd < 256) {
+                                        invokeMethod.addInstructions(
+                                            callIdx + 1,
+                                            """
+                                                invoke-static {}, $LOCKET_PATCHES_ENTRY_CLASS->getNativeSettingsClickHandler()Ljava/lang/Object;
+                                                move-result-object v${r0 + 4}
+                                                check-cast v${r0 + 4}, Lkotlin/jvm/functions/Function1;
+                                                invoke-static {}, $LOCKET_PATCHES_ENTRY_CLASS->getNativeSettingsSubtitle()Ljava/lang/String;
+                                                move-result-object v${r0 + 5}
+                                                invoke-static {}, $LOCKET_PATCHES_ENTRY_CLASS->getNativeSettingsTitle()Ljava/lang/String;
+                                                move-result-object v${r0 + 6}
+                                                const/16 v$rEnd, 0x380
+                                                invoke-static/range {v$r0 .. v$rEnd}, $targetRowRef
+                                            """.trimIndent(),
+                                        )
+                                        nativeComposeSettingsRowInjected = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bake LocketPatchesEntry.isNativeSettingsEntryInstalled() -> true whenever an in-app
+        // Settings entry is installed (RN AccountManagementSheet OR Native 2.2.3+ Compose Support)
+        // so the floating "X0R" pill defaults to OFF and screenshots stay clean (#116).
+        if (intentModuleClass != null || nativeComposeSettingsRowInjected) {
+            runCatching { mutableClassDefBy(LOCKET_PATCHES_ENTRY_CLASS) }.getOrNull()?.methods
+                ?.firstOrNull { m ->
+                    m.name == "isNativeSettingsEntryInstalled" &&
+                        m.parameterTypes.isEmpty() &&
+                        m.returnType == "Z" &&
+                        m.implementation != null
+                }?.replaceInstruction(0, "const/4 v0, 0x1")
+        }
+
         // Passive MainActivity.dispatchTouchEvent observer for avatar long-press + grid quick toggle.
         ensureMainActivityTouchHooked(resolveMainActivityClass())
 
@@ -287,7 +470,7 @@ internal val locketSettingsMenuPatch = patch {
         }
 
         queueBundleMutations(
-            "Aurora X0R settings hub",
+            "Aurora settings hub",
             HermesMutation.RemoteConfigReturnConst(
                 functionName = "betaFeaturesEnabled",
                 getterMethodName = "getBoolean",

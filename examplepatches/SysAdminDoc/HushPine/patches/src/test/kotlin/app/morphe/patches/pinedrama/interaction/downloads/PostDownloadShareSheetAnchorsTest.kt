@@ -24,6 +24,8 @@ import org.junit.Test
 private const val SHEET_FRAGMENT =
     "Lcom/ss/android/ugc/aweme/internalshare/impl/fragment/DownloadAndShareFragment;"
 private const val SHEET_EVENT = "after_video_saved_share_to_nscreen"
+private const val DIALOG_FRAGMENT = "Landroidx/fragment/app/DialogFragment;"
+private val SHOW_PARAMETERS = listOf("Landroidx/fragment/app/FragmentManager;", "Ljava/lang/String;")
 private const val DOWNLOADS = "Lapp/morphe/extension/pinedrama/download/DownloadsPatch;"
 
 /**
@@ -45,11 +47,16 @@ class PostDownloadShareSheetAnchorsTest {
                 byShape.map { it.first.type to it.second.name },
                 byFingerprint.map { it.first.type to it.second.name },
             )
-            // It hands the sheet to the fragment manager itself, so leaving it shows nothing.
+            // It hands the sheet to the fragment manager itself, so leaving it shows nothing. The
+            // call is DialogFragment's show(FragmentManager, String), read by its shape since
+            // R8 renames AndroidX's members too (JQ on 48.2.3).
             assertTrue(
                 "$version: the show method no longer calls DialogFragment.show",
                 byShape.single().second.implementation!!.instructions.any {
-                    it.getReference<MethodReference>()?.let { call -> call.name == "show" && call.returnType == "V" } == true
+                    it.getReference<MethodReference>()?.let { call ->
+                        call.definingClass == DIALOG_FRAGMENT && call.returnType == "V" &&
+                            call.parameterTypes.map(CharSequence::toString) == SHOW_PARAMETERS
+                    } == true
                 },
             )
         }

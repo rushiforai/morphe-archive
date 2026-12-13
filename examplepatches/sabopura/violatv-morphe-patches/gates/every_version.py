@@ -28,18 +28,22 @@ usage: python -I gates/every_version.py <versions.json> <apks-dir> <out-dir> --s
 Writes <out-dir>/every-version.json and every-version.md (one row per version).
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import pathlib
+import queue
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import zipfile
 
 GATES = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(GATES))
+import emulator  # noqa: E402
 import localenv  # noqa: E402,F401  (this computer's folders, from gates/local.env)
 import slot  # noqa: E402
 import smoke  # noqa: E402
@@ -135,12 +139,27 @@ def patch(apkm, build, declared):
 
 
 def open_stream(serial, package, channel, shot):
-    """Opens the live [channel] by link in [package] and looks at it after 40 seconds: (the window in front, the
-    screen's views, the media sessions read twice 5 seconds apart). [shot] gets a screenshot."""
+    """Opens the live [channel] by link in [package] and polls up to 35 s until it plays (or shows Twitch's sign-in
+    screen), then confirms the playback position advances over 4 s: healthy versions finish in ~12-15 s instead of
+    waiting a fixed 40 s, while stalled versions still wait the full 35 s before failing."""
     smoke.adb(serial, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://www.twitch.tv/{channel}", "-p", package)
-    time.sleep(35)
-    before = sessions(smoke.adb(serial, "shell", "dumpsys", "media_session"), package)
-    time.sleep(5)
+    deadline = time.time() + 35
+    time.sleep(6)
+    focus, top, before = "", "", []
+    while True:
+        focus = next((line for line in smoke.adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line), "")
+        if asks_to_sign_in(focus):
+            top = smoke.adb(serial, "shell", "dumpsys", "activity", "top")
+            before = sessions(smoke.adb(serial, "shell", "dumpsys", "media_session"), package)
+            after = before
+            shot.write_bytes(subprocess.run([smoke.ADB, "-s", serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+            return focus, top, before, after
+        before = sessions(smoke.adb(serial, "shell", "dumpsys", "media_session"), package)
+        top = smoke.adb(serial, "shell", "dumpsys", "activity", "top")
+        if (PLAYER_VIEW in top and any(st == "PLAYING" for st, _ in before)) or time.time() >= deadline:
+            break
+        time.sleep(2.5)
+    time.sleep(4)
     after = sessions(smoke.adb(serial, "shell", "dumpsys", "media_session"), package)
     focus = next((line for line in smoke.adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line), "")
     top = smoke.adb(serial, "shell", "dumpsys", "activity", "top")
@@ -194,7 +213,13 @@ def on_device(serial, apkm, build, version, channel):
         launcher = smoke.adb(serial, "shell", "cmd", "package", "resolve-activity", "--brief", "-a",
                              "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", package).strip().splitlines()[-1]
         smoke.adb(serial, "shell", "am", "start", "--activity-clear-task", "-n", launcher)
-        time.sleep(15)
+        start_deadline = time.time() + 15
+        time.sleep(5)
+        while time.time() < start_deadline:
+            log_now = smoke.adb(serial, "logcat", "-d")
+            if f"I ViolaTV : started in {package};" in log_now or "FATAL EXCEPTION" in log_now:
+                break
+            time.sleep(1.5)
         if not smoke.adb(serial, "shell", "pidof", package).strip():
             problems.append("the app is not running after start")
         if channel:
@@ -276,14 +301,15 @@ def main(argv):
     parser.add_argument("versions")
     parser.add_argument("apks")
     parser.add_argument("out")
-    parser.add_argument("--serial")
+    parser.add_argument("--serial", help="one emulator serial, or comma-separated serials for parallel verification")
     parser.add_argument("--only", default="")
     parser.add_argument("--patch-only", action="store_true")
     a = parser.parse_args(argv[1:])
     declared = {d["version"] for d in json.loads(pathlib.Path(a.versions).read_text(encoding="utf-8"))}
     found = versions.apkms(a.apks)
     only = {v for v in a.only.split(",") if v}
-    unchecked = run_problems(found, only, a.serial, a.patch_only, a.apks)
+    serials = [s.strip() for s in (a.serial or "").split(",") if s.strip()]
+    unchecked = run_problems(found, only, ",".join(serials) if serials else None, a.patch_only, a.apks)
     if unchecked:
         for problem in unchecked:
             print(problem)
@@ -291,26 +317,34 @@ def main(argv):
         return 1
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    channel = None if a.patch_only or not a.serial else live_channel()
+    channel = None if a.patch_only or not serials else live_channel()
     results, every = [], set()
     # The newest first, for the features every older ledger must name; then the rest, oldest first.
     order = sorted(found)
     order = order[-1:] + order[:-1]
-    for key in order:
+    selected_keys = [key for key in order if not only or versions.text(key) in only or key == order[0]]
+
+    def patch_one(key):
         version = versions.text(key)
-        if only and version not in only and key != order[0]:
-            continue
         build = out / version
         result = {"version": version, "declared": version in declared, "problems": []}
-        results.append(result)
         code = patch(found[key], build, result["declared"])
         result["patched"] = code == 0
         if code != 0:
             result["problems"].append(f"patching failed (exit {code}, {build / 'patch.log'})")
-            continue
+            return key, build, result, None
         ledger = smoke.ledger(build / "patched.apk")
-        if key == order[0]:
-            every = set(ledger.get("applied") or {}) | set(ledger.get("skipped") or {})
+        return key, build, result, ledger
+
+    # 1. Patch the newest version first so [every] is known for all older versions.
+    newest_key, newest_build, newest_res, newest_ledger = patch_one(selected_keys[0])
+    if newest_ledger:
+        every = set(newest_ledger.get("applied") or {}) | set(newest_ledger.get("skipped") or {})
+
+    def finalize_patch(key, build, result, ledger):
+        version = versions.text(key)
+        if not result["patched"]:
+            return result
         if not every:
             result["problems"].append(f"the newest version ({versions.text(order[0])}) did not patch: the features its ledger names, "
                                       "which every version's must name, are unknown")
@@ -318,17 +352,85 @@ def main(argv):
         result["leftOut"] = len(ledger.get("skipped") or {})
         result["skipped"] = ledger.get("skipped") or {}
         result["problems"] += ledger_problems(version, ledger, every)
-        if a.serial and not a.patch_only and (not only or version in only):
-            # One version per turn on the emulator, so a run of an hour doesn't keep others out of it.
-            with slot.held(a.serial, f"every Twitch version ({version}) from {GATES.parent}"):
-                found_problems, result["stream"] = on_device(a.serial, found[key], build, version, channel)
+        return result
+
+    finalize_patch(newest_key, newest_build, newest_res, newest_ledger)
+
+    # 2. Pipeline: patch remaining versions on CPU (up to 4 parallel workers) while emulators verify ready APKs.
+    lock = threading.Lock()
+    ready_q = queue.Queue()
+
+    def record_done(result, build):
+        (build / "patched.apk").unlink(missing_ok=True)
+        with lock:
+            results.append(result)
+            write(out, results)
+            print(f"Twitch {result['version']}: applied {result.get('applied', 0)}, left out {result.get('leftOut', 0)}, "
+                  f"{result.get('device', 'not run')}{', stream ' + result['stream'] if result.get('stream') else ''}"
+                  f"{': ' + '; '.join(result['problems']) if result['problems'] else ''}", flush=True)
+
+    def needs_device(key, result):
+        version = versions.text(key)
+        return bool(serials and not a.patch_only and result["patched"] and (not only or version in only))
+
+    def enqueue_or_finish(key, build, result):
+        if needs_device(key, result):
+            ready_q.put((key, build, result))
+        else:
+            record_done(result, build)
+
+    enqueue_or_finish(newest_key, newest_build, newest_res)
+
+    def producer():
+        try:
+            rest = selected_keys[1:]
+            if len(rest) <= 1:
+                for key in rest:
+                    k, b, r, l = patch_one(key)
+                    finalize_patch(k, b, r, l)
+                    enqueue_or_finish(k, b, r)
+            else:
+                # 4 parallel Morphe patchers keep CPU fast without starving emulators (HANDOVER.md).
+                with ThreadPoolExecutor(max_workers=min(4, len(rest))) as pool:
+                    futs = [pool.submit(patch_one, key) for key in rest]
+                    for fut in futs:
+                        k, b, r, l = fut.result()
+                        finalize_patch(k, b, r, l)
+                        enqueue_or_finish(k, b, r)
+        finally:
+            for _ in (serials or [None]):
+                ready_q.put(None)
+
+    def consumer(serial):
+        while True:
+            item = ready_q.get()
+            if item is None:
+                break
+            key, build, result = item
+            version = versions.text(key)
+            with slot.held(serial, f"every Twitch version ({version}) from {GATES.parent}"):
+                emulator.refresh(serial)
+                found_problems, result["stream"] = on_device(serial, found[key], build, version, channel)
             result["device"] = "fail" if found_problems else "pass"
             result["problems"] += found_problems + stream_problems_of(result)
-        (build / "patched.apk").unlink(missing_ok=True)
-        write(out, results)  # after each version: a run stopped part way keeps what it found
-        print(f"Twitch {version}: applied {result['applied']}, left out {result['leftOut']}, "
-              f"{result.get('device', 'not run')}{', stream ' + result['stream'] if result.get('stream') else ''}"
-              f"{': ' + '; '.join(result['problems']) if result['problems'] else ''}", flush=True)
+            record_done(result, build)
+
+    if not serials or a.patch_only:
+        producer()
+    elif len(serials) == 1:
+        prod = threading.Thread(target=producer, daemon=True)
+        prod.start()
+        consumer(serials[0])
+        prod.join()
+    else:
+        prod = threading.Thread(target=producer, daemon=True)
+        prod.start()
+        with ThreadPoolExecutor(max_workers=len(serials)) as pool:
+            futs = [pool.submit(consumer, s) for s in serials]
+            for fut in futs:
+                fut.result()
+        prod.join()
+
     write(out, results)
     failed, unchecked, plays = verdict(results)
     if any(r.get("device") for r in results):

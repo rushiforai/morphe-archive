@@ -44,7 +44,7 @@ public final class MapsI18n {
         String clean = AuroraI18n.normalizeMode(mode);
         AuroraI18n.syncActiveLanguageMode(clean);
         if (ctx == null) return;
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANG, clean).commit();
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANG, clean).apply();
         if (!clean.equals(AuroraConfig.getLanguageMode(ctx)) || !AuroraConfig.hasLanguageModeStored(ctx)) {
             AuroraConfig.setLanguageMode(ctx, clean);
         }

@@ -44,10 +44,23 @@ final class CrashCapture implements Thread.UncaughtExceptionHandler {
     @Override
     public void uncaughtException(Thread thread, Throwable failure) {
         try {
+            String tName = thread != null ? thread.getName() : "unknown";
+            boolean isMain = "main".equals(tName);
+            try {
+                android.os.Looper mainLooper = android.os.Looper.getMainLooper();
+                if (mainLooper != null && thread != null) {
+                    isMain = (thread == mainLooper.getThread());
+                }
+            } catch (Throwable ignored) { }
+            if (app.zaxor.extension.zalo.backup.MapsMicroG.isMicrogVtmTeardownNpe(tName, isMain, failure)) {
+                ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, "MapsMicroG",
+                    "Contained MicroG VTM GLThread teardown NPE on " + tName);
+                return;
+            }
             if (failure != lastLogged) {
                 lastLogged = failure;
                 String labels = ZaxorLog.attribution().labels(Attribution.framesOf(failure));
-                ZaxorLog.fileNow('E', Patch.CORE, "CrashCapture", "uncaught exception in thread \"" + thread.getName() + "\"" + labels, failure);
+                ZaxorLog.fileNow('E', Patch.CORE, "CrashCapture", "uncaught exception in thread \"" + tName + "\"" + labels, failure);
             }
         } catch (Throwable ignored) {
             // Fall through to the original handler no matter what.

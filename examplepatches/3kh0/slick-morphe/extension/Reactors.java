@@ -21,10 +21,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -42,7 +44,7 @@ public final class Reactors {
           new ArrayBlockingQueue<>(64),
           r -> new Thread(r, "Slick-reactors"),
           new ThreadPoolExecutor.DiscardPolicy());
-  private static final List<WeakReference<Object>> repositories = new CopyOnWriteArrayList<>();
+  private static final List<WeakReference<Object>> stores = new CopyOnWriteArrayList<>();
   private static final LruCache<String, String> urls = new LruCache<>(2048);
   private static final LruCache<String, Long> tried = new LruCache<>(2048);
   private static final LruCache<String, Bitmap> faces =
@@ -53,14 +55,30 @@ public final class Reactors {
         }
       };
 
-  public static void repository(Object repository) {
-    repositories.removeIf(r -> r.get() == null);
-    repositories.add(new WeakReference<>(repository));
+  public static void store(Object store) {
+    stores.removeIf(r -> r.get() == null);
+    stores.add(new WeakReference<>(store));
+  }
+
+  // Reaction views are bound on the UI thread. Keep no strong references across screens.
+  private static final Set<Object> bound = Collections.newSetFromMap(new WeakHashMap<>());
+
+  static void refresh() {
+    for (Object view : new ArrayList<>(bound)) bind(view, true);
   }
 
   public static void bind(Object view) {
-    if (!Settings.enabled("who_reacted")) return;
+    bound.add(view);
+    bind(view, true);
+  }
+
+  private static void bind(Object view, boolean fetch) {
     try {
+      TextView count = (TextView) Host.get(view, "count");
+      if (!Settings.enabled("who_reacted")) {
+        render(count, Collections.emptyList(), 0);
+        return;
+      }
       Object model = Host.get(view, "viewModel");
       LinkedHashSet<String> ids = new LinkedHashSet<>();
       for (Object r : (Collection<?>) Host.get(model, "reactions"))
@@ -74,8 +92,8 @@ public final class Reactors {
         if (face != null) ready.add(face);
         else missing = true;
       }
-      render((TextView) Host.get(view, "count"), ready, ids.size() - shown.size());
-      if (missing) load(shown, new WeakReference<>(view), model);
+      render(count, ready, ids.size() - ready.size());
+      if (fetch && missing) load(shown, new WeakReference<>(view), model);
     } catch (ReflectiveOperationException | RuntimeException e) {
       Log.e("Slick", "Reaction hook failed", e);
     }
@@ -83,9 +101,14 @@ public final class Reactors {
 
   private static void render(TextView count, List<Bitmap> ready, int more) {
     CharSequence text = count.getText();
+    if (ready.isEmpty() && !(text instanceof Spanned)) return;
     SpannableStringBuilder s = new SpannableStringBuilder(text);
     Faces[] old = s.getSpans(0, s.length(), Faces.class);
-    if (old.length > 0) s.delete(s.getSpanStart(old[0]), s.length());
+    for (Faces span : old) {
+      int start = s.getSpanStart(span), end = s.getSpanEnd(span);
+      s.removeSpan(span);
+      s.delete(start, end);
+    }
     if (!ready.isEmpty()) {
       s.append('￼');
       s.setSpan(
@@ -103,32 +126,37 @@ public final class Reactors {
           Long last = tried.get(id);
           if (urls.get(id) == null && (last == null || now - last > 30_000)) need.add(id);
         }
-        for (String id : need) tried.put(id, now);
-        for (WeakReference<Object> ref : repositories) {
-          Object repository = ref.get();
-          if (repository == null || need.isEmpty()) continue;
-          Map<?, ?> users =
-              (Map<?, ?>)
-                  repository
-                      .getClass()
-                      .getMethod("getLocalUsersSync", Set.class)
-                      .invoke(repository, new LinkedHashSet<>(need));
-          for (Map.Entry<?, ?> e : users.entrySet()) {
-            String url = avatar(e.getValue());
-            if (url != null) urls.put(e.getKey().toString(), url);
-            need.remove(e.getKey().toString());
+        for (WeakReference<Object> ref : stores) {
+          Object store = ref.get();
+          if (store == null || need.isEmpty()) continue;
+          Object team = Host.get(Host.get(store, "loggedInOrg"), "team");
+          Object teamId =
+              Class.forName("slack.foundation.identity.TeamId").getMethod("getId").invoke(team);
+          Class<?> dao = Class.forName("slack.persistence.users.UserDao");
+          var lookup = dao.getMethod("blockingGetUser$default", dao, String.class, String.class);
+          for (Iterator<String> it = need.iterator(); it.hasNext(); ) {
+            String id = it.next();
+            tried.put(id, now);
+            Object user = Host.get(lookup.invoke(null, store, id, teamId), "obj");
+            if (user == null) continue;
+            String url = avatar(user);
+            if (url != null) {
+              urls.put(id, url);
+              it.remove();
+            }
           }
         }
-        boolean changed = false;
+        boolean available = false;
         for (String id : ids) {
           String url = urls.get(id);
-          if (url != null && faces.get(url) == null && download(url)) changed = true;
+          if (url != null && (faces.get(url) != null || download(url))) available = true;
         }
-        if (changed)
+        // Another row may have filled the cache while this one was queued.
+        if (available)
           main.post(() -> {
             Object v = view.get();
             try {
-              if (v != null && Host.get(v, "viewModel") == model) bind(v);
+              if (v != null && Host.get(v, "viewModel") == model) bind(v, false);
             } catch (ReflectiveOperationException e) {
               Log.e("Slick", "Reaction refresh failed", e);
             }

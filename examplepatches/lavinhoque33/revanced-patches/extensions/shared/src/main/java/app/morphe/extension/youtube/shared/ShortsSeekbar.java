@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-05.
+ * Modified by lavin33, 2026-12-04.
  *
  * The seekbar tracking was moved out of ShortsSponsorBlockController (Copyright (C) 2026 anddea)
  * so Shorts seeking no longer depends on SponsorBlock.
@@ -67,8 +68,20 @@ public final class ShortsSeekbar {
         seekbarVideoId = videoId;
     }
 
-    private static boolean isInsideReelTimeBar(View view) {
+    /**
+     * Overrides the resolved id of the Shorts timebar, which the host tests cannot resolve from resources.
+     */
+    public static void setReelTimeBarIdForTesting(int id) {
+        reelTimeBarId = id;
+    }
+
+    /**
+     * @return If the view is the seekbar of the Shorts timebar, which is inside the view with the id
+     *         {@code reel_time_bar}. The regular player draws the same seekbar class in other layouts.
+     */
+    public static boolean isInsideReelTimeBar(View view) {
         if (reelTimeBarId == 0) reelTimeBarId = ResourceUtils.getIdIdentifier("reel_time_bar");
+        if (reelTimeBarId == 0) return false;
 
         View ancestor = view;
         while (ancestor.getId() != reelTimeBarId) {

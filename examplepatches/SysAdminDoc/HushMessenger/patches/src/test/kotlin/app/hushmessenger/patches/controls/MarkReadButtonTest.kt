@@ -274,15 +274,20 @@ class MarkReadButtonTest {
         assertEquals(DETAILS_BUILD, recipe.details)
     }
 
-    // 586's bar hands the cap register straight to subList, with no move down from a higher register before the cut.
-    @Test fun onlyAThreeButtonCapInTheCutsOwnRegisterIsFound() {
+    // 589's arm64 bars hand the cap register straight to subList; its armv7 bars move it down from a high register first.
+    @Test fun onlyAThreeButtonCapReachingTheCutIsFound() {
         assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(markReadFixture(bar())))
         val four = BAR_BODY.replace("const/4 v5, 0x3", "const/4 v5, 0x4")
         assertTrue(four != BAR_BODY)
         assertTrue(found(markReadFixture(bar(four))).isEmpty())
-        // A cap moved down from another register before the cut, as 585's bars had it, no longer counts.
+        // v9 holds the 3 the bar loaded at its start, so one move down from it counts.
         val moved = BAR_BODY.replace("const/4 v5, 0x3", "move v5, v9")
-        assertTrue(found(markReadFixture(bar(moved))).isEmpty())
+        assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(markReadFixture(bar(moved))))
+        // A 4 moved down doesn't, nor does a 3 that takes two moves to get there.
+        val movedFour = BAR_BODY.replace("const/4 v5, 0x3", "const/4 v7, 0x4\nmove v5, v7")
+        assertTrue(found(markReadFixture(bar(movedFour))).isEmpty())
+        val twice = BAR_BODY.replace("const/4 v5, 0x3", "move v7, v9\nmove v5, v7")
+        assertTrue(found(markReadFixture(bar(twice))).isEmpty())
     }
 
     // 587's family B bar loads the video call tag from a Redex string table by key, not as a literal.
@@ -360,7 +365,6 @@ class MarkReadButtonTest {
         val walk = "invoke-virtual {v1}, $WALK"
         val ret = "return-object v0"
         val cases = mapOf(
-            "a factory that reassigns the chat" to markReadFixture(factoryMethod = factory(FACTORY_BODY.replace("const/4 v0, 0x0", "const/4 v0, 0x0\nmove-object p2, v0"))),
             "a factory with a second return" to markReadFixture(factoryMethod = factory(FACTORY_BODY.replace("move-result-object v1", "move-result-object v1\nif-eqz v1, :early").replace(ret, "$ret\n:early\n$ret"))),
             "a jump onto the factory's return" to markReadFixture(factoryMethod = factory(FACTORY_BODY.replace("const/4 v0, 0x0", "const/4 v0, 0x0\nif-eqz v0, :out").replace(ret, ":out\n$ret"))),
             "a factory list written after it's built" to markReadFixture(factoryMethod = factory(FACTORY_BODY.replace(ret, "move-object v0, p4\n$ret"))),
@@ -416,19 +420,35 @@ class MarkReadButtonTest {
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
-        val added = code.subList(FACTORY_SITE, FACTORY_SITE + 7)
-        assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC,
-            Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT), added.map { it.opcode })
-        // The session, chat and colors parameters go to three free locals, never to the list's v0.
+        // The session, chat and colors parameters go over on entry through three free locals, never the list's v0.
+        val entry = code.take(4)
+        assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC), entry.map { it.opcode })
         assertEquals(listOf(1 to method.parameterRegister(1), 2 to method.parameterRegister(2), 3 to method.parameterRegister(3)),
-            added.take(3).map { (it as TwoRegisterInstruction).let { move -> move.registerA to move.registerB } })
-        assertEquals(MARK_READ_ADD_TO, added[3].ref())
-        assertEquals(listOf(0, 1, 2, 3), added[3].args())
-        assertEquals(LIST_COPY, added[5].ref())
-        assertEquals(listOf(0), added[5].args())
-        assertEquals(listOf(0, 0), listOf(added[4], added[6]).map { (it as OneRegisterInstruction).registerA })
-        assertEquals(Opcode.RETURN_OBJECT, code[FACTORY_SITE + 7].opcode)
-        assertEquals(before, code.filterIndexed { i, _ -> i !in FACTORY_SITE until FACTORY_SITE + 7 })
+            entry.take(3).map { (it as TwoRegisterInstruction).let { move -> move.registerA to move.registerB } })
+        assertEquals(MARK_READ_ENTER, entry[3].ref())
+        assertEquals(listOf(1, 2, 3), entry[3].args())
+        val site = FACTORY_SITE + 4
+        val added = code.subList(site, site + 4)
+        assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT), added.map { it.opcode })
+        assertEquals(MARK_READ_ADD_TO, added[0].ref())
+        assertEquals(listOf(0), added[0].args())
+        assertEquals(LIST_COPY, added[2].ref())
+        assertEquals(listOf(0), added[2].args())
+        assertEquals(listOf(0, 0), listOf(added[1], added[3]).map { (it as OneRegisterInstruction).registerA })
+        assertEquals(Opcode.RETURN_OBJECT, code[site + 4].opcode)
+        assertEquals(before, code.filterIndexed { i, _ -> i >= 4 && i !in site until site + 4 })
+    }
+
+    @Test fun aFactoryThatReusesItsParameterRegistersStillHandsTheChatOver() {
+        // 590's factory copies the session and chat out and reuses their registers before it builds the list.
+        val method = factory(FACTORY_BODY.replace("const/4 v0, 0x0", "const/4 v0, 0x0\nmove-object p1, v0\nmove-object p2, v0"))
+        mirroredControls(markReadFixture(factoryMethod = method))
+        injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
+        val code = method.code()
+        assertEquals(listOf(method.parameterRegister(1), method.parameterRegister(2), method.parameterRegister(3)),
+            code.take(3).map { (it as TwoRegisterInstruction).registerB })
+        assertEquals(MARK_READ_ENTER, code[3].ref())
+        assertEquals(1, code.count { it.ref() == MARK_READ_ADD_TO })
     }
 
     @Test fun ourTagAnswersTheTapAndEveryOtherButtonGoesOnAsBefore() {
@@ -596,12 +616,17 @@ class MarkReadButtonTest {
             assertEquals(MARK_READ_ADD, bar.code()[recipe.site].ref(), code)
             assertEquals(WALK, bar.code()[recipe.site + 1].ref(), code)
             assertEquals(barBefore.map { it.opcode }, bar.code().filterIndexed { i, _ -> i != recipe.site }.map { it.opcode }, code)
-            val site = recipe.factorySite.site
-            assertEquals(listOf(MARK_READ_ADD_TO, LIST_COPY), listOf(factory.code()[site + 3].ref(), factory.code()[site + 5].ref()), code)
-            assertEquals(Opcode.RETURN_OBJECT, factory.code()[site + 7].opcode, code)
+            // The handover goes in on entry, and every return of the list gets the call, each shifted by what went in ahead.
+            assertEquals(MARK_READ_ENTER, factory.code()[3].ref(), code)
+            val sites = (listOf(recipe.factorySite.site) + recipe.factorySite.more.map { it.first }).sorted().mapIndexed { k, s -> s + 4 + 4 * k }
+            for (site in sites) {
+                assertEquals(listOf(MARK_READ_ADD_TO, LIST_COPY), listOf(factory.code()[site].ref(), factory.code()[site + 2].ref()), code)
+                assertEquals(Opcode.RETURN_OBJECT, factory.code()[site + 4].opcode, code)
+            }
+            val added = (0 until 4).toSet() + sites.flatMap { it until it + 4 }
             // A goto that jumps across the new call may come back wider; it's the same jump.
             fun Instruction.jump() = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
-            assertEquals(factoryBefore.map { it.jump() }, factory.code().filterIndexed { i, _ -> i !in site until site + 7 }.map { it.jump() }, code)
+            assertEquals(factoryBefore.map { it.jump() }, factory.code().filterIndexed { i, _ -> i !in added }.map { it.jump() }, code)
             assertEquals(MARK_READ_CLICKED, click.code()[3].ref(), code)
             val built = markReadBuilder(markReadButtonStub(), recipe).code().mapNotNull { it.ref() }
             assertTrue(recipe.icon in built && "${recipe.listener}-><init>(Ljava/lang/Object;I)V" in built, code)

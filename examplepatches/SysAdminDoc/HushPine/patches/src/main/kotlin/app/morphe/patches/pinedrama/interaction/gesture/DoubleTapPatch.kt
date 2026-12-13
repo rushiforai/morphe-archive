@@ -33,11 +33,11 @@ internal const val VIDEO_COMMENT_ASSEM = "Lcom/ss/android/ugc/aweme/feed/assem/v
 internal const val VIDEO_DIGG_ASSEM = "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;"
 
 /**
- * Every place a double tap on a video turns into a like. The names are real on PineDrama 48.0.4
+ * Every place a double tap on a video turns into a like. The names are real on PineDrama 48.2.3
  * as they are on TikTok.
  *
  * Guarding one of them is not enough. `BaseListFragmentPanel` is reached through an interface
- * (`LX/0HWB` on 48.0.4) from the gesture detector, but the modern feed panel never goes through
+ * (`LX/0E9t` on 48.2.3) from the gesture detector, but the modern feed panel never goes through
  * it: its detector (`LX/0HrO` on 48.0.4) holds the digg component and calls
  * `DiggPanelComponent.handleDoubleClick` directly, so the like happened whatever the setting said.
  * The landscape player carries a third implementation of the same gesture, and its newer cell a
@@ -78,7 +78,7 @@ private const val VIEW_CONFIGURATION = "Landroid/view/ViewConfiguration;"
  * The feed panel's tap timer, BaseListFragmentPanel's touch listener (#239). As a tap lifts it
  * posts the panel's pause-or-play message for `getDoubleTapTimeout()` later, and as the next
  * touch lands it asks the same timeout whether that touch is a double tap's second. The class is
- * obfuscated (`LX/0HbM` on 48.0.4), and its log line about not posting the tap names it.
+ * obfuscated (`LX/0FoU` on 48.2.3), and its log line about not posting the tap names it.
  */
 internal object FeedTapTimerFingerprint : Fingerprint(
     name = "onTouch",

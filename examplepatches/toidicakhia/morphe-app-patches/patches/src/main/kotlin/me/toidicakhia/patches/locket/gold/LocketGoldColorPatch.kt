@@ -1,79 +1,66 @@
 package me.toidicakhia.patches.locket.gold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val STOCK_GOLD = "#FFD871"
-
-private val GOLD_COLORS = mapOf(
-    "Locket yellow" to "#FFD871",
-    "Hot pink" to "#FF2D65",
-    "Cyan" to "#19F1FF",
-    "Lime" to "#88FF6A",
-    "Lavender" to "#EAAAFF",
-    "Amber" to "#FFB800",
-    "White" to "#FFFFFF",
-    "Black" to "#000000"
-)
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Changes the Gold theme accent to another colour from Locket's own palette.
  * The native theme holder initializes its Gold accent (packed ARGB in a
- * static long) during class initialization; the chosen colour overwrites it
- * right after the stock assignment.
+ * static long) during class initialization; the colour chosen in Locket
+ * Extra overwrites it right after the stock assignment. Applies after
+ * restart because the class initializer runs once per process.
  */
 @Suppress("unused")
 val locketGoldColorPatch = bytecodePatch(
     name = "Gold colour",
-    description = "Changes the Gold theme accent to another colour from Locket's own palette.",
+    description = "Changes the Gold theme accent to another colour from Locket's own palette. " +
+        "Choose the colour in Locket Extra. Applies after restart.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
-
-    val color by stringOption(
-        key = "goldColor",
-        default = STOCK_GOLD,
-        values = GOLD_COLORS,
-        title = "Gold colour",
-        description = "Accent colour used by the Gold theme, badge and profile.",
-        required = true
-    )
+    dependsOn(locketExtraMenuPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        val replacement = color?.trim()
-            ?: throw PatchException("Choose a Gold colour.")
-        if (!GOLD_COLORS.containsValue(replacement)) {
-            throw PatchException("Unsupported Gold colour $replacement.")
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markGoldColorPatchApplied()V")
         }
-        if (replacement.equals(STOCK_GOLD, ignoreCase = true)) {
-            return@execute
-        }
-        val rgb = replacement.removePrefix("#").toInt(16)
-        val argb = (0xFF000000L or rgb.toLong())
 
         val method = LocketThemeInitFingerprint.matchSingle().method
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_WIDE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lyu8;->b:J"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lmv8;->b:J"
         }
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
         }
-        method.addInstruction(
+        // The stock assignment packs the raw ARGB colour through
+        // Lueg;->z(J)J (Compose Color: argb << 32 with the sRGB colour-space
+        // id in the low bits), so the Extra colour must go through the same
+        // conversion; storing a raw ARGB long makes the colour-space lookup
+        // index its array by the blue channel's low bits and crash.
+        method.addInstructions(
             index + 1,
             """
-                const-wide v0, 0x${argb.toString(16)}
-                sput-wide v0, Lyu8;->b:J
+                invoke-static {}, $SETTINGS->goldAccentArgb()J
+                move-result-wide v0
+                invoke-static {v0, v1}, Lueg;->z(J)J
+                move-result-wide v0
+                sput-wide v0, Lmv8;->b:J
             """.trimIndent()
         )
     }

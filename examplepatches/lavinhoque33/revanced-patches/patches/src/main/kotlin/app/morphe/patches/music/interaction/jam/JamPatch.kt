@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork settings screen, extension,
+ * Modified by lavin33, 2026-12-04
  * main activity and video information patches; skipped with a warning before YouTube Music 9.00,
  * whose queue manager does not exist on 8.x).
  */
@@ -19,6 +20,7 @@ import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUT
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
 import app.morphe.patches.music.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.music.utils.playservice.is_9_00_or_greater
+import app.morphe.patches.music.utils.playservice.is_9_50_or_greater
 import app.morphe.patches.music.utils.playservice.versionCheckPatch
 import app.morphe.patches.music.utils.settings.CategoryType
 import app.morphe.patches.music.utils.settings.ResourceUtils
@@ -132,7 +134,12 @@ val jamQueueSharingPatch = bytecodePatch(
 
         injectOnCreateMethodCall(EXTENSION_CLASS, "install")
 
-        BottomSheetPeekHeightFingerprint.let {
+        val bottomSheetPeekHeightFingerprint = if (is_9_50_or_greater) {
+            BottomSheetPeekHeight950Fingerprint
+        } else {
+            BottomSheetPeekHeightFingerprint
+        }
+        bottomSheetPeekHeightFingerprint.let {
             it.method.apply {
                 val index = it.instructionMatches.last().index
                 val register = getInstruction<OneRegisterInstruction>(index).registerA

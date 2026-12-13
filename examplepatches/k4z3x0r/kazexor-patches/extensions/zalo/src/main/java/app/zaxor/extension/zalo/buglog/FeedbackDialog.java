@@ -9,11 +9,15 @@
 package app.zaxor.extension.zalo.buglog;
 
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.PersistableBundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.util.TypedValue;
@@ -95,6 +99,28 @@ public final class FeedbackDialog {
         root.addView(tabs, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Live Log Readiness Banner (clearly explains log state & offers 1-tap enable if Bug Log is OFF)
+        final LinearLayout logStatusCard = new LinearLayout(context);
+        logStatusCard.setOrientation(LinearLayout.VERTICAL);
+        logStatusCard.setPadding(px(context, 12), px(context, 10), px(context, 12), px(context, 10));
+        LinearLayout.LayoutParams lscLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lscLp.topMargin = px(context, 10);
+        root.addView(logStatusCard, lscLp);
+
+        // Quick 3-bullet description tip (shown in Bug mode)
+        TextView bugTip = ZaloUi.text(context,
+            vietnamese
+                ? "M\u1eb9o gi\u00fap Dev s\u1eeda nhanh: (1) B\u1ea5m v\u00e0o \u0111\u00e2u b\u1ecb l\u1ed7i? \u2022 (2) Hi\u1ec7n t\u01b0\u1ee3ng g\u00ec? \u2022 (3) \u0110\u00ednh k\u00e8m log b\u00ean d\u01b0\u1edbi."
+                : "Tip for fast fix: (1) What did you tap? \u2022 (2) What happened? \u2022 (3) Keep bug log attached below.",
+            darkMode);
+        bugTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        bugTip.setTextColor(ZaloUi.secondaryText(darkMode));
+        LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tipLp.topMargin = px(context, 8);
+        root.addView(bugTip, tipLp);
+
         // Description input
         EditText messageInput = styledInput(context, darkMode,
             vietnamese ? "Mô tả chi tiết lỗi hoặc góp ý (tối thiểu 10 ký tự)..."
@@ -143,21 +169,103 @@ public final class FeedbackDialog {
         privLp.bottomMargin = px(context, 14);
         root.addView(privacyNote, privLp);
 
+        Runnable[] refreshLogStatus = new Runnable[1];
+        refreshLogStatus[0] = () -> {
+            logStatusCard.removeAllViews();
+            boolean logOff = ZaxorLog.isAvailable() && ZaxorLog.isOff();
+            long bytesNow = BugLogExport.totalBytes(context);
+            String szNow = bytesNow < 1024 ? (bytesNow + " B") : ((bytesNow / 1024) + " KB");
+            attachLog.setText(vietnamese
+                ? "\u0110\u00ednh k\u00e8m nh\u1eadt k\u00fd l\u1ed7i \u1ea9n danh (" + szNow + ")"
+                : "Attach anonymous bug log (" + szNow + ")");
+
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setCornerRadius(px(context, 10));
+            TextView stTitle = ZaloUi.text(context, "", darkMode);
+            stTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            stTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView stBody = ZaloUi.text(context, "", darkMode);
+            stBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            stBody.setTextColor(ZaloUi.secondaryText(darkMode));
+            LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sbLp.topMargin = px(context, 3);
+
+            if (logOff) {
+                cardBg.setColor(darkMode ? 0x33F59E0B : 0x1FF59E0B);
+                cardBg.setStroke(px(context, 1), 0x88F59E0B);
+                stTitle.setTextColor(darkMode ? 0xFFFBBF24 : 0xFFB45309);
+                stTitle.setText(vietnamese
+                    ? "\u26a0 Nh\u1eadt k\u00fd l\u1ed7i \u0111ang T\u1eaeT (" + szNow + ")"
+                    : "\u26a0 Bug Log is currently OFF (" + szNow + ")");
+                stBody.setText(vietnamese
+                    ? "Thi\u1ebfu log s\u1ebd r\u1ea5t kh\u00f3 t\u00ecm d\u00f2ng code g\u00e2y v\u0103ng/l\u1ed7i. B\u1ea5m b\u1eadt ghi log ngay, g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n r\u1ed3i quay l\u1ea1i g\u1eedi nh\u00e9!"
+                    : "Without logs it's hard to pinpoint crashes. Enable logging below, trigger the bug once, then send!");
+                logStatusCard.addView(stTitle);
+                logStatusCard.addView(stBody, sbLp);
+                TextView enableBtn = ZaloUi.button(context,
+                    vietnamese ? "B\u1eadt ghi nh\u1eadt k\u00fd l\u1ed7i ngay (1 ch\u1ea1m)" : "Enable Bug Log Now (1-Tap)",
+                    true, darkMode);
+                LinearLayout.LayoutParams ebLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ebLp.topMargin = px(context, 8);
+                enableBtn.setOnClickListener(ev -> {
+                    ZaxorLog.setOff(context, false);
+                    attachLog.setChecked(true);
+                    Toast.makeText(context,
+                        vietnamese ? "\u0110\u00e3 b\u1eadt ghi nh\u1eadt k\u00fd l\u1ed7i! H\u00e3y g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n r\u1ed3i g\u1eedi nh\u00e9."
+                            : "Bug log enabled! Reproduce the issue once, then send.",
+                        Toast.LENGTH_LONG).show();
+                    refreshLogStatus[0].run();
+                });
+                logStatusCard.addView(enableBtn, ebLp);
+            } else if (bytesNow > 0) {
+                cardBg.setColor(darkMode ? 0x2622C55E : 0x1A16A34A);
+                cardBg.setStroke(px(context, 1), 0x8022C55E);
+                stTitle.setTextColor(darkMode ? 0xFF4ADE80 : 0xFF15803D);
+                stTitle.setText(vietnamese
+                    ? "\u2713 \u0110\u00e3 s\u1eb5n s\u00e0ng log \u1ea9n danh (" + szNow + ")"
+                    : "\u2713 Redacted Bug Log Ready (" + szNow + ")");
+                stBody.setText(vietnamese
+                    ? "T\u1ef1 \u0111\u1ed9ng g\u1eedi k\u00e8m d\u1ea5u v\u1ebft l\u1ed7i \u0111\u1ec3 Dev s\u1eeda nhanh (cam k\u1ebft che s\u1ea1ch tin nh\u1eafn, S\u0110T, m\u1eadt kh\u1ea9u & token)."
+                    : "Automatically attaches technical trace for fast fixes (messages, phone numbers & tokens stripped).");
+                logStatusCard.addView(stTitle);
+                logStatusCard.addView(stBody, sbLp);
+            } else {
+                cardBg.setColor(darkMode ? 0x263B82F6 : 0x1A2563EB);
+                cardBg.setStroke(px(context, 1), 0x703B82F6);
+                stTitle.setTextColor(darkMode ? 0xFF60A5FA : 0xFF1D4ED8);
+                stTitle.setText(vietnamese
+                    ? "\u24d8 \u0110\u00e3 b\u1eadt ghi log (ch\u01b0a c\u00f3 d\u1eef li\u1ec7u l\u1ed7i m\u1edbi)"
+                    : "\u24d8 Bug Log Active (no new error recorded yet)");
+                stBody.setText(vietnamese
+                    ? "M\u1eb9o: th\u1eed g\u00e2y l\u1ea1i l\u1ed7i 1 l\u1ea7n r\u1ed3i m\u1edf l\u1ea1i b\u1ea3ng n\u00e0y \u0111\u1ec3 k\u00e8m \u0111\u00fang d\u00f2ng l\u1ed7i cho Dev."
+                    : "Tip: reproduce the issue once, then reopen this dialog so the exact trace is included.");
+                logStatusCard.addView(stTitle);
+                logStatusCard.addView(stBody, sbLp);
+            }
+            logStatusCard.setBackground(cardBg);
+        };
+
         Runnable refreshTabs = () -> {
             boolean isBug = "bug".equals(selectedType[0]);
             styleTab(context, bugTab, isBug, darkMode);
             styleTab(context, fbTab, !isBug, darkMode);
+            logStatusCard.setVisibility(isBug ? View.VISIBLE : View.GONE);
+            bugTip.setVisibility(isBug ? View.VISIBLE : View.GONE);
         };
         bugTab.setOnClickListener(v -> {
             selectedType[0] = "bug";
             attachLog.setChecked(true);
             refreshTabs.run();
+            refreshLogStatus[0].run();
         });
         fbTab.setOnClickListener(v -> {
             selectedType[0] = "feedback";
             attachLog.setChecked(false);
             refreshTabs.run();
         });
+        refreshLogStatus[0].run();
         refreshTabs.run();
 
         // Action row
@@ -267,30 +375,66 @@ public final class FeedbackDialog {
             String contact
     ) {
         String body = errorMessage(errorCode, vietnamese) + "\n\n" + (vietnamese
-            ? "Bạn có thể mở thẳng trang GitHub Issues đã điền sẵn mô tả, hoặc chia sẻ tệp nhật ký lỗi đã che thông tin riêng tư."
-            : "You can open a pre-filled GitHub Issue directly or share the redacted bug log file.");
+            ? "2 c\u00e1ch g\u1eedi k\u00e8m Log \u0111\u1ec3 Dev s\u1eeda nhanh nh\u1ea5t:\n"
+                + "1. B\u1ea5m [Ch\u00e9p Log + M\u1edf GitHub]: h\u1ec7 th\u1ed1ng t\u1ef1 ch\u00e9p log \u1ea9n danh v\u00e0o B\u1ed9 nh\u1edb t\u1ea1m & m\u1edf GitHub \u0111i\u1ec1n s\u1eb5n (ch\u1ec9 c\u1ea7n D\u00e1n / Paste v\u00e0o \u00f4 n\u1ed9i dung).\n"
+                + "2. Ho\u1eb7c b\u1ea5m [L\u01b0u & Chia s\u1ebb t\u1ec7p log]: l\u01b0u zaxor-log-*.txt v\u00e0o Download/Zaxor/ \u0111\u1ec3 \u0111\u00ednh k\u00e8m l\u00ean GitHub ho\u1eb7c Telegram."
+            : "2 easy ways to send your clean log for a fast fix:\n"
+                + "1. Tap [Copy Log + Open GitHub]: copies the redacted log to Clipboard & opens a pre-filled GitHub Issue (just Paste).\n"
+                + "2. Or tap [Save & Share Log File]: exports zaxor-log-*.txt to Download/Zaxor/ so you can attach it on GitHub or Telegram.");
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context)
-            .setTitle(vietnamese ? "Cổng gửi 1 chạm tạm không khả dụng" : "1-tap gateway unavailable")
+            .setTitle(vietnamese ? "G\u1eedi qua GitHub / T\u1ec7p Log (C\u1ed5ng 1 ch\u1ea1m t\u1ea1m ngh\u1ec9)" : "Send via GitHub / Log File")
             .setMessage(body)
-            .setPositiveButton(vietnamese ? "Mở GitHub Issues" : "Open GitHub Issue", (d, w) -> {
-                String url = FeedbackReporter.buildFallbackIssueUrl(context, type, message, contact);
+            .setPositiveButton(vietnamese ? "Ch\u00e9p Log + M\u1edf GitHub" : "Copy Log + Open GitHub", (d, w) -> {
+                String excerpt = "";
+                try {
+                    BugLogExport.Snapshot snap = BugLogExport.captureForUpload(context, 4000);
+                    String combined = (snap.summary != null ? snap.summary : "")
+                        + (snap.logText != null && !snap.logText.isEmpty() ? "\n" + snap.logText : "");
+                    excerpt = combined.trim();
+                    if (!excerpt.isEmpty()) {
+                        copySensitiveToClipboard(context, "Zalo Aurora Bug Log", excerpt);
+                        Toast.makeText(context,
+                            vietnamese ? "\u0110\u00e3 ch\u00e9p log \u1ea9n danh! Khi GitHub m\u1edf ra, ch\u1ec9 c\u1ea7n D\u00e1n (Paste) v\u00e0o b\u00e0i."
+                                : "Redacted log copied! Paste it into the GitHub issue box.",
+                            Toast.LENGTH_LONG).show();
+                    }
+                } catch (Throwable ignored) { }
+                String url = FeedbackReporter.buildFallbackIssueUrl(context, type, message, contact, excerpt);
                 Browser.open(context, url, Patch.BUG_LOG);
             })
-            .setNeutralButton(vietnamese ? "Chia sẻ tệp log" : "Share redacted log", (d, w) ->
+            .setNeutralButton(vietnamese ? "L\u01b0u & Chia s\u1ebb t\u1ec7p log" : "Save & Share Log File", (d, w) ->
                 BugLogExport.share(context, vietnamese, saved -> {
                     if (saved == null) {
                         Toast.makeText(context,
-                            vietnamese ? "Không thể xuất tệp nhật ký lỗi." : "Could not export bug log.",
+                            vietnamese ? "Kh\u00f4ng th\u1ec3 xu\u1ea5t t\u1ec7p nh\u1eadt k\u00fd l\u1ed7i." : "Could not export bug log.",
                             Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(context,
+                            vietnamese ? "\u0110\u00e3 l\u01b0u log t\u1ea1i: " + saved : "Saved log to: " + saved,
+                            Toast.LENGTH_LONG).show();
                     }
                 })
             )
-            .setNegativeButton(vietnamese ? "Đóng" : "Close", null);
+            .setNegativeButton(vietnamese ? "\u0110\u00f3ng" : "Close", null);
         try {
             builder.show();
         } catch (RuntimeException ignored) {
             Toast.makeText(context, errorMessage(errorCode, vietnamese), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private static void copySensitiveToClipboard(Context context, String label, String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            ClipData clip = ClipData.newPlainText(label, text);
+            if (Build.VERSION.SDK_INT >= 33) {
+                PersistableBundle extras = new PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                clip.getDescription().setExtras(extras);
+            }
+            cm.setPrimaryClip(clip);
+        } catch (Throwable ignored) { }
     }
 
     private static String errorMessage(String code, boolean vietnamese) {
@@ -319,10 +463,6 @@ public final class FeedbackDialog {
         if ("invalid_or_spam_message".equals(code)) {
             return vietnamese ? "Nội dung không hợp lệ hoặc bị bộ lọc chống thư rác chặn."
                 : "Message rejected by validation/anti-spam filter.";
-        }
-        if ("gateway_not_deployed".equals(code)) {
-            return vietnamese ? "Cổng tiếp nhận trực tuyến chưa được kích hoạt. Hãy dùng nút Chia sẻ tệp nhật ký lỗi!"
-                : "Cloudflare Worker gateway is not deployed yet. Please use Share log.";
         }
         return vietnamese
             ? "Không gửi được (" + code + "). Hãy kiểm tra mạng hoặc dùng nút Chia sẻ tệp nhật ký lỗi."

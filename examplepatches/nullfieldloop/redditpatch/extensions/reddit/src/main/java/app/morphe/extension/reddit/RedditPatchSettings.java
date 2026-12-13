@@ -35,6 +35,7 @@ public final class RedditPatchSettings {
         SharedPreferences sp = context.getApplicationContext()
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         prefs = sp;
+        MorpheDefaults.apply(context, sp);
         IncognitoPersistenceHelper.setPersistenceEnabled(sp.getBoolean(KEY_PERSISTENT_INCOGNITO, true));
     }
 
@@ -108,6 +109,25 @@ public final class RedditPatchSettings {
         SharedPreferences sp = prefs;
         if (sp != null) {
             sp.edit().putBoolean(KEY_COMPACT_FEED, enabled).apply();
+        }
+    }
+
+    /** Patched Link.isPdpAutoplayAllowed(): no autoplay on post pages while "Disable autoplay" is on. */
+    public static boolean filterPdpAutoplay(boolean allowed) {
+        return !isDisableAutoplayEnabled() && allowed;
+    }
+
+    /**
+     * Patched default feed view: keeps the patched Classic/Compact default while the switch is on, otherwise
+     * returns Reddit's own default (Card). The enum is looked up by name so no Reddit classes are needed here.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object defaultFeedViewMode(Object patchedDefault) {
+        if (patchedDefault == null || isCompactFeedEnabled()) return patchedDefault;
+        try {
+            return Enum.valueOf((Class) ((Enum<?>) patchedDefault).getDeclaringClass(), "CARD");
+        } catch (Throwable t) {
+            return patchedDefault;
         }
     }
 }

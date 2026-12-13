@@ -11,6 +11,7 @@ package app.morphe.patches.youtube.interaction.reload
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -80,7 +81,16 @@ internal fun backButtonFinishActivityOnNewVideoIntentFingerprint() = Fingerprint
             location = MatchAfterImmediately()
         ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(Opcode.IPUT_BOOLEAN, location = MatchAfterImmediately()),
+        // 21.49+ stores the policy with a setter of the player instead of a field write.
+        anyInstruction(
+            opcode(Opcode.IPUT_BOOLEAN),
+            methodCall(
+                opcode = Opcode.INVOKE_VIRTUAL,
+                parameters = listOf("Z"),
+                returnType = "V"
+            ),
+            location = MatchAfterImmediately()
+        ),
     ),
     custom = { method, _ ->
         method.parameterTypes.single() == AppWatchDescriptorToStringFingerprint.originalClassDef.type

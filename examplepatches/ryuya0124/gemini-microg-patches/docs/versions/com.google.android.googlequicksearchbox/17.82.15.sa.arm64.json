@@ -11,6 +11,25 @@
     "2026-12-12: 18 default patches and APK verification passed; Android 12 and 17 reached Gemini sign-in and passed grouped haptics and Task history bridge probes"
   ],
   "hooks": {
+    "GEMINI_DRIVE_SELECTION": {
+      "className": "Lemop;",
+      "methodName": "d",
+      "methodDescriptor": "(Ljava/lang/String;ZILjava/util/Set;IZ)Landroid/content/Intent;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.apps.docs.GET_METADATA",
+        "com.google.android.apps.docs.SelectMode"
+      ],
+      "methodSignatures": [
+        "c(Landroid/content/Context;)I"
+      ],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Route the Drive metadata request to a private picker in this Google clone."
+    },
     "GEMINI_LOCATION_FALLBACK": {
       "className": "Laokf;",
       "methodName": "c",

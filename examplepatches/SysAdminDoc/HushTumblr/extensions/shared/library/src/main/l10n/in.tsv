@@ -261,7 +261,8 @@ Couldn't save the size. Try again.	Tidak dapat menyimpan ukuran. Coba lagi.
 More images per post	Lebih banyak gambar per postingan
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Memungkinkanmu menambahkan hingga 30 gambar ke postingan, seperti di situs web Tumblr, bukan 10.
 Fix hard-to-read text	Perbaiki teks yang sulit dibaca
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Menyesuaikan tag terkait di bawah topik yang sedang tren pada ukuran teks lebih besar, yang oleh Tumblr terpotong setengah, dan memberi latar pada kotak tempat kamu mengetik saat mencari di sebuah blog agar tulisannya terlihat di atas header yang terang.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Menyesuaikan tag terkait di bawah topik yang sedang tren pada ukuran teks lebih besar, yang oleh Tumblr terpotong setengah, dan menjaga angka di bawah postingan tetap dalam satu baris, sedikit lebih kecil jika tempatnya tidak cukup, agar digit terakhirnya tidak turun ke baris kedua. Juga memberi latar pada kotak tempat kamu mengetik saat mencari di sebuah blog agar tulisannya terlihat di atas header yang terang.
 Dark search bar and Follow button	Bilah pencarian dan tombol Ikuti gelap
 Dark search bar	Bilah pencarian gelap
 Turns the white search bar on Explore dark.	Membuat bilah pencarian putih di Jelajahi menjadi gelap.
@@ -546,6 +547,8 @@ Couldn't save the video	Video gagal disimpan
 ad networks at launch	jaringan iklan saat dibuka
 Explore's sponsored header	header bersponsor di Jelajahi
 long reblog trail entries	entri panjang dalam rantai reblog
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	angka di bawah postingan
 opening a cut post in place	membuka postingan yang dipotong di tempatnya
 LiveRamp at launch	LiveRamp saat dibuka
 Crashlytics at launch	Crashlytics saat dibuka
@@ -630,3 +633,13 @@ Coffee Ko-fi donate	Kopi Ko-fi donasi
 Tumblr can see this.	Tumblr bisa melihat ini.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+Don't count photos	Jangan hitung foto
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Saat postingan panjang diciutkan, foto tidak dihitung dalam panjangnya, jadi postingan hanya dipotong karena teksnya.
+Open replies without the keyboard	Buka balasan tanpa keyboard
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Membuka balasan postingan tanpa memunculkan keyboard. Ketuk kotak balasan saat kamu ingin mengetik.
+Hide the For you tab	Sembunyikan tab Untuk Anda
+Takes For you out of the tabs at the top of your dashboard.	Menghapus Untuk Anda dari tab di bagian atas dasbor.
+Hide the HushTumblr shortcut	Sembunyikan pintasan HushTumblr
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Menghapus pengaturan HushTumblr dari menu yang terbuka saat kamu menekan lama ikon Tumblr. Logo Tumblr, tab Beranda, dan pengaturan Tumblr tetap membuka layar ini.
+Hide people shortcuts	Sembunyikan pintasan orang
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Menghapus orang yang ditambahkan Tumblr dari menu yang terbuka saat kamu menekan lama ikon Tumblr. Mereka juga hilang dari saran di menu berbagi.

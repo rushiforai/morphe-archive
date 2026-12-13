@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -9,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -48,9 +50,13 @@ private fun Instruction.arguments(): List<Int> = when (this) {
 
 /**
  * The thread check's folder read: [index] is the instruction after it, where the guard goes, [register] the folder it
- * fills, [type] the folder enum and [compared] the enum's static fields the check compares that folder with.
+ * fills, [type] the folder enum and [compared] the enum's static fields the check compares that folder with. With
+ * [joined] (589), [index] is where the read's goto and the other way to the folder meet, and the guard replaces the
+ * constant load that starts the compares there, so both ways go through it.
  */
-internal class FolderRead(val index: Int, val register: Int, val type: String, val compared: Set<String>)
+internal class FolderRead(val index: Int, val register: Int, val type: String, val compared: Set<String>, val joined: Boolean = false)
+
+private val FOLDER_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /** The enum fields compared with [folder] at each `sget-object vC, E->F` that's straight before an `if-eq`/`if-ne` on both. */
 private fun List<Instruction>.folderChecks(folder: Int, type: String): Map<Int, String> =
@@ -80,6 +86,11 @@ internal fun Method.isThreadCheck(): Boolean = name == "invokeSuspend" && !Acces
  * The one `iget-object vF, vS, ThreadSummary->field` whose folder the check then compares with two or more constants of
  * the field's own type, with nothing writing vF again before the last of them. Nothing can land on the instruction
  * after the read, so every path that reads the folder goes through a guard placed there.
+ *
+ * 589 reads it that way only while a flag is off, out of line: a goto right after the read takes it back to the
+ * compares, which the other way to the folder (a lookup by the system folder id, whose move-result-object sits right
+ * before them) falls into. That goto is the only branch landing there, and the compares start with the constant load
+ * the guard then replaces.
  */
 internal fun Method.folderRead(): FolderRead? {
     if (!isThreadCheck()) return null
@@ -89,12 +100,19 @@ internal fun Method.folderRead(): FolderRead? {
         val field = (code[at] as ReferenceInstruction).reference as FieldReference
         if (field.definingClass != THREAD_SUMMARY || !field.type.startsWith("L")) return@mapNotNull null
         val folder = (code[at] as OneRegisterInstruction).registerA
-        val checks = code.folderChecks(folder, field.type).filterKeys { it > at }
-        if (checks.size < 2 || (at + 1 until checks.keys.max()).any { code[it].writes(folder) }) return@mapNotNull null
-        FolderRead(at + 1, folder, field.type, checks.values.toSet())
+        val joined = at + 1 < code.size && code[at + 1].opcode in FOLDER_GOTOS
+        val from = if (joined) code.branchTarget(at + 1) else at + 1
+        if (from < 1) return@mapNotNull null
+        val checks = code.folderChecks(folder, field.type).filterKeys { it >= from }
+        // Joined, the out-of-line read itself sits between the compares.
+        if (checks.size < 2 || (from until checks.keys.max()).any { it != at && code[it].writes(folder) }) return@mapNotNull null
+        if (joined && (checks.keys.min() != from + 1 || code[from - 1].opcode != Opcode.MOVE_RESULT_OBJECT || !code[from - 1].writes(folder) ||
+                code.indices.filter { code[it] is OffsetInstruction && code.branchTarget(it) == from } != listOf(at + 1) ||
+                from in jumpTargets(branches = false))) return@mapNotNull null
+        FolderRead(from, folder, field.type, checks.values.toSet(), joined)
     }
     val read = reads.singleOrNull() ?: return null
-    return read.takeIf { it.index < code.size && it.index !in jumpTargets() }
+    return read.takeIf { it.index < code.size && (it.joined || it.index !in jumpTargets()) }
 }
 
 /**
@@ -158,8 +176,17 @@ internal fun MutableMethod.injectRestrictedNotify() {
     if (folderRouted()) return
     val site = folderRead()!!
     val folder = "v${site.register}"
+    val call = "invoke-static/range {$folder .. $folder}, $SETTINGS->notificationFolder(Ljava/lang/Object;)Ljava/lang/Object;"
+    if (site.joined) {
+        // The goto lands on the constant load, so the call takes its place (and its label) and the load follows the guard.
+        val load = implementation!!.instructions[site.index]
+        val constant = "sget-object v${(load as OneRegisterInstruction).registerA}, ${(load as ReferenceInstruction).reference}"
+        replaceInstruction(site.index, call)
+        addInstructions(site.index + 1, "move-result-object $folder\ncheck-cast $folder, ${site.type}\n$constant")
+        return
+    }
     addInstructions(site.index, """
-        invoke-static/range {$folder .. $folder}, $SETTINGS->notificationFolder(Ljava/lang/Object;)Ljava/lang/Object;
+        $call
         move-result-object $folder
         check-cast $folder, ${site.type}
     """.trimIndent())

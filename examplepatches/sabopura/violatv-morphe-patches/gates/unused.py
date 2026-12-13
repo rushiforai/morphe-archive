@@ -104,6 +104,10 @@ def main(argv):
     entries, classes, out = pathlib.Path(argv[1]), pathlib.Path(argv[2]), pathlib.Path(argv[3])
     out.mkdir(parents=True, exist_ok=True)
     rules = [keep_rule(e) for e in entries.read_text().split() if e]
+    class_files = list(classes.rglob("*.class"))
+    if not rules or not class_files:
+        print(f"G5: nothing to check ({len(rules)} entry methods, {len(class_files)} class files)")
+        return 2
     # A class Android starts from the manifest is live with its constructor; R8 then keeps the
     # framework methods it overrides (onCreate and the like).
     rules += [f"-keep class {name} {{ <init>(); }}" for name in (manifest_classes(argv[4]) if len(argv) == 5 else [])]

@@ -45,7 +45,15 @@ internal object FeedItemParseFromJsonFingerprint : Fingerprint(
     custom = { method, _ -> method.name.lowercase().contains("parsefromjson") },
 )
 
-private const val MEDIA_TYPE = "Lcom/instagram/feed/media/Media;"
+// Every helper of Instagram's media codec reports its errors under these two
+// strings and returns the media model. Instagram 458 obfuscated that model (it was
+// com/instagram/feed/media/Media until 457), so its type is read from here.
+internal object MediaModelFingerprint : Fingerprint(
+    strings = listOf("Media:null_pointer_exception", "Media:array_out_of_bounds_exception"),
+    custom = { method, _ ->
+        method.returnType.startsWith("L") && !method.returnType.startsWith("Ljava/")
+    },
+)
 
 // Instagram's media deserialiser. A sponsored post reaches the feed wrapped in
 // the same "media_or_ad" unit as an organic one, so the feed-item hook alone
@@ -55,8 +63,8 @@ private const val MEDIA_TYPE = "Lcom/instagram/feed/media/Media;"
 // and calling it is also what singles the entry point out from helpers that
 // share the two strings (Instagram 450 had eleven of them). Instagram 454.0.0.54.77
 // is back on this path; 456.1.0.56.78 is not, it has the inline shape again.
-internal object MediaParseFromJsonFingerprint : Fingerprint(
-    returnType = MEDIA_TYPE,
+private fun mediaParseFromJsonFingerprint(mediaType: String) = Fingerprint(
+    returnType = mediaType,
     strings = listOf(
         "Media:null_pointer_exception",
         "Media:array_out_of_bounds_exception",
@@ -68,8 +76,8 @@ internal object MediaParseFromJsonFingerprint : Fingerprint(
 
 // Instagram 452 moved field dispatch into a codec called by the error-reporting
 // wrapper. Follow that call by its signature instead of an obfuscated name.
-internal object MediaParseWrapperFingerprint : Fingerprint(
-    returnType = MEDIA_TYPE,
+private fun mediaParseWrapperFingerprint(mediaType: String) = Fingerprint(
+    returnType = mediaType,
     strings = listOf("Media:null_pointer_exception", "Media:array_out_of_bounds_exception"),
     custom = { method, _ ->
         method.implementation?.instructions?.any { it.isMediaCodecCall(method) } == true
@@ -80,8 +88,8 @@ internal object MediaParseWrapperFingerprint : Fingerprint(
 // entry point reads each field name and hashes it inline, and calls itself for
 // carousel children. The hash call is what tells it apart from the other
 // helpers sharing the two error strings.
-internal object MediaParseInlineFingerprint : Fingerprint(
-    returnType = MEDIA_TYPE,
+private fun mediaParseInlineFingerprint(mediaType: String) = Fingerprint(
+    returnType = mediaType,
     strings = listOf("Media:null_pointer_exception", "Media:array_out_of_bounds_exception"),
     custom = { method, _ ->
         method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "Z" &&
@@ -139,9 +147,9 @@ private fun Instruction.isMediaFieldDispatch(): Boolean {
 }
 
 /** A static call returning a Media, i.e. a feed unit's media payload being parsed. */
-private fun Instruction.isMediaParse(): Boolean =
+private fun Instruction.isMediaParse(mediaType: String): Boolean =
     opcode == Opcode.INVOKE_STATIC &&
-        ((this as ReferenceInstruction).reference as MethodReference).returnType == MEDIA_TYPE
+        ((this as ReferenceInstruction).reference as MethodReference).returnType == mediaType
 
 @Suppress("unused")
 val feedItemFilterPatch = bytecodePatch(
@@ -156,6 +164,8 @@ val feedItemFilterPatch = bytecodePatch(
     extendWith(EXTENSION)
 
     execute {
+        val mediaType = MediaModelFingerprint.method.returnType
+
         FeedItemParseFromJsonFingerprint.method.apply {
             // The parse loop reads each item's JSON field name into a register,
             // then dispatches on String.hashCode() through a sparse-switch whose
@@ -187,7 +197,7 @@ val feedItemFilterPatch = bytecodePatch(
             // unknown type does, so Instagram drops it the same way. Walked
             // backwards so the insertions do not shift the indices still to visit.
             instructions
-                .filter { it.isMediaParse() }
+                .filter { it.isMediaParse(mediaType) }
                 .map { instructions[it.location.index + 1] }
                 .filter { it.opcode == Opcode.MOVE_RESULT_OBJECT }
                 .reversed()
@@ -198,14 +208,15 @@ val feedItemFilterPatch = bytecodePatch(
                         "invoke-static/range { v$register .. v$register }, " +
                             "$BLOCK_CLASS->filterFeedMedia(Ljava/lang/Object;)Ljava/lang/Object;\n" +
                             "move-result-object v$register\n" +
-                            "check-cast v$register, $MEDIA_TYPE",
+                            "check-cast v$register, $mediaType",
                     )
                 }
         }
 
         // Hand every field name of every media parsed to Block.onMediaField, which
         // is how it learns that the media is an ad (see Block.AD_MEDIA_FIELDS).
-        val legacyParser = MediaParseFromJsonFingerprint.methodOrNull
+        val legacyParser = mediaParseFromJsonFingerprint(mediaType).methodOrNull
+        val wrapperParser = if (legacyParser == null) mediaParseWrapperFingerprint(mediaType).methodOrNull else null
         if (legacyParser != null) legacyParser.apply {
             val dispatch = instructions.first { it.isMediaFieldDispatch() }
             val keyRegister = (dispatch as FiveRegisterInstruction).registerD
@@ -214,12 +225,12 @@ val feedItemFilterPatch = bytecodePatch(
                 "invoke-static/range { v$keyRegister .. v$keyRegister }, " +
                     "$BLOCK_CLASS->onMediaField(Ljava/lang/String;)V",
             )
-        } else if (MediaParseWrapperFingerprint.methodOrNull == null) {
+        } else if (wrapperParser == null) {
             // Instagram 453, and again 456.1, inlined the codec into the one parser method that carries the two
             // error strings, and it calls itself for carousel children. Hook its field-name
             // hash like the codec's, open an ad flag at entry and close it at every return,
             // which also filters the media: that replaces the dead wrapper's feed-unit filter.
-            MediaParseInlineFingerprint.method.apply {
+            mediaParseInlineFingerprint(mediaType).method.apply {
                 hookMediaFieldHash()
                 addInstructions(0, "invoke-static { }, $BLOCK_CLASS->onMediaParseStart()V")
                 instructions.filter { it.opcode == Opcode.RETURN_OBJECT }.toList().reversed().forEach { ret ->
@@ -229,12 +240,12 @@ val feedItemFilterPatch = bytecodePatch(
                         "invoke-static/range { v$reg .. v$reg }, " +
                             "$BLOCK_CLASS->onMediaParseEnd(Ljava/lang/Object;)Ljava/lang/Object;\n" +
                             "move-result-object v$reg\n" +
-                            "check-cast v$reg, $MEDIA_TYPE",
+                            "check-cast v$reg, $mediaType",
                     )
                 }
             }
         } else {
-            val wrapper = MediaParseWrapperFingerprint.method
+            val wrapper = wrapperParser
             val reference = (wrapper.instructions.first { it.isMediaCodecCall(wrapper) }
                 as ReferenceInstruction).reference as MethodReference
             Fingerprint(

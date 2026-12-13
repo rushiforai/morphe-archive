@@ -108,6 +108,24 @@ public final class BottomTabsHook {
     }
 
     /**
+     * Whether the F_ckCensor patch is applied. The bar's code asks before it calls the tab's
+     * extension class, which is not in the app otherwise.
+     */
+    public static boolean fcensorPresent() {
+        return NyandexSettings.fcensorAvailable();
+    }
+
+    /** Whether the bar should have the F_ckCensor tab: switched on the Nyandex settings page. */
+    public static boolean fcensorTabShown() {
+        return fcensorPresent() && NyandexSettings.preference(NyandexSettings.FCENSOR_TAB_KEY, false);
+    }
+
+    /** Called after the F_ckCensor tab was added to the filtered tabs, so the touch areas count it. */
+    public static void tabsChanged(Set<?> tabs) {
+        if (tabs != null) visibleTabs = tabs.size();
+    }
+
+    /**
      * Remove the tabs hidden on the Nyandex settings page from the bar's tab set.
      * At least one tab always stays, so the bar can never become empty.
      */

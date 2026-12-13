@@ -82,9 +82,8 @@ class QuietModeTest {
         fun poster(method: String) = setOf("$method(Landroid/app/Notification;Lcom/facebook/auth/usersession/FbUserSession;" +
             "Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z")
         assertEquals(setOf(SYNTHETIC_NOTIFY_POSTER), SYNTHETIC_PROFILE.hooks.getValue(QUIET_MODE))
-        // The two families name the notification host and its poster differently, so each profile records its own.
-        assertEquals(poster("LX/7dM;->A02"), BASE_PROFILE.hooks.getValue(QUIET_MODE))
-        assertEquals(poster("LX/7gM;->A01"), controlProfileFor("347617497").hooks.getValue(QUIET_MODE))
+        // Each build family names the notification host and its poster its own way, so each profile records its own.
+        assertEquals(poster("LX/4j3;->A02"), BASE_PROFILE.hooks.getValue(QUIET_MODE))
     }
 
     // A break has to quiet Messenger's messages and nothing else, so anything but the one messaging notification poster

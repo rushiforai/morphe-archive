@@ -18,7 +18,7 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
- * Modern main-screen header: flat theme background (or liquid glass), the Zalo wordmark on
+ * Modern main-screen header: flat theme background, the Zalo wordmark on
  * Messages and the tab name elsewhere, and a search pill under the title row on Messages and
  * Contacts that folds away once the list scrolls and comes back at the top.
  *
@@ -90,8 +90,7 @@ public final class ModernHeader {
                 NezumiLog.w(Patch.MODERN_UI, TAG, "action bar or pager not found, keeping the original header");
                 return;
             }
-            ModernHeaderScreen screen = new ModernHeaderScreen(frame, (ViewGroup) bar, pager,
-                NezumiPrefs.bool(context, NezumiPrefs.MODERN_UI_HEADER_GLASS, false));
+            ModernHeaderScreen screen = new ModernHeaderScreen(frame, (ViewGroup) bar, pager);
             screen.install();
             SCREENS.put(root, screen);
         } catch (RuntimeException | LinkageError failure) {

@@ -45,6 +45,9 @@ import app.morphe.patches.pinedrama.privacy.PitayaLiteStartFingerprint
 import app.morphe.patches.pinedrama.privacy.PitayaPluginLookupFingerprint
 import app.morphe.patches.pinedrama.privacy.PitayaRealProviderFingerprint
 import app.morphe.patches.pinedrama.privacy.installAiProfilingSwitch
+import app.morphe.patches.pinedrama.promobanners.THOUGHTS_SWITCH
+import app.morphe.patches.pinedrama.promobanners.installThoughtsSwitch
+import app.morphe.patches.pinedrama.promobanners.resolveThoughtsGates
 import app.morphe.util.getReference
 import app.morphe.util.numberOfParameterRegisters
 import app.morphe.util.numberOfParameterRegistersLogical
@@ -123,6 +126,7 @@ class SwitchedReturnFixturesTest {
             val probe = bytecodePatch(name = "switched return probe") {
                 execute {
                     val translateButton = findCommentTranslateButtonTargets(this::classDefByOrNull, this::classDefForEach)
+                    val thoughts = resolveThoughtsGates()
                     val hooks = buildList {
                         listOf(
                             SplashPreloadTaskFingerprint, SplashPreloadEntryFingerprint,
@@ -135,16 +139,20 @@ class SwitchedReturnFixturesTest {
                         add(before(UpdateBootFinishedTaskFingerprint.method, UPDATE_CHECKS_SWITCH))
                         add(before(PitayaPluginLookupFingerprint.method, AI_PROFILING_SWITCH))
                         add(before(PitayaRealProviderFingerprint.method, AI_PROFILING_SWITCH))
-                        // 48.0.4 never starts Pitaya Lite, so it has two Pitaya doors.
+                        // 48.2.3 never starts Pitaya Lite, so it has two Pitaya doors.
                         PitayaLiteStartFingerprint.methodOrNull?.let { add(before(it, AI_PROFILING_SWITCH)) }
                         add(before(resolveVoiceCommentPublishGate(), VOICE_COMMENTS_SWITCH, true))
                         add(before(PasskeyDeviceSupportFingerprint.method, PASSKEY_SIGN_IN_SWITCH, false))
                         add(before(translateButton.enabledRead, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
                         add(before(translateButton.styleAnswer, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
+                        // 48.2.3 inlines the consumption gate behind the publish one (ThoughtsGates.kt).
+                        add(before(thoughts.publish, THOUGHTS_SWITCH, true))
+                        thoughts.consumption?.let { add(before(it, THOUGHTS_SWITCH, true)) }
                     }
                     // Four tasks, the reviewed gates (two or three on the splash service), the
                     // buffer gate, push setup, two update tasks, the Pitaya doors, the voice gate,
-                    // the passkey support check and the translate button's two gates.
+                    // the passkey support check, the translate button's two gates and the
+                    // Thoughts gates.
                     assertTrue("$version: ${splashGates().size} splash gates", splashGates().size in 5..6)
                     expected = hooks.size
 
@@ -169,6 +177,7 @@ class SwitchedReturnFixturesTest {
                     installVoiceCommentSwitch()
                     installPasskeySignInSwitch()
                     installCommentTranslateButton()
+                    thoughts.installThoughtsSwitch()
 
                     for (hook in hooks) {
                         val now = mutableClassDefBy(hook.definingClass).methods.filter { signature(it) == hook.signature }

@@ -33,7 +33,8 @@ internal fun resolveShareLinkTarget(classes: Collection<ClassDef>): Method {
 val sanitizeShareLinksPatch = patch(
     name = "Sanitize share links",
     description = "Shares the full post link with tracking parameters removed, instead of a reddit.com/.../s/ short " +
-        "link. Off by default because MorpheApp/morphe-patches has its own version.",
+        "link. Can be switched off in redditpatch settings. Off by default because MorpheApp/morphe-patches has its " +
+        "own version.",
     default = false,
 ) {
     compatibleWith(AppCompatibility.Reddit)
@@ -49,12 +50,17 @@ val sanitizeShareLinksPatch = patch(
                 it.returnType == "Ljava/lang/Object;"
         } ?: throw PatchException("Could not find ShareLinkFactory.getShortUrl in $SHARE_LINK_FACTORY")
 
+        // v0 is a local here (12 registers, 4 for parameters), so it is free at entry. When the switch is off,
+        // the helper returns null and Reddit's own short link is built as usual.
         getShortUrlMethod.addInstructions(
             0,
             """
-                invoke-static { p1 }, $SANITIZER_HELPER->sanitizeUrl(Ljava/lang/String;)Ljava/lang/String;
+                invoke-static { p1 }, $SANITIZER_HELPER->sanitizeIfEnabled(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v0
+                if-eqz v0, :reddit_short_link
                 return-object v0
+                :reddit_short_link
+                nop
             """.trimIndent(),
         )
     }

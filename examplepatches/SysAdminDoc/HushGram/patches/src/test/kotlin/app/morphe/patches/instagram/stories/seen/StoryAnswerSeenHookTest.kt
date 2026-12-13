@@ -173,7 +173,8 @@ class StoryAnswerSeenHookTest {
             "$label: the like button's handler names both too and calls the builder, so it was left out",
             handlers.isNotEmpty() && handlers.all { method -> method.answerCode().any { it.answerText() == likeKey } },
         )
-        assertEquals("$label: the reply send's start", STORY_REPLY_SHAPE, found.reply.parameterTypes.map(Any::toString).take(STORY_REPLY_SHAPE.size))
+        val replyShape = listOf(USER_SESSION, FixtureDex.models(bundle).media, "Lcom/instagram/model/direct/DirectShareTarget;", "Ljava/lang/Boolean;")
+        assertEquals("$label: the reply send's start", replyShape, found.reply.parameterTypes.map(Any::toString).take(replyShape.size))
         assertTrue("$label: the reply send names a story", FixtureDex.loads(found.reply, "reel", byType))
         assertEquals("$label: the flush by count", listOf(USER_SESSION, found.flusher), found.viewer.parameterTypes.map(Any::toString))
 
@@ -197,7 +198,7 @@ class StoryAnswerSeenHookTest {
         assertEquals("$label: one call of each hook", 3, calls.size)
         assertStubsFilled(
             context, found.flusher, "${found.flusher}->${found.flush}()V",
-            "${found.likeSession.definingClass}->${found.likeSession.name}()$USER_SESSION", found.mediaId,
+            "${found.likeSession.definingClass}->${found.likeSession.name}()$USER_SESSION", found.mediaId, FixtureDex.models(bundle).media,
         )
     }
 
@@ -265,11 +266,14 @@ class StoryAnswerSeenHookTest {
         }
     }
 
-    private fun assertStubsFilled(context: BytecodePatchContext, flusher: String, flush: String, likeSession: String, mediaId: String) {
+    /** [mediaType] is the story's post class: the stand-ins' Media, or the build's own (LX/05uN; on 458). */
+    private fun assertStubsFilled(
+        context: BytecodePatchContext, flusher: String, flush: String, likeSession: String, mediaId: String, mediaType: String = MEDIA_TYPE,
+    ) {
         for ((stub, wanted) in listOf(
             "flush" to listOf(flusher, flush),
             "likeSession" to listOf(likeSession.substringBefore("->"), likeSession),
-            "storyMediaId" to listOf(MEDIA_TYPE, mediaId),
+            "storyMediaId" to listOf(mediaType, mediaId),
         )) {
             val code = context.mutableClassDefBy(STORY_ANSWER_SEEN).methods.single { it.name == stub }.answerCode()
             val reads = code.mapNotNull { it.answerText() }

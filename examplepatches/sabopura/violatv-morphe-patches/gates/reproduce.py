@@ -7,6 +7,7 @@ second machine; this gate covers one machine.
 usage: python -I gates/reproduce.py <out-dir>
 Environment: as for gates/run.py (JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME, GITHUB_ACTOR, GITHUB_TOKEN).
 """
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 import pathlib
@@ -57,11 +58,16 @@ def main(argv):
     if subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
         print("G12 SKIPPED: the working tree has uncommitted changes, and a clone builds only what is committed")
         return 2
-    clones = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp")) / "violatv-reproduce"
-    (first, first_signer), (second, _) = build(clones / "first"), build(clones / "second")
+    clones = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp")) / f"violatv-reproduce-{os.getpid()}"
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(build, clones / "first")
+            f2 = pool.submit(build, clones / "second")
+            (first, first_signer), (second, _) = f1.result(), f2.result()
+    finally:
+        remove(clones)
     print(f"first  {first}\nsecond {second}")
     (out / "reproduce.txt").write_text(f"{first}\n{second}\n", encoding="utf-8")
-    remove(clones)
     # A release is signed: with the key set on this computer (VIOLATV_BUNDLE_KEY), the file must carry a signature
     # Morphe Manager accepts, by the key users' Morphe Manager learned (morphe-signing.pub).
     published = (ROOT / "morphe-signing.pub").read_text(encoding="utf-8").strip()

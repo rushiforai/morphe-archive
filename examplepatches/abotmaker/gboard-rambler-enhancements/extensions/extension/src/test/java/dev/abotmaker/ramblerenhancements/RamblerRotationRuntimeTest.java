@@ -49,17 +49,21 @@ public class RamblerRotationRuntimeTest {
     }
 
     @Test
-    public void settingsDefaultOffAndRoundTripBackup() throws Exception {
-        assertEquals(250, RamblerRotationRuntime.extendDelay(host, context, editor, 250));
+    public void rotationDefaultsOnAndBackupPreservesExplicitOptOut() throws Exception {
+        assertTrue(RamblerEnhancementsSettings.readSurviveScreenRotation(context));
         assertFalse(RamblerEnhancementsSettings.readRescueDetachedTranscript(context));
-        enable(true);
+        assertEquals(2500, RamblerRotationRuntime.extendDelay(host, context, editor, 250));
+        RamblerRotationRuntime.onAbort(host);
+
+        assertTrue(RamblerEnhancementsSettings.writeSurviveScreenRotation(context, false));
+        assertTrue(RamblerEnhancementsSettings.writeRescueDetachedTranscript(context, true));
         String backup = RamblerBackupManager.exportJson(context);
         enable(false);
-        RamblerEnhancementsSettings.writeSurviveScreenRotation(context, false);
 
         assertTrue(RamblerBackupManager.importJson(context, backup).success);
-        assertTrue(RamblerEnhancementsSettings.readSurviveScreenRotation(context));
+        assertFalse(RamblerEnhancementsSettings.readSurviveScreenRotation(context));
         assertTrue(RamblerEnhancementsSettings.readRescueDetachedTranscript(context));
+        assertEquals(250, RamblerRotationRuntime.extendDelay(host, context, editor, 250));
     }
 
     @Test

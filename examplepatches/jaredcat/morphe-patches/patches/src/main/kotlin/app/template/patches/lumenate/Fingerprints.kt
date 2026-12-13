@@ -4,29 +4,29 @@ import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Lumenate 7.1.3 (com.lumenate.lumenateaa) entitlement fingerprints.
+ * Lumenate 7.4.0 (com.lumenate.lumenateaa, versionCode 415) entitlement fingerprints.
  *
  * Central gate (from decompiled sources):
- * - SubscriptionManager companion `g0$a.a(CustomerInfo, SharedPreferences)`
- *   checks RevenueCat entitlement `"unlocked"` and returns `ProcessedCustomerInfo`
- * - `Lumenate$a.g(boolean, Boolean)` writes the app-wide `Lumenate.q` premium flag
+ * - SubscriptionManager companion `H0$a.a(CustomerInfo, SharedPreferences)`
+ *   checks RevenueCat entitlement `"unlocked"` and returns `ProcessedCustomerInfo` (`o0`)
+ * - `Lumenate$a.g(boolean, Boolean)` writes the app-wide `Lumenate.t` premium flag
  * - `ProcessedCustomerInfo.b()` exposes `subscribed`
- * - `Lumenate.u()` seeds LiveData with `Boolean.FALSE` (was `v()`/`J` in 7.1.1)
+ * - `Lumenate.u()` seeds LiveData with `Boolean.FALSE` (`androidx.lifecycle.J` in this build)
  *
- * Class names `g0` / `M` are R8-obfuscated for this build only — fingerprints are
+ * Class names `H0` / `o0` are R8-obfuscated for this build only — fingerprints are
  * version-pinned via unique string literals so mismatches fail loudly.
  */
 object IsSubscriberFingerprint : Fingerprint(
-    definingClass = "Lcom/lumenate/lumenate/subscription/g0\$a;",
+    definingClass = "Lcom/lumenate/lumenate/subscription/H0\$a;",
     name = "a",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Lcom/lumenate/lumenate/subscription/M;",
+    returnType = "Lcom/lumenate/lumenate/subscription/o0;",
     parameters = listOf(
         "Lcom/revenuecat/purchases/CustomerInfo;",
         "Landroid/content/SharedPreferences;",
     ),
     // Use `strings` (unordered). `filters`/`string()` match sequentially in bytecode
-    // order; Status appears before Boolean in g0$a.a so ordered filters failed.
+    // order; Status appears before Boolean in H0$a.a so ordered filters failed.
     strings = listOf(
         "unlocked",
         "errorRetrievalBoolean",
@@ -44,8 +44,8 @@ object SetFullAppAccessFingerprint : Fingerprint(
 )
 
 object ProcessedCustomerInfoSubscribedFingerprint : Fingerprint(
-    // R8 name `M` is build-specific; full class path + empty-arg `b()Z` is unique in 7.1.3.
-    definingClass = "Lcom/lumenate/lumenate/subscription/M;",
+    // R8 name `o0` is build-specific; full class path + empty-arg `b()Z` is unique in 7.4.0.
+    definingClass = "Lcom/lumenate/lumenate/subscription/o0;",
     name = "b",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
@@ -53,21 +53,20 @@ object ProcessedCustomerInfoSubscribedFingerprint : Fingerprint(
 )
 
 /**
- * Lazy LiveData factory for the premium flag (`Lumenate.u()` → `new I(Boolean.FALSE)`).
+ * Lazy LiveData factory for the premium flag (`Lumenate.u()` → `new J(Boolean.FALSE)`).
  * Forcing TRUE avoids a free-tier flash before SubscriptionManager callbacks run.
- * Renamed from `v()`/`J` in 7.1.1.
  */
 object PremiumLiveDataInitFingerprint : Fingerprint(
     definingClass = "Lcom/lumenate/lumenate/Lumenate;",
     name = "u",
     accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC, AccessFlags.FINAL),
-    returnType = "Landroidx/lifecycle/I;",
+    returnType = "Landroidx/lifecycle/J;",
     parameters = listOf(),
 )
 
 /**
- * Application onCreate — force `Lumenate.q = true` before any Activity snapshots it
- * (OpenAIWelcomeActivity Begin lock, landing favourite overlays).
+ * Application onCreate — force `Lumenate.t = true` before any Activity snapshots it
+ * (Guide Begin lock, landing favourite overlays).
  */
 object LumenateOnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/lumenate/lumenate/Lumenate;",
@@ -78,12 +77,12 @@ object LumenateOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * Guide Begin click: `OpenAIWelcomeActivity.d0(premium, activity, view)`.
- * When premium is false → Paywall / UnlockAllContent ("Deepen Your Journey").
+ * Guide Begin click: `OpenAIWelcomeActivity.a0(premium, activity, view)`.
+ * When premium is false → Paywall ("Deepen Your Journey" lives on the paywall path).
  */
 object GuideBeginClickFingerprint : Fingerprint(
     definingClass = "Lcom/lumenate/lumenate/chatgpt/OpenAIWelcomeActivity;",
-    name = "d0",
+    name = "a0",
     // Kotlin synthetic: PRIVATE in DEX (jadx shows "Access modifiers changed from: private")
     accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
@@ -91,35 +90,25 @@ object GuideBeginClickFingerprint : Fingerprint(
 )
 
 /**
- * Session landing free-tier favourite/download wiring (`F1`). Redirect to premium
- * wiring (`I1`) so favourites work even if a screen still took the free branch.
+ * Session landing free-tier favourite/download wiring (`H1`). Redirect to premium
+ * wiring (`K1`) so favourites work even if a screen still took the free branch.
  */
 object SessionLandingLockFavoritesFingerprint : Fingerprint(
-    definingClass = "Lcom/lumenate/lumenate/landing/b;",
-    name = "F1",
+    definingClass = "Lcom/lumenate/lumenate/landing/LandingActivity;",
+    name = "H1",
     accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf(),
 )
 
 /**
- * Demo landing toast overlays for favourite / download when not premium.
- * Unique literal: "Unlock the app to access this feature!"
+ * Free-tier favourite/download click shows the "unlock to download" snackbar
+ * and opens the paywall. Skipping it covers a click that still took the free path.
  */
-object DemoFavoriteUnlockToastFingerprint : Fingerprint(
-    definingClass = "Lcom/lumenate/lumenate/landing/LandingDemoExperience\$f;",
-    name = "onClick",
-    accessFlags = listOf(AccessFlags.PUBLIC),
+object UnlockDownloadSnackbarFingerprint : Fingerprint(
+    definingClass = "Lcom/lumenate/lumenate/landing/LandingActivity;",
+    name = "W1",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Landroid/view/View;"),
-    strings = listOf("Unlock the app to access this feature!"),
-)
-
-object DemoDownloadUnlockToastFingerprint : Fingerprint(
-    definingClass = "Lcom/lumenate/lumenate/landing/LandingDemoExperience\$h;",
-    name = "onClick",
-    accessFlags = listOf(AccessFlags.PUBLIC),
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;"),
-    strings = listOf("Unlock the app to access this feature!"),
+    parameters = listOf(),
 )

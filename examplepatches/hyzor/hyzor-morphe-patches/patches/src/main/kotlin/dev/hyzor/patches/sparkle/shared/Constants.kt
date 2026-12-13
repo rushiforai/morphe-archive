@@ -12,7 +12,7 @@ object Constants {
     /**
      * The JNI wrapper around everything licence-related. Its package is not obfuscated because
      * the native library registers it by name, and the class is the only one in the APK that
-     * loads `libutilsJNI`. Its method names have been stable from 2.3.1 to 2.4.0; the native
+     * loads `libutilsJNI`. Its method names have been stable from 2.3.1 to 2.4.1; the native
      * bridges (`xpoe32871a`, `ggtz54aa5a`, …) are what actually enforce the licence.
      */
     const val LIB_UTILS = "Lse/hedekonsult/utils/LibUtils;"
@@ -31,10 +31,10 @@ object Constants {
         appIconColor = 0x1A237E,
         formFactor = FormFactor.TV,
 
-        // The tested artifact is the 2.4.0 APK from APKMirror (single raw AndroidManifest.xml,
-        // versionCode 204004, four ABIs). All of the patched code lives in classes.dex.
+        // The tested artifact is the 2.4.1 APK from APKMirror (single raw AndroidManifest.xml,
+        // versionCode 204011, four ABIs). All of the patched code lives in classes.dex.
         targets = listOf(
-            AppTarget(version = "2.4.0", versionCode = 204004),
+            AppTarget(version = "2.4.1", versionCode = 204011),
         ),
     )
 }

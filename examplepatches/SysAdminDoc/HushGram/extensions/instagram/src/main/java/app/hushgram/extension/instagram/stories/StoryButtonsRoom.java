@@ -5,7 +5,9 @@
 package app.hushgram.extension.instagram.stories;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.os.Build;
@@ -28,9 +30,11 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.ViewWatcher;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -125,6 +129,10 @@ public final class StoryButtonsRoom {
     @Nullable
     private static Keeper current;
 
+    /** The keeper of each copy a ring opened a story with (#948), by the copy. Main thread only. */
+    private static final Map<View, Keeper> openings = new WeakHashMap<>();
+    private static volatile boolean registered;
+
     /** What tests say the system's bars cover at the window's top and bottom, in pixels, or -1 to read the window. */
     private static int barsTopForTests = -1;
     private static int barsBottomForTests = -1;
@@ -182,8 +190,97 @@ public final class StoryButtonsRoom {
                 view.addOnAttachStateChangeListener(keeper);
             }
             if (view.isAttachedToWindow()) keeper.listen(view);
+            // A switch turned on in HushGram settings, a dialog over the activity, is heard here.
+            Activity activity = activityOf(view.getContext());
+            if (activity != null) watch(activity);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    @Nullable
+    private static Activity activityOf(Context context) {
+        for (int depth = 0; context instanceof ContextWrapper && depth < 8; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Called as the application starts. Does nothing in a build without the patch. */
+    public static void install(Context context) {
+        try {
+            if (registered || !SettingsStatus.storyButtonsRoom() || !(context instanceof Application)) return;
+            registered = true;
+            ViewWatcher.onResumeAndPause((Application) context, StoryButtonsRoom::watch, StoryButtonsRoom::unwatch);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK + " start", failure);
+        }
+    }
+
+    /** Looks out for the copy a ring opens a story with in [activity] while a switch is on (#948). Called as it resumes. */
+    static void watch(Activity activity) {
+        try {
+            if (switchedOn() && !ViewWatcher.joined(activity, OPENINGS)) ViewWatcher.join(activity, OPENINGS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    static void unwatch(Activity activity) {
+        try {
+            ViewWatcher.leave(activity, OPENINGS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    /**
+     * In each watched activity's frames (#948). A story opened from its ring is first drawn as a copy
+     * of its first page, added straight to the activity's content while the viewer zooms in, before
+     * the viewer exists (#618), so its header sat on the card and its buttons where Instagram put
+     * them until the viewer's own page took over and they jumped. Once the window was laid out, each
+     * new copy gets a keeper of its own, run once right there so that very frame draws it placed.
+     */
+    static final ViewWatcher.Member OPENINGS = new ViewWatcher.Member() {
+        @Override
+        public boolean wanted() {
+            return switchedOn();
+        }
+
+        @Override
+        public boolean preDraw(Activity owner, boolean laidOut) {
+            try {
+                if (!switchedOn()) {
+                    ViewWatcher.leave(owner, this);
+                    return false;
+                }
+                if (laidOut) keepOpenings(owner.findViewById(android.R.id.content));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+            }
+            return false;
+        }
+    };
+
+    /** Starts a keeper on each child of [content] that is a story's copy, and places it at once. */
+    static void keepOpenings(@Nullable View content) {
+        if (!(content instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) content;
+        // Hide the reply box on stories reports a build without it.
+        int reel = id(content, StoryReplyBox.OPENING);
+        if (reel == 0) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (openings.containsKey(child)
+                    || !StoryReplyBox.reaches(child, reel, StoryReplyBox.OPENING_DEPTH, new int[] {StoryReplyBox.OPENING_LOOK})) {
+                continue;
+            }
+            Keeper keeper = new Keeper(null, child);
+            openings.put(child, keeper);
+            child.addOnAttachStateChangeListener(keeper);
+            if (child.isAttachedToWindow()) keeper.listen(child);
+            keeper.onPreDraw();
         }
     }
 
@@ -1125,6 +1222,73 @@ public final class StoryButtonsRoom {
         return top;
     }
 
+    /**
+     * Where the story's header ends in [room], the view holding the story's [frame] on its page, as
+     * laid out (#1076): the bottom of what the header draws, in the room's pixels. Integer.MIN_VALUE
+     * when [room] isn't on a story page, the header isn't showing or it rides inside [frame].
+     */
+    public static int headerBottomIn(View room, View frame) {
+        View page = pageOf(room);
+        if (page == null) return Integer.MIN_VALUE;
+        int headerId = id(page, HEADER);
+        View header = headerId == 0 ? null : page.findViewById(headerId);
+        if (header == null || header.getVisibility() != View.VISIBLE || header.getHeight() <= 0
+                || within(header, frame)) return Integer.MIN_VALUE;
+        int headerTop = topIn(page, header);
+        int roomTop = topIn(page, room);
+        if (headerTop == Integer.MIN_VALUE || roomTop == Integer.MIN_VALUE) return Integer.MIN_VALUE;
+        int drawn = header.getBackground() == null ? drawnBottom(header) : header.getHeight();
+        if (drawn <= 0 || drawn > header.getHeight()) drawn = header.getHeight();
+        return headerTop + drawn - roomTop;
+    }
+
+    /**
+     * Where the story's reply box row starts in [room], the view holding the story's [frame], as laid
+     * out, when it shows (#1076), in the room's pixels. Integer.MAX_VALUE when it's hidden, rides inside
+     * [frame] or [room] isn't on a story page.
+     */
+    public static int footerTopIn(View room, View frame) {
+        View page = pageOf(room);
+        if (page == null) return Integer.MAX_VALUE;
+        int footerId = id(page, FOOTER);
+        View footer = footerId == 0 ? null : page.findViewById(footerId);
+        if (footer == null || !footer.isShown() || footer.getHeight() <= 0 || within(footer, frame)) return Integer.MAX_VALUE;
+        int footerTop = topIn(page, footer);
+        int roomTop = topIn(page, room);
+        if (footerTop == Integer.MIN_VALUE || roomTop == Integer.MIN_VALUE) return Integer.MAX_VALUE;
+        return footerTop - roomTop;
+    }
+
+    /** Whether [view] is [group] or inside it. */
+    private static boolean within(View view, View group) {
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at == group) return true;
+        }
+        return false;
+    }
+
+    /** How much of [room]'s bottom the system's bars at the bottom of the window cover, as laid out (#1076). */
+    public static int barsOver(View room) {
+        int top = 0;
+        View at = room;
+        while (at.getParent() instanceof View) {
+            top += at.getTop();
+            at = (View) at.getParent();
+        }
+        return Math.max(0, top + room.getHeight() - (at.getHeight() - barsBottom(room)));
+    }
+
+    /** The story page [view] is on, or null. */
+    @Nullable
+    private static View pageOf(View view) {
+        int pageId = id(view, PAGE);
+        if (pageId == 0) return null;
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at.getId() == pageId) return at;
+        }
+        return null;
+    }
+
     private static void report(int id, String name) {
         if (id == 0) HookStatus.missingViewId(FamilyNames.STORY_BUTTONS_ROOM, name);
         else HookStatus.recoveredViewId(FamilyNames.STORY_BUTTONS_ROOM, name);
@@ -1135,7 +1299,7 @@ public final class StoryButtonsRoom {
     }
 
     /** Lets go of the keeper without putting anything back, and forgets the ids, the reader and the bars. */
-    static void resetForTests() {
+    public static void resetForTests() {
         Keeper keeper = current;
         current = null;
         if (keeper != null) {
@@ -1143,6 +1307,10 @@ public final class StoryButtonsRoom {
             View view = keeper.root.get();
             if (view != null) view.removeOnAttachStateChangeListener(keeper);
         }
+        for (Keeper opening : new ArrayList<>(openings.values())) {
+            if (opening != null) opening.stop();
+        }
+        openings.clear();
         IDS.clear();
         reader = PATCHED;
         logged = false;
@@ -1169,16 +1337,20 @@ public final class StoryButtonsRoom {
         reader = stand;
     }
 
-    static void putIdForTests(Context context, String name, int id) {
+    public static void putIdForTests(Context context, String name, int id) {
         IDS.putForTests(Utils.resourcePackage(context), name, id);
     }
 
-    static void barsForTests(int top, int bottom) {
+    public static void barsForTests(int top, int bottom) {
         barsTopForTests = top;
         barsBottomForTests = bottom;
     }
 
     static boolean keptForTests() {
         return current != null;
+    }
+
+    static int openingsForTests() {
+        return openings.size();
     }
 }

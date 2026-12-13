@@ -85,12 +85,15 @@ internal fun Method.isInstagramLinkLaunch(): Boolean =
         parameterTypes.map { it.toString() } == listOf(LINK_CONTEXT, LINK_URI) &&
         linkStrings().let { INSTAGRAM_LINK_TAG in it && INSTAGRAM_APP in it }
 
-/** The Bloks open-URL action's run method: an instance method taking the screen, the Bloks context and a number. */
+/**
+ * The Bloks open-URL action's run method: an instance method taking the screen, the Bloks context and a number. 590
+ * loads the action's name from a Redex string table.
+ */
 internal fun Method.isBloksLinkOpen(): Boolean {
     if (returnType != "V" || AccessFlags.STATIC.isSet(accessFlags)) return false
     val params = parameterTypes.map { it.toString() }
     return params.size == 3 && params[0] == LINK_CONTEXT && params[1].startsWith("L") && params[2] == "Ljava/lang/Integer;" &&
-        BLOKS_OPEN_URL in linkStrings()
+        (BLOKS_OPEN_URL in linkStrings() || BLOKS_OPEN_URL in tableStrings(activeStringTables))
 }
 
 /**

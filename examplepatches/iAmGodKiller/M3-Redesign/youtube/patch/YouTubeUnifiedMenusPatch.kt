@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val UNIFIED_MENUS_PREFERENCE_KEY = "morphe_yt_unified_menus_entry"
+private const val UNIFIED_MENUS_SCREEN_KEY = "morphe_yt_unified_menus_screen"
 private const val UNIFIED_MENUS_BEHAVIOR_INTERFACE =
     "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper\$PatchBottomSheetBehavior;"
 
@@ -160,19 +160,77 @@ val unifiedMenusPatch = patch(
     extendWith("extensions/ytfullscreen.mpe")
 
     execute {
-        registerYouTubeAddonPreference(
-            targetScreenKey = "morphe_player_screen",
-            preferenceKey = UNIFIED_MENUS_PREFERENCE_KEY,
-            title = "Unified menus"
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_unified_menus_section_order_entries",
+            entries = listOf(
+                "Below existing items (Save, Report, then Player settings)",
+                "Above existing items (Player settings, then Save, Report)"
+            ),
+            valuesName = "morphe_yt_unified_menus_section_order_values",
+            values = listOf("ACTIONS_FIRST", "PLAYER_FIRST")
         )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_player_screen",
+            screenKey = UNIFIED_MENUS_SCREEN_KEY,
+            title = "Unified menus",
+            summary = "Add player settings and More options directly into YouTube's existing three-dot menu"
+        ) {
+            appendCategory(
+                key = "morphe_yt_unified_menus_main_cat",
+                title = "Unified watch menu"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_unified_menus_enabled",
+                    title = "Enable Unified menus",
+                    summary = "Append player settings and More options directly inside the preexisting three-dot menu"
+                )
+                appendSwitch(
+                    key = "morphe_yt_unified_menus_include_player",
+                    title = "Include player settings",
+                    summary = "Append Quality, Playback speed, Captions, Lock screen, and Morphe queue to the three-dot menu"
+                )
+                appendSwitch(
+                    key = "morphe_yt_unified_menus_flatten_more",
+                    title = "Flatten More submenu",
+                    summary = "Append Loop video, Ambient mode, Stable volume, and Sleep timer directly instead of behind More"
+                )
+                appendList(
+                    key = "morphe_yt_unified_menus_section_order",
+                    title = "Placement in three-dot menu",
+                    entriesArray = "morphe_yt_unified_menus_section_order_entries",
+                    entryValuesArray = "morphe_yt_unified_menus_section_order_values"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_unified_menus_gear_cat",
+                title = "Player settings gear"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_unified_menus_unify_player_gear",
+                    title = "Also unify player settings gear",
+                    summary = "Open the flattened unified menu when tapping the gear icon inside the video player"
+                )
+                appendSwitch(
+                    key = "morphe_yt_unified_menus_hide_player_gear",
+                    title = "Hide player gear in portrait",
+                    summary = "Hide the duplicate settings gear on the portrait player overlay (kept visible in landscape fullscreen)"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_unified_menus_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_unified_menus_reset",
+                    title = "Reset Unified menus settings",
+                    summary = "Restore Unified menus defaults"
+                )
+            }
+        }
     }
 
     finalize {
-        injectYouTubeAddonPreferenceIntoPrefs(
-            targetScreenKeys = arrayOf("morphe_player_screen", "morphe_general_screen"),
-            preferenceKey = UNIFIED_MENUS_PREFERENCE_KEY,
-            title = "Unified menus"
-        )
+        hookYouTubePreferenceFragmentIfNeeded()
 
         // 1. Initialize MainActivity lifecycle + touch-zone observer on onCreate.
         YtFullscreenMainActivityOnCreateFingerprint.let {

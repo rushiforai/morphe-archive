@@ -9,6 +9,7 @@
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
  * Modified by lavinhoque33, 2026-11-10: resolve stored queues outside the media-session thread.
  * Modified by lavinhoque33, 2026-12-02: For You card, Settings tab, startup Home and tab detection.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.music.misc.androidauto
@@ -1294,8 +1295,9 @@ private fun BytecodePatchContext.patchSignedOutDownloads(): Boolean {
     val method = match.method
     val index = match.instructionMatches.last().index + 1
     val scratch = method.findFreeRegister(index)
+    val request = method.requestRegisterAt(index)
     method.addInstructionsWithLabels(index, """
-        invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->handleSignedOutBrowse($BROWSE_REQUEST)Z
+        invoke-static/range { v$request .. v$request }, $EXTENSION_CLASS->handleSignedOutBrowse($BROWSE_REQUEST)Z
         move-result v$scratch
         if-eqz v$scratch, :stock_signed_out
         return-void
@@ -1303,6 +1305,34 @@ private fun BytecodePatchContext.patchSignedOutDownloads(): Boolean {
         nop
     """)
     return true
+}
+
+/**
+ * The register that still holds the request (the first parameter) at [index]. The stock code may reuse the
+ * parameter register for another value, as YouTube Music 9.50 does, after copying the request elsewhere. That
+ * copy is then the last `move-object` of the parameter before [index], and must be left untouched since.
+ */
+private fun Method.requestRegisterAt(index: Int): Int {
+    val parameter = p0Register + 1
+    val code = instructions.toList().take(index)
+
+    fun writes(position: Int, register: Int): Boolean {
+        val write = code[position] as? OneRegisterInstruction ?: return false
+        return write.opcode.setsRegister() && write.registerA == register
+    }
+
+    if (code.indices.none { writes(it, parameter) }) return parameter
+
+    val copy = code.indices.lastOrNull {
+        val move = code[it]
+        (move.opcode == Opcode.MOVE_OBJECT || move.opcode == Opcode.MOVE_OBJECT_FROM16) &&
+                (move as TwoRegisterInstruction).registerB == parameter
+    } ?: error("The browse request register is reused by the stock code")
+    val register = (code[copy] as OneRegisterInstruction).registerA
+    check((copy + 1 until code.size).none { writes(it, register) }) {
+        "The copy of the browse request is overwritten before the signed-out gate"
+    }
+    return register
 }
 
 // region Methods added to YTM classes

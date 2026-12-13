@@ -8,6 +8,7 @@
  */
 package app.zaxor.extension.maps;
 
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
@@ -39,6 +40,7 @@ public final class MapsInstallerSpoof {
     }
 
     /** API 30+ shim for PackageManager.getInstallSourceInfo(String) returning com.android.vending for Maps' own package. */
+    @TargetApi(30)
     public static InstallSourceInfo getInstallSourceInfo(PackageManager pm, String packageName)
             throws PackageManager.NameNotFoundException {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && shouldSpoof(packageName)) {
@@ -52,6 +54,7 @@ public final class MapsInstallerSpoof {
         return pm.getInstallSourceInfo(packageName);
     }
 
+    @TargetApi(30)
     private static InstallSourceInfo buildSpoofedInstallSourceInfo() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Build.VERSION.SDK_INT >= 34 || installSourceCtorBlocked) {
             return null;

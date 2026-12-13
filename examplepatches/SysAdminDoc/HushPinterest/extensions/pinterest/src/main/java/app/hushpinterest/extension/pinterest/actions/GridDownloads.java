@@ -32,6 +32,7 @@ import android.widget.ListView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -259,6 +260,20 @@ final class GridDownloads {
      * copy is the chooser's own, so the grid can reuse or release its bitmap while the chooser is open.
      */
     static Bitmap thumbnail(View cell, int box) {
+        return thumbnail(cell, box, false, null);
+    }
+
+    /**
+     * The same copy with only the picture in it, for View to open on. A cell that paints itself
+     * paints the pin's title and its three-dot button under the picture too (#48), so that drawing
+     * is cut to the cell's width at the pin's own proportions [size], from the top. Without a size
+     * there's no telling where the picture ends, so such a cell gives null.
+     */
+    static Bitmap picture(View cell, int box, @Nullable int[] size) {
+        return thumbnail(cell, box, true, size);
+    }
+
+    private static Bitmap thumbnail(View cell, int box, boolean pictureOnly, @Nullable int[] size) {
         if (cell == null || box <= 0) return null;
         Drawable shown = null;
         View painter = null;
@@ -282,8 +297,11 @@ final class GridDownloads {
                 largestPainter = area;
             }
         }
-        if (shown == null) return painter == null ? null : drawn(painter, box);
-        return copyOf(shown, cell.getResources(), box);
+        if (shown != null) return copyOf(shown, cell.getResources(), box);
+        if (painter == null) return null;
+        if (!pictureOnly) return drawn(painter, box, painter.getHeight());
+        if (size == null || size.length != 2 || size[0] <= 0 || size[1] <= 0) return null;
+        return drawn(painter, box, Math.round(painter.getWidth() * (float) size[1] / size[0]));
     }
 
     /**
@@ -320,15 +338,18 @@ final class GridDownloads {
     }
 
     /**
-     * The view drawn small, or null when it draws nothing. It's recorded first, so a picture only
-     * the GPU can draw comes along too: Android renders such a recording on the GPU and reads it back.
+     * The view's top [tall] pixels drawn small (all of it when it's shorter), or null when they
+     * draw nothing. It's recorded first, so a picture only the GPU can draw comes along too:
+     * Android renders such a recording on the GPU and reads it back.
      */
-    private static Bitmap drawn(View view, int box) {
-        int width = view.getWidth(), height = view.getHeight();
+    private static Bitmap drawn(View view, int box, int tall) {
+        int width = view.getWidth(), height = Math.min(view.getHeight(), tall);
         if (width <= 0 || height <= 0) return null;
         try {
             Picture recorded = new Picture();
-            view.draw(recorded.beginRecording(width, height));
+            Canvas canvas = recorded.beginRecording(width, height);
+            canvas.clipRect(0, 0, width, height);
+            view.draw(canvas);
             recorded.endRecording();
             float scale = Math.min(1f, (float) box / Math.max(width, height));
             Bitmap small = Bitmap.createBitmap(recorded, Math.max(1, Math.round(width * scale)),

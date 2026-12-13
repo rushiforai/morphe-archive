@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.22.2** (`main`) · **57 patches** across **15 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.22.3** (`main`) · **57 patches** across **15 apps** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,7 @@
 
 <img src="https://publicmetadata.co.uk/com.calm.android" width="48" height="48" alt="">
 
-**Supported versions:** `7.6.1`
+**Supported versions:** `7.7.2`
 
 | Patch | Details |
 |---|---|
@@ -35,7 +35,7 @@
 
 <img src="https://publicmetadata.co.uk/com.chess" width="48" height="48" alt="">
 
-**Supported versions:** `4.10.33-googleplay`
+**Supported versions:** `4.10.36-googleplay`
 
 | Patch | Details |
 |---|---|
@@ -109,7 +109,7 @@
 
 <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
 
-**Supported versions:** `90500 (9.0.5)`
+**Supported versions:** `90700 (9.0.7)`
 
 | Patch | Details |
 |---|---|
@@ -123,7 +123,7 @@
 
 <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="48" height="48" alt="">
 
-**Supported versions:** `6.51.0`
+**Supported versions:** `6.52.0`
 
 | Patch | Details |
 |---|---|
@@ -137,7 +137,7 @@
 
 <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="48" height="48" alt="">
 
-**Supported versions:** `25.4`
+**Supported versions:** `25.5`
 
 | Patch | Details |
 |---|---|
@@ -163,7 +163,7 @@
 
 <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="48" height="48" alt="">
 
-**Supported versions:** `20261125`
+**Supported versions:** `20261206`
 
 | Patch | Details |
 |---|---|
@@ -203,7 +203,7 @@
 
 <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="48" height="48" alt="">
 
-**Supported versions:** `2.4.0`
+**Supported versions:** `2.4.1`
 
 | Patch | Details |
 |---|---|
@@ -216,7 +216,7 @@
 
 <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="48" height="48" alt="">
 
-**Supported versions:** `3.31.0`
+**Supported versions:** `3.32.0`
 
 | Patch | Details |
 |---|---|

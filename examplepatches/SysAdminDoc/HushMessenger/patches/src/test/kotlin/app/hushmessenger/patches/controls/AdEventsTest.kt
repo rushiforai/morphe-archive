@@ -69,6 +69,18 @@ private val VISIBILITY_BODY = """
     throw v0
 """.trimIndent()
 
+private const val LOGGER = "iget-object v0, v11, LX/24f;->A03:LX/5vW;\ninvoke-virtual {v0, v2}, LX/5vW;->A03(LX/2Kb;)V"
+
+/** 590 fetches the logger from a provider and runs Kotlin's null check on it before the cast and the logger call. */
+private val FETCHED_LOGGER = """
+    iget-object v0, v11, LX/24f;->A04:LX/13Z;
+    invoke-interface {v0}, LX/13Z;->DpX()Ljava/lang/Object;
+    move-result-object v0
+    invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V
+    check-cast v0, LX/5vW;
+    invoke-virtual {v0, v2}, LX/5vW;->A03(LX/2Kb;)V
+""".trimIndent()
+
 private fun entry(id: String = SYNTHETIC_AD_ENTRY, body: String = ENTRY_BODY, registers: Int = 11, flags: Int = STATIC) =
     fixtureMethod(id, body, registers, flags)
 
@@ -119,7 +131,7 @@ class AdEventsTest {
     }
 
     @Test fun everyProfileHooksBothEvents() {
-        assertEquals(setOf("LX/2Bj;->G3Z(LX/03B;Z)V", "LX/6gr;->A00(LX/6Wb;$FB_USER_SESSION$S$S$S$S)V"),
+        assertEquals(setOf("LX/2Jv;->GiQ(LX/03L;Z)V", "LX/5EY;->A00(LX/5B9;$FB_USER_SESSION$S$S$S$S)V"),
             BASE_PROFILE.hooks.getValue(AD_EVENTS))
         assertEquals(setOf(SYNTHETIC_INBOX_VISIBILITY, SYNTHETIC_AD_ENTRY), SYNTHETIC_PROFILE.hooks.getValue(AD_EVENTS))
     }
@@ -178,6 +190,21 @@ class AdEventsTest {
         assertEquals(before, code.take(name + 1) + code.drop(name + 4))
     }
 
+    @Test fun aNullCheckedLoggerIsSkippedWithTheEvent() {
+        val body = VISIBILITY_BODY.replace(LOGGER, FETCHED_LOGGER)
+        assertTrue(body != VISIBILITY_BODY)
+        val method = visibility(body = body)
+        val before = method.code()
+        val name = before.indexOfFirst { it.string() == INBOX_VISIBILITY_EVENT }
+        injectControl(AD_EVENTS, mapOf(AD_EVENTS to listOf(method)))
+        val code = method.code()
+        assertEquals("$SETTINGS->stopAdEvents()Z", code[name + 1].ref())
+        val guard = code.indexOfLast { it.opcode == Opcode.IF_EQZ }
+        assertEquals(guard, code.branchTarget(name + 3))
+        assertEquals("LX/5vW;->A03(LX/2Kb;)V", code[guard - 1].ref())
+        assertEquals(before, code.take(name + 1) + code.drop(name + 4))
+    }
+
     @Test fun aChangedCallbackRefusesBothEventsBeforeAnyEdit() {
         val getter = "invoke-virtual {v11}, LX/24f;->A02()I\nmove-result v0"
         val bodies = mapOf(
@@ -195,6 +222,12 @@ class AdEventsTest {
             "the event code calls into the tracker" to VISIBILITY_BODY.replace(getter, "invoke-virtual {v11}, LX/24f;->A04()V"),
             "the event code calls the tracker by range" to VISIBILITY_BODY.replace(getter, "invoke-virtual/range {v11 .. v11}, LX/24f;->A04()V"),
             "the event code calls a static helper" to VISIBILITY_BODY.replace(getter, "invoke-static {v11}, LX/24f;->A05(LX/24f;)V"),
+            "a null check on the tracker" to VISIBILITY_BODY.replace(getter,
+                "invoke-static {v11}, LX/ZGV;->A0o(Ljava/lang/Object;)V\ncheck-cast v11, LX/24f;"),
+            "a null check on the fetched logger with no cast after" to VISIBILITY_BODY.replace(LOGGER,
+                FETCHED_LOGGER.replace("check-cast v0, LX/5vW;\n", "")),
+            "the fetched logger handed to a two-argument static" to VISIBILITY_BODY.replace(LOGGER, FETCHED_LOGGER.replace(
+                "invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V", "invoke-static {v0, v11}, LX/ZGV;->A0p(Ljava/lang/Object;Ljava/lang/Object;)V")),
             "the event code adds to a list and drops the answer" to VISIBILITY_BODY.replace(getter,
                 "invoke-interface {v0, v11}, Ljava/util/List;->add(Ljava/lang/Object;)Z"),
             "the event code writes a static" to VISIBILITY_BODY.replace(getter, "sput-boolean v13, LX/24f;->A09:Z"),

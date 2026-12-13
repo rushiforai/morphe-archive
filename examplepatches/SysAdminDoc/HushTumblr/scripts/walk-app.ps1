@@ -275,11 +275,19 @@ function Invoke-WalkApp {
             Invoke-HushTumblrAdbCommand -Adb $Adb -Arguments (@('-s', $Serial) + $Arguments)
         }
         $readScreen = {
-            [void](& $walkAdb @('shell', 'rm', '-f', $dumpPath))
-            [void](& $walkAdb @('shell', 'uiautomator', 'dump', $dumpPath))
-            $xml = (& $walkAdb @('shell', 'cat', $dumpPath)).Output -join "`n"
-            [void](& $walkAdb @('shell', 'rm', '-f', $dumpPath))
-            @(ConvertFrom-WalkDump $xml)
+            # uiautomator gives up with no hierarchy while the app's main thread is stalled (a
+            # freshly booted emulator on a busy host stalled Tumblr for 4 s in the 0.0.13 walk), and
+            # an empty dump reads as a page that never opened. Three tries, 2 s apart.
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+                [void](& $walkAdb @('shell', 'rm', '-f', $dumpPath))
+                $dumped = (& $walkAdb @('shell', 'uiautomator', 'dump', $dumpPath)).Output -join ' '
+                $xml = (& $walkAdb @('shell', 'cat', $dumpPath)).Output -join "`n"
+                [void](& $walkAdb @('shell', 'rm', '-f', $dumpPath))
+                if ($xml -match '<hierarchy') { return @(ConvertFrom-WalkDump $xml) }
+                Write-Host "[walk] the screen dump failed (try $attempt of 3): $($dumped.Trim())"
+                if ($attempt -lt 3) { Start-Sleep -Seconds 2 }
+            }
+            @()
         }
         $readActivity = {
             # The resumed-activity line is named differently by Android version: mResumedActivity=
@@ -429,7 +437,7 @@ function Invoke-WalkApp {
                     [void](& $walkAdb @('shell', 'input', 'keyevent', 'KEYCODE_BACK'))
                     Start-Sleep -Seconds 2
                     $nodes = & $readScreen
-                    if (-not (Find-WalkRow $nodes $WalkSettingsHome $Package)) {
+                    if (-not (Test-WalkSettingsHome $nodes $Package)) {
                         $problems.Add("Back from $page didn't return to the settings list")
                         Write-Host "[walk] Back from $page didn't return to the settings list"
                         break

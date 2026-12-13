@@ -1,3 +1,24 @@
+# [1.67.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.66.1...v1.67.0) (2026-12-13)
+
+
+### Features
+
+* **mediasetspain:** skip ads in Mediaset Infinity España 7.0.21 ([#390](https://github.com/ajstrick81/morphe-androidtv-patches/issues/390)) ([#393](https://github.com/ajstrick81/morphe-androidtv-patches/issues/393)) ([0b15852](https://github.com/ajstrick81/morphe-androidtv-patches/commit/0b158520909d015b69aad1768a10b4fb91a569b4))
+
+## [1.66.1](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.66.0...v1.66.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **primevideo:** fit the stadium slate to the screen on Android TV WebViews ([#392](https://github.com/ajstrick81/morphe-androidtv-patches/issues/392)) ([efa8907](https://github.com/ajstrick81/morphe-androidtv-patches/commit/efa890759bcf18992d457b86a674fe080dcc6090))
+
+# [1.66.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.65.0...v1.66.0) (2026-12-13)
+
+
+### Features
+
+* **primevideo:** animated stadium page as the default live slate ([#391](https://github.com/ajstrick81/morphe-androidtv-patches/issues/391)) ([4baa2bf](https://github.com/ajstrick81/morphe-androidtv-patches/commit/4baa2bfe82d8919b19bd210e3c3b72fdaa4bbd76))
+
 # [1.65.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.64.0...v1.65.0) (2026-12-12)
 
 

@@ -72,30 +72,41 @@ public final class InboxRefresh {
         }
     }
 
+    /** The callback 589's subscribe call takes between the supplier and the flag. */
+    static final String DONE = "kotlin.jvm.functions.Function0";
+
     /**
      * The patch's proof, "Lowner;->subscribe(Lowner;Z)V|Lowner;->count:I", bound to the supplier's own class. The flag is
-     * true, as in stock's own retries of the same subscribe call.
+     * true, as in stock's own retries of the same subscribe call. 589's call also takes a Function0 before the flag, which
+     * stock's retries leave null, and so does the extension.
      */
     static final class Route {
         private final Method subscribe;
         private final Field listed;
+        private final boolean withDone;
 
-        private Route(Method subscribe, Field listed) {
+        private Route(Method subscribe, Field listed, boolean withDone) {
             this.subscribe = subscribe;
             this.listed = listed;
+            this.withDone = withDone;
         }
 
         static Route of(String route, Class<?> owner) throws ReflectiveOperationException {
             String type = "L" + owner.getName().replace('.', '/') + ";";
             String[] parts = route.split("\\|", -1);
-            String call = "(" + type + "Z)V";
-            if (parts.length != 2 || !parts[0].startsWith(type + "->") || !parts[0].endsWith(call)
+            String plain = "(" + type + "Z)V";
+            String done = "(" + type + "L" + DONE.replace('.', '/') + ";Z)V";
+            String call = parts[0].endsWith(plain) ? plain : parts[0].endsWith(done) ? done : null;
+            if (parts.length != 2 || call == null || !parts[0].startsWith(type + "->")
                     || !parts[1].startsWith(type + "->") || !parts[1].endsWith(":I")) {
                 throw new IllegalStateException("The chat list route doesn't name this supplier");
             }
             String name = parts[0].substring(type.length() + 2, parts[0].length() - call.length());
             String count = parts[1].substring(type.length() + 2, parts[1].length() - 2);
-            Method subscribe = owner.getDeclaredMethod(name, owner, boolean.class);
+            boolean withDone = call.equals(done);
+            Method subscribe = withDone
+                ? owner.getDeclaredMethod(name, owner, Class.forName(DONE, false, owner.getClassLoader()), boolean.class)
+                : owner.getDeclaredMethod(name, owner, boolean.class);
             Field listed = owner.getDeclaredField(count);
             if (!Modifier.isStatic(subscribe.getModifiers()) || subscribe.getReturnType() != void.class
                     || Modifier.isStatic(listed.getModifiers()) || listed.getType() != int.class) {
@@ -103,7 +114,7 @@ public final class InboxRefresh {
             }
             subscribe.setAccessible(true);
             listed.setAccessible(true);
-            return new Route(subscribe, listed);
+            return new Route(subscribe, listed, withDone);
         }
 
         int listed(Object supplier) throws IllegalAccessException {
@@ -112,7 +123,8 @@ public final class InboxRefresh {
 
         void subscribe(Object supplier) throws Throwable {
             try {
-                subscribe.invoke(null, supplier, true);
+                if (withDone) subscribe.invoke(null, supplier, null, true);
+                else subscribe.invoke(null, supplier, true);
             } catch (InvocationTargetException error) {
                 throw error.getCause() != null ? error.getCause() : error;
             }

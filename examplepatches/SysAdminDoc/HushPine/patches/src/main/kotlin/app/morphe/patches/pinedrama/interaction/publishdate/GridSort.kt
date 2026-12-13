@@ -148,7 +148,7 @@ internal fun BytecodePatchContext.hookGridTab(versionName: String): Boolean {
 /**
  * The profile grid fragment's cell click (#180), which opens the video page on the fragment's
  * own list. It is the one method of the grid fragment taking the cell, a post and a string that
- * routes to the video page with the profile source. PineDrama 48.0.4 takes the cell first
+ * routes to the video page with the profile source. PineDrama 48.2.3 takes the cell first
  * (`b1(View, Aweme, String)`), where TikTok takes the post first.
  */
 internal object GridCellOpenFingerprint : Fingerprint(
@@ -280,7 +280,7 @@ internal fun BytecodePatchContext.hookGridSortOn(versionName: String): Boolean {
  * Hands the grid's fragment to the extension as a cell opens its video, so the video page swipes
  * on in the grid's order (#180). Both profile grid fragments get it. The fragment is `p0` at the
  * click's first instruction, and the range form takes it from any register. Both clicks are on
- * 48.0.4, so one that's missing stops the patch rather than leaving a sorted grid whose video
+ * 48.2.3, so one that's missing stops the patch rather than leaving a sorted grid whose video
  * page swipes in PineDrama's order. That holds on every build, since [declaredVersions] is empty.
  */
 internal fun BytecodePatchContext.hookGridOpen(versionName: String) {

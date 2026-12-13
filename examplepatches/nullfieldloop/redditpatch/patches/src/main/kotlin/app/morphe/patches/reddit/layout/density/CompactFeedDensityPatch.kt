@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val LISTING_VIEW_MODE = "Lcom/reddit/listing/common/ListingViewMode;"
 internal const val VIEW_MODE_REPOSITORY = "Lcom/reddit/listing/repository/a;"
+internal const val DENSITY_SETTINGS = "Lapp/morphe/extension/reddit/RedditPatchSettings;"
 internal const val FEED_VIEW_MODE_HELPER = "Lapp/morphe/extension/reddit/FeedViewModeHelper;"
 
 private fun Method.indexOfInvoke(from: Int, predicate: (MethodReference) -> Boolean): Int {
@@ -48,7 +49,8 @@ internal fun resolveListingViewModeToEnum(classes: Collection<ClassDef>): Method
 val compactFeedDensityPatch = patch(
     name = "Compact feed density",
     description = "Makes Classic (compact) the default feed view on new installs. Reddit's own view switcher still " +
-        "works, and the view you pick is kept in Incognito and when logged out.",
+        "works, and the view you pick is kept in Incognito and when logged out. The default can be switched back to " +
+        "Card in redditpatch settings.",
     default = true,
 ) {
     compatibleWith(AppCompatibility.Reddit)
@@ -92,6 +94,15 @@ val compactFeedDensityPatch = patch(
         getDefaultMethod.replaceInstruction(
             cardSgetIndex,
             "sget-object v$reg, $LISTING_VIEW_MODE->$enumField:$LISTING_VIEW_MODE",
+        )
+        // The "Classic/Compact feed density" switch: when off, the helper hands back Reddit's own default (Card).
+        getDefaultMethod.addInstructions(
+            cardSgetIndex + 1,
+            """
+                invoke-static { v$reg }, $DENSITY_SETTINGS->defaultFeedViewMode(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$reg
+                check-cast v$reg, $LISTING_VIEW_MODE
+            """.trimIndent(),
         )
 
         // Reddit stores "listingViewMode.globalDefault" per session, so Incognito / logged-out sessions start empty

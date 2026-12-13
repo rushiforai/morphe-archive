@@ -36,6 +36,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 public final class ProtectedChatFreedom {
     private static final String TAG = "ProtectedChatFreedom";
     private static volatile boolean installed;
+    private static final java.util.WeakHashMap<Activity, Boolean> WATCHED_ACTIVITIES = new java.util.WeakHashMap<>();
 
     private ProtectedChatFreedom() { }
 
@@ -103,8 +104,50 @@ public final class ProtectedChatFreedom {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 Hits.protectedChatFreedom();
             }
+            // Zalo opens Avatar Viewer & protected sub-views inside the same Activity (ZaloLauncherActivity)
+            // and adds FLAG_SECURE dynamically after onResume. Watch focus/layout changes to clear it (#150).
+            attachDynamicSecureFlagWatcher(activity);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.PROTECTED_CHAT_FREEDOM, TAG, "clear FLAG_SECURE failed", failure);
+        }
+    }
+
+    private static void attachDynamicSecureFlagWatcher(final Activity activity) {
+        synchronized (WATCHED_ACTIVITIES) {
+            if (WATCHED_ACTIVITIES.containsKey(activity)) return;
+            WATCHED_ACTIVITIES.put(activity, Boolean.TRUE);
+        }
+        try {
+            Window w = activity.getWindow();
+            if (w == null) return;
+            final android.view.View decor = w.getDecorView();
+            if (decor == null) return;
+            final long[] lastClearMs = new long[] { 0L };
+            Runnable clearNow = () -> {
+                try {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    if (!isEnabled(activity)) return;
+                    if (BiometricLock.isLockOverlayShowing()) return;
+                    if (isSensitiveAuthActivityName(activity.getClass().getName())) return;
+                    Window win = activity.getWindow();
+                    if (win != null && win.getAttributes() != null
+                            && (win.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+                        win.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                        Hits.protectedChatFreedom();
+                    }
+                } catch (Throwable ignored) {
+                }
+            };
+            decor.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
+                if (hasFocus) clearNow.run();
+            });
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastClearMs[0] < 250L) return;
+                lastClearMs[0] = now;
+                clearNow.run();
+            });
+        } catch (Throwable ignored) {
         }
     }
 }

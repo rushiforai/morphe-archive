@@ -7,60 +7,75 @@
 
 package app.nyandex.patches.yandexmusic.misc.entitlement
 
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.patch
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
+import app.nyandex.patches.yandexmusic.util.booleanFieldPrintedAfter
 import app.nyandex.patches.yandexmusic.util.findMusicSessionClass
 import app.nyandex.patches.yandexmusic.util.forceBooleanField
+import app.nyandex.patches.yandexmusic.util.hasStringConstant
 import java.util.logging.Logger
 
 private val logger = Logger.getLogger("YandexMusicUnlockPlus")
+
+private const val PASSPORT_PACKAGE = "Lcom/yandex/passport/"
+
+/** Printed name of a flag in `toString()` and the value it is forced to. */
+private enum class Flag(val label: String, val value: Boolean) {
+    HAS_PLUS(", hasPlus=", true),
+    HAS_MUSIC_SUBSCRIPTION(", hasMusicSubscription=", true),
+    IS_CHILD(", isChild=", false),
+}
+
+/**
+ * Passport DTOs that carry the same flags independently of the music session, by the literal
+ * their `toString()` starts with. Their class names differ between builds, this literal does not.
+ */
+private val PASSPORT_FLAGS = mapOf(
+    "Member(uid=" to listOf(Flag.HAS_PLUS),
+    "ChildRow(uid=" to listOf(Flag.IS_CHILD, Flag.HAS_PLUS),
+    "UserInfo(body=" to listOf(Flag.HAS_PLUS, Flag.HAS_MUSIC_SUBSCRIPTION, Flag.IS_CHILD),
+    "UserInfoData(body=" to listOf(Flag.HAS_PLUS, Flag.HAS_MUSIC_SUBSCRIPTION, Flag.IS_CHILD),
+    "PassportAccountImpl(uid=" to listOf(Flag.HAS_PLUS),
+    "MemberAccount(uid=" to listOf(Flag.HAS_PLUS),
+    "DefaultAccount(modernAccount=" to listOf(Flag.HAS_PLUS),
+    "MasterMember(uid=" to listOf(Flag.HAS_PLUS),
+)
 
 private data class BooleanOverride(
     val classType: String,
     val fieldName: String,
     val value: Boolean,
-    val meaning: String,
 )
 
 /**
  * Client-side entitlement flags. Yandex Music receives these values from the server and
- * then trusts them for UI and playback gates, so the constructor writes are the narrowest
- * place to make the rest of the app see an active subscription.
- *
- * [sessionClass] is resolved by shape because R8 renames it between builds.
+ * then trusts them for UI and playback gates, so the constructors of the DTOs are the
+ * narrowest place to make the rest of the app see an active subscription.
  */
-private fun entitlementOverrides(sessionClass: String) = listOf(
-    // ru.yandex.music user session DTO.
-    BooleanOverride(sessionClass, "d", true, "serviceAvailable"),
-    BooleanOverride(sessionClass, "f", false, "isKid"),
-    BooleanOverride(sessionClass, "g", true, "hasPlus"),
-    BooleanOverride(sessionClass, "h", true, "hasMusicSubscription"),
+private fun entitlementOverrides(): List<BooleanOverride> {
+    // ru.yandex.music user session DTO, resolved by shape.
+    val sessionClass = findMusicSessionClass()
+    val session = listOf(
+        BooleanOverride(sessionClass, "d", true), // serviceAvailable
+        BooleanOverride(sessionClass, "f", false), // isKid
+        BooleanOverride(sessionClass, "g", true), // hasPlus
+        BooleanOverride(sessionClass, "h", true), // hasMusicSubscription
+    )
 
-    // Passport DTOs that carry the same flags independently of the music session.
-    BooleanOverride("Lcom/yandex/passport/data/network/d4;", "b", true, "hasPlus"),
-    BooleanOverride("Lcom/yandex/passport/internal/database/b;", "c", false, "isChild"),
-    BooleanOverride("Lcom/yandex/passport/internal/database/b;", "d", true, "hasPlus"),
-    BooleanOverride("Lcom/yandex/passport/common/core/g;", "p", true, "hasPlus"),
-    BooleanOverride("Lcom/yandex/passport/common/core/g;", "q", true, "hasMusicSubscription"),
-    BooleanOverride("Lcom/yandex/passport/common/core/g;", "x", false, "isChild"),
-    BooleanOverride("Lcom/yandex/passport/data/models/w;", "q", true, "hasPlus"),
-    BooleanOverride("Lcom/yandex/passport/data/models/w;", "r", true, "hasMusicSubscription"),
-    BooleanOverride("Lcom/yandex/passport/data/models/w;", "y", false, "isChild"),
-    BooleanOverride("Lcom/yandex/passport/internal/account/g;", "o", true, "hasPlus"),
-    BooleanOverride("Lcom/yandex/passport/internal/ui/bouncer/model/m2;", "h", true, "hasPlus"),
-    BooleanOverride(
-        "Lcom/yandex/passport/internal/ui/bouncer/roundabout/items/h0;",
-        "g",
-        true,
-        "hasPlus",
-    ),
-    BooleanOverride(
-        "Lcom/yandex/passport/internal/ui/bouncer/roundabout/items/i0;",
-        "i",
-        true,
-        "hasPlus",
-    ),
-)
+    val passport = PASSPORT_FLAGS.flatMap { (prefix, flags) ->
+        val classDef = classDefByStrings(prefix)
+            .singleOrNull { candidate ->
+                candidate.type.startsWith(PASSPORT_PACKAGE) &&
+                    flags.all { candidate.hasStringConstant(it.label) }
+            }
+            ?: throw PatchException("Expected exactly one Passport class that prints '$prefix' and $flags")
+        flags.map { BooleanOverride(classDef.type, classDef.booleanFieldPrintedAfter(it.label), it.value) }
+    }
+
+    return session + passport
+}
 
 val unlockYandexPlusPatch = patch(
     name = "Разблокировать Яндекс Плюс",
@@ -70,20 +85,9 @@ val unlockYandexPlusPatch = patch(
 	category("Главные")
 
     execute {
-        val overrides = entitlementOverrides(findMusicSessionClass())
-        val patchedWrites = overrides.sumOf { override ->
-            forceBooleanField(
-                classType = override.classType,
-                fieldName = override.fieldName,
-                value = override.value,
-            )
-        }
+        val overrides = entitlementOverrides()
+        overrides.forEach { forceBooleanField(it.classType, it.fieldName, it.value) }
 
-        check(patchedWrites >= overrides.size) {
-            "Expected at least ${overrides.size} entitlement writes, " +
-                "but patched $patchedWrites"
-        }
-
-        logger.info("Forced $patchedWrites entitlement boolean writes")
+        logger.info("Forced ${overrides.size} entitlement flags")
     }
 }

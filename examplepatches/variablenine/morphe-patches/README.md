@@ -152,7 +152,7 @@ what happened in between (taken down and put back, say) was seen by nobody.
   does not show that post to your account (by law, or because of your age), the post is left
   out, and so are the comments under it. Nothing is put in their place, and nothing is said,
   unless that leaves a page with nothing from the archive at all: then a short message says
-  that Reddit does not show some archived posts or comments to your account.
+  that Reddit keeps some archived posts or comments from your account.
 - **Without Reddit's answer, less is added, and a short message says so.** Reddit may not answer
   about a post within the three seconds a page waits, or answer in a way this version of the
   patch does not understand. And after three of these questions in a row have failed, the patch
@@ -165,10 +165,10 @@ what happened in between (taken down and put back, say) was seen by nobody.
 - Communities that have gone private, were banned or were put under quarantine since the archive
   looked get no treatment of their own. What the archive has from them is added by the rules
   above, like anything else that Reddit no longer returns.
-- The patch knows no more about you than this: the switch, and what Reddit answers about each
-  post. It does not know your age or your country, and does not try to. That Reddit says so when
-  it keeps a post from an account was read from the app's code and has not been seen happen
-  (see [State of testing](#state-of-testing)).
+- To decide what to show you, the patch goes by no more than this: the switch, and what Reddit
+  answers about each post. It does not know your age or your country, and does not try to. That
+  Reddit says so when it keeps a post from an account was read from the app's code and has not
+  been seen happen (see [State of testing](#state-of-testing)).
 - Posts marked as mature or as a spoiler are shown with their title and that mark, without text and
   without picture. A post of which it is not known whether it is mature is shown the same way,
   without the mark. Pictures are only ever loaded from Reddit's own servers.
@@ -187,14 +187,35 @@ what happened in between (taken down and put back, say) was seen by nobody.
     March 2027. What is in the archive by then should stay. Whether anything new will come in after
     that, its maintainer does not know yet.
 
-  A page waits up to seven seconds for the archive. Without an answer at the top of a list, the
-  list is Reddit's alone to its end, and a short message says so. Further down a list the archive
-  has added to, a pause of up to half a minute that the archive asks for is waited out once. If
-  there is still no answer, the list goes on with Reddit's rows and the message says that archived
-  items may be missing there, or, where Reddit's own list has ended, it ends there and the message
-  says to refresh. After two requests in a row that failed or took too long, the archive is left
-  alone for a minute, and for twice as long after each further one, up to ten minutes. Messages
-  come at most once in half a minute.
+  The archive is also busy. Asked in December 2026, it turned about every second question away
+  within a second ("Timeout. Maybe slow down a bit") and answered the same question a moment
+  later. So the patch asks again when that happens, a little later each time and up to eight
+  times. That takes half a minute or so when every try is turned away, and no try begins later
+  than three quarters of a minute after the first. Version 2.1.0 asked once, and left the
+  archive alone for a minute or more after two questions without an answer, which is why it so
+  often showed "no answer from Arctic Shift".
+
+  A page that has posts or comments of Reddit's to show waits up to seven seconds for the
+  archive. A page that has nothing else to show (a profile that hides everything, or a list past
+  the end of Reddit's own) waits up to fifteen. If the archive has not answered by then, the page
+  is shown without it and a short message says "Arctic Shift has not answered yet. A message
+  follows." The patch goes on asking, and a second message says how that ended. If it says that
+  the archive has answered, pull down to refresh: the answer is kept for three minutes and is put
+  in at once. Where a page was shown without the archive at the top of a list, the list is
+  Reddit's alone to its end. Further down, the list goes on with Reddit's rows and archived
+  items may be missing there, or, where Reddit's own list has ended, it ends there.
+
+  If the archive gives no answer in the end, the message says why: it is too busy, it has a
+  problem, it cannot be reached, it asked for a break. After three searches in a row that ended
+  without an answer the archive is left alone for half a minute, and for twice as long after each
+  further one, up to five minutes. A break of up to half a minute that the archive itself asks
+  for is waited out.
+
+  The messages are short, and do not begin with the patch's name, because Android shows two
+  lines of a message and cuts off the rest. Each was measured to fit in the space and the
+  letters of Android's own layout. A phone whose maker changed that layout, or on which text
+  is set larger, may still cut one short. The same message is not shown twice in half a minute,
+  and none is shown while Reddit is not on the screen.
 - Things that were never public were never archived: private communities, for one.
 
 ### Together with the official Morphe patches
@@ -236,10 +257,14 @@ Not looked at: the official patches' development branch, and patches from other 
 
 - **To Arctic Shift.** Every page of a profile's Posts or Comments tab that the app loads (when
   you open the tab, scroll on or refresh) asks `arctic-shift.photon-reddit.com` for that person's
-  posts or comments: once as a rule, a few times when what comes back leaves the page empty or
-  the archive asks for a pause. For comments there can be one more request each time, which names
-  the posts those comments are under, to learn their titles and whether they are marked as
-  mature. The archive, and the network service it sits behind (Cloudflare), get:
+  posts or comments. The same request is sent again when the archive turns it away as too busy,
+  up to eight times, and up to three times when the archive is broken or cannot be reached. Once
+  a page has been shown without the archive's answer, that goes on for up to three quarters of a
+  minute, also when you have gone on to something else by then. It stops when you leave before
+  the page is shown. A further search is made when what comes back leaves the page empty. For
+  comments there can be one more request each time (sent up to three times), which names the
+  posts those comments are under, to learn their titles and whether they are marked as mature.
+  The archive, and the network service it sits behind (Cloudflare), get:
   - the name of the profile, and from the requests when you look at it and how far you scroll;
   - your network address;
   - the patch's fixed name for itself, `ProfileArchive/1 (patch for the Reddit Android app)`,
@@ -292,14 +317,20 @@ The patch was written for Reddit 2026.40.0, the newest version that the official
   leaves it, and as it is when that official patch has changed it too (with a stand-in for the
   official patch's own switch, which needs a phone).
 
-It has **not been run on a phone**, and **no request was made to Reddit** while it was written.
-So these rest on reading the app's code, not on having seen them work:
+It was **not run on a phone** while it was written, and **no request was made to Reddit**.
+Version 2.1.0 has since been used on one phone. What is known from that: the app starts and runs
+with the patch, the patch's messages appear, the profile of one account was filled from the
+archive, and most others showed "no answer from Arctic Shift" (see
+[What to expect](#what-to-expect) for why, and for what was changed). Nothing else was reported,
+so these still rest on reading the app's code, not on having seen them work:
 
 - what Reddit's servers answer for a hidden profile;
 - whether Reddit answers the patch's questions about single posts and comments at all, and what
   it answers about a post it keeps from an account. If it does not answer about posts, the patch
-  says so in its message and adds little or nothing (see [What to expect](#what-to-expect)). That
-  is on purpose, and it is the first thing to think of if the patch seems to do nothing;
+  adds nothing where mature content is off, and its message says so. Where mature content is on
+  it adds what the archive knows as not mature, and its message says so on a page where it left
+  something else out (see [What to expect](#what-to-expect)). That is on purpose, and it is the
+  first thing to think of if the patch seems to do nothing;
 - that the app can be asked for its setting for mature content on a phone the way it is in the
   tests. Where it cannot, the patch takes mature content to be off;
 - that your own profile is recognised on a phone the way it is in the tests.
@@ -308,11 +339,12 @@ The other versions of Reddit that the official patches list:
 
 | Reddit | What was tried | What came of it |
 |---|---|---|
-| 2026.49.0 | patched alone and together with the official patches; the patch's own checks of the app | Applies. The app asks its two questions by id in a newer form than the one the patch sends. |
+| 2026.49.0 | patched alone and together with the official patches; the patch's own checks of the app | Applies. The app asks its two questions by id in another form than the one the patch sends. |
 | 2026.37.0 | patched alone; the patch's own checks of the app | Applies. The same difference. |
 | 2026.24.0 | the same | Applies. The same difference, and this app does not itself ask the question `LiveCommentsByIds`. |
 | 2026.10.0 | the same | Applies. The same two differences. The app's code for reading a row with a picture is not recognised, so the patch does not guard that kind of row there. |
 | 2026.47.0, 2026.48.0 | nothing | The app files could not be had. |
+| 2024.02.0 | nothing | Only one official patch lists it (Spoof signature). Not tried. |
 
 On every version the patch sends its questions by id in the form that 2026.40.0 uses. Reddit has
 to keep answering that form for 2026.40.0 itself to keep working. Whether it answers it to another
@@ -334,7 +366,7 @@ bundle and publishes a fix by itself if one is needed. How that works is written
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.1.0](https://github.com/variablenine/morphe-patches/releases/tag/v2.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v2.1.1](https://github.com/variablenine/morphe-patches/releases/tag/v2.1.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

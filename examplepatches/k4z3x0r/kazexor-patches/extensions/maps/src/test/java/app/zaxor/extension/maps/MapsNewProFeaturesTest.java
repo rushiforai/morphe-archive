@@ -16,12 +16,14 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 32, manifest = Config.NONE)
 public class MapsNewProFeaturesTest {
     private Context ctx;
 
@@ -260,7 +262,7 @@ public class MapsNewProFeaturesTest {
 
             assertEquals("ar", MapsI18n.getLanguageMode(ctx));
             assertFalse("Explicit Arabic in AuroraConfig must not leak Vietnamese", MapsI18n.isVietnamese(ctx));
-            assertEquals("Maps X0R Control Hub", MapsI18n.t(ctx, "Trung tâm điều khiển Maps X0R", "Maps X0R Control Hub"));
+            assertEquals("Maps Aurora Control Hub", MapsI18n.t(ctx, "Trung tâm điều khiển Maps Aurora", "Maps Aurora Control Hub"));
 
             app.zaxor.aurora.AuroraConfig.setLanguageMode(ctx, "ja");
             assertFalse("Explicit Japanese must not leak Vietnamese", MapsI18n.isVietnamese(ctx));
@@ -277,5 +279,24 @@ public class MapsNewProFeaturesTest {
             MapsI18n.setLanguageMode(ctx, MapsI18n.LANG_AUTO);
             java.util.Locale.setDefault(prevLocale);
         }
+    }
+
+    @Test
+    @Config(sdk = 29, manifest = Config.NONE)
+    public void android10And11CompatGuardsOperateSafelyWithoutApi31PlusCrashes() {
+        String summary = MapsAndroid18CompatGuard.androidRuntimeSummary();
+        assertTrue(summary.contains("Standard-API29+"));
+        int flags = MapsAndroid18CompatGuard.safePendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT, false);
+        assertEquals(PendingIntent.FLAG_UPDATE_CURRENT, flags);
+        assertTrue(MapsAndroid18CompatGuard.safeRegisterReceiver(
+                ctx,
+                new android.content.BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, android.content.Intent intent) {}
+                },
+                new android.content.IntentFilter("app.zaxor.maps.TEST_API29_RECEIVER"),
+                false));
+        assertFalse(MapsDoubleBackExit.shouldBlockExit(ctx));
+        assertTrue(MapsInstallerSpoof.shouldSpoofForPackage("com.google.android.apps.maps.x0r", "com.google.android.apps.maps.x0r"));
     }
 }

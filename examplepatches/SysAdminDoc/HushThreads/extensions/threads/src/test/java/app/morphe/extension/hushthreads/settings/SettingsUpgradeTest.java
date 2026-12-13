@@ -75,6 +75,30 @@ public class SettingsUpgradeTest {
         assertEquals("a switch that isn't a person's choice is in the receipt", filed, SettingsUpgrade.switches().keySet());
     }
 
+    /**
+     * The text file switches came after Save photos and videos. An install whose last receipt had
+     * Save without them starts them off and stores nothing for them, and the receipt names them
+     * from then on, so a later default can't turn them on either.
+     */
+    @Test
+    public void theTextFileSwitchesStartOffForAnInstallThatHadSave() {
+        Map<String, Boolean> earlier = todaysDefaults();
+        List<BooleanSetting> added = Arrays.asList(Settings.SAVE_POST_AUTHOR, Settings.SAVE_POST_TEXT,
+                Settings.SAVE_POST_REPLIES);
+        for (BooleanSetting setting : added) earlier.remove(setting.key);
+        writeReceipt(EVERY_FAMILY, earlier);
+
+        start(EVERY_FAMILY);
+
+        for (BooleanSetting setting : added) {
+            assertTrue(setting.key + " isn't one of Save's switches", PatchFamily.SAVE_MEDIA.switches.contains(setting));
+            assertFalse(setting.key + " starts on", setting.defaultValue);
+            assertFalse(setting.key + " was stored", store().contains(setting.key));
+            assertFalse(setting.key, setting.savedValue());
+            assertEquals(setting.key, Boolean.FALSE, receipt().defaults.get(setting.key));
+        }
+    }
+
     /** No receipt: nothing is guessed, and the receipt starts from this build. */
     @Test
     public void anInstallWithNoReceiptKeepsTodaysDefaultsAndStartsOne() {

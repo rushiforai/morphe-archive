@@ -61,6 +61,7 @@ public final class SimejiSettings {
     private static Context cachedContext;
     private static Map<String, Boolean> cachedValues;
     private static long cachedModified = -1L;
+    private static long cachedLength = -1L;
 
     private SimejiSettings() {
     }
@@ -112,6 +113,12 @@ public final class SimejiSettings {
         return isOn(KEY_SPOOF_VIP);
     }
 
+    /** Context-aware variant for hooks that already hold a Context (avoids early-init null context on Android 8). */
+    public static boolean spoofVip(Context context) {
+        init(context);
+        return isOn(KEY_SPOOF_VIP);
+    }
+
     // endregion
 
     /** Current value of any key, falling back to its default. */
@@ -142,6 +149,7 @@ public final class SimejiSettings {
         if (file == null) {
             return;
         }
+        long prevModified = file.exists() ? file.lastModified() : 0L;
         File tmp = new File(file.getParent(), FILE_NAME + ".tmp");
         BufferedWriter writer = null;
         try {
@@ -158,6 +166,13 @@ public final class SimejiSettings {
                 // direct write so the setting is at least stored.
                 writeDirectly(file, values);
             }
+            // Android 8.0 ext4/F2FS can truncate lastModified() to 1-second
+            // granularity; bump mtime by at least 1s so other processes (:ext)
+            // always detect updates written within the same second.
+            long now = System.currentTimeMillis();
+            if (file.lastModified() <= prevModified) {
+                file.setLastModified(Math.max(now, prevModified + 1000L));
+            }
         } catch (Throwable ignored) {
             // Settings are best-effort: never crash the host app.
         } finally {
@@ -170,6 +185,7 @@ public final class SimejiSettings {
         }
         cachedValues = values;
         cachedModified = file.lastModified();
+        cachedLength = file.length();
     }
 
     private static void writeDirectly(File file, Map<String, Boolean> values) throws Exception {
@@ -202,7 +218,8 @@ public final class SimejiSettings {
             return cachedValues != null ? cachedValues : new HashMap<String, Boolean>();
         }
         long modified = file.exists() ? file.lastModified() : 0L;
-        if (cachedValues != null && modified == cachedModified) {
+        long length = file.exists() ? file.length() : -1L;
+        if (cachedValues != null && modified == cachedModified && length == cachedLength) {
             return cachedValues;
         }
         Map<String, Boolean> values = new HashMap<>();
@@ -231,6 +248,7 @@ public final class SimejiSettings {
         }
         cachedValues = values;
         cachedModified = modified;
+        cachedLength = length;
         return cachedValues;
     }
 

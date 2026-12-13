@@ -25,6 +25,12 @@ private val CALENDAR_PERMISSIONS = setOf(
     "android.permission.WRITE_CALENDAR"
 )
 
+private val UNNECESSARY_PERMISSIONS = setOf(
+    "android.permission.READ_PHONE_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE"
+)
+
 /**
  * Dependency of vtvgoDisableAnalyticsPatch. Firebase reads these flags before
  * the Flutter engine starts, so they stay effective even when the Dart code
@@ -71,6 +77,21 @@ val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(
     execute {
         document(ANDROID_MANIFEST).use { document ->
             document.removePermissions(CALENDAR_PERMISSIONS)
+        }
+    }
+}
+
+@Suppress("unused")
+val vtvgoRemoveUnnecessaryPermissionsPatch = resourcePatch(
+    name = "Remove phone-state and legacy storage permissions",
+    description = "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
+    default = false
+) {
+    compatibleWith(VTVGO_COMPATIBILITY)
+
+    execute {
+        document(ANDROID_MANIFEST).use { document ->
+            document.removePermissions(UNNECESSARY_PERMISSIONS)
         }
     }
 }

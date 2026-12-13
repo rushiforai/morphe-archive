@@ -62,8 +62,11 @@ internal data class BoundSetting(
 ) {
     // Native Views are not Compose state. Include their current values in row equality so
     // Compose cannot skip a row whose saved value or dependent enabled state has changed.
-    fun refreshed(): BoundSetting = BoundSetting(control, label, available = available, description = description,
-        children = children?.map { it.refreshed() }, searchTrail = searchTrail)
+    fun refreshed(): BoundSetting {
+        (control as? LiveSettings.Toggle)?.syncSavedValue()
+        return BoundSetting(control, label, available = available, description = description,
+            children = children?.map { it.refreshed() }, searchTrail = searchTrail)
+    }
     val searchableLabel: String get() =
         label + " " + (control.getTag(SettingsSection.KEYWORDS_TAG) as? String).orEmpty()
 }
@@ -94,6 +97,7 @@ internal fun settingsRows(root: ViewGroup, includeHidden: Boolean): List<BoundSe
         var index = 0
         while (index < parent.childCount) {
             val view = parent.getChildAt(index++)
+            (view as? LiveSettings.Toggle)?.syncSavedValue()
             if (!includeHidden && view.visibility != View.VISIBLE) continue
             if (!includeHidden && view.getTag(SettingsSection.CATALOG_ONLY_TAG) == true) continue
             if (view is SettingsSection) {

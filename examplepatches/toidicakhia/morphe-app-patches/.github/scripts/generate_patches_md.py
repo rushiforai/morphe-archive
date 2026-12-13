@@ -58,6 +58,7 @@ APP_ICONS = {
     "com.pioneerdj.WeDJ": ".github/assets/apps/com.pioneerdj.WeDJ.png",
     "com.dubox.drive": ".github/assets/apps/com.dubox.drive.png",
     "com.proxyman.proxymanandroid": ".github/assets/apps/com.proxyman.proxymanandroid.png",
+    "advanced.scientific.calculator.calc991.plus": ".github/assets/apps/advanced.scientific.calculator.calc991.plus.png",
     "com.halo.wifikey.wifilocating": ".github/assets/apps/com.halo.wifikey.wifilocating.png",
     "com.w3schools.app.prod": ".github/assets/apps/com.w3schools.app.prod.png",
 }
@@ -146,6 +147,7 @@ def versions_line(targets):
     Experimental versions get a 🧪 prefix; target descriptions are kept inline.
     """
     parts = []
+    seen = set()
     for t in targets:
         ver = t.get("version")
         if ver is None:
@@ -156,7 +158,11 @@ def versions_line(targets):
         desc = (t.get("description") or "").replace("\n", " ").strip()
         if desc:
             label = f"{label} ({desc})"
-        parts.append(label)
+        # The same version can appear in several Compatibility entries
+        # (e.g. XAPK and APKS builds differing only in minSdk); list it once.
+        if label not in seen:
+            seen.add(label)
+            parts.append(label)
     return f"**Supported versions:** {', '.join(parts)}" if parts else ""
 
 

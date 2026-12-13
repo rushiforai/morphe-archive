@@ -1,40 +1,23 @@
 package me.toidicakhia.patches.httpmock
 
-import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 
 @Suppress("unused")
 val unlockVipPatch = bytecodePatch(
     name = "Unlock VIP",
-    description = "Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP.",
+    description = "Unlocks permanent VIP, removes ads and upgrade prompts.",
     default = true
 ) {
     compatibleWith(HTTPMOCK_COMPATIBILITY)
+    // The repacked app only starts with the PairIP license check bypassed
+    // (and the security-check dialog disabled), so VIP always pulls it in.
+    dependsOn(bypassPairIpPatch)
+    dependsOn(httpMockPayloadWorkspacePatch)
 
     execute {
-        val vipConfigClass = classDefBy("Lcom/mock/sample/respository/model/VipConfigModel;")
-
-        listOf(IsVipValidFingerprint, IsPermanentVipValidFingerprint, IsVipUserFingerprint).forEach { fingerprint ->
-            fingerprint.match(vipConfigClass).method.apply {
-                removeInstructions(0, instructions.count())
-                addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-            }
-        }
-
-        val vipType = vipConfigClass.fields.single { it.name == "vipType" }.type
-        GetVipTypeFingerprint.match(vipConfigClass).method.apply {
-            removeInstructions(0, instructions.count())
-            addInstructions(
-                0,
-                "sget-object v0, $vipType->PERMANENT:$vipType\nreturn-object v0"
-            )
-        }
-
-        CheckLicenseFingerprint.match().method.addInstructions(0, "return-void")
-
-        SecurityCheckFingerprint.match().method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+        // VIP methods only exist inside the hardened payload; the workspace
+        // finalize applies them when it re-encrypts the payload.
+        HttpMockPayloadWorkspace.enableVip()
     }
 }

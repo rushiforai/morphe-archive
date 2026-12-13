@@ -4,59 +4,67 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
-import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
-import app.template.patches.telegram.Telegram1344BuildVarsAndroidStaticInitializerFingerprint
-import app.template.patches.telegram.Telegram1344BuildVarsWebStaticInitializerFingerprint
-import app.template.patches.telegram.Telegram1344BuildVarsApiIdReadAndroidFingerprint
-import app.template.patches.telegram.Telegram1344BuildVarsApiIdReadWebFingerprint
-import com.android.tools.smali.dexlib2.AccessFlags
+import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-private const val TELEGRAM_BUILD_VARS = "Lorg/telegram/messenger/m2;"
-
-/**
- * Telegram 13.3.1 and Telegram Web 13.3.1 both initialize the API credentials in
- * org.telegram.messenger.m2.<clinit>(). The API ID is assigned to static field d and
- * the API hash to static field e. Both login request paths (auth.sendCode and Firebase
- * phone-number verification) read these same fields, so changing the initialization
- * values is narrower and safer than patching individual login request constructors.
- */
-private val TelegramBuildVarsStaticInitializerFingerprint = Fingerprint(
-    accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
-    parameters = emptyList(),
-    custom = { method, classDef ->
-        if (classDef.type != TELEGRAM_BUILD_VARS || method.name != "<clinit>") {
-            false
-        } else {
-            val instructions = method.implementation?.instructions?.toList().orEmpty()
-            instructions.indices.any { index ->
-                val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == TELEGRAM_BUILD_VARS &&
-                    field.name == "d" && field.type == "I" && index > 0 &&
-                    instructions[index - 1] is OneRegisterInstruction
-            } && instructions.indices.any { index ->
-                val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == TELEGRAM_BUILD_VARS &&
-                    field.name == "e" && field.type == "Ljava/lang/String;" && index > 0 &&
-                    instructions[index - 1] is OneRegisterInstruction
-            }
+private val telegram1346BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lfy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lfy0;" &&
+                field.name == "d" && field.type == "B"
+        } && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lfy0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        } && instructions.any { instruction ->
+            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+            string?.string == "13.4.6"
         }
     },
 )
+private val telegram1346BuildVarsWebStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lcy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lcy0;" &&
+                field.name == "d" && field.type == "B"
+        } && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lcy0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        } && instructions.any { instruction ->
+            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+            string?.string == "13.4.6"
+        }
+    },
+)
+private val telegram1346BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lfy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)
+private val telegram1346BuildVarsApiIdReadWebFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lcy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)
 
 @Suppress("unused")
-val telegramRegisteredApiCredentialsPatch = bytecodePatch(
+val telegramRegisteredApiCredentialsPatch = patch(
     name = "Use registered Telegram API credentials",
     description = "Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY,
+    )
 
     val apiIdOption by stringOption(
         key = "apiId",
@@ -93,23 +101,16 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
-        val android1344BuildVars = Telegram1344BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
-        val web1344BuildVars = Telegram1344BuildVarsWebStaticInitializerFingerprint.methodOrNull
-        val legacyBuildVars = TelegramBuildVarsStaticInitializerFingerprint.methodOrNull
-        val matchedBuildVars = listOfNotNull(android1344BuildVars, web1344BuildVars, legacyBuildVars)
+        val android1346BuildVars = telegram1346BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
+        val web1346BuildVars = telegram1346BuildVarsWebStaticInitializerFingerprint.methodOrNull
+        val matchedBuildVars = listOfNotNull(android1346BuildVars, web1346BuildVars)
         if (matchedBuildVars.size != 1) {
-            throw PatchException("Expected exactly one Telegram BuildVars fingerprint; found Android1344=${android1344BuildVars != null}, Web1344=${web1344BuildVars != null}, legacy=${legacyBuildVars != null}.")
+            throw PatchException("Expected exactly one Telegram 13.4.6 BuildVars initializer; found Android=${android1346BuildVars != null}, Web=${web1346BuildVars != null}.")
         }
-        val is1344 = android1344BuildVars != null || web1344BuildVars != null
-        val buildVarsType = when {
-            android1344BuildVars != null -> "Lby0;"
-            web1344BuildVars != null -> "Lxx0;"
-            else -> TELEGRAM_BUILD_VARS
-        }
+        val buildVarsType = if (android1346BuildVars != null) "Lfy0;" else "Lcy0;"
         val buildVarsMethod = matchedBuildVars.single()
-        val apiIdFieldType = if (is1344) "B" else "I"
-        val apiIdWriteOpcode = if (is1344) com.android.tools.smali.dexlib2.Opcode.SPUT_BYTE
-            else com.android.tools.smali.dexlib2.Opcode.SPUT
+        val apiIdFieldType = "B"
+        val apiIdWriteOpcode = Opcode.SPUT_BYTE
         val instructions = buildVarsMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Telegram BuildVars static initializer has no implementation.")
 
@@ -151,39 +152,27 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         val apiHashRegister = apiHashProducer.registerA
         val escapedHash = apiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
-        // Telegram 13.4.4 changed APP_ID from an int to a signed byte. Replacing
-        // only the <clinit> producer would truncate registered API IDs above 127.
-        // Keep the field layout intact and replace every verified read with a
-        // full-width const in its original destination register instead.
-        if (is1344) {
-            val apiIdReadFingerprint = if (android1344BuildVars != null) {
-                Telegram1344BuildVarsApiIdReadAndroidFingerprint
-            } else {
-                Telegram1344BuildVarsApiIdReadWebFingerprint
-            }
-            val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
-            val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
-            if (apiIdReadCount != 6) {
-                throw PatchException("Expected exactly 6 Telegram 13.4.4 APP_ID byte reads; found $apiIdReadCount.")
-            }
-            apiIdReadMatches.forEach { match ->
-                match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
-                    val read = match.method.implementation?.instructions?.elementAtOrNull(index)
-                        ?: throw PatchException("APP_ID read instruction $index disappeared before mutation.")
-                    if (read.opcode != Opcode.SGET_BYTE) {
-                        throw PatchException("Unexpected APP_ID read opcode at $index: ${read.opcode}")
-                    }
-                    val register = (read as? OneRegisterInstruction)?.registerA
-                        ?: throw PatchException("APP_ID read at $index has no destination register.")
-                    match.method.replaceInstruction(index, "const v$register, 0x${apiId.toString(16)}")
+        // The 13.4.6 APP_ID field is a signed byte. Patch every verified read
+        // with a full-width const so registered API IDs above 127 are preserved.
+        val apiIdReadFingerprint = if (android1346BuildVars != null)
+            telegram1346BuildVarsApiIdReadAndroidFingerprint
+        else telegram1346BuildVarsApiIdReadWebFingerprint
+        val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
+        val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
+        if (apiIdReadCount != 6) {
+            throw PatchException("Expected exactly 6 Telegram 13.4.6 APP_ID byte reads; found $apiIdReadCount.")
+        }
+        apiIdReadMatches.forEach { match ->
+            match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
+                val read = match.method.implementation?.instructions?.elementAtOrNull(index)
+                    ?: throw PatchException("APP_ID read instruction $index disappeared before mutation.")
+                if (read.opcode != Opcode.SGET_BYTE) {
+                    throw PatchException("Unexpected APP_ID read opcode at $index: ${read.opcode}")
                 }
+                val register = (read as? OneRegisterInstruction)?.registerA
+                    ?: throw PatchException("APP_ID read at $index has no destination register.")
+                match.method.replaceInstruction(index, "const v$register, 0x${apiId.toString(16)}")
             }
-        } else {
-            // The legacy 13.3.1 BuildVars field is a full-width int.
-            buildVarsMethod.replaceInstruction(
-                apiIdFieldIndex - 1,
-                "const v$apiIdRegister, 0x${apiId.toString(16)}",
-            )
         }
 
         buildVarsMethod.replaceInstruction(

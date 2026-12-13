@@ -16,15 +16,16 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val changeAppNamePatch = patch(
-    name = "Custom App Name",
-    description = "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo X0R) without cloning the package",
+    name = "Zalo custom app name",
+    description = "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package",
     default = false,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
+    category("Setup & Coexistence")
 
     val appName by stringOption(
         key = "appName",
-        default = "Zalo X0R",
+        default = "Zalo Aurora",
         title = "Launcher app name",
         description = "Custom home-screen display name for Zalo.",
         required = true,

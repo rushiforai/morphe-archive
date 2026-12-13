@@ -328,7 +328,9 @@ internal class NativeSettingsCategory(
         order.invoke(native, nextOrder++)
         val key = stock242?.key(native, nextOrder)
         val state = if (control is CompoundButton && isToggle && key != null)
-            checkNotNull(stock242).toggle(key, control) { surface?.post(update) } else null
+            checkNotNull(stock242).toggle(key, control) {
+                surface?.let { it.removeCallbacks(update); refresh() }
+            } else null
         if (isToggle && state == null) change.invoke(native, callback(changeType) { args ->
             val desired = args[1] as Boolean
             val button = control as CompoundButton
@@ -378,15 +380,17 @@ internal class NativeSettingsCategory(
                 } else ""
                 val settingKey = view.getTag(SettingLinkEntry.KEY_TAG) as? String
                 val custom = settingKey != null && settingKey in customized
-                val displayTitle = if (custom) CUSTOM_MARKER + item.label else item.label
-                val description = listOf(if (custom) (if (english) "Custom value" else "個別設定") else "",
-                    toggleState, value, item.description)
+                val status = if (custom) {
+                    val label = if (english) "🟠 Custom value" else "🟠 個別設定"
+                    if (toggleState.isEmpty()) label else "$toggleState　$label"
+                } else toggleState
+                val description = listOf(status, value, item.description)
                     .filter { it.isNotBlank() }.joinToString("\n\n").ifEmpty { null }
-                val rendered = listOf(displayTitle, description, item.enabled, toggleState)
+                val rendered = listOf(item.label, description, item.enabled, toggleState)
                 if (rendered != row.rendered) {
                     row.rendered = rendered
                     changed = true
-                    title.invoke(row.native, displayTitle)
+                    title.invoke(row.native, item.label)
                     summary.invoke(row.native, description)
                     enabled.invoke(row.native, item.enabled)
                 }

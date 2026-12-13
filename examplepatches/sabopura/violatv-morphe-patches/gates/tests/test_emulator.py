@@ -88,5 +88,34 @@ class Refresh(unittest.TestCase):
             self.assertEqual(emulator.engine_bytes(1), 15613177856)
 
 
+class Start(unittest.TestCase):
+    def test_start_falls_back_without_breakaway_on_windows_winerror_5(self):
+        # Inside Windows Job objects that forbid CREATE_BREAKAWAY_FROM_JOB, Popen raises PermissionError (WinError 5).
+        calls = []
+
+        class FakeProc:
+            pid = 4242
+
+            @staticmethod
+            def poll():
+                return None
+
+        def popen(*args, **kwargs):
+            calls.append(kwargs.get("creationflags"))
+            if kwargs.get("creationflags", 0) & 0x01000000:
+                raise PermissionError(13, "Access is denied", None, 5)
+            return FakeProc()
+
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(emulator, "STATES", pathlib.Path(folder)), \
+                mock.patch.object(emulator.os, "name", "nt"), \
+                mock.patch.object(emulator, "booted", side_effect=[False, True]), \
+                mock.patch.object(emulator.subprocess, "Popen", side_effect=popen):
+            self.assertEqual(0, emulator.start("TwitchLab37", 5578))
+        self.assertEqual(2, len(calls))
+        self.assertTrue(calls[0] & 0x01000000)
+        self.assertFalse(calls[1] & 0x01000000)
+
+
 if __name__ == "__main__":
     unittest.main()

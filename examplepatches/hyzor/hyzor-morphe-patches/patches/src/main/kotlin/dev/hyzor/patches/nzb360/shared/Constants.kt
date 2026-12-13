@@ -3,7 +3,7 @@
  * https://github.com/rushiranpise/morphe-patches
  *
  * Ported from the nzb360 "Unlock All Access" patch in rushiranpise/morphe-patches
- * (GPLv3), re-resolved for 25.4.
+ * (GPLv3), re-resolved for 25.5.
  */
 
 package dev.hyzor.patches.nzb360.shared
@@ -38,7 +38,7 @@ object Constants {
     const val ANALYTICS_MANAGER_COMPANION =
         "Lcom/kevinforeman/nzb360/helpers/AnalyticsManager\$Companion;"
 
-    /** `FirebaseAnalytics`: the SDK facade; R8 renames `logEvent` to `a` in 25.4. */
+    /** `FirebaseAnalytics`: the SDK facade; R8 renames `logEvent` to `a` in 25.5. */
     const val FIREBASE_ANALYTICS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
 
     /**
@@ -55,14 +55,15 @@ object Constants {
         name = "nzb360",
         packageName = "com.kevinforeman.nzb360",
 
-        // The tested artifact is the APKMirror universal APK for 25.4 (versionCode 538, all
+        // The tested artifact is the APKMirror universal APK for 25.5 (versionCode 540, all
         // four ABIs in one file). nzb360 is APK-only on APKMirror, so a single APK target
-        // covers it; there is no bundle to merge.
+        // covers it; there is no bundle to merge. The APK declares minSdkVersion 26 and
+        // Morphe needs the target to say so (25.4 omitted it).
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1565C0,
 
         targets = listOf(
-            AppTarget(version = "25.4", versionCode = 538),
+            AppTarget(version = "25.5", versionCode = 540, minSdk = 26),
         ),
     )
 }

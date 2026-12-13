@@ -38,7 +38,7 @@ private const val SHEET_BUILDER = "LX/Gs7;"
 
 /** The synthetic labels for the two hooks, named after the build they were found in. */
 internal const val ACTIONS_BAR = "$BAR_OWNER->AZZ(${HELD}Ljava/util/EnumMap;)LX/6BI;"
-internal const val ACTIONS_MORE = "$MORE_OWNER->EEY(LX/1Hx;LX/5Bd;LX/Gsk;$HELD)V"
+internal const val ACTIONS_MORE = "$MORE_OWNER->EEY(LX/1Hx;LX/5Bd;LX/Gsk;$DRAWER_METADATA$HELD)V"
 
 /**
  * The held message's action builder cut down to what 587 shares: the sent flag asked of the held message's row, a copy
@@ -97,7 +97,7 @@ private val MORE_BODY = """
 
 /** 587's real More sheet is also save_voice_menu's: the same method makes MenuDialogParams with that builder. */
 private val SHARED_SHEET_BODY = """
-    move-object/from16 v4, v23
+    move-object/from16 v4, v24
     invoke-static {}, LX/1vK;->A00()Z
     move-result v17
     move-object/from16 v7, v19
@@ -119,7 +119,7 @@ private val SHARED_SHEET_BODY = """
 """.trimIndent()
 
 private fun barMethod(body: String = BAR_BODY, id: String = ACTIONS_BAR, flags: Int = AccessFlags.PUBLIC.value) = fixtureMethod(id, body, 10, flags)
-private fun moreMethod(body: String = MORE_BODY, id: String = ACTIONS_MORE, flags: Int = AccessFlags.PUBLIC.value) = fixtureMethod(id, body, 24, flags)
+private fun moreMethod(body: String = MORE_BODY, id: String = ACTIONS_MORE, flags: Int = AccessFlags.PUBLIC.value, registers: Int = 25) = fixtureMethod(id, body, registers, flags)
 private fun barClass(method: Method = barMethod()) = fixtureClass(BAR_OWNER, listOf(method))
 private fun moreClass(method: Method = moreMethod()) = fixtureClass(MORE_OWNER, listOf(method))
 
@@ -228,6 +228,11 @@ class MessageActionsTest {
         assertEquals(emptySet(), found(static, MESSAGE_ACTIONS_MORE), "a static sheet")
         val foreign = listOf(barClass(), fixtureClass("LX/63q;", listOf(moreMethod(id = ACTIONS_MORE.replace(MORE_OWNER, "LX/63q;")))))
         assertEquals(emptySet(), found(foreign, MESSAGE_ACTIONS_MORE), "a list read off another class's field")
+        // 588's sheet took four parameters, with no HeterogeneousMap before the held message.
+        val four = listOf(barClass(), moreClass(moreMethod(id = ACTIONS_MORE.replace(DRAWER_METADATA, ""), registers = 24)))
+        assertEquals(emptySet(), found(four, MESSAGE_ACTIONS_MORE), "a four-parameter sheet")
+        val otherMap = listOf(barClass(), moreClass(moreMethod(id = ACTIONS_MORE.replace(DRAWER_METADATA, "Ljava/util/Map;"))))
+        assertEquals(emptySet(), found(otherMap, MESSAGE_ACTIONS_MORE), "a plain Map fourth")
     }
 
     @Test fun twoOfEitherAreTooManyToTrust() {
@@ -307,7 +312,7 @@ class MessageActionsTest {
 
     @Test fun theSharedSheetTakesBothHooksInEitherOrder() {
         for (first in listOf(MESSAGE_ACTIONS_MORE, SAVE_VOICE_MENU)) {
-            val method = fixtureMethod(ACTIONS_MORE, SHARED_SHEET_BODY, 24)
+            val method = fixtureMethod(ACTIONS_MORE, SHARED_SHEET_BODY, 25)
             val before = method.code()
             for (key in if (first == SAVE_VOICE_MENU) listOf(SAVE_VOICE_MENU, MESSAGE_ACTIONS_MORE) else listOf(MESSAGE_ACTIONS_MORE, SAVE_VOICE_MENU))
                 injectControl(key, mapOf(key to listOf(method)))
@@ -354,7 +359,9 @@ class MessageActionsTest {
             assertEquals(activeProfile.hooks.getValue(MESSAGE_ACTIONS_MORE), more.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(MESSAGE_ACTIONS to bar, MESSAGE_ACTIONS_MORE to more), setOf(MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE))
             for (site in bar) MutableMethod(site).injectMessageActions()
-            // The real sheet is save_voice_menu's too, so both go in, in both orders.
+            // The real sheet is save_voice_menu's too, so both go in, in both orders. 590 looks Save video's tag up in a
+            // Redex string table, which findControls reads before the finders run.
+            activeStringTables = redexStringTables(classes)
             val sheets = findSaveVoiceMenu(classes)
             assertNotNull(saveVoiceMenuRecipe, code)
             val shared = sheets.single { it.hookId() == more.single().hookId() }

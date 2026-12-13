@@ -22,8 +22,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** Every 588 build, arm64 and armv7 alike, names the supplier's static subscribe call A0B (587: A0A). */
-private val STOCK_588_INBOX_ROUTE = InboxRefreshRoute("$INBOX_SUPPLIER->A0B(${INBOX_SUPPLIER}Z)V", "$INBOX_SUPPLIER->A00:I")
+/**
+ * Every 590 build names the supplier's static subscribe call A0C, and like 589's it carries the Function0 its observer
+ * runs once rows arrive (588: A0B with no Function0, 587: A0A).
+ */
+private val STOCK_590_INBOX_ROUTE = InboxRefreshRoute("$INBOX_SUPPLIER->A0C(${INBOX_SUPPLIER}Lkotlin/jvm/functions/Function0;Z)V", "$INBOX_SUPPLIER->A00:I")
 
 class InboxRefreshTest {
     @AfterTest fun reset() {
@@ -46,6 +49,23 @@ class InboxRefreshTest {
         assertEquals(INBOX_ROUTE, resolve(listOf(inboxSupplierClass(subscribe = listOf(inboxSubscribeMethod(), other)), inboxObserverClass())))
         // Writes to other registers between the early 1 and the check change nothing.
         assertEquals(INBOX_ROUTE, resolve(listOf(inboxSupplierClass(), inboxObserverClass(between = "const/4 v1, 0x0\nconst/4 v3, 0x5"))))
+    }
+
+    /** 589's subscribe call and observer carry a Function0 between the supplier and the flag or the generation. */
+    @Test fun a589SubscribeCallWithItsCallbackResolvesTheSameWay() {
+        val done = "Lkotlin/jvm/functions/Function0;"
+        fun subscribe(params: String = "$INBOX_SUPPLIER${done}Z", init: String = "<init>($INBOX_SUPPLIER${done}I)V", args: String = "v1, v2, v3, v4") =
+            listOf(inboxSupplierClass(subscribe = listOf(inboxSubscribeMethod(params = params, init = init, args = args))), inboxObserverClass())
+        val route = resolve(subscribe())
+        assertEquals(InboxRefreshRoute("$INBOX_SUPPLIER->A0A($INBOX_SUPPLIER${done}Z)V", "$INBOX_SUPPLIER->A00:I"), route)
+        for ((change, classes) in mapOf(
+            "the callback after the flag" to subscribe(params = "${INBOX_SUPPLIER}Z$done"),
+            "another callback type" to subscribe(params = "${INBOX_SUPPLIER}Ljava/lang/Runnable;Z"),
+            "an observer without the callback" to subscribe(init = "<init>(${INBOX_SUPPLIER}I)V", args = "v1, v2, v4"),
+            "a two-argument subscribe building a callback observer" to subscribe(params = "${INBOX_SUPPLIER}Z"),
+        )) {
+            assertFailsWith<PatchException>(change) { resolve(classes, inboxItemsMethod()) }
+        }
     }
 
     @Test fun anyChangeToTheRouteFailsClosed() {
@@ -170,7 +190,7 @@ class InboxRefreshTest {
             val discovered = mirroredControls(listOf(byType.getValue(INBOX_SUPPLIER)))
             validateControls(discovered, setOf(INBOX_REFRESH_HOOK))
             val native = discovered.getValue(INBOX_REFRESH_HOOK).single()
-            assertEquals(STOCK_588_INBOX_ROUTE, resolveInboxRefresh(native) { byType[it] }, code)
+            assertEquals(STOCK_590_INBOX_ROUTE, resolveInboxRefresh(native) { byType[it] }, code)
             val items = MutableMethod(native)
             val before = items.implementation!!.instructions.toList()
             val tries = items.implementation!!.tryBlocks.map { it.startCodeAddress to it.codeUnitCount }

@@ -115,8 +115,10 @@ internal object CreateStreamingDataFingerprint : Fingerprint(
     )
 )
 
+/**
+ * Returns a long, or 21.49+ an object.
+ */
 internal fun abrStateDataFingerprint(playerConfigClass: String) = object : Fingerprint(
-    returnType = "J",
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,

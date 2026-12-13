@@ -3,7 +3,7 @@
  * https://github.com/rushiranpise/morphe-patches
  *
  * Ported from the nzb360 "Unlock All Access" patch in rushiranpise/morphe-patches
- * (GPLv3), re-resolved for 25.3.
+ * (GPLv3), re-resolved for 25.5.
  */
 
 package dev.hyzor.patches.nzb360.unlock
@@ -38,7 +38,7 @@ import dev.hyzor.patches.nzb360.shared.Constants.NZB360
  * Access subscription unlocks every service unless the caller explicitly asks to ignore it,
  * otherwise the cached per-service status decides. `isLocked(service)` and
  * `isLocked(service, ignoreAllAccess)` are its inverted delegating wrappers, and the 153
- * `isLocked` call sites in 25.4 (dashboard, module screens, settings) all end up there.
+ * `isLocked` call sites in 25.5 (dashboard, module screens, settings) all end up there.
  *
  * The patch therefore rewrites the licensing predicates, not the UI:
  *

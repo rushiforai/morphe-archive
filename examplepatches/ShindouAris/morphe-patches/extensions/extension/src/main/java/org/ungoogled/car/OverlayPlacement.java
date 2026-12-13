@@ -15,6 +15,7 @@ final class OverlayPlacement {
     private boolean previousRight;
     private float previousMinimum;
     private int previousGap;
+    private int previousFooterWidth, previousFooterHeight;
     private Result previousResult;
 
     static final class Result {
@@ -32,9 +33,16 @@ final class OverlayPlacement {
     }
 
     Result fit(Rect viewport, Rect requested, boolean right, float minimum, int gap, List<Rect> cards, Rect occupied) {
+        return fit(viewport, requested, right, minimum, gap, cards, occupied, 0, 0);
+    }
+
+    /** Fits a scalable overlay with an optional fixed-size footer below it. */
+    Result fit(Rect viewport, Rect requested, boolean right, float minimum, int gap, List<Rect> cards, Rect occupied,
+               int footerWidth, int footerHeight) {
         if (viewport.equals(previousViewport) && requested.equals(previousRequest) && cards == previousCards
                 && Objects.equals(occupied, previousOccupied) && right == previousRight
-                && minimum == previousMinimum && gap == previousGap) {
+                && minimum == previousMinimum && gap == previousGap
+                && footerWidth == previousFooterWidth && footerHeight == previousFooterHeight) {
             return previousResult;
         }
         previousViewport = viewport;
@@ -44,32 +52,34 @@ final class OverlayPlacement {
         previousRight = right;
         previousMinimum = minimum;
         previousGap = gap;
-        previousResult = find(viewport, requested, right, minimum, gap, cards, occupied);
+        previousFooterWidth = footerWidth;
+        previousFooterHeight = footerHeight;
+        previousResult = find(viewport, requested, right, minimum, gap, cards, occupied, footerWidth, footerHeight);
         return previousResult;
     }
 
     private static Result find(Rect viewport, Rect requested, boolean right, float minimum, int gap,
-                               List<Rect> cards, Rect occupied) {
+                               List<Rect> cards, Rect occupied, int footerWidth, int footerHeight) {
         if (viewport.isEmpty() || requested.isEmpty()) return null;
         List<Rect> obstacles = new ArrayList<>(cards.size() + 1);
         for (Rect card : cards) addObstacle(obstacles, viewport, card, gap);
         if (occupied != null) addObstacle(obstacles, viewport, occupied, gap);
         obstacles.sort(Comparator.comparingInt(r -> r.top));
 
-        Rect full = place(viewport, requested, right, obstacles, 1);
+        Rect full = place(viewport, requested, right, obstacles, 1, footerWidth, footerHeight);
         if (full != null) return new Result(full, 1);
         if (minimum >= 1) return null;
 
-        Rect smallest = place(viewport, requested, right, obstacles, minimum);
+        Rect smallest = place(viewport, requested, right, obstacles, minimum, footerWidth, footerHeight);
         if (smallest == null) return null;
         Result best = new Result(smallest, minimum);
         float low = minimum;
         float high = Math.min(1f, Math.min((float) viewport.width() / requested.width(),
-                (float) viewport.height() / requested.height()));
+                (float) (viewport.height() - footerHeight) / requested.height()));
         // A space that holds one size also holds any smaller size. Find the largest that fits.
         for (int i = 0; i < 10; i++) {
             float middle = (low + high) / 2;
-            Rect candidate = place(viewport, requested, right, obstacles, middle);
+            Rect candidate = place(viewport, requested, right, obstacles, middle, footerWidth, footerHeight);
             if (candidate == null) {
                 high = middle;
             } else {
@@ -86,9 +96,10 @@ final class OverlayPlacement {
         if (padded.intersect(viewport)) obstacles.add(padded);
     }
 
-    private static Rect place(Rect viewport, Rect requested, boolean right, List<Rect> obstacles, float scale) {
-        int width = (int) Math.ceil(requested.width() * scale);
-        int height = (int) Math.ceil(requested.height() * scale);
+    private static Rect place(Rect viewport, Rect requested, boolean right, List<Rect> obstacles, float scale,
+                              int footerWidth, int footerHeight) {
+        int width = Math.max(footerWidth, (int) Math.ceil(requested.width() * scale));
+        int height = (int) Math.ceil(requested.height() * scale) + footerHeight;
         if (width > viewport.width() || height > viewport.height()) return null;
         int preferredX = right ? requested.right - width : requested.left;
         int preferredY = requested.top;

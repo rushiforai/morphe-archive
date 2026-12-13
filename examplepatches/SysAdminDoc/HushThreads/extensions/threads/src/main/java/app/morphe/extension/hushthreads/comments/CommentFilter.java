@@ -32,6 +32,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>A reply's text lives on the posts the reply carries, which are ordinary Threads posts: the
  * patch writes the reads of them in, since Threads renames what it's read with on every release.
  * The typed methods at the bottom answer nothing here; unpatched, every reply stays.
+ *
+ * <p>While Save replies with a video is on, the list it hands back is also kept, under the post the
+ * answer is for, as the replies a saved video's text file lists ({@link LoadedReplies}).
  */
 public final class CommentFilter {
     private CommentFilter() {}
@@ -51,12 +54,56 @@ public final class CommentFilter {
      * wrong. Never throws.
      */
     public static List<?> filter(List<?> replies) {
-        return filter(replies, CommentFilter::textOf);
+        return filterAndKeep(replies, CommentFilter::textOf);
     }
 
     /** How a reply's text is read: Threads' own post model in the app, a stand-in in tests. */
     interface ReplyText {
         String of(Object reply);
+    }
+
+    /** The post the answer being parsed on this thread is for, from {@link #captureResponse} to the list. */
+    private static final ThreadLocal<String> ROOT = new ThreadLocal<>();
+
+    /**
+     * Injected first thing where Threads parses an opened post's answer, before the reply list
+     * reaches {@link #filter}. Notes which post the answer is for, so the list the filter hands back
+     * can be kept for a saved video's text file ({@link LoadedReplies}). Only while Save replies
+     * with a video is on. Never throws.
+     */
+    public static void captureResponse(Object response) {
+        capture(response, CommentFilter::repliesRootId);
+    }
+
+    /** How the post an answer is for is read: the patch's read in the app, a stand-in in tests. */
+    interface RootRead {
+        String of(Object response);
+    }
+
+    /** {@link #captureResponse} with the answer's post read by [root]. */
+    static void capture(Object response, RootRead root) {
+        try {
+            ROOT.remove();
+            if (response == null || !LoadedReplies.wanted()) return;
+            ROOT.set(root.of(response));
+        } catch (Throwable t) {
+            ROOT.remove();
+            HookStatus.threw(FamilyNames.FILTER_COMMENTS, "replies answer", t);
+        }
+    }
+
+    /**
+     * {@link #filter(List, ReplyText)}, then the list it hands back kept under the post noted by
+     * {@link #capture} for this answer, once. The replies it takes out are never kept.
+     */
+    static List<?> filterAndKeep(List<?> replies, ReplyText text) {
+        List<?> kept = filter(replies, text);
+        String root = ROOT.get();
+        if (root != null) {
+            ROOT.remove();
+            LoadedReplies.keep(root, kept);
+        }
+        return kept;
     }
 
     /** {@link #filter(List)} with each reply's text read by [text]. */
@@ -202,6 +249,22 @@ public final class CommentFilter {
      * only place that address is written down. The patch writes the reads in.
      */
     static String mediaLink(Object media) {
+        return null;
+    }
+
+    /**
+     * A reply thread's id, which is the id of the reply it opens with, or null. The patch writes
+     * Threads' own getter in.
+     */
+    static String threadId(Object thread) {
+        return null;
+    }
+
+    /**
+     * The id of the post an opened post's answer is for: the id of the thread it answers about, or
+     * null. The patch writes the reads in.
+     */
+    static String repliesRootId(Object response) {
         return null;
     }
 }

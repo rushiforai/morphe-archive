@@ -1,3 +1,63 @@
+## [1.22.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.2...v1.22.3) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** derive the Game Review item type from the matched method ([9153daa](https://github.com/hyzor/hyzor-morphe-patches/commit/9153daa7ae6e8f4c59f571206ea1a5e1fc20e058))
+* **nova:** make Prime gate fingerprint structural ([386d417](https://github.com/hyzor/hyzor-morphe-patches/commit/386d4179ebaa0caff2c2f5aa7dc37b06a75b6eb2))
+* **nova:** move Prime fingerprint descriptors to Constants ([b7fecb4](https://github.com/hyzor/hyzor-morphe-patches/commit/b7fecb4a5623d6d83388827a99c29f9b5a9cd936))
+
+### 🚀 Updated App Support
+
+* **calm:** support 7.7.2 ([08b06fc](https://github.com/hyzor/hyzor-morphe-patches/commit/08b06fc3002106d1aae46efbe3006874d2c31b30))
+* **chesscom:** support 4.10.36-googleplay ([fde0339](https://github.com/hyzor/hyzor-morphe-patches/commit/fde03394809ec110ea2841612c79b41195166f82))
+* **nova:** support 9.0.7 ([77eacdd](https://github.com/hyzor/hyzor-morphe-patches/commit/77eacdd47079b662bfe31d694fb4352b20075c8b))
+* **nytgames:** support 6.52.0 ([7d3cbca](https://github.com/hyzor/hyzor-morphe-patches/commit/7d3cbca7749b47cb661f00f14e05131e753e63e2)), closes [#000000](https://github.com/hyzor/hyzor-morphe-patches/issues/000000)
+* **nzb360:** support 25.5 ([b8f2fc7](https://github.com/hyzor/hyzor-morphe-patches/commit/b8f2fc73c7fa979e535b33c3f80592b9d61fc976))
+* **sleep:** support 20261206 ([9b5f3f6](https://github.com/hyzor/hyzor-morphe-patches/commit/9b5f3f60ba5d9d4c36d603c68497b6e1451446fc))
+* **sparkle:** support 2.4.1 ([b300ab0](https://github.com/hyzor/hyzor-morphe-patches/commit/b300ab0c424439ebb9b0586e3aabb3aa86a1c8c8))
+* **trakt:** support 3.32.0 ([f559a5a](https://github.com/hyzor/hyzor-morphe-patches/commit/f559a5a90a4ad8fb3314b6094097df36d13f36e3))
+
+## [1.22.3-dev.6](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3-dev.5...v1.22.3-dev.6) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **sleep:** support 20261206 ([9b5f3f6](https://github.com/hyzor/hyzor-morphe-patches/commit/9b5f3f60ba5d9d4c36d603c68497b6e1451446fc))
+* **sparkle:** support 2.4.1 ([b300ab0](https://github.com/hyzor/hyzor-morphe-patches/commit/b300ab0c424439ebb9b0586e3aabb3aa86a1c8c8))
+* **trakt:** support 3.32.0 ([f559a5a](https://github.com/hyzor/hyzor-morphe-patches/commit/f559a5a90a4ad8fb3314b6094097df36d13f36e3))
+
+## [1.22.3-dev.5](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3-dev.4...v1.22.3-dev.5) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **calm:** support 7.7.2 ([08b06fc](https://github.com/hyzor/hyzor-morphe-patches/commit/08b06fc3002106d1aae46efbe3006874d2c31b30))
+
+## [1.22.3-dev.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3-dev.3...v1.22.3-dev.4) (2026-12-12)
+
+## [1.22.3-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3-dev.2...v1.22.3-dev.3) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **nzb360:** support 25.5 ([b8f2fc7](https://github.com/hyzor/hyzor-morphe-patches/commit/b8f2fc73c7fa979e535b33c3f80592b9d61fc976))
+
+## [1.22.3-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3-dev.1...v1.22.3-dev.2) (2026-12-12)
+
+### 🚀 Updated App Support
+
+* **nytgames:** support 6.52.0 ([7d3cbca](https://github.com/hyzor/hyzor-morphe-patches/commit/7d3cbca7749b47cb661f00f14e05131e753e63e2)), closes [#000000](https://github.com/hyzor/hyzor-morphe-patches/issues/000000)
+
+## [1.22.3-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.2...v1.22.3-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** derive the Game Review item type from the matched method ([9153daa](https://github.com/hyzor/hyzor-morphe-patches/commit/9153daa7ae6e8f4c59f571206ea1a5e1fc20e058))
+* **nova:** make Prime gate fingerprint structural ([386d417](https://github.com/hyzor/hyzor-morphe-patches/commit/386d4179ebaa0caff2c2f5aa7dc37b06a75b6eb2))
+* **nova:** move Prime fingerprint descriptors to Constants ([b7fecb4](https://github.com/hyzor/hyzor-morphe-patches/commit/b7fecb4a5623d6d83388827a99c29f9b5a9cd936))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.36-googleplay ([fde0339](https://github.com/hyzor/hyzor-morphe-patches/commit/fde03394809ec110ea2841612c79b41195166f82))
+* **nova:** support 9.0.7 ([77eacdd](https://github.com/hyzor/hyzor-morphe-patches/commit/77eacdd47079b662bfe31d694fb4352b20075c8b))
+
 ## [1.22.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.1...v1.22.2) (2026-12-12)
 
 ### 🐛 Bug Fixes

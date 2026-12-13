@@ -41,6 +41,7 @@ import android.view.View;
 import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -50,6 +51,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.hushtumblr.extension.shared.L10n;
 import app.hushtumblr.extension.shared.Logger;
 import app.hushtumblr.extension.shared.Utils;
+import app.hushtumblr.extension.shared.settings.BooleanSetting;
 import app.hushtumblr.extension.tumblr.ui.TextSize;
 import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 
@@ -73,6 +75,14 @@ import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRe
 public final class SettingsEntry {
     public static final String EXTRA_OPEN_SETTINGS = "app.hushtumblr.extension.tumblr.OPEN_SETTINGS";
     static final String SHORTCUT_ID = "hushtumblr_settings";
+    /**
+     * The category Tumblr gives each person it adds to the launcher menu, which is the one its
+     * share targets declare, so Android's share sheet suggests the same people.
+     */
+    static final String PERSON_CATEGORY = "com.tumblr.directshare.category.SHARE_TARGET";
+    /** {@link #menuChoices} bits: the HushTumblr shortcut stays out, Tumblr's people stay out. */
+    private static final int HIDE_OURS = 1;
+    private static final int HIDE_PEOPLE = 2;
 
     /**
      * How the shortcut starts Tumblr. A new task alone left a hole. A Tumblr task the shortcut
@@ -113,6 +123,8 @@ public final class SettingsEntry {
     private static volatile boolean closedByUser;
     /** The long label last pushed, or found already on the shortcut, in this process. */
     private static volatile String publishedLabel;
+    /** What {@link #menuChoices} said when the menu was last put in order in this process. */
+    private static volatile int publishedChoices;
     /** A check of the shortcut's place is waiting for the background thread. */
     private static final AtomicBoolean keepFirstQueued = new AtomicBoolean();
 
@@ -167,15 +179,41 @@ public final class SettingsEntry {
      */
     static void relabelIfStale(Context context) {
         try {
-            if (!L10n.t(context, "HushTumblr settings").equals(publishedLabel)) publishShortcut(context);
+            // The menu's two switches are checked here too, so an imported or resumed choice is
+            // followed by the next screen. Two reads while nothing changed.
+            if (!L10n.t(context, "HushTumblr settings").equals(publishedLabel) || menuChoices() != publishedChoices) {
+                publishShortcut(context);
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not check the shortcut's label", ex);
         }
     }
 
     /**
+     * What the menu's two switches say now: {@link #HIDE_OURS} when the HushTumblr shortcut is to
+     * stay out of it, {@link #HIDE_PEOPLE} when Tumblr's people are. Neither before the settings are
+     * ready or while HushTumblr is paused, when the menu is as it always was.
+     */
+    private static int menuChoices() {
+        if (!Utils.settingsReady()) return 0;
+        return (Settings.HIDE_LAUNCHER_SHORTCUT.get() ? HIDE_OURS : 0)
+                | (Settings.HIDE_PEOPLE_SHORTCUTS.get() ? HIDE_PEOPLE : 0);
+    }
+
+    /**
+     * Called on a worker once the settings screen has saved [setting]. The menu follows its two
+     * switches at once, without waiting for the next Tumblr screen.
+     */
+    static void switchSaved(BooleanSetting setting, Context context) {
+        if (setting != Settings.HIDE_LAUNCHER_SHORTCUT && setting != Settings.HIDE_PEOPLE_SHORTCUTS) return;
+        publishShortcutNow(context.getApplicationContext() != null ? context.getApplicationContext() : context);
+    }
+
+    /**
      * Publishes the launcher shortcut, labels it again when Tumblr's language has changed, or puts
-     * it back in front when Tumblr's own went ahead of it, on the thread it's called on.
+     * it back in front when Tumblr's own went ahead of it, on the thread it's called on. With Hide
+     * the HushTumblr shortcut on it takes the shortcut off instead, and with Hide people shortcuts
+     * on it takes off the people Tumblr added before the switch was.
      * Package-visible for tests.
      */
     static void publishShortcutNow(Context app) {
@@ -185,6 +223,13 @@ public final class SettingsEntry {
             String longLabel = L10n.t(app, "HushTumblr settings");
             // Set before the attempt, so a shortcut that can't be pushed isn't tried on every screen.
             publishedLabel = longLabel;
+            int choices = menuChoices();
+            publishedChoices = choices;
+            if ((choices & HIDE_PEOPLE) != 0) removePeople(manager);
+            if ((choices & HIDE_OURS) != 0) {
+                removeOurs(manager);
+                return;
+            }
             ShortcutInfo existing = ours(manager);
             // One labelled in another language, behind Tumblr's own, or published before the
             // shortcut cleared the task, is pushed again below.
@@ -207,6 +252,10 @@ public final class SettingsEntry {
         try {
             ShortcutManager manager = app.getSystemService(ShortcutManager.class);
             if (manager == null) return;
+            if ((menuChoices() & HIDE_OURS) != 0) {
+                removeOurs(manager);
+                return;
+            }
             ShortcutInfo existing = ours(manager);
             if (existing == null) {
                 publishShortcutNow(app);
@@ -260,6 +309,52 @@ public final class SettingsEntry {
         return null;
     }
 
+    /** Takes the HushTumblr shortcut off the menu, when it's there. */
+    private static void removeOurs(ShortcutManager manager) {
+        if (ours(manager) == null) return;
+        manager.removeDynamicShortcuts(Collections.singletonList(SHORTCUT_ID));
+        Logger.printInfo(() -> "Settings entry: launcher shortcut taken off");
+    }
+
+    /**
+     * Whether [shortcut] is one of the people Tumblr adds from your messages. Tumblr files each
+     * under {@link #PERSON_CATEGORY}, the category its share targets declare, and its Post, Search
+     * and Message shortcuts under none.
+     */
+    static boolean isPerson(ShortcutInfo shortcut) {
+        Set<String> categories = shortcut == null ? null : shortcut.getCategories();
+        return categories != null && categories.contains(PERSON_CATEGORY);
+    }
+
+    /** Takes the people Tumblr already added off the menu. */
+    private static void removePeople(ShortcutManager manager) {
+        List<String> people = new ArrayList<>();
+        for (ShortcutInfo existing : manager.getDynamicShortcuts()) {
+            if (isPerson(existing)) people.add(existing.getId());
+        }
+        if (people.isEmpty()) return;
+        manager.removeDynamicShortcuts(people);
+        Logger.printInfo(() -> "Settings entry: " + people.size() + " people taken off the launcher menu");
+    }
+
+    /**
+     * [shortcuts] as Tumblr handed them over, or without the people among them while Hide people
+     * shortcuts is on. The same list when there's nothing to leave out, and whenever a read fails.
+     */
+    private static List<ShortcutInfo> withoutPeople(List<ShortcutInfo> shortcuts) {
+        try {
+            if (shortcuts == null || (menuChoices() & HIDE_PEOPLE) == 0) return shortcuts;
+            List<ShortcutInfo> kept = new ArrayList<>(shortcuts.size());
+            for (ShortcutInfo shortcut : shortcuts) {
+                if (!isPerson(shortcut)) kept.add(shortcut);
+            }
+            return kept.size() == shortcuts.size() ? shortcuts : kept;
+        } catch (Throwable t) {
+            Logger.printException(() -> "Settings entry: could not look through Tumblr's shortcuts", t);
+            return shortcuts;
+        }
+    }
+
     private static ShortcutInfo shortcut(Context app, CharSequence longLabel) {
         Intent intent = new Intent(Intent.ACTION_VIEW)
                 .setComponent(new ComponentName(app.getPackageName(), LAUNCHER_ACTIVITY))
@@ -280,7 +375,8 @@ public final class SettingsEntry {
     // Tumblr pushes its own shortcuts at rank 0, and the platform puts the newest push first, so
     // the HushTumblr shortcut sank to the end of the list, where a launcher showing three or four
     // cut it off. Tumblr's call runs as it did, with the same answer and the same exceptions, and
-    // then the HushTumblr shortcut goes back in front.
+    // then the HushTumblr shortcut goes back in front. While Hide people shortcuts is on, the calls
+    // that add shortcuts go through without the people Tumblr adds from your messages.
 
     /**
      * ShortcutManager's push exists from Android 11 only, so Tumblr's own call, which this stands
@@ -288,19 +384,20 @@ public final class SettingsEntry {
      */
     @RequiresApi(Build.VERSION_CODES.R)
     public static void pushDynamicShortcut(ShortcutManager manager, ShortcutInfo shortcut) {
+        if (withoutPeople(Collections.singletonList(shortcut)).isEmpty()) return;
         manager.pushDynamicShortcut(shortcut);
         keepFirst();
     }
 
     public static boolean addDynamicShortcuts(ShortcutManager manager, List<ShortcutInfo> shortcuts) {
-        boolean added = manager.addDynamicShortcuts(shortcuts);
+        boolean added = manager.addDynamicShortcuts(withoutPeople(shortcuts));
         keepFirst();
         return added;
     }
 
     /** Replaces every dynamic shortcut, the HushTumblr one too, which is published again after. */
     public static boolean setDynamicShortcuts(ShortcutManager manager, List<ShortcutInfo> shortcuts) {
-        boolean set = manager.setDynamicShortcuts(shortcuts);
+        boolean set = manager.setDynamicShortcuts(withoutPeople(shortcuts));
         keepFirst();
         return set;
     }

@@ -25,7 +25,7 @@ import org.junit.Test
  * back v0 with no branch landing on it, so a call placed before each return hears PineDrama's
  * own answer on every path. No class below the base overrides the check or its onTouchEvent, and
  * one that overrides the dispatch or the intercept calls the base's, so the hooks reach every
- * pager built on it. The intercept override (`LX/0Xe4` on 48.0.4) can take a gesture for its own
+ * pager built on it. The intercept override (`LX/0ZBx` on 48.2.3) can take a gesture for its own
  * listeners without asking the base, but its dispatch always does, so the gesture is still read.
  */
 class SwipeLeftAnchorsTest {
@@ -79,7 +79,7 @@ class SwipeLeftAnchorsTest {
                     when {
                         method.name in OWN_ONLY && parameters.size <= 1 ->
                             throw AssertionError("$type overrides ${method.name}, which only the base may hold")
-                        // The home pager's own class (`LX/0Xe4` on 48.0.4) runs its listeners first
+                        // The home pager's own class (`LX/0ZBx` on 48.2.3) runs its listeners first
                         // and then hands the event on, so the base's hooks still see it.
                         method.name in PASSED_ON && parameters == listOf(MOTION_EVENT) ->
                             assertTrue("$type->${method.name} never calls the base's", method.callsSuper())

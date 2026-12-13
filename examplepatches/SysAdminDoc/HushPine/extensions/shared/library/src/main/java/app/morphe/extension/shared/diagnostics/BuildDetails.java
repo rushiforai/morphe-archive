@@ -201,11 +201,11 @@ public final class BuildDetails {
         return names.equals(sorted);
     }
 
-    /** The build the bundle declares: PineDrama 48.0.4. */
+    /** The build the bundle declares: PineDrama 48.2.3. */
     private static boolean validTarget(Map<String, String> facts) {
         String name = facts.get("target_package"), version = facts.get("target_version"), code = facts.get("target_version_code");
         if (name.equals("unknown")) return version.equals("unknown") && code.equals("unknown");
-        return (name + "/" + version + "=" + code).equals("com.ss.android.ttmd.video/48.0.4=2024800040");
+        return (name + "/" + version + "=" + code).equals("com.ss.android.ttmd.video/48.2.3=2024802030");
     }
 
     private static boolean matches(String value, String pattern, int max) {

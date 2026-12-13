@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -141,6 +142,30 @@ public class WatchedVideoFilterTest {
                 .setProgress(1).setIsPlaylist(true))), 0);
         assertEquals(0, WatchedVideoFilter.getProgress(classic(VideoThumbnail.newBuilder()
                 .setProgress(1).setIsMix(true))), 0);
+    }
+
+    private static byte[] gridCard(VideoThumbnail.Builder thumbnail) {
+        return VideoWithContextData.newBuilder().setVideoData(VideoData.newBuilder().setThumbnail(thumbnail))
+                .build().toByteArray();
+    }
+
+    @Test
+    public void aGridCardIsWatchedFromTheSetPercentageOnly() {
+        assertTrue(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder().setProgress(0.9f)), 90));
+        assertTrue(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder().setProgress(1)), 90));
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder().setProgress(0.89f)), 90));
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder().setProgress(0.1f)), 90));
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder()), 90));
+        assertTrue(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder().setProgress(0.1f)), 10));
+    }
+
+    @Test
+    public void liveStreamsAndPlaylistsOfTheGridAreNeverWatched() {
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder()
+                .setProgress(1).setBadgeStyle(LIVE_BADGE_STYLE)), 90));
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(gridCard(VideoThumbnail.newBuilder()
+                .setProgress(1).setIsPlaylist(true)), 90));
+        assertFalse(WatchedVideoFilter.isWatchedGridCard(new byte[]{0x0A, 0x7F, 0x01}, 90));
     }
 
     @Test

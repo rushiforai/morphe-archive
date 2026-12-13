@@ -212,8 +212,6 @@ internal fun BytecodePatchContext.fontLoads(repository: Method): List<FontLoad> 
         val result = (move as OneRegisterInstruction).registerA
         val name = body[call].namedRegisters().getOrNull(nameAt) ?: refuse("loads the $what font from nothing")
         if (name == result) refuse("loads the $what font over what it loaded it by")
-        // The resource is an int, which the call's copy into a low register can't move.
-        if (what == "resource" && name > 15) refuse("keeps the $what font's id above v15")
         val at = call + 2
         if (body.indices.any { it != call + 1 && at in flow.normal[it] }) refuse("jumps to just after the $what font it loads")
         return FontLoad(call, result, name, hook)

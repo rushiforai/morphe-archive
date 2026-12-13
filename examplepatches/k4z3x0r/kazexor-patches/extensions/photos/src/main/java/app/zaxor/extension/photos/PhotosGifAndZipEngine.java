@@ -696,7 +696,7 @@ public final class PhotosGifAndZipEngine {
                 titlePaint.setColor(0xFFF8FAFC);
                 titlePaint.setTypeface(Typeface.DEFAULT_BOLD);
                 titlePaint.setTextSize(26f);
-                c.drawText("Photos X0R Video Storyboard  •  " + grid + "×" + grid
+                c.drawText("Photos Aurora Video Storyboard  •  " + grid + "×" + grid
                         + "  •  " + formatTimestampMmSs(totalMs), 18f, 54f, titlePaint);
 
                 Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);

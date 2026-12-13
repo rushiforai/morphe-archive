@@ -45,21 +45,27 @@ class CommentSheetHeightAnchorsTest {
 
             val panels = methods.filter { (classDef, method) -> CommentPanelSizeFingerprint.takes(method, classDef) }
             assertEquals("${apk.name}: panel took ${panels.map { it.second.name }}", 1, panels.size)
-            val instructions = panels.single().second.implementation!!.instructions.toList()
-            val modeIndex = instructions.indexOfFirst { instruction ->
-                instruction.opcode == Opcode.INVOKE_STATIC &&
-                    ((instruction as ReferenceInstruction).reference as? MethodReference)?.let {
-                        it.definingClass == mode.definingClass && it.name == mode.name &&
-                            it.parameterTypes.isEmpty() && it.returnType == "I"
-                    } == true
+            val (panelClass, panel) = panels.single()
+            // The panel's own read up to 48.1.5, the mode check beside the height method on 48.2.3.
+            val (liftAt, modeIndex) = sheetModeLift(panel, heightClass, mode)
+            if (liftAt !== panel) {
+                // 48.2.3's configuration change (XP) asks the mode check, then sizes the panel.
+                assertTrue(
+                    "${apk.name}: nothing in ${panelClass.type} asks ${liftAt.name} before sizing the panel",
+                    panelClass.methods.any { caller ->
+                        val asks = caller.callIndex(liftAt)
+                        val sizes = caller.callIndex(panel)
+                        asks >= 0 && sizes > asks
+                    },
+                )
             }
-            assertTrue("${apk.name}: the panel reads no sheet mode", modeIndex >= 0)
+            val instructions = liftAt.implementation!!.instructions.toList()
             val result = instructions[modeIndex + 1]
             assertEquals("${apk.name}: the mode's answer is not moved next", Opcode.MOVE_RESULT, result.opcode)
             val register = (result as OneRegisterInstruction).registerA
-            // 48.0.4 loads two constants between the move and the test (const/4 v9 and v2 before
-            // `if-lez v0`). The hook goes in right after the move, so those only have to leave
-            // the mode's register alone.
+            // Constants can come between the move and the test (48.1.5's panel loaded v9 and v2,
+            // 48.2.3's mode check loads v2 and v1 before `if-lez v0`). The hook goes in right after
+            // the move, so those only have to leave the mode's register alone.
             val testIndex = (modeIndex + 2..instructions.lastIndex).first { instructions[it].opcode !in CONSTANT_LOADS }
             for (index in modeIndex + 2 until testIndex) {
                 assertTrue(
@@ -77,7 +83,7 @@ class CommentSheetHeightAnchorsTest {
             // The panel asks the height method by name once the mode passes.
             assertTrue(
                 "${apk.name}: the panel never asks the height method",
-                instructions.any { instruction ->
+                panel.implementation!!.instructions.any { instruction ->
                     instruction.opcode == Opcode.INVOKE_STATIC &&
                         ((instruction as ReferenceInstruction).reference as? MethodReference)?.let {
                             it.definingClass == height.definingClass && it.name == height.name
@@ -162,6 +168,15 @@ class CommentSheetHeightAnchorsTest {
         )
         assertTrue("the row's flag is not set", source.contains("SettingsStatus;->enableCommentsFullHeight()V"))
     }
+
+    /** Where this method first calls [target] by class, name and parameters, or -1. */
+    private fun Method.callIndex(target: Method): Int =
+        implementation?.instructions?.indexOfFirst { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == target.definingClass && it.name == target.name &&
+                    it.parameterTypes.map(CharSequence::toString) == target.parameterTypes.map(CharSequence::toString)
+            } == true
+        } ?: -1
 
     private fun methodsOf(apk: File): Sequence<Pair<ClassDef, Method>> {
         val byType = HashMap<String, ClassDef>()

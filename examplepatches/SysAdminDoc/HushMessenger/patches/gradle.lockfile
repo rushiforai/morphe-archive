@@ -3,7 +3,6 @@
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :patches:dependencies --write-locks
 antlr:antlr:2.7.7=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
-app.morphe:morphe-patcher:2.8.2=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.android.tools.build:apksig:9.1.1=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
 com.android.tools.build:apkzlib:9.1.1=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
 com.github.MorpheApp.smali:smali-dexlib2:a68ae1212f=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
@@ -16,6 +15,7 @@ com.google.guava:failureaccess:1.0.3=patcherProvidedClasspath,runtimeClasspath,t
 com.google.guava:guava:33.5.0-jre=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
 com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
 com.google.j2objc:j2objc-annotations:3.1=patcherProvidedClasspath,runtimeClasspath,testRuntimeClasspath
+io.github.morpheapp:morphe-patcher:2.9.0=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.antlr:ST4:4.0.8=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.antlr:antlr-runtime:3.5.2=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.antlr:antlr:3.5.2=compileClasspath,patcherProvidedClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath

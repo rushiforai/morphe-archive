@@ -410,6 +410,11 @@ final class PicturePair extends LinearLayout {
          * at the end in [diamond] (0 leaves it out).
          */
         float header(float top, int menu, int diamond) {
+            return header(top, menu, diamond, block);
+        }
+
+        /** The dashboard's header as {@link #header(float, int, int)} draws it, its For you tab in [forYou] (0 leaves it out). */
+        float header(float top, int menu, int diamond, int forYou) {
             float middle = top + HEADER / 2f;
             float start = 5;
             if (menu != 0) {
@@ -418,7 +423,7 @@ final class PicturePair extends LinearLayout {
             }
             text(start, middle - 0.5f, 16, line);
             rect(start, middle + 3, start + 16, middle + 4, 0.5f, line);
-            text(start + 21, middle - 0.5f, 13, block);
+            if (forYou != 0) text(start + 21, middle - 0.5f, 13, forYou);
             if (diamond != 0) diamond(WIDTH - 8, middle, 2.6f, diamond);
             return top + HEADER;
         }

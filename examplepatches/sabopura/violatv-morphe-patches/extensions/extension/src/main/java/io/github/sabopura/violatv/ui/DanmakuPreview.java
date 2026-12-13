@@ -15,6 +15,8 @@ import java.util.List;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.danmaku.CommentFilter;
+import io.github.sabopura.violatv.danmaku.DanmakuTranslate;
 import io.github.sabopura.violatv.danmaku.Layer;
 
 /**
@@ -57,10 +59,10 @@ final class DanmakuPreview extends PreviewFrame {
 
     DanmakuPreview(Context context, Palette palette, TwitchStyle style, boolean japanese) {
         super(context, palette, style, japanese);
-        samples = japanese ? new String[] {"こんばんは", "88888", "神回", "初見です", "wwww", "ナイス！", "GG", "今の見た？"}
-                : new String[] {"hello", "GG", "LUL", "nice play", "first time here", "Pog", "lol", "did you see that?"};
+        samples = japanese ? new String[] {"こんばんは", "88888", "🔥🎉", "初見です", "ナイス！👏", "神回", "GG", "今の見た？"}
+                : new String[] {"hello", "GG", "🔥🎉", "nice play 🔥", "first time here", "Pog", "lol", "did you see that?"};
         outline.setStyle(Paint.Style.STROKE);
-        outline.setColor(0xFF000000);
+        outline.setColor(Layer.BLACK);
         outside.setColor(0x8C000000);
     }
 
@@ -103,6 +105,7 @@ final class DanmakuPreview extends PreviewFrame {
             Flight flight = it.next();
             float x = box.left + Layer.x(width, flight.width, now - flight.start, duration);
             float y = box.top + band[0] + (flight.lane + 1) * size * 1.25f;
+            outline.setColor(Layer.outlineColor(flight.color));
             outline.setAlpha(alpha);
             canvas.drawText(flight.text, x, y, outline);
             fill.setColor(flight.color);
@@ -132,9 +135,9 @@ final class DanmakuPreview extends PreviewFrame {
 
     /** Sends the next sample in [lane]; the lane is free again once the message's tail has left a gap behind it. */
     private void send(int lane, long now, long duration, int width, float size) {
-        String text = samples[sent % samples.length];
+        String text = nextSample();
         // Every fifth message stands for one the chat filters highlight.
-        int color = sent % 5 == 4 && Settings.working(Features.CHAT_FILTERS) ? Layer.PURPLE : Layer.WHITE;
+        int color = sent % 5 == 4 && Settings.working(Features.CHAT_FILTERS) ? Layer.PURPLE : Layer.textColor();
         float textWidth = fill.measureText(text);
         float speed = (width + textWidth) / duration;
         lanes[lane] = now + (long) ((textWidth + size) / Math.max(speed, 0.001f));
@@ -142,5 +145,23 @@ final class DanmakuPreview extends PreviewFrame {
         lastLane = lane;
         next = now + EVERY_MILLIS;
         sent++;
+    }
+
+    /** Picks the next sample passing the comment filter, and previews translation style when danmaku.translate is on. */
+    private String nextSample() {
+        String filter = Settings.choice(Features.CHOICE_DANMAKU_CHAT_FILTER);
+        if (DanmakuTranslate.enabled() && !CommentFilter.EMOJI_ONLY.equals(filter) && sent % 3 == 1) {
+            return japanese ? DanmakuTranslate.preview("nice play", "ナイスプレイ", true)
+                    : DanmakuTranslate.preview("神回", "epic stream", false);
+        }
+        String chosen = samples[sent % samples.length];
+        for (int i = 0; i < samples.length; i++) {
+            String candidate = CommentFilter.preview(samples[(sent + i) % samples.length], filter);
+            if (candidate != null) {
+                chosen = candidate;
+                break;
+            }
+        }
+        return chosen;
     }
 }

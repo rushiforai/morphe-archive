@@ -37,3 +37,9 @@ Keep the verified 25.0.9 lockfile; decline this particular incompatible version 
 - semantic-release 26.0.1 is stable, but its declared dependencies include prerelease analyzer/core/notes packages. The isolated migration script removes the unused Gradle npm plugin from a temporary copy, aligns the fail-closed npm stub metadata to the upstream dependency range, resolves a strict-peer lockfile, and runs the existing guards and no-publish regression tests. It produces candidate manifests only after all checks pass. Do not replace the active release lockfile until the result has been reviewed; no npm publication or release is invoked.
 
 - Follow-up CI correction: remove the stale lock only in the isolated migration workspace before strict resolution. Published v2.4.0 development-branch checks compile source and exercise current D8 separately, then verify the immutable published MPP with its pinned SHA-256; no duplicate delivery artifact or expired RC dependency.
+
+## Follow-up — 2026-12-12
+
+- Stage Patcher 2.9.0, Gradle Actions 6.5.0 and CodeQL Action 4.39.6 for CI verification. Revalidate isolated semantic-release 26.0.2 before changing the active lock. Desktop 2.7.0 and runtime dependency migration require separate candidate verification; historical pins remain intact.
+
+- Update active Gradle distribution to 9.9.4 with the official gradle-distributions release asset SHA-256; retain historical reconstruction pins. CI and wrapper regeneration verification pending.

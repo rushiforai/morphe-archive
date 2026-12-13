@@ -17,7 +17,7 @@ fun main(args: Array<String>) {
                 launcher.methodDescriptor == "(Landroid/os/Bundle;)V") { "Missing launcher MPP check for ${profile.versionName}" }
         }
         if (profile.packageName == "com.google.android.googlequicksearchbox") {
-            val required = listOf(HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_TASK_HISTORY,
+            val required = listOf(HookId.GEMINI_DRIVE_SELECTION, HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_TASK_HISTORY,
                 HookId.GEMINI_LOCATION_FALLBACK, HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE)
             check(profile.hooks[HookId.GEMINI_MODEL_POLICY]?.enabled == true)
             val overlay = profile.hooks[HookId.GEMINI_ASSISTANT_ACTIVATION]

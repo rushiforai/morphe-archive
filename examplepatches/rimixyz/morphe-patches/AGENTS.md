@@ -155,6 +155,8 @@ Always use the exact canonical name, scope, and emoji below. **When adding suppo
 | Emoji | Canonical Name | Scope |
 | :---: | --- | --- |
 | 📦 | 17TRACK | `17track` |
+| 🔋 | AmpereFlow | `ampereflow` |
+| 📱 | Action Notch | `action-notch` |
 | 👆 | Auto Clicker | `auto-clicker` |
 | 🕹️ | Auto Clicker (for Games) | `auto-clicker-for-games` |
 | 🧹 | CleanX | `cleanx` |
@@ -166,14 +168,17 @@ Always use the exact canonical name, scope, and emoji below. **When adding suppo
 | 💊 | MyTherapy | `mytherapy` |
 | ⚽ | New Star Soccer | `new-star-soccer` |
 | 🔔 | Notisave | `notisave` |
+| 🩸 | Period Calendar | `period-calendar` |
 | 🏠 | POCO Launcher | `poco-launcher` |
 | 📚 | Readest | `readest` |
 | 💬 | Recover Deleted Messages | `recover-deleted-messages` |
 | 🏈 | Retro Bowl | `retro-bowl` |
+| 🌙 | Sleep Cycle | `sleep-cycle` |
 | 🏹 | The Catapult 2 | `the-catapult-2` |
 | 🏹 | The Catapult | `the-catapult` |
 | 💑 | The Couple (Days in Love) | `the-couple` |
 | 🗓️ | The Day Before | `the-day-before` |
+| 🏝️ | TheNotch | `thenotch` |
 | 📥 | TDM | `tdm` |
 | ⬇️ | Video Downloader | `video-downloader` |
 | 🤼 | Wrestling Revolution | `wrestling-revolution` |

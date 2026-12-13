@@ -8,6 +8,7 @@
  */
 package app.zaxor.extension.maps;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Context;
@@ -270,7 +271,7 @@ public final class MapsAppLock {
                 MapsWindowSecurity.setFlagSecureOwner(window, MapsWindowSecurity.OWNER_APP_LOCK, true);
             }
             if (Build.VERSION.SDK_INT >= 33) {
-                activity.setRecentsScreenshotEnabled(false);
+                Api33Recents.setEnabled(activity, false);
                 OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
             }
         } catch (Throwable ignored) {}
@@ -585,7 +586,7 @@ public final class MapsAppLock {
             if (Build.VERSION.SDK_INT >= 33 && !isFeatureEnabled(activity)
                     && Boolean.TRUE.equals(OWNED_RECENTS_GUARD.remove(activity))
                     && MapsPrivacyShield.clampMode(ZaxorMapsPrefs.PRIVACY_SHIELD_MODE) == MapsPrivacyShield.MODE_OFF) {
-                activity.setRecentsScreenshotEnabled(true);
+                Api33Recents.setEnabled(activity, true);
             }
             Window window = activity.getWindow();
             if (window == null) return;
@@ -705,6 +706,15 @@ public final class MapsAppLock {
                 keyguardHost = new WeakReference<>(null);
             }
             return false;
+        }
+    }
+
+    @TargetApi(33)
+    private static final class Api33Recents {
+        private Api33Recents() {}
+
+        static void setEnabled(Activity activity, boolean enabled) {
+            activity.setRecentsScreenshotEnabled(enabled);
         }
     }
 

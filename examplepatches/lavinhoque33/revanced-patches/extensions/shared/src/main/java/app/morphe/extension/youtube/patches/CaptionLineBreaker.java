@@ -6,6 +6,8 @@
 
 package app.morphe.extension.youtube.patches;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -66,6 +68,16 @@ final class CaptionLineBreaker {
     private static final String SENTENCE_MARKS = "!?\u3002\uff01\uff1f\uff0e\uff61\u203c\u2047\u2048\u2049";
     private static final String CLAUSE_MARKS = ",;:\uff0c\u3001\uff1b\uff1a\uff64\u2014\u2013\u2012\u2015";
 
+    /**
+     * Endings of Korean predicates that close a sentence in speech. Automatic captions often have no period, so
+     * a word with one of these endings is a good place for a pause, though not a sure one.
+     */
+    private static final String[] KOREAN_SENTENCE_ENDINGS = {
+            "\uB2C8\uB2E4", "\uB2C8\uAE4C", "\uC5B4\uC694", "\uC544\uC694", "\uD574\uC694", "\uC5D0\uC694",
+            "\uC608\uC694", "\uB124\uC694", "\uAD70\uC694", "\uC138\uC694", "\uC8E0", "\uAE4C\uC694",
+            "\uD588\uB2E4", "\uC600\uB2E4", "\uC774\uB2E4", "\uD55C\uB2E4", "\uB41C\uB2E4", "\uB294\uB2E4",
+            "\uC5C8\uB2E4", "\uC558\uB2E4", "\uACA0\uB2E4"};
+
     private static final Set<String> ABBREVIATIONS = Set.of(
             "mr", "mrs", "ms", "mx", "dr", "prof", "sr", "jr", "mt", "vs", "fig", "figs", "inc", "ltd",
             "corp", "gen", "col", "lt", "capt", "sgt", "cmdr", "rev", "hon", "gov", "sen", "rep", "dept",
@@ -103,6 +115,34 @@ final class CaptionLineBreaker {
             start = end + 1;
         }
         return breaks;
+    }
+
+    /**
+     * @param next The text that follows, or null if nothing follows.
+     * @return True if the text ends a sentence. A period only counts if it is not part of an abbreviation, an
+     * initial or an ellipsis that continues in lower case.
+     */
+    static boolean endsSentence(CharSequence text, @Nullable CharSequence next) {
+        int end = trimEnd(text, 0, text.length());
+        while (end > 0 && CLOSERS.indexOf(Character.codePointBefore(text, end)) >= 0) {
+            end -= Character.charCount(Character.codePointBefore(text, end));
+        }
+        if (end <= 0) return false;
+
+        int last = Character.codePointBefore(text, end);
+        if (SENTENCE_MARKS.indexOf(last) >= 0) return true;
+        if (last != '.' && last != '\u2026') return false;
+
+        int wordStart = end;
+        while (wordStart > 0 && !Character.isWhitespace(Character.codePointBefore(text, wordStart))) {
+            wordStart -= Character.charCount(Character.codePointBefore(text, wordStart));
+        }
+        if (last == '.' && !isEllipsis(text, wordStart, end) && isAbbreviation(text, wordStart, end - 1)) {
+            return false;
+        }
+
+        int following = next == null ? -1 : firstVisible(next, skipSpaces(next, 0, next.length()), next.length());
+        return following < 0 || !Character.isLowerCase(following);
     }
 
     /**
@@ -344,13 +384,29 @@ final class CaptionLineBreaker {
             if (next >= 0 && Character.isLowerCase(next)) return ellipsis ? CLAUSE : NEUTRAL;
             return SENTENCE;
         }
-        return CLAUSE_MARKS.indexOf(cp) >= 0 ? CLAUSE : NEUTRAL;
+        return CLAUSE_MARKS.indexOf(cp) >= 0 || endsKoreanPredicate(text, start, end) ? CLAUSE : NEUTRAL;
+    }
+
+    private static boolean endsKoreanPredicate(CharSequence text, int start, int end) {
+        for (String ending : KOREAN_SENTENCE_ENDINGS) {
+            int from = end - ending.length();
+            if (from < start) continue;
+
+            boolean matches = true;
+            for (int i = 0; i < ending.length() && matches; i++) matches = text.charAt(from + i) == ending.charAt(i);
+            if (matches) return true;
+        }
+        return false;
     }
 
     /** @return The first character of a segment that is not an opening quote or bracket, or -1. */
     private static int firstVisible(CharSequence text, Segments segments, int index) {
         if (index >= segments.count) return -1;
-        for (int i = segments.start[index]; i < segments.end[index]; ) {
+        return firstVisible(text, segments.start[index], segments.end[index]);
+    }
+
+    private static int firstVisible(CharSequence text, int from, int to) {
+        for (int i = from; i < to; ) {
             int cp = Character.codePointAt(text, i);
             if (OPENERS.indexOf(cp) < 0) return cp;
             i += Character.charCount(cp);

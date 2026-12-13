@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.1 (2026-12-13)
+
+### New Features
+
+- **Use the camera cutout area in landscape:** Remove the black bar beside the camera cutout in landscape streams, including when chat sits next to the video, without cropping the picture.
+
+### Updated App Support
+
+- **Twitch:** Supports `32.4.0` and `32.3.0`, with every feature working on both.
+
+## 1.4.0 (2026-12-13)
+
+### New Features
+
+- **Danmaku:** Pick a custom text color (with an automatic white outline on dark colors), filter danmaku to text-only or emote-only messages, and translate danmaku automatically while keeping emotes intact.
+
+### Updated App Support
+
+- **Twitch:** Add support for `32.4.0` alongside `32.3.0`, with every feature working on both. `32.2.0` is no longer in the declared versions (ViolaTV supports the latest Twitch and the one before it).
+
 ## 1.3.0 (2026-12-10)
 
 ### New Features

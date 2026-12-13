@@ -51,7 +51,7 @@ val ungroupNotificationsPatch = bytecodePatch(
                 NetworkResponseBytesConstructorFingerprint,
                 NetworkResponseBuffersConstructorLegacyFingerprint,
             )
-            "21.45.90" -> listOf(
+            "21.45.90", "21.49.128" -> listOf(
                 NetworkResponseBytesConstructorFingerprint,
                 NetworkResponseBuffersConstructorFingerprint,
             )

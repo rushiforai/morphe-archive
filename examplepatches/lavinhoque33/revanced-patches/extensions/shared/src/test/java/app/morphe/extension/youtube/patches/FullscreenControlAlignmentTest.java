@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-20.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches;
 
@@ -14,6 +15,7 @@ import android.content.res.Resources;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -100,6 +102,34 @@ public class FullscreenControlAlignmentTest {
         return row;
     }
 
+    /**
+     * A row of the overlay buttons as the layout has it: a strip with one view for each slot. A slot that is not
+     * shown is gone and has no size, as the views of a button that is hidden have.
+     */
+    private FrameLayout addRowOfSlots(String style, int[] slotWidths, boolean[] slotShown) {
+        var row = new FrameLayout(controls.getContext());
+        row.setId(ROW_ID);
+        row.setTag(style);
+        var strip = new LinearLayout(controls.getContext());
+        row.addView(strip);
+        controls.addView(row);
+        row.layout(110, 12, 310, 56);
+        strip.layout(0, 0, 200, 44);
+
+        int left = 0;
+        for (int i = 0; i < slotWidths.length; i++) {
+            var slot = new View(controls.getContext());
+            strip.addView(slot);
+            if (slotShown[i]) {
+                slot.layout(left, 0, left + slotWidths[i], 44);
+                left += slotWidths[i];
+            } else {
+                slot.setVisibility(View.GONE);
+            }
+        }
+        return row;
+    }
+
     private void drawControls() {
         controls.getViewTreeObserver().dispatchOnGlobalLayout();
         controls.getViewTreeObserver().dispatchOnPreDraw();
@@ -129,6 +159,44 @@ public class FullscreenControlAlignmentTest {
         fullscreen.layout(310, 0, 370, 60);
         drawControls();
         assertEquals(14f, legacy.getTranslationX(), 0f);
+    }
+
+    @Test
+    public void rowSpacingFollowsTheLastSlotThatIsShown() {
+        var row = addRowOfSlots("morphe_modern_overlay", new int[]{44, 44, 44, 44},
+                new boolean[]{true, false, true, false});
+        PlayerControlsPatch.setFullscreenCloseButton(fullscreen);
+
+        drawControls();
+
+        // The slot is as wide as the one beside the fullscreen icon, so the icon centers are one slot apart.
+        assertEquals(28f, row.getTranslationX(), 0f);
+    }
+
+    @Test
+    public void widerLastSlotMovesRowCloserToFullscreenIcon() {
+        var row = addRowOfSlots("morphe_modern_overlay", new int[]{44, 56}, new boolean[]{true, true});
+        PlayerControlsPatch.setFullscreenCloseButton(fullscreen);
+
+        drawControls();
+
+        assertEquals(22f, row.getTranslationX(), 0f);
+    }
+
+    @Test
+    public void rowKeepsItsPlaceUntilASlotIsShown() {
+        var row = addRowOfSlots("morphe_modern_overlay", new int[]{44}, new boolean[]{false});
+        PlayerControlsPatch.setFullscreenCloseButton(fullscreen);
+
+        drawControls();
+        assertEquals(0f, row.getTranslationX(), 0f);
+
+        var slot = ((LinearLayout) row.getChildAt(0)).getChildAt(0);
+        slot.setVisibility(View.VISIBLE);
+        slot.layout(0, 0, 44, 44);
+        drawControls();
+
+        assertEquals(28f, row.getTranslationX(), 0f);
     }
 
     @Test

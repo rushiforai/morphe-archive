@@ -1420,7 +1420,6 @@ Save comments to Favorites	Şərhləri Sevimlilərə saxlayın
 Comment sort and dislike styles	Şərh sıralaması və bəyənməmə üslubları
 Message bubble colors, Inbox archive and sharing to more chats	Mesaj balonu rəngləri, Gələnlər arxivi və daha çox söhbətə paylaşma
 Visual search	Vizual axtarış
-AI Self	AI Self
 Long-press menu on every post	Hər paylaşımda uzun basma menyusu
 PineDrama's hold to speed up	PineDrama-nın basıb saxlayaraq sürətləndirməsi
 PineDrama's background play and Auto scroll	PineDrama-nın arxa planda oynatma və avtomatik sürüşdürməsi
@@ -1943,29 +1942,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Bunu keçmək üçün: CAPTCHA pəncərələrini gizlədin
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	İlişsə, söndürün: CAPTCHA pəncərələrini gizlədin.
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Geri götürülən mesajlar
-Keep unsent messages	Geri götürülən mesajları saxlayın
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Kimsə mesajı geri götürəndə, o yox olmaq əvəzinə söhbətinizdə qalır. Özünüzün geri götürdüyünüz mesajlar yenə də silinir.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	İndiyə qədər saxlanan: %1$d
-Mark kept messages	Saxlanan mesajları işarələ
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Saxlanan mesajın mətninin sonuna (geri götürülüb) əlavə edir ki, onu digərlərindən ayıra biləsiniz.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(geri götürülüb)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Saxlanan mesajları təmizlə
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Saxlanan bütün mesajları silir. Hər söhbətdə PineDrama-nın mesajın geri götürüldüyünü bildirən adi bildirişi görünür.
-Nothing has been kept	Heç nə saxlanmayıb
-Removing the kept messages	Saxlanan mesajlar silinir
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Silindi: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Bəziləri qaldı. Gələnləri açıb yenidən yoxlayın.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	PineDrama hazır deyil. Əvvəlcə Gələnləri açın.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok bunu görə bilər. Bundan istifadə hesabınızın bloklanmasına səbəb ola bilər.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Bəyəndikdən sonra paylaşma təklifini gizlədin
 Stop the bubble that asks you to share a video with friends after you like it.	Videonu bəyəndikdən sonra onu dostlarla paylaşmağı təklif edən qabarcığı dayandırın.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Təmiz tam ekran
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	Tam ekranda növbəti videoya geri sayımı və hər yeni epizodun üstündəki başlığı gizlədir. Təmiz ekranda alt panel yalnız videoya toxunduqdan sonra görünür, Android-in status və naviqasiya panelləri də gizlənir.

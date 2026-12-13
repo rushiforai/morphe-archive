@@ -40,7 +40,24 @@ final class FeedVideoElements {
      */
     @Nullable
     static ElementModel findVideoModel(Element element) {
+        return findVideoModel(element, false);
+    }
+
+    /**
+     * @param includeListVideos If the video of a row of a list (compact_video.e) is also found. The rows of the
+     *                          channel pages have the same model, and the filters of the feeds must not read them.
+     *                          Only the search results of the oldest app versions are read this way.
+     * @return The model of the element, or of the first element inside it in the order of the elements,
+     *         that is a video of the classic layout, of the card layout or, if included, of a list.
+     *         Null if there is none.
+     */
+    @Nullable
+    static ElementModel findVideoModel(Element element, boolean includeListVideos) {
         ElementModel model = element.getType().getComponentType().getModel();
+        if (includeListVideos && model.hasCompactVideoModel()) {
+            return model;
+        }
+
         if (model.hasVideoWithContextModel()) {
             return isClassicVideo(model.getVideoWithContextModel().getData()) ? model : null;
         }
@@ -51,7 +68,7 @@ final class FeedVideoElements {
         }
 
         for (Element child : element.getChildrenList()) {
-            ElementModel childModel = findVideoModel(child);
+            ElementModel childModel = findVideoModel(child, includeListVideos);
             if (childModel != null) {
                 return childModel;
             }

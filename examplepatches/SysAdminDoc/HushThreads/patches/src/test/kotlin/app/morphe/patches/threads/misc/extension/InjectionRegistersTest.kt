@@ -275,4 +275,40 @@ class InjectionRegistersTest {
         assertEquals("move-object/from16 v0, v17\nmove-object/from16 v1, v18\ninvoke-static { v0, v1 }, $keep", both)
         assertEquals("invoke-static { v3, v4 }, $keep", method.invokeStaticAt("Fixture", 5, keep, listOf(3, 4)))
     }
+
+    /**
+     * An object move of an int fails verification, and Android then refuses the whole class. The
+     * custom font's resource id is an int, so its copy has to be the plain move.
+     */
+    @Test
+    fun `an int above v15 is copied with the plain move and a wide one is refused`() {
+        val font = "Lcom/example/Font;->resource(Ljava/lang/Object;I)Ljava/lang/Object;"
+        val method = smali(
+            registers = 20, params = emptyList(),
+            body = """
+                const/4 v0, 0x0
+                const/16 v17, 0x7
+                return-void
+            """,
+        )
+        val code = method.invokeStaticAt("Fixture", 2, font, listOf(0, 17))
+        assertEquals("move/from16 v1, v17\ninvoke-static { v0, v1 }, $font", code)
+        method.addInstructions(2, code)
+        assertEquals(Opcode.MOVE_FROM16, method.implementation!!.instructions.toList()[2].opcode)
+
+        val refused = assertThrows(PatchException::class.java) {
+            method.invokeStaticAt("Fixture", 2, "Lcom/example/Log;->wide(J)V", listOf(17, 18))
+        }
+        assertTrue(refused.message!!, "wide value above v15" in refused.message!!)
+        assertThrows(PatchException::class.java) { method.invokeStaticAt("Fixture", 2, font, listOf(0)) }
+    }
+
+    @Test
+    fun `a call's registers are typed from its descriptor, two for a long or double`() {
+        assertEquals(
+            listOf("Ljava/lang/Object;", "I", "J", "J", "[[Ljava/lang/String;", "Z", "D", "D", "[I"),
+            callRegisterTypes("La;->b(Ljava/lang/Object;IJ[[Ljava/lang/String;ZD[I)V"),
+        )
+        assertEquals(emptyList<String>(), callRegisterTypes("La;->b()V"))
+    }
 }

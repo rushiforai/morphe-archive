@@ -120,7 +120,7 @@ def main(argv):
     alive = bool(adb(a.serial, "shell", "pidof", package).strip())
     started = [line for line in log.splitlines() if f"I ViolaTV : started in {package};" in line]
     bad = [line for line in log.splitlines() if "FATAL EXCEPTION" in line or "VerifyError" in line
-           or f"ANR in {package}" in line]
+           or f"ANR in {package}" in line or re.search(r" E ViolaTV\s*: [a-z]+\.[a-z0-9_]+ failed", line)]
     if not alive:
         problems.append(f"{package} is not running")
     if len(started) != 1:

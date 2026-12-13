@@ -58,10 +58,20 @@ public final class RAllFeedHelper {
     static final String KEY_OPEN_POSTS_INSIDE = "open_posts_inside_rall";
     static final String KEY_INLINE_MEDIA = "rall_inline_media";
     static final String KEY_GIF_AUTOPLAY = "rall_gif_autoplay";
+    static final String KEY_MEDIA_REDDIT = "rall_media_reddit";
+    static final String KEY_MEDIA_OTHER = "rall_media_other";
+    static final String KEY_MEDIA_YOUTUBE = "rall_media_youtube";
+    static final String KEY_MEDIA_INSTAGRAM = "rall_media_instagram";
     static final String KEY_HIDE_FORWARD_ON_SCROLL = "rall_hide_forward_on_scroll";
     static final String KEY_FORWARD_BAR = "rall_forward_bar";
     static final String KEY_PROFILES_INSIDE = "rall_profiles_inside";
     static final String KEY_FORWARD_HIDE_SCROLL_DP = "rall_forward_hide_scroll_dp";
+    static final String KEY_SUBREDDIT_FILTER_ENABLED = "rall_subreddit_filter_enabled";
+    static final String KEY_SUBREDDIT_FILTER_LIST = "rall_subreddit_filter_list";
+    static final String KEY_DIM_READ = "rall_dim_read_posts";
+    static final String KEY_HIDE_READ = "rall_hide_read_posts";
+    static final String KEY_READ_IDS = "rall_read_post_ids";
+    static final String KEY_COMMENT_NAV = "rall_comment_nav_button";
     /** Choices for how far you scroll before the forward buttons go away (dp ≈ ½, 1 and 2 screens). */
     public static final int[] FORWARD_HIDE_SCROLL_CHOICES_DP = {400, 800, 1600};
     public static final String[] FORWARD_HIDE_SCROLL_LABELS = {"Short (about half a screen)",
@@ -70,8 +80,14 @@ public final class RAllFeedHelper {
     static final String RALL_TAB_ID = "rall";
     private static final long RETURN_WINDOW_MS = 60L * 60L * 1000L;
 
-    /** HomePagerScreen.Z5(String): selects a Home pager tab by id (Reddit 2026.49.0). */
-    private static final String SELECT_TAB_METHOD = "Z5";
+    /**
+     * HomePagerScreen's select-tab-by-id method. Its obfuscated name differs per Reddit build (Z5 in 2649050,
+     * Q5 in 2649001); the Restore r/all patch replaces this body with the name it found in the APK.
+     */
+    static String selectTabMethodName() {
+        return "Z5";
+    }
+
     /** HomePagerScreenPresenter field holding its view (the HomePagerScreen). */
     private static final String PRESENTER_VIEW_FIELD = "b";
     /** HomePagerScreenTabUiModel field holding the tab id ("home", "popular", ...). */
@@ -179,6 +195,93 @@ public final class RAllFeedHelper {
         if (sp != null) sp.edit().putBoolean(KEY_OPEN_POSTS_INSIDE, enabled).apply();
     }
 
+    /** Hide posts from filtered subreddits in r/all and other mixed feeds opened inside r/all. */
+    public static boolean isSubredditFilterEnabled() { return flag(KEY_SUBREDDIT_FILTER_ENABLED, true); }
+    public static void setSubredditFilterEnabled(boolean v) { setFlag(KEY_SUBREDDIT_FILTER_ENABLED, v); }
+
+    /** Hide filtered subreddits in Reddit's own feeds (Home, Popular); independent of the r/all switch. */
+    public static boolean isMainFeedSubredditFilterEnabled() {
+        return flag(FeedSubredditFilter.KEY_MAIN_FEED_ENABLED, true);
+    }
+    public static void setMainFeedSubredditFilterEnabled(boolean v) {
+        setFlag(FeedSubredditFilter.KEY_MAIN_FEED_ENABLED, v);
+    }
+
+    public static SubredditFilter getSubredditFilter() {
+        SharedPreferences sp = navPrefs();
+        return SubredditFilter.parse(sp == null ? null : sp.getString(KEY_SUBREDDIT_FILTER_LIST, ""));
+    }
+
+    public static void setSubredditFilter(SubredditFilter filter) {
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().putString(KEY_SUBREDDIT_FILTER_LIST, filter.serialize()).apply();
+    }
+
+    /** The active filter for a listing path, or null when nothing should be filtered there. */
+    public static SubredditFilter activeSubredditFilter(String path) {
+        if (!isSubredditFilterEnabled() || !SubredditFilter.appliesToPath(path)) return null;
+        SubredditFilter f = getSubredditFilter();
+        return f.isEmpty() ? null : f;
+    }
+
+    /** Dim the titles of posts already opened in r/all. */
+    public static boolean isDimReadEnabled() { return flag(KEY_DIM_READ, true); }
+    public static void setDimReadEnabled(boolean v) { setFlag(KEY_DIM_READ, v); }
+
+    /** Leave posts already opened out of r/all listings when they load. */
+    public static boolean isHideReadEnabled() { return flag(KEY_HIDE_READ, false); }
+    public static void setHideReadEnabled(boolean v) { setFlag(KEY_HIDE_READ, v); }
+
+    /** Floating button in r/all comments that jumps between top-level comments. */
+    public static boolean isCommentNavEnabled() { return flag(KEY_COMMENT_NAV, true); }
+    public static void setCommentNavEnabled(boolean v) { setFlag(KEY_COMMENT_NAV, v); }
+
+    /** Sound in r/all videos. Off by default; the player's speaker button changes it for every video. */
+    static final String KEY_VIDEO_SOUND = "rall_video_sound";
+    public static boolean isVideoSoundEnabled() { return flag(KEY_VIDEO_SOUND, false); }
+    public static void setVideoSoundEnabled(boolean v) { setFlag(KEY_VIDEO_SOUND, v); }
+
+    /** On: the speaker button changes sound for every video. Off: only for the video it's pressed in. */
+    static final String KEY_VIDEO_SOUND_STICKY = "rall_video_sound_sticky";
+    public static boolean isVideoSoundStickyEnabled() { return flag(KEY_VIDEO_SOUND_STICKY, true); }
+    public static void setVideoSoundStickyEnabled(boolean v) { setFlag(KEY_VIDEO_SOUND_STICKY, v); }
+
+    /** Opening a post's image, GIF, gallery or video from the feed marks the post read. */
+    static final String KEY_MARK_READ_ON_MEDIA = "rall_mark_read_on_media";
+    public static boolean isMarkReadOnMediaEnabled() { return flag(KEY_MARK_READ_ON_MEDIA, true); }
+    public static void setMarkReadOnMediaEnabled(boolean v) { setFlag(KEY_MARK_READ_ON_MEDIA, v); }
+
+    private static volatile ReadPostStore readPosts;
+
+    public static ReadPostStore readPosts() {
+        ReadPostStore s = readPosts;
+        if (s == null) {
+            synchronized (RAllFeedHelper.class) {
+                if (readPosts == null) {
+                    SharedPreferences sp = navPrefs();
+                    readPosts = ReadPostStore.parse(sp == null ? null : sp.getString(KEY_READ_IDS, ""),
+                        ReadPostStore.DEFAULT_LIMIT);
+                }
+                s = readPosts;
+            }
+        }
+        return s;
+    }
+
+    public static void markRead(String postId) {
+        ReadPostStore s = readPosts();
+        if (s.add(postId)) {
+            SharedPreferences sp = navPrefs();
+            if (sp != null) sp.edit().putString(KEY_READ_IDS, s.serialize()).apply();
+        }
+    }
+
+    public static void clearReadPosts() {
+        readPosts().clear();
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().remove(KEY_READ_IDS).apply();
+    }
+
     private static boolean flag(String key, boolean def) {
         SharedPreferences sp = navPrefs();
         return sp == null ? def : sp.getBoolean(key, def);
@@ -190,8 +293,33 @@ public final class RAllFeedHelper {
     }
 
     /** Show images / GIFs embedded in comments and text posts instead of bare links. */
+    private static final String KEY_SIDEBAR_ROW = "rall_sidebar_row";
+    public static boolean isSidebarRowEnabled() { return flag(KEY_SIDEBAR_ROW, true); }
+    public static void setSidebarRowEnabled(boolean v) { setFlag(KEY_SIDEBAR_ROW, v); }
+
     public static boolean isInlineMediaEnabled() { return flag(KEY_INLINE_MEDIA, true); }
     public static void setInlineMediaEnabled(boolean v) { setFlag(KEY_INLINE_MEDIA, v); }
+
+    /** Per-source checkboxes under "Show media in comments and text posts"; unchecked sources stay links. */
+    public static boolean isMediaRedditEnabled() { return flag(KEY_MEDIA_REDDIT, true); }
+    public static void setMediaRedditEnabled(boolean v) { setFlag(KEY_MEDIA_REDDIT, v); }
+    public static boolean isMediaOtherEnabled() { return flag(KEY_MEDIA_OTHER, true); }
+    public static void setMediaOtherEnabled(boolean v) { setFlag(KEY_MEDIA_OTHER, v); }
+    public static boolean isMediaYoutubeEnabled() { return flag(KEY_MEDIA_YOUTUBE, true); }
+    public static void setMediaYoutubeEnabled(boolean v) { setFlag(KEY_MEDIA_YOUTUBE, v); }
+    public static boolean isMediaInstagramEnabled() { return flag(KEY_MEDIA_INSTAGRAM, true); }
+    public static void setMediaInstagramEnabled(boolean v) { setFlag(KEY_MEDIA_INSTAGRAM, v); }
+
+    /** The inline media to show for a comment or text post under the current settings (empty when off). */
+    public static java.util.List<RAllMediaLinks.Media> visibleMedia(java.util.List<RAllMediaLinks.Media> media) {
+        if (media == null || media.isEmpty() || !isInlineMediaEnabled()) return java.util.Collections.emptyList();
+        java.util.Set<String> enabled = new java.util.HashSet<>();
+        if (isMediaRedditEnabled()) enabled.add(RAllMediaLinks.SOURCE_REDDIT);
+        if (isMediaOtherEnabled()) enabled.add(RAllMediaLinks.SOURCE_OTHER);
+        if (isMediaYoutubeEnabled()) enabled.add(RAllMediaLinks.SOURCE_YOUTUBE);
+        if (isMediaInstagramEnabled()) enabled.add(RAllMediaLinks.SOURCE_INSTAGRAM);
+        return RAllMediaLinks.filterBySource(media, enabled);
+    }
 
     /** Animate GIFs in r/all without a tap. Off by default (autoplay stays opt-in). */
     public static boolean isGifAutoplayEnabled() { return flag(KEY_GIF_AUTOPLAY, false); }
@@ -369,6 +497,15 @@ public final class RAllFeedHelper {
     }
 
     // endregion
+
+    static Context appContext() {
+        return appContext;
+    }
+
+    /** Opens r/all from the "r/all" row in Reddit's sidebar. */
+    static void openFromSidebar() {
+        launchRAll(false);
+    }
 
     private static void launchRAll(boolean returning) {
         long now = System.currentTimeMillis();
@@ -599,7 +736,7 @@ public final class RAllFeedHelper {
         Object screen = homePagerScreenRef.get();
         if (screen == null || tabId == null) return;
         try {
-            Method m = findMethod(screen.getClass(), SELECT_TAB_METHOD, String.class);
+            Method m = findMethod(screen.getClass(), selectTabMethodName(), String.class);
             if (m != null) m.invoke(screen, tabId);
         } catch (Throwable t) {
             CrashLogHelper.logException("RAllFeedHelper", t);

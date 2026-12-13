@@ -181,6 +181,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.MESSAGE_SHIELD_INBOX,
             ZaxorPrefs.MESSAGE_SHIELD_CHAT,
             ZaxorPrefs.MESSAGE_SHIELD_FAB,
+            ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER,
             ZaxorPrefs.EXACT_TIMESTAMPS,
             ZaxorPrefs.KEEP_SCREEN_ON_IN_CHAT,
             ZaxorPrefs.CONFIRM_STICKER_SEND,
@@ -270,6 +271,9 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS,
             ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD,
             ZaxorPrefs.USE_LEGACY_MINI_CHAT,
+            ZaxorPrefs.AUTO_EXPAND_INCOMING_BUBBLES,
+            ZaxorPrefs.PHOTOS_ZERO_MB_AUTO_SYNC,
+            ZaxorPrefs.PHOTOS_ZERO_MB_INCLUDE_VIDEOS,
             ZaxorPrefs.PHISHING_LINK_GUARD,
             ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW,
             ZaxorPrefs.CHAT_ENTITY_EXTRACTOR,
@@ -285,6 +289,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.GOOGLE_MAPS_VIA_MICROG,
             ZaxorPrefs.VIDEO_BEAUTY_ENABLED,
             ZaxorPrefs.VIDEO_BEAUTY_UPGRADE_NATIVE,
+            ZaxorPrefs.VIDEO_BEAUTY_MIRROR_OUTGOING,
             ZaxorPrefs.CHAT_PEEK_PREVIEW,
             ZaxorPrefs.PROTECTED_CHAT_FREEDOM,
             ZaxorPrefs.OA_ALLOWLIST_MODE,
@@ -306,7 +311,15 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.RECALLED_MEDIA_ARCHIVE,
             ZaxorPrefs.CALL_SHIELD_ENABLED,
             ZaxorPrefs.CALL_SHIELD_QUIET_ONLY,
-            ZaxorPrefs.CALL_SHIELD_SHARE_QUIET_VIPS
+            ZaxorPrefs.CALL_SHIELD_SHARE_QUIET_VIPS,
+            ZaxorPrefs.HIDDEN_CHAT_UX,
+            ZaxorPrefs.HIDDEN_MEDIA_READER,
+            ZaxorPrefs.HIDDEN_NETWORK_CAMERA,
+            ZaxorPrefs.HIDDEN_SOCIAL_BEAUTY,
+            ZaxorPrefs.HIDDEN_TOOLS_CLEANUP,
+            ZaxorPrefs.HIDDEN_SPEECH_TRANSLATE_CALL,
+            ZaxorPrefs.HIDDEN_NEXTGEN_CODECS,
+            ZaxorPrefs.SLASH_SNIPPETS_ENABLED
         };
         for (String key : boolKeys) map.put(key, "b");
 
@@ -372,7 +385,8 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.AUTO_REPLY_MESSAGE,
             ZaxorPrefs.LANGUAGE_OVERRIDE,
             ZaxorPrefs.OA_ALLOWLIST_KEYWORDS,
-            ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON
+            ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON,
+            ZaxorPrefs.SLASH_SNIPPETS_JSON
         };
         for (String key : stringKeys) map.put(key, "s");
 
@@ -571,7 +585,7 @@ public final class SettingsBackup extends Fragment {
             return (value == 1 || value == 3 || value == 6 || value == 12) ? value : 0;
         }
         if (ZaxorPrefs.CALL_RECORDING_VIDEO_QUALITY.equals(key)) {
-            return Math.max(0, Math.min(2, value));
+            return Math.max(0, Math.min(app.zaxor.extension.zalo.call.RecordingCodecs.MAX_VIDEO_LEVEL, value));
         }
         if (ZaxorPrefs.CALL_RECORDING_AAC_KBPS.equals(key)) {
             return Math.max(32, Math.min(320, value));
@@ -647,7 +661,7 @@ public final class SettingsBackup extends Fragment {
             return Math.max(0, Math.min(60, value));
         }
         if (ZaxorPrefs.VIDEO_BEAUTY_PRESET.equals(key)) {
-            return Math.max(-1, Math.min(5, value));
+            return Math.max(-1, Math.min(6, value));
         }
         if (ZaxorPrefs.VIDEO_BEAUTY_SMOOTH.equals(key)
                 || ZaxorPrefs.VIDEO_BEAUTY_BRIGHT.equals(key)
@@ -706,6 +720,7 @@ public final class SettingsBackup extends Fragment {
             editor.putString(ZaxorPrefs.DEFAULT_PHOTO_QUALITY, orig ? "original" : "default");
         }
         editor.apply();
+        app.zaxor.extension.zalo.extras.ZaloRemoteConfig.invalidateCache();
         return applied;
     }
 

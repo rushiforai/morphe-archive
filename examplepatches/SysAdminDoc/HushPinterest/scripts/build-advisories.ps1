@@ -111,8 +111,18 @@ function Assert-GradleDistribution {
         throw ("Gradle $($Report.Gradle) is affected by the high distribution advisories GHSA-7f7r-77ff-fr6f, " +
             'GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x and GHSA-4mf6-7pm2-6wm8. Build with the wrapper (Gradle 9.9.2 or later).')
     }
-    Write-Host ("[build advisories] Gradle $($Report.Gradle) is outside the affected versions in the ten " +
-        'maintainer distribution advisories dated 2026-10-07, 2026-11-10 and 2026-11-19. Component results are separate.')
+    # The maintainer records of 2026-12-10: code injection through the Kotlin DSL's generated plugin
+    # accessors (critical) and a repository content filter's includeModule matching by regular
+    # expression (high). Both name everything through 8.14.8 and 9.0.0 through 9.9.3 as affected,
+    # and 8.14.9 and 9.9.4 as the fixes.
+    # https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g
+    # https://github.com/gradle/gradle/security/advisories/GHSA-882j-w269-vr32
+    if ($gradle -lt [version]'8.14.9' -or ($gradle -ge [version]'9.0' -and $gradle -lt [version]'9.9.4')) {
+        throw ("Gradle $($Report.Gradle) is affected by the critical distribution advisory GHSA-586q-8676-p43g " +
+            'and the high GHSA-882j-w269-vr32. Build with the wrapper (Gradle 9.9.4 or later).')
+    }
+    Write-Host ("[build advisories] Gradle $($Report.Gradle) is outside the affected versions in the twelve " +
+        'maintainer distribution advisories dated 2026-10-07, 2026-11-10, 2026-11-19 and 2026-12-10. Component results are separate.')
 }
 
 function Assert-ReviewedToolingResolutions {

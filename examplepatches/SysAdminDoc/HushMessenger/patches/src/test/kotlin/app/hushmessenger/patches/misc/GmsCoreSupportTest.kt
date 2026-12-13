@@ -323,6 +323,7 @@ class GmsCoreSupportTest {
     /**
      * The certificate microG-RE shows Google is the first of Messenger's signing lineage. 585 carries only v3 and v3.1
      * signatures, so the certificates are read out of the APK signing block: the oldest of them is the one pinned.
+     * 589's 347826175 is signed with v2 alone, by that same first certificate, so it carries just the one.
      */
     @Test fun everyStockBuildIsSignedFirstWithThePinnedCertificate() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
@@ -331,7 +332,7 @@ class GmsCoreSupportTest {
         assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
         for (apk in apks) {
             val certificates = signingBlockCertificates(apk)
-            assertTrue(certificates.size >= 2, "${apk.fileName}: ${certificates.size} certificates")
+            assertTrue(certificates.isNotEmpty(), "${apk.fileName}: no certificates")
             val oldest = certificates.minBy { it.notBefore }
             assertEquals(MESSENGER_CERTIFICATE_SHA1, sha1(oldest), "${apk.fileName}: ${oldest.subjectX500Principal}")
         }

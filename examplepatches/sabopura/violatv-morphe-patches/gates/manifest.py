@@ -147,8 +147,12 @@ def main(argv):
         sys.exit(__doc__)
     original, patched, out = argv[1], argv[2], pathlib.Path(argv[3])
     out.mkdir(parents=True, exist_ok=True)
-    changed, added, removed = changes(elements(manifest_tree(original, out, "original")),
-                                      elements(manifest_tree(patched, out, "patched")))
+    orig_els = elements(manifest_tree(original, out, "original"))
+    patch_els = elements(manifest_tree(patched, out, "patched"))
+    if not orig_els or not patch_els:
+        print(f"G9: empty manifest ({len(orig_els)} original, {len(patch_els)} patched elements), so nothing was checked")
+        return 2
+    changed, added, removed = changes(orig_els, patch_els)
     before, after = resource_names(original, out, "original"), resource_names(patched, out, "patched")
     # A ledger entry is text: an attribute that wasn't there reads "None" in it, as it prints here.
     changed = [(tag, name, str(named(old, before)), str(named(new, after))) for tag, name, old, new in changed]

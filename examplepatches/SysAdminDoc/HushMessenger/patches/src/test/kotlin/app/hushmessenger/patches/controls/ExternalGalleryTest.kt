@@ -543,15 +543,15 @@ class ExternalGalleryTest {
                 handler.injectExternalGallery()
                 assertGalleryHook(before, handler.code(), site.at, routed.id, "$code ${routed.id}")
             }
-            // 585's launcher is abstract, as 583's was: one subclass inherits the hooked start and the other brings its own,
-            // so the hook checks for the subclass that runs it.
+            // 590's launcher is abstract with two subclasses that both inherit the hooked start, as 584's was, so the hook
+            // checks for the launcher itself. 583 and 585 gave one subclass its own start, and the hook checked for the other.
             val start = galleryRoute!!.start
             val base = start.substringBefore("->")
             fun ClassDef.declaresStart() = methods.any { method -> method.hookId().substringAfter("->") == start.substringAfter("->") }
             val subclasses = classes.filter { it.superclass == base }
             assertEquals(2, subclasses.size, code)
-            assertEquals(listOf(galleryRoute!!.launcher), subclasses.filterNot { it.declaresStart() }.map { it.type }, code)
-            assertTrue(classes.none { it.superclass == galleryRoute!!.launcher }, code)
+            assertTrue(subclasses.none { it.declaresStart() }, code)
+            assertEquals(base, galleryRoute!!.launcher, code)
             assertReaderHook(MutableMethod(found.single { it.hookId() == galleryRoute!!.reader }), code)
             assertEquals(ITEMS_INTENT, galleryRoute!!.itemsIntent, code)
             assertItemsHook(MutableMethod(found.single { it.hookId() == galleryRoute!!.items }), code)

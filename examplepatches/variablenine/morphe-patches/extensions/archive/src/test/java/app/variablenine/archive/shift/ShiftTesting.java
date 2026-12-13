@@ -15,10 +15,37 @@ public final class ShiftTesting {
      */
     public static final long NOW = 1_800_000_000L + 3_600;
 
+    /**
+     * Points the client at a server, and has it forget everything it learned about the
+     * one before. A question that is turned away is asked again after a moment here, and
+     * not after the seconds it takes in the app.
+     */
     public static void pointAt(String base) {
         ArcticShift.base = base;
         ArcticShift.reset();
+        ArcticShift.againAfterMs = new long[]{20, 20, 20, 20, 20, 20, 20};
+        ArcticShift.lookupAgainAfterMs = new long[]{20, 20};
         Thing.clock = NOW;
+    }
+
+    /** How long a search waits after each try that the archive was too busy for. One more try than waits. */
+    public static void waits(long... ms) {
+        ArcticShift.againAfterMs = ms;
+    }
+
+    /** How long an answer is kept that no page was waiting for any more. */
+    public static void keepFor(long ms) {
+        ArcticShift.keepMs = ms;
+    }
+
+    /** After how long a search begins no further try. */
+    public static void longestSearch(long ms) {
+        ArcticShift.longestSearchMs = ms;
+    }
+
+    /** The time for which the archive is left alone is over. How often it failed is not forgotten. */
+    public static void pauseOver() {
+        ArcticShift.pauseOver();
     }
 
     /** For tests that read the archive's records without asking a server for them. */

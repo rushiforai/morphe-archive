@@ -53,6 +53,9 @@ public final class MapsX0RRuntime {
     private static final String DEEP_LINK_HOST = "settings";
 
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+    private static final AtomicBoolean CRASH_RECORDER_INSTALLED = new AtomicBoolean(false);
+    static final String LAST_CRASH_FILE_NAME = "maps-last-crash.txt";
+    private static final int MAX_CRASH_TRACE_CHARS = 6144;
     private static final Map<Window, Boolean> OWNED_HIGH_REFRESH_WINDOWS =
             Collections.synchronizedMap(new WeakHashMap<Window, Boolean>());
     private static final Map<Window, Runnable> PENDING_REFRESH_REASSERTS =
@@ -71,6 +74,7 @@ public final class MapsX0RRuntime {
     public static void onApplicationCreate(Application app) {
         if (app == null || !INITIALIZED.compareAndSet(false, true)) return;
         appRef = app;
+        installColdStartCrashRecorder(app);
         try {
             MapsApiIdentityBridge.initialize(app);
             ZaxorMapsPrefs.refresh(app);
@@ -85,11 +89,115 @@ public final class MapsX0RRuntime {
                     MapsCarHostAndEvBridge.initialize(app);
                     MapsCommunityAlertsAndOfflineEngine.refreshOfflineCacheTimestamps(app);
                     AuroraHubRecovery.registerLauncherShortcut(
-                            app, "zaxor_maps_settings", "Maps X0R", "Cài đặt Maps X0R");
+                            app, "zaxor_maps_settings", "Maps Aurora", "Cài đặt Maps Aurora");
                 } catch (Throwable ignored) {}
             }, "zaxor-maps-bg-init");
             bgInit.setDaemon(true);
             bgInit.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Installs a chained cold-start UncaughtExceptionHandler so even early 2–3s startup crashes
+     * (e.g. Android 11 Issue #118) are recorded into AuroraCrashFlightRecorder and persisted as a
+     * PII-redacted trace at {@code Android/data/<pkg>/files/maps-last-crash.txt}.
+     */
+    public static void installColdStartCrashRecorder(final Context ctx) {
+        if (ctx == null || !CRASH_RECORDER_INSTALLED.compareAndSet(false, true)) return;
+        try {
+            final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+            final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+                String tName = thread != null ? thread.getName() : "unknown";
+                boolean isMain = "main".equals(tName);
+                try {
+                    android.os.Looper mainLooper = android.os.Looper.getMainLooper();
+                    if (mainLooper != null && thread != null) {
+                        isMain = (thread == mainLooper.getThread());
+                    }
+                } catch (Throwable ignored) {}
+                if (shouldContainGmsBackgroundSecurityException(tName, isMain, throwable)) {
+                    // Issue #118 (Android 11 Non-Clone): stock GMS DroidGuard ("DG" HandlerThread)
+                    // throws uncaught SecurityException("PackageVerificationRslt: not allowed")
+                    // 2-3s after launch on re-signed APKs. Contain it on the background thread so
+                    // Google Maps UI/navigation never crashes.
+                    try {
+                        app.zaxor.aurora.AuroraCrashFlightRecorder.recordFaultEvent(
+                                appCtx, "Maps Aurora", tName + " [contained-gms]", throwable);
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                try {
+                    recordUncaughtCrash(appCtx, tName, throwable);
+                } catch (Throwable ignored) {}
+                if (previous != null) {
+                    previous.uncaughtException(thread, throwable);
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Returns true when a background GMS / DroidGuard thread throws a signature-verification
+     * {@link SecurityException} (e.g. {@code PackageVerificationRslt: not allowed} on Non-Clone
+     * re-signed Maps, Issue #118) that can be safely contained without killing the app process.
+     */
+    static boolean shouldContainGmsBackgroundSecurityException(
+            String threadName, boolean isMainThread, Throwable throwable) {
+        if (isMainThread || throwable == null) return false;
+        Throwable cur = throwable;
+        for (int depth = 0; cur != null && depth < 6; depth++) {
+            if (cur instanceof SecurityException) {
+                String msg = cur.getMessage();
+                if (msg != null && (msg.contains("PackageVerificationRslt")
+                        || msg.contains("Unknown calling package name")
+                        || msg.contains("not allowed: pkg="))) {
+                    return true;
+                }
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    static String formatRedactedCrashTrace(String threadName, Throwable throwable) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Maps Aurora Cold-Start Crash Trace\n");
+        sb.append("Android API: ").append(Build.VERSION.SDK_INT).append('\n');
+        sb.append("Thread: ").append(threadName != null ? threadName : "unknown").append('\n');
+        if (throwable != null) {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+            throwable.printStackTrace(pw);
+            pw.flush();
+            sb.append(sw.toString());
+        } else {
+            sb.append("(null throwable)\n");
+        }
+        String redacted = app.zaxor.aurora.AuroraRedactor.redact(sb.toString());
+        if (redacted.length() > MAX_CRASH_TRACE_CHARS) {
+            return redacted.substring(0, MAX_CRASH_TRACE_CHARS) + "\n...[truncated]";
+        }
+        return redacted;
+    }
+
+    static void recordUncaughtCrash(Context ctx, String threadName, Throwable throwable) {
+        String safeThread = threadName != null && !threadName.isEmpty() ? threadName : "unknown";
+        try {
+            app.zaxor.aurora.AuroraCrashFlightRecorder.recordFaultEvent(ctx, "Maps Aurora", safeThread, throwable);
+        } catch (Throwable ignored) {}
+        if (ctx == null) return;
+        try {
+            String payload = formatRedactedCrashTrace(safeThread, throwable);
+            java.io.File dir = ctx.getExternalFilesDir(null);
+            if (dir == null) dir = ctx.getFilesDir();
+            if (dir != null) {
+                java.io.File out = new java.io.File(dir, LAST_CRASH_FILE_NAME);
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out, false)) {
+                    fos.write(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    fos.flush();
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -184,16 +292,90 @@ public final class MapsX0RRuntime {
         return MapsPictureInPicture.autoEnter(true);
     }
 
+    /** Bridges Activity.onNewIntent(Intent) on MapsActivity before Maps consumes warm deep links. */
+    public static void interceptNewIntent(Activity activity, Intent intent) {
+        if (activity == null || intent == null) return;
+        try {
+            ZaxorMapsPrefs.refresh(activity);
+            if (!(activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity)) {
+                MapsExternalLinks.rewriteNewIntent(activity, intent);
+                MapsShortLinkExpander.maybeExpandNewIntent(activity, intent);
+                if (AuroraHubRecovery.consumeOpenHubTrigger(intent, DEEP_LINK_SCHEME, DEEP_LINK_HOST)) {
+                    if (!MapsAppLock.isLockedOrUnauthenticated(activity)) {
+                        openSettingsHub(activity);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** Bridges Activity.onBackPressed() for Double-Back-to-Exit on MapsActivity. */
     public static boolean shouldConsumeBackPress(Activity activity) {
         if (activity == null) return false;
         return MapsDoubleBackExit.shouldBlockExit(activity);
     }
 
-    /** Bridges LocationManager.getLastKnownLocation(String) for Virtual GPS Shield. */
+    /** Bridges LocationManager.getLastKnownLocation(String) for Virtual GPS Shield & Provider Switcher. */
     public static Location interceptLastKnownLocation(LocationManager lm, String provider) {
         String resolved = MapsDeepPrivacyAndLocationEngine.resolveLocationProvider(provider);
         return MapsVirtualLocation.getLastKnownLocation(lm, resolved);
+    }
+
+    /** Bridges LocationManager.requestLocationUpdates(String, long, float, LocationListener). */
+    public static void interceptRequestLocationUpdates(
+            LocationManager lm, String provider, long minTimeMs, float minDistanceM,
+            android.location.LocationListener listener) {
+        if (lm == null || listener == null) return;
+        String resolved = MapsDeepPrivacyAndLocationEngine.resolveLocationProvider(provider);
+        android.location.LocationListener effective = MapsVirtualLocation.wrapListener(listener);
+        try {
+            lm.requestLocationUpdates(resolved, minTimeMs, minDistanceM, effective);
+        } catch (IllegalArgumentException | SecurityException fallbackErr) {
+            if (provider != null && !provider.equals(resolved)) {
+                lm.requestLocationUpdates(provider, minTimeMs, minDistanceM, effective);
+            } else {
+                throw fallbackErr;
+            }
+        }
+    }
+
+    /** Bridges LocationManager.requestLocationUpdates(String, long, float, LocationListener, Looper). */
+    public static void interceptRequestLocationUpdatesLooper(
+            LocationManager lm, String provider, long minTimeMs, float minDistanceM,
+            android.location.LocationListener listener, android.os.Looper looper) {
+        if (lm == null || listener == null) return;
+        String resolved = MapsDeepPrivacyAndLocationEngine.resolveLocationProvider(provider);
+        android.location.LocationListener effective = MapsVirtualLocation.wrapListener(listener);
+        try {
+            lm.requestLocationUpdates(resolved, minTimeMs, minDistanceM, effective, looper);
+        } catch (IllegalArgumentException | SecurityException fallbackErr) {
+            if (provider != null && !provider.equals(resolved)) {
+                lm.requestLocationUpdates(provider, minTimeMs, minDistanceM, effective, looper);
+            } else {
+                throw fallbackErr;
+            }
+        }
+    }
+
+    /** Bridges LocationManager.removeUpdates(LocationListener) so wrapped listeners detach cleanly. */
+    public static void interceptRemoveUpdates(LocationManager lm, android.location.LocationListener listener) {
+        if (lm == null || listener == null) return;
+        android.location.LocationListener target = MapsVirtualLocation.unwrapListener(listener);
+        lm.removeUpdates(target);
+        if (target != listener) {
+            try {
+                lm.removeUpdates(listener);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Bridges LocationManager.isProviderEnabled(String) for Hardware GPS-Only / Network-Only mode. */
+    public static boolean interceptIsProviderEnabled(LocationManager lm, String provider) {
+        if (lm == null || provider == null) return false;
+        if (!MapsDeepPrivacyAndLocationEngine.isProviderAllowed(provider)) {
+            return false;
+        }
+        return lm.isProviderEnabled(provider);
     }
 
     /** Bridges Intent.putExtra(String, CharSequence/String) to sanitize shared Maps URLs. */
@@ -248,6 +430,17 @@ public final class MapsX0RRuntime {
     public static Intent interceptIntentPutExtraString(Intent intent, String key, String value) {
         if (intent == null) return null;
         return intent.putExtra(key, interceptSharedText(key, value));
+    }
+
+    /** Bridges Intent.putExtra(String, CharSequence) to sanitize shared Maps URLs safely. */
+    public static Intent interceptIntentPutExtraCharSequence(Intent intent, String key, CharSequence value) {
+        if (intent == null) return null;
+        if (value == null || !Intent.EXTRA_TEXT.equals(key)) {
+            return intent.putExtra(key, value);
+        }
+        String raw = value.toString();
+        String cleaned = interceptSharedText(key, raw);
+        return raw.equals(cleaned) ? intent.putExtra(key, value) : intent.putExtra(key, (CharSequence) cleaned);
     }
 
     /** Bridges PackageManager.getInstallerPackageName(String) for Play Store installer spoof. */
@@ -376,6 +569,36 @@ public final class MapsX0RRuntime {
         } catch (Throwable ignored) {}
     }
 
+    private static void syncExclusiveSettingsEntry(final Activity activity) {
+        if (activity == null || activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
+        if (!ZaxorMapsPrefs.auroraHubPatched()) return;
+        try {
+            if (app.zaxor.aurora.AuroraExclusiveSettingsEntry.isLikelySettingsScreen(activity, "settings", "preference")) {
+                String lang = MapsI18n.getLanguageMode(activity);
+                boolean vi = "vi".equalsIgnoreCase(lang)
+                        || ("auto".equalsIgnoreCase(lang)
+                        && "vi".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage()));
+                int[] counts = ZaxorMapsPrefs.countActiveAndPatched();
+                String sub = app.zaxor.aurora.AuroraExclusiveSettingsEntry.formatLiveSubtitle(
+                        vi, counts[0], ZaxorMapsPrefs.MASTER_PAUSED);
+                app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec spec =
+                        new app.zaxor.aurora.AuroraExclusiveSettingsEntry.EntrySpec(
+                                "Maps X0R",
+                                sub,
+                                "APEX",
+                                Color.parseColor("#14B8A6"),
+                                Color.parseColor("#2563EB"),
+                                ZaxorMapsPrefs.MASTER_PAUSED,
+                                () -> openSettingsHub(activity)
+                        );
+                app.zaxor.aurora.AuroraExclusiveSettingsEntry.attachToSettingsActivity(activity, spec);
+            } else {
+                app.zaxor.aurora.AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void attachFloatingPill(final Activity activity) {
         if (activity == null || activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
         if (!MapsWindowSecurity.isMainMapsActivity(activity)) return;
@@ -396,12 +619,12 @@ public final class MapsX0RRuntime {
             final float d = activity.getResources().getDisplayMetrics().density;
             TextView pill = new TextView(activity);
             pill.setTag(TAG_PILL);
-            pill.setText("X0R");
+            pill.setText("Hub");
             pill.setTextColor(Color.WHITE);
             pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             pill.setTypeface(Typeface.DEFAULT_BOLD);
             pill.setGravity(Gravity.CENTER);
-            pill.setContentDescription("Maps X0R Control Hub");
+            pill.setContentDescription("Maps Aurora Control Hub");
             pill.setPadding(Math.round(10 * d), Math.round(6 * d), Math.round(10 * d), Math.round(6 * d));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(0xD80F172A);
@@ -521,10 +744,10 @@ public final class MapsX0RRuntime {
                 labels.add(vi ? "Thẻ Cấp Cứu SOS Tọa độ GPS" : "Emergency SOS GPS Card");
                 actions.add(() -> MapsSosCard.show(activity, MapsLiveHud.resolveBestKnownLocation(activity)));
             }
-            labels.add(vi ? "Mở Trung tâm Điều khiển Maps X0R" : "Open Full Maps X0R Control Hub");
+            labels.add(vi ? "Mở Trung tâm Điều khiển Maps Aurora" : "Open Full Maps Aurora Control Hub");
             actions.add(() -> openSettingsHub(activity));
             labels.add(ZaxorMapsPrefs.isMasterPaused()
-                    ? (vi ? "Tiếp tục Maps X0R (Bỏ Master Pause)" : "Resume Maps X0R (Exit Master Pause)")
+                    ? (vi ? "Tiếp tục Maps Aurora (Bỏ Master Pause)" : "Resume Maps Aurora (Exit Master Pause)")
                     : (vi ? "Tạm dừng toàn bộ (Master Pause)" : "Master Pause (Stock Behavior)"));
             actions.add(() -> {
                 ZaxorMapsPrefs.setMasterPaused(activity, !ZaxorMapsPrefs.isMasterPaused());
@@ -532,7 +755,7 @@ public final class MapsX0RRuntime {
             });
 
             android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(activity)
-                    .setTitle(vi ? "Bảng Điều Khiển Nhanh Maps X0R" : "Maps X0R Quick Cockpit Sheet")
+                    .setTitle(vi ? "Bảng Điều Khiển Nhanh Maps Aurora" : "Maps Aurora Quick Cockpit Sheet")
                     .setItems(labels.toArray(new String[0]), (d, which) -> {
                         if (which >= 0 && which < actions.size()) actions.get(which).run();
                     })
@@ -578,6 +801,7 @@ public final class MapsX0RRuntime {
                 if (!(activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity)) {
                     MapsMapUiTweaks.applyToActivity(activity);
                     MapsExternalLinks.rewriteActivityIntent(activity);
+                    MapsShortLinkExpander.maybeExpandActivityIntent(activity);
                     MapsDoubleBackExit.syncPredictiveBack(activity);
                 }
                 handleDeepLinkIfPresent(activity);
@@ -595,6 +819,7 @@ public final class MapsX0RRuntime {
                 MapsPrivacyShield.onResume(activity);
                 if (activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
                 MapsExternalLinks.rewriteActivityIntent(activity);
+                MapsShortLinkExpander.maybeExpandActivityIntent(activity);
                 handleDeepLinkIfPresent(activity);
                 MapsMapUiTweaks.applyToActivity(activity);
                 if (ZaxorMapsPrefs.ttsEnhancePatched()) {
@@ -622,6 +847,14 @@ public final class MapsX0RRuntime {
                 MapsDoubleBackExit.syncPredictiveBack(activity);
                 MapsApiIdentityBridge.maybeRequestMicroGLocationFromForeground(activity);
                 attachFloatingPill(activity);
+                syncExclusiveSettingsEntry(activity);
+                app.zaxor.aurora.AuroraExclusiveSettingsEntry.ensureLauncherShortcut(
+                        activity,
+                        "kazexor_maps_settings",
+                        "Maps X0R",
+                        "Maps X0R Settings Hub",
+                        DEEP_LINK_SCHEME + "://" + DEEP_LINK_HOST
+                );
             } catch (Throwable ignored) {}
         }
 

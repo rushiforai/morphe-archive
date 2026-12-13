@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.hushthreads.comments.LoadedReplies;
 import app.morphe.extension.hushthreads.download.DownloadQuality;
 import app.morphe.extension.hushthreads.download.FileNameTemplate;
 import app.morphe.extension.hushthreads.download.SaveControl;
@@ -49,7 +50,8 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * The Downloads section's rows that aren't plain switches: the quality, the folder and the video
- * file name a save uses, and a row for each save running now, with its Cancel. The settings page
+ * file name a save uses, how many replies a video's text file lists and how deep, and a row for
+ * each save running now, with its Cancel. The settings page
  * builds the section ({@link HushThreadsPreferenceFragment}); the rows and their wording are here.
  */
 final class SaveSettingsRows {
@@ -194,6 +196,74 @@ final class SaveSettingsRows {
         String videos = Environment.DIRECTORY_MOVIES + "/" + leaf;
         String photos = Environment.DIRECTORY_PICTURES + "/" + leaf;
         return L10n.f("Videos go to %1$s and photos to %2$s.", L10n.isolate(videos), L10n.isolate(photos));
+    }
+
+    /** The switches that put a part of the post in a saved video's text file, in the order drawn. */
+    static final String[] TEXT_FILE_SWITCHES = {
+            Settings.SAVE_POST_AUTHOR.key, Settings.SAVE_POST_TEXT.key, Settings.SAVE_POST_REPLIES.key };
+
+    /**
+     * A text file switch's summary for the save folder [leaf]: what the switch [key] puts in the
+     * file, then where the file goes. Android keeps a text file out of Movies, so it goes to
+     * Documents, in a folder of the save folder's name.
+     */
+    static String textFileSummary(String key, String leaf) {
+        String what;
+        if (Settings.SAVE_POST_AUTHOR.key.equals(key)) {
+            what = L10n.t("Saving a video also writes the poster's username into a text file.");
+        } else if (Settings.SAVE_POST_REPLIES.key.equals(key)) {
+            what = L10n.t("Saving a video also writes the replies Threads has already loaded into a text file. "
+                    + "Open the post before you save it, so its replies are loaded.");
+        } else {
+            what = L10n.t("Saving a video also writes the post's text and caption into a text file.");
+        }
+        String folder = Environment.DIRECTORY_DOCUMENTS + "/" + leaf;
+        return what + " " + L10n.f("The text file goes to %1$s and takes the video's name.", L10n.isolate(folder));
+    }
+
+    /**
+     * What the replies switch and its two rows say in a build without Filter comments, whose hook
+     * is what keeps the loaded replies. They stay greyed out there.
+     */
+    static String needsFilterComments() {
+        return L10n.f("Needs %1$s, which isn't in this build. Patch again with it selected to save replies.",
+                L10n.isolate(FamilyNames.FILTER_COMMENTS));
+    }
+
+    /** The replies a text file lists at most, from what Threads loaded. Greyed out unless [available]. */
+    static ReplyChoiceRow replyLimitRow(Context context, boolean available) {
+        ReplyChoiceRow row = new ReplyChoiceRow(context, false, available);
+        row.setKey(SaveSettings.REPLY_LIMIT.key);
+        row.setTitle(L10n.t("Maximum replies"));
+        CharSequence[] counts = { "25", "50", "100", "200", "500" };
+        return row.choices(counts, counts, SaveSettings.REPLY_LIMIT.savedValue());
+    }
+
+    /** How deep the text file's replies go below the post's own. Greyed out unless [available]. */
+    static ReplyChoiceRow replyDepthRow(Context context, boolean available) {
+        ReplyChoiceRow row = new ReplyChoiceRow(context, true, available);
+        row.setKey(SaveSettings.REPLY_DEPTH.key);
+        row.setTitle(L10n.t("Reply depth"));
+        CharSequence[] labels = new CharSequence[LoadedReplies.MAX_LEVELS + 1];
+        CharSequence[] values = new CharSequence[LoadedReplies.MAX_LEVELS + 1];
+        for (int level = 0; level <= LoadedReplies.MAX_LEVELS; level++) {
+            labels[level] = level == 0 ? L10n.t("Replies to the post only") : String.valueOf(level);
+            values[level] = String.valueOf(level);
+        }
+        return row.choices(labels, values, SaveSettings.REPLY_DEPTH.savedValue());
+    }
+
+    /** What the reply count row says it does for [limit]. */
+    static String replyLimitSummary(int limit) {
+        return L10n.f("The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.",
+                L10n.isolate(String.valueOf(limit)));
+    }
+
+    /** What the reply depth row says it does for [depth]. */
+    static String replyDepthSummary(int depth) {
+        if (depth <= 0) return L10n.t("Only replies to the post go in the text file.");
+        return L10n.f("Replies to the post, and the replies under them down to level %1$s. A reply's own replies "
+                + "are there only if you opened it in Threads.", L10n.isolate(String.valueOf(depth)));
     }
 
     /**
@@ -435,7 +505,8 @@ final class SaveSettingsRows {
 
     /**
      * The save folder's row. Its summary follows its text, whoever sets it: the person, the shared
-     * page syncing it from the setting, or an import.
+     * page syncing it from the setting, or an import. So do the text file switches' summaries,
+     * which name the folder under Documents.
      */
     static final class FolderRow extends EditTextPreference {
         FolderRow(Context context) {
@@ -445,7 +516,15 @@ final class SaveSettingsRows {
         @Override
         public void setText(String text) {
             super.setText(text);
-            setSummary(folderSummary(SaveFolder.sanitize(text)));
+            String leaf = SaveFolder.sanitize(text);
+            setSummary(folderSummary(leaf));
+            for (String key : TEXT_FILE_SWITCHES) {
+                Preference row = findPreferenceInHierarchy(key);
+                // A switch greyed for a missing patch keeps saying so.
+                if (row != null && !HushThreadsPreferenceFragment.Toggle.unavailable(row)) {
+                    row.setSummary(textFileSummary(key, leaf));
+                }
+            }
         }
 
         @Override
@@ -577,6 +656,74 @@ final class SaveSettingsRows {
                 if (candidate.name().equals(getValue())) quality = candidate;
             }
             setSummary(qualitySummary(quality));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            HushThreadsPreferenceFragment.showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new HushThreadsPreferenceFragment.RowSemantics(this, Button.class));
+        }
+
+        /** Its list takes the screen's colours, as the other rows' dialogs do. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
+    /**
+     * The reply count's row, or with [depth] the reply depth's. Its summary follows its value,
+     * whoever sets it, the way the quality row's does. In a build without Filter comments it stays
+     * greyed out, whatever the page syncs, and says what it needs.
+     */
+    static final class ReplyChoiceRow extends ListPreference {
+        private final boolean depth;
+        private final boolean available;
+
+        ReplyChoiceRow(Context context, boolean depth, boolean available) {
+            super(context);
+            this.depth = depth;
+            this.available = available;
+            setIcon(SettingsIcons.icon(context, depth ? SettingsIcons.CHAT : SettingsIcons.SETTINGS,
+                    ScreenColors.DEFAULT.heading));
+        }
+
+        ReplyChoiceRow choices(CharSequence[] labels, CharSequence[] values, int saved) {
+            setDialogTitle(getTitle());
+            // Android's own Cancel follows the activity's language, as the quality row's did.
+            setNegativeButtonText(L10n.t("Cancel"));
+            setEntries(labels);
+            setEntryValues(values);
+            setValue(String.valueOf(saved));
+            return this;
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return available && super.isEnabled();
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            if (!available) {
+                setSummary(needsFilterComments());
+                return;
+            }
+            int value;
+            try {
+                value = Integer.parseInt(getValue());
+            } catch (RuntimeException notANumber) {
+                value = depth ? SaveSettings.REPLY_DEPTH.savedValue() : SaveSettings.REPLY_LIMIT.savedValue();
+            }
+            setSummary(depth ? replyDepthSummary(value) : replyLimitSummary(value));
         }
 
         @Override

@@ -28,7 +28,7 @@ final class Sections {
                     Features.PLAYBACK_FEED_AUTOPLAY),
             new Sections("画面と操作", "Screen and controls", Features.PLAYBACK_HIDE_BUTTONS, Features.PLAYBACK_VIDEO_STATS,
                     Features.PLAYBACK_MUTE_LOCK, Features.PLAYBACK_GESTURES, Features.PLAYBACK_LANDSCAPE,
-                    Features.PLAYBACK_FILL_SCREEN, Features.PLAYBACK_BACK_CLOSES_PLAYER, Features.PLAYBACK_STREAM_RHYTHM),
+                    Features.PLAYBACK_IGNORE_CUTOUT, Features.PLAYBACK_FILL_SCREEN, Features.PLAYBACK_BACK_CLOSES_PLAYER, Features.PLAYBACK_STREAM_RHYTHM),
             new Sections("動画とクリップ", "Videos and clips", Features.PLAYBACK_NEXT_VIDEO, Features.PLAYBACK_KEEP_PLACE,
                     Features.PLAYBACK_SKIP_MUTED, Features.PLAYBACK_VOD_CHAPTERS, Features.PLAYBACK_HIDE_LENGTH, Features.PLAYBACK_CLIP_DOWNLOAD),
     };

@@ -1,11 +1,11 @@
 ![HushPine. PineDrama, on your terms.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.0-4E9F7C" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.0-4E9F7C" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android-3DDC84" alt="Platform Android">
-  <a href="https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/"><img alt="PineDrama 48.0.4" src="https://img.shields.io/badge/PineDrama-48.0.4-2F6B4F"></a>
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
+  <a href="https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/"><img alt="PineDrama 48.2.3" src="https://img.shields.io/badge/PineDrama-48.2.3-2F6B4F"></a>
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
 </p>
 
 <p>
@@ -20,9 +20,9 @@ HushPine is a set of [Morphe](https://morphe.software) patches for PineDrama, Ti
 
 Most switches start off, so a freshly patched PineDrama looks and works the way it ships until you turn something on. Changes are listed in the [changelog](CHANGELOG.md). This repo split off from [Hushfeed](https://github.com/SysAdminDoc/hushfeed), which now covers TikTok only.
 
-HushPine v0.5.0 contains 103 patches for PineDrama 48.0.4. New in this one: Support for PineDrama 48.0.4. Dubbed dramas play smoothly again, and the settings have the new Hush look. It needs Morphe Manager 2.10.2 or newer.
+HushPine v0.6.0 contains 112 patches for PineDrama 48.2.3. New in this one: Support for PineDrama 48.2.3, feed gestures, `Clean full screen` and a second tap before a like or follow. It needs Morphe Manager 2.11.0 or newer. It needs Morphe Manager 2.11.0 or newer.
 
-The main branch contains 103 patches, the same set as v0.5.0.
+The main branch contains 112 patches, the same set as v0.6.0.
 
 **[Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine)**
 
@@ -31,10 +31,10 @@ The main branch contains 103 patches, the same set as v0.5.0.
 
 ## Install
 
-1. Get PineDrama 48.0.4 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-4-release/), the file marked **BUNDLE** (an `.apkm`). Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
-2. Use Morphe Manager 2.10.2 or newer. Since v0.5.0, HushPine is built against patcher 2.8.2, which Manager 2.10.2 was the first to ship, so older Managers won't load it. morphe-desktop 2.6.3 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.6.3-all.jar patch ...`).
+1. Get PineDrama 48.2.3 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-2-3-release/), the file marked **BUNDLE** (an `.apkm`). Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
+2. Use Morphe Manager 2.11.0 or newer. HushPine is built against patcher 2.9.0 now, which Manager 2.11.0 was the first to ship, so older Managers won't load the next release (v0.5.0 still loads on 2.10.2). morphe-desktop 2.7.0 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.7.0-all.jar patch ...`).
 3. Add HushPine as a source. On the phone, open [Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine). If **Open in Morphe** leaves you in the browser, open Manager, tap **Sources**, tap **+** and paste `https://github.com/SysAdminDoc/HushPine`. You can also download the `.mpp` file from the [latest release](https://github.com/SysAdminDoc/HushPine/releases/latest) and load it as a local bundle.
-4. Pick the patches. Simple mode selects 93 of the 103. The other 10 need Expert mode in Manager's settings, and they're marked in [Patches](#patches). Manager shows all 103 HushPine patches in categories you can expand or collapse. Leave **Use embedded VM** on under **Settings > Patcher**, since it lets the patcher use whatever memory the phone can spare.
+4. Pick the patches. Simple mode selects 99 of the 112. The other 13 need Expert mode in Manager's settings, and they're marked in [Patches](#patches). Manager shows all 112 HushPine patches in categories you can expand or collapse. Leave **Use embedded VM** on under **Settings > Patcher**, since it lets the patcher use whatever memory the phone can spare.
 5. Uninstall store PineDrama, then install the patched app and log in. Android won't put one over the other because they're signed with different keys.
 
 If you patched PineDrama with Hushfeed before, patch again with HushPine using the same signing key and install over that copy.
@@ -65,6 +65,7 @@ There are 112 patches.
 | `Block suggested video notifications` | Stops PineDrama's "Videos you might like" notifications about popular videos it picked for you. Messages, comments, likes and posts from people you follow still come through. On by default. Turn it off in HushPine settings > Inbox. |
 | `Camera and microphone indicator` | Shows a small mark in the top corner while PineDrama is using the camera or microphone, so you always know when it is. Starts off. Turn it on in HushPine settings > Privacy. |
 | `Change app name` | Shows a name you choose under the app icon, so the patched PineDrama is easy to tell apart from another copy. Type the name in this patch's options. Inside the app it still says PineDrama. Expert mode only. |
+| `Clean full screen` | In PineDrama's full screen view, takes away the Up next countdown and the title that shows over each new episode. In clear display, the bottom bar stays hidden until you tap the video, and Android's status and navigation bars hide too. Starts off. Turn it on in HushPine settings > Playback. |
 | `Comment publish diagnostics` | Adds a note to HushPine's diagnostic report about how far a comment got when it fails to post, which helps track down comments that vanish without an error. Works as soon as you patch it in, with no switch. |
 | `Comment send fix` | Fixes comments that PineDrama sometimes drops without any message, so the comment you send actually posts. Works as soon as you patch it in, with no switch. |
 | `Comment sort controls` | Shows PineDrama's full comment sort menu on every video, with hot, newest, media and creator options, even when your account only got a cut-down version. Starts off. Turn it on in HushPine settings > Comments. |
@@ -76,7 +77,7 @@ There are 112 patches.
 | `Diagnostic tools` | Adds logs and reports you can save or share when something goes wrong, so a problem is easier to report and fix. Starts off. Turn it on in HushPine settings > Pause and diagnostics. |
 | `Disable login requirement` | Stops PineDrama from forcing you to sign in before you can keep browsing. Works as soon as you patch it in, with no switch. |
 | `Disable screen capture detection` | Stops PineDrama from noticing and reacting when you take a screenshot or record the screen. Works as soon as you patch it in, with no switch. |
-| `Disable telemetry` | Stops PineDrama from sending usage statistics and crash reports to TikTok and the tracking services it uses, so less of what you do in the app leaves your phone. Starts off. Turn it on in HushPine settings > Privacy. TikTok can see this, and it might get your PineDrama account banned. |
+| `Disable telemetry` | Stops PineDrama from sending usage statistics and crash reports to TikTok and the tracking services it uses, so less of what you do in the app leaves your phone. Starts off. Turn it on in HushPine settings > Privacy. Expert mode only. TikTok can see this, and it might get your PineDrama account banned. |
 | `Disable the long press quick share` | Stops a long press on Share from opening PineDrama's quick share, so you don't send a video by accident. Starts off. Turn it on in HushPine settings > Feed screen. |
 | `Disable the long press repost` | Stops a long press on Like from opening PineDrama's repost option, so you don't repost by accident. Starts off. Turn it on in HushPine settings > Feed screen. |
 | `Double-tap controls` | Lets a double tap on a video do nothing, open its comments, copy the link, save the sound or the frame on screen, or set a sleep timer instead of liking it, so you don't like videos by accident. Each corner of the video can get its own action too. Starts off. Pick an action in HushPine settings > Feed screen. |
@@ -92,7 +93,7 @@ There are 112 patches.
 | `Fix Google login` | Makes Sign in with Google work in the patched app, where it would otherwise fail. Works as soon as you patch it in, with no switch. |
 | `Fix search tab names` | Shows the real name on search result tabs when PineDrama is sent a placeholder like ${drama_tab_name} instead. Works as soon as you patch it in, with no switch. |
 | `Ghost mode` | Stops PineDrama telling people you viewed their story or profile, or that you're typing. What PineDrama already recorded stays. A separate switch hides your online status. Starts off. Turn it on in HushPine settings > Privacy. TikTok, which makes PineDrama, can see both switches. |
-| `Hide CAPTCHA popups` | Skips the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. Starts off. Turn it on in HushPine settings > Feed screen, then restart PineDrama. TikTok can see this, and it might get your PineDrama account banned. |
+| `Hide CAPTCHA popups` | Skips the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. Starts off. Turn it on in HushPine settings > Feed screen, then restart PineDrama. Expert mode only. TikTok can see this, and it might get your PineDrama account banned. |
 | `Hide comment popup ads` | Stops the brand animation that pops up over the comments when someone types a word or emoji an advertiser paid for. Starts off. Turn it on in HushPine settings > Comments. |
 | `Hide comment typing suggestions` | Hides the emoji and sticker suggestions that pop up above the comment box while you type. The emoji and sticker buttons still work. Starts off. Turn it on in HushPine settings > Comments. |
 | `Hide feed follow button` | Removes the + follow button under creators' pictures on the feed, so you don't follow someone by accident. Starts off. Turn it on in HushPine settings > Feed screen. |
@@ -105,7 +106,7 @@ There are 112 patches.
 | `Hide search suggestions` | Hides the searches PineDrama suggests before you type, and can hide the search rewards banner. Your own search history stays. Starts off. Turn it on in HushPine settings > App. |
 | `Hide suggested accounts` | Hides PineDrama's People you may like suggestions in the Inbox, on profiles and in the feed. It uses the same switch as Hide inbox items. Starts off. Turn it on in HushPine settings > Inbox. |
 | `Hide the launcher shortcuts` | Empties the menu that pops up when you press and hold PineDrama's icon on your home screen. Tapping the icon still opens the app. Starts off. Turn it on in HushPine settings > App. |
-| `Hide the risk control CAPTCHA` | Lets Hide CAPTCHA popups also skip the puzzle PineDrama's account safety check raises while you're just browsing. SMS and two-step checks always show. TikTok can see this, and it might get your PineDrama account banned. |
+| `Hide the risk control CAPTCHA` | Lets Hide CAPTCHA popups also skip the puzzle PineDrama's account safety check raises while you're just browsing. SMS and two-step checks always show. Expert mode only. TikTok can see this, and it might get your PineDrama account banned. |
 | `Hold-and-slide 2x lock` | Turns on PineDrama's own gesture where you hold a video, slide down and let go to keep it playing fast without holding. Starts off. Turn it on in HushPine settings > Feed screen. |
 | `In-app browser privacy guard` | Stops websites you open in PineDrama's built-in browser from reaching into the PineDrama app. PineDrama's own pages, like Watch history and checkout, keep working. Starts off. Turn it on in HushPine settings > Privacy. |
 | `Keep a streak going` | Sends a daily message you choose to people you pick, at a time you set, so your message streaks keep going on days you don't open PineDrama. Starts off. Turn it on in HushPine settings > Inbox. |
@@ -116,13 +117,12 @@ There are 112 patches.
 | `Keep the app language` | Lets you keep the language you picked in PineDrama's own settings. When PineDrama starts and decides the phone's language changed, it drops that pick and follows the phone, which can leave it in the wrong language after a reboot. Starts off. Turn it on in HushPine settings > App. |
 | `Keep the Favorites tab` | Keeps the Favorites tab and your saved videos on your profile when PineDrama tries out a version of the app that hides them, and makes the collections popup you get by holding the Favorites button dark when PineDrama is. Both are on by default. Turn them off in HushPine settings > App. |
 | `Keep the screen's refresh rate` | Stops PineDrama slowing your screen down to the video's frame rate, so scrolling stays smooth on 90 or 120 Hz phones. Starts off. Turn it on in HushPine settings > App. |
-| `Keep unsent messages` | Keeps a message in your chat when the other person unsends it, instead of removing it, and can mark it as unsent. A button removes the kept messages. Messages you unsend yourself are still removed. Starts off. Turn it on in HushPine settings > Inbox. TikTok can see this, and it might get your PineDrama account banned. |
 | `Limit background traffic` | Lets you stop PineDrama loading upcoming videos ahead of time, which uses less data in the background, but videos may take a moment longer to start. Starts off. Turn it on in HushPine settings > App. |
 | `List search and tap to top` | Adds a search bar above the History and Favorites lists, on your profile and in My list, that finds a title anywhere in them, and tapping the tab you're already on takes its list back to the top. On by default. Turn either off in HushPine settings > Profile. |
 | `Load all saved stickers` | Loads every sticker you saved when you open the sticker panel. PineDrama otherwise shows only the first 100 and never loads the rest. Works as soon as you patch it in, with no switch. |
 | `Location access governor` | Gives PineDrama no location when it asks, so it can't see where you are from your phone's location services. Starts off. Turn it on in HushPine settings > Privacy. |
 | `Long-press controls` | Lets a long press on a video like it, open the comments, copy the link, save the sound or the frame on screen, or set a sleep timer, and can jump back or forward from the edges of the video. Starts off. Pick an action in HushPine settings > Feed screen. |
-| `Look like the store app` | Makes the patched app answer PineDrama's checks as if it came from the Play Store, which can help when follows or likes undo themselves. PineDrama has other checks, so it may not be enough. On once picked. Turn it off in HushPine settings > App. Expert mode only. |
+| `Look like the store app` | Makes the patched app answer PineDrama's checks as if it came from the Play Store, which can help when follows or likes undo themselves or reward coins won't collect. PineDrama has other checks, so it may not be enough. On once picked. Turn it off in HushPine settings > App. Expert mode only. |
 | `Network proxy` | Sends PineDrama's feed, search and comments through a proxy server you set up. Videos and LIVEs still load directly, and so do HushPine's own saves and short-link lookups. Other apps aren't affected. Starts off. Turn it on in HushPine settings > Region, then restart PineDrama. |
 | `Network request report` | Counts the requests PineDrama sends to its servers and adds the totals to the diagnostic report. It changes nothing in PineDrama, but it has no switch and most people don't need it. Expert mode only. |
 | `Notification controls` | Lets you turn off new follower notifications and streak reminders, which PineDrama has no switch for, or turn off PineDrama's notifications altogether. Starts off. Turn it on in HushPine settings > Inbox. |
@@ -220,10 +220,10 @@ If PineDrama closes while saves are still going, the next time you open it the d
 ## Supported target
 
 - App: PineDrama, the package `com.ss.android.ttmd.video`
-- Version: [48.0.4](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-4-release/), on APKMirror since 2026-11-29.
-- Build: version code 2024800040, arm64-v8a and armeabi-v7a, minSdk 23
-- SHA-256 of the APK every patch was verified against: `efa0e8ce808514b084403eb890a1777f5d5f2b98571fecb5df92781e1a685025` (48.0.4)
-- SHA-256 of the `.apkm` you download: `362eb5382c09504e65995d93c36150e61aadb8e74ff0bdf23471eac7f5c2b1aa`
+- Version: [48.2.3](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-2-3-release/), on APKMirror since 2026-12-11.
+- Build: version code 2024802030, arm64-v8a and armeabi-v7a, minSdk 23
+- SHA-256 of the APK every patch was verified against: `cff33fba3f77de9ad815f2e8adee79ed180ddd964061142e31e1a42a5f9595a8` (48.2.3)
+- SHA-256 of the `.apkm` you download: `09a7ac3630abe42f443e8fbf2ba6d484e3e2b37cebe724ca889d44cbe3b5c091`
 
 The first hash is the bundle after merging, so yours can differ if your tool merges it another way. Check the `.apkm` with `Get-FileHash -Algorithm SHA256 .\pinedrama.apkm` on Windows or `sha256sum pinedrama.apkm` on Linux and macOS.
 
@@ -293,7 +293,7 @@ Files that came from another project keep their original notices, and files writ
 
 - HushPine is not affiliated with TikTok, PineDrama, ByteDance or Morphe. "For Morphe" describes compatibility, nothing more.
 - Patching a client PineDrama didn't ship is your call. Some accounts may see CAPTCHA checks or find that follows don't land on patched builds.
-- TikTok can see `Disable telemetry`, `Hide CAPTCHA popups`, `Hide the risk control CAPTCHA` and `Keep unsent messages`, and using them might get your account banned. Morphe leaves them out of the default selection. If you patch them in anyway, their switches start off and carry a red warning in HushPine settings.
+- TikTok can see `Disable telemetry`, `Hide CAPTCHA popups` and `Hide the risk control CAPTCHA`, and using them might get your account banned. Morphe leaves them out of the default selection. If you patch them in anyway, their switches start off and carry a red warning in HushPine settings.
 - Everything HushPine adds runs inside PineDrama, as PineDrama, with its permissions. Installing a patched build is the same trust decision as installing any app, and the source is here so you can read it first.
 - This repository and its [GitHub releases](https://github.com/SysAdminDoc/HushPine/releases) are the only official source. Anything else offering a HushPine build wasn't made here.
 - Bugs and concrete feature requests go in the [issue tracker](https://github.com/SysAdminDoc/HushPine/issues), with the PineDrama version and the patch involved. Questions and general chat go in [Discussions](https://github.com/SysAdminDoc/HushPine/discussions).

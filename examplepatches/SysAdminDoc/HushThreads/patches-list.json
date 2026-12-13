@@ -693,6 +693,41 @@
       "options": []
     },
     {
+      "name": "Hide notification prompts",
+      "description": "Keeps Threads from asking you to turn on notifications, in Activity and in your messages. Your notification settings don't change. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushThreads settings"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "458.0.0.54.164"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "458.0.0.54.164",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide post buttons",
       "description": "Takes the like, reply, repost, share and save buttons off posts and replies, each on its own switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button starts out showing. Pick the ones to hide in HushThreads settings > Posts.",
       "category": "Feed",
@@ -1221,7 +1256,7 @@
     },
     {
       "name": "Save photos and videos",
-      "description": "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads.",
+      "description": "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Separate switches in Downloads, off at first, can also write the poster, the post's text and the replies Threads already loaded to a text file in Documents with each saved video. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads.",
       "category": "Downloads",
       "use": true,
       "dependencies": [

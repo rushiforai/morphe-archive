@@ -1,0 +1,36 @@
+{
+  "branches": ["main", { "name": "dev", "prerelease": true }],
+  "plugins": [
+    ["@semantic-release/commit-analyzer", {
+      "preset": "conventionalcommits",
+      "releaseRules": [
+        { "breaking": true, "release": "major" },
+        { "type": "bump", "release": "patch" }
+      ]
+    }],
+    ["@semantic-release/release-notes-generator", {
+      "preset": "conventionalcommits",
+      "presetConfig": {
+        "types": [
+          { "type": "bump", "section": "📱 Slack support" },
+          { "type": "feat", "section": "✨ New features" },
+          { "type": "fix", "section": "🐛 Bug fixes" },
+          { "type": "perf", "section": "⚡ Improvements" },
+          { "type": "revert", "section": "Reverted changes" }
+        ]
+      },
+      "writerOpts": { "linkReferences": false }
+    }],
+    ["@semantic-release/exec", {
+      "prepareCmd": "java -cp work/morphe.jar scripts/SignBundle.java verify dist/slick-android-${nextRelease.version}.mpp",
+      "successCmd": "bash publish-metadata.sh ${nextRelease.version}"
+    }],
+    ["@semantic-release/github", {
+      "assets": ["dist/slick-android-*.mpp", "dist/slick-android-*.mpp.mldsa87"],
+      "releaseNameTemplate": "Slick Android ${nextRelease.version}",
+      "successComment": false,
+      "failComment": false,
+      "releasedLabels": false
+    }]
+  ]
+}

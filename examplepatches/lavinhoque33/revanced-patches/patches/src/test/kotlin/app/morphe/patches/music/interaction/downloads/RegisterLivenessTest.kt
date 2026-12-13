@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-27.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.patches.music.interaction.downloads
 
@@ -175,5 +176,51 @@ class RegisterLivenessTest {
         assertEquals(2, code[0].codeUnits)
         assertFalse(code.isRegisterDeadAt(0, 1, listOf(handler)))
         assertTrue(code.isRegisterDeadAt(0, 1))
+    }
+
+    /** The tab loop of YouTube Music 9.50: the highest local register holds the list iterator across the loop. */
+    private val tabLoop = """
+        invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+        move-result-object v7
+        :next
+        invoke-interface {v7}, Ljava/util/Iterator;->hasNext()Z
+        move-result v2
+        if-eqz v2, :done
+        invoke-interface {v7}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+        move-result-object v3
+        check-cast v3, LCallback;
+        iget-object v4, v3, LCallback;->id:Ljava/lang/String;
+        invoke-static {v4}, LCallback;->use(Ljava/lang/Object;)V
+        goto :next
+        :done
+        return-void
+    """
+
+    @Test fun loopIteratorRegisterIsNotFreeInsideTheLoop() {
+        val code = code(tabLoop)
+        val afterCast = code.indexOfFirst { it.opcode == Opcode.CHECK_CAST } + 1
+
+        assertFalse(code.deadAt(afterCast, 7))
+        assertTrue(code.deadAt(afterCast, 4))
+    }
+
+    @Test fun scratchSearchSkipsTheLiveIteratorEvenWhenItIsPreferredOrTheHighestRegister() {
+        val code = code(tabLoop)
+        val afterCast = code.indexOfFirst { it.opcode == Opcode.CHECK_CAST } + 1
+        val exclude = listOf(3, 4)
+
+        val scratch = code.findDeadRegisterAt(afterCast, limit = 8, exclude = exclude, preferred = 7)
+
+        assertEquals(0, scratch)
+        assertTrue(code.deadAt(afterCast, scratch!!))
+        assertEquals(null, code.findDeadRegisterAt(afterCast, limit = 8, exclude = (0..6).toList(), preferred = 7))
+    }
+
+    @Test fun preferredRegisterIsUsedOnlyWhenDead() {
+        val code = code(tabLoop)
+        val afterCast = code.indexOfFirst { it.opcode == Opcode.CHECK_CAST } + 1
+
+        assertEquals(5, code.findDeadRegisterAt(afterCast, limit = 8, exclude = emptyList(), preferred = 5))
+        assertEquals(0, code.findDeadRegisterAt(afterCast, limit = 8, exclude = emptyList(), preferred = 7))
     }
 }

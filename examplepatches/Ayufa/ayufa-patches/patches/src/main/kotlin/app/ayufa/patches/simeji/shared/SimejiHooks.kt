@@ -157,6 +157,53 @@ internal fun MutableMethod.returnTrueIfEnabled(helper: String, label: String) {
     )
 }
 
+/** Smali prefix: passes p0 (Context) into spoofVip(Context) and jumps to [label] when disabled. */
+private fun spoofVipContextGate(label: String): String =
+    """
+        invoke-static { p0 }, $SIMEJI_SETTINGS_CLASS->spoofVip(Landroid/content/Context;)Z
+        move-result v0
+        if-eqz v0, :$label
+    """
+
+/** Returns false (or 0) when spoofVip(p0) is enabled. Static method with Context in p0 and v0 free. */
+internal fun MutableMethod.returnFalseIfSpoofVipWithContext(label: String) {
+    addInstructions(
+        0,
+        spoofVipContextGate(label) +
+            """
+                const/4 v0, 0x0
+                return v0
+                :$label
+            """
+    )
+}
+
+/** Returns true when spoofVip(p0) is enabled. Static method with Context in p0 and v0 free. */
+internal fun MutableMethod.returnTrueIfSpoofVipWithContext(label: String) {
+    addInstructions(
+        0,
+        spoofVipContextGate(label) +
+            """
+                const/4 v0, 0x1
+                return v0
+                :$label
+            """
+    )
+}
+
+/** Returns a constant String when spoofVip(p0) is enabled. Static method with Context in p0 and v0 free. */
+internal fun MutableMethod.returnStringIfSpoofVipWithContext(value: String, label: String) {
+    addInstructions(
+        0,
+        spoofVipContextGate(label) +
+            """
+                const-string v0, "$value"
+                return-object v0
+                :$label
+            """
+    )
+}
+
 /** Returns `this` immediately when the helper reports enabled. */
 internal fun MutableMethod.returnThisIfEnabled(helper: String, label: String) {
     addInstructions(

@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
 import app.variablenine.archive.core.NoticeTesting;
@@ -123,6 +124,57 @@ public class PostsTest {
         JSONArray cells = row.node.getJSONArray("cells");
         for (int i = 0; i < cells.length(); i++) out.add(cells.getJSONObject(i).getString("__typename"));
         return out;
+    }
+
+    /** Waits for something that another thread is about to do. */
+    private static void eventually(String what, Callable<Boolean> done) throws Exception {
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!done.call()) {
+            if (System.nanoTime() - until > 0) throw new AssertionError("never happened: " + what);
+            Thread.sleep(10);
+        }
+    }
+
+    @Test
+    public void aQuestionTheArchiveIsTooBusyForIsAskedAgain() throws Exception {
+        app.reddit.shape = "banner";
+        for (int i = 0; i < 8; i++) {
+            archived(i);
+            now(i, "up");
+        }
+        // What the real archive did to about every second question on 2026-12-12.
+        archive.first.addAll(Arrays.asList("timeout", "timeout"));
+        NoticeTesting.listen();
+        assertEquals(range(0, 8), ids(app.scrollPosts(USER)));
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        // The same question three times: two misses and the answer.
+        assertEquals(3, archive.asked.size());
+        assertEquals("/api/posts/search", archive.asked.get(0).encodedPath());
+        for (int i = 1; i < 3; i++) assertEquals(archive.asked.get(0), archive.asked.get(i));
+    }
+
+    @Test
+    public void anAnswerThatComesTooLateIsKeptForTheNextLook() throws Exception {
+        app.reddit.shape = "banner";
+        for (int i = 0; i < 8; i++) {
+            archived(i);
+            now(i, "up");
+        }
+        Profile.aloneNs = TimeUnit.MILLISECONDS.toNanos(200);
+        archive.hold();
+        NoticeTesting.listen();
+        // The page could not wait any longer: it is Reddit's own, which shows nothing.
+        String first = firstPage();
+        assertTrue(first.contains("ProfilesNoContentBannerUnit"));
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows."),
+                NoticeTesting.said());
+        archive.release();
+        eventually("the answer is announced", () -> NoticeTesting.said().size() == 2);
+        assertEquals("Arctic Shift answered. Refresh u/" + USER + ".", NoticeTesting.said().get(1));
+        // Pulled down: the answer is there, and the archive is not asked a second time.
+        assertEquals(range(0, 8), ids(app.scrollPosts(USER)));
+        assertEquals(1, archive.asked.size());
+        assertEquals(2, NoticeTesting.said().size());
     }
 
     @Test
@@ -613,8 +665,8 @@ public class PostsTest {
             assertTrue(mode, text.startsWith("{ \"data\" : {\"profileFeed\""));
             assertTrue(mode, text.contains("\"hasNextPage\":false,\"endCursor\":null"));
             assertFalse(mode, text.contains("archived "));
-            assertEquals(mode, Arrays.asList("Profile archive: no answer from Reddit about the archived posts."
-                    + " This is Reddit's list only."), NoticeTesting.said());
+            assertEquals(mode, Arrays.asList("The archived posts are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             // The archive was asked once. Its rows cannot be shown now, so it is not asked for more of them.
             assertEquals(mode, 1, archive.asked.size());
         }
@@ -634,8 +686,7 @@ public class PostsTest {
         assertFalse(text.contains("archived 1"));
         assertFalse(text.contains("archived 2"));
         assertEquals(1, FakeReddit.edgesOf(text).length());
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived posts."
-                + " They are left out here."), NoticeTesting.said());
+        assertEquals(Arrays.asList("Some archived posts are left out: Reddit did not answer."), NoticeTesting.said());
 
         // With Reddit's answer all three are shown, whatever the answer is.
         startOver();
@@ -661,8 +712,7 @@ public class PostsTest {
             now(i, "up");
         }
         assertEquals(range(0, 10), ids(app.scrollPosts(USER)));
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived posts."
-                + " They are left out here."), NoticeTesting.said());
+        assertEquals(Arrays.asList("Some archived posts are left out: Reddit did not answer."), NoticeTesting.said());
     }
 
     @Test
@@ -746,8 +796,8 @@ public class PostsTest {
             List<MiniApp.Row> rows = app.scrollPosts(USER);
             // Off: only what Reddit was heard about. On: also what is not mature on the archive's word.
             assertEquals(shown ? range(0, 4) : range(0, 2), ids(rows));
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived posts."
-                    + " They are left out here."), NoticeTesting.said());
+            assertEquals(Arrays.asList("Some archived posts are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             if (!shown) continue;
             // And what is said of the ones that are shown on the archive's word is the archive's word.
             assertEquals("[Deleted by author] archived 1", row(rows, "p1").title);
@@ -774,8 +824,8 @@ public class PostsTest {
             List<MiniApp.Row> rows = app.scrollPosts(USER);
             // Off: only what Reddit was heard about. On: also what is not mature on the archive's word.
             assertEquals(shown ? range(0, 4) : range(0, 2), ids(rows));
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived posts."
-                    + " They are left out here."), NoticeTesting.said());
+            assertEquals(Arrays.asList("Some archived posts are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             if (!shown) continue;
             // What was said about the other post is not taken for a word about one of these.
             assertEquals("[From the archive] archived 2", row(rows, "p2").title);
@@ -801,8 +851,8 @@ public class PostsTest {
             // What was said twice, and the same both times, is taken.
             assertEquals(shown ? range(0, 4) : range(0, 2), ids(rows));
             assertEquals("[Deleted by author] archived 1", row(rows, "p1").title);
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived posts."
-                    + " They are left out here."), NoticeTesting.said());
+            assertEquals(Arrays.asList("Some archived posts are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             if (!shown) continue;
             assertEquals("[From the archive] archived 2", row(rows, "p2").title);
             assertEquals("[From the archive] archived 3", row(rows, "p3").title);
@@ -827,8 +877,8 @@ public class PostsTest {
                 String where = second + (shown ? ", shown" : ", not shown");
                 // Post 1 is as good as not answered about, and so are the posts that are not named.
                 assertEquals(where, shown ? range(0, 3) : range(0, 1), ids(rows));
-                assertEquals(where, Arrays.asList("Profile archive: no answer from Reddit about some archived"
-                        + " posts. They are left out here."), NoticeTesting.said());
+                assertEquals(where, Arrays.asList("Some archived posts are left out: Reddit did not answer."),
+                        NoticeTesting.said());
                 if (shown) assertEquals(where, "[From the archive] archived 1", row(rows, "p1").title);
             }
         }
@@ -891,8 +941,8 @@ public class PostsTest {
             if (shown) {
                 // Where mature content is shown, it is the answer that is missing: Reddit might
                 // keep these from this person. That is said, and the archive is not asked on.
-                assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived posts."
-                        + " This is Reddit's list only."), NoticeTesting.said());
+                assertEquals(Arrays.asList("The archived posts are left out: Reddit did not answer."),
+                        NoticeTesting.said());
                 assertEquals(1, archive.asked.size());
             } else {
                 // Where it is off, no answer could have put them on the list. Nothing is said,
@@ -919,8 +969,7 @@ public class PostsTest {
         // The archive's first answer holds nothing that any answer of Reddit's could put on
         // the list, so the archive is asked on. Its second holds posts that only want
         // Reddit's answer. There it stops, and says what is missing and what can be done.
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived posts."
-                + " Pull down to refresh and try again."), NoticeTesting.said());
+        assertEquals(Arrays.asList("The archived posts are left out: Reddit did not answer."), NoticeTesting.said());
         assertEquals(2, archive.asked.size());
         assertEquals(0, app.known.size());
     }
@@ -939,8 +988,8 @@ public class PostsTest {
             }
             assertEquals(Arrays.asList("profile_no_content_banner"), ids(app.scrollPosts(USER)));
             // One line, and the one that says what can be done about it: trying again may help.
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived posts."
-                    + " This is Reddit's list only."), NoticeTesting.said());
+            assertEquals(Arrays.asList("The archived posts are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             assertEquals(0, app.known.size());
         }
     }

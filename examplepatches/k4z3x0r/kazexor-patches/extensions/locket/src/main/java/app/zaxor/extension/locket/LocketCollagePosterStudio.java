@@ -271,7 +271,7 @@ public final class LocketCollagePosterStudio {
                 textPaint.setColor(isDark ? 0xFFFFD54F : 0xFF1E222B);
                 textPaint.setTextSize(46f);
                 String monthLabel = new SimpleDateFormat("MMMM yyyy", Locale.US).format(new Date()).toUpperCase(Locale.US);
-                canvas.drawText("LOCKET X0R \u2022 " + monthLabel, spec.width * 0.5f, spec.height - 76f, textPaint);
+                canvas.drawText("LOCKET Aurora \u2022 " + monthLabel, spec.width * 0.5f, spec.height - 76f, textPaint);
 
                 String fileName = "LocketX0R_Poster_" + System.currentTimeMillis() + ".png";
                 saved = savePosterPng(appCtx, out, fileName);

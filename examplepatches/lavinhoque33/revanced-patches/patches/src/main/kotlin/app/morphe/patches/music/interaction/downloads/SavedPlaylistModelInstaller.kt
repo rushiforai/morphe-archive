@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-26.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.patches.music.interaction.downloads
 
@@ -124,7 +125,7 @@ private fun cacheParserProvider(
     method: Method, parserType: String, identity: String,
 ): Pair<FieldReference, MethodReference>? {
     val code = method.implementation?.instructions?.toList() ?: return null
-    for (index in 5 until code.size) {
+    for (index in 6 until code.size) {
         val constructor = code[index].getReference<MethodReference>() ?: continue
         if (code[index].opcode != Opcode.INVOKE_DIRECT_RANGE || constructor.name != "<init>" ||
             constructor.parameterTypes.size != 5 || constructor.parameterTypes[0] != CONTEXT ||
@@ -132,18 +133,24 @@ private fun cacheParserProvider(
             constructor.parameterTypes[4] != parserType) continue
 
         // The generated factory gets the provider, casts its result, then passes it to the cache constructor.
-        val load = code[index - 5]
-        val get = code[index - 4]
-        val result = code[index - 3] as? OneRegisterInstruction ?: continue
-        val move = code[index - 2] as? TwoRegisterInstruction ?: continue
-        val cast = code[index - 1] as? OneRegisterInstruction ?: continue
+        // 9.45 moves the result to the argument register before the cast; 9.50 casts it in place and allocates the
+        // cache instance (`new-instance`) between the cast and the constructor call.
+        var step = index - 1
+        if (code[step].opcode == Opcode.NEW_INSTANCE) step--
+        val cast = code[step--] as? OneRegisterInstruction ?: continue
+        val move = (code[step] as? TwoRegisterInstruction)?.takeIf { it.opcode == Opcode.MOVE_OBJECT }
+        if (move != null) step--
+        val result = code[step--] as? OneRegisterInstruction ?: continue
+        val get = code[step--]
+        val load = code[step]
         if (load.opcode != Opcode.IGET_OBJECT || get.opcode != Opcode.INVOKE_INTERFACE ||
-            result.opcode != Opcode.MOVE_RESULT_OBJECT || move.opcode != Opcode.MOVE_OBJECT ||
+            result.opcode != Opcode.MOVE_RESULT_OBJECT ||
             cast.opcode != Opcode.CHECK_CAST || cast.getReference<TypeReference>()?.type != parserType) continue
 
         val call = code[index] as RegisterRangeInstruction
+        val produced = if (move != null) move.registerB else cast.registerA
         if ((load as TwoRegisterInstruction).registerA != (get as FiveRegisterInstruction).registerC ||
-            result.registerA != move.registerB || move.registerA != cast.registerA ||
+            result.registerA != produced || (move != null && move.registerA != cast.registerA) ||
             cast.registerA != call.startRegister + call.registerCount - 1) continue
 
         val field = load.getReference<FieldReference>() ?: continue

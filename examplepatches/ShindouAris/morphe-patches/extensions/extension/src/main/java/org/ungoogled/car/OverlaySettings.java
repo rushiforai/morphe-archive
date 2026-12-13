@@ -12,6 +12,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     private static final String ENABLED = "enabled", POSITION = "position", SCALE = "scale", STYLE = "style";
     private static final String XADAS = "xadas";
     private static final String ALERT_RAIL = "alert_rail";
+    private static final String ALERT_POSITION = "alert_rail_position";
     private static final String ALERT_SCALE = "alert_scale";
     private static final String OVERSPEED_BORDER = "overspeed_border";
     private static final String ROTARY_CONTROLS = "rotary_controls";
@@ -19,6 +20,9 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     private static final String IGNORE_SPEEDOMETER_SAFE_ZONE = "ignore_speedometer_safe_zone";
 
     public static final String[] ALERT_STYLE_LABELS = {"Rail (V2)", "List (V1)"};
+    public static final String ALERT_POSITION_TITLE = "Alert position";
+    public static final String[] ALERT_POSITION_LABELS = {"Automatic", "Left", "Right"};
+    static final int ALERTS_AUTO = 0, ALERTS_LEFT = 1, ALERTS_RIGHT = 2;
     public static final int[] ALERT_SCALES = {40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180};
     static final int DEFAULT_ALERT_SCALE = 80;
 
@@ -28,6 +32,15 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
 
     public static void setAlertRail(Context context, boolean enabled) {
         preferences(context).edit().putBoolean(ALERT_RAIL, enabled).apply();
+    }
+
+    public static int alertPosition(Context context) {
+        int position = preferences(context).getInt(ALERT_POSITION, ALERTS_AUTO);
+        return position == ALERTS_LEFT || position == ALERTS_RIGHT ? position : ALERTS_AUTO;
+    }
+
+    public static void setAlertPosition(Context context, int position) {
+        preferences(context).edit().putInt(ALERT_POSITION, position).apply();
     }
 
     public static int alertScale(Context context) {
@@ -149,6 +162,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     volatile int style;
     volatile boolean xadas;
     volatile boolean alertRail;
+    volatile int alertPosition;
     volatile int alertScale;
     volatile boolean overspeedBorder;
     volatile boolean dynamicSpeedometer;
@@ -173,6 +187,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         style = style(context);
         xadas = xadas(context);
         alertRail = alertRail(context);
+        alertPosition = alertPosition(context);
         alertScale = alertScale(context);
         overspeedBorder = overspeedBorder(context);
         dynamicSpeedometer = dynamicSpeedometer(context);

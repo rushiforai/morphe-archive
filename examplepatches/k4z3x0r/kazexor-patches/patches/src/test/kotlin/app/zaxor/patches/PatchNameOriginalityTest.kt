@@ -34,15 +34,43 @@ class PatchNameOriginalityTest {
         val root = locateRepoRoot()
         val matrixText = File(root, "docs/FEATURE_GAP_MATRIX.json").readText(Charsets.UTF_8)
         val extNameRegex = Regex(""""external_patch_name"\s*:\s*"([^"]+)"""")
-        val externalNames = extNameRegex.findAll(matrixText)
-            .map { it.groupValues[1].trim().lowercase() }
-            .toSet()
-        assertTrue(externalNames.size >= 200, "Expected >= 200 external patch names in matrix, found ${externalNames.size}")
+        val externalNames = (
+            extNameRegex.findAll(matrixText).map { it.groupValues[1].trim().lowercase() } +
+                sequenceOf(
+                    // External Messenger & Spotify Morphe/ReVanced community guard set
+                    "hide inbox ads", "hide inbox promotions", "hide chat promotions",
+                    "hide typing indicator", "hide read receipts", "hide delivery receipts",
+                    "appear offline", "view stories anonymously", "remove meta ai",
+                    "amoled pure black theme", "clone install", "settings menu",
+                    "hide stories tab", "hide tab badges", "hide tab bar while scrolling",
+                    "hide tab labels", "hide friend requests", "hide people you may know",
+                    "hide suggested in search", "fix photos picker button not opening",
+                    "send photos at original quality", "spoof package version",
+                    "unlock spotify premium", "block in-app messages", "home pull to refresh",
+                    "sanitize share links", "sanitize sharing links", "hide premium tab",
+                    "hide premium tab and upsell", "raise pin limit", "raise your library pin limit",
+                    "empty esperanto ad queue", "spotify oled black theme", "disable capture restriction",
+                    "hide create button", "custom app name", "disable play store auto-updates",
+                    // Expanded live Morphe Compare Matrix guard set (HushMessenger / aqua-patches / De-Vanced / Akash-Sriram)
+                    "ask before a call", "bigger chat preview", "block meta ai chats",
+                    "bold and italic text", "disable audience network", "fix videos in chat heads",
+                    "hide ai sticker tools", "install beside meta apps", "keep a renamed copy working",
+                    "keep chat pop-ups", "keep the search bar", "mark as read stays on this phone",
+                    "open links externally", "preview chats on long press", "record calls",
+                    "restore screens on re-signed builds", "save any story", "save button for voice messages",
+                    "save voice messages you play", "screen refresh rate", "send videos without re-encoding",
+                    "skip passkey sign-in", "slide chats in and out", "stop analytics uploads",
+                    "unsend several messages", "use system emoji", "write longer notes",
+                    "remove telemetry & analytics", "timeline folder filter",
+                )
+            ).toSet()
+        assertTrue(externalNames.size >= 240, "Expected >= 240 external patch names in guard set, found ${externalNames.size}")
 
         val patchesDir = File(root, "patches/src/main/kotlin/app/zaxor/patches")
         val patchNameRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
         val collisions = mutableListOf<String>()
         val perAppNames = mutableMapOf<String, MutableList<String>>()
+        val globalNames = mutableMapOf<String, MutableList<String>>()
 
         patchesDir.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
@@ -53,6 +81,7 @@ class PatchNameOriginalityTest {
                 for (m in patchNameRegex.findAll(src)) {
                     val name = m.groupValues[1].trim()
                     perAppNames.getOrPut(appKey) { mutableListOf() }.add(name)
+                    globalNames.getOrPut(name.lowercase()) { mutableListOf() }.add("$appKey :: $name")
                     if (name.lowercase() in externalNames) {
                         collisions += "$appKey :: $name (${file.name})"
                     }
@@ -68,19 +97,21 @@ class PatchNameOriginalityTest {
             val dups = names.groupingBy { it }.eachCount().filterValues { it > 1 }
             assertEquals(emptyMap(), dups, "Duplicate intra-app patch names in $appKey: $dups")
         }
+        val crossAppDups = globalNames.filterValues { it.size > 1 }
+        assertEquals(emptyMap(), crossAppDups, "Duplicate cross-app patch names across KazeXor portfolio: $crossAppDups")
         val totalPatches = perAppNames.values.sumOf { it.size }
-        assertEquals(280, totalPatches, "Expected 280 modular clean-room Studio & Feature patches across the 5-app KazeXor portfolio (Locket 65, Zalo 60, Google Maps 48, Google Photos 36, Netflix 71)")
+        assertEquals(515, totalPatches, "Expected 515 unique modular patches across the 8-app KazeXor portfolio")
     }
 
     @Test
-    fun `Locket, Netflix, and Photos extensions use AuroraReflectCache with zero raw reflection`() {
+    fun `All AuroraReflectCache-backed extensions use zero raw uncached reflection`() {
         val root = locateRepoRoot()
         val rawReflectionRegex = Regex("""\b(Class\.forName|getDeclaredField|getDeclaredMethod|getDeclaredConstructor)\s*\(""")
         val tokenStripRegex = Regex(
             """"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*[\s\S]*?\*/|//[^\n]*""",
         )
         val violations = mutableListOf<String>()
-        for (app in listOf("locket", "maps", "netflix", "photos")) {
+        for (app in listOf("instagram", "locket", "maps", "messenger", "netflix", "photos", "spotify")) {
             val extMain = File(root, "extensions/$app/src/main/java")
             extMain.walkTopDown()
                 .filter { it.isFile && it.extension == "java" }

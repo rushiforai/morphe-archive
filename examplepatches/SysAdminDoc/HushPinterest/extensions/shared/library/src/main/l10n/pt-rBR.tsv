@@ -153,6 +153,25 @@ Removes pins that Pinterest labels as made or changed with AI from your home fee
 # context: a Feed switch right under Hide AI-labeled pins. It removes pins Pinterest doesn't label as AI when their own title or description says they're AI art, or when they come from a website that only hosts AI images. It has its own switch.
 Hide pins that say they're AI	Ocultar pins que dizem ser IA
 Removes pins without the label whose title or description calls them AI art, or that come from an AI image site. It goes by their words, so some still show.	Remove pins sem o selo cujo título ou descrição os chama de arte com IA, ou que vêm de um site de imagens de IA. Ele se guia pelas palavras deles, então alguns ainda aparecem.
+# context: Feed page, the Blur AI pins instead row and what it draws. A blurred pin keeps its place in the grid with the reason (AI-labeled pin, or Says it's AI) and Tap to show over it; TalkBack reads Blurred pin, then the reason.
+Blur AI pins instead	Desfocar pins de IA em vez de remover
+Pins the two switches above would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Os pins que as duas opções acima removeriam ficam no lugar, desfocados e com o motivo por cima. Toque em um para vê-lo até reiniciar o Pinterest. Pins de vídeo continuam sendo removidos.
+AI-labeled pin	Pin com selo de IA
+Says it's AI	Diz ser IA
+Tap to show	Toque para ver
+Blurred pin, %1$s	Pin desfocado, %1$s
+Show pin	Mostrar pin
+# context: a short name for the Blur AI pins instead switch, listed in the settings report among what this build covers.
+blurred AI pins	pins de IA desfocados
+# context: Feed page, the two Blur ... instead rows under Muted words and under Hide pins from people you've blocked, and the reason a blurred pin shows (Muted for a muted word or account, Blocked account for someone you've blocked).
+Blur muted pins instead	Desfocar pins silenciados em vez de remover
+Pins your muted words would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Os pins que suas palavras silenciadas removeriam ficam no lugar, desfocados e com o motivo por cima. Toque em um para vê-lo até reiniciar o Pinterest. Pins de vídeo continuam sendo removidos.
+Blur blocked people's pins instead	Desfocar pins de pessoas bloqueadas em vez de remover
+Pins from people you've blocked stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Os pins de pessoas que você bloqueou ficam no lugar, desfocados e com o motivo por cima. Toque em um para vê-lo até reiniciar o Pinterest. Pins de vídeo continuam sendo removidos.
+Muted	Silenciado
+Blocked account	Conta bloqueada
+# context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
+blurred muted and blocked pins	pins silenciados e bloqueados desfocados
 Promoted and AI-labeled pins	Pins promovidos e com selo de IA
 Promoted pins	Pins promovidos
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Remove os pins promovidos do seu feed inicial, da busca, dos pins relacionados e das pastas, e esconde os painéis que só têm anúncios.
@@ -870,6 +889,11 @@ Blank Search page	Página de pesquisa em branco
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Deixa só a barra de pesquisa na página Pesquisar, sem nada embaixo. A pesquisa funciona normalmente. A mudança aparece na próxima vez que a página for atualizada.
 Second Search tap opens the keyboard	Segundo toque em Pesquisar abre o teclado
 On the Search page, pressing Search in the bottom bar again puts the cursor in the search bar and opens the keyboard.	Na página Pesquisar, tocar de novo em Pesquisar na barra inferior coloca o cursor na barra de pesquisa e abre o teclado.
+# context: a choice row on the Interface page after the Notifications dot rows, from the Hide navigation buttons patch. It picks the bottom bar tab Pinterest opens on when it's started from its icon: Pinterest's choice (Home), Saved, Search or Notifications. Saved, Search and Notifications are Pinterest's own bottom bar labels (nav_bar_tab_label_saved, nav_bar_tab_label_search, nav_bar_tab_label_notifications), so use the label Pinterest shows in your language. The title also names this part of the patch in a build report.
+Opening tab	Aba ao abrir
+%s. The tab Pinterest opens on when you start it from its icon. Links, notifications and screens you come back to still open where they lead.	%s. A aba em que o Pinterest abre quando você o inicia pelo ícone. Links, notificações e telas para as quais você volta continuam abrindo onde levam.
+Saved	Salvos
+Search	Pesquisar
 Hide pin menu rows	Ocultar linhas do menu do pin
 Hides the rows you pick below from pin menus you open from now on. A menu that's already open won't change.	Oculta as linhas que você escolher abaixo nos menus de pin abertos a partir de agora. Um menu já aberto não muda.
 Pick pin menu rows	Escolher linhas do menu do pin
@@ -931,7 +955,18 @@ Swipe down to close pins	Deslize para baixo para fechar pins
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Feche um pin que você abriu puxando ele para baixo. O Pinterest criou esse gesto, mas só libera para algumas contas. Voltar e a seta de voltar funcionam como antes. A mudança aparece no próximo pin que você abrir.
 # context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
 Arrows on pin pages	Setas nas páginas de pins
-Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Adiciona botões de seta a um pin que você abriu para os pins antes e depois dele, para onde deslizar para o lado levaria. Deslizar também funciona. A mudança aparece no próximo pin que você abrir.
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and it stays there on every pin. The change shows on the next pin you open.	Adiciona botões de seta a um pin que você abriu para os pins antes e depois dele, para onde deslizar para o lado levaria. Deslizar também funciona. Arraste uma seta para movê-la para qualquer lugar, e ela fica lá em todos os pins. A mudança aparece no próximo pin que você abrir.
+# context: Plain arrows and Put the arrows back sit under Arrows on pin pages. An arrow can be dragged anywhere over the pin and stays there; Plain arrows draws them without the dark circle behind each one; Put the arrows back moves both back to the left and right edges. The last four are its toasts and summaries.
+Plain arrows	Setas simples
+Draws the arrows on pin pages without their dark circle, with a soft shadow so they still show on a white picture.	Desenha as setas das páginas de pins sem o círculo escuro, com uma sombra suave para que continuem visíveis numa imagem branca.
+Put the arrows back	Devolver as setas ao lugar
+The arrows are back at the sides.	As setas voltaram para as laterais.
+The arrows are already at the sides.	As setas já estão nas laterais.
+You moved an arrow. Tap to put both back at the sides of the pin.	Você moveu uma seta. Toque para devolver as duas às laterais do pin.
+Both arrows sit at the sides of the pin. Drag one on a pin page to move it.	As duas setas ficam nas laterais do pin. Arraste uma na página de um pin para movê-la.
+# context: Volume buttons change pins, a switch under the arrows rows on the Interface page. With it on, volume down shows the next pin and volume up the one before, on a pin page and in View (the long-press full-screen picture); the phone's volume doesn't change there.
+Volume buttons change pins	Botões de volume trocam de pin
+On a pin you opened, and in View, volume down goes to the next pin and volume up to the one before. While it's on, the volume buttons don't change the volume there, videos included. Everywhere else they work as always.	Em um pin que você abriu, e no Ver, abaixar o volume vai para o próximo pin e aumentar volta para o anterior. Enquanto estiver ligado, os botões de volume não mudam o volume ali, nem nos vídeos. Em todo o resto eles funcionam como sempre.
 Full-size profile photos	Fotos de perfil em tamanho real
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Toque na foto de perfil de alguém no perfil dela para ver em tamanho real. O Pinterest já faz isso para algumas contas. A mudança aparece no próximo perfil que você abrir.
 Best video quality	Melhor qualidade de vídeo
@@ -1059,7 +1094,11 @@ Transparent gesture bar	Barra de gestos transparente
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Deixa a página aparecer por trás da barra de gestos ou dos botões de navegação na parte de baixo da tela. O Pinterest já faz isso para algumas contas. A barra inferior dele sobe para não ficar em cima da barra de gestos. Uma mudança vale na próxima vez que o Pinterest abrir.
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Barra de status transparente
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deixa a página aparecer por trás da barra de status na parte de cima da tela, onde fica o relógio. Um pin aberto rola por baixo dela. O relógio e os ícones continuam legíveis em páginas claras e escuras. Uma mudança vale na próxima vez que o Pinterest abrir.
+# context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deixa a página aparecer por trás da barra de status na parte de cima da tela, onde fica o relógio. O relógio e os ícones continuam legíveis em páginas claras e escuras. Uma mudança vale na próxima vez que o Pinterest abrir.
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
+Pins scroll under the status bar	Pins rolam por baixo da barra de status
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Faixa de gestos preta
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	No modo escuro, pinta de preto puro a faixa atrás da barra de gestos ou dos botões de navegação, assim que o logo de abertura do Pinterest some. Só com Barra inferior preta ligada, essa faixa fica com a cor do Pinterest. O modo claro continua como está.
@@ -1084,3 +1123,9 @@ Turns down Pinterest's how-to tips, like the hint on the Save button, the first-
 # context: a switch on the Interface page under Hide tips and tooltips, from the Hide pop-up banners patch. It turns down just one tip, the save-for-later hint Pinterest shows on its Save button (Pinterest's own Save label), and leaves every other tip alone. The title also names this part of the patch in a build report and the settings import preview.
 Hide Save button hint	Ocultar a dica do botão Salvar
 Only the save-for-later hint Pinterest shows on the Save button is turned down. Every other tip keeps showing. A hint that's already open stays.	Só a dica de salvar para depois que o Pinterest mostra no botão Salvar é recusada. As outras dicas continuam aparecendo. Uma dica que já está aberta continua.
+# context: a switch on the Interface page under Board order when saving, from the Board order when saving patch. Some Save taps in Pinterest put the pin straight on the user's profile without showing the Save to sheet (the list of boards); with this on, those taps open the sheet so the user picks a board. The sheet's Profile row is Pinterest's own row that saves to the profile. The title also names this part of the patch in a build report and the settings import preview.
+Always ask for a board	Sempre perguntar a pasta
+A Save that Pinterest would send straight to your profile opens the Save to sheet instead, so you pick the board. The sheet's own Profile row still saves to your profile. The change shows the next time you save a pin.	Um Salvar que o Pinterest mandaria direto para o seu perfil abre a tela de Salvar, para você escolher a pasta. A linha Perfil da tela continua salvando no seu perfil. A mudança aparece na próxima vez que você salvar um pin.
+# context: a switch on the Feed page under Hide pins from people you've blocked, from the Filter feed patch. Pinterest's board tabs are "Make it yours" or "More ideas" (Pinterest's suggested pins) and "All saves" (the pins in the board). A per-board Pinterest option, "Show recommendations first", opens a board on the suggestions tab; with this on, boards open on All saves. "All saves" and "Show recommendations first" are Pinterest's own labels (board_tabs_saves_tab_title, board_options_default_tab_setting_title). The title also names this part of the patch in a build report and the settings import preview.
+Open boards on All saves	Abrir pastas em "Todos os Pins salvos"
+Boards open on All saves even when Pinterest's "Show recommendations first" is on for them, so its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your account. The change shows the next time you open a board.	As pastas abrem em "Todos os Pins salvos" mesmo com "Mostrar recomendações primeiro" do Pinterest ativado nelas, então as sugestões dele não vêm primeiro. A aba de ideias continua a um toque, e nada muda na sua conta. A mudança aparece na próxima vez que você abrir uma pasta.

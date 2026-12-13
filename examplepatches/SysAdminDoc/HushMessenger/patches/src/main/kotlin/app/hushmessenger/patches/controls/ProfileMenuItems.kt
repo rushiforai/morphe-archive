@@ -79,14 +79,18 @@ internal fun Method.profileMenuSite(): ProfileMenuSite? {
 }
 
 /**
- * Whether a row's tap places a video call, read from the last argument of the one static call that starts the call:
- * false for a literal zero, true for any other literal or a call's result. Null when the method has no such call or the
- * flag comes from anywhere else.
+ * Whether a row's tap places a video call, read from the last argument of the one call that starts the call: a static
+ * call up to 589, the constructor of the call's task from 590. False for a literal zero, true for any other literal or a
+ * call's result. Null when the method has no such call or the flag comes from anywhere else.
  */
 internal fun Method.profileCallVideo(): Boolean? {
     val code = implementation?.instructions?.toList() ?: return null
     val placed = code.indices.filter { index ->
-        val call = code[index].takeIf { it.opcode == Opcode.INVOKE_STATIC_RANGE }?.profileMenuCall() ?: return@filter false
+        val step = code[index]
+        val call = step.profileMenuCall() ?: return@filter false
+        if (step.opcode != Opcode.INVOKE_STATIC_RANGE && !(step.opcode == Opcode.INVOKE_DIRECT_RANGE && call.name == "<init>")) {
+            return@filter false
+        }
         val types = call.profileMenuTypes()
         call.returnType == "V" && types.firstOrNull() == PROFILE_MENU_CONTEXT && types.lastOrNull() == "Z"
     }.singleOrNull() ?: return null

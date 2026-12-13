@@ -120,6 +120,27 @@ class ProfileMenuItemsTest {
         assertTrue(findProfileMenuCalls(classes, builders, emptyMap()).isEmpty(), "no table, no tile name")
     }
 
+    /** 590 builds the call's task instead: the kind is the last argument of its constructor. */
+    @Test fun aCallTaskBuiltWithTheKindCounts() {
+        val task = "LX/GF2;-><init>(${PM_CONTEXT}LX/6h1;JZ)V"
+        fun built(flag: String, call: String = "invoke-direct/range {v1 .. v6}, $task") = """
+            $flag
+            move v6, v0
+            const-string v7, "sender_tile"
+            new-instance v1, LX/GF2;
+            $call
+            const/4 v0, 0x1
+            return v0
+        """.trimIndent()
+        val found = mirroredControls(pmClasses(audio = pmAudio(built(PM_AUDIO_FLAG)), video = pmVideo(built(PM_VIDEO_FLAG))))
+        assertEquals(listOf(SYNTHETIC_PROFILE_AUDIO_ROW, SYNTHETIC_PROFILE_VIDEO_ROW), found.getValue(PROFILE_MENU_CALL).map { it.hookId() })
+        assertEquals(false, pmAudio(built(PM_AUDIO_FLAG)).profileCallVideo())
+        assertEquals(true, pmVideo(built(PM_VIDEO_FLAG)).profileCallVideo())
+        val method = built(PM_VIDEO_FLAG, "invoke-direct/range {v1 .. v6}, LX/GF2;->A00(${PM_CONTEXT}LX/6h1;JZ)V")
+        assertEquals(null, pmVideo(method).profileCallVideo(), "a private method of the task is not its constructor")
+        assertFailsWith<PatchException> { validateControls(mirroredControls(pmClasses(video = pmVideo(method))), keys) }
+    }
+
     @Test fun lookalikesAreNotFound() {
         val otherId = SYNTHETIC_PROFILE_MENU_ITEMS.replace("LX/ASd;", "LX/ASe;")
         val cases = mapOf(

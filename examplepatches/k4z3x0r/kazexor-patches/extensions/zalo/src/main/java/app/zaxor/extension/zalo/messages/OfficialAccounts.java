@@ -687,6 +687,7 @@ public final class OfficialAccounts {
             ? "Bật chế độ Allowlist (giữ lại OA quan trọng dù đang Ẩn OA)"
             : "Enable Allowlist mode (keep essential OAs visible even when Hide OA is ON)");
         cbAllowMode.setChecked(ZaxorPrefs.rawBool(activity, ZaxorPrefs.OA_ALLOWLIST_MODE, false));
+        ZaloUi.styleDialogCheckBox(cbAllowMode, activity, darkMode);
         body.addView(cbAllowMode);
 
         CheckBox cbVnBanks = new CheckBox(activity);
@@ -694,6 +695,7 @@ public final class OfficialAccounts {
             ? "Tự động giữ Ngân hàng VN, EVN/Điện lực, Cấp nước, VNeID, BHXH"
             : "Auto-keep VN Banks, EVN/Power, Water, VNeID & Social Insurance");
         cbVnBanks.setChecked(ZaxorPrefs.rawBool(activity, ZaxorPrefs.OA_ALLOWLIST_VN_BANKS, true));
+        ZaloUi.styleDialogCheckBox(cbVnBanks, activity, darkMode);
         body.addView(cbVnBanks);
 
         TextView kwLabel = ZaloUi.text(activity,
@@ -705,6 +707,7 @@ public final class OfficialAccounts {
         EditText kwInput = new EditText(activity);
         kwInput.setHint(vi ? "VD: Giao Hàng Nhanh, Grab, Trường học..." : "e.g. Shipping, School, Clinic...");
         kwInput.setText(prefs.getString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, ""));
+        ZaloUi.styleDialogEditText(kwInput, activity, darkMode);
         body.addView(kwInput);
 
         TextView stats = ZaloUi.text(activity,

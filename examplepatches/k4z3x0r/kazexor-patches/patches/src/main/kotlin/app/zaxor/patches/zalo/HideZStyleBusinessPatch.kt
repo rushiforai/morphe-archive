@@ -39,11 +39,12 @@ private object TabMeRowsFingerprint : Fingerprint(
 internal val hideZStyleBusinessPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, zaloRemoteConfigPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.HIDE_ZSTYLE_AND_ZBUSINESS)
+        registerRemoteConfigCapability(RemoteConfigCap.ZSTYLE)
 
         // 1. Messages tab: skip inserting the promotional "zStyle – Phong cách Zalo" conversation.
         val convMatches = OrdinaryConversationInsertionFingerprint.matchAll(1..4)

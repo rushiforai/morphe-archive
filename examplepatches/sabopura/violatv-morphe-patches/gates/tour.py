@@ -46,6 +46,7 @@ layout checks are skipped (no view server). --signed-in adds Following, the own 
 message box (opened, nothing typed) and the Bits and channel points menus (opened, nothing picked).
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import dataclasses
 import json
 import os
@@ -55,6 +56,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.request
 import zipfile
 
 GATES = pathlib.Path(__file__).resolve().parent
@@ -91,6 +93,74 @@ SETTLE = 3
 OFFSCREEN_WAIT = 3
 OFFSCREEN_READS = 3
 PLAYER = ("player_background", "player_wrapper")  # a stream's player, a video's (Browse's cards have a player_pane too)
+RN_THEATRE = ("rn_theatre_container", "rn_theatre_draggable")
+PUBLIC_CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko"
+
+
+def find_player(nodes):
+    """Finds the active stream/video player bounds: native Android player first, then Twitch's React Native theatre
+    (used when 'Open live streams in the Android player' is off)."""
+    native = find(nodes, ids=PLAYER)
+    if native is not None:
+        return native
+    rn = find(nodes, ids=RN_THEATRE)
+    if rn is None:
+        return None
+    rl, rt, rr, rb = rn["bounds"]
+
+    def inside_rn(n):
+        l, t, r, b = n["bounds"]
+        return r - l >= 400 and b - t >= 200 and l >= rl - 4 and r <= rr + 4 and t >= rt - 4 and b <= rb + 4
+
+    for n in nodes:
+        if inside_rn(n) and n["desc"] in ("Show player controls", "プレイヤーのコントロールを表示"):
+            return n
+    for n in nodes:
+        if inside_rn(n) and n["class"].endswith(("TextureView", "SurfaceView")):
+            return n
+    h = min(rb - rt, max(200, round((rr - rl) * 9 / 16)))
+    return {"id": rn["id"], "class": rn["class"], "text": "", "desc": "", "bounds": (rl, rt, rr, rt + h)}
+
+
+def public_live_target():
+    """(live channel login, recent public vod id) from Twitch's public GQL (no account), or (None, None) on error.
+    Verifies via videoPlaybackAccessToken that the chosen VOD has no subscriber-only bitrate restrictions."""
+    def gql(q):
+        req = urllib.request.Request(
+            "https://gql.twitch.tv/gql",
+            data=json.dumps({"query": q}).encode(),
+            headers={"Client-ID": PUBLIC_CLIENT, "Content-Type": "application/json"},
+        )
+        return json.loads(urllib.request.urlopen(req, timeout=15).read(1_000_000))
+
+    query = (
+        '{ streams(first: 12) { edges { node { broadcaster { login '
+        'videos(first: 1, type: ARCHIVE) { edges { node { id } } } } } } } }'
+    )
+    try:
+        edges = gql(query)["data"]["streams"]["edges"]
+        login, vod = None, None
+        for e in edges:
+            b = (e or {}).get("node", {}).get("broadcaster") or {}
+            cand_login = b.get("login")
+            if cand_login and not login:
+                login = cand_login
+            vedges = (b.get("videos") or {}).get("edges") or []
+            cand_vod = vedges[0].get("node", {}).get("id") if vedges and vedges[0] else None
+            if cand_vod and not vod:
+                tok_q = (f'query {{ videoPlaybackAccessToken(id: "{cand_vod}", '
+                         'params: {platform: "web", playerBackend: "mediaplayer", playerType: "site"}) { value } }')
+                val_raw = ((gql(tok_q).get("data") or {}).get("videoPlaybackAccessToken") or {}).get("value") or "{}"
+                restricted = (json.loads(val_raw).get("chansub") or {}).get("restricted_bitrates")
+                if restricted == []:
+                    vod = cand_vod
+                    if cand_login:
+                        login = cand_login
+            if login and vod:
+                break
+        return login, vod
+    except Exception:  # noqa: BLE001
+        return None, None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -124,21 +194,27 @@ class Device:
     def rooted(self):
         return self.shell("id", "-u").strip() == "0"
 
-    def nodes(self, tries=1):
+    def nodes(self, tries=1, wait_sec=12):
         """uiautomator's dump of the screen. It waits for the screen to be still, which a stream with its chat
-        flowing may never be: the device ends it after 12 seconds, and ([], "") tells the caller to read the views."""
+        flowing may never be: the device ends it after [wait_sec] seconds, and ("", []) tells the caller to read the views."""
         for _ in range(tries):
             self.shell("rm", "-f", "/sdcard/violatv-tour.xml")
-            if "dumped" in self.shell("timeout", "12", "uiautomator", "dump", "/sdcard/violatv-tour.xml", timeout=60):
+            if "dumped" in self.shell("timeout", str(wait_sec), "uiautomator", "dump", "/sdcard/violatv-tour.xml", timeout=max(30, wait_sec + 30)):
                 raw = self.adb("shell", "cat", "/sdcard/violatv-tour.xml", binary=True).decode("utf-8", "replace")
                 return raw, check.ui_nodes(raw)
-            time.sleep(2)
+            if tries > 1:
+                time.sleep(2)
         return "", []
 
     def width(self):
         """The screen's width as it is turned now, in pixels."""
         match = re.search(r"cur=(\d+)x(\d+)", self.shell("dumpsys", "window", "displays"))
         return int(match.group(1)) if match else 1080
+
+    def height(self):
+        """The screen's height as it is turned now, in pixels."""
+        match = re.search(r"cur=(\d+)x(\d+)", self.shell("dumpsys", "window", "displays"))
+        return int(match.group(2)) if match else 2400
 
     def focus(self):
         line = next((l for l in self.shell("dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
@@ -248,6 +324,11 @@ class Tour:
         self.strings = {}
         self.measure = None
         self.player = None
+        self.stream_failed = False
+        self.direct_channel = None
+        self.direct_vod = None
+        self.reuse_home = False
+        self.settle_scale = 1.0
 
     # region Looking at a screen
 
@@ -255,7 +336,7 @@ class Tour:
         """Checks the screen now open, as [screen] (with "@ja" in the Japanese pass). With [scroll], scrolls a
         long page down and checks each part, under the same name."""
         name = screen if self.language == "en" else f"{screen}@{self.language}"
-        time.sleep(settle)
+        time.sleep(settle * self.settle_scale if settle else 0)
         log = self.d.adb("logcat", "-d")
         self.d.adb("logcat", "-c")
         (self.out / "logs").mkdir(exist_ok=True)
@@ -271,8 +352,20 @@ class Tour:
             # controls fade in that time (the cut uptime was missed so, 2026-12-01).
             self.d.screenshot(shot)
             views = self.views(shot)
-            raw, nodes = self.d.nodes()
-            read = "uiautomator"
+            # On live stream and VOD screens where the view server already returned the live hierarchy,
+            # uiautomator always times out on animating video/chat and falls back to check.view_nodes(views)
+            # anyway; skip the doomed uiautomator wait while keeping full uiautomator dumps on static screens.
+            if views and screen.startswith(("stream.", "vod")) and screen != "stream.after_chat_input":
+                raw, nodes, read = "", check.view_nodes(views), "views"
+            else:
+                raw, nodes = self.d.nodes(wait_sec=4 if views else 12)
+                read = "uiautomator"
+            if not nodes and not self.views_available and screen.startswith("stream."):
+                # DEV-18: on a phone without a view server, fast-flowing chat prevents uiautomator from settling.
+                # Pause chat by scrolling it up slightly, then retry reading.
+                self.d.shell("input", "swipe", 540, 1600, 540, 2100, 300)
+                time.sleep(1)
+                raw, nodes = self.d.nodes(tries=2, wait_sec=12)
             if not nodes and views:
                 nodes, read = check.view_nodes(views), "views"  # uiautomator couldn't: the views say what is shown
             if not nodes:
@@ -311,18 +404,19 @@ class Tour:
         return nodes
 
     def settled(self, layout, name, shot, nodes):
-        """[layout] with its offscreen views read again until they are in, or OFFSCREEN_READS times: after the screen's
-        size changes, the views of the message bar's buttons read below the screen for some seconds while they are
-        drawn in place (Q8-3: out at 5 seconds, in at 10, in place on both screenshots). One still out is a problem."""
+        """[layout] with its offscreen and zero-sized views read again until they settle, or OFFSCREEN_READS times:
+        after the screen's size changes or while a stream loads, views transiently read offscreen (Q8-3) or 0x0
+        (loading DanmakuButton). One still offscreen or 0x0 after settling is a real problem."""
+        transient = {"offscreen", "zero"}
         for read in range(1, OFFSCREEN_READS + 1):
-            if not any(p["kind"] == "offscreen" for p in layout):
+            if not any(p["kind"] in transient for p in layout):
                 break
             time.sleep(OFFSCREEN_WAIT)
             again = self.views(shot.with_name(f"{shot.stem}-again{read}{shot.suffix}"))
             if not again:
                 break
-            still = [p for p in check.layout_problems(again, name, self.d.density, self.measure, nodes) if p["kind"] == "offscreen"]
-            layout = [p for p in layout if p["kind"] != "offscreen"] + still
+            still = [p for p in check.layout_problems(again, name, self.d.density, self.measure, nodes) if p["kind"] in transient]
+            layout = [p for p in layout if p["kind"] not in transient] + still
         return layout
 
     def views(self, shot):
@@ -353,18 +447,31 @@ class Tour:
 
     # region Moving around
 
-    def ui(self):
-        """What is on screen, for moving around: uiautomator's nodes, or the views' when it can't read the screen."""
-        nodes = self.d.nodes()[1]
-        if nodes or not self.views_available:
-            return nodes
+    def view_nodes(self):
+        """Instant view-server reading as uiautomator-shaped nodes (~0.2 s, never hangs on flowing chat)."""
+        if not self.views_available:
+            return []
         handle, title = self.d.focus()
         if not handle or self.d.package not in title:
             return []
         return check.view_nodes(check.parse_views(self.d.view_command(f"DUMP {handle}")))
 
+    def ui(self, prefer_views=False):
+        """What is on screen, for moving around: with [prefer_views] reads the view server first (~0.2 s);
+        otherwise tries uiautomator (capped at 5 s when the view server is available) and falls back to views."""
+        if prefer_views and self.views_available:
+            nodes = self.view_nodes()
+            if nodes:
+                return nodes
+        nodes = self.d.nodes(wait_sec=5 if self.views_available else 12)[1]
+        if nodes or not self.views_available:
+            return nodes
+        return self.view_nodes()
+
     def tap(self, ids=(), texts=(), why="", below=0, wait=2.5):
-        node = find(self.ui(), ids, texts, below)
+        node = find(self.view_nodes(), ids, texts, below) if (ids and self.views_available) else None
+        if node is None:
+            node = find(self.ui(), ids, texts, below)
         if node is None:
             return None
         self.d.tap(node, why)
@@ -374,7 +481,7 @@ class Tour:
     def dismiss_prompts(self):
         """Closes Twitch's one-time tips (they cover what the tour looks at); each choice is the "not now" one."""
         for _ in range(3):
-            nodes = self.ui()
+            nodes = self.ui(prefer_views=True)
             if welcome_sheet(nodes):
                 # "Welcome to Twitch" with Sign Up and Log In, over signed-out Home: Twitch's newer screens (downloaded
                 # when "Keep Twitch's screens as installed" is off) show it on the first start and it hides the tabs
@@ -396,44 +503,66 @@ class Tour:
         self.dismiss_prompts()
 
     def to_live_channels(self):
+        # Reuse the current screen only when not inside a live player (RN theatre keeps the bottom nav in the view tree
+        # behind the player overlay, so tapping it there does not leave the stream).
+        if find_player(self.ui(prefer_views=True)) is None and self.tap(ids=("viewer_bottom_nav_explore",), why="Browse") and self.live_tab():
+            return True
         self.fresh()
-        if not self.tap(ids=("viewer_bottom_nav_explore",), why="Browse"):
-            return False
-        return self.live_tab()
+        return bool(self.tap(ids=("viewer_bottom_nav_explore",), why="Browse")) and self.live_tab()
 
     def live_tab(self):
         """Browse's second tab, its live channels."""
-        nodes = self.ui()
+        nodes = self.ui(prefer_views=True)
         tabs = [n for n in nodes if n["class"].endswith("LinearLayout") and n["desc"] and 200 < n["bounds"][1] < 500]
+        if len(tabs) < 2:
+            nodes = self.ui(prefer_views=False)
+            tabs = [n for n in nodes if n["class"].endswith("LinearLayout") and n["desc"] and 200 < n["bounds"][1] < 500]
         if len(tabs) < 2:
             return False
         self.d.tap(tabs[1], "Browse's second tab, live channels")
         time.sleep(4)
         return True
 
+    def _wait_for_player(self, tries=5):
+        for _ in range(tries):
+            self.dismiss_prompts()
+            nodes = self.view_nodes() if self.views_available else self.ui()
+            player = find_player(nodes)
+            if player is None and self.views_available:
+                player = find_player(self.ui())
+            if player is not None:
+                self.player = player["bounds"]
+                time.sleep(2.5)
+                return True
+            time.sleep(1.5)
+        return False
+
     def open_stream(self):
-        """The first live stream of Browse's live channels (whatever is at the top: no name is chosen or kept).
-        Browse's list is opened anew unless it is on screen already."""
+        """Opens a live stream: by direct link when [direct_channel] is set (with Browse fallback), else the first
+        live stream of Browse's live channels (reusing Browse if already on screen)."""
+        if self.stream_failed:
+            return False
+        if self.direct_channel:
+            self.d.start("-a", "android.intent.action.VIEW", "-d", f"https://www.twitch.tv/{self.direct_channel}", "-p", self.d.package)
+            time.sleep(3)
+            if self._wait_for_player(tries=5):
+                return True
         for attempt in range(2):
-            if (attempt or find(self.ui(), ids=("stream_thumbnail",)) is None) and not self.to_live_channels():
+            cur = self.view_nodes() if self.views_available else self.ui()
+            if (attempt or find(cur, ids=("stream_thumbnail",)) is None) and not self.to_live_channels():
                 continue
-            if not self.tap(ids=("stream_thumbnail",), why="the first live stream", wait=4):
+            if not self.tap(ids=("stream_thumbnail",), why="the first live stream", wait=3):
                 continue
-            for _ in range(5):  # the player comes up within some seconds, longer on a slow start
-                self.dismiss_prompts()
-                player = find(self.ui(), ids=PLAYER)
-                if player is not None:
-                    self.player = player["bounds"]
-                    time.sleep(3)
-                    return True
-                time.sleep(2)
+            if self._wait_for_player(tries=5):
+                return True
         self.player = None
+        self.stream_failed = True
         return False
 
     def show_controls(self):
         """Shows the player's controls and pauses, so they stay while the tour reads the screen: the second tap
         lands on the pause button, which sits in the middle (both taps in one command: the controls fade fast)."""
-        player = find(self.ui(), ids=PLAYER)
+        player = find_player(self.view_nodes() if self.views_available else self.ui())
         bounds = player["bounds"] if player else self.player  # uiautomator may not read a playing video's screen
         if bounds is None:
             return False
@@ -446,11 +575,12 @@ class Tour:
         """Plays again after show_controls paused: through the media session, which doesn't depend on where the
         controls are or whether they are still shown."""
         self.d.key("KEYCODE_MEDIA_PLAY")
-        time.sleep(2)
+        time.sleep(1.5)
 
     # endregion
 
     def run(self, steps):
+        self.stream_failed = False
         for step in steps:
             if step.safe is not True:
                 raise SystemExit(f"step {step.name} is not marked safe; the tour runs only steps marked safe")
@@ -514,9 +644,10 @@ def home(t):
 
 
 def browse(t):
-    t.fresh()
     if not t.tap(ids=("viewer_bottom_nav_explore",), why="Browse"):
-        return "no Browse tab"
+        t.fresh()
+        if not t.tap(ids=("viewer_bottom_nav_explore",), why="Browse"):
+            return "no Browse tab"
     t.look("browse.categories")
     if not t.args.long:  # a category and search: only with --long
         if not t.live_tab():
@@ -533,7 +664,7 @@ def browse(t):
     t.look("search")
     t.d.key("KEYCODE_BACK")
     time.sleep(1.5)
-    if find(t.ui(), ids=("search_entrypoint",)) is None:
+    if find(t.ui(prefer_views=True), ids=("search_entrypoint",)) is None:
         t.d.key("KEYCODE_BACK")  # the first press only closed the keyboard
         time.sleep(1.5)
     if not t.live_tab() and not t.to_live_channels():
@@ -548,10 +679,15 @@ def stream(t):
     if t.show_controls():
         t.look("stream.controls", settle=0)
         t.resume()
-    chat = [n for n in t.ui() if n["id"] == "chat_message_item"]
+    player_bottom = t.player[3] if t.player else 800
+    chat = sorted(
+        (n for n in t.ui(prefer_views=True)
+         if n["id"] == "chat_message_item" and n["bounds"][1] >= player_bottom + 80 and n["bounds"][3] > n["bounds"][1]),
+        key=lambda n: n["bounds"][1],
+    )
     if chat and (t.args.long or t.language == "en"):
-        top = chat[0]["bounds"][1]
-        t.d.shell("input", "swipe", 540, top + 100, 540, top + 900, 600)
+        top = max(player_bottom + 120, min(chat[0]["bounds"][1], t.d.height() - 500))
+        t.d.shell("input", "swipe", 540, top + 60, 540, min(top + 700, t.d.height() - 150), 600)
         t.look("stream.chat_scrolled", settle=2)
 
 
@@ -675,7 +811,8 @@ def channel(t):
 
 
 def tabs(t):
-    t.fresh()
+    if find(t.ui(prefer_views=True), ids=("viewer_bottom_nav_activity",)) is None:
+        t.fresh()
     for name, node_id in (("activity", "viewer_bottom_nav_activity"), ("profile", "viewer_bottom_nav_profile")):
         if t.tap(ids=(node_id,), why=name, wait=4):
             t.look(name)
@@ -743,35 +880,46 @@ def chat_menus(t):
 
 
 def home_only(t):
+    if t.reuse_home and t.d.alive() and "ViewerLandingActivity" in t.d.shell("dumpsys", "window"):
+        t.dismiss_prompts()
+        t.look("home", settle=1)
+        return
     t.fresh()
     t.look("home")
 
 
 def still(t):
-    """The stream's picture moves: two screenshots ten seconds apart differ inside the player. A video that froze, or
-    a screen that hangs (the app stuck, the player stopped), shows the same pixels twice."""
+    """The stream's picture moves: checks after 3 s first (fast pass on live video) and waits up to 10 s total
+    before calling it frozen. A video that froze or a screen that hangs shows the same pixels across 10 s."""
     import cv2
     if t.player is None and not t.open_stream():
         return "no live stream opened"
     t.resume()  # the controls' second tap paused it
-    time.sleep(3)
-    shots = []
-    for index in range(2):
-        path = t.shots / f"still-{t.language}-{index}.png"
-        t.d.screenshot(path)
-        shots.append(cv2.imread(str(path)))
-        if index == 0:
-            time.sleep(10)
+    time.sleep(2)
     name = "stream.still" if t.language == "en" else f"stream.still@{t.language}"
     t.ran.append(name)
-    if any(s is None for s in shots) or shots[0].shape != shots[1].shape:
+    first_path = t.shots / f"still-{t.language}-0.png"
+    t.d.screenshot(first_path)
+    first = cv2.imread(str(first_path))
+    elapsed = 0
+    changed = 0.0
+    second = None
+    for wait in (3, 7):
+        time.sleep(wait)
+        elapsed += wait
+        second_path = t.shots / f"still-{t.language}-1.png"
+        t.d.screenshot(second_path)
+        second = cv2.imread(str(second_path))
+        if first is None or second is None or first.shape != second.shape:
+            break
+        changed = moved(first, second, t.player)
+        if changed >= STILL:
+            print(f"  {name}: the picture moved ({changed:.1%} of the player changed in {elapsed} s)", flush=True)
+            return None
+    if first is None or second is None or first.shape != second.shape:
         p = check.problem("frozen", name, "screen", "the two screenshots could not be read")
     else:
-        changed = moved(shots[0], shots[1], t.player)
-        if changed >= STILL:
-            print(f"  {name}: the picture moved ({changed:.1%} of the player changed in 10 s)", flush=True)
-            return None
-        p = check.problem("frozen", name, "player", f"{changed:.3%} of the player changed in 10 s")
+        p = check.problem("frozen", name, "player", f"{changed:.3%} of the player changed in {elapsed} s")
     t.problems.append(p)
     print(f"  {check.signature(p)}  {p['detail']}", flush=True)
     return None
@@ -787,15 +935,21 @@ def moved(first, second, region):
 
 
 def one_video(t):
-    """A channel's first video, with its controls (the long tour's channel step does it with the channel's pages)."""
-    if not t.to_live_channels():
-        return "no live channels tab"
-    if not t.tap(ids=("streamer_avatar",), why="the first live channel's page", wait=6):
-        return "no channel"
-    if not t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4):
-        return "no videos tab"
-    if not t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
-        return "no video"
+    """A channel's first video, with its controls (uses direct VOD link when available, with Browse fallback)."""
+    opened = False
+    if t.direct_vod:
+        t.d.start("-a", "android.intent.action.VIEW", "-d", f"https://www.twitch.tv/videos/{t.direct_vod}", "-p", t.d.package)
+        time.sleep(3)
+        opened = t._wait_for_player(tries=5)
+    if not opened:
+        if not t.to_live_channels():
+            return "no live channels tab"
+        if not t.tap(ids=("streamer_avatar",), why="the first live channel's page", wait=5):
+            return "no channel"
+        if not t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4):
+            return "no videos tab"
+        if not t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=8):
+            return "no video"
     t.dismiss_prompts()
     t.look("vod")
     if t.show_controls():
@@ -838,6 +992,15 @@ SHORT = [
 SHORT_MORE = [
     Step("turning the screen", rotate, safe=True),
     Step("picture in picture, the background", pip_and_back, safe=True),
+    Step("a video", one_video, safe=True),
+]
+# Fast UI sanity pass for --mode bump / --mode feature (~2 min): settings top, Home, live stream + motion + rotate, VOD.
+BUMP_STEPS = [
+    Step("ViolaTV's settings", violatv_top_only, safe=True),
+    Step("Home", home_only, safe=True),
+    Step("a live stream", stream, safe=True),
+    Step("the picture moves", still, safe=True),
+    Step("turning the screen", rotate, safe=True),
     Step("a video", one_video, safe=True),
 ]
 STILL = 0.002  # the share of the player's pixels that must change in 10 s (a live picture changes far more)
@@ -900,11 +1063,15 @@ def fonts(device, apk, out):
             if name in z.namelist():
                 paths.append(folder / pathlib.Path(name).name)
                 paths[-1].write_bytes(z.read(name))
-    for name in ("Roboto-Regular.ttf", "NotoSansCJK-Regular.ttc"):
+    for name in ("Roboto-Regular.ttf", "NotoSansCJK-Regular.ttc",
+                 "NotoSansSymbols-Regular-Subsetted.ttf", "NotoSansSymbols-Regular-Subsetted2.ttf"):
         target = folder / name
         if not target.exists():
-            target.write_bytes(device.adb("exec-out", "cat", f"/system/fonts/{name}", binary=True))
-        paths.append(target)
+            data = device.adb("exec-out", "cat", f"/system/fonts/{name}", binary=True)
+            if data and not data.startswith(b"cat:"):
+                target.write_bytes(data)
+        if target.exists() and target.stat().st_size > 0:
+            paths.append(target)
     return Widths(paths)
 
 
@@ -981,7 +1148,7 @@ class Short:
     the same setting shows it again (what a stream happens to show changes between two tours; a fault of the setting
     does not), and a step that could not run (no stream opened) counts the same way."""
 
-    def __init__(self, serial, apk, out, package=None, known=KNOWN):
+    def __init__(self, serial, apk, out, package=None, known=KNOWN, direct_channel=None, direct_vod=None):
         self.apk, self.out = pathlib.Path(apk), pathlib.Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.device = Device(serial, package or pairwise.smoke.package_of(apk))
@@ -992,14 +1159,21 @@ class Short:
         self.titles, self.check_keys = titles()
         self.known = check.read_known(pathlib.Path(known).read_text(encoding="utf-8")) if pathlib.Path(known).exists() else []
         self.measure = None
+        if direct_channel is None and direct_vod is None:
+            self.direct_channel, self.direct_vod = public_live_target()
+        else:
+            self.direct_channel, self.direct_vod = direct_channel, direct_vod
 
-    def tour(self, label, on, more):
+    def tour(self, label, on, more, reuse_home=False):
         args = argparse.Namespace(long=False, package=None, signed_in=False)
         # The view server's forward is set again each tour: another run may have had the emulator in between, and a
         # forward that is gone would leave the layout checks reading nothing.
         self.device.port = None
         tour = Tour(self.device, self.out / label, args)
         tour.titles, tour.check_keys, tour.strings = self.titles, self.check_keys, self.strings
+        tour.direct_channel, tour.direct_vod = self.direct_channel, self.direct_vod
+        tour.reuse_home = reuse_home
+        tour.settle_scale = 0.5
         tour.on = set(on)
         tour.checked = defaults()[1]
         if tour.views_available and self.measure is None:
@@ -1025,6 +1199,9 @@ class Short:
             if rotation[1].isdigit():
                 d.shell("settings", "put", "system", "user_rotation", rotation[1])
             app_locale(d, d.package, locale)
+            if d.port:
+                d.adb("forward", "--remove", f"tcp:{d.port}")
+                d.port = None
             d.shell("am", "force-stop", d.package)
         new, _ = check.judge(tour.problems, self.known, tour.ran)
         found = {check.signature(p): p["detail"][:160] for p in new}
@@ -1039,43 +1216,29 @@ class Short:
             indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return found
 
-    def check(self, label, on, more=False):
+    def check(self, label, on, more=False, reuse_home=False):
         """["kind screen target: detail", ...] for the setting with [on] switched on, already written."""
-        first = self.tour(label, on, more)
+        first = self.tour(label, on, more, reuse_home=reuse_home)
         if not first:
             return []
-        again = self.tour(label + "-again", on, more)
+        again = self.tour(label + "-again", on, more, reuse_home=False)
         return [f"{signature}: {detail}" for signature, detail in first.items() if signature in again]
 
 
 # endregion
 
 
-def main(argv):
-    any_language()
-    parser = argparse.ArgumentParser()
-    parser.add_argument("serial")
-    parser.add_argument("apk", nargs="?")
-    parser.add_argument("out")
-    parser.add_argument("--package")
-    parser.add_argument("--signed-in", action="store_true")
-    parser.add_argument("--known", default=str(KNOWN))
-    parser.add_argument("--long", action="store_true")
-    parser.add_argument("--no-profile", action="store_true")
-    parser.add_argument("--languages", default="en,ja")
-    args = parser.parse_args(argv[1:])
-    if bool(args.apk) == bool(args.package):
-        sys.exit("give either the patched APK or --package")
-    out = pathlib.Path(args.out)
+def _run_on_serial(serial, args, out, languages, step_sets):
+    """Runs the given [(language, steps), ...] on one device [serial], returning its Tour object and debuggable flag."""
     out.mkdir(parents=True, exist_ok=True)
     package = args.package or pairwise.smoke.package_of(args.apk)
-    device = Device(args.serial, package)
+    device = Device(serial, package)
     if args.apk:
         device.adb("root")
         device.adb("wait-for-device")
         device.adb("uninstall", package)
         if "Success" not in device.adb("install", "-r", args.apk, timeout=600):
-            sys.exit("the patched app did not install")
+            sys.exit(f"the patched app did not install on {serial}")
         apk = pathlib.Path(args.apk)
     else:
         path = device.shell("pm", "path", package).splitlines()[0].replace("package:", "").strip()
@@ -1084,36 +1247,36 @@ def main(argv):
     device.density = device.base_density = int(re.findall(r"\d+", device.shell("wm", "density"))[-1])
     table = check.load_table(TABLE)
     names = {n for entry in table.values() for rule in entry.get("rules", []) for n in rule.get("strings", [])}
-    tour = Tour(device, out, args)
-    tour.titles, tour.check_keys = titles()
-    tour.strings = string_texts(apk, names)
-    # What is on: the defaults and the tour's settings, until ViolaTV's settings pages, which the tour opens first,
-    # show it (they are what counts on a phone, whose settings the tour keeps).
-    tour.on, tour.checked = defaults()
-    tour.measure = fonts(device, apk, out) if tour.views_available else None
+    t = Tour(device, out, args)
+    t.titles, t.check_keys = titles()
+    t.strings = string_texts(apk, names)
+    t.on, t.checked = defaults()
+    t.measure = fonts(device, apk, out) if t.views_available else None
+    if getattr(args, "short", False):
+        t.direct_channel, t.direct_vod = public_live_target()
+        t.settle_scale = 0.5
+    debuggable = device.shell("getprop", "ro.debuggable").strip() == "1"
     if args.apk and not args.no_profile:
-        # The settings file is the app's private data: written as root, after a first start made the folder.
         keys = profile_keys(table)
         device.shell("am", "start", "-W", "-n", f"{package}/tv.twitch.android.app.core.LandingActivity")
         time.sleep(5)
         device.shell("am", "force-stop", package)
-        if package != pairwise.PACKAGE or not device.rooted() or not pairwise.write_settings(args.serial, keys, [True] * len(keys), out):
+        if package != pairwise.PACKAGE or not device.rooted() or not pairwise.write_settings(serial, keys, [True] * len(keys), out):
             sys.exit("could not write the tour's settings (needs a rooted emulator and the app under Twitch's own name)")
-        tour.on |= {k for k in keys if k not in tour.check_keys}
-        tour.checked |= {k for k in keys if k in tour.check_keys}
+        t.on |= {k for k in keys if k not in t.check_keys}
+        t.checked |= {k for k in keys if k in t.check_keys}
     rotation = (device.shell("settings", "get", "system", "accelerometer_rotation").strip(),
                 device.shell("settings", "get", "system", "user_rotation").strip())
     original_locale = app_locale(device, package)
     device.key("KEYCODE_WAKEUP")
     device.shell("settings", "put", "system", "screen_off_timeout", "1800000")
-    start = time.time()
-    device.adb("logcat", "-c")  # each screen's log starts with the tour, not with what ran before it
+    device.adb("logcat", "-c")
     try:
-        for index, language in enumerate(args.languages.split(",")):
-            tour.language = language
+        for language, steps in zip(languages, step_sets):
+            t.language = language
             app_locale(device, package, {"en": "en-US", "ja": "ja-JP"}.get(language, language))
             device.shell("am", "force-stop", package)
-            tour.run(STEPS if index == 0 or args.long else SECOND)
+            t.run(steps)
     finally:
         device.shell("wm", "size", "reset")
         device.shell("wm", "density", "reset")
@@ -1127,22 +1290,88 @@ def main(argv):
         device.shell("am", "force-stop", package)
         if args.apk:
             device.adb("uninstall", package)
-    contact_sheet(out, tour.results)
+    return t, debuggable
+
+
+def main(argv):
+    any_language()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("serial", help="one serial, or comma-separated serials to run languages in parallel")
+    parser.add_argument("apk", nargs="?")
+    parser.add_argument("out")
+    parser.add_argument("--package")
+    parser.add_argument("--signed-in", action="store_true")
+    parser.add_argument("--known", default=str(KNOWN))
+    parser.add_argument("--long", action="store_true")
+    parser.add_argument("--short", action="store_true", help="fast ~2 min sanity tour (settings top, Home, live stream, rotate, VOD)")
+    parser.add_argument("--no-profile", action="store_true")
+    parser.add_argument("--languages", default=None)
+    args = parser.parse_args(argv[1:])
+    if bool(args.apk) == bool(args.package):
+        sys.exit("give either the patched APK or --package")
+    out = pathlib.Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    serials = [s.strip() for s in args.serial.split(",") if s.strip()]
+    raw_langs = args.languages if args.languages is not None else ("en" if args.short else "en,ja")
+    languages = [lang.strip() for lang in raw_langs.split(",") if lang.strip()]
+    if args.short:
+        step_sets = [BUMP_STEPS for _ in languages]
+    else:
+        step_sets = [STEPS if index == 0 or args.long else SECOND for index in range(len(languages))]
+    start = time.time()
+    if len(serials) >= 2 and len(languages) >= 2 and args.apk:
+        # Parallelize languages across available emulators (e.g. en on 5578, ja on 5580 -> 2x faster, zero screens dropped).
+        buckets = [([], []) for _ in serials]
+        for idx, (lang, steps) in enumerate(zip(languages, step_sets)):
+            b = idx % len(serials)
+            buckets[b][0].append(lang)
+            buckets[b][1].append(steps)
+        with ThreadPoolExecutor(max_workers=len(serials)) as pool:
+            futs = [
+                (i, pool.submit(_run_on_serial, s, args, out / f"worker-{i}", langs, ssets))
+                for i, (s, (langs, ssets)) in enumerate(zip(serials, buckets)) if langs
+            ]
+            workers = [(i, fut.result()) for i, fut in futs]
+        all_results, all_ran, all_skipped, all_problems = [], [], [], []
+        views_ok, any_debuggable = True, False
+        features_on, checks_on = set(), set()
+        for i, (t, debuggable) in workers:
+            prefix = pathlib.Path(f"worker-{i}")
+            for r in t.results:
+                all_results.append(dict(r, shot=str(prefix / r["shot"])))
+            all_ran += t.ran
+            all_skipped += t.skipped
+            all_problems += t.problems
+            views_ok &= t.views_available
+            any_debuggable |= debuggable
+            features_on |= t.on
+            checks_on |= t.checked
+    else:
+        t, any_debuggable = _run_on_serial(serials[0], args, out, languages, step_sets)
+        all_results, all_ran, all_skipped, all_problems = t.results, t.ran, t.skipped, t.problems
+        views_ok, features_on, checks_on = t.views_available, t.on, t.checked
+    if any_debuggable and not views_ok:
+        all_problems.append(check.problem("tour", "device", "view_server",
+                                          "the view server did not answer on an emulator, so no layout was checked"))
+    for s in all_skipped:
+        all_problems.append(check.problem("skipped", f"{s['step']}@{s['language']}" if s["language"] != "en" else s["step"],
+                                          "step", s["why"]))
+    contact_sheet(out, all_results)
     known_path = pathlib.Path(args.known)
     known = check.read_known(known_path.read_text(encoding="utf-8")) if known_path.exists() else []
-    new, stale = check.judge(tour.problems, known, tour.ran)
-    report = {"screens": len(tour.results), "visited": tour.ran, "skipped": tour.skipped, "minutes": round((time.time() - start) / 60, 1),
-              "layoutChecks": tour.views_available, "featuresOn": sorted(tour.on), "checksOn": sorted(tour.checked),
-              "problems": tour.problems, "new": new, "stale": stale, "results": tour.results}
+    new, stale = check.judge(all_problems, known, all_ran)
+    report = {"screens": len(all_results), "visited": all_ran, "skipped": all_skipped, "minutes": round((time.time() - start) / 60, 1),
+              "layoutChecks": views_ok, "featuresOn": sorted(features_on), "checksOn": sorted(checks_on),
+              "problems": all_problems, "new": new, "stale": stale, "results": all_results}
     (out / "tour.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"screens checked: {len(tour.results)} ({len(set(tour.ran))} names), steps skipped: {len(tour.skipped)}, "
-          f"problems: {len(tour.problems)} ({len(new)} not in {known_path.name}), known lines not seen: {len(stale)}, "
-          f"layout checks: {'on' if tour.views_available else 'off (no view server)'}, {report['minutes']} min")
+    print(f"screens checked: {len(all_results)} ({len(set(all_ran))} names), steps skipped: {len(all_skipped)}, "
+          f"problems: {len(all_problems)} ({len(new)} not in {known_path.name}), known lines not seen: {len(stale)}, "
+          f"layout checks: {'on' if views_ok else 'off (no view server)'}, {report['minutes']} min")
     for p in new:
         print(f"  NEW {check.signature(p)}  {p['detail']}")
     for k in stale:
         print(f"  NOT SEEN {k['finding']} {k['pattern']}: remove it from {known_path.name} if it is fixed")
-    failed = bool(new or stale or not tour.results)
+    failed = bool(new or stale or not all_results)
     print("G13", "FAIL" if failed else "PASS")
     return 1 if failed else 0
 

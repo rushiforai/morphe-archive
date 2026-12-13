@@ -1,5 +1,6 @@
 /*
  * Copyright 2026 Morphe.
+ * Modified by lavin33, 2026-12-04
  * https://github.com/MorpheApp/morphe-patches
  *
  * Original hard forked code:
@@ -230,19 +231,17 @@ val lithoFilterPatch = bytecodePatch(
                 }
             }
 
-            // the looser ByteBuffer-field shape is only a fallback for
-            // YouTube 21.39 / YouTube Music 9.40; on older versions it also matches unrelated classes.
-            val protobufBufferLegacyMatch = ProtobufBufferReferenceLegacyFingerprint.matchOrNull()
-                ?: ProtobufBufferReferenceLegacyByteBufferFingerprint.match()
-
-            if (!isYouTubeMusic) {
-                // Legacy non-native buffer. Supported YT Music versions use the native Upb encode
-                // path exposed at component creation, so the old ByteBuffer hook is only needed
-                // for YouTube's hybrid runtime.
-                protobufBufferLegacyMatch.method.addInstruction(
-                    0,
-                    "invoke-static { p2 }, $EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR->setProtoBuffer(Ljava/nio/ByteBuffer;)V",
-                )
+            // YouTube hands the element itself to the filter (isFilteredElement) and encodes it on demand,
+            // so it has no use for the staged ByteBuffer, which YouTube 21.49 no longer has in its
+            // FlatBuffer table. Only YouTube Music reads the FlatBuffer table of the element, and
+            // YouTube Music 9.50 has no FlatBuffer elements left, so the match is null there.
+            // The looser ByteBuffer-field shape is only a fallback for YouTube Music 9.40;
+            // on older versions it also matches unrelated classes.
+            val protobufBufferLegacyMatch = if (isYouTubeMusic) {
+                ProtobufBufferReferenceLegacyFingerprint.matchOrNull()
+                    ?: ProtobufBufferReferenceLegacyByteBufferFingerprint.matchOrNull()
+            } else {
+                null
             }
 
             val protoBufferEncodeMethod = ProtobufBufferEncodeFingerprint.method
@@ -275,7 +274,7 @@ val lithoFilterPatch = bytecodePatch(
                 }
             }
 
-            val flatBufferElementReferences = if (isYouTubeMusic) {
+            val flatBufferElementReferences = if (isYouTubeMusic && protobufBufferLegacyMatch != null) {
                 val elementInterface = ComponentCreateFingerprint.method.parameterTypes[2].toString()
                 val flatBufferBaseClass = protobufBufferLegacyMatch.classDef
                 val byteBufferField = flatBufferBaseClass.fields.single {
@@ -452,6 +451,32 @@ val lithoFilterPatch = bytecodePatch(
                         invoke-static { v$identifierRegister, v$accessibilityIdRegister, v$accessibilityTextRegister, v$pathRegister, v$freeRegister }, $EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR->isFiltered(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/StringBuilder;Ljava/lang/Object;)Z
                         """
                     }
+                } else if (isYouTubeMusic) {
+                    // YouTube Music 9.50 only has UPB elements: an element of another type gets an empty buffer.
+                    """
+                    move-object/from16 v$bufferRegister, p3
+                    instance-of v$freeRegister, v$bufferRegister, ${protoBufferEncodeMethod.definingClass}
+                    if-eqz v$freeRegister, :missing_buffer
+                    check-cast v$bufferRegister, ${protoBufferEncodeMethod.definingClass}
+                    invoke-virtual { v$bufferRegister }, $protoBufferEncodeMethod
+                    move-result-object v$bufferRegister
+                    goto :set_direct_buffer
+
+                    :missing_buffer
+                    const/4 v$freeRegister, 0x0
+                    new-array v$bufferRegister, v$freeRegister, [B
+
+                    :set_direct_buffer
+                    invoke-static { v$bufferRegister }, $EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR->setDirectProtoBuffer([B)V
+
+                    move-object/from16 v$freeRegister, p2
+                    instance-of v$identifierRegister, v$freeRegister, ${conversionContextClass.type}
+                    if-eqz v$identifierRegister, :unfiltered
+
+                    iget-object v$identifierRegister, v$freeRegister, $conversionContextIdentifierField
+                    iget-object v$pathRegister, v$freeRegister, $conversionContextPathBuilderField
+                    invoke-static { v$identifierRegister, v$accessibilityIdRegister, v$accessibilityTextRegister, v$pathRegister, v$freeRegister }, $EXTENSION_LITHO_FILTER_CLASS_DESCRIPTOR->isFiltered(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/StringBuilder;Ljava/lang/Object;)Z
+                    """.trimIndent()
                 } else {
                     """
                     move-object/from16 v$freeRegister, p2

@@ -79,7 +79,7 @@ class ChatPopupsTest {
         val at = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == RAISE_SINK }
         assertEquals(5, at, "the hook goes right after the bound check, before the first gate")
         assertEquals(14, (after[at] as RegisterRangeInstruction).startRegister, "it reads the channel")
-        assertEquals(0, (after[at + 1] as OneRegisterInstruction).registerA, "the bound's own register holds the answer")
+        assertEquals(0, (after[at + 1] as OneRegisterInstruction).registerA, "the register the first gate overwrites holds the answer")
         assertEquals(Opcode.IF_NEZ, after[at + 2].opcode)
         // The jump lands on the raise's own importance read, past the gates.
         val target = after.take(at + 2).sumOf { it.codeUnits } + (after[at + 2] as OffsetInstruction).codeOffset
@@ -87,6 +87,19 @@ class ChatPopupsTest {
         assertEquals(after.take(raise).sumOf { it.codeUnits }, target)
         // Every original instruction is still there, in order.
         assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in at..at + 2 }.map { it.opcode })
+    }
+
+    /** 590 loads the 3 well before the compare, and its first gate overwrites a register the 3 isn't in. */
+    @Test fun aBoundLoadedEarlyStillFindsTheGates() {
+        val body = RAISE_BODY.replace("const/4 v0, 0x3\nif-lt v1, v0, :done", "if-lt v1, v10, :done")
+            .replace("const-string v0, \"chats_channel_banner_state\"", "const-string v0, \"chats_channel_banner_state\"\nconst/4 v10, 0x3")
+        assertEquals(listOf(SYNTHETIC_CHAT_RAISE), findChatChannelRaise(raiseClasses(body)).map { it.hookId() })
+        val method = chatRaiseMethod(body)
+        method.injectChatChannelRaise()
+        val after = method.code()
+        val at = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == RAISE_SINK }
+        assertEquals(5, at, "right after the compare")
+        assertEquals(0, (after[at + 1] as OneRegisterInstruction).registerA, "the first gate's register, not the bound's")
     }
 
     @Test fun theKeepHookReturnsNullBeforeTheRecreate() {
@@ -107,7 +120,9 @@ class ChatPopupsTest {
         val cases = mapOf(
             "no banner report" to RAISE_BODY.replace("chats_channel_banner_state", "something_else"),
             "the bound isn't 3" to RAISE_BODY.replace("const/4 v0, 0x3", "const/4 v0, 0x2"),
-            "the first gate leaves the bound's register alone" to RAISE_BODY.replace(GATE, "move-object v2, v4"),
+            "the first gate writes nothing" to RAISE_BODY.replace(GATE, "nop"),
+            "the first gate reads what it writes" to RAISE_BODY.replace(GATE, "add-int/lit8 v0, v0, 0x1"),
+            "the compare's register last took another value" to RAISE_BODY.replace("if-lt v1, v0, :done", "const/4 v0, 0x2\nif-lt v1, v0, :done"),
             "a jump lands on the first gate" to RAISE_BODY.replace(GATE, ":gate\n$GATE").replace("const-string v0,", "if-eqz v5, :gate\nconst-string v0,"),
             "a gate writes what the raise reads" to RAISE_BODY.replace(GATE, "$GATE\nconst/4 v9, 0x0"),
             "the channel changes in the gates" to RAISE_BODY.replace(GATE, "$GATE\nmove-object/from16 v14, v9"),

@@ -380,8 +380,8 @@ class SearchBarTest {
             val contract = assertNotNull(findCommunityInbox(classes), code)
             val render = contract.render
             val read = MutableMethod(render).communityReadSite(contract.capturedScope)
-            // 587 reads the list at 63 in its 21-register builder, and at 76 where the section builder's helpers are inlined.
-            assertEquals(if (render.implementation!!.registerCount == 22) 76 else 63, read, code)
+            // 589 reads the list at 60 in its 21-register builder, and at 76 where the section builder's helpers are inlined.
+            assertEquals(if (render.implementation!!.registerCount == 22) 76 else 60, read, code)
             fun community(method: MutableMethod) =
                 injectCommunityInbox(contract, method, communityStub(JOINED_COMMUNITY_ROW), communityStub(MAIN_INBOX_SCOPE))
             if (render.hookId() in sites) {

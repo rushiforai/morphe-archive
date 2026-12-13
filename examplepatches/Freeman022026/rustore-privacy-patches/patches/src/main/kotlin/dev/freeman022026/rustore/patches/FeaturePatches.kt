@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val UNIT_RESULT = """
-    sget-object v0, Lkv0/f0;->a:Lkv0/f0;
+    sget-object v0, Lvv0/f0;->a:Lvv0/f0;
     return-object v0
 """
 
@@ -26,12 +26,12 @@ private const val TRUE_RESULT = """
 """
 
 private const val EMPTY_LIST_RESULT = """
-    sget-object v0, Llv0/b0;->a:Llv0/b0;
+    sget-object v0, Lwv0/v;->a:Lwv0/v;
     return-object v0
 """
 
 private const val EMPTY_MAP_RESULT = """
-    sget-object v0, Llv0/c0;->a:Llv0/c0;
+    sget-object v0, Lwv0/w;->a:Lwv0/w;
     return-object v0
 """
 
@@ -191,12 +191,17 @@ val disableAnalyticsAndTrackersPatch = bytecodePatch(
         ).forEach { fingerprint ->
             fingerprint.method.addInstruction(0, "return-void")
         }
-        aboutSendLogsSampleEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
+        listOf(
+            aboutSendLogsSampleEnabledFingerprint,
+            powerMetricEnabledFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstructions(0, FALSE_RESULT)
+        }
 
         omicronNetworkRequestFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Ll51/e;->ERROR:Ll51/e;
+                sget-object v0, Lw51/e;->ERROR:Lw51/e;
                 return-object v0
             """
         )
@@ -308,7 +313,7 @@ val restrictBackgroundWorkAndServicesPatch = bytecodePatch(
         autoUpdateForegroundRestrictionFingerprint.method.apply {
             val foregroundRead = implementation!!.instructions.withIndex().single { (_, instruction) ->
                 instruction.opcode == Opcode.IGET_BOOLEAN &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lg03/c;->c:Z"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Le13/b;->c:Z"
             }
             val register = (foregroundRead.value as OneRegisterInstruction).registerA
             // Keep the existing update-permission and status checks.
@@ -337,7 +342,6 @@ val restrictBackgroundWorkAndServicesPatch = bytecodePatch(
         listOf(
             installIdentifierInitializerFingerprint,
             usageStatsInitializerFingerprint,
-            cancelSubscriptionInitializerFingerprint,
             remoteAnalyticsSchedulerFingerprint,
             remoteAnalyticsPeriodicSchedulerFingerprint,
             launcherIconScheduleFingerprint,
@@ -492,7 +496,7 @@ val blockRemoteNetworkPolicyPatch = bytecodePatch(
         networkPolicyConstructorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Lsq0/n;->a()Lsq0/d;
+                invoke-static {}, Ler0/o;->a()Ler0/d;
                 move-result-object p2
             """
         )

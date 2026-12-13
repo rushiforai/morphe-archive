@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changes
+
+* **Docs:** The README's install steps drop the note about 0.5.0's PineDrama 48.0.4 now that 0.6.0 is out.
+
+## 0.6.0 (2026-12-12)
+
 ### Features
 
 * Feed gestures are back under Feed screen > Gestures. `Double tap` picks what a double tap does, or nothing at all instead of PineDrama's like, and `Double tap by corner` gives each quarter of the video its own choice. `Long press` runs an action you pick, and `Seek from the edges` jumps back or forward when you hold the left or right side. `Swipe left` can open comments or do nothing instead of opening the creator's profile.
@@ -9,18 +15,27 @@
 * `Stop video looping` (Playback) stops a video at its end instead of starting it over.
 * `Stop analytics and tracking` (Privacy) stops PineDrama sending usage and crash reports to TikTok and the ad trackers it uses.
 * `Hide CAPTCHA popups` (Feed screen > Popups) skips the puzzle PineDrama shows while you're just browsing. A puzzle right after a like, follow or comment still shows, and so do sign-in and two-step checks.
-* `Keep unsent messages` (Inbox) keeps a message in your chat when the other person unsends it, and can mark it as unsent.
+* `Hide the risk control CAPTCHA` lets `Hide CAPTCHA popups` also skip the puzzle PineDrama's account safety check raises while you browse. SMS and two-step checks always show.
 * Those last three start off, and Morphe leaves their patches out of the default selection. Their rows carry a red ! with a plain line saying TikTok can see them and they might get your account banned, and the notice at the top of HushPine settings explains the mark.
 * `Hide the share prompt after a like` (Feed screen > Around the video) stops the bubble that asks you to share a video once you've liked it. It works in the feed and on videos you open from a profile, a sound or search.
+* `Clean full screen` (Playback) takes the Up next countdown and the title over each new episode off PineDrama's full screen view. In clear display the bottom bar stays hidden until you tap the video, and Android's status and navigation bars hide too. It starts off.
 
 ### Changes
 
-* The push delivery diagnostics count PineDrama's own push setup on 48.0.4 (registration, the FCM token and its upload, and messages received) instead of calling it unsupported.
-* **Tooling:** The verification probe's auto advance watch reads PineDrama 48.0.4's own names, so the audit gets a reading instead of a missing owner.
+* Retargeted to PineDrama 48.2.3 (version code 2024802030). All 112 patches apply to it. 48.0.4 isn't a target anymore, so update PineDrama before you repatch.
+* HushPine is built against Morphe patcher 2.9.0 now, so it needs Morphe Manager 2.11.0 or newer (morphe-desktop 2.7.0 from a computer). Older Managers won't load it.
+* The Feature Gate Lab's `AI Self` preset is gone, since newer PineDrama builds took its features out of the app.
+* The push delivery diagnostics count PineDrama's own push setup (registration, the FCM token and its upload, and messages received) instead of calling it unsupported.
+* **Tooling:** The verification probe reads PineDrama 48.2.3's own names in its auto advance watch and its feed, caption and popup probes, so the audit gets a reading instead of a missing owner.
+* **Tooling:** The source audit's checks for Keep list position, List search and tap to top, Episodes in full screen and Open on Home match their patch-applied line again.
+* **Tooling:** The retarget kit renames class names written without their semicolon, and its next steps name the gate catalog step.
+* **Tooling:** The checked smali helpers stop a patch when patcher 2.9.0 compiles a line to more instructions than the patch wrote, as they did when an older patcher dropped one.
+* **Docs:** `Look like the store app` says it can help when reward coins won't collect.
+* **Docs:** The README's install steps count 112 patches with 13 left to Expert mode, and `Disable telemetry` and both CAPTCHA patches are marked Expert mode only, since Manager doesn't pick them for you.
 * **Docs:** The README's install steps drop the notes about 0.4.0's older PineDrama and Manager versions now that 0.5.0 is out.
-* **Tooling:** Builds run on Gradle 9.9.3 with its checksum pinned, the Morphe settings plugin 2.2.0, Bouncy Castle 1.87, Guava 33.8.0 and annotation 1.11.0. The bundle's file times stay pinned under the new plugin, so building the same commit twice gives the same bytes.
+* **Tooling:** Builds run on Gradle 9.9.4 with its checksum pinned, the Morphe settings plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal, with patcher 2.9.0 from Maven Central), Bouncy Castle 1.87, Guava 33.8.0 and annotation 1.11.0. The bundle's file times stay pinned under the new plugin, so building the same commit twice gives the same bytes.
 * **Tooling:** The verification probe's inbox snapshot takes its member names from the extension, so a retarget moves both at once.
-* **Docs:** The README lists the nine new patches and names the four that might get an account banned. Its Privacy section adds localhost to the addresses in HushPine's code.
+* **Docs:** The README lists the nine new patches and names the three that might get an account banned. Its Privacy section adds localhost to the addresses in HushPine's code.
 
 ### Bug Fixes
 

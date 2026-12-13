@@ -27,11 +27,18 @@ public final class Settings {
   public static boolean enabled(String key) {
     if (!available(key)) return false;
     SharedPreferences p = preferences;
-    boolean fallback = key.equals("silent_typing") || key.equals("block_telemetry");
+    boolean fallback =
+        key.equals("silent_typing")
+            || key.equals("block_telemetry")
+            || key.equals("noise_suppression");
     return p == null ? fallback : p.getBoolean(key, fallback);
   }
 
   public static boolean silentTyping() {
     return enabled("silent_typing");
+  }
+
+  public static int identifier(Context context, String name, String defType) {
+    return context.getResources().getIdentifier(name, defType, context.getPackageName());
   }
 }

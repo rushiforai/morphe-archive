@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ayufa.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE_MODERN
 import app.ayufa.patches.youtube.shared.declareAyufaSettingsSwitches
+import app.ayufa.patches.youtube.video.playback.resumedPlaybackFixPatch
 
 private const val EXTENSION_CLASS = "Lapp/ayufa/extension/youtube/LiveChatClutterHider;"
 
@@ -65,12 +66,19 @@ val hideLiveChatClutterPatch = bytecodePatch(
     name = "Hide live chat clutter",
     description = "Hides the pinned message banner and poll cards in live chat. " +
         "Each can be toggled in Morphe settings (Ayufa patch settings) without re-patching. " +
-        "For YouTube 21.30.216.",
+        "For YouTube 21.35.448.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MODERN)
 
     dependsOn(hideLiveChatClutterSettingsPatch)
+
+    // Built-in workaround for the upstream resumed-from-history playback
+    // freeze. Not a feature of this patch: it rides along here because
+    // this is the patch that targets YouTube 21.35.448, so the fix is
+    // included by default in every build for that target. See
+    // ResumedPlaybackFixPatch.
+    dependsOn(resumedPlaybackFixPatch)
 
     extendWith("extensions/youtube.mpe")
 
@@ -127,7 +135,7 @@ val hideLiveChatClutterPatch = bytecodePatch(
         if (hookCount == 0) {
             throw PatchException(
                 "Hide live chat clutter: no target was found. " +
-                    "This patch was verified only for YouTube 21.30.216."
+                    "This patch was verified only for YouTube 21.35.448."
             )
         }
     }

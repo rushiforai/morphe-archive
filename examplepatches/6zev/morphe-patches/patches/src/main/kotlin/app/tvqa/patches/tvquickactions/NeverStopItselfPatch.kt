@@ -6,6 +6,7 @@
 
 package app.tvqa.patches.tvquickactions
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -33,9 +34,8 @@ private const val STOP_COMMAND = "am force-stop $OWN_PACKAGE"
 private const val STOP_RECENT_APPS = "$OWN_PACKAGE.STOP_RECENT_APPS"
 
 private const val ADB_SERVICE = "Ldev/vodik7/tvquickactions/services/AdbLibService;"
-private const val SHELL_HELPER = "Ldev/vodik7/tvquickactions/util/K;"
 private const val STRING = "Ljava/lang/String;"
-private const val STREAM = "LV3/j;"
+private const val INTENT = "Landroid/content/Intent;"
 private const val RECENT_APPS_LIST = "Ljava/util/concurrent/CopyOnWriteArrayList;"
 
 /**
@@ -98,27 +98,61 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnStopCommand() 
     val actionIndex = instructions.indexOfFirst { it.stringConstant() == RUN_COMMAND }
     if (actionIndex < 0) throw PatchException("Could not find the run command action")
 
-    // The request is handed to the method that runs it locally: the one place a command reaches
-    // the shell.
-    val runner = instructions.drop(actionIndex).asSequence()
+    // The runner is reached through a different path in each build, and the two builds disagree in
+    // two places at once:
+    //   3.9.0  onStartCommand -> v(Intent) -> C(String)
+    //   3.8.0  onStartCommand -> v(String)      (the Intent is read inline)
+    // so try the direct call first and fall back to the Intent handler. Whichever branch exists,
+    // only one of the two lookups can succeed.
+    val branch = instructions.drop(actionIndex)
+
+    val directRunner = branch.asSequence()
         .mapNotNull { it.methodCall() }
         .firstOrNull { call ->
             call.definingClass == ADB_SERVICE && call.returnType == "V" &&
                 call.parameterTypes.map { it.toString() } == listOf(STRING)
         }
-        ?: throw PatchException("Could not find where AdbLibService runs a command")
+
+    val runReference = directRunner ?: run {
+        val intentCall = branch.asSequence()
+            .mapNotNull { it.methodCall() }
+            .firstOrNull { call ->
+                call.definingClass == ADB_SERVICE && call.returnType == "V" &&
+                    call.parameterTypes.map { it.toString() } == listOf(INTENT)
+            }
+            ?: throw PatchException("Could not find the RUN_COMMAND handler")
+
+        val handler = service.methods.firstOrNull { method ->
+            method.name == intentCall.name &&
+                method.returnType.toString() == intentCall.returnType &&
+                method.parameterTypes.map { it.toString() } ==
+                intentCall.parameterTypes.map { it.toString() }
+        } ?: throw PatchException("Could not find the RUN_COMMAND handler body")
+
+        val handlerCalls = handler.implementation?.instructions?.toList()
+            ?: throw PatchException("The RUN_COMMAND handler has no body")
+
+        // The handler reads the "command" extra and forwards it; that forward is the runner.
+        handlerCalls.asSequence()
+            .mapNotNull { it.methodCall() }
+            .firstOrNull { call ->
+                call.definingClass == ADB_SERVICE && call.returnType == "V" &&
+                    call.parameterTypes.map { it.toString() } == listOf(STRING)
+            }
+            ?: throw PatchException("Could not find where AdbLibService runs a command")
+    }
 
     val run = service.methods.firstOrNull { method ->
-        method.name == runner.name && method.returnType.toString() == runner.returnType &&
+        method.name == runReference.name && method.returnType.toString() == runReference.returnType &&
             method.parameterTypes.map { it.toString() } ==
-            runner.parameterTypes.map { it.toString() }
+            runReference.parameterTypes.map { it.toString() }
     } ?: throw PatchException("Could not find the command runner")
 
     val implementation = run.implementation
         ?: throw PatchException("The command runner has no body")
 
-    // The last register is the command. v0 is a local, and the body's first instruction
-    // overwrites it, so it is free to compare with.
+    // The command is the last parameter, so it sits in the last register of the frame. v0/v1 are
+    // locals that the body's first instructions overwrite, so they are free to compare with.
     val command = implementation.registerCount - 1
     if (command < 2) throw PatchException("The command runner has no register to compare in")
 
@@ -139,26 +173,40 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnStopCommand() 
  * Drops a command that stops the app's own package in the shell helper the app uses for custom
  * "ADB command" actions, and records it under the `TVQA-GUARD` tag.
  *
- * That helper (`util.K.K`) opens the ADB shell itself instead of handing the command to
- * AdbLibService, so the guard there never sees such a command. It also runs after the app has
- * substituted the `{...}` variables of the action, which is the only point at which the command
- * that will run is known. `AdbLibService.t` is the same shell entry point for callers that use it
- * directly, and is covered for the same reason.
+ * That helper (`util/Q.S` in 3.9.0, logged as `AdbShellHelper`) opens the ADB shell itself instead
+ * of handing the command to AdbLibService, so the guard there never sees such a command. It also
+ * runs after the app has substituted the `{...}` variables of the action, which is the only point
+ * at which the command that will run is known.
  */
 private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnStopInShellHelpers() {
+    // The shell helper is obfuscated differently in every build (`util/K.K` in 3.8.0, `util/Q.S`
+    // in 3.9.0), more than one class logs under AdbShellHelper, and the return type that identifies
+    // it differs between the two (`LV3/j;` in 3.8.0, `LW3/k;` in 3.9.0). So match on the shape that
+    // never changed: a static method taking (Context, String) whose body reads a command string and
+    // returns an object. The name, the return type and the class are all resolved from the patch's
+    // own view of the app, and the guard is added to whichever one matches.
+    val commandSignature = listOf("Landroid/content/Context;", STRING)
+
+    val shellHelper = classDefByStrings("AdbShellHelper", StringComparisonType.EQUALS)
+        .firstOrNull { classDef ->
+            classDef.methods.any { method ->
+                method.returnType.toString().startsWith("L") &&
+                    method.parameterTypes.map { it.toString() } == commandSignature
+            }
+        }
+        ?: throw PatchException("Could not find the AdbShellHelper command runner")
+
+    val shellMethod = shellHelper.methods.first { method ->
+        method.returnType.toString().startsWith("L") &&
+            method.parameterTypes.map { it.toString() } == commandSignature
+    }
+
     dropOwnStopCommands(
-        owner = SHELL_HELPER,
-        name = "K",
+        owner = shellHelper.type.toString(),
+        name = shellMethod.name,
         parameters = listOf("Landroid/content/Context;", STRING),
         isStatic = true,
-        tag = "TVQA-GUARD/K.K",
-    )
-    dropOwnStopCommands(
-        owner = ADB_SERVICE,
-        name = "t",
-        parameters = listOf(STRING),
-        isStatic = false,
-        tag = "TVQA-GUARD/AdbLibService.t",
+        tag = "TVQA-GUARD/AdbShellHelper",
     )
 }
 
@@ -177,18 +225,19 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.dropOwnStopCommands(
     val classDef = mutableClassDefBy(owner)
     val method = classDef.methods.firstOrNull { method ->
         method.name == name &&
-            method.returnType.toString() == STREAM &&
+            method.returnType.toString().startsWith("L") &&
             method.parameterTypes.map { it.toString() } == parameters
     } ?: throw PatchException("Could not find $owner->$name")
 
     val implementation = method.implementation
         ?: throw PatchException("$owner->$name has no body")
 
-    // v0 is a local for both methods (the command is the last register, the parameters are at the
-    // top of the frame), and the body's first instruction overwrites it, so it is free to use.
+    // The command is the last parameter; the parameters sit at the top of the frame, so the last
+    // register of the frame is the command and every register below it is a local. The guard needs
+    // two locals for the comparison, and the body's first instructions overwrite them anyway.
     val parameterCount = parameters.size + if (isStatic) 0 else 1
-    if (implementation.registerCount - parameterCount < 1) {
-        throw PatchException("$owner->$name has no local register to compare in")
+    if (implementation.registerCount - parameterCount < 2) {
+        throw PatchException("$owner->$name has no local registers to compare in")
     }
 
     val command = implementation.registerCount - 1
@@ -198,8 +247,8 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.dropOwnStopCommands(
         """
             const-string v0, "$STOP_COMMAND"
             invoke-virtual {v$command, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-            move-result v0
-            if-eqz v0, :tvqa_guard
+            move-result v1
+            if-eqz v1, :tvqa_guard
             const-string v0, "$tag"
             invoke-static {v0, v$command}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
             const/4 v0, 0x0
@@ -212,6 +261,11 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.dropOwnStopCommands(
 /**
  * Takes the app out of the list of recent apps its own "stop recent apps" action works from, which
  * is the route the action takes when ADB is not in use.
+ *
+ * The list is built as `new CopyOnWriteArrayList(SOMETHING)` and then shrunk before it is
+ * iterated: `remove(pkg)` for the foreground app and `removeAll(V.P1)` for the ones the user
+ * excluded. The app's own package is inserted as one more `remove` right before the first
+ * `removeAll`, so it never survives into the iteration.
  */
 private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnPackageInRecentApps() {
     val receiver = classDefByStrings(STOP_RECENT_APPS).firstOrNull()
@@ -227,36 +281,51 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnPackageInRecen
         ?: throw PatchException("The recent apps code has no body")
 
     val instructions = implementation.instructions.toList()
-    val actionIndex = instructions.indexOfFirst { it.stringConstant() == STOP_RECENT_APPS }
 
-    // The list of apps to stop is built, the app itself is filtered out of it, and then it is
-    // iterated. The package is removed from the list just before that iteration.
-    val iteration = instructions.withIndex().firstOrNull { (index, instruction) ->
-        index > actionIndex && (instruction.methodCall()?.let {
-            it.name == "iterator" && it.definingClass == RECENT_APPS_LIST
+    // The list is the register of the CopyOnWriteArrayList constructor call.
+    val listCtorIndex = instructions.indexOfFirst { instruction ->
+        (instruction.methodCall()?.let {
+            it.name == "<init>" && it.definingClass == RECENT_APPS_LIST
         } == true)
-    } ?: throw PatchException("Could not find where the recent apps are iterated")
+    }
+    if (listCtorIndex < 0) throw PatchException("Could not find the recent apps list")
 
-    val list = iteration.value.registersUsed.firstOrNull()
+    val list = instructions[listCtorIndex].registersUsed.firstOrNull()
         ?: throw PatchException("Could not find the register holding the recent apps")
 
-    // The register the iteration call does not use, which the code before it has finished with:
-    // it held the collection the previous call removed, and is overwritten by the move-result
-    // below in the original code path anyway.
-    val scratch = if (list == 3) 4 else 3
-    if (scratch >= implementation.registerCount) {
-        throw PatchException("Could not find a register to remove the app with")
+    // Insert before the first removeAll (the excluded apps), or before the iteration.
+    val removeAllIndex = instructions.withIndex().firstOrNull { (index, instruction) ->
+        index > listCtorIndex && (instruction.methodCall()?.let {
+            it.name == "removeAll" && it.definingClass == RECENT_APPS_LIST
+        } == true)
+    }?.index
+        ?: instructions.withIndex().firstOrNull { (index, instruction) ->
+            index > listCtorIndex && (instruction.methodCall()?.let {
+                it.name == "iterator" && it.definingClass == RECENT_APPS_LIST
+            } == true)
+        }?.index
+        ?: throw PatchException("Could not find where the recent apps are iterated")
+
+    // The guard must not claim a register the method is still using - A3.z.a(Context, Intent) of
+    // 3.8.0 keeps Context in v0 for its whole body, and writing a string there makes the verifier
+    // reject the class with "type=Conflict". Here only the list is live, so the package string goes
+    // into the last two registers of the frame, which are dead locals and never parameters.
+    val lastLocal = implementation.registerCount - 1
+    val secondLocal = implementation.registerCount - 2
+    if (secondLocal < 0 || secondLocal == list || lastLocal == list) {
+        throw PatchException("The recent apps code has no free local register")
     }
 
     stopRecentApps.addInstructions(
-        iteration.index,
+        removeAllIndex,
         """
-            const-string v$scratch, "$OWN_PACKAGE"
-            invoke-virtual {v$list, v$scratch}, $RECENT_APPS_LIST->remove(Ljava/lang/Object;)Z
-            move-result v$scratch
+            const-string v$secondLocal, "$OWN_PACKAGE"
+            invoke-virtual {v$list, v$secondLocal}, $RECENT_APPS_LIST->remove(Ljava/lang/Object;)Z
+            move-result v$lastLocal
         """.trimIndent()
     )
 }
+
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.stringConstant() =
     ((this as? ReferenceInstruction)?.reference as? StringReference)?.string

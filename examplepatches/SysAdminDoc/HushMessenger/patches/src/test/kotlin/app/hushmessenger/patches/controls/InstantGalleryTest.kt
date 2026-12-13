@@ -27,211 +27,221 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The capture callback under its 354 name, which the synthetic profile keeps. */
+/** The capture callback and the frame builder under synthetic names, which the synthetic profile keeps. */
 internal const val SYNTHETIC_INSTANT_CAPTURE = "LX/VKB;->EKR(LX/2rP;)V"
+internal const val SYNTHETIC_INSTANT_BUILDER = "LX/T5d;->A00(LX/2rP;Z)LX/LOG;"
 
 private const val CAPTURE_OWNER = "LX/VKB;"
 private const val CAPTURE_RESULT = "LX/2rP;"
-private const val ARMV7_RESULT = "LX/2rp;"
+private const val FRAME_OWNER = "LX/T5d;"
 private const val SEND_OWNER = "LX/Tk7;"
-private const val SEND_ID = "LX/TkV;"
-private const val CROP_SPEC = "LX/Tj3;"
+private const val FRAME = "LX/LOG;"
+private const val PAIR = "LX/037;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
-private const val FRAME_GETTER = "LX/T5d;->A0S($CAPTURE_RESULT)$BITMAP"
-private const val ARMV7_GETTER = "$ARMV7_RESULT->A09()Ljava/lang/Object;"
+private const val HELPER = "$CAPTURE_OWNER->A00($CAPTURE_RESULT${CAPTURE_OWNER}Z)$PAIR"
+private const val RESULT_GETTER = "$CAPTURE_RESULT->A09()Ljava/lang/Object;"
+private const val STATIC_GETTER = "LX/T5e;->A0S($CAPTURE_RESULT)$BITMAP"
 private const val CAPTURE_CALL = "Lapp/hushmessenger/extension/InstantGallery;->capture(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)I"
 private const val FRAME_CALL = "Lapp/hushmessenger/extension/InstantGallery;->frame($BITMAP)$BITMAP"
 
-private fun staticRead(register: Int) = "invoke-static {p1}, $FRAME_GETTER\nmove-result-object v$register"
-private fun armv7Read(register: Int) = "invoke-virtual {p1}, $ARMV7_GETTER\nmove-result-object v$register\ncheck-cast v$register, $BITMAP"
-
-/**
- * EKR cut down from 354 (12 registers, so p0 is v10 and p1 v11): the send owner admits the capture or it returns, then
- * inside one try the photo is read and cropped, read again and recycled, and the recipe goes out. The try's handlers
- * log "photo_copy" on an OutOfMemoryError and drop the capture on any other Exception.
- */
-private fun captureBody(read: (Int) -> String = ::staticRead) = """
-    const/4 v9, 0x0
-    iget-object v8, p0, $CAPTURE_OWNER->A03:$SEND_OWNER
-    iget-object v7, p0, $CAPTURE_OWNER->A02:$SEND_ID
-    invoke-virtual {v8, v7}, $SEND_OWNER->A0T($SEND_ID)Z
-    move-result v0
+/** 589's M3k.FG2 cut down (7 registers, so p0 is v5 and p1 v6): it hands the result and itself to the helper, then posts what comes back. */
+private val CALLBACK_BODY = """
+    const/4 v0, 0x0
+    invoke-static {p0}, $CAPTURE_OWNER->A02($CAPTURE_OWNER)V
+    invoke-static {p1, p0, v0}, $HELPER
+    move-result-object v0
     if-eqz v0, :done
-    FIRST_READ
-    iget-object v1, p0, $CAPTURE_OWNER->A01:$CROP_SPEC
-    invoke-static {v5, v1}, $CAPTURE_OWNER->A00($BITMAP$CROP_SPEC)$BITMAP
-    move-result-object v1
-    SECOND_READ
-    invoke-virtual {v0}, $BITMAP->recycle()V
-    const-string v4, ""
-    new-instance v0, $INSTANT_CAPTURE_RECIPE
-    invoke-direct {v0, v4}, $INSTANT_CAPTURE_RECIPE-><init>(Ljava/lang/String;)V
-    iput-object v0, p0, $CAPTURE_OWNER->A04:$INSTANT_CAPTURE_RECIPE
-    return-void
-    move-exception v1
-    const-string v0, "$INSTANT_PHOTO_COPY"
-    invoke-static {v8, v0, v1}, $SEND_OWNER->A0J(${SEND_OWNER}Ljava/lang/String;Ljava/lang/Throwable;)V
-    invoke-virtual {v8, v7}, $SEND_OWNER->A0P($SEND_ID)V
-    return-void
-    invoke-virtual {v8, v7}, $SEND_OWNER->A0P($SEND_ID)V
-    return-void
+    iget-object v1, v0, $PAIR->first:Ljava/lang/Object;
+    invoke-static {v1}, $CAPTURE_OWNER->A01(Ljava/lang/Object;)V
     :done
     return-void
-""".trimIndent().replace("FIRST_READ", read(5)).replace("SECOND_READ", read(0))
+""".trimIndent()
 
-/** The smallest callback the patch can take: the read, the recipe and the log, with locals v0 and v1 only. */
-private val COMPACT_BODY = """
-    ONLY_READ
-    invoke-virtual {v1}, $BITMAP->recycle()V
-    const-string v1, ""
-    new-instance v0, $INSTANT_CAPTURE_RECIPE
-    invoke-direct {v0, v1}, $INSTANT_CAPTURE_RECIPE-><init>(Ljava/lang/String;)V
-    return-void
+/** 589's M3k.A00 cut down (8 registers, so p0 is v5): it copies the result into the builder call's range and builds the frame. */
+private val HELPER_BODY = """
+    move-object/from16 v1, p1
+    iget-object v3, v1, $CAPTURE_OWNER->A03:$SEND_OWNER
+    const/4 v4, 0x0
+    move-object v2, p0
+    invoke-static {v2, p2}, $SYNTHETIC_INSTANT_BUILDER
+    move-result-object v0
+    invoke-static {v0}, LX/AO9;->A10(Ljava/lang/Object;)$PAIR
+    move-result-object v0
+    return-object v0
     move-exception v1
     const-string v0, "$INSTANT_PHOTO_COPY"
-    return-void
-    return-void
-""".trimIndent().replace("ONLY_READ", staticRead(1))
+    invoke-static {v3, v0, v1}, $SEND_OWNER->A0X(${SEND_OWNER}Ljava/lang/String;Ljava/lang/Throwable;)V
+    return-object v4
+    invoke-static {v3}, $SEND_OWNER->A0I($SEND_OWNER)V
+    return-object v4
+""".trimIndent()
 
-private fun Instruction.isRead() = (this as? ReferenceInstruction)?.reference?.toString() in setOf(FRAME_GETTER, ARMV7_GETTER)
+private fun resultRead(register: String) = "invoke-virtual {p0}, $RESULT_GETTER\nmove-result-object $register\ncheck-cast $register, $BITMAP"
+
+/** 589's M47.A00 cut down (6 registers, so p0 is v4): one photo read on each of its two paths, the second into p0 itself. */
+private fun builderBody(read: (String) -> String = ::resultRead) = """
+    if-nez p1, :second
+    FIRST_READ
+    invoke-static {v2}, $FRAME_OWNER->A01($BITMAP)$FRAME
+    move-result-object v0
+    return-object v0
+    :second
+    SECOND_READ
+    invoke-static {p0}, $FRAME_OWNER->A01($BITMAP)$FRAME
+    move-result-object v0
+    return-object v0
+""".trimIndent().replace("FIRST_READ", read("v2")).replace("SECOND_READ", read("p0"))
+
+/** The same builder with neither read cast to a Bitmap, so it has no photo read. */
+private val NO_READ_BODY = builderBody().replace("check-cast v2, $BITMAP", "check-cast v2, Ljava/lang/String;")
+    .replace("check-cast p0, $BITMAP", "check-cast p0, Ljava/lang/String;")
+
+private fun callback(body: String = CALLBACK_BODY, id: String = SYNTHETIC_INSTANT_CAPTURE, registers: Int = 7,
+    flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value) = fixtureMethod(id, body, registers, flags)
 
 /**
- * The callback built from [body], with one try from a photo read ([from] picks which, the first by default) up to the
- * first return after it. Its handlers take an OutOfMemoryError at the move-exception and then [caught] right after
- * that handler's return, the way 587 lays EKR out.
+ * The helper built from [body], with one try from instruction [from] through its first return. Its handlers take an
+ * OutOfMemoryError at the move-exception and then [caught] right after that handler's return, the way 589 lays it out.
  */
-private fun capture(
-    body: String = captureBody(),
-    id: String = SYNTHETIC_INSTANT_CAPTURE,
-    registers: Int = 12,
-    flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-    caught: String? = "Ljava/lang/Exception;",
-    from: Int = 0,
-): MutableMethod {
-    val plain = fixtureMethod(id, body, registers, flags)
+private fun helper(body: String = HELPER_BODY, caught: String? = "Ljava/lang/Exception;", from: Int = 3): MutableMethod {
+    val plain = fixtureMethod(HELPER, body, 8, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
     val code = plain.implementation!!.instructions.toList()
     val address = IntArray(code.size + 1).also { for (i in code.indices) it[i + 1] = it[i] + code[i].codeUnits }
-    val start = code.indices.filter { code[it].isRead() }.getOrElse(from) { 0 }
-    val until = (start until code.size).first { code[it].opcode == Opcode.RETURN_VOID }
+    val until = (from until code.size).first { code[it].opcode == Opcode.RETURN_OBJECT } + 1
     val oom = code.indexOfFirst { it.opcode == Opcode.MOVE_EXCEPTION }
-    val failed = (oom until code.size).first { code[it].opcode == Opcode.RETURN_VOID } + 1
+    val failed = (oom until code.size).first { code[it].opcode == Opcode.RETURN_OBJECT } + 1
     val handlers = listOf(ImmutableExceptionHandler("Ljava/lang/OutOfMemoryError;", address[oom]), ImmutableExceptionHandler(caught, address[failed]))
     return MutableMethod(ImmutableMethod(plain.definingClass, plain.name, plain.parameters, plain.returnType, plain.accessFlags, null, null,
-        ImmutableMethodImplementation(registers, code, listOf(ImmutableTryBlock(address[start], address[until] - address[start], handlers)), null)))
+        ImmutableMethodImplementation(8, code, listOf(ImmutableTryBlock(address[from], address[until] - address[from], handlers)), null)))
 }
 
-private fun fixture(method: MutableMethod = capture()): List<MutableClass> = listOf(fixtureClass(method.definingClass, listOf(method)))
+private fun builder(body: String = builderBody()) =
+    fixtureMethod(SYNTHETIC_INSTANT_BUILDER, body, 6, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
-/** The capture handler on its own, for the complete discovery fixture. */
+private fun fixture(capture: MutableMethod = callback(), help: MutableMethod = helper(), build: MutableMethod? = builder()): List<MutableClass> =
+    listOfNotNull(fixtureClass(CAPTURE_OWNER, listOf(capture, help)), build?.let { fixtureClass(FRAME_OWNER, listOf(it)) })
+
+/** The callback, its helper and the frame builder, for the complete discovery fixture. */
 internal fun instantGalleryFixture(): List<MutableClass> = fixture()
 
 private fun Method.code() = implementation!!.instructions.toList()
 
-/** Whether the instruction at [index] sits in a try one of whose handlers takes an Exception. */
-private fun Method.caughtAt(index: Int): Boolean {
-    val address = code().take(index).sumOf { it.codeUnits }
-    return implementation!!.tryBlocks.any { block ->
-        address >= block.startCodeAddress && address < block.startCodeAddress + block.codeUnitCount &&
-            block.exceptionHandlers.any { it.exceptionType == null || it.exceptionType == "Ljava/lang/Exception;" }
-    }
-}
-
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
+
+private val BOTH = listOf(SYNTHETIC_INSTANT_CAPTURE, SYNTHETIC_INSTANT_BUILDER)
 
 class InstantGalleryTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INSTANT_GALLERY)
+    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INSTANT_GALLERY).map { it.hookId() }
 
-    @Test fun findsTheCaptureCallback() {
-        assertEquals(listOf(SYNTHETIC_INSTANT_CAPTURE), found(fixture()).map { it.hookId() })
+    @Test fun findsTheCaptureCallbackAndItsFrameBuilder() {
+        assertEquals(BOTH, found(fixture()))
         validateControls(mirroredControls(fixture()), setOf(INSTANT_GALLERY))
-        assertEquals(setOf(SYNTHETIC_INSTANT_CAPTURE), SYNTHETIC_PROFILE.hooks.getValue(INSTANT_GALLERY))
-        assertEquals(setOf("LX/S4K;->Eut(LX/2Wr;)V"), BASE_PROFILE.hooks.getValue(INSTANT_GALLERY))
-        assertEquals(listOf(InstantFrameRead(8, 5), InstantFrameRead(13, 0)), capture().validateInstantGallery())
+        assertEquals(BOTH.toSet(), SYNTHETIC_PROFILE.hooks.getValue(INSTANT_GALLERY))
+        assertEquals(setOf("LX/SGI;->FPc(LX/2kQ;)V", "LX/SGX;->A00(LX/2kQ;LX/S4z;LX/Rgb;LX/RMf;JZZZ)LX/RGQ;"),
+            BASE_PROFILE.hooks.getValue(INSTANT_GALLERY))
+        assertEquals(listOf(InstantFrameRead(4, 2), InstantFrameRead(10, 4)), builder().validateInstantGallery())
+        assertEquals(emptyList(), callback().validateInstantGallery())
     }
 
-    // armv7 reads the photo through the result's own getter and a cast.
-    @Test fun findsTheArmv7Reads() {
-        val method = capture(captureBody(::armv7Read).replace(CAPTURE_RESULT, ARMV7_RESULT), "LX/MNd;->EKq($ARMV7_RESULT)V")
-        assertEquals(listOf("LX/MNd;->EKq($ARMV7_RESULT)V"), found(fixture(method)).map { it.hookId() })
-        assertEquals(listOf(InstantFrameRead(9, 5), InstantFrameRead(15, 0)), method.validateInstantGallery())
+    // 588's arm64 builds read the photo through a static getter handed the result, and Redex may bring that back.
+    @Test fun aStaticGetterReadIsSwappedToo() {
+        val build = builder(builderBody { "invoke-static {p0}, $STATIC_GETTER\nmove-result-object $it" })
+        assertEquals(BOTH, found(fixture(build = build)))
+        assertEquals(listOf(InstantFrameRead(3, 2), InstantFrameRead(8, 4)), build.validateInstantGallery())
     }
 
     // Three locals are enough for the entry check, even when the callback itself uses two.
-    @Test fun aCompactCallbackWithThreeLocalsIsTaken() {
-        val method = capture(COMPACT_BODY, registers = 5)
-        assertEquals(listOf(SYNTHETIC_INSTANT_CAPTURE), found(fixture(method)).map { it.hookId() })
-        assertEquals(listOf(InstantFrameRead(2, 1)), method.validateInstantGallery())
+    @Test fun aCallbackWithThreeLocalsIsTaken() {
+        val capture = callback(registers = 5)
+        assertEquals(BOTH, found(fixture(capture)))
+        assertEquals(emptyList(), capture.validateInstantGallery())
     }
 
     @Test fun lookalikesAreNotFound() {
         val cases = mapOf(
-            "no photo_copy log" to capture(captureBody().replace("\"$INSTANT_PHOTO_COPY\"", "\"photo_paste\"")),
-            "no capture recipe" to capture(captureBody().replace(INSTANT_CAPTURE_RECIPE, "LX/Zq1;")),
-            "a static method" to capture(captureBody().replace("{p1}", "{p0}"), flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
-            "two parameters" to capture(id = "$CAPTURE_OWNER->EKR(${CAPTURE_RESULT}I)V", registers = 13),
-            "a result that isn't an object" to capture(id = "$CAPTURE_OWNER->EKR(I)V"),
-            "a value returned" to capture(id = "$CAPTURE_OWNER->EKR($CAPTURE_RESULT)Z"),
+            "no photo_copy log" to fixture(help = helper(HELPER_BODY.replace("\"$INSTANT_PHOTO_COPY\"", "\"photo_paste\""))),
+            "a static callback" to fixture(callback(CALLBACK_BODY.replace("p1", "p0"), flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)),
+            "two parameters" to fixture(callback(id = "$CAPTURE_OWNER->EKR(${CAPTURE_RESULT}I)V", registers = 8)),
+            "a value returned" to fixture(callback(id = "$CAPTURE_OWNER->EKR($CAPTURE_RESULT)Z")),
+            "a helper of another class" to fixture(callback(CALLBACK_BODY.replace(HELPER, "LX/VKC;->A00($CAPTURE_RESULT${CAPTURE_OWNER}Z)$PAIR"))),
+            "the helper handed this first" to fixture(callback(CALLBACK_BODY.replace("{p1, p0, v0}", "{p0, p1, v0}"))),
+            "the builder call outside the try" to fixture(help = helper(from = 5)),
+            "a handler for less than Exception" to fixture(help = helper(caught = "Ljava/lang/IllegalArgumentException;")),
+            "the builder handed something else" to fixture(help = helper(HELPER_BODY.replace("move-object v2, p0", "move-object v2, v3"))),
+            "no builder in the dex" to fixture(build = null),
         )
-        for ((case, method) in cases) {
-            assertTrue(found(fixture(method)).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(fixture(method)), setOf(INSTANT_GALLERY)) }
+        for ((case, classes) in cases) {
+            assertTrue(found(classes).isEmpty(), case)
+            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INSTANT_GALLERY)) }
         }
     }
 
-    // A callback whose reads can't all be swapped and dropped through Messenger's own handler gets no hook, and
-    // CompatReport refuses the build the same way (found() checks the two agree).
-    @Test fun aCallbackOfAnotherShapeIsRefused() {
-        val cases = mapOf(
-            "the first read outside the try" to capture(from = 1),
-            "a handler for less than Exception" to capture(caught = "Ljava/lang/IllegalArgumentException;"),
-            "no photo read" to capture(captureBody().replace("invoke-static {p1}, $FRAME_GETTER", "invoke-static {p0}, LX/T5d;->A0S($CAPTURE_OWNER)$BITMAP")),
-            "five photo reads" to capture(captureBody().replace("invoke-virtual {v0}, $BITMAP->recycle()V",
-                listOf(2, 3, 4).joinToString("\n") { staticRead(it) } + "\ninvoke-virtual {v0}, $BITMAP->recycle()V")),
-            "a branch to the start" to capture(":start\n" + captureBody().replace(":done\nreturn-void", ":done\ngoto :start")),
-            "a branch onto a read's end" to capture(captureBody().replace("if-eqz v0, :done", "if-nez v9, :cropped\nif-eqz v0, :done")
-                .replace("iget-object v1, p0, $CAPTURE_OWNER->A01", ":cropped\niget-object v1, p0, $CAPTURE_OWNER->A01")),
-            "two locals" to capture(COMPACT_BODY, registers = 4),
+    // A callback or builder the patch can't take as it is gets refused, and CompatReport refuses the build the same way
+    // (found() checks the two agree).
+    @Test fun anotherShapeIsRefused() {
+        val fiveReads = builder(builderBody { register ->
+            if (register == "v2") listOf("v1", "v1", "v1", "v2").joinToString("\n") { resultRead(it) } else resultRead(register)
+        })
+        val landing = builder(builderBody().replace("if-nez p1, :second", "if-nez p1, :second\nif-eqz v0, :read_end")
+            .replace("invoke-static {v2}, ", ":read_end\ninvoke-static {v2}, "))
+        val noRead = builder(NO_READ_BODY)
+        val twoLocals = callback(registers = 4)
+        val looped = callback(":start\n" + CALLBACK_BODY.replace(":done\nreturn-void", ":done\ngoto :start"))
+        val cases = listOf(
+            Triple("no photo read", fixture(build = noRead), noRead),
+            Triple("five photo reads", fixture(build = fiveReads), fiveReads),
+            Triple("a branch onto a read's end", fixture(build = landing), landing),
+            Triple("two locals", fixture(twoLocals), twoLocals),
+            Triple("a branch to the start", fixture(looped), looped),
         )
-        for ((case, method) in cases) {
-            assertEquals(listOf(SYNTHETIC_INSTANT_CAPTURE), found(fixture(method)).map { it.hookId() }, case)
-            assertFailsWith<PatchException>(case) { method.validateInstantGallery() }
+        for ((case, classes, bad) in cases) {
+            assertEquals(BOTH, found(classes), case)
+            assertFailsWith<PatchException>(case) { bad.validateInstantGallery() }
         }
     }
 
     @Test fun theCaptureAsksFirstAndEachReadGoesThroughTheExtension() {
-        val method = capture()
-        val before = method.code()
-        injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(method)))
-        val code = method.code()
+        val capture = callback()
+        val build = builder()
+        val before = capture.code()
+        val stock = build.code()
+        injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(capture, build)))
+        val code = capture.code()
         assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
             Opcode.IF_EQZ, Opcode.RETURN_VOID), code.take(7).map { it.opcode })
-        assertEquals(listOf(0 to 10, 1 to 11), code.take(2).map { (it as TwoRegisterInstruction).registerA to it.registerB })
+        assertEquals(listOf(0 to 5, 1 to 6), code.take(2).map { (it as TwoRegisterInstruction).registerA to it.registerB })
         assertEquals("EKR", ((code[2] as ReferenceInstruction).reference as StringReference).string)
         assertEquals(CAPTURE_CALL, code[3].reference())
         // Off, Pause and safe mode fall through to the stock first instruction.
         assertEquals(7, code.branchTarget(5))
-        // Each read hands its photo to the extension, in the read's own register, before anything uses it.
-        for ((at, register) in listOf(8 + 7 to 5, 13 + 9 to 0)) {
-            val call = code[at] as RegisterRangeInstruction
-            assertEquals(FRAME_CALL, code[at].reference())
+        assertEquals(before.map { it.opcode }, code.drop(7).map { it.opcode })
+        // Each read hands its photo to the extension, in the read's own register, before anything uses it. A back-out
+        // throws from here into the helper's own drop of the capture.
+        val frames = build.code()
+        for ((at, register) in listOf(4 to 2, 12 to 4)) {
+            val call = frames[at] as RegisterRangeInstruction
+            assertEquals(FRAME_CALL, frames[at].reference())
             assertEquals(register to 1, call.startRegister to call.registerCount)
-            assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
-            assertEquals(register, (code[at + 1] as OneRegisterInstruction).registerA)
-            // A back-out throws from here into Messenger's own drop of the capture.
-            assertTrue(method.caughtAt(at), "frame call at $at")
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, frames[at + 1].opcode)
+            assertEquals(register, (frames[at + 1] as OneRegisterInstruction).registerA)
         }
-        assertEquals(before.map { it.opcode }, (code.drop(7).take(8) + code.drop(17).take(5) + code.drop(24)).map { it.opcode })
+        assertEquals(stock.map { it.opcode }, (frames.take(4) + frames.subList(6, 12) + frames.drop(14)).map { it.opcode })
+        // The stock branch to the second path still lands on its read.
+        assertEquals(9, frames.branchTarget(0))
     }
 
-    @Test fun aRefusedCallbackIsLeftAsItWas() {
-        val bad = capture(from = 1)
-        val before = bad.code()
-        assertFailsWith<PatchException> { injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(bad))) }
-        assertEquals(before, bad.code())
+    @Test fun aRefusedBuilderLeavesBothAsTheyWere() {
+        val capture = callback()
+        val bad = builder(NO_READ_BODY)
+        val before = capture.code()
+        val stock = bad.code()
+        assertFailsWith<PatchException> { injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(capture, bad))) }
+        assertEquals(before, capture.code())
+        assertEquals(stock, bad.code())
     }
 
     @Test fun everySupportedBuildSwapsEachPhotoRead() {
@@ -247,18 +257,23 @@ class InstantGalleryTest {
             val hooks = findInstantGallery(classes)
             assertEquals(activeProfile.hooks.getValue(INSTANT_GALLERY), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(INSTANT_GALLERY to hooks), setOf(INSTANT_GALLERY))
-            val method = MutableMethod(hooks.single())
-            val before = method.code()
-            val reads = method.validateInstantGallery()
-            assertEquals(3, reads.size, code)
-            method.injectInstantGallery()
-            val after = method.code()
-            assertEquals(CAPTURE_CALL, after[3].reference(), code)
-            val frames = after.indices.filter { after[it].reference() == FRAME_CALL }
-            assertEquals(reads.map { it.register }, frames.map { (after[it] as RegisterRangeInstruction).startRegister }, code)
-            assertTrue(frames.all { method.caughtAt(it) }, code)
-            val stock = after.drop(7).filterIndexed { i, _ -> (i + 7) !in frames.flatMap { listOf(it, it + 1) } }
-            assertEquals(before.map { it.opcode }.filter { it != Opcode.NOP }, stock.map { it.opcode }.filter { it != Opcode.NOP }, code)
+            assertEquals(1, hooks.count { AccessFlags.STATIC.isSet(it.accessFlags) }, code)
+            for (hook in hooks) {
+                val method = MutableMethod(hook)
+                val before = method.code().map { it.opcode }.filter { it != Opcode.NOP }
+                val reads = method.validateInstantGallery()
+                method.injectInstantGallery()
+                val after = method.code()
+                if (!AccessFlags.STATIC.isSet(hook.accessFlags)) {
+                    assertEquals(CAPTURE_CALL, after[3].reference(), code)
+                    assertEquals(before, after.drop(7).map { it.opcode }.filter { it != Opcode.NOP }, code)
+                    continue
+                }
+                val frames = after.indices.filter { after[it].reference() == FRAME_CALL }
+                assertEquals(reads.sortedBy { it.at }.map { it.register }, frames.map { (after[it] as RegisterRangeInstruction).startRegister }, code)
+                val kept = after.filterIndexed { i, _ -> i !in frames.flatMap { listOf(it, it + 1) } }
+                assertEquals(before, kept.map { it.opcode }.filter { it != Opcode.NOP }, code)
+            }
         }
     }
 }

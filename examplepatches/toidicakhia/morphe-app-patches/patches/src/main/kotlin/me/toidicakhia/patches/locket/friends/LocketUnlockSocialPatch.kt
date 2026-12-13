@@ -10,7 +10,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Unlocks Groups chat/creation, Rollcall and Birthday frames in 2.2.0.
+ * Unlocks Groups chat/creation, Rollcall and Birthday frames in 2.2.3.
  *
  * The native gates read `groups_feature_mode` ("enabled" allows creation),
  * `android_rollcall_enabled` and the `birthday_feature_config` JSON

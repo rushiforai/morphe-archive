@@ -93,7 +93,11 @@ public final class LocketBridgeDispatcher {
     private static Runnable pendingAvatarLongPress;
     private static Runnable pendingCopyLongPress;
     private static Runnable pendingHubLongPress;
+    private static float twoFingerStartSpan;
+    private static float twoFingerStartCenterX;
+    private static float twoFingerStartCenterY;
     private static final long HUB_TWO_FINGER_HOLD_MS = 650L;
+    private static final float TWO_FINGER_MOVE_CANCEL_DP = 12f;
     private static final Object GROUP_UNREAD_LOCK = new Object();
 
     private LocketBridgeDispatcher() {
@@ -555,6 +559,26 @@ public final class LocketBridgeDispatcher {
             return;
         }
         if (action == MotionEvent.ACTION_MOVE) {
+            if (pendingHubLongPress != null) {
+                if (event.getPointerCount() != 2) {
+                    cancelPendingHubLongPress();
+                } else {
+                    float x0 = event.getX(0);
+                    float y0 = event.getY(0);
+                    float x1 = event.getX(1);
+                    float y1 = event.getY(1);
+                    float currentSpan = (float) Math.hypot(x1 - x0, y1 - y0);
+                    float centerX = (x0 + x1) * 0.5f;
+                    float centerY = (y0 + y1) * 0.5f;
+                    float maxMove = TWO_FINGER_MOVE_CANCEL_DP * touchDensity;
+                    float dcx = centerX - twoFingerStartCenterX;
+                    float dcy = centerY - twoFingerStartCenterY;
+                    if (Math.abs(currentSpan - twoFingerStartSpan) > maxMove
+                            || (dcx * dcx + dcy * dcy) > (maxMove * maxMove)) {
+                        cancelPendingHubLongPress();
+                    }
+                }
+            }
             if (!touchActive) {
                 return;
             }
@@ -576,7 +600,17 @@ public final class LocketBridgeDispatcher {
             touchUpUptimeMs = SystemClock.uptimeMillis();
             cancelPendingAvatarLongPress();
             cancelPendingCopyLongPress();
-            if (action == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 2 && activity != null) {
+            if (action == MotionEvent.ACTION_POINTER_DOWN
+                    && event.getPointerCount() == 2
+                    && activity != null
+                    && LocketPatchesSettings.isTwoFingerHubGestureEnabled()) {
+                float x0 = event.getX(0);
+                float y0 = event.getY(0);
+                float x1 = event.getX(1);
+                float y1 = event.getY(1);
+                twoFingerStartSpan = (float) Math.hypot(x1 - x0, y1 - y0);
+                twoFingerStartCenterX = (x0 + x1) * 0.5f;
+                twoFingerStartCenterY = (y0 + y1) * 0.5f;
                 scheduleTwoFingerHubOpen(activity);
             } else {
                 cancelPendingHubLongPress();

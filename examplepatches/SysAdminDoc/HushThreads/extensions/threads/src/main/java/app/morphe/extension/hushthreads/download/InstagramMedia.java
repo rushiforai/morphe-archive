@@ -54,6 +54,26 @@ public final class InstagramMedia {
         return null;
     }
 
+    /** A Media's own text, with its mentions and links, as the schema keeps it: read with {@link #textBody}. */
+    public static Object postText(Object media) {
+        return null;
+    }
+
+    /** What a post's text from {@link #postText} says. */
+    public static String textBody(Object text) {
+        return null;
+    }
+
+    /** A Media's {@code caption}: read with {@link #captionText}. */
+    public static Object postCaption(Object media) {
+        return null;
+    }
+
+    /** What a caption from {@link #postCaption} says: its {@code text}. */
+    public static String captionText(Object caption) {
+        return null;
+    }
+
     /** A video version's {@code url}. */
     public static String versionUrl(Object version) {
         return null;

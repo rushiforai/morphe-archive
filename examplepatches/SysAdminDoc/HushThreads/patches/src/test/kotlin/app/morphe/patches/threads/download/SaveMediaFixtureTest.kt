@@ -17,6 +17,10 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.threads.comments.CAPTION_FIELD
+import app.morphe.patches.threads.comments.COMMENTS
+import app.morphe.patches.threads.comments.TEXT_WITH_ENTITIES
+import app.morphe.patches.threads.comments.filterCommentsClasses
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.threads.misc.extension.holdsNote
 import app.morphe.patches.threads.misc.settings.FUNCTION0
@@ -31,7 +35,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -208,6 +215,64 @@ class SaveMediaFixtureTest {
         }
     }
 
+    /**
+     * The text file's reads, found apart from the patch: the post's text is the one field of its data
+     * holding a text with entities, read out through that text's one String getter, and its caption is
+     * the field the post's model hands out for "caption", read out through the getter its Pando models
+     * read "text" with. Save writes these itself, so Filter comments' own reads stay empty.
+     */
+    @Test
+    fun `each declared build reads a post's text and caption for the text file without Filter comments`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val where = build.name
+            val fixture = fixture(build)
+            val classes = fixture.classes.associateBy { it.type }
+            val models = TreeModelFixtures.of(build)
+            val holder = models.holder(fixture.post)
+            val data = models.data(fixture.post)
+            val text = classes.getValue(holder).fields.single {
+                it.type == TEXT_WITH_ENTITIES && !AccessFlags.STATIC.isSet(it.accessFlags)
+            }.let { "$holder->${it.name}:${it.type}" }
+            val textGetter = classes.getValue(TEXT_WITH_ENTITIES).methods.single { it.parameterTypes.isEmpty() && it.returnType == STRING }
+            val caption = models.field(fixture.post, CAPTION_FIELD)
+            val captionModels = classes.values.filter { caption.type in it.interfaces }
+            assertTrue("$where: the caption's Pando models", captionModels.isNotEmpty())
+            val captionGetter = classes.getValue(caption.type).methods.single { method ->
+                method.parameterTypes.isEmpty() && method.returnType == STRING && captionModels.any { model ->
+                    model.methods.any { it.name == method.name && it.parameterTypes.isEmpty() && it.readsPandoText() }
+                }
+            }
+
+            val context = context(fixture)
+            saveMediaPatch.execute(context)
+            val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.associateBy { it.name }
+            fun written(name: String): List<Pair<Opcode, String?>> {
+                val body = bridge.getValue(name).body().take(4)
+                val p0 = bridge.getValue(name).implementation!!.registerCount - 1
+                assertEquals("$where: $name works in its argument's register alone", setOf(p0), body.flatMap { it.used() }.toSet())
+                return body.map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() }
+            }
+            assertEquals("$where: the post's text", listOf(
+                Opcode.CHECK_CAST to fixture.post, Opcode.IGET_OBJECT to data, Opcode.IGET_OBJECT to text, Opcode.RETURN_OBJECT to null,
+            ), written("postText"))
+            assertEquals("$where: what the text says", listOf(
+                Opcode.CHECK_CAST to TEXT_WITH_ENTITIES, Opcode.INVOKE_INTERFACE to "$TEXT_WITH_ENTITIES->${textGetter.name}()$STRING",
+                Opcode.MOVE_RESULT_OBJECT to null, Opcode.RETURN_OBJECT to null,
+            ), written("textBody"))
+            assertEquals("$where: the post's caption", listOf(
+                Opcode.CHECK_CAST to fixture.post, Opcode.IGET_OBJECT to data, Opcode.IGET_OBJECT to caption.toString(), Opcode.RETURN_OBJECT to null,
+            ), written("postCaption"))
+            assertEquals("$where: what the caption says", listOf(
+                Opcode.CHECK_CAST to caption.type, Opcode.INVOKE_INTERFACE to "${caption.type}->${captionGetter.name}()$STRING",
+                Opcode.MOVE_RESULT_OBJECT to null, Opcode.RETURN_OBJECT to null,
+            ), written("captionText"))
+            for (stub in listOf("mediaText", "mediaCaption")) {
+                val body = context.mutableClassDefBy(COMMENTS).methods.single { it.name == stub }.body()
+                assertTrue("$where: Save wrote Filter comments' $stub", body.none { it is ReferenceInstruction })
+            }
+        }
+    }
+
     @Test
     fun `a build whose post writer is gone is refused before anything changes`() {
         val fixture = fixture(Fixtures.declaredBuilds().first())
@@ -365,7 +430,9 @@ class SaveMediaFixtureTest {
         val clickTypes = read.getValue(click).methods.flatMap { m -> m.body().flatMap { it.types() } }.toSet() - read.keys
         val interfaces = linkedPosts.flatMap { read.getValue(it).interfaces }.toSet() - read.keys
         val more = FixtureDex.classes(build, clickTypes + interfaces + mediaHash - read.keys)
-        Fixture((found + read.values + more.values).distinctBy { it.type }, menu, copyLink, click, models.post)
+        // The post's text and caption, with the caption's Pando models, for the text file's reads.
+        val text = filterCommentsClasses(build, setOf(TEXT_WITH_ENTITIES))
+        Fixture((found + read.values + more.values + text.values).distinctBy { it.type }, menu, copyLink, click, models.post)
     }
 
     private fun Instruction.types(): List<String> = when (val reference = (this as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference) {
@@ -408,6 +475,19 @@ class SaveMediaFixtureTest {
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
+    /** Every register an instruction names, in its two-, one-, five-register or range form. */
+    private fun Instruction.used(): List<Int> = when (this) {
+        is TwoRegisterInstruction -> listOf(registerA, registerB)
+        is OneRegisterInstruction -> listOf(registerA)
+        else -> registers()
+    }
+
+    /** Whether this reads Pando's String "text" by the hash of that name, and nothing else. */
+    private fun Method.readsPandoText() = body().let { body ->
+        body.size == 4 && body[0].opcode == Opcode.CONST && (body[0] as NarrowLiteralInstruction).narrowLiteral == "text".hashCode() &&
+            body[1].method()?.name == "getStringValueByHashCode"
+    }
+
     private fun MethodReference.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
     private fun List<Instruction>.code() = filter { it.opcode != Opcode.NOP }
@@ -423,7 +503,10 @@ class SaveMediaFixtureTest {
             "versionUrl", "versionWidth", "versionHeight",
             "imageVersions", "imageCandidates", "candidateUrl", "candidateWidth", "candidateHeight",
             "textPostInfo", "linkedInlineMedia", "shareInfo", "quotedAttachmentPost", "repostedPost", "quotedPost",
+            "postText", "textBody", "postCaption", "captionText",
         )
+
+        const val STRING = "Ljava/lang/String;"
 
         /** Read off each build by hand: the menu lambda, its post and controller, and how Copy link's click closes the menu. */
         val EXPECTED = mapOf(

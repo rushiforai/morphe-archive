@@ -288,9 +288,10 @@ final class MiniApp {
     /**
      * What the app does for the posts of a page: it asks for all of them by id, 35 at a
      * time. An answer with an empty place in it, or with a post that is kept from the
-     * signed-in person, is thrown away whole. Of the rest it takes up the posts
-     * themselves and passes over anything else, such as the shell of a deleted post:
-     * it does not ask what that shell is the shell of.
+     * signed-in person, is thrown away whole, and so is one that has no {@code data}.
+     * (One that holds no posts at all is not: the app takes it as it is.) Of the rest it
+     * takes up the posts themselves and passes over anything else, such as the shell of
+     * a deleted post: it does not ask what that shell is the shell of.
      */
     void learn(List<String> ids) throws Exception {
         for (int from = 0; from < ids.size(); from += 35) {
@@ -301,7 +302,8 @@ final class MiniApp {
                 JSONObject root = response.isSuccessful() ? new JSONObject(text) : new JSONObject();
                 JSONObject data = root.optJSONObject("data");
                 JSONArray list = data == null ? null : data.optJSONArray("postsInfoByIds");
-                boolean good = response.isSuccessful() && list != null && list.length() > 0;
+                if (list == null) list = new JSONArray();
+                boolean good = response.isSuccessful() && data != null;
                 for (int i = 0; good && i < list.length(); i++) {
                     JSONObject post = list.optJSONObject(i);
                     if (post == null || "UnavailablePost".equals(post.optString("__typename"))) good = false;

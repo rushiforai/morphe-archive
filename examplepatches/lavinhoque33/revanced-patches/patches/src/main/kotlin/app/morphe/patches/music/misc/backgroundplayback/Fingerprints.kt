@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -106,6 +107,29 @@ internal object KidsBackgroundPlaybackPolicyControllerFingerprint : Fingerprint(
     parameters = listOf("I", "L", "Z"),
     filters = listOf(
         literal(45638079L)
+    )
+)
+
+/**
+ * Matches the YouTube Music 9.50+ kids playback policy.
+ *
+ * The feature flag is gone and the existing-policy lookup moved into a helper method, so the method is
+ * identified by the state reset at its start followed by the call of that helper.
+ */
+internal object KidsBackgroundPlaybackPolicyController950Fingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("I", "L", "Z"),
+    filters = opcodesToFilters(
+        Opcode.SGET_OBJECT,
+        Opcode.CONST_4,
+        Opcode.IF_NE,
+        Opcode.IPUT_BOOLEAN,
+        Opcode.INVOKE_DIRECT,
+        Opcode.MOVE_RESULT,
+        Opcode.IF_EQZ,
+        Opcode.CONST_4,
+        Opcode.IF_NE,
     )
 )
 

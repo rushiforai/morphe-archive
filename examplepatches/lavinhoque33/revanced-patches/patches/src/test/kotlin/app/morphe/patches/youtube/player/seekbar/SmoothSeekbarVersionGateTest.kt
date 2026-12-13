@@ -13,14 +13,15 @@ import org.junit.Test
 class SmoothSeekbarVersionGateTest {
     @Test
     fun supportsOnlyTheTracedVersions() {
-        listOf("20.05.46", "21.13.164", "21.39.525", "21.45.90").forEach {
+        listOf("20.05.46", "21.13.164", "21.39.525", "21.45.90", "21.49.128").forEach {
             assertTrue(it, isSmoothSeekbarVersionSupported(it))
         }
     }
 
     @Test
     fun rejectsNeighbouringAndMissingVersions() {
-        listOf("20.05.45", "21.13.163", "21.13.1640", "21.39.52", "21.45.9", "21.45.91", "", " 21.39.525")
+        listOf("20.05.45", "21.13.163", "21.13.1640", "21.39.52", "21.45.9", "21.45.91", "21.49.127", "21.49.1280", "",
+            " 21.39.525")
             .forEach { assertFalse(it, isSmoothSeekbarVersionSupported(it)) }
         assertFalse(isSmoothSeekbarVersionSupported(null))
     }

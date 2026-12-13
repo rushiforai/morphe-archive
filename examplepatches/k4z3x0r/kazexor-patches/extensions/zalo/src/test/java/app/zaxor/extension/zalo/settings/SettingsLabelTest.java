@@ -9,9 +9,9 @@ public class SettingsLabelTest {
     @Test
     public void presetsKeepTheDefaultFirst() {
         assertEquals(SettingsLabel.DEFAULT, SettingsLabel.PRESETS.get(0));
-        assertEquals("Cài đặt Zalo X0R", SettingsLabel.DEFAULT);
+        assertEquals("Cài đặt Zalo Aurora", SettingsLabel.DEFAULT);
         assertEquals(3, SettingsLabel.PRESETS.size());
-        assertEquals("Zalo X0R Settings", SettingsLabel.DEFAULT_EN);
+        assertEquals("Zalo Aurora Settings", SettingsLabel.DEFAULT_EN);
         assertEquals(SettingsLabel.DEFAULT_EN, SettingsLabel.presets(false).get(0));
         assertEquals(3, SettingsLabel.presets(false).size());
     }
@@ -57,12 +57,12 @@ public class SettingsLabelTest {
 
     @Test
     public void presetIndexIgnoresOuterSpacesButNotCase() {
-        assertEquals(0, SettingsLabel.presetIndex("Cài đặt Zalo X0R"));
+        assertEquals(0, SettingsLabel.presetIndex("Cài đặt Zalo Aurora"));
         assertEquals(2, SettingsLabel.presetIndex("  Cài đặt nâng cao "));
         assertEquals(-1, SettingsLabel.presetIndex("cài đặt nâng cao"));
         assertEquals(-1, SettingsLabel.presetIndex("Tên khác"));
         assertEquals(-1, SettingsLabel.presetIndex(null));
-        assertEquals(0, SettingsLabel.presetIndex("Zalo X0R Settings", false));
+        assertEquals(0, SettingsLabel.presetIndex("Zalo Aurora Settings", false));
         assertEquals(2, SettingsLabel.presetIndex("  Advanced settings ", false));
     }
 }

@@ -44,7 +44,7 @@ final class SecurePopupProbe {
                 throw new IllegalStateException("host decor did not receive FLAG_SECURE");
             }
 
-            String[] names = composeNames(activity.getPackageName());
+            String[] names = COMPOSE_NAMES;
             Class<?> propertiesClass = loader.loadClass(names[0]);
             Constructor<?> propertiesConstructor = propertiesClass.getConstructor(
                     boolean.class, boolean.class, boolean.class, int.class);
@@ -111,16 +111,11 @@ final class SecurePopupProbe {
     }
 
     /**
-     * Compose's PopupProperties, Density, PopupPositionProvider and PopupLayout as each app's R8
-     * named them (PineDrama 47.5.3, PineDrama 47.5.3). PineDrama's PopupLayout takes the same
-     * constructor and its properties the same (ZZZI) one.
+     * Compose's PopupProperties, Density, PopupPositionProvider and PopupLayout as PineDrama 48.2.3's
+     * R8 named them. PopupLayout keeps getParams$ui_release, and its constructor names the other three:
+     * (Function0, X.0F5V, String, View, X.0EZw, X.0FI6, UUID). X.0F5V takes (ZZZI).
      */
-    private static String[] composeNames(String hostPackage) {
-        if ("com.ss.android.ttmd.video".equals(hostPackage)) {
-            return new String[]{"X.GWO", "X.Fnj", "X.Ges", "X.GcV"};
-        }
-        return new String[]{"X.011n", "X.0lnW", "X.011a", "X.01tG"};
-    }
+    private static final String[] COMPOSE_NAMES = {"X.0F5V", "X.0EZw", "X.0FI6", "X.0FI8"};
 
     private static int dp(Activity activity, int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
@@ -135,8 +130,9 @@ final class SecurePopupProbe {
         if (type == float.class) {
             float value = args != null && args.length > 0 && args[0] instanceof Number
                     ? ((Number) args[0]).floatValue() : 0f;
-            if ("LJJJJLL".equals(name)) return value * density;
-            if ("LLIIIL".equals(name)) return value / density;
+            // 48.2.3: Dp.toPx is LJJJJJL (PopupLayout's constructor sets its elevation with it), Float.toDp LLIIII.
+            if ("LJJJJJL".equals(name)) return value * density;
+            if ("LLIIII".equals(name)) return value / density;
             if ("getDensity".equals(name)) return density;
             return value;
         }

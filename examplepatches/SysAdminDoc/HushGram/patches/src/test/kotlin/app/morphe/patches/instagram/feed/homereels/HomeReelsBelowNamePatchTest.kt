@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Reels on Home below the name (#788): the hook is in the extension, and on every build of 456 the
@@ -60,6 +61,7 @@ class HomeReelsBelowNamePatchTest {
         val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
         var checked = 0
         for (bundle in bundles()) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = bundle.name
             val builders = FixtureDex.methodsWhere(bundle, { true }) { method ->
                 method.parameterTypes.firstOrNull()?.toString() == MEDIA && method.returnType.startsWith("L") &&
@@ -85,10 +87,12 @@ class HomeReelsBelowNamePatchTest {
             }
             assertTrue("$name: the builder calls its clamp", clamps.isNotEmpty())
             val answers = clamps.map { (stock[it + 1] as OneRegisterInstruction).registerA }.toSet()
+            // The holder takes (boolean, float) up to 457 and (float, boolean) on 458.
             val holds = stock.filter { call ->
                 val called = call.reference() as? MethodReference
+                val taken = called?.parameterTypes?.map { it.toString() }
                 called?.definingClass == field.definingClass && called.name == "<init>" &&
-                    called.parameterTypes.map { it.toString() } == listOf("Z", "F") && arguments(call).last() in answers
+                    ((taken == listOf("Z", "F") && arguments(call).last() in answers) || (taken == listOf("F", "Z") && arguments(call)[1] in answers))
             }
             assertTrue("$name: the clamp's answer goes into the holder read", holds.isNotEmpty())
 

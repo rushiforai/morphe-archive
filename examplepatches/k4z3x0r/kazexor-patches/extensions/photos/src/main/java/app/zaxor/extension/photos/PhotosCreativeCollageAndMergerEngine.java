@@ -586,7 +586,7 @@ public final class PhotosCreativeCollageAndMergerEngine {
         titleP.setColor(darkTheme ? 0xFFF8FAFC : 0xFF1E293B);
         titleP.setTypeface(Typeface.DEFAULT_BOLD);
         titleP.setTextSize(30f);
-        String line1 = !locationCaption.isEmpty() ? ("📍 " + locationCaption) : "Photos X0R Film Strip";
+        String line1 = !locationCaption.isEmpty() ? ("📍 " + locationCaption) : "Photos Aurora Film Strip";
         c.drawText(line1, sidePad, canvasH - 76, titleP);
 
         Paint subP = new Paint(Paint.ANTI_ALIAS_FLAG);

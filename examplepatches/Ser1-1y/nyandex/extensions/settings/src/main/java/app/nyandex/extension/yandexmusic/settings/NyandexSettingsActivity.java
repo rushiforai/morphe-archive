@@ -438,6 +438,19 @@ public class NyandexSettingsActivity extends Activity {
             });
         }
         lockLastTab(rows, shownTabs);
+
+        // Not one of the rows above: it only opens an album, so one of the app's own tabs must stay.
+        if (NyandexSettings.fcensorAvailable()) {
+            addSwitchRow(
+                    NyandexSettings.text("Censorship", "Цензура"),
+                    NyandexSettings.text("Every removed and changed song from the F_ckCensor list",
+                            "Все удалённые и изменённые песни из списка F_ckCensor"),
+                    NyandexSettings.preference(NyandexSettings.FCENSOR_TAB_KEY, false),
+                    shown -> {
+                        NyandexSettings.setPreference(NyandexSettings.FCENSOR_TAB_KEY, shown);
+                        BottomTabsHook.refreshTabs();
+                    });
+        }
     }
 
     /** The last shown tab cannot be hidden, so its switch is greyed out. */

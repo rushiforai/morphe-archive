@@ -7,6 +7,7 @@ val google178219Ve = google178215Ve.copy(
     versionCode = "301847980",
     inputSha256 = mapOf("google-base.apk" to "7f8dfe817bcc1d81469bcdbce858b704cdae5d90301c8a7fd226b56f2cebf005"),
     hooks = google178215Ve.hooks + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Lekdl;"),
         HookId.GEMINI_ASSISTANT_ACTIVATION to assistantOverlayTarget("Lajbt;", "Lajbu;"),
     ),
     validation = listOf(

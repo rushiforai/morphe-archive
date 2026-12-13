@@ -16,6 +16,7 @@
  */
 package app.hushtumblr.extension.tumblr.settings;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -56,6 +57,9 @@ public class SettingsEntryTest {
     }
 
     @After public void stopWatching() {
+        app.hushtumblr.extension.shared.settings.PauseForTests.resume();
+        Settings.HIDE_LAUNCHER_SHORTCUT.resetToDefault();
+        Settings.HIDE_PEOPLE_SHORTCUTS.resetToDefault();
         RuntimeEnvironment.getApplication().unregisterActivityLifecycleCallbacks(watcher);
         app.hushtumblr.extension.shared.Utils.setActivity(null);
         HushTumblrPreferenceFragment.failNextInitialization = null;
@@ -209,6 +213,103 @@ public class SettingsEntryTest {
 
         org.junit.Assert.assertEquals(german, longLabel(manager));
         org.junit.Assert.assertEquals(0, shortcut(manager, SettingsEntry.SHORTCUT_ID).getRank());
+    }
+
+    /**
+     * #28: with Hide the HushTumblr shortcut on, a start takes the shortcut off the launcher icon's
+     * menu, Tumblr's own calls don't bring it back, and turning the switch off publishes it again.
+     */
+    @Test public void hidingTheShortcutTakesItOffAndKeepsItOff() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        android.content.pm.ShortcutManager manager = context.getSystemService(android.content.pm.ShortcutManager.class);
+        SettingsEntry.publishShortcutNow(context);
+        assertNotNull(shortcut(manager, SettingsEntry.SHORTCUT_ID));
+
+        Settings.HIDE_LAUNCHER_SHORTCUT.save(true);
+        SettingsEntry.switchSaved(Settings.HIDE_LAUNCHER_SHORTCUT, context);
+        assertNull("the saved switch takes it off at once", shortcut(manager, SettingsEntry.SHORTCUT_ID));
+
+        SettingsEntry.pushDynamicShortcut(manager, threadsShortcut(context, "compose"));
+        assertTrue(SettingsEntry.setDynamicShortcuts(manager,
+                java.util.Collections.singletonList(threadsShortcut(context, "activity"))));
+        app.hushtumblr.extension.shared.Utils.awaitBackgroundTasksForTests();
+        assertNotNull("Tumblr's own shortcut was lost", shortcut(manager, "activity"));
+        assertNull("Tumblr's call brought the shortcut back", shortcut(manager, SettingsEntry.SHORTCUT_ID));
+        SettingsEntry.publishShortcutNow(context);
+        assertNull("the next start brought it back", shortcut(manager, SettingsEntry.SHORTCUT_ID));
+
+        // Paused, every switch reads off, so a paused Tumblr has the shortcut to get back in by.
+        app.hushtumblr.extension.shared.settings.PauseForTests.pause(
+                app.hushtumblr.extension.shared.settings.HushTumblrPause.Reason.SWITCH);
+        SettingsEntry.publishShortcutNow(context);
+        assertNotNull("a paused Tumblr lost the shortcut", shortcut(manager, SettingsEntry.SHORTCUT_ID));
+        app.hushtumblr.extension.shared.settings.PauseForTests.resume();
+
+        Settings.HIDE_LAUNCHER_SHORTCUT.save(false);
+        SettingsEntry.switchSaved(Settings.HIDE_LAUNCHER_SHORTCUT, context);
+        android.content.pm.ShortcutInfo ours = shortcut(manager, SettingsEntry.SHORTCUT_ID);
+        assertNotNull("turning the switch off didn't publish it again", ours);
+        org.junit.Assert.assertEquals(0, ours.getRank());
+    }
+
+    /** A choice that changed without the settings screen, an import say, is followed by the next Tumblr screen. */
+    @Test public void theNextScreenFollowsAShortcutChoiceSavedElsewhere() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        android.content.pm.ShortcutManager manager = context.getSystemService(android.content.pm.ShortcutManager.class);
+        SettingsEntry.publishShortcutNow(context);
+        Settings.HIDE_LAUNCHER_SHORTCUT.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            app.hushtumblr.extension.shared.Utils.awaitBackgroundTasksForTests();
+            assertNull(shortcut(manager, SettingsEntry.SHORTCUT_ID));
+        }
+    }
+
+    /**
+     * #28: with Hide people shortcuts on, the people Tumblr adds from your messages stay off the
+     * menu, the ones already there are taken off, and Tumblr's Post, Search and Message stay.
+     */
+    @Test public void hidingPeopleKeepsThemOffTheMenuAndLeavesTumblrsOwnShortcuts() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        android.content.pm.ShortcutManager manager = context.getSystemService(android.content.pm.ShortcutManager.class);
+        assertTrue(SettingsEntry.addDynamicShortcuts(manager, java.util.Arrays.asList(person(context, "friend"),
+                threadsShortcut(context, "post"))));
+        assertNotNull("off, Tumblr's people are added as always", shortcut(manager, "friend"));
+        assertTrue(SettingsEntry.isPerson(shortcut(manager, "friend")));
+        assertFalse(SettingsEntry.isPerson(shortcut(manager, "post")));
+
+        Settings.HIDE_PEOPLE_SHORTCUTS.save(true);
+        SettingsEntry.switchSaved(Settings.HIDE_PEOPLE_SHORTCUTS, context);
+        assertNull("the saved switch takes the people already there off", shortcut(manager, "friend"));
+        assertNotNull(shortcut(manager, "post"));
+        assertNotNull("the HushTumblr shortcut is its own switch's", shortcut(manager, SettingsEntry.SHORTCUT_ID));
+
+        assertTrue(SettingsEntry.addDynamicShortcuts(manager, java.util.Arrays.asList(person(context, "friend"),
+                person(context, "mutual"), threadsShortcut(context, "search"))));
+        SettingsEntry.pushDynamicShortcut(manager, person(context, "pushed"));
+        app.hushtumblr.extension.shared.Utils.awaitBackgroundTasksForTests();
+        assertNull(shortcut(manager, "friend"));
+        assertNull(shortcut(manager, "mutual"));
+        assertNull(shortcut(manager, "pushed"));
+        assertNotNull("Tumblr's own shortcut in the same call was lost", shortcut(manager, "search"));
+
+        assertTrue(SettingsEntry.setDynamicShortcuts(manager, java.util.Arrays.asList(person(context, "friend"),
+                threadsShortcut(context, "message"))));
+        app.hushtumblr.extension.shared.Utils.awaitBackgroundTasksForTests();
+        assertNull(shortcut(manager, "friend"));
+        assertNotNull(shortcut(manager, "message"));
+
+        Settings.HIDE_PEOPLE_SHORTCUTS.save(false);
+        assertTrue(SettingsEntry.addDynamicShortcuts(manager, java.util.Collections.singletonList(person(context, "friend"))));
+        assertNotNull("off again, Tumblr's people come back with its next call", shortcut(manager, "friend"));
+    }
+
+    /** One of the people Tumblr adds: a shortcut in its share target category. */
+    private static android.content.pm.ShortcutInfo person(android.content.Context context, String id) {
+        return new android.content.pm.ShortcutInfo.Builder(context, id)
+                .setShortLabel(id)
+                .setIntent(new Intent(Intent.ACTION_VIEW))
+                .setCategories(java.util.Collections.singleton(SettingsEntry.PERSON_CATEGORY))
+                .build();
     }
 
     /** What the platform leaves after Tumblr's pushes rank ahead of the HushTumblr shortcut. */

@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.31.0.
+ * re-resolved for 3.32.0.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -23,15 +23,15 @@ import dev.hyzor.patches.util.getReference
 
 /**
  * Trakt's VIP state lives in one field: `User.h` (`isVip`). The parsed account is the only
- * source, and every VIP surface reads that boolean off the `User` (19 read sites in 3.31.0,
+ * source, and every VIP surface reads that boolean off the `User` (17 read sites in 3.32.0,
  * including `User.d()`, which is `isVip || isVipEp || isVipOg`).
  *
  * ### Why both constructors
  *
  * `User` is a Kotlin data class with two `<init>` methods that write `h`:
  *
- * - the public 14-argument primary constructor, used by `UserKt.a(User.Companion, i86)` when the
- *   API model is mapped to the domain model;
+ * - the public 16-argument primary constructor, used when the API model is mapped to the
+ *   domain model (`User.Companion.a(am6)` in 3.26.1's naming, `UserKt.a(...)` in 3.28.0's);
  * - the synthetic `(I, …)` constructor generated for Kotlinx-serialization, used when a `User`
  *   is decoded from JSON (cached sessions, list responses).
  *

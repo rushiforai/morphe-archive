@@ -126,7 +126,12 @@ final class PrismOpticsRenderer {
         + "        rgb = clamp(mix(float3(luma), rgb, boost), float3(0.0), float3(1.0));\n"
         + "    }\n"
         + "\n"
-        + "    rgb = mix(rgb, uTintRgba.rgb, uTintRgba.a);\n"
+        + "    float tintLuma = dot(uTintRgba.rgb, float3(0.2126, 0.7152, 0.0722));\n"
+        + "    float adaptiveBoost = (tintLuma < 0.5)\n"
+        + "        ? (smoothstep(0.55, 0.96, luma) * 0.24)\n"
+        + "        : ((1.0 - smoothstep(0.06, 0.45, luma)) * 0.22);\n"
+        + "    float adaptiveAlpha = clamp(uTintRgba.a + adaptiveBoost, 0.0, (tintLuma < 0.5) ? 0.72 : 0.76);\n"
+        + "    rgb = mix(rgb, uTintRgba.rgb, adaptiveAlpha);\n"
         + "\n"
         + "    float rw2 = rimWeight * rimWeight;\n"
         + "    float fresnel = 0.04 + 0.96 * (rw2 * rw2);\n"
@@ -196,6 +201,27 @@ final class PrismOpticsRenderer {
 
     static float resolveQualityTier(boolean lowPowerOrThermal) {
         return lowPowerOrThermal ? 0f : 1f;
+    }
+
+    /**
+     * Pure JVM mirror of the shader's per-pixel adaptive luminance tint alpha:
+     * keeps dark crystal glass ultra-clear over AMOLED/dark backdrops while gently veiling
+     * glaring white photos, and vice versa in Light mode.
+     */
+    static float computeAdaptiveTintAlpha(float baseAlpha, float backdropLuma, boolean darkGlass) {
+        float luma = Math.max(0f, Math.min(1f, backdropLuma));
+        float boost;
+        float ceiling;
+        if (darkGlass) {
+            float t = Math.max(0f, Math.min(1f, (luma - 0.55f) / (0.96f - 0.55f)));
+            boost = (t * t * (3f - 2f * t)) * 0.24f;
+            ceiling = 0.72f;
+        } else {
+            float t = Math.max(0f, Math.min(1f, (luma - 0.06f) / (0.45f - 0.06f)));
+            boost = (1f - (t * t * (3f - 2f * t))) * 0.22f;
+            ceiling = 0.76f;
+        }
+        return Math.max(0f, Math.min(ceiling, Math.max(0f, baseAlpha) + boost));
     }
 
     boolean renderPrism(Canvas canvas, LiquidGlassView host, OpticalFrame frame, int padPx) {

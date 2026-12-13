@@ -5,7 +5,7 @@ import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * `SubauthEntitlementClientImpl.P()Z` — `isSubscribedForGames()` in 6.51.0.
+ * `SubauthEntitlementClientImpl.P()Z` — `isSubscribedForGames()` in 6.52.0.
  *
  * The class itself is not obfuscated (`com.nytimes.games.integrations.subauth.library` is the
  * app's own subauth bridge), but every method in it is one letter. The no-argument booleans the
@@ -30,7 +30,8 @@ import com.android.tools.smali.dexlib2.Opcode
  * Play checks, 6.50.0 renamed those to `D()`/`J()` and added `k()` (any-entitlement helper).
  * 6.51.0 kept every letter, the shape of `P()` and the class name.
  * `P()` and `R()` kept their letters, and this fingerprint pins only `P()` and its shape, so the
- * other renames do not affect it.
+ * other renames do not affect it. 6.52.0 also kept every letter, and `P()` is still a single
+ * `iget-boolean` of `NYTUserState.f` in 15 code units.
  */
 object IsSubscribedFingerprint : Fingerprint(
     definingClass = "Lcom/nytimes/games/integrations/subauth/library/SubauthEntitlementClientImpl;",

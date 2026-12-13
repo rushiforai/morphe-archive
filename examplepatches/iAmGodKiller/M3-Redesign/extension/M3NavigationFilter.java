@@ -476,37 +476,67 @@ public final class M3NavigationFilter {
         }
     }
 
+    private static boolean syncingOfficialHarmony = false;
+
     /**
-     * Called from M3NavigationPreference when the user toggles the master M3 switch.
+     * Called when the native Morphe BooleanSettingPreference for ENABLED changes.
      * Backs up official Morphe settings when turning ON, and restores them when turning OFF.
      */
-    static void setM3Enabled(@Nullable Context context, boolean enable) {
-        ENABLED.save(enable);
-        prefEnabled = enable;
-        if (enable) {
-            hookOfficialSettingsAvailability();
-            enforceOfficialHarmonySettings(context, true);
-        } else {
-            restoreOfficialHarmonySettings(context);
+    static void onMasterSettingChanged(@Nullable Context context) {
+        if (syncingOfficialHarmony) {
+            return;
         }
-        syncFromSettings(context);
+        syncingOfficialHarmony = true;
+        try {
+            final boolean enabled = ENABLED.get();
+            prefEnabled = enabled;
+            if (enabled) {
+                hookOfficialSettingsAvailability();
+                enforceOfficialHarmonySettings(context, true);
+            } else {
+                restoreOfficialHarmonySettings(context);
+            }
+            syncFromSettings(context);
+        } finally {
+            syncingOfficialHarmony = false;
+        }
     }
 
     /**
-     * Called from M3NavigationPreference when Dynamic Color changes while M3 is enabled.
+     * Called when the native Morphe BooleanSettingPreference for DYNAMIC_COLOR changes.
      */
-    static void onDynamicColorToggled(@Nullable Context context, boolean enabled) {
-        DYNAMIC_COLOR.save(enabled);
+    static void onDynamicColorSettingChanged(@Nullable Context context) {
+        final boolean enabled = DYNAMIC_COLOR.get();
         prefDynamicColor = enabled;
-        if (prefEnabled) {
+        if (prefEnabled && !syncingOfficialHarmony) {
+            syncingOfficialHarmony = true;
             try {
                 if (Settings.CHANGE_MINIPLAYER_COLOR.get() != enabled) {
                     Settings.CHANGE_MINIPLAYER_COLOR.save(enabled);
                 }
             } catch (Exception ex) {
-                Logger.printException(() -> "onDynamicColorToggled failure", ex);
+                Logger.printException(() -> "onDynamicColorSettingChanged failure", ex);
+            } finally {
+                syncingOfficialHarmony = false;
             }
         }
+        syncFromSettings(context);
+    }
+
+    /**
+     * Legacy programmatic setter kept for compatibility.
+     */
+    static void setM3Enabled(@Nullable Context context, boolean enable) {
+        ENABLED.save(enable);
+        onMasterSettingChanged(context);
+    }
+
+    /**
+     * Legacy programmatic setter kept for compatibility.
+     */
+    static void onDynamicColorToggled(@Nullable Context context, boolean enabled) {
+        DYNAMIC_COLOR.save(enabled);
+        onDynamicColorSettingChanged(context);
     }
 
     /**
@@ -533,7 +563,7 @@ public final class M3NavigationFilter {
         return (s instanceof BooleanSetting bs) ? bs : null;
     }
 
-    private static void hookOfficialSettingsAvailability() {
+    static void hookOfficialSettingsAvailability() {
         if (officialAvailabilityHooked) return;
         officialAvailabilityHooked = true;
         try {

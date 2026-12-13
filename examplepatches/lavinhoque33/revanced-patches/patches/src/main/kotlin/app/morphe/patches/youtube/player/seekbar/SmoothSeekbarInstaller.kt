@@ -8,6 +8,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -35,6 +36,7 @@ import app.morphe.patches.youtube.video.information.onCreateHookWithPlayer
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.containsStringInstruction
+import app.morphe.util.updatePatchStatus
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -54,7 +56,7 @@ private const val ENUM = "Ljava/lang/Enum;"
  * The seekbar and the player controller are obfuscated differently in every app version. Each one of these was
  * traced to the shapes the fingerprints below look for, so the setting is offered on these versions only.
  */
-private val SMOOTH_SEEKBAR_VERSIONS = setOf("20.05.46", "21.13.164", "21.39.525", "21.45.90")
+private val SMOOTH_SEEKBAR_VERSIONS = setOf("20.05.46", "21.13.164", "21.39.525", "21.45.90", "21.49.128")
 
 /**
  * The seek sources the extension starts a transition for. Their constant names are kept in the seek source enum.
@@ -137,7 +139,8 @@ private object SmoothSeekbarProgressScaleFingerprint : Fingerprint(
         opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
         methodCall(parameters = listOf(), returnType = "J", location = MatchAfterImmediately()),
         opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
-        // Whether the thumb is dragged. Then the thumb is at the time of the thumb, else at the time of the played part.
+        // Whether the thumb is dragged. Then the thumb is at the time of the thumb,
+        // else at the time of the played part.
         methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "Z"),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         // VideoInformation can insert its length and dispatch calls before the constant and branch.
@@ -163,6 +166,42 @@ private object SmoothSeekbarPlaybackTimeFingerprint : Fingerprint(
         literal(69, location = MatchAfterWithin(5)),
     ),
 )
+
+/**
+ * A callback of the media player that logs its name. The Short that plays is told to the seekbar by these, as the
+ * Shorts progress bar is not what draws the seekbar of Shorts. The names are logged by YouTube 21.13 and newer,
+ * and each one is in one method only. 20.05 does not log them, so the callbacks cannot be found there.
+ */
+private fun mediaPlayerEventFingerprint(logName: String) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    strings = listOf(logName),
+)
+
+private val mediaPlayerPausedFingerprint = mediaPlayerEventFingerprint("onPaused()")
+private val mediaPlayerStoppedFingerprint = mediaPlayerEventFingerprint("onStopped()")
+
+// The role of the player is logged in 21.45 and newer.
+private val mediaPlayerPlayingFingerprints = listOf(
+    mediaPlayerEventFingerprint("onPlaying()"),
+    mediaPlayerEventFingerprint("onPlaying(role=%s)"),
+)
+
+/**
+ * The callbacks that tell the Short that plays is paused or plays, or null if the pause or the play is not found.
+ */
+private class MediaPlayerPlaybackCallbacks(
+    val pausing: List<MutableMethod>,
+    val playing: MutableMethod,
+)
+
+private fun BytecodePatchContext.findMediaPlayerPlaybackCallbacks(): MediaPlayerPlaybackCallbacks? {
+    val paused = mediaPlayerPausedFingerprint.matchOrNull()?.method ?: return null
+    val playing = mediaPlayerPlayingFingerprints.firstNotNullOfOrNull { it.matchOrNull()?.method } ?: return null
+    val stopped = mediaPlayerStoppedFingerprint.matchOrNull()?.method
+
+    return MediaPlayerPlaybackCallbacks(listOfNotNull(paused, stopped), playing)
+}
 
 /**
  * Every spot the hooks are inserted at, found before any bytecode is changed.
@@ -203,8 +242,30 @@ internal fun BytecodePatchContext.installSmoothSeekbar(): Boolean {
     }
 
     val seams = findSmoothSeekbarSeams() ?: return false
+    val playbackCallbacks = findMediaPlayerPlaybackCallbacks()
 
     installSmoothSeekbarHooks(seams)
+
+    if (playbackCallbacks == null) {
+        printWarn(
+            "\"Smooth seekbar\" does not move the seekbar of Shorts: " +
+                "the pause of the media player could not be resolved."
+        )
+    } else {
+        // The seekbar of Shorts is drawn as the app does unless the pause is known.
+        // The player is `this`, which is above v15 in a method with many registers, so the range form is used.
+        playbackCallbacks.pausing.forEach {
+            it.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, $EXTENSION->onShortsPlayerPaused(Ljava/lang/Object;)V"
+            )
+        }
+        playbackCallbacks.playing.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION->onShortsPlayerPlaying(Ljava/lang/Object;)V"
+        )
+        updatePatchStatus(EXTENSION, "isShortsPauseHookInstalled")
+    }
     return true
 }
 

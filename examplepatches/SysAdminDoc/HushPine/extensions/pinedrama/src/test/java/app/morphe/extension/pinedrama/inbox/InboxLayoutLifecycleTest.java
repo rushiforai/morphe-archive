@@ -42,9 +42,9 @@ public class InboxLayoutLifecycleTest {
      * rest. The header's old name, l92, sits on the header so a list lookup going back to it fails
      * the header tests.
      */
-    private static final String[] RESOURCE_NAMES = {"48.0.4:id6", "47.4.3:l92", "48.0.4:j1v", "48.0.4:kzr", "48.0.4:efk",
-            "47.7.3:pqx", "48.0.4:lgt", "48.0.4:bz3", "47.7.3:m07", "47.7.3:p03", "47.7.3:huh", "zci", "48.0.4:e6c",
-            "48.0.4:gq8", "48.0.4:gv3", "v15", "vid", "48.0.4:gv1"};
+    private static final String[] RESOURCE_NAMES = {"48.2.3:h4b", "47.4.3:l92", "48.2.3:hof", "48.2.3:j6f", "48.2.3:dyl",
+            "47.7.3:pqx", "48.2.3:jjw", "48.2.3:byb", "47.7.3:m07", "47.7.3:p03", "47.7.3:huh", "zci", "48.2.3:dqd",
+            "48.2.3:fqr", "48.2.3:fuz", "v15", "vid", "48.2.3:fux"};
     private final List<Inbox> inboxes = new ArrayList<>();
     private BooleanSetting[] switches;
 
@@ -62,7 +62,7 @@ public class InboxLayoutLifecycleTest {
         Settings.HIDE_INBOX_CUSTOM_TITLES.save("");
         String packageName = RuntimeEnvironment.getApplication().getPackageName();
         for (String name : RESOURCE_NAMES) InboxFilter.resolveForTests(packageName, name, id(name));
-        FeedVisibility.resolveForTests(packageName, "48.0.4:id6", id("48.0.4:id6"));
+        FeedVisibility.resolveForTests(packageName, "48.2.3:h4b", id("48.2.3:h4b"));
     }
 
     @After public void tearDown() {
@@ -108,7 +108,7 @@ public class InboxLayoutLifecycleTest {
         int[] dismissed = {0};
         LinearLayout account = new LinearLayout(inbox.activity);
         View remove = new View(inbox.activity);
-        remove.setId(id("48.0.4:efk"));
+        remove.setId(id("48.2.3:dyl"));
         remove.setContentDescription("Remove current account from suggested accounts");
         remove.setOnClickListener(view -> { dismissed[0]++; inbox.rows.removeView(account); });
         account.addView(remove, new LinearLayout.LayoutParams(48, 48));
@@ -141,7 +141,7 @@ public class InboxLayoutLifecycleTest {
         LinearLayout row = new LinearLayout(inbox.activity);
         inbox.rows.addView(row, new LinearLayout.LayoutParams(-1, 72));
         Settings.HIDE_INBOX_ARCHIVE.save(true);
-        reshape(inbox, row, "48.0.4:lgt", "48.0.4:bz3", "Archiv");
+        reshape(inbox, row, "48.2.3:jjw", "48.2.3:byb", "Archiv");
         InboxFilter.onRowBound(new Holder(row), 0, new Archive());
         inbox.layout();
         assertRow(row, true);
@@ -186,7 +186,7 @@ public class InboxLayoutLifecycleTest {
         assertRow(row, true);
 
         Settings.HIDE_INBOX_SUGGESTED_ACCOUNTS.save(false);
-        reshape(inbox, row, null, "48.0.4:efk", "Suggested account");
+        reshape(inbox, row, null, "48.2.3:dyl", "Suggested account");
         InboxFilter.onRowBound(new Holder(row), 3, new Object());
         inbox.layout();
         assertRow(row, false);
@@ -282,7 +282,7 @@ public class InboxLayoutLifecycleTest {
         LinearLayout row = new LinearLayout(inbox.activity);
         inbox.rows.addView(row, new LinearLayout.LayoutParams(-1, 72));
 
-        reshape(inbox, row, "48.0.4:lgt", "48.0.4:bz3", "Bulletin board");
+        reshape(inbox, row, "48.2.3:jjw", "48.2.3:byb", "Bulletin board");
         InboxFilter.onRowBound(new Holder(row), 0, new Bulletin());
         inbox.layout();
         assertRow(row, false);
@@ -470,10 +470,10 @@ public class InboxLayoutLifecycleTest {
     }
 
     private static TextView addHeading(Inbox inbox, ViewGroup header, int color) {
-        header.setId(id("48.0.4:j1v"));
+        header.setId(id("48.2.3:hof"));
         LinearLayout titleWrapper = new LinearLayout(inbox.activity);
         TextView title = new TextView(inbox.activity);
-        title.setId(id("48.0.4:kzr"));
+        title.setId(id("48.2.3:j6f"));
         title.setText("Suggested accounts");
         title.setTextColor(color);
         titleWrapper.addView(title);
@@ -558,7 +558,7 @@ public class InboxLayoutLifecycleTest {
             status = new View(activity);
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.VERTICAL);
-            tab.setId(id("48.0.4:id6"));
+            tab.setId(id("48.2.3:h4b"));
             tab.setSelected(true);
             root.addView(tab, new LinearLayout.LayoutParams(-1, 48));
             LinearLayout header = new LinearLayout(activity);
@@ -566,17 +566,17 @@ public class InboxLayoutLifecycleTest {
             back.setVisibility(View.GONE);
             header.addView(back, new LinearLayout.LayoutParams(48, 48));
             LinearLayout title = new LinearLayout(activity);
-            status.setId(id("48.0.4:gv3"));
+            status.setId(id("48.2.3:fuz"));
             title.addView(status, new LinearLayout.LayoutParams(-2, 48));
             header.addView(title, new LinearLayout.LayoutParams(-2, 48));
-            addPeople.setId(id("48.0.4:e6c"));
+            addPeople.setId(id("48.2.3:dqd"));
             header.addView(addPeople, new LinearLayout.LayoutParams(48, 48));
             LinearLayout searchWrapper = new LinearLayout(activity);
-            search.setId(id("48.0.4:gq8"));
+            search.setId(id("48.2.3:fqr"));
             searchWrapper.addView(search, new LinearLayout.LayoutParams(48, 48));
             header.addView(searchWrapper, new LinearLayout.LayoutParams(-2, 48));
             root.addView(header, new LinearLayout.LayoutParams(-1, 48));
-            rows.setId(id("48.0.4:gv1"));
+            rows.setId(id("48.2.3:fux"));
             rows.setOrientation(LinearLayout.VERTICAL);
             root.addView(rows, new LinearLayout.LayoutParams(-1, -1));
             activity.setContentView(root);

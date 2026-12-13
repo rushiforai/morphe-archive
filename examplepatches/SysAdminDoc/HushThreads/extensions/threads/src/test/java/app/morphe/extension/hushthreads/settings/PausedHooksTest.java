@@ -54,6 +54,7 @@ import app.morphe.extension.hushthreads.misc.PhotoMetadata;
 import app.morphe.extension.hushthreads.misc.PhotoMetadataForTests;
 import app.morphe.extension.hushthreads.misc.ScreenshotDetection;
 import app.morphe.extension.hushthreads.misc.SimRegion;
+import app.morphe.extension.hushthreads.notifications.NotificationPrompts;
 import app.morphe.extension.hushthreads.profile.GhostPostBubbles;
 import app.morphe.extension.hushthreads.profile.InstagramButton;
 import app.morphe.extension.hushthreads.profile.ProfilePictureForTests;
@@ -216,6 +217,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.HIDE_CREATE_GROUP_BUTTON, Collections.singletonList(() -> !CreateGroupButton.show(true)));
         // A dot Threads would draw on the Activity tab isn't drawn.
         probes.put(PatchFamily.HIDE_ACTIVITY_BADGE, Collections.singletonList(ActivityBadgeForTests::hidesTheActivityDot));
+        // A "Turn on notifications" prompt Threads would show, in Activity or as a promotion, is held back.
+        probes.put(PatchFamily.HIDE_NOTIFICATION_PROMPTS, Arrays.asList(
+                () -> !NotificationPrompts.activity(1), () -> !NotificationPrompts.promotion(1)));
         // The tabs screen Threads would lay out with its bar below gets the bar laid over it, and the
         // bar's edge to edge color goes see-through.
         probes.put(PatchFamily.FLOATING_TAB_BAR, Arrays.asList(

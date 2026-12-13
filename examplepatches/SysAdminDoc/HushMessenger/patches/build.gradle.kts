@@ -35,7 +35,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // CatalogTool writes each option's KType, which reads "kotlin.Int (Kotlin reflection is not available)" without
     // kotlin-reflect. Patcher 2.7.0 stopped bringing it, so the tools get it here and the bundle stays without it.
-    // 2.4.21 is the Kotlin the app.morphe.patches settings plugin brings; move it with the plugin's kotlin-gradle-plugin.
+    // 2.4.21 is the Kotlin the software.morphe.patches settings plugin brings; move it with the plugin's kotlin-gradle-plugin.
     testRuntimeOnly("org.jetbrains.kotlin:kotlin-reflect:2.4.21")
 }
 

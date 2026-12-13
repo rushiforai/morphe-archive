@@ -28,7 +28,7 @@ import dev.hyzor.patches.nzb360.shared.Constants.SETTINGS_VIEW_MODEL
  * `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`, so forcing its argument to `false`
  * turns both SDKs off at startup and makes the toggle unable to re-enable them.
  *
- * The class is app code and not obfuscated in 25.4, so the name and parameter list are pinned.
+ * The class is app code and not obfuscated in 25.5, so the name and parameter list are pinned.
  */
 object ApplyDataCollectionEnabledFingerprint : Fingerprint(
     definingClass = ANALYTICS_MANAGER_COMPANION,
@@ -45,11 +45,11 @@ object ApplyDataCollectionEnabledFingerprint : Fingerprint(
  * `FirebaseAnalytics.logEvent(String, Bundle)V` — the one SDK method every event goes through.
  *
  * The app logs events two ways: through its `AnalyticsManager.logEvent(String, Map)` wrapper
- * (37 call sites) and directly on the SDK in 49 classes (`FirebaseAnalytics.getInstance(ctx)
- * .a("Event_Name", null)`, 249 call sites). All of them end here, so one `return-void` covers
- * the events a future build adds too.
+ * (38 invoke sites including `logEvent$default`) and directly on the SDK in 92 classes
+ * (`FirebaseAnalytics.getInstance(ctx).a("Event_Name", null)`, 242 call sites). All of them
+ * end here, so one `return-void` covers the events a future build adds too.
  *
- * R8 renames the SDK's own methods (`a(String, Bundle)V` in 25.4), so the fingerprint pins the
+ * R8 renames the SDK's own methods (`a(String, Bundle)V` in 25.5), so the fingerprint pins the
  * class plus the argument shape and deliberately omits the method name. It is the only
  * `(String, Bundle)V` method on the class, so a new overload fails the apply under
  * `--validate` rather than silently patching the wrong one.

@@ -45,7 +45,7 @@ final class NezumiAvatar {
     /** A {@code sizeDp} circular avatar; the tinted gear icon when the image cannot be decoded. */
     static Drawable drawable(Context context, int sizeDp, boolean darkMode) {
         Bitmap bitmap = bitmap();
-        if (bitmap == null) return ZaloUi.gearIcon(context);
+        if (bitmap == null) return ZaloUi.icon(context, "gear", darkMode);
         return new Circle(bitmap, ZaloUi.px(context, sizeDp), ZaloUi.divider(context, darkMode),
             Math.max(1, ZaloUi.px(context, 1)));
     }

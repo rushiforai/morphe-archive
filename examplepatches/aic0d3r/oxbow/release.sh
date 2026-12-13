@@ -55,8 +55,21 @@ TAG="v${VERSION//./-}"
 SUMS="$(cd "$DIR" && sha256sum oxbow.apk oxbow-clone.apk && cd "$(dirname "$MPP")" && sha256sum "$(basename "$MPP")")"
 
 # The newest CHANGELOG section (first "## " heading) leads the notes: it is what the in-app
-# "What's new" card shows after an update, which stops reading at the "---" rule below.
-CHANGES="$(awk '/^## /{if (seen) exit; seen=1; next} seen' "$DIR/CHANGELOG.md" | sed 's/^### /#### /')"
+# "What's new" card shows (stopping at "---") and what Morphe Manager renders directly
+# (joining indented hard-wrapped lines so Morphe doesn't split one bullet into multiple rows).
+CHANGES="$(awk '
+    /^## /{ if (seen) exit; seen=1; next }
+    !seen { next }
+    /^[ \t]+[^ \t]/ { sub(/^[ \t]+/, ""); buf = buf " " $0; next }
+    {
+        if (buf != "") { print buf; buf = "" }
+        if ($0 ~ /^### /) sub(/^### /, "#### ")
+        if ($0 != "") { buf = $0; started = 1 }
+        else if (started) print ""
+    }
+    END { if (buf != "") print buf }
+' "$DIR/CHANGELOG.md")"
+CHANGES="${CHANGES%"${CHANGES##*[![:space:]]}"}"
 [ -n "${CHANGES//[[:space:]]/}" ] || { echo "CHANGELOG.md has no entries in its top section" >&2; exit 1; }
 
 NOTES="$(cat <<EOF
@@ -64,8 +77,9 @@ ${CHANGES}
 
 ---
 
-Oxbow for Instagram ${VERSION} (patch bundle ${CURRENT}). Earlier patch bundles for this
-version, and what they changed: [CHANGELOG.md](https://github.com/${REPO}/blob/main/CHANGELOG.md).
+#### Downloads
+
+Oxbow for Instagram ${VERSION} (patch bundle ${CURRENT}). Earlier patch bundles for this version, and what they changed: [CHANGELOG.md](https://github.com/${REPO}/blob/main/CHANGELOG.md).
 
 - **oxbow.apk** replaces Instagram (uninstall Instagram first).
 - **oxbow-clone.apk** installs next to Instagram.
@@ -96,7 +110,7 @@ fi
 
 # Morphe Manager reads this file from main to find (and auto-update) the bundle.
 jq -n --arg v "$CURRENT" --arg url "https://github.com/$REPO/releases/download/$TAG/patches-$CURRENT.mpp" \
-    --arg notes "$NOTES" --arg at "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+    --arg notes "$CHANGES" --arg at "$(date -u +%Y-%m-%dT%H:%M:%S)" \
     '{created_at: $at, description: $notes, download_url: $url, signature_download_url: "", version: $v}' \
     > "$DIR/patches-bundle.json"
 git -C "$DIR" add gradle.properties patches-bundle.json patches-list.json

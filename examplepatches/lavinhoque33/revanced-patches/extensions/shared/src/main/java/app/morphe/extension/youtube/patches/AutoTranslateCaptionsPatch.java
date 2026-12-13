@@ -5,6 +5,8 @@
  * Adapted from https://github.com/itolkien/morphe-universal-captions
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -44,6 +46,12 @@ public final class AutoTranslateCaptionsPatch {
         CaptionTrackInterface patch_copyTranslation(String languageCode, String url,
                                                     String vssId, CharSequence label);
     }
+
+    /**
+     * Values of the {@code variant} of an automatic track that YouTube made by machine translation, such as the
+     * tracks of the auto dubbed languages of a video. Their text is not in the spoken language.
+     */
+    private static final Set<String> MACHINE_TRANSLATED_VARIANTS = Set.of("timing-optimized", "gemini");
 
     private static final Pattern LANGUAGE_CODE_PATTERN = Pattern.compile("[a-z]{2,8}(-[A-Za-z0-9]{2,8})*");
     private static final Pattern VIDEO_ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{11}");
@@ -194,6 +202,8 @@ public final class AutoTranslateCaptionsPatch {
             if (PreferredCaptionLanguagePatch.DISABLE_OPTION.equals(code)
                     || PreferredCaptionLanguagePatch.AUTO_TRANSLATE_OPTION.equals(code)) continue;
             if (!(track instanceof CaptionTrackInterface candidate)) return null;
+            // A machine translated track is never what a translation starts from.
+            if (isMachineTranslatedTrack(candidate)) continue;
             String identity = originalVideoId(candidate);
             if (identity == null || video != null && !video.equals(identity)) return null;
             video = identity;
@@ -294,7 +304,7 @@ public final class AutoTranslateCaptionsPatch {
                 int split = part.indexOf('=');
                 String rawKey = split < 0 ? part : part.substring(0, split);
                 String key = URLDecoder.decode(rawKey, "UTF-8");
-                if (!List.of("v", "lang", "kind", "name", "tlang").contains(key)) continue;
+                if (!List.of("v", "lang", "kind", "name", "tlang", "variant").contains(key)) continue;
                 if (!key.equals(rawKey) || fields.containsKey(key)) return null;
                 fields.put(key, URLDecoder.decode(split < 0 ? "" : part.substring(split + 1), "UTF-8"));
             }
@@ -303,6 +313,18 @@ public final class AutoTranslateCaptionsPatch {
             Logger.printDebug(() -> "Invalid caption url", ex);
             return null;
         }
+    }
+
+    /**
+     * @return If YouTube made the text of the track by machine translation, such as an auto dubbed language.
+     * The language of such a track says nothing about the spoken language of the video.
+     */
+    static boolean isMachineTranslatedTrack(@Nullable CaptionTrackInterface track) {
+        if (track == null) return false;
+
+        Map<String, String> parameters = captionParameters(track.patch_getUrl());
+        String variant = parameters == null ? null : parameters.get("variant");
+        return variant != null && MACHINE_TRANSLATED_VARIANTS.contains(variant);
     }
 
     /** Native target-specific source identity, ignoring only the target value itself. */

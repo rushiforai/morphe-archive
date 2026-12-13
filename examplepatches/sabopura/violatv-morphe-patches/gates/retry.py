@@ -143,8 +143,16 @@ def problems(found, pending=frozenset()):
             + [f'NO LONGER FOUND (remove it from PENDING) {problem}' for problem in sorted(pending - unlined)])
 
 
-def main():
-    found = problems(findings(sys.argv[1]), PENDING)
+def main(argv=None):
+    argv = sys.argv if argv is None else argv
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    files = sorted(pathlib.Path(argv[1]).rglob('*.java'))
+    if not files:
+        print(f'retry: no Java sources in {argv[1]}, so nothing was checked')
+        return 2
+    found = problems(findings(argv[1]), PENDING)
     for problem in found:
         print(' ', problem)
     print('retry', 'FAIL' if found else 'PASS', len(found))

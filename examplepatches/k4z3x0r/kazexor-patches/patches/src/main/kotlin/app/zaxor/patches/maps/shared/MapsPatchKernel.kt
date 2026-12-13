@@ -54,6 +54,9 @@ internal class MapsRunState {
     var lifecycleHooked = false
     var apiIdentityHooked = false
     var locationRouterHooked = false
+    var locationManagerHooked = false
+    var backPressedHooked = false
+    var newIntentHooked = false
     var material3ThemeHooked = false
     var offlineLimitsHooked = false
     var playServicesBypassed = false
@@ -351,11 +354,11 @@ internal object MapsPatchKernel {
         var appName = ""
         document("AndroidManifest.xml").use { manifest ->
             val appEl = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Maps X0R: AndroidManifest.xml missing <application> element.")
+                ?: throw PatchException("Maps Aurora: AndroidManifest.xml missing <application> element.")
             appName = appEl.getAttribute("android:name").trim()
         }
         if (appName.isEmpty()) {
-            throw PatchException("Maps X0R: <application> has no android:name class to hook.")
+            throw PatchException("Maps Aurora: <application> has no android:name class to hook.")
         }
         val fqcn = when {
             appName.startsWith(".") -> "$PACKAGE_NAME$appName"
@@ -378,7 +381,7 @@ internal object MapsPatchKernel {
             hops++
         }
         val resolvedDesc = targetDesc
-            ?: throw PatchException("Maps X0R: could not locate Application.onCreate()V starting from $fqcn")
+            ?: throw PatchException("Maps Aurora: could not locate Application.onCreate()V starting from $fqcn")
 
         val mutableCls = mutableClassDefBy(resolvedDesc)
         val onCreate = mutableCls.methods.first {
@@ -812,7 +815,7 @@ internal object MapsPatchKernel {
 
         val mutCls = mutableClassDefBy(targetScheme)
         val ctor = mutCls.methods.firstOrNull { m ->
-            m.name == "<init>" && m.parameterTypes.size == schemeParamCount && m.parameterTypes.all { it == "J" }
+            m.name == "<init>" && m.parameterTypes.size == schemeParamCount && m.parameterTypes.all { it.toString() == "J" }
         } ?: return 0
         val impl = ctor.implementation ?: return 0
         val insns = impl.instructions.toList()
@@ -1028,7 +1031,7 @@ internal object MapsPatchKernel {
                         val inv = insn as? RegisterRangeInstruction ?: continue
                         val mRef = insn.mapsMethodRef() ?: continue
                         if (mRef.name == "<init>" && mRef.parameterTypes.size >= 60 &&
-                            mRef.parameterTypes.all { it == "J" }
+                            mRef.parameterTypes.all { it.toString() == "J" }
                         ) {
                             val count = mRef.parameterTypes.size
                             val startReg = inv.startRegister
@@ -1111,7 +1114,7 @@ internal object MapsPatchKernel {
         // Map verified dark-surface constructor parameters -> exact `targetPalette` instance field names.
         val paletteDef = classDefByOrNull(targetPalette) ?: return 0
         val ctor = paletteDef.methods.firstOrNull { m ->
-            m.name == "<init>" && m.parameterTypes.size == paletteParamCount && m.parameterTypes.all { it == "J" }
+            m.name == "<init>" && m.parameterTypes.size == paletteParamCount && m.parameterTypes.all { it.toString() == "J" }
         } ?: return 0
         val ctorImpl = ctor.implementation ?: return 0
         val ctorInsns = ctorImpl.instructions.toList()
@@ -2223,7 +2226,7 @@ internal object MapsPatchKernel {
         for (name in missing) {
             val m = prefsCls.methods.firstOrNull {
                 it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Z"
-            } ?: throw PatchException("Maps X0R: marker $PREFS_CLASS->$name()Z not found")
+            } ?: throw PatchException("Maps Aurora: marker $PREFS_CLASS->$name()Z not found")
             m.addInstructions(
                 0,
                 """
@@ -2363,16 +2366,88 @@ internal object MapsPatchKernel {
             isMapsSubtypeOf(ref.definingClass, ownerClass)
 
     /**
+     * Installs clean-room LocationManager bridges (shared idempotently by Virtual GPS Shield
+     * and Hardware GPS-Only / Network Location Switcher): intercepts getLastKnownLocation,
+     * requestLocationUpdates (4-arg & 5-arg Looper), removeUpdates, and isProviderEnabled.
+     */
+    fun ensureMapsLocationManagerHooked(): Int {
+        val state = currentMapsState()
+        if (state.locationManagerHooked) return 0
+        ensureMapsLifecycleHooked()
+        val hooked = redirectVirtualCalls(
+            listOf(
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/location/LocationManager;",
+                    methodName = "getLastKnownLocation",
+                    parameterTypes = listOf("Ljava/lang/String;"),
+                    returnType = "Landroid/location/Location;",
+                    staticBridge = "$RUNTIME_CLASS->interceptLastKnownLocation(Landroid/location/LocationManager;Ljava/lang/String;)Landroid/location/Location;",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/location/LocationManager;",
+                    methodName = "requestLocationUpdates",
+                    parameterTypes = listOf("Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;"),
+                    returnType = "V",
+                    staticBridge = "$RUNTIME_CLASS->interceptRequestLocationUpdates(Landroid/location/LocationManager;Ljava/lang/String;JFLandroid/location/LocationListener;)V",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/location/LocationManager;",
+                    methodName = "requestLocationUpdates",
+                    parameterTypes = listOf("Ljava/lang/String;", "J", "F", "Landroid/location/LocationListener;", "Landroid/os/Looper;"),
+                    returnType = "V",
+                    staticBridge = "$RUNTIME_CLASS->interceptRequestLocationUpdatesLooper(Landroid/location/LocationManager;Ljava/lang/String;JFLandroid/location/LocationListener;Landroid/os/Looper;)V",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/location/LocationManager;",
+                    methodName = "removeUpdates",
+                    parameterTypes = listOf("Landroid/location/LocationListener;"),
+                    returnType = "V",
+                    staticBridge = "$RUNTIME_CLASS->interceptRemoveUpdates(Landroid/location/LocationManager;Landroid/location/LocationListener;)V",
+                ),
+                VirtualCallRedirect(
+                    ownerClass = "Landroid/location/LocationManager;",
+                    methodName = "isProviderEnabled",
+                    parameterTypes = listOf("Ljava/lang/String;"),
+                    returnType = "Z",
+                    staticBridge = "$RUNTIME_CLASS->interceptIsProviderEnabled(Landroid/location/LocationManager;Ljava/lang/String;)Z",
+                ),
+            ),
+        )
+        state.locationManagerHooked = true
+        return hooked
+    }
+
+    /**
      * Prepends a double-back exit guard into `onBackPressed()V` on `MapsActivity` subclasses
-     * (standard public Android Activity callback — zero obfuscated names).
+     * (walking up the superclass chain when MapsActivity inherits `onBackPressed()V`, zero
+     * hardcoded R8 names; runtime strictly filters to main MapsActivity).
      */
     fun hookMapsActivityOnBackPressed(): Int {
-        val candidates = mutableListOf<String>()
+        val state = currentMapsState()
+        if (state.backPressedHooked) return 0
+        val mapsActTypes = mutableListOf<String>()
         classDefForEach { cls ->
             if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            if (!cls.type.endsWith("MapsActivity;")) return@classDefForEach
-            if (cls.methods.any { it.name == "onBackPressed" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null }) {
-                candidates.add(cls.type)
+            if (cls.type.endsWith("MapsActivity;")) {
+                mapsActTypes.add(cls.type)
+            }
+        }
+        val candidates = linkedSetOf<String>()
+        for (startType in mapsActTypes) {
+            var cur: String? = startType
+            var hops = 0
+            while (cur != null && hops < 8) {
+                if (cur.startsWith("Landroid/") || cur.startsWith("Ljava/")) break
+                val cls = classDefByOrNull(cur) ?: break
+                val hasOnBack = cls.methods.any {
+                    it.name == "onBackPressed" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
+                }
+                if (hasOnBack) {
+                    candidates.add(cur)
+                    break
+                }
+                cur = cls.superclass
+                hops++
             }
         }
         var hooked = 0
@@ -2395,6 +2470,63 @@ internal object MapsPatchKernel {
             )
             hooked++
         }
+        state.backPressedHooked = true
+        return hooked
+    }
+
+    /**
+     * Prepends `MapsX0RRuntime.interceptNewIntent(Activity, Intent)` at index 0 of
+     * `onNewIntent(Intent)V` on `MapsActivity` (walking superclass chain, zero R8 hardcoding)
+     * so warm singleTask/singleTop deep links (Apple Maps/OSM/Waze/Plus Codes, maps.app.goo.gl,
+     * zaxor-maps://settings) are rewritten BEFORE MapsActivity consumes the incoming Intent.
+     */
+    fun hookMapsActivityOnNewIntent(): Int {
+        val state = currentMapsState()
+        if (state.newIntentHooked) return 0
+        val mapsActTypes = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (cls.type.endsWith("MapsActivity;")) {
+                mapsActTypes.add(cls.type)
+            }
+        }
+        val candidates = linkedSetOf<String>()
+        for (startType in mapsActTypes) {
+            var cur: String? = startType
+            var hops = 0
+            while (cur != null && hops < 8) {
+                if (cur.startsWith("Landroid/") || cur.startsWith("Ljava/")) break
+                val cls = classDefByOrNull(cur) ?: break
+                val hasOnNewIntent = cls.methods.any {
+                    it.name == "onNewIntent" &&
+                        it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Intent;") &&
+                        it.implementation != null
+                }
+                if (hasOnNewIntent) {
+                    candidates.add(cur)
+                    break
+                }
+                cur = cls.superclass
+                hops++
+            }
+        }
+        var hooked = 0
+        for (type in candidates) {
+            val mCls = mutableClassDefBy(type)
+            val m: MutableMethod = mCls.methods.first {
+                it.name == "onNewIntent" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Intent;") &&
+                    it.implementation != null
+            }
+            m.addInstructions(
+                0,
+                "invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS->interceptNewIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
+            )
+            hooked++
+        }
+        state.newIntentHooked = true
         return hooked
     }
 

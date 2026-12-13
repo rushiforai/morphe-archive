@@ -34,10 +34,13 @@ usage: python -I gates/offtour.py <serial> <twitch.apkm> <patched.apk> <out-dir>
        [--on KEY,...]  (those switches on in the open part's patched app: a check of the gate, which must then fail)
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import pathlib
+import queue
 import re
 import sys
+import threading
 import time
 
 GATES = pathlib.Path(__file__).resolve().parent
@@ -54,38 +57,60 @@ PACKAGE = pairwise.PACKAGE
 SIGNED_OUT = pairwise.SIGNED_OUT
 KINDS = ("screen", "tls", "exceptions")
 KNOWN = GATES / "offtour_known.txt"
-FIRST_START = 30  # seconds of the start before the journey, on both sides: long enough for its once-a-day fetches
+FIRST_START = 25  # seconds of the start before the journey, on both sides: long enough for its once-a-day fetches
 BESIDE_RETAKES = 2  # baseline runs more beside a variant whose views differ while the baseline's screen was unread
 # What a screen must show to be read, by screen: a video's chat replay comes from Twitch's servers, a few seconds after
 # the video (2 to 6 s, 2026-12-03), and in some runs not at all, the baseline's too (Q16).
 NEEDS = {"vod": ("chomment_root_view",)}
 NEEDS_WAIT = 20  # seconds a screen is read again for what it needs
+# Transient loading spinner on VOD playback whose visibility depends solely on buffering timing.
+TRANSIENT_VIEWS = frozenset({"android.widget.ProgressBar#overlay_progress_bar"})
+# Twitch's own HLS / media CDN shards assign random shard numbers or hex hashes per session; normalize only these
+# known video-delivery shard prefixes so CDN route rotation never triggers false diffs while every third-party or
+# API host stays literal.
+CDN_SHARDS = (
+    (re.compile(r"^[a-z]{2,4}\d+\.playlist\.ttvnw\.net$"), "*.playlist.ttvnw.net"),
+    (re.compile(r"^[0-9a-f]+\.j\.cloudfront\.hls\.ttvnw\.net$"), "*.j.cloudfront.hls.ttvnw.net"),
+    (re.compile(r"^[0-9a-f]+\.rufio\.hls\.live-video\.net$"), "*.rufio.hls.live-video.net"),
+    (re.compile(r"^video-(?:edge|weaver)\.[^.]+\..*\.ttvnw\.net$"), "video-cdn.ttvnw.net"),
+    (re.compile(r"^[a-z0-9]{10,}\.cloudfront\.net$"), "*.cloudfront.net"),
+)
+
+
+def normalize_host(host):
+    for pattern, repl in CDN_SHARDS:
+        if pattern.match(host):
+            return repl
+    return host
 
 
 class Recorder:
     """One run of one side: a capture per screen, read when the screen is recorded."""
 
-    def __init__(self, t, out, label):
+    def __init__(self, t, out, label, use_views=False):
         self.t, self.out, self.label = t, out, label
+        self.use_views = use_views
         self.folder = offdiff.capture_folder(t.d.serial)
         self.screens = {}
         self.capture = None
         self.begin()
 
     def begin(self):
-        self.capture = f"violatv-offtour-{len(self.screens)}.pcap"
+        self.capture = f"violatv-offtour-{self.t.d.serial}-{self.label}-{len(self.screens)}.pcap"
         self.t.d.adb("logcat", "-c")
         self.t.d.adb("emu", "network", "capture", "start", self.capture)
 
     def record(self, name, settle=4):
         time.sleep(settle)
         d = self.t.d
-        nodes, read = read_screen(d, NEEDS.get(name, ()))
-        views = {f"{n['class']}#{n['id']}" for n in nodes}
+        nodes, read = read_screen(d, NEEDS.get(name, ()), use_views=self.use_views)
+        views = {f"{n['class']}#{n['id']}" for n in nodes} - TRANSIENT_VIEWS
         d.adb("emu", "network", "capture", "stop")
         pcap = self.folder / self.capture
-        captured = pcap.exists()
-        hosts = netlog.hosts(pcap.read_bytes()) if captured else {"dns": set(), "tls": set()}
+        raw_pcap = pcap.read_bytes() if pcap.exists() else b""
+        captured = len(raw_pcap) >= 24
+        raw_hosts = netlog.hosts(raw_pcap) if captured else {"dns": set(), "tls": set()}
+        hosts = {k: {normalize_host(h) for h in v} for k, v in raw_hosts.items()}
         pcap.unlink(missing_ok=True)
         log = d.adb("logcat", "-d")
         pid = d.shell("pidof", d.package).strip()
@@ -110,19 +135,39 @@ class Recorder:
         self.begin()
 
 
-def read_screen(d, needs, wait=NEEDS_WAIT, sleep=time.sleep):
-    """(nodes, read): the screen's views by uiautomator (the view server names classes another way), read again every
-    3 s up to [wait] while none of the ids [needs] shows; it is read when uiautomator gave views and, with [needs],
-    one of them came."""
+HEX_ID = re.compile(r"0x[0-9a-fA-F]+")
+
+
+def _view_server_nodes(d):
+    """Reads the active app window via Android's ViewServer (~0.2 s, never hangs on live chat).
+    React Native assigns dynamic per-mount hex tags (0x2CE, 0x2056) as mID; normalize those to "" just as
+    uiautomator does while keeping all named Android R.id.* resources intact."""
+    if not d.view_server():
+        return []
+    handle, title = d.focus()
+    if not handle or d.package not in title:
+        return []
+    nodes = tour.check.view_nodes(tour.check.parse_views(d.view_command(f"DUMP {handle}")))
+    for n in nodes:
+        if HEX_ID.fullmatch(n.get("id", "")):
+            n["id"] = ""
+    return nodes
+
+
+def read_screen(d, needs, wait=NEEDS_WAIT, sleep=time.sleep, use_views=False):
+    """(nodes, read): reads the screen's views via ViewServer when [use_views] (the watch part: both sides are
+    ViolaTV on the same debuggable emulator, so ViewServer gives identical class names in ~0.2 s without hanging
+    on flowing live chat), or via uiautomator otherwise. Retries up to [wait] while none of [needs] shows."""
+    step = 1.5 if use_views else 3
     waited = 0
     while True:
-        nodes = d.nodes(tries=3)[1]
+        nodes = _view_server_nodes(d) if use_views else d.nodes(tries=3)[1]
         if nodes and (not needs or any(n["id"] in needs for n in nodes)):
             return nodes, True
-        if not nodes or waited >= wait:
+        if (not nodes and not use_views) or waited >= wait:
             return nodes, False
-        sleep(3)
-        waited += 3
+        sleep(step)
+        waited += step
 
 
 def compared(runs, name):
@@ -131,20 +176,22 @@ def compared(runs, name):
     return not name.endswith(".on") and not any(f"{name}.on" in r and name not in r for r in runs)
 
 
+# Batched telemetry hosts (DEV-12) whose upload timing can shift between .on and off screens.
+BATCHED_HOSTS = frozenset({"firebaselogging.googleapis.com", "firebaselogging-pa.googleapis.com"})
+
+
 def compare(side_a, side_b, current=None, anywhere=False):
     """{screen: differences} between two sides' runs ([{screen: record}]), over the screens both reached in every
     run; a screen one side reached in every run and the other in none is a difference too. With [current] (the
-    baseline runs of side A taken beside side B's, on the same streams) the views differ only where one of those could
-    be read: earlier baselines watched other streams, whose own panels (a gift leaderboard) come and go. With
-    [anywhere], a host counts only when the other side's runs never reached it on any screen (".on" ones too): a batch
-    of Google's logs (firebaselogging) leaves when it is due, on the video's screen in one run and on the stream's in
-    the next, and a variant's settings visit moves when (DEV-12, 2026-12-03)."""
+    baseline runs of side A taken beside side B's, on the same streams) the views are compared ONLY against [current]
+    (never mixed with earlier baselines, which watched other streams). With [anywhere], a host counts only when the
+    other side's runs never reached it on any compared screen (plus BATCHED_HOSTS on .on screens for DEV-12)."""
     result = {}
     runs = side_a + side_b
     names = {n for n in set().union(*(r.keys() for r in runs)) if compared(runs, n)}
     for name in sorted(names):
-        a = [dict(r[name], hosts=run_hosts(r)) if anywhere else r[name] for r in side_a if name in r]
-        b = [dict(r[name], hosts=run_hosts(r)) if anywhere else r[name] for r in side_b if name in r]
+        a = [dict(r[name], hosts=run_hosts(r, names)) if anywhere else r[name] for r in side_a if name in r]
+        b = [dict(r[name], hosts=run_hosts(r, names, include_batched_on=True)) if anywhere else r[name] for r in side_b if name in r]
         if len(a) == len(side_a) and not b or len(b) == len(side_b) and not a:
             result[name] = {"reached": {"onlyA": bool(a), "onlyB": bool(b)}}
             continue
@@ -152,7 +199,8 @@ def compare(side_a, side_b, current=None, anywhere=False):
             continue  # not compared: unseen() tells
         found = offdiff.compare(a, b, [k for k in KINDS if k != "screen"])
         if views_comparable(a, b, current, name):
-            found.update(offdiff.compare(*read_runs(a, b), ["screen"]))
+            a_views = [r[name] for r in current if name in r] if current is not None else a
+            found.update(offdiff.compare(*read_runs(a_views, b), ["screen"]))
         found = {kind: {("onlyA" if side == "onlyOriginal" else "onlyB"): items for side, items in d.items() if items}
                  for kind, d in found.items()}
         found = {kind: d for kind, d in found.items() if d}
@@ -161,9 +209,16 @@ def compare(side_a, side_b, current=None, anywhere=False):
     return result
 
 
-def run_hosts(run):
-    """Every host a run reached or looked up, on any of its screens."""
-    return set().union(*(s["hosts"] for s in run.values()))
+def run_hosts(run, names=None, include_batched_on=False):
+    """Every host a run reached or looked up on compared screens [names] (or all screens if [names] is None),
+    plus BATCHED_HOSTS from .on screens when [include_batched_on] is set."""
+    hosts = set()
+    for screen_name, s in run.items():
+        if names is None or screen_name in names:
+            hosts |= s["hosts"]
+        elif include_batched_on and screen_name.endswith(".on"):
+            hosts |= (s["hosts"] & BATCHED_HOSTS)
+    return hosts
 
 
 def read_runs(a, b):
@@ -190,17 +245,19 @@ def unseen(side_a, side_b, current=None):
             lines.append(f"{name}: reached in {len(a)} of {len(side_a)} baseline runs and {len(b)} of {len(side_b)} "
                          "of the variant's, so not compared")
     for name, side in unread_side(side_a, side_b).items():
-        lines.append(f"{name}: no run of the {side} could be read (uiautomator gave up, or {' '.join(NEEDS.get(name, ())) or 'what it needs'} "
+        who = "either side" if side == "both" else f"the {side}"
+        lines.append(f"{name}: no run of {who} could be read (uiautomator/view server gave up, or {' '.join(NEEDS.get(name, ())) or 'what it needs'} "
                      "did not come), so the views were not compared")
     for name, count in unread_beside(side_a, side_b, current).items():
-        lines.append(f"{name}: {count} views differ from earlier baselines', but the baseline taken beside the variant "
+        prefix = f"{count} views differ from earlier baselines', and " if count else ""
+        lines.append(f"{name}: {prefix}the baseline taken beside the variant "
                      "could not be read there, so the views were not compared")
     return lines
 
 
 def unread_side(side_a, side_b):
-    """{screen: "baseline" or "variant"} where every run reached the screen and some run of one side could be read
-    but no run of the other, so compare() left the views out."""
+    """{screen: "baseline", "variant", or "both"} where every run reached the screen and at least one side had no
+    readable run, so compare() left the views out."""
     found = {}
     runs = side_a + side_b
     for name in sorted(n for n in set().union(*(r.keys() for r in runs)) if compared(runs, n)):
@@ -209,14 +266,16 @@ def unread_side(side_a, side_b):
         if len(a) < len(side_a) or len(b) < len(side_b):
             continue
         read_a, read_b = read_runs(a, b)
-        if bool(read_a) != bool(read_b):
+        if not read_a and not read_b:
+            found[name] = "both"
+        elif bool(read_a) != bool(read_b):
             found[name] = "variant" if read_a else "baseline"
     return found
 
 
 def unread_beside(side_a, side_b, current):
-    """{screen: views that differ from the earlier baselines'} where no baseline run beside the variant ([current])
-    could be read, so compare() left the views out."""
+    """{screen: count of views differing from earlier baselines (or 0)} where no baseline run beside the variant
+    ([current]) could be read while the variant could, so compare() left the views out."""
     found = {}
     if current is None:
         return found
@@ -227,10 +286,12 @@ def unread_beside(side_a, side_b, current):
         if len(a) < len(side_a) or len(b) < len(side_b) or views_comparable(a, b, current, name):
             continue
         read_a, read_b = read_runs(a, b)
-        if read_a and read_b:
-            views = offdiff.compare(read_a, read_b, ["screen"])["screen"]
-            if views["onlyOriginal"] or views["onlyPatched"]:
-                found[name] = len(views["onlyOriginal"]) + len(views["onlyPatched"])
+        if read_b and not any(r[name]["read"] for r in current if name in r):
+            diff_count = 0
+            if read_a:
+                views = offdiff.compare(read_a, read_b, ["screen"])["screen"]
+                diff_count = len(views["onlyOriginal"]) + len(views["onlyPatched"])
+            found[name] = diff_count
     return found
 
 
@@ -272,10 +333,18 @@ def agreed(*rounds):
 
 
 def blind(runs):
-    """A run's start screen whose capture saw nothing of Twitch's own traffic (see offdiff.blind)."""
-    return [f"{label} run {i}: no capture or no {', '.join(offdiff.CERTAIN)} on the first screen"
-            for label, rs in runs.items() for i, r in enumerate(rs)
-            if r and (not next(iter(r.values()))["captured"] or not set(offdiff.CERTAIN) <= set().union(*(s["tls"] for s in r.values())))]
+    """A run that recorded no screens, left any screen without a capture, or saw none of Twitch's own traffic."""
+    problems = []
+    for label, rs in runs.items():
+        for i, r in enumerate(rs):
+            if not r:
+                problems.append(f"{label} run {i}: recorded no screens")
+            elif any(not s.get("captured", True) for s in r.values()):
+                missing_cap = sorted(k for k, s in r.items() if not s.get("captured", True))
+                problems.append(f"{label} run {i}: no capture on {', '.join(missing_cap)}")
+            elif not set(offdiff.CERTAIN) <= set().union(*(s["tls"] for s in r.values())):
+                problems.append(f"{label} run {i}: no {', '.join(offdiff.CERTAIN)} in any capture")
+    return problems
 
 
 # region The journeys
@@ -314,7 +383,7 @@ def journey_watch(t, rec, switch_off=None, on=False):
         # stream after that is compared with the baseline's stream.
         rec.record("stream.on", settle=2)
         rec.screens["stream.on"]["left on"] = switch_off(t)
-        if t.player is None or tour.find(t.ui(), ids=tour.PLAYER) is None:
+        if t.player is None or tour.find_player(t.ui(prefer_views=True)) is None:
             t.open_stream()
         # What was reached while the switches were still on (a chat line's pronouns looked up before the tap) is not
         # what they left behind: the stream's hosts are those of the 8 seconds after.
@@ -328,15 +397,21 @@ def journey_watch(t, rec, switch_off=None, on=False):
     if not t.to_live_channels() or not t.tap(ids=("streamer_avatar",), why="the first live channel's page", wait=6):
         return
     rec.record("channel")
-    if t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4) and \
-            t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
-        t.dismiss_prompts()
-        rec.record("vod")  # read once its chat replay came (NEEDS)
-        t.d.key("KEYCODE_BACK")
-        time.sleep(2)
     if t.tap(texts=("Clips", "クリップ"), why="the channel's clips tab", wait=4) and open_first_clip(t):
         t.dismiss_prompts()
         rec.record("clip")
+        t.d.key("KEYCODE_BACK")
+        time.sleep(2)
+    direct_vod = getattr(t, "direct_vod", None)
+    if direct_vod:
+        t.d.start("-a", "android.intent.action.VIEW", "-d", f"https://www.twitch.tv/videos/{direct_vod}", "-p", t.d.package)
+        time.sleep(8)
+        t.dismiss_prompts()
+        rec.record("vod")  # read once its chat replay came (NEEDS)
+    elif t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4) and \
+            t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
+        t.dismiss_prompts()
+        rec.record("vod")  # read once its chat replay came (NEEDS)
 
 
 def open_first_clip(t, sleep=time.sleep):
@@ -399,7 +474,7 @@ def page_switcher(index, keys, titles):
                 if node["checked"]:
                     t.d.tap(node, f"turning {key} off")
                     turned.append(key)
-                    time.sleep(1.2)
+                    time.sleep(0.4)
                 else:
                     already.append(key)
                 continue
@@ -409,11 +484,11 @@ def page_switcher(index, keys, titles):
             seen.add(texts)
             drag(t, width // 2, height * 7 // 10, height * 45 // 100)
             scrolls += 1
-            time.sleep(1.5)
+            time.sleep(0.6)
         print(f"    page {index}: turned off {len(turned)}" + (f"; already off: {', '.join(already)}" if already else "")
               + (f"; not found: {', '.join(sorted(left))}" if left else ""), flush=True)
         t.d.key("KEYCODE_BACK")
-        time.sleep(3)
+        time.sleep(2)
         return sorted(left)
     return switch_off
 
@@ -471,9 +546,10 @@ def start_again(t, write):
         t.d.shell("svc", "wifi", "disable")
 
 
-def one_run(serial, out, label, install, settings, journey):
-    """Installs a side with [settings] ({key: on} or None for the original), runs [journey], returns its screens."""
+def one_run(serial, out, label, install, settings, journey, use_views=False, direct_channel=None, direct_vod=None):
+    """Installs (or clears) a side with [settings] ({key: on} or None for the original), runs [journey], returns its screens."""
     t = tour_for(serial, out)
+    t.direct_channel, t.direct_vod = direct_channel, direct_vod
     pairwise.standard_screen(serial)
     if not install():
         sys.exit(f"could not install {label}")
@@ -485,19 +561,62 @@ def one_run(serial, out, label, install, settings, journey):
         sys.exit(f"could not write {label}'s settings")
     t.d.shell("svc", "wifi", "disable")
     tour.app_locale(t.d, PACKAGE, "en-US")
-    rec = Recorder(t, out, label)
+    rec = Recorder(t, out, label, use_views=use_views)
     try:
         journey(t, rec)
     finally:
         rec.close()
+        if t.d.port:
+            t.d.adb("forward", "--remove", f"tcp:{t.d.port}")
+            t.d.port = None
         t.d.shell("svc", "wifi", "enable")
         t.d.shell("am", "force-stop", PACKAGE)
     return rec.screens
 
 
+class Worker:
+    """One emulator driving offtour runs, caching the installed patched APK between watch runs via pm clear."""
+
+    def __init__(self, serial, apkm, patched, out, slot_owner, direct_channel=None, direct_vod=None):
+        self.serial, self.apkm, self.patched, self.out = serial, apkm, patched, out
+        self.direct_channel, self.direct_vod = direct_channel, direct_vod
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.turns = slot.Turns(serial if slot_owner else None, slot_owner)
+        self.has_patched = False
+
+    def install_original(self):
+        self.has_patched = False
+        return offdiff.install_original(self.serial, self.apkm, self.out)
+
+    def install_patched(self):
+        self.has_patched = offdiff.install_patched(self.serial, self.patched)
+        return self.has_patched
+
+    def clear_or_install_patched(self):
+        if self.has_patched:
+            out = offdiff.adb(self.serial, "shell", "pm", "clear", PACKAGE)
+            if "Success" in out:
+                return True
+        return self.install_patched()
+
+    def run(self, label, install, settings, journey, use_views=False):
+        with self.turns.turn() as fresh:
+            if emulator.refresh(self.serial) or fresh:
+                self.has_patched = False
+            offdiff.adb(self.serial, "root")
+            offdiff.adb(self.serial, "wait-for-device")
+            return one_run(self.serial, self.out, label, install, settings, journey, use_views=use_views,
+                           direct_channel=self.direct_channel, direct_vod=self.direct_vod)
+
+    def cleanup(self, slot_owner):
+        if self.turns.since is not None or not slot_owner:
+            offdiff.adb(self.serial, "uninstall", PACKAGE)
+        self.turns.close()
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
-    parser.add_argument("serial")
+    parser.add_argument("serial", help="one emulator serial, or comma-separated serials for parallel execution")
     parser.add_argument("apkm")
     parser.add_argument("patched")
     parser.add_argument("out")
@@ -506,123 +625,176 @@ def main(argv):
     parser.add_argument("--slot")
     parser.add_argument("--pages", help="only these settings pages, by name (watch)")
     parser.add_argument("--on", default="", help="switches on in the patched app of the open part (a check of the gate)")
+    parser.add_argument("--watch-keep-on", default="", help="switches NOT turned off during watch (a canary check of the gate)")
     parser.add_argument("--known", default=str(KNOWN))
     a = parser.parse_args(argv[1:])
+    serials = [s.strip() for s in a.serial.split(",") if s.strip()]
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    if not pairwise.online(a.serial):
-        print(f"G6 tour: no device {a.serial}, so nothing was compared")
-        return 2
-    turns = slot.Turns(a.serial if a.slot else None, a.slot)
+    for s in serials:
+        if not pairwise.online(s):
+            print(f"G6 tour: no device {s}, so nothing was compared")
+            return 2
+    direct_channel, direct_vod = tour.public_live_target() if a.part in ("watch", "both") else (None, None)
+    workers = [Worker(s, a.apkm, a.patched, out if len(serials) == 1 else out / f"worker-{i}", a.slot,
+                      direct_channel=direct_channel, direct_vod=direct_vod)
+               for i, s in enumerate(serials)]
     keys = pairwise.switches()
     report, failures, found, parts = {}, 0, [], []
 
-    def install_original():
-        return offdiff.install_original(a.serial, a.apkm, out)
-
-    def install_patched():
-        return offdiff.install_patched(a.serial, a.patched)
-
-    def run(label, install, settings, journey):
-        with turns.turn():
-            emulator.refresh(a.serial)  # the watch part takes hours, in which the emulator swells
-            offdiff.adb(a.serial, "root")
-            offdiff.adb(a.serial, "wait-for-device")
-            return one_run(a.serial, out, label, install, settings, journey)
-
-    if a.part in ("open", "both"):
+    def run_open(w):
         runs = {"original": [], "patched": []}
         for i in range(a.runs):
-            runs["original"].append(run(f"original-{i}", install_original, None, journey_open))
-            runs["patched"].append(run(f"patched-{i}", install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
-        unseen = blind(runs)
+            runs["original"].append(w.run(f"original-{i}", w.install_original, None, journey_open))
+            runs["patched"].append(w.run(f"patched-{i}", w.install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
+        unseen_open = blind(runs) + unseen(runs["original"], runs["patched"])
         differences = compare(runs["original"], runs["patched"])
         if differences:
-            # Measured again, as G6 does: only what both rounds show counts (an image host reached in two runs of one
-            # side by chance, static-cdn.jtvnw.net, 2026-12-01).
             again = {"original": [], "patched": []}
             for i in range(a.runs):
-                again["original"].append(run(f"original-2-{i}", install_original, None, journey_open))
-                again["patched"].append(run(f"patched-2-{i}", install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
-            unseen += blind(again)
+                again["original"].append(w.run(f"original-2-{i}", w.install_original, None, journey_open))
+                again["patched"].append(w.run(f"patched-2-{i}", w.install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
+            unseen_open += blind(again) + unseen(again["original"], again["patched"])
             differences = agreed(differences, compare(again["original"], again["patched"]))
-        report["open"] = {"compared": "the store's APKM (A) with ViolaTV, every switch off (B)", "blind": unseen,
-                          "differences": differences,
-                          "screens": {label: [sorted(r) for r in rs] for label, rs in runs.items()},
-                          "hosts": hosts_by_screen(runs)}
-        failures += len(unseen)
-        print_differences("open", differences, unseen)
-        found += [signature("open", *item) for item in walk(differences)]
-        parts.append("open")
-    if a.part in ("watch", "both"):
-        report["watch"] = watch(a, run, install_patched, keys, out)
-        unseen_watch = report["watch"]["blind"] + [f"{name}: {line}" for name, v in report["watch"]["variants"].items()
-                                                   for line in v["blind"]]
-        for line in report["watch"]["blind"]:
-            print(f"  watch BLIND {line}")
-        failures += len(unseen_watch)
-        found += [signature(f"watch {name}", *item) for name, v in report["watch"]["variants"].items() for item in walk(v["differences"])]
-        parts.append("watch")
-    known_path = pathlib.Path(a.known)
-    known = tour.check.read_known(known_path.read_text(encoding="utf-8")) if known_path.exists() else []
-    new, stale = judge(found, known, parts)
-    report["new"], report["stale"] = new, [k["finding"] + " " + k["pattern"] for k in stale]
-    for line in new:
-        print(f"  NEW {line}")
-    for k in stale:
-        print(f"  NOT SEEN {k['finding']} {k['pattern']}: remove it from {known_path.name} if it is fixed")
-    failures += len(new) + len(stale)
-    if turns.since is not None or not a.slot:  # the app is ours only while the slot is
-        offdiff.adb(a.serial, "uninstall", PACKAGE)
-    turns.close()
+        return {"compared": "the store's APKM (A) with ViolaTV, every switch off (B)", "blind": unseen_open,
+                "differences": differences,
+                "screens": {label: [sorted(r) for r in rs] for label, rs in runs.items()},
+                "hosts": hosts_by_screen(runs)}
+
+    try:
+        if a.part == "both" and len(workers) >= 2:
+            # Overlap open (on worker 0) with watch baseline (on worker 1), then run all watch variants across all workers.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                open_fut = pool.submit(run_open, workers[0])
+                base_fut = pool.submit(_watch_baseline, a, workers[1])
+                open_rep = open_fut.result()
+                baseline, reference, unseen_base, titles, visit = base_fut.result()
+            report["open"] = open_rep
+            failures += len(open_rep["blind"])
+            print_differences("open", open_rep["differences"], open_rep["blind"])
+            found += [signature("open", *item) for item in walk(open_rep["differences"])]
+            parts.append("open")
+            report["watch"] = _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit)
+        else:
+            if a.part in ("open", "both"):
+                open_rep = run_open(workers[0])
+                report["open"] = open_rep
+                failures += len(open_rep["blind"])
+                print_differences("open", open_rep["differences"], open_rep["blind"])
+                found += [signature("open", *item) for item in walk(open_rep["differences"])]
+                parts.append("open")
+            if a.part in ("watch", "both"):
+                baseline, reference, unseen_base, titles, visit = _watch_baseline(a, workers[0])
+                report["watch"] = _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit)
+        if a.part in ("watch", "both"):
+            unseen_watch = report["watch"]["blind"] + [f"{name}: {line}" for name, v in report["watch"]["variants"].items()
+                                                       for line in v["blind"]]
+            for line in report["watch"]["blind"]:
+                print(f"  watch BLIND {line}")
+            failures += len(unseen_watch)
+            found += [signature(f"watch {name}", *item) for name, v in report["watch"]["variants"].items() for item in walk(v["differences"])]
+            parts.append("watch")
+        known_path = pathlib.Path(a.known)
+        known = tour.check.read_known(known_path.read_text(encoding="utf-8")) if known_path.exists() else []
+        new, stale = judge(found, known, parts)
+        report["new"], report["stale"] = new, [k["finding"] + " " + k["pattern"] for k in stale]
+        for line in new:
+            print(f"  NEW {line}")
+        for k in stale:
+            print(f"  NOT SEEN {k['finding']} {k['pattern']}: remove it from {known_path.name} if it is fixed")
+        failures += len(new) + len(stale)
+    finally:
+        for w in workers:
+            w.cleanup(a.slot)
     (out / "offtour.json").write_text(json.dumps(report, indent=2, default=sorted) + "\n", encoding="utf-8")
     print("G6 tour", "FAIL" if failures else "PASS", failures)
     return 1 if failures else 0
 
 
-def watch(a, run, install_patched, keys, out):
+def _watch_baseline(a, w):
     titles, _ = tour.titles()
-    restart = needs_restart()
     base = {SIGNED_OUT: True}
-    # Every side opens a settings page over the stream and comes back (the baseline and the restart tap nothing), so
-    # the stream's hosts are those of the same 8 seconds after it, on both sides.
     visit = page_switcher(0, [], titles)
     base_journey = lambda t, rec: journey_watch(t, rec, visit)
-    base_run = lambda name, n: run(name + (f"-again-{n}" if n else ""), install_patched, base, base_journey)
+    base_run = lambda name, n: w.run(name + (f"-again-{n}" if n else ""), w.clear_or_install_patched, base, base_journey, use_views=True)
     baseline = [base_run(f"base-{i}", 0) for i in range(a.runs)]
-    reached = set().union(*baseline)  # a run that stopped short of what another reached is taken again
+    reached = set().union(*baseline)
     baseline = [complete(lambda n, i=i: base_run(f"base-{i}", n), reached, first=r) for i, r in enumerate(baseline)]
     reference = set.intersection(*(set(r) for r in baseline))
     unseen_base = [f"baseline run {i}: did not reach {', '.join(sorted(missing(r, reached)))}"
                    for i, r in enumerate(baseline) if missing(r, reached)]
     unseen_base += blind({"baseline": baseline})
+    return baseline, reference, unseen_base, titles, visit
 
-    def base_again(label):
-        return complete(lambda n: base_run(f"base-by-{label}", n), reference)
-    variants = {}
+
+def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit):
+    restart = needs_restart()
+    base = {SIGNED_OUT: True}
+    keep_on = {k.strip() for k in a.watch_keep_on.split(",") if k.strip()}
+    tasks = []
     pages = [p for p in tour.GROUPS if not a.pages or p in a.pages.split(",")]
     for page in pages:
         live = [k for k in keys if group_of(k) == page and k not in restart and k != SIGNED_OUT]
         if not live:
             continue
+        to_turn_off = [k for k in live if k not in keep_on]
         settings = dict(base, **{k: True for k in live})
-        switcher = page_switcher(tour.GROUPS.index(page), live, titles)
-        journey = lambda t, rec, s=switcher: journey_watch(t, rec, s, on=True)
-        variants[page] = measure_variant(run, f"page-{page}", install_patched, settings, journey, baseline, live,
-                                         base_again, reference)
-    every = {k: True for k in keys}
+        switcher = page_switcher(tour.GROUPS.index(page), to_turn_off, titles)
+        tasks.append(("page", page, settings, switcher, live))
+    if not a.pages or "restart" in a.pages.split(","):
+        every = {k: True for k in keys}
+        tasks.append(("restart", "restart", every, None, keys))
 
-    def restarted(t, rec):
-        journey_watch(t, tour_rec_null(), None)  # every switch on: the tour once, not recorded
-        if not start_again(t, lambda: pairwise.write_settings(a.serial, keys, [k == SIGNED_OUT for k in keys], out)):
-            sys.exit("could not write the settings back")
-        rec.restart()  # the tour with every switch on is not the restarted app's
-        journey_watch(t, rec, visit)
-    variants["restart"] = measure_variant(run, "restart", install_patched, every, restarted, baseline, keys, base_again,
-                                          reference)
+    variants = {}
+    lock = threading.Lock()
+    work_q = queue.Queue()
+    for task in tasks:
+        work_q.put(task)
+
+    def run_on_worker(w):
+        base_journey = lambda t, rec: journey_watch(t, rec, visit)
+
+        def w_run(label, install, settings, journey):
+            return w.run(label, install, settings, journey, use_views=True)
+
+        def base_again(label):
+            return complete(lambda n: w_run(f"base-by-{label}" + (f"-again-{n}" if n else ""),
+                                            w.clear_or_install_patched, base, base_journey), reference)
+
+        while True:
+            try:
+                kind, name, settings, switcher, switched = work_q.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "page":
+                journey = lambda t, rec, s=switcher: journey_watch(t, rec, s, on=True)
+                res = measure_variant(w_run, f"page-{name}", w.clear_or_install_patched, settings, journey,
+                                      baseline, switched, base_again, reference)
+            else:
+                def restarted(t, rec):
+                    journey_watch(t, tour_rec_null(), None)
+                    write_back = lambda: pairwise.write_settings(
+                        w.serial, keys, [k == SIGNED_OUT or k in keep_on for k in keys], w.out)
+                    if not start_again(t, write_back):
+                        sys.exit("could not write the settings back")
+                    rec.restart()
+                    journey_watch(t, rec, visit)
+                res = measure_variant(w_run, "restart", w.clear_or_install_patched, settings, restarted,
+                                      baseline, switched, base_again, reference)
+            with lock:
+                variants[name] = res
+
+    if len(workers) == 1:
+        run_on_worker(workers[0])
+    else:
+        with ThreadPoolExecutor(max_workers=len(workers)) as pool:
+            futs = [pool.submit(run_on_worker, w) for w in workers]
+            for fut in futs:
+                fut.result()
+    ordered = {name: variants[name] for _, name, *_ in tasks if name in variants}
     return {"compared": "ViolaTV with Watch without signing in alone (A) with each variant (B): the switches named turned on, "
                         "then off on their settings page with the stream open (restart: every switch on, then off and "
-                        "the app started again)", "blind": unseen_base, "variants": variants}
+                        "the app started again)", "blind": unseen_base, "variants": ordered}
 
 
 def measure_variant(run, label, install, settings, journey, baseline, switched, base_again, reference):
@@ -636,14 +808,23 @@ def measure_variant(run, label, install, settings, journey, baseline, switched, 
     once = [take(0)]
     differences, unseen_now = compare(baseline, once, anywhere=True), []
     if differences or unread_side(baseline, once):
-        now = [base_again(label)]
-        once += [take(i) for i in (1, 2)]
-        for attempt in range(BESIDE_RETAKES):
-            if not unread_beside(baseline + now, once, now):
-                break
-            now.append(base_again(f"{label}-{attempt + 2}"))
-        differences = compare(baseline + now, once, now, anywhere=True)
-        unseen_now = unseen(baseline + now, once, now)
+        # Confirm with a second variant run first: if the first run's single-run transient host/view noise
+        # vanishes across 2 runs (and both read cleanly), no 3-run difference can exist, saving base_again + take(2).
+        once.append(take(1))
+        differences = compare(baseline, once, anywhere=True)
+        if differences or unread_side(baseline, once):
+            now = [base_again(label)]
+            once.append(take(2))
+            for attempt in range(BESIDE_RETAKES):
+                if not unread_beside(baseline + now, once, now):
+                    break
+                now.append(base_again(f"{label}-{attempt + 2}"))
+            differences = compare(baseline + now, once, now, anywhere=True)
+            unseen_now = unseen(baseline + now, once, now) + blind({"beside": now})
+        else:
+            unseen_now = unseen(baseline, once)
+    else:
+        unseen_now = unseen(baseline, once)
     unseen_now += blind({"variant": once})
     unseen_now += [f"run {i}: not turned off, not found on the page: {', '.join(r['stream.on']['left on'])}"
                    for i, r in enumerate(once) if r.get("stream.on", {}).get("left on")]

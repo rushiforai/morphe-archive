@@ -80,6 +80,27 @@ public final class ZaloPrivacyMosaicStudio {
         }
     }
 
+    public static final int WM_COLOR_ALERT_RED = 0x58FF3B30;
+    public static final int WM_COLOR_SOFT_WHITE = 0x70FFFFFF;
+    public static final int WM_COLOR_STEALTH_DARK = 0x580F172A;
+
+    /** Built-in Vietnamese/English anti-scam document watermark purpose presets. */
+    public static String[] purposePresets(boolean vi) {
+        return vi
+            ? new String[] {
+                "CH\u1ec8 D\u00d9NG X\u00c1C MINH \u2022 KH\u00d4NG SAO CH\u00c9P",
+                "CH\u1ec8 D\u00d9NG M\u1ede T\u00c0I KHO\u1ea2N NG\u00c2N H\u00c0NG",
+                "CH\u1ec8 D\u00d9NG \u0110\u1ed0I CHI\u1ebeU H\u1ee2P \u0110\u1ed2NG",
+                "CH\u1ec8 D\u00d9NG \u0110\u0102NG K\u00dd D\u1ecaCH V\u1ee4"
+            }
+            : new String[] {
+                "VERIFICATION ONLY \u2022 DO NOT COPY",
+                "BANK ACCOUNT VERIFICATION ONLY",
+                "CONTRACT REFERENCE ONLY",
+                "SERVICE REGISTRATION ONLY"
+            };
+    }
+
     /** Formats an anti-leak Vietnamese/English CCCD purpose watermark with current date. */
     public static String formatCccdStamp(String purpose, boolean vi, long epochMs) {
         String date = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(new Date(epochMs));
@@ -154,6 +175,11 @@ public final class ZaloPrivacyMosaicStudio {
 
     /** Applies all regions + optional diagonal anti-leak watermark onto a fresh mutable Bitmap. */
     public static Bitmap renderRedactedBitmap(Bitmap src, List<RedactRegion> regions, String watermarkText) {
+        return renderRedactedBitmap(src, regions, watermarkText, WM_COLOR_ALERT_RED);
+    }
+
+    /** Applies all regions + optional diagonal anti-leak watermark with custom color onto a fresh mutable Bitmap. */
+    public static Bitmap renderRedactedBitmap(Bitmap src, List<RedactRegion> regions, String watermarkText, int watermarkColor) {
         if (src == null || src.isRecycled()) return null;
         int w = src.getWidth();
         int h = src.getHeight();
@@ -171,7 +197,7 @@ public final class ZaloPrivacyMosaicStudio {
         if (watermarkText != null && !watermarkText.trim().isEmpty()) {
             Canvas c = new Canvas(out);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(0x58FF3B30);
+            p.setColor(watermarkColor != 0 ? watermarkColor : WM_COLOR_ALERT_RED);
             p.setTextSize(Math.max(22f, Math.min(w, h) * 0.042f));
             p.setFakeBoldText(true);
             c.save();
@@ -237,6 +263,10 @@ public final class ZaloPrivacyMosaicStudio {
         final List<RedactRegion> regions = new ArrayList<>();
         final boolean[] blackoutMode = { false };
         final String[] stampRef = { "" };
+        final int[] stampPresetIdx = { -1 };
+        final int[] stampColorIdx = { 0 };
+        final int[] wmColors = { WM_COLOR_ALERT_RED, WM_COLOR_SOFT_WHITE, WM_COLOR_STEALTH_DARK };
+        final String[] presets = purposePresets(vi);
 
         AuroraTokens.BrandSpec brand = ZaloUi.brandSpec(activity);
         AuroraTokens.AuroraPalette pal = ZaloUi.auroraPalette(activity, darkMode);
@@ -269,8 +299,22 @@ public final class ZaloPrivacyMosaicStudio {
             canvasView.notifyChanged();
         });
         TextView stampBtn = AuroraComponents.makeButton(activity, pal, vi ? "Dấu CCCD" : "CCCD Stamp", 1, v -> {
-            stampRef[0] = stampRef[0].isEmpty() ? formatCccdStamp("", vi, System.currentTimeMillis()) : "";
-            canvasView.setWatermarkPreview(stampRef[0]);
+            stampPresetIdx[0] = (stampPresetIdx[0] + 1) % (presets.length + 1);
+            if (stampPresetIdx[0] == presets.length) {
+                stampRef[0] = "";
+            } else {
+                stampRef[0] = formatCccdStamp(presets[stampPresetIdx[0]], vi, System.currentTimeMillis());
+            }
+            canvasView.setWatermarkPreview(stampRef[0], wmColors[stampColorIdx[0]]);
+            canvasView.notifyChanged();
+        });
+        TextView colorBtn = AuroraComponents.makeButton(activity, pal, vi ? "Màu dấu" : "Color", 1, v -> {
+            stampColorIdx[0] = (stampColorIdx[0] + 1) % wmColors.length;
+            if (stampRef[0].isEmpty()) {
+                stampPresetIdx[0] = 0;
+                stampRef[0] = formatCccdStamp(presets[0], vi, System.currentTimeMillis());
+            }
+            canvasView.setWatermarkPreview(stampRef[0], wmColors[stampColorIdx[0]]);
             canvasView.notifyChanged();
         });
         TextView undoBtn = AuroraComponents.makeButton(activity, pal, vi ? "Hoàn tác" : "Undo", 1, v -> {
@@ -279,16 +323,17 @@ public final class ZaloPrivacyMosaicStudio {
             canvasView.notifyChanged();
         });
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        bLp.setMarginEnd(ZaloUi.px(activity, 6));
+        bLp.setMarginEnd(ZaloUi.px(activity, 5));
         tools.addView(modeBtn, bLp);
         tools.addView(stampBtn, bLp);
+        tools.addView(colorBtn, bLp);
         tools.addView(undoBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         body.addView(tools);
 
         final android.app.Dialog[] sheetHolder = new android.app.Dialog[1];
         TextView saveBtn = AuroraComponents.makeButton(activity, pal,
             vi ? "Lưu ảnh sạch EXIF vào Thư viện" : "Save Clean EXIF-Free Copy", 0, v -> {
-                Bitmap rendered = renderRedactedBitmap(src, new ArrayList<>(regions), stampRef[0]);
+                Bitmap rendered = renderRedactedBitmap(src, new ArrayList<>(regions), stampRef[0], wmColors[stampColorIdx[0]]);
                 if (rendered == null) return;
                 Uri saved = saveCleanJpeg(activity, rendered);
                 rendered.recycle();
@@ -341,8 +386,9 @@ public final class ZaloPrivacyMosaicStudio {
             notifyChanged();
         }
 
-        void setWatermarkPreview(String wm) {
+        void setWatermarkPreview(String wm, int color) {
             this.watermark = wm != null ? wm : "";
+            wmPaint.setColor((color & 0x00FFFFFF) | 0x99000000);
             invalidate();
         }
 

@@ -97,6 +97,7 @@ public final class SettingsBackup {
             Settings.HIDE_INSTAGRAM_BUTTON,
             Settings.HIDE_CREATE_GROUP_BUTTON,
             Settings.HIDE_ACTIVITY_BADGE,
+            Settings.HIDE_NOTIFICATION_PROMPTS,
             Settings.FLOATING_TAB_BAR,
             Settings.HIDE_GHOST_POST_BUBBLES,
             Settings.FULL_SIZE_PROFILE_PICTURES,
@@ -112,6 +113,9 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENT_LINKS,
             Settings.SAVE_MEDIA,
             Settings.DOWNLOAD_COMPATIBLE,
+            Settings.SAVE_POST_AUTHOR,
+            Settings.SAVE_POST_TEXT,
+            Settings.SAVE_POST_REPLIES,
             Settings.COPY_TEXT));
 
     /**

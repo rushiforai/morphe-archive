@@ -3289,7 +3289,7 @@
   "checks": [
    {
     "id": "record-and-report",
-    "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.0.4 target with at least one gate.",
+    "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.2.3 target with at least one gate.",
     "steps": [
      {
       "open": "feed"
@@ -10114,6 +10114,87 @@
   "notes": "The behavior needs PineDrama's full screen viewer (a landscape video) ending, which the runner cannot rotate into or wait for. Manual check: switch on, open a landscape video, enter full screen, let it end, expect it to stay and the \"next video in N\" countdown not to show."
  },
  {
+  "name": "Clean full screen",
+  "category": "Playback",
+  "default": true,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/cleanfullscreen/CleanFullScreenPatch.kt",
+   "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/interaction/CleanFullScreen.java"
+  ],
+  "settings": [
+   {
+    "key": "clean_full_screen",
+    "default": false,
+    "type": "bool",
+    "row": "Clean full screen"
+   }
+  ],
+  "surface": "feed",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.cleanFullScreenEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+       "names": "cleanFullScreenEnabled"
+      },
+      "expect": "\\bcleanFullScreenEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   },
+   {
+    "id": "switch-drives-countdown",
+    "what": "The full screen viewer's countdown hook answers hide (true) with the switch on and false with it off, and records its family.",
+    "steps": [
+     {
+      "set": {
+       "clean_full_screen": "true"
+      }
+     },
+     {
+      "probe": "call",
+      "extras": {
+       "class": "app.morphe.extension.pinedrama.interaction.CleanFullScreen",
+       "method": "hideCountdown"
+      },
+      "expect": "^ok call hideCountdown -> true",
+      "waitMs": 1500
+     },
+     {
+      "probe": "hookdetails",
+      "extras": {
+       "family": "clean full screen"
+      },
+      "expect": "^hookdetail clean full screen bound=.*landscape countdown",
+      "waitMs": 1500
+     },
+     {
+      "set": {
+       "clean_full_screen": "false"
+      }
+     },
+     {
+      "probe": "call",
+      "extras": {
+       "class": "app.morphe.extension.pinedrama.interaction.CleanFullScreen",
+       "method": "hideCountdown"
+      },
+      "expect": "^ok call hideCountdown -> false",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "Issue #15. The behavior needs a drama in clear display and the full screen viewer near a video's end, which the runner cannot reach. Manual check: switch on, turn on clear display on a drama, expect no bottom bar and no status or navigation bar, tap the video and expect the bar for about three seconds. Then open full screen, expect no title over a new episode and no \"Up next\" countdown in the last five seconds."
+ },
+ {
   "name": "Stop on-device AI profiling",
   "category": "Privacy",
   "default": true,
@@ -11329,7 +11410,7 @@
        "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
        "names": "keepListPositionEnabled"
       },
-      "expect": "\bkeepListPositionEnabled=true\b",
+      "expect": "\\bkeepListPositionEnabled=true\\b",
       "waitMs": 1500
      }
     ],
@@ -11377,7 +11458,7 @@
        "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
        "names": "listToolsEnabled"
       },
-      "expect": "\blistToolsEnabled=true\b",
+      "expect": "\\blistToolsEnabled=true\\b",
       "waitMs": 1500
      }
     ],
@@ -11415,7 +11496,7 @@
        "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
        "names": "landscapeEpisodesEnabled"
       },
-      "expect": "\blandscapeEpisodesEnabled=true\b",
+      "expect": "\\blandscapeEpisodesEnabled=true\\b",
       "waitMs": 1500
      }
     ],
@@ -11542,7 +11623,7 @@
        "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
        "names": "openOnHomeEnabled"
       },
-      "expect": "\bopenOnHomeEnabled=true\b",
+      "expect": "\\bopenOnHomeEnabled=true\\b",
       "waitMs": 1500
      }
     ],

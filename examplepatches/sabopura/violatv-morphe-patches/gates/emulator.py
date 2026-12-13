@@ -50,11 +50,19 @@ def start(avd, port):
     state = state_of(port)
     state.parent.mkdir(parents=True, exist_ok=True)
     log = open(state.with_suffix(".log"), "w")
+    cmd = [EMULATOR, "-avd", avd, "-port", str(port), "-no-window", "-gpu", "swiftshader_indirect", "-cores", "4",
+           "-memory", "4096", "-no-snapshot-save", "-no-boot-anim", "-no-audio"]
     flags = (0x00000008 | 0x00000200 | 0x01000000) if os.name == "nt" else 0  # detached, own group, no job
-    process = subprocess.Popen(
-        [EMULATOR, "-avd", avd, "-port", str(port), "-no-window", "-gpu", "swiftshader_indirect", "-cores", "4",
-         "-memory", "4096", "-no-snapshot-save", "-no-boot-anim", "-no-audio"],
-        env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+    try:
+        try:
+            process = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+        except PermissionError:
+            if os.name != "nt":
+                raise
+            # Some Windows job objects forbid CREATE_BREAKAWAY_FROM_JOB (WinError 5); retry detached without breakaway.
+            process = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=(0x00000008 | 0x00000200))
+    finally:
+        log.close()
     state.write_text(json.dumps({"serial": serial, "pid": process.pid, "avd": avd}), encoding="utf-8")
     deadline = time.time() + 600
     while time.time() < deadline:
@@ -87,8 +95,9 @@ def stop(port):
 SWOLLEN = 20 * 1024 ** 3
 
 
-def engine_bytes(pid):
-    """The private memory, in bytes, of the processes [pid] started (the emulator's qemu), or 0 if unknown."""
+def engine_bytes(pid, avd=None):
+    """The private memory, in bytes, of the processes [pid] started (the emulator's qemu), falling back to matching
+    qemu by [avd] if [pid] has no direct children, or 0 if unknown."""
     if os.name != "nt":
         return 0
     command = f"(Get-CimInstance Win32_Process -Filter 'ParentProcessId={int(pid)}' | Measure-Object PrivatePageCount -Sum).Sum"
@@ -97,7 +106,19 @@ def engine_bytes(pid):
                              capture_output=True, text=True, timeout=60).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return 0
-    return int(out) if out.isdigit() else 0
+    if out.isdigit() and int(out) > 0:
+        return int(out)
+    if avd:
+        cmd2 = (f"(Get-CimInstance Win32_Process | Where-Object {{ $_.Name -match '^qemu' -and "
+                f"$_.CommandLine -match '-avd\\s+\"?{avd}(\"| |$)' }} | Measure-Object PrivatePageCount -Sum).Sum")
+        try:
+            out2 = subprocess.run(["powershell", "-NoProfile", "-Command", cmd2],
+                                  capture_output=True, text=True, timeout=60).stdout.strip()
+            if out2.isdigit():
+                return int(out2)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return 0
 
 
 def refresh(serial):

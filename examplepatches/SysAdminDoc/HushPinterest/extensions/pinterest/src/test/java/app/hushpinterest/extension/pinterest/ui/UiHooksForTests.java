@@ -296,6 +296,16 @@ public final class UiHooksForTests {
         return PinPageArrows.on();
     }
 
+    /** True when the pin page arrows are drawn without their circle (#48). */
+    public static boolean plainArrows() {
+        return PinPageArrows.plain();
+    }
+
+    /** True when the volume buttons would change pins instead of the volume (#48). Nothing pages. */
+    public static boolean volumeKeys() {
+        return VolumeKeys.on();
+    }
+
     /** True when the hint on the Save button, as the code that shows a tip asks about it, is turned down (#48). */
     public static boolean declinesTip() {
         EducationTips.Names before = EducationTips.namesForTests;
@@ -477,6 +487,51 @@ public final class UiHooksForTests {
             window.setStatusBarColor(0xFF33332E);
             AmoledBlack.windowStarting(controller.get());
             return window.getStatusBarColor() == android.graphics.Color.TRANSPARENT;
+        }
+    }
+
+    /**
+     * A pin page in a window started a moment before, handed over as it's set up and then padded
+     * by Pinterest for the status bar: true when its first frame moved that padding to the list
+     * inside it, so the pin scrolls under the clock (#56).
+     */
+    public static boolean pinScrollsUnderTheClock() {
+        try (org.robolectric.android.controller.ActivityController<android.app.Activity> controller =
+                     org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            android.app.Activity activity = controller.get();
+            FrameLayout content = new FrameLayout(activity);
+            activity.setContentView(content);
+            AmoledBlack.windowStarting(activity);
+            FrameLayout page = new FrameLayout(activity), container = new FrameLayout(activity), list = new FrameLayout(activity);
+            View scroller = new View(activity);
+            for (View view : new View[] {page, container, list, scroller}) view.setId(View.generateViewId());
+            list.addView(scroller);
+            container.addView(list);
+            page.addView(container);
+            try {
+                AmoledBlack.pinFrame = page.getId();
+                AmoledBlack.pinContainer = container.getId();
+                AmoledBlack.pinList = list.getId();
+                AmoledBlack.pinScroller = scroller.getId();
+                AmoledBlack.pinTopBar = 0;
+                AmoledBlack.pinGradient = 0;
+                AmoledBlack.pinOverflowStub = 0;
+                AmoledBlack.pinOverflow = 0;
+                AmoledBlack.pinPage(page);
+                page.setPadding(0, 63, 0, 0);
+                content.addView(page);
+                activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+                return page.getPaddingTop() == 0 && scroller.getPaddingTop() == 63;
+            } finally {
+                AmoledBlack.pinFrame = -1;
+                AmoledBlack.pinContainer = -1;
+                AmoledBlack.pinList = -1;
+                AmoledBlack.pinScroller = -1;
+                AmoledBlack.pinTopBar = -1;
+                AmoledBlack.pinGradient = -1;
+                AmoledBlack.pinOverflowStub = -1;
+                AmoledBlack.pinOverflow = -1;
+            }
         }
     }
 

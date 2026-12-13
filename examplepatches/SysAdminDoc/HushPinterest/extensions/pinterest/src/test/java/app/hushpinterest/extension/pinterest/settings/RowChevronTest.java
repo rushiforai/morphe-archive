@@ -80,7 +80,7 @@ public class RowChevronTest {
             "Setup and backup guide", "Muted words", "Pinterest's own AI setting", "Save button color",
             "Pick a save sound", "Pick a board save sound", "Save sound volume", "Save sound follows", "Font file", "Board name position",
             "Board list height", "Pick pin menu rows", "Hide seen pins for",
-            "Seen pins to remember", "AI label", "Image size shows", "Notifications dot color"));
+            "Seen pins to remember", "AI label", "Image size shows", "Notifications dot color", "Opening tab"));
 
     /** Built by the first show(), after a test has set the text size it wants. */
     private ActivityController<Activity> controller;

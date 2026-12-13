@@ -65,6 +65,10 @@ object Constants {
             AppTarget(
                 version = "4.1.1282.1",
                 versionCode = 219001
+            ),
+            AppTarget(
+                version = "4.1.1283",
+                versionCode = 219100
             )
         )
     )

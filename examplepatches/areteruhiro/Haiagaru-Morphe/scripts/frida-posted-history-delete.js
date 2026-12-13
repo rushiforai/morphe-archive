@@ -107,15 +107,16 @@ function verifyTimeHeadings(preferences, board, id, now) {
     const neighbor = row(id + 1);
     source.add(neighbor);
     try {
-        preferences.edit().putBoolean(key, false).apply();
+        preferences.edit().putBoolean(key, true).apply();
         const display = history.transform(source, 103);
         if (!display.contains(removed) || !display.contains(retained)) throw Error('Fixture headings were not displayed');
         history.removeDeletedHistoryThread(String(Java.cast(board, J('java.lang.Object')).toString()), id, now);
-        if (display.contains(removed) || !display.contains(retained) || !display.contains(neighbor)) {
-            throw Error('Only the now-empty time heading should disappear');
+        if (!display.contains(removed) || !display.contains(retained) || !display.contains(neighbor)) {
+            throw Error('A submitted snapshot was modified in place');
         }
         const refreshed = history.transform(source, 103);
-        if (refreshed.contains(removed) || !refreshed.contains(retained)) throw Error('Stale source restored the deleted heading');
+        if (refreshed.contains(removed) || !refreshed.contains(retained) || !refreshed.contains(neighbor))
+            throw Error('Refresh did not remove only the now-empty time heading');
     } finally {
         const editor = preferences.edit();
         if (hadValue) editor.putBoolean(key, previous);

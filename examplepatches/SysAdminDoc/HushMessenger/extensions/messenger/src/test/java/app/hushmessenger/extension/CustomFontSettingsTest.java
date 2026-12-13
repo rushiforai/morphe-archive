@@ -136,12 +136,16 @@ public class CustomFontSettingsTest {
         switchOn();
         Typeface meta = Typeface.create(Typeface.SERIF, 400, false);
         assertSame(Typeface.create(Typeface.DEFAULT, 700, false), Settings.customFontRepository(meta, BOLD, 700));
+        // 590 hands over the repository's cache key instead: the family's name, then the weight when one was asked for.
+        assertSame(Typeface.create(Typeface.DEFAULT, 700, false), Settings.customFontRepository(meta, BOLD.name() + 700, 700));
+        assertSame(Typeface.create(Typeface.DEFAULT, 400, false), Settings.customFontRepository(meta, BOLD.name(), -1));
         assertTrue(Settings.lastActive(OwnFont.KEY) > 0);
         Settings.activeAt.clear();
 
         Typeface mono = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL);
         assertSame(mono, Settings.customFontRepository(mono, OwnFontTest.Family.ROBOTO_MONO_REGULAR, 400));
-        assertSame("only the enum's constant names a family", mono, Settings.customFontRepository(mono, BOLD.name(), 400));
+        assertSame(mono, Settings.customFontRepository(mono, OwnFontTest.Family.ROBOTO_MONO_REGULAR.name() + 400, 400));
+        assertSame("only the enum or its key names a family", mono, Settings.customFontRepository(mono, Integer.valueOf(400), 400));
         assertSame(mono, Settings.customFontRepository(mono, null, 400));
         // With no file picked, the phone's font is the phone's font already.
         Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);

@@ -410,4 +410,189 @@ public final class MapsCommunityAlertsAndOfflineEngine {
             return 2.0 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
         }
     }
+
+    // -------------------------------------------------------------------------
+    // FR-MAP-01: Waze-Style 1-Tap Local Road Hazard Reporter & GeoJSON Export
+    // -------------------------------------------------------------------------
+
+    public static List<CommunityAlert> loadLocalHazardReports(Context ctx) {
+        String raw = ctx != null
+                ? ZaxorMapsPrefs.getString(ctx, ZaxorMapsPrefs.KEY_USER_HAZARD_REPORTS_JSON, "{\"alerts\":[]}")
+                : "{\"alerts\":[]}";
+        return parseAlertsJson(raw);
+    }
+
+    public static boolean reportLocalHazard(Context ctx, String type, String subtype, double lat, double lon) {
+        if (ctx == null || Double.isNaN(lat) || Double.isNaN(lon)) return false;
+        if (Math.abs(lat) > 90.0 || Math.abs(lon) > 180.0) return false;
+        String cleanType = (type == null || type.trim().isEmpty()) ? "HAZARD" : type.trim().toUpperCase(Locale.ROOT);
+        String cleanSub = subtype == null ? "" : subtype.trim();
+        try {
+            List<CommunityAlert> cur = loadLocalHazardReports(ctx);
+            JSONArray arr = new JSONArray();
+            JSONObject newest = new JSONObject();
+            newest.put("type", cleanType);
+            newest.put("subtype", cleanSub);
+            newest.put("lat", lat);
+            newest.put("lon", lon);
+            newest.put("reliability", 10);
+            newest.put("reportedAtMs", System.currentTimeMillis());
+            arr.put(newest);
+            int cap = Math.min(cur.size(), 99);
+            for (int i = 0; i < cap; i++) {
+                CommunityAlert a = cur.get(i);
+                JSONObject o = new JSONObject();
+                o.put("type", a.type);
+                o.put("subtype", a.subtype);
+                o.put("lat", a.lat);
+                o.put("lon", a.lon);
+                o.put("reliability", a.reliability);
+                arr.put(o);
+            }
+            JSONObject root = new JSONObject();
+            root.put("alerts", arr);
+            ZaxorMapsPrefs.setString(ctx, ZaxorMapsPrefs.KEY_USER_HAZARD_REPORTS_JSON, root.toString());
+            ZaxorMapsPrefs.recordHit("community.hazard_reported");
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static String exportLocalHazardReportsGeoJson(List<CommunityAlert> reports) {
+        JSONObject fc = new JSONObject();
+        JSONArray features = new JSONArray();
+        try {
+            fc.put("type", "FeatureCollection");
+            if (reports != null) {
+                for (CommunityAlert a : reports) {
+                    JSONObject feat = new JSONObject();
+                    feat.put("type", "Feature");
+                    JSONObject geom = new JSONObject();
+                    geom.put("type", "Point");
+                    JSONArray coords = new JSONArray();
+                    coords.put(a.lon);
+                    coords.put(a.lat);
+                    geom.put("coordinates", coords);
+                    feat.put("geometry", geom);
+                    JSONObject props = new JSONObject();
+                    props.put("type", a.type);
+                    props.put("subtype", a.subtype);
+                    props.put("reliability", a.reliability);
+                    feat.put("properties", props);
+                    features.put(feat);
+                }
+            }
+            fc.put("features", features);
+        } catch (Throwable ignored) {}
+        return fc.toString();
+    }
+
+    public static void showQuickHazardReportDialog(final android.app.Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        final String[][] types = {
+                {"POLICE", MapsI18n.t(activity, "Cảnh sát / Trạm kiểm tra", "Police / Checkpoint")},
+                {"SPEED_CAMERA", MapsI18n.t(activity, "Camera phạt nguội / Bắn tốc độ", "Speed Camera / Radar")},
+                {"ACCIDENT", MapsI18n.t(activity, "Tai nạn giao thông", "Traffic Accident")},
+                {"TRAFFIC_JAM", MapsI18n.t(activity, "Ùn tắc nghiêm trọng", "Heavy Traffic Jam")},
+                {"ROAD_HAZARD", MapsI18n.t(activity, "Chướng ngại vật / Ổ gà", "Road Hazard / Pothole")},
+                {"ROAD_CLOSED", MapsI18n.t(activity, "Đường cấm / Thi công", "Road Closure / Construction")}
+        };
+        String[] labels = new String[types.length];
+        for (int i = 0; i < types.length; i++) labels[i] = types[i][1];
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(MapsI18n.t(activity, "Báo cáo giao thông nhanh (Waze-style)", "Quick Road Hazard Report (Waze-style)"))
+                .setItems(labels, (d, which) -> {
+                    Location loc = MapsLiveHud.getLastLocation();
+                    if (loc == null) {
+                        Toast.makeText(activity,
+                                MapsI18n.t(activity, "Chưa có tín hiệu GPS — hãy mở GPS trên bản đồ trước.",
+                                        "No GPS fix yet — acquire GPS on the map first."),
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    boolean ok = reportLocalHazard(activity, types[which][0], types[which][1],
+                            loc.getLatitude(), loc.getLongitude());
+                    if (ok) {
+                        Toast.makeText(activity,
+                                MapsI18n.t(activity, "Đã ghi nhận báo cáo cục bộ: ", "Saved local hazard report: ") + types[which][1],
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(MapsI18n.t(activity, "Đóng", "Close"), null)
+                .show();
+    }
+
+    // -------------------------------------------------------------------------
+    // FR-MAP-01: Route Toll Sections Breakdown Parser
+    // -------------------------------------------------------------------------
+
+    /**
+     * Pure-JVM parser extracting itemized toll indicators and highway/expressway toll corridor
+     * codes (e.g. Czech D1/D5/D8, Vietnam CT.01/BOT, EU A1/E55/M1, Toll/Mýtné/Thu phí/Vignette)
+     * from visible Maps route overview labels.
+     */
+    public static List<String> extractRouteTollSections(List<String> visibleTexts) {
+        List<String> sections = new ArrayList<String>();
+        if (visibleTexts == null || visibleTexts.isEmpty()) return sections;
+        java.util.LinkedHashSet<String> dedup = new java.util.LinkedHashSet<String>();
+        java.util.regex.Pattern corridorRe = java.util.regex.Pattern.compile(
+                "\\b(?:CT\\.?\\s?\\d{1,2}|QL\\s?\\d{1,2}[A-Z]?|D\\d{1,2}|A\\d{1,3}|E\\d{2,3}|M\\d{1,2}|I-\\d{1,3})\\b");
+        for (String raw : visibleTexts) {
+            if (raw == null) continue;
+            String s = raw.trim();
+            if (s.isEmpty() || s.length() > 160) continue;
+            String low = s.toLowerCase(Locale.ROOT);
+            boolean hasTollKeyword = low.contains("toll") || low.contains("mýtn") || low.contains("zpoplatn")
+                    || low.contains("thu phí") || low.contains("trạm thu phí") || low.contains("bot ")
+                    || low.contains("vignette") || low.contains("péage") || low.contains("maut");
+            if (hasTollKeyword) {
+                dedup.add("Toll notice: " + s);
+            }
+            java.util.regex.Matcher m = corridorRe.matcher(s);
+            while (m.find()) {
+                dedup.add("Expressway / Toll corridor: " + m.group().trim() + (hasTollKeyword ? " (Tolled)" : ""));
+            }
+        }
+        sections.addAll(dedup);
+        return sections;
+    }
+
+    public static void showRouteTollBreakdownDialog(android.app.Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        List<String> texts = new ArrayList<String>();
+        if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
+            collectVisibleTexts(activity.getWindow().getDecorView(), texts, 0);
+        }
+        List<String> tollSections = extractRouteTollSections(texts);
+        StringBuilder msg = new StringBuilder();
+        if (tollSections.isEmpty()) {
+            msg.append(MapsI18n.t(activity,
+                    "Chưa thấy tuyến có đoạn thu phí trên màn hình hiện tại.\nHãy mở màn hình xem trước lộ trình (Directions) rồi mở lại mục này để liệt kê chi tiết các đoạn cao tốc/trạm thu phí.",
+                    "No toll notices or expressway codes detected on the current screen.\nOpen a route preview (Directions) in Maps first, then re-open this analyzer to list individual toll corridors."));
+        } else {
+            for (int i = 0; i < tollSections.size(); i++) {
+                msg.append(i + 1).append(". ").append(tollSections.get(i)).append('\n');
+            }
+        }
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(MapsI18n.t(activity, "Chi tiết các đoạn thu phí trên lộ trình", "Route Toll Sections Breakdown"))
+                .setMessage(msg.toString().trim())
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    private static void collectVisibleTexts(android.view.View v, List<String> out, int depth) {
+        if (v == null || depth > 20 || v.getVisibility() != android.view.View.VISIBLE || out.size() > 200) return;
+        if (v instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) v).getText();
+            if (cs != null && cs.length() > 0) out.add(cs.toString());
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                collectVisibleTexts(vg.getChildAt(i), out, depth + 1);
+            }
+        }
+    }
 }

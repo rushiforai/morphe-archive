@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerVerbatimAccessPointRuntime;
 
 public final class GboardFeaturesMenuAccessibilityRuntime {
 
@@ -22,6 +23,7 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
             return;
         }
         try {
+            GboardRamblerVerbatimAccessPointRuntime.syncAccessPoint(view.getContext());
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 view.setAccessibilityPaneTitle(resolvePaneTitle(view));
             }
@@ -141,7 +143,11 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
             try {
                 Context context = view.getContext();
                 if (context != null) {
-                    int resId = context.getResources().getIdentifier("string_0x7f14085b", "string", context.getPackageName());
+                    String packageName = context.getPackageName();
+                    String version = context.getPackageManager().getPackageInfo(packageName, 0).versionName;
+                    String name = "18.8.3.1022711984-release-arm64-v8a".equals(version)
+                            ? "string_0x7f1406f3" : "string_0x7f14085b";
+                    int resId = context.getResources().getIdentifier(name, "string", packageName);
                     if (resId != 0) {
                         CharSequence title = context.getText(resId);
                         if (title != null && title.length() > 0) {

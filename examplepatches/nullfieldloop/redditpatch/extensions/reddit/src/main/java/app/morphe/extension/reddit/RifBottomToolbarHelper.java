@@ -75,7 +75,9 @@ public final class RifBottomToolbarHelper {
         try {
             ClassLoader cl = tabFactory.getClass().getClassLoader();
             Class<?> tabEnum = Class.forName("com.reddit.launch.bottomnav.BottomNavTab", false, cl);
-            Class<?> hl6Class = Class.forName("hl6", false, cl);
+            // The tab model class is obfuscated differently per Reddit build (hl6, jl6, ...), so take it from the
+            // factory's own tab template field instead of naming it.
+            Class<?> hl6Class = tabFactory.getClass().getField("g").getType();
             Class<?> composableLambdaClass = Class.forName("androidx.compose.runtime.internal.a", false, cl);
 
             Constructor<?> ctor = hl6Class.getDeclaredConstructor(
@@ -183,7 +185,7 @@ public final class RifBottomToolbarHelper {
                     if (activity != null) {
                         Toast.makeText(
                             activity,
-                            "Sign in once first so Anon knows which account to return to",
+                            "Sign in once first so Incognito knows which account to return to",
                             Toast.LENGTH_SHORT
                         ).show();
                     }

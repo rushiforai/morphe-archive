@@ -165,9 +165,9 @@ val modMenu =
                 .addInstructions(0, call("p0", "Settings;->initialize(Landroid/app/Application;)V"))
 
             method("Lslack/features/settings/circuit/MessageDisplayUiKt;", "PreferenceSettingsUi").run {
-                check(registers == 24)
+                check(code.first().opcode == Opcode.MOVE_OBJECT_FROM16 && code.first().reg == 0)
                 val group = code.indexOfFirst { (it.ref as? MethodReference)?.name == "startRestartGroup" }
-                check(group == 6) // v0 = state, v15 = composer; hook stays inside the restart scope.
+                check(group == 6 && (code[group] as FiveRegisterInstruction).registerC == 15) // v0 = state, v15 = composer; hook stays inside the restart scope.
                 addInstructions(
                     group + 1,
                     """
@@ -245,7 +245,7 @@ val modMenu =
 
             method("Lslack/home/header/components/YouMenuKt\$\$ExternalSyntheticLambda5;", "invoke").run {
                 check(parameterTypes == listOf("Ljava/lang/Object;"))
-                check(registers == 13)
+                check(registers > 2 && code.any { it.field?.definingClass == "Lslack/home/header/NavHeaderYouModel\$Event\$PreferencesClicked;" })
                 intercept(
                     "${call("p1", "Menu;->popupClick(Ljava/lang/Object;)Z")}\nmove-result v0",
                     "sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;\nreturn-object v0",

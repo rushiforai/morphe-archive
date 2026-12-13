@@ -16,6 +16,9 @@ public final class LocketHideFromRecents {
     }
 
     public static void apply(Activity activity) {
+        if (activity != null) {
+            LocketSettings.init(activity);
+        }
         if (activity != null && Build.VERSION.SDK_INT >= 34) {
             activity.setRecentsScreenshotEnabled(!LocketSettings.isHideFromRecentsEnabled());
         }

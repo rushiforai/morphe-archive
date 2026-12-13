@@ -38,7 +38,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val playerABLoopPatch = patch(
-    name = "Player X0R Toolbox, A-B Loop & Anki",
+    name = "Player Studio Toolbox, A-B Loop & Anki",
     description = "Draggable Spatial Glass in-player toolbox with precision A-B dialogue loop, -3s @ 0.75x quote study lab, Anki .csv export, and Watch Wrapped.",
     default = true,
 ) {
@@ -50,7 +50,7 @@ val playerABLoopPatch = patch(
     val showToolboxPill by booleanOption(
         key = "showPlayerToolboxPill",
         default = true,
-        title = "Show draggable X0R pill inside player",
+        title = "Show draggable Studio pill inside player",
         description = "Displays a subtle translucent floating pill inside PlayerActivity for 1-tap A-B Loop and quick settings.",
         required = true,
     )

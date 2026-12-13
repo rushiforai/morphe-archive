@@ -38,11 +38,11 @@ public class Wave10MegaSuiteTest {
         java.lang.reflect.Method countM = CustomIcon.class.getDeclaredMethod("count");
         countM.setAccessible(true);
         int count = (Integer) countM.invoke(null);
-        assertEquals(14, count);
+        assertEquals(16, count);
 
         java.lang.reflect.Field customF = CustomIcon.class.getDeclaredField("CUSTOM");
         customF.setAccessible(true);
-        assertEquals(9, customF.getInt(null));
+        assertEquals(11, customF.getInt(null));
 
         java.lang.reflect.Method nameM = CustomIcon.class.getDeclaredMethod("displayName", int.class, boolean.class);
         nameM.setAccessible(true);
@@ -50,6 +50,10 @@ public class Wave10MegaSuiteTest {
         assertEquals("AMOLED Black", nameM.invoke(null, 4, false));
         assertEquals("Ngụy trang Ghi chú", nameM.invoke(null, 8, true));
         assertEquals("Stealth Notes", nameM.invoke(null, 8, false));
+        assertEquals("Đen Trắng (Black)", nameM.invoke(null, 9, true));
+        assertEquals("Black Classic", nameM.invoke(null, 9, false));
+        assertEquals("Trắng Đen (Noir)", nameM.invoke(null, 10, true));
+        assertEquals("Black Inverted", nameM.invoke(null, 10, false));
     }
 
     @Test

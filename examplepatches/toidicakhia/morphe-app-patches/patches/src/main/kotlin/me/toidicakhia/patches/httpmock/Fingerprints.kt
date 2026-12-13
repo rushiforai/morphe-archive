@@ -7,16 +7,16 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val VIP_CONFIG_CLASS = "Lcom/mock/sample/respository/model/VipConfigModel;"
+internal const val VIP_CONFIG_CLASS = "Lcom/mock/sample/respository/model/VipConfigModel;"
 private const val LICENSE_CLIENT_CLASS = "Lcom/pairip/licensecheck/LicenseClient;"
 
-private fun fieldNames(method: com.android.tools.smali.dexlib2.iface.Method): List<String> =
+internal fun fieldNames(method: com.android.tools.smali.dexlib2.iface.Method): List<String> =
     method.implementation?.instructions
         ?.filterIsInstance<ReferenceInstruction>()
         ?.mapNotNull { (it.reference as? FieldReference)?.name }
         .orEmpty()
 
-private fun hasMethodCall(method: com.android.tools.smali.dexlib2.iface.Method): Boolean =
+internal fun hasMethodCall(method: com.android.tools.smali.dexlib2.iface.Method): Boolean =
     method.implementation?.instructions
         ?.filterIsInstance<ReferenceInstruction>()
         ?.any { it.reference is MethodReference } == true

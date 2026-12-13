@@ -97,7 +97,18 @@ public final class SwipeFullscreenPatch {
         handlerRef = new WeakReference<>(handler);
     }
 
-    /** The "fullscreen button clicked" event singleton (com.x.video.tab.d5.a). */
+    /**
+     * X 12.50.0: the viewer's handler is one lambda of a merged lambda class. R8 gives each of its
+     * lambdas a byte tag, and the viewer's event handler has tag 7. The class constructor calls this
+     * for every lambda it builds; only the viewer's one is kept.
+     */
+    private static final int VIEWER_HANDLER_TAG = 7;
+
+    public static void register(Object handler, int tag) {
+        if (tag == VIEWER_HANDLER_TAG) register(handler);
+    }
+
+    /** The "orientation toggled" (fullscreen button) event singleton (com.x.video.tab.h7.a). */
     public static void setEvent(Object event) {
         fullscreenEvent = event;
     }

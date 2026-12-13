@@ -226,7 +226,7 @@ final class MessageLog {
 
     /**
      * chat_channel_raise: the run() that reports the Chats channel's banner state and calls the recreate once. Its bound
-     * check of importance 3 is followed by a write to the bound's register, no jump lands there, and the gates between
+     * check of importance 3 is followed by an instruction that overwrites a register without reading it, no jump lands there, and the gates between
      * that and the raise leave what the raise reads alone. Mirrors ChatPopups.kt's chatRaiseSite.
      */
     static List<Method> chatChannelRaise(List<ClassDef> classes) {
@@ -252,15 +252,22 @@ final class MessageLog {
             if (raise < 0) continue;
             int bound = -1, bounds = 0;
             for (int at = 1; at < raise; at++) {
-                if (code.get(at).getOpcode() == Opcode.IF_LT && code.get(at - 1) instanceof NarrowLiteralInstruction n && n.getNarrowLiteral() == 3 &&
-                    code.get(at - 1) instanceof OneRegisterInstruction load && ((TwoRegisterInstruction) code.get(at)).getRegisterB() == load.getRegisterA()) {
+                if (code.get(at).getOpcode() != Opcode.IF_LT) continue;
+                // 589 loads the 3 right before the compare, 590 hoists it: the compare's register last took a 3.
+                int limit = ((TwoRegisterInstruction) code.get(at)).getRegisterB(), set = at - 1;
+                while (set >= 0 && !chatChannelWrites(code.get(set), limit)) set--;
+                if (set >= 0 && code.get(set) instanceof NarrowLiteralInstruction n && n.getNarrowLiteral() == 3) {
                     bound = at;
                     bounds++;
                 }
             }
             if (bounds != 1) continue;
-            int gates = bound + 1, scratch = ((OneRegisterInstruction) code.get(bound - 1)).getRegisterA();
-            if (!chatChannelWrites(code.get(gates), scratch) || mediaTargets(method).contains(gates)) continue;
+            int gates = bound + 1;
+            // The first gate overwrites a register without reading it; the hook's answer goes there.
+            if (!(code.get(gates) instanceof OneRegisterInstruction first)) continue;
+            int scratch = first.getRegisterA();
+            if (!chatChannelWrites(code.get(gates), scratch) || code.get(gates) instanceof TwoRegisterInstruction two && two.getRegisterB() == scratch ||
+                code.get(gates) instanceof ThreeRegisterInstruction three && three.getRegisterC() == scratch || mediaTargets(method).contains(gates)) continue;
             var carried = new ArrayList<Integer>(List.of(channel));
             for (int at = raise; at < recreate; at++) if (code.get(at) instanceof TwoRegisterInstruction two) carried.add(two.getRegisterB());
             boolean overwritten = false;
@@ -359,11 +366,13 @@ final class MessageLog {
      * after the iget-object that fills it from one it doesn't, with both in four bits for that read. Mirrors
      * MessageLogEncryptedMedia.kt.
      */
-    static List<Method> messageLogMedia(List<ClassDef> classes) {
+    static List<Method> messageLogMedia(List<ClassDef> classes, Map<String, Map<Integer, String>> tables) {
         var found = new ArrayList<Method>();
         for (var cls : classes) {
             boolean tagged = false;
-            for (var method : cls.getMethods()) if (method.getImplementation() != null && stringsOf(method).contains(ENCRYPTED_TRANSLATOR_TAG)) tagged = true;
+            // 589 loads the tag as a literal, 590 through a Redex string table.
+            for (var method : cls.getMethods()) if (method.getImplementation() != null && (stringsOf(method).contains(ENCRYPTED_TRANSLATOR_TAG) ||
+                tableStrings(instructions(method), tables).contains(ENCRYPTED_TRANSLATOR_TAG))) tagged = true;
             if (!tagged) continue;
             for (var method : cls.getMethods()) if (encryptedMediaSite(method)) found.add(method);
         }

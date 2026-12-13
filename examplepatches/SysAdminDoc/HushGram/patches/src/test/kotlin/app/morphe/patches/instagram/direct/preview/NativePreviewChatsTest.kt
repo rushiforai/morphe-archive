@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.FixtureCache
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.direct.keep.USER_SESSION
 import app.morphe.patches.instagram.direct.keep.findMessageParser
+import app.morphe.patches.instagram.direct.keep.messageKeyReader
 import app.morphe.patches.instagram.direct.seen.NativeMarkReadTest.Companion.markReadClasses
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.fixtures
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.otherBuilds
@@ -184,7 +185,7 @@ class NativePreviewChatsTest {
         internal fun previewClasses(bundle: File): Map<String, ClassDef> = cached.get(bundle) {
             val classes = markReadClasses(bundle).toMutableMap()
             fun add(found: Collection<ClassDef>) = found.forEach { classes.putIfAbsent(it.type, it) }
-            for (anchor in listOf(DEBUG_LABEL, INBOX_COMPOSER, STORE_SEEN_MISSING, "message_item_dict")) {
+            for (anchor in listOf(DEBUG_LABEL, INBOX_COMPOSER, STORE_SEEN_MISSING, "message_item_dict", "is_sent_by_viewer")) {
                 add(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, anchor)))
             }
             val stores = FixtureDex.classesLoading(bundle, STORE_SEEN_MISSING)
@@ -200,10 +201,12 @@ class NativePreviewChatsTest {
                 .filter { it.parameterTypes.map(Any::toString) == listOf(THREAD_KEY, "Ljava/lang/String;", "Ljava/lang/String;") }
             add(FixtureDex.classes(bundle, senders.map { it.definingClass }.toSet() - classes.keys).values)
 
-            // The classes the message parser stores into, and the classes they extend.
-            val parse = PatchContexts.of(classes.values).findMessageParser()
+            // The classes the message parser stores into, and the classes they extend. From 458 the
+            // builder hands item_type and the other shared keys to a key reader, which stores them.
+            val sliced = PatchContexts.of(classes.values)
+            val parse = sliced.findMessageParser()
             val named = mutableSetOf<String>()
-            for (instruction in parse.visualCode()) {
+            for (instruction in listOfNotNull(parse, sliced.messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
                 val field = instruction.visualReference() as? FieldReference ?: continue
                 if (instruction.opcode == Opcode.IPUT_OBJECT || instruction.opcode == Opcode.IPUT_BOOLEAN) {
                     named += field.definingClass

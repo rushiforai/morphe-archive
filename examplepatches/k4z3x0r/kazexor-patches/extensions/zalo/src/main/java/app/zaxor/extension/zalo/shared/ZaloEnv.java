@@ -17,6 +17,7 @@ import java.lang.ref.WeakReference;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.ui.VoiceModeAccessibility;
 
 /** Reflection helpers for Zalo's runtime: app context, signed-in account, language, coroutines. */
 public final class ZaloEnv {
@@ -50,6 +51,7 @@ public final class ZaloEnv {
                 @Override public void onActivityResumed(Activity a) {
                     topActivityRef = new WeakReference<>(a);
                     resumedActivityRef = new WeakReference<>(a);
+                    VoiceModeAccessibility.attachToActivity(a);
                 }
                 @Override public void onActivityPaused(Activity a) {
                     lastActivityPausedAtMs = System.currentTimeMillis();
@@ -167,6 +169,123 @@ public final class ZaloEnv {
             ZaxorLog.swallowedOnce(caller, "ZaloEnv", "current account unavailable (CoreUtility.i)", failure);
             return null;
         }
+    }
+
+    /**
+     * Resolves the signed-in Zalo user's real display name (never a raw numeric UID) from Zalo's
+     * live {@code ContactProfile} singleton ({@code nsb.M}/{@code nsb.N} -> {@code d}) or the
+     * persisted {@code CurrentUserExtendProfile} JSON ({@code x8s.R()}). Returns {@code null}
+     * when unavailable or before login hydration finishes (Issue #114).
+     */
+    public static String currentDisplayName(Patch caller) {
+        String uid = currentAccount(caller);
+        try {
+            Class<?> globalData = ZaloReflectCache.findClass("nsb");
+            if (globalData != null) {
+                for (String fieldName : new String[] { "M", "N" }) {
+                    java.lang.reflect.Field profileField = ZaloReflectCache.findPublicField(globalData, fieldName);
+                    if (profileField == null) continue;
+                    Object profile = profileField.get(null);
+                    if (profile == null) continue;
+                    java.lang.reflect.Field dpnField = ZaloReflectCache.findPublicField(profile.getClass(), "d");
+                    if (dpnField == null) continue;
+                    Object rawName = dpnField.get(profile);
+                    if (rawName instanceof String) {
+                        String trimmed = ((String) rawName).trim();
+                        if (!trimmed.isEmpty() && (uid == null || !trimmed.equals(uid))) {
+                            // Prefer profile matching active UID when both M and N exist.
+                            if ("N".equals(fieldName) && uid != null && !uid.isEmpty()) {
+                                java.lang.reflect.Field uidField = ZaloReflectCache.findPublicField(profile.getClass(), "c");
+                                Object profUid = uidField != null ? uidField.get(profile) : null;
+                                if (profUid instanceof String && !((String) profUid).isEmpty() && !uid.equals(profUid)) {
+                                    continue;
+                                }
+                            }
+                            return trimmed;
+                        }
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "current profile display name unavailable (nsb.M)", failure);
+        }
+        try {
+            Class<?> prefCls = ZaloReflectCache.findClass("x8s");
+            java.lang.reflect.Method getter = ZaloReflectCache.findPublicMethod(prefCls, "R");
+            if (getter != null && java.lang.reflect.Modifier.isStatic(getter.getModifiers())) {
+                Object json = getter.invoke(null);
+                if (json instanceof String) {
+                    String parsed = extractDisplayNameFromProfileJson((String) json);
+                    if (parsed != null && !parsed.isEmpty() && (uid == null || !parsed.equals(uid))) {
+                        return parsed;
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "extended profile display name unavailable (x8s.R)", failure);
+        }
+        return null;
+    }
+
+    /** Pure JSON display-name extractor for {@code CurrentUserExtendProfile} payloads (unit-testable). */
+    public static String extractDisplayNameFromProfileJson(String rawJson) {
+        if (rawJson == null) return null;
+        String trimmed = rawJson.trim();
+        if (trimmed.isEmpty() || trimmed.charAt(0) != '{') return null;
+        for (String key : new String[] { "dpn", "displayName", "display_name", "zaloName", "zalo_name", "name" }) {
+            String value = extractJsonStringValue(trimmed, key);
+            if (value != null) {
+                String clean = value.trim();
+                if (!clean.isEmpty()) return clean;
+            }
+        }
+        return null;
+    }
+
+    private static String extractJsonStringValue(String json, String key) {
+        String needle = "\"" + key + "\"";
+        int idx = 0;
+        while ((idx = json.indexOf(needle, idx)) >= 0) {
+            int pos = idx + needle.length();
+            while (pos < json.length() && Character.isWhitespace(json.charAt(pos))) pos++;
+            if (pos >= json.length() || json.charAt(pos) != ':') {
+                idx += needle.length();
+                continue;
+            }
+            pos++;
+            while (pos < json.length() && Character.isWhitespace(json.charAt(pos))) pos++;
+            if (pos >= json.length() || json.charAt(pos) != '"') {
+                idx += needle.length();
+                continue;
+            }
+            pos++;
+            StringBuilder out = new StringBuilder();
+            boolean escaped = false;
+            while (pos < json.length()) {
+                char c = json.charAt(pos++);
+                if (escaped) {
+                    if (c == 'u' && pos + 4 <= json.length()) {
+                        try {
+                            out.append((char) Integer.parseInt(json.substring(pos, pos + 4), 16));
+                            pos += 4;
+                        } catch (NumberFormatException ignored) {
+                            out.append(c);
+                        }
+                    } else {
+                        out.append(c);
+                    }
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    return out.toString();
+                } else {
+                    out.append(c);
+                }
+            }
+            return null;
+        }
+        return null;
     }
 
     /** Zalo's application context; {@code caller} is the patch a lookup failure is logged under. */

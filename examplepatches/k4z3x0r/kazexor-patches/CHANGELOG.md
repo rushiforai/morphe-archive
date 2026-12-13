@@ -1,3 +1,456 @@
+## [1.136.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.1...v1.136.0) (2026-12-13)
+
+### ✨ New Features
+
+* **locket:** unlock all 7 remaining Locket 2.2.3 native Remote Config hidden flags ([cb58aba](https://github.com/k4z3x0r/kazexor-patches/commit/cb58abacbaf459697d624c2195a3f4bb726dcdb3))
+* **zalo:** add 0 MB Google Photos Mod media sync bridge (Pictures/Zalo & Movies/Zalo, SHA-256 deduplicated) ([d415736](https://github.com/k4z3x0r/kazexor-patches/commit/d41573608dc2f0076a96df360893d5d4152adb47))
+* **zalo:** wire 22 Wave-2 verified hidden client flags into ZaloRemoteConfig Lab ([f148b42](https://github.com/k4z3x0r/kazexor-patches/commit/f148b42afd87ec2b4a850fa92f560ab2cab07118))
+
+## [1.136.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.1...v1.136.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* **locket:** unlock all 7 remaining Locket 2.2.3 native Remote Config hidden flags ([cb58aba](https://github.com/k4z3x0r/kazexor-patches/commit/cb58abacbaf459697d624c2195a3f4bb726dcdb3))
+* **zalo:** add 0 MB Google Photos Mod media sync bridge (Pictures/Zalo & Movies/Zalo, SHA-256 deduplicated) ([d415736](https://github.com/k4z3x0r/kazexor-patches/commit/d41573608dc2f0076a96df360893d5d4152adb47))
+* **zalo:** wire 22 Wave-2 verified hidden client flags into ZaloRemoteConfig Lab ([f148b42](https://github.com/k4z3x0r/kazexor-patches/commit/f148b42afd87ec2b4a850fa92f560ab2cab07118))
+
+## [1.135.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0...v1.135.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** accept listTopInWindow == 0 in InboxFilter so Full-Bleed chat list never overlaps search bar ([#160](https://github.com/k4z3x0r/kazexor-patches/issues/160)) ([bc2626a](https://github.com/k4z3x0r/kazexor-patches/commit/bc2626a25eaf89ab91a66da05646d8f8b15d6f30))
+
+## [1.135.0-dev.9](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.8...v1.135.0-dev.9) (2026-12-13)
+
+### ✨ New Features
+
+* **messenger:** add custom colors and animated text effects for recalled messages ([c3afeff](https://github.com/k4z3x0r/kazexor-patches/commit/c3afefff6338723ae1cddea71c93e0cb2e1cf0e0))
+* **messenger:** add Wave G/H, Meta One app icons, hidden features unlocker & Quicksnap Daily Vault ([8f3acc3](https://github.com/k4z3x0r/kazexor-patches/commit/8f3acc3d4ebd1344817999263163db98661edd69))
+* **messenger:** expand anti-recall customization studio with presets, custom label, font styles, and 11 effects ([293dc30](https://github.com/k4z3x0r/kazexor-patches/commit/293dc30f7342b3e060d15434fc3e461fbc305c4a))
+
+### 🐛 Bug Fixes
+
+* **zalo:** accept listTopInWindow == 0 in InboxFilter so Full-Bleed chat list never overlaps search bar ([#160](https://github.com/k4z3x0r/kazexor-patches/issues/160)) ([bc2626a](https://github.com/k4z3x0r/kazexor-patches/commit/bc2626a25eaf89ab91a66da05646d8f8b15d6f30))
+
+## [1.135.0-dev.8](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.7...v1.135.0-dev.8) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **messenger,zalo:** fix Messenger anti-recall defaults & matching, redirect Zalo '+' reaction button, and add auto-expand incoming chat bubbles ([09824d4](https://github.com/k4z3x0r/kazexor-patches/commit/09824d4da9757b889d6b81d2c940dbc7e89f6e0e))
+
+## [1.135.0-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.6...v1.135.0-dev.7) (2026-12-13)
+
+### ✨ New Features
+
+* **all:** add 8-app Hidden Features & Dynamic Flag Labs, in-memory structural hooks, Instagram 5-patch power suite, and Spotify LRC/Speed studio ([6b8a766](https://github.com/k4z3x0r/kazexor-patches/commit/6b8a766db4181642a1878ae3314c95001fde093c))
+
+## [1.135.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.5...v1.135.0-dev.6) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** use absolute max(baseTop, overlap + gap) in InboxFilter to eliminate 52dp gap below filter dock ([24af20b](https://github.com/k4z3x0r/kazexor-patches/commit/24af20b1d1e16ec4b430cbd2c5be287bb787068b))
+
+## [1.135.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.4...v1.135.0-dev.5) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** stop InboxFilter swipe fallback from hijacking ZdsTabBar ('Khác') or adding black gap ([#158](https://github.com/k4z3x0r/kazexor-patches/issues/158)), and remove background-warping V-Line slimming ([aafdf00](https://github.com/k4z3x0r/kazexor-patches/commit/aafdf00cb9faa6d43c6d555c49d2caa467795bcd))
+
+## [1.135.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.3...v1.135.0-dev.4) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **maps,zalo:** contain Maps DroidGuard SecurityException ([#118](https://github.com/k4z3x0r/kazexor-patches/issues/118)), Zalo MicroG VTM GLThread NPE ([#156](https://github.com/k4z3x0r/kazexor-patches/issues/156)), and clear ZdsTabBar in InboxFilter overlay ([#158](https://github.com/k4z3x0r/kazexor-patches/issues/158)) ([1d07a6b](https://github.com/k4z3x0r/kazexor-patches/commit/1d07a6bc0a9d352bcc7e577aa636dda5e00d7d1c))
+
+## [1.135.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.2...v1.135.0-dev.3) (2026-12-13)
+
+### ✨ New Features
+
+* **ui:** overhaul Feedback & Diagnostic Log UX with live readiness, 1-tap enable, Downloads/KazeXorLogs export, and guided GitHub flow ([8dc30f0](https://github.com/k4z3x0r/kazexor-patches/commit/8dc30f0ff897c173a9c31d2ab5d053807ccc576b))
+
+## [1.135.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.135.0-dev.1...v1.135.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **locket:** scope KeepDeletedLockets Room hooks to SQL branches in R8-merged lambdas and preserve crash logs ([#155](https://github.com/k4z3x0r/kazexor-patches/issues/155)) ([0999ee0](https://github.com/k4z3x0r/kazexor-patches/commit/0999ee0216d859ebab1f6d5384fffe5534b3cca6))
+
+## [1.135.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.1...v1.135.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* **zalo:** add hardware ISP face-tracked V-Line slimming and TikTok Beauty v4 ([30fceed](https://github.com/k4z3x0r/kazexor-patches/commit/30fceedba72a2773b8ef2b0c1c0e955d4cc54044))
+
+## [1.134.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0...v1.134.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **photos:** unlock native Locked Folder (Mars) immediately for signed-in accounts ([7bf1b46](https://github.com/k4z3x0r/kazexor-patches/commit/7bf1b46ae08005a6bae1675ccf321b3e18c1119f))
+
+## [1.134.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0...v1.134.1-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **photos:** unlock native Locked Folder (Mars) immediately for signed-in accounts ([7bf1b46](https://github.com/k4z3x0r/kazexor-patches/commit/7bf1b46ae08005a6bae1675ccf321b3e18c1119f))
+
+## [1.134.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.0...v1.134.0) (2026-12-13)
+
+### ✨ New Features
+
+* **zalo:** add Mirror Outgoing Selfie toggle for video calls (orientation-aware GPU shader) ([1335f06](https://github.com/k4z3x0r/kazexor-patches/commit/1335f06448e3fbad3989475719f422ca29cec550))
+* **zalo:** TikTok frequency-separation skin smoothing v3 & real-time GPU V-Line face slimming ([21614a9](https://github.com/k4z3x0r/kazexor-patches/commit/21614a908c527e2e5084feb5a0393da51d51c594))
+
+### 🐛 Bug Fixes
+
+* **locket:** default 2-finger Hub hold gesture OFF, cancel on pinch-to-zoom, and add live toggle ([#153](https://github.com/k4z3x0r/kazexor-patches/issues/153)) ([5696579](https://github.com/k4z3x0r/kazexor-patches/commit/5696579213cebfe180109eca019b06e38a9e85c4))
+* **maps:** install cold-start AuroraCrashFlightRecorder to capture early startup crashes (Refs [#118](https://github.com/k4z3x0r/kazexor-patches/issues/118)) ([c44827b](https://github.com/k4z3x0r/kazexor-patches/commit/c44827bc2df814d831710ea86c46ddb33420335c))
+* **zalo:** clear InboxFilter overlay below native ZdsTabBar ([#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)), exclude call channels from CustomSounds ([#151](https://github.com/k4z3x0r/kazexor-patches/issues/151)), and dynamically clear Avatar FLAG_SECURE ([#150](https://github.com/k4z3x0r/kazexor-patches/issues/150)) ([705aa49](https://github.com/k4z3x0r/kazexor-patches/commit/705aa49f55aed1f1eb9418f1399047ac97fb94d7))
+* **zalo:** clear opaque ZdsTabBar background and use full capsule radius for Timeline glass pill ([ea77a83](https://github.com/k4z3x0r/kazexor-patches/commit/ea77a83826991115f4faf5d74f26b95c4672f9d7))
+* **zalo:** fix bidirectional inbox filter tab swipe on empty tabs, empty space & chat rows ([e6d5f49](https://github.com/k4z3x0r/kazexor-patches/commit/e6d5f49ad4e6e6f057de2e091c28202bf0e5cb66))
+* **zalo:** hook MediaCodecVideoEncoder.encodeTexture & YuvConverter.convert for outgoing selfie mirror ([d32a0c0](https://github.com/k4z3x0r/kazexor-patches/commit/d32a0c0bf4d1d4ac3b2ba6c1e499cbfe760c5c49))
+* **zalo:** preserve null JSONObject and fail-safe all RemoteConfig filters to prevent ChatView open crash (Refs [#137](https://github.com/k4z3x0r/kazexor-patches/issues/137), [#141](https://github.com/k4z3x0r/kazexor-patches/issues/141)) ([29a366f](https://github.com/k4z3x0r/kazexor-patches/commit/29a366f34451c8ef10831f7feb0626fcc92c9e38))
+* **zalo:** recursively clear nested opaque backgrounds and clamp glass pill bounds on tab header ([#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)) ([1836697](https://github.com/k4z3x0r/kazexor-patches/commit/183669716a6cb396bd3865f397f4c63069030063))
+* **zalo:** remove broken tab-header glass capsule overlay ([#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)) and clarify native '+' zStyle gate ([#144](https://github.com/k4z3x0r/kazexor-patches/issues/144)) ([4b3d2c8](https://github.com/k4z3x0r/kazexor-patches/commit/4b3d2c89789cf61b6cfa1ca0e5a4e61befb8e0c0))
+* **zalo:** remove unreliable static-UV V-Line warp from VideoCallBeautyFilter (keep TikTok v3 & Mirror Selfie) ([0dc47ca](https://github.com/k4z3x0r/kazexor-patches/commit/0dc47cade3bc72227ff6dccce7551488c4e43cad))
+* **zalo:** use app-namespace tag key in VoiceModeAccessibility to stop ChatView crash ([#141](https://github.com/k4z3x0r/kazexor-patches/issues/141)) ([8e18cec](https://github.com/k4z3x0r/kazexor-patches/commit/8e18cec4f2d3a7372c8581cc22e7d396f469aa4b))
+
+## [1.134.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0-dev.5...v1.134.0-dev.6) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **maps:** install cold-start AuroraCrashFlightRecorder to capture early startup crashes (Refs [#118](https://github.com/k4z3x0r/kazexor-patches/issues/118)) ([c44827b](https://github.com/k4z3x0r/kazexor-patches/commit/c44827bc2df814d831710ea86c46ddb33420335c))
+
+## [1.134.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0-dev.4...v1.134.0-dev.5) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** hook MediaCodecVideoEncoder.encodeTexture & YuvConverter.convert for outgoing selfie mirror ([d32a0c0](https://github.com/k4z3x0r/kazexor-patches/commit/d32a0c0bf4d1d4ac3b2ba6c1e499cbfe760c5c49))
+
+## [1.134.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0-dev.3...v1.134.0-dev.4) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** remove unreliable static-UV V-Line warp from VideoCallBeautyFilter (keep TikTok v3 & Mirror Selfie) ([0dc47ca](https://github.com/k4z3x0r/kazexor-patches/commit/0dc47cade3bc72227ff6dccce7551488c4e43cad))
+
+## [1.134.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0-dev.2...v1.134.0-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **locket:** default 2-finger Hub hold gesture OFF, cancel on pinch-to-zoom, and add live toggle ([#153](https://github.com/k4z3x0r/kazexor-patches/issues/153)) ([5696579](https://github.com/k4z3x0r/kazexor-patches/commit/5696579213cebfe180109eca019b06e38a9e85c4))
+
+## [1.134.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.134.0-dev.1...v1.134.0-dev.2) (2026-12-13)
+
+### ✨ New Features
+
+* **zalo:** add Mirror Outgoing Selfie toggle for video calls (orientation-aware GPU shader) ([1335f06](https://github.com/k4z3x0r/kazexor-patches/commit/1335f06448e3fbad3989475719f422ca29cec550))
+
+### 🐛 Bug Fixes
+
+* **zalo:** clear InboxFilter overlay below native ZdsTabBar ([#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)), exclude call channels from CustomSounds ([#151](https://github.com/k4z3x0r/kazexor-patches/issues/151)), and dynamically clear Avatar FLAG_SECURE ([#150](https://github.com/k4z3x0r/kazexor-patches/issues/150)) ([705aa49](https://github.com/k4z3x0r/kazexor-patches/commit/705aa49f55aed1f1eb9418f1399047ac97fb94d7))
+
+## [1.134.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.6...v1.134.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* **zalo:** TikTok frequency-separation skin smoothing v3 & real-time GPU V-Line face slimming ([21614a9](https://github.com/k4z3x0r/kazexor-patches/commit/21614a908c527e2e5084feb5a0393da51d51c594))
+
+## [1.133.1-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.5...v1.133.1-dev.6) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** fix bidirectional inbox filter tab swipe on empty tabs, empty space & chat rows ([e6d5f49](https://github.com/k4z3x0r/kazexor-patches/commit/e6d5f49ad4e6e6f057de2e091c28202bf0e5cb66))
+
+## [1.133.1-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.4...v1.133.1-dev.5) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** remove broken tab-header glass capsule overlay ([#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)) and clarify native '+' zStyle gate ([#144](https://github.com/k4z3x0r/kazexor-patches/issues/144)) ([4b3d2c8](https://github.com/k4z3x0r/kazexor-patches/commit/4b3d2c89789cf61b6cfa1ca0e5a4e61befb8e0c0))
+
+## [1.133.1-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.3...v1.133.1-dev.4) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** recursively clear nested opaque backgrounds and clamp glass pill bounds on tab header ([#143](https://github.com/k4z3x0r/kazexor-patches/issues/143)) ([1836697](https://github.com/k4z3x0r/kazexor-patches/commit/183669716a6cb396bd3865f397f4c63069030063))
+
+## [1.133.1-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.2...v1.133.1-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **zalo:** use app-namespace tag key in VoiceModeAccessibility to stop ChatView crash ([#141](https://github.com/k4z3x0r/kazexor-patches/issues/141)) ([8e18cec](https://github.com/k4z3x0r/kazexor-patches/commit/8e18cec4f2d3a7372c8581cc22e7d396f469aa4b))
+
+## [1.133.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.1-dev.1...v1.133.1-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **zalo:** clear opaque ZdsTabBar background and use full capsule radius for Timeline glass pill ([ea77a83](https://github.com/k4z3x0r/kazexor-patches/commit/ea77a83826991115f4faf5d74f26b95c4672f9d7))
+
+## [1.133.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.133.0...v1.133.1-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve null JSONObject and fail-safe all RemoteConfig filters to prevent ChatView open crash (Refs [#137](https://github.com/k4z3x0r/kazexor-patches/issues/137), [#141](https://github.com/k4z3x0r/kazexor-patches/issues/141)) ([29a366f](https://github.com/k4z3x0r/kazexor-patches/commit/29a366f34451c8ef10831f7feb0626fcc92c9e38))
+
+## [1.133.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.132.0...v1.133.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** extend Crystal Prism Glass v4 scroll specular sheen & dome polish to all Android (API 26-37) ([fc7de47](https://github.com/k4z3x0r/kazexor-patches/commit/fc7de47af873f6bf03cb2f03dc16049455f16020))
+
+### 🐛 Bug Fixes
+
+* **docs:** sync FEATURE_GAP_MATRIX patch names after removing X0R branding ([f18319f](https://github.com/k4z3x0r/kazexor-patches/commit/f18319f7190f34d26ca61ac7781361ee15653c6c))
+
+## [1.133.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.132.0...v1.133.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** extend Crystal Prism Glass v4 scroll specular sheen & dome polish to all Android (API 26-37) ([fc7de47](https://github.com/k4z3x0r/kazexor-patches/commit/fc7de47af873f6bf03cb2f03dc16049455f16020))
+
+### 🐛 Bug Fixes
+
+* **docs:** sync FEATURE_GAP_MATRIX patch names after removing X0R branding ([f18319f](https://github.com/k4z3x0r/kazexor-patches/commit/f18319f7190f34d26ca61ac7781361ee15653c6c))
+
+## [1.132.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.131.0...v1.132.0) (2026-12-12)
+
+### ✨ New Features
+
+* **multi-app:** bytecode-verified Hidden Features Labs across Spotify, Photos, Locket, Netflix & Messenger ([9604429](https://github.com/k4z3x0r/kazexor-patches/commit/96044292c6d6612b130a9cb9fad58116bb53bfe2))
+* **zalo:** upgrade Crystal Prism Glass v4 (GPU adaptive luminance, scroll specular sheen, Timeline glass pill) ([be0a2ea](https://github.com/k4z3x0r/kazexor-patches/commit/be0a2ea242811578dd257f143cb7ac1ae6712117))
+
+### 🐛 Bug Fixes
+
+* **zalo:** clear Full-Bleed Search + Timeline tab header combo over wall feed (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107)) ([8ed0a37](https://github.com/k4z3x0r/kazexor-patches/commit/8ed0a371444913ea897f4e234b894f5587a29208))
+
+## [1.132.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.131.1-dev.1...v1.132.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **multi-app:** bytecode-verified Hidden Features Labs across Spotify, Photos, Locket, Netflix & Messenger ([9604429](https://github.com/k4z3x0r/kazexor-patches/commit/96044292c6d6612b130a9cb9fad58116bb53bfe2))
+* **zalo:** upgrade Crystal Prism Glass v4 (GPU adaptive luminance, scroll specular sheen, Timeline glass pill) ([be0a2ea](https://github.com/k4z3x0r/kazexor-patches/commit/be0a2ea242811578dd257f143cb7ac1ae6712117))
+
+## [1.131.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.131.0...v1.131.1-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **zalo:** clear Full-Bleed Search + Timeline tab header combo over wall feed (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107)) ([8ed0a37](https://github.com/k4z3x0r/kazexor-patches/commit/8ed0a371444913ea897f4e234b894f5587a29208))
+
+## [1.131.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.130.0...v1.131.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 9 independent KazeXor X0R/Aurora Photos features with unit tests ([50a8b12](https://github.com/k4z3x0r/kazexor-patches/commit/50a8b12b2e19b403fc046757800a469990cedb9f))
+
+## [1.131.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.130.0...v1.131.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 9 independent KazeXor X0R/Aurora Photos features with unit tests ([50a8b12](https://github.com/k4z3x0r/kazexor-patches/commit/50a8b12b2e19b403fc046757800a469990cedb9f))
+
+## [1.130.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.129.0...v1.130.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 1080p60, 2K60, 4K60 & Auto Max (hardware-adaptive) video call recording with graceful fallback ([4326cef](https://github.com/k4z3x0r/kazexor-patches/commit/4326cef1a2a9fdc8bd81fb8b6e8509f72a96e893))
+
+## [1.130.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.129.0...v1.130.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 1080p60, 2K60, 4K60 & Auto Max (hardware-adaptive) video call recording with graceful fallback ([4326cef](https://github.com/k4z3x0r/kazexor-patches/commit/4326cef1a2a9fdc8bd81fb8b6e8509f72a96e893))
+
+## [1.129.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.128.0...v1.129.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 1080p Full HD (30 fps) quality option for 1:1 and group video call recording ([1fb552c](https://github.com/k4z3x0r/kazexor-patches/commit/1fb552ccf0ee48b5f1ea855e6643f52d7c4eeabb))
+
+## [1.129.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.128.0...v1.129.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 1080p Full HD (30 fps) quality option for 1:1 and group video call recording ([1fb552c](https://github.com/k4z3x0r/kazexor-patches/commit/1fb552ccf0ee48b5f1ea855e6643f52d7c4eeabb))
+
+## [1.128.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.127.0...v1.128.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add Stealth Unread Digest (0 Seen), Anti-Scam CCCD Watermark presets/colors & 2 verified client limit unlocks (96 flags total) ([25eb081](https://github.com/k4z3x0r/kazexor-patches/commit/25eb081f89c158e95f4f15212c424af6cfaac9bb))
+
+## [1.127.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.126.1...v1.127.0) (2026-12-12)
+
+### ✨ New Features
+
+* 7-app 403-patch 100% clean-room suite (Spotify X0R 40, Messenger X0R 83, Zalo/Maps feedback fixes, 0 name collisions, modified_by=0) ([bfebfe7](https://github.com/k4z3x0r/kazexor-patches/commit/bfebfe70d803a1362f9f314827c75c9645fabf8d))
+* **zalo:** TikTok Studio video call beauty v2, fix bidirectional inbox tab swipe vs dock, +21 verified hidden flags (94 total) ([3e47f6e](https://github.com/k4z3x0r/kazexor-patches/commit/3e47f6e7e761889d8499bbe7a72b23b381ce244c))
+
+## [1.127.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.126.1...v1.127.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** TikTok Studio video call beauty v2, fix bidirectional inbox tab swipe vs dock, +21 verified hidden flags (94 total) ([3e47f6e](https://github.com/k4z3x0r/kazexor-patches/commit/3e47f6e7e761889d8499bbe7a72b23b381ce244c))
+
+## [1.126.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.126.0...v1.126.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **photos:** always show X0R pill in stock Photos Settings & add total cloud backed-up photo counter ([ddfabee](https://github.com/k4z3x0r/kazexor-patches/commit/ddfabeea05428b688af2ef429a02597d5feab56a))
+
+## [1.126.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.126.0...v1.126.1-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **photos:** always show X0R pill in stock Photos Settings & add total cloud backed-up photo counter ([ddfabee](https://github.com/k4z3x0r/kazexor-patches/commit/ddfabeea05428b688af2ef429a02597d5feab56a))
+
+## [1.126.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.125.0...v1.126.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 30 evergreen offline features across 5 Wave engines with unit tests ([c6f8ba0](https://github.com/k4z3x0r/kazexor-patches/commit/c6f8ba0831c14fe5b03e686c16fd6d99ea9f5851))
+
+## [1.126.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.125.0...v1.126.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 30 evergreen offline features across 5 Wave engines with unit tests ([c6f8ba0](https://github.com/k4z3x0r/kazexor-patches/commit/c6f8ba0831c14fe5b03e686c16fd6d99ea9f5851))
+
+## [1.125.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.124.0...v1.125.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 10 verified hidden/ad flags + bulk media saver, keyword radar, slash snippets & call notes CSV export ([0c4275b](https://github.com/k4z3x0r/kazexor-patches/commit/0c4275b7dd89a083d2d32a74f91c858068b0133c))
+
+## [1.125.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.124.0...v1.125.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** add 10 verified hidden/ad flags + bulk media saver, keyword radar, slash snippets & call notes CSV export ([0c4275b](https://github.com/k4z3x0r/kazexor-patches/commit/0c4275b7dd89a083d2d32a74f91c858068b0133c))
+
+## [1.124.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.123.0...v1.124.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 8.4.0 Hidden Labs studio with 5 granular lab switches and live hit counters ([97476f5](https://github.com/k4z3x0r/kazexor-patches/commit/97476f530879c1424117777fc10e9463b3cf0bca))
+
+## [1.124.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.123.0...v1.124.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** add 8.4.0 Hidden Labs studio with 5 granular lab switches and live hit counters ([97476f5](https://github.com/k4z3x0r/kazexor-patches/commit/97476f530879c1424117777fc10e9463b3cf0bca))
+
+## [1.123.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.122.0...v1.123.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** unlock final 12 Ask Photos, blur, magic enhance lite, and hdrify flags ([7b7e3bb](https://github.com/k4z3x0r/kazexor-patches/commit/7b7e3bb8daa6c0b9f744da54f3eaf1b5fd550b83))
+* **zalo:** add Hidden Zalo Client Features Lab (40 flags) and silence 23 remaining ad/upsell/telemetry flags ([40e1c58](https://github.com/k4z3x0r/kazexor-patches/commit/40e1c581c4891d0503e2af82f35ae6ff3f12493b))
+
+## [1.123.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.122.0...v1.123.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** unlock final 12 Ask Photos, blur, magic enhance lite, and hdrify flags ([7b7e3bb](https://github.com/k4z3x0r/kazexor-patches/commit/7b7e3bb8daa6c0b9f744da54f3eaf1b5fd550b83))
+* **zalo:** add Hidden Zalo Client Features Lab (40 flags) and silence 23 remaining ad/upsell/telemetry flags ([40e1c58](https://github.com/k4z3x0r/kazexor-patches/commit/40e1c581c4891d0503e2af82f35ae6ff3f12493b))
+
+## [1.122.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.121.0...v1.122.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** unlock 24 hidden 8.4.0 BooleanSupplier flags (fondue, kepler, spotlight, unblur, hdrify, promo blocks) ([555a4e1](https://github.com/k4z3x0r/kazexor-patches/commit/555a4e1bf827f916d902002115e17b7d5c42e98f))
+
+## [1.122.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.121.0...v1.122.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos:** unlock 24 hidden 8.4.0 BooleanSupplier flags (fondue, kepler, spotlight, unblur, hdrify, promo blocks) ([555a4e1](https://github.com/k4z3x0r/kazexor-patches/commit/555a4e1bf827f916d902002115e17b7d5c42e98f))
+
+## [1.121.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.120.0...v1.121.0) (2026-12-12)
+
+### ✨ New Features
+
+* **photos,zalo:** wire 12 Photos BooleanSupplier flags and 4 Zalo VoIP/promo/bubble switches ([9286cd8](https://github.com/k4z3x0r/kazexor-patches/commit/9286cd86163dddb77e39e50f776f4865a640794c))
+
+## [1.121.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.120.0...v1.121.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **photos,zalo:** wire 12 Photos BooleanSupplier flags and 4 Zalo VoIP/promo/bubble switches ([9286cd8](https://github.com/k4z3x0r/kazexor-patches/commit/9286cd86163dddb77e39e50f776f4865a640794c))
+
+## [1.120.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.119.0...v1.120.0) (2026-12-12)
+
+### ✨ New Features
+
+* **all-apps:** unlock verified hidden client flags across Locket, Photos, and Zalo ([9532108](https://github.com/k4z3x0r/kazexor-patches/commit/953210815192277c29c430573491321dce3ae2e7))
+
+### 🐛 Bug Fixes
+
+* **photos,maps:** default Photos GmsCore/MicroG-RE ON with variant routing & Dynamite guard ([#120](https://github.com/k4z3x0r/kazexor-patches/issues/120)), restore Maps Android 10-11 minSdk=29 & base Dynamite/API-30 safety ([#118](https://github.com/k4z3x0r/kazexor-patches/issues/118)) ([030e65a](https://github.com/k4z3x0r/kazexor-patches/commit/030e65aee95b6fd92640345af059e6273da367f8))
+
+## [1.120.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.119.0...v1.120.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **all-apps:** unlock verified hidden client flags across Locket, Photos, and Zalo ([9532108](https://github.com/k4z3x0r/kazexor-patches/commit/953210815192277c29c430573491321dce3ae2e7))
+
+### 🐛 Bug Fixes
+
+* **photos,maps:** default Photos GmsCore/MicroG-RE ON with variant routing & Dynamite guard ([#120](https://github.com/k4z3x0r/kazexor-patches/issues/120)), restore Maps Android 10-11 minSdk=29 & base Dynamite/API-30 safety ([#118](https://github.com/k4z3x0r/kazexor-patches/issues/118)) ([030e65a](https://github.com/k4z3x0r/kazexor-patches/commit/030e65aee95b6fd92640345af059e6273da367f8))
+
+## [1.119.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.1...v1.119.0) (2026-12-12)
+
+### ✨ New Features
+
+* **locket:** exploit android_v2_camera_config (FHD_16_9 photo, QUALITY mode, HD video 6Mbps, native shutter_sound OFF) ([ca327a1](https://github.com/k4z3x0r/kazexor-patches/commit/ca327a130f92735fe99a9f29984901e4d5509b25))
+
+### 🐛 Bug Fixes
+
+* **zalo,locket:** fix ChatTags phantom popup, MessageShield header & Full-Bleed Khac overlap, Locket 2.2.3 Gold badge & native Settings entry ([#115](https://github.com/k4z3x0r/kazexor-patches/issues/115), [#116](https://github.com/k4z3x0r/kazexor-patches/issues/116), [#117](https://github.com/k4z3x0r/kazexor-patches/issues/117)) ([aef7d0a](https://github.com/k4z3x0r/kazexor-patches/commit/aef7d0a05ba4fbd6f8df221cb577ab4deedc7a1f))
+
+## [1.119.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.1...v1.119.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **locket:** exploit android_v2_camera_config (FHD_16_9 photo, QUALITY mode, HD video 6Mbps, native shutter_sound OFF) ([ca327a1](https://github.com/k4z3x0r/kazexor-patches/commit/ca327a130f92735fe99a9f29984901e4d5509b25))
+
+## [1.118.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.0...v1.118.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** scope 2.2.3 X0R hub pill to Settings dialog and add floating toggle (refs [#116](https://github.com/k4z3x0r/kazexor-patches/issues/116)) ([04b4993](https://github.com/k4z3x0r/kazexor-patches/commit/04b4993a713a2d4edda77273ec2085b227761191))
+
+## [1.118.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.0...v1.118.1-dev.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** scope 2.2.3 X0R hub pill to Settings dialog and add floating toggle (refs [#116](https://github.com/k4z3x0r/kazexor-patches/issues/116)) ([04b4993](https://github.com/k4z3x0r/kazexor-patches/commit/04b4993a713a2d4edda77273ec2085b227761191))
+
+## [1.118.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.117.0...v1.118.0) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** fix AMOLED top bar & Full-Bleed tab overlap, add 2 Black icons & chat header blur eye (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#109](https://github.com/k4z3x0r/kazexor-patches/issues/109), [#110](https://github.com/k4z3x0r/kazexor-patches/issues/110)) ([01e6d6b](https://github.com/k4z3x0r/kazexor-patches/commit/01e6d6bfe8ec43f85e76fc818bf10cc34b5f32f0))
+
+### 🐛 Bug Fixes
+
+* **locket:** fix 2.2.3 Coil3 disk cache, fetch_users batch cap, OkHttp concurrency & inlined AppCheck stall ([2da722f](https://github.com/k4z3x0r/kazexor-patches/commit/2da722f96d33c1b64cfc80a6235e84323b14acca))
+* **zalo,maps:** resolve Maps Dynamite crash, Zalo dark dialog contrast, monogram UID bug, flicker, and glass/AMOLED polish (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#112](https://github.com/k4z3x0r/kazexor-patches/issues/112), [#113](https://github.com/k4z3x0r/kazexor-patches/issues/113), [#114](https://github.com/k4z3x0r/kazexor-patches/issues/114), [#115](https://github.com/k4z3x0r/kazexor-patches/issues/115)) ([a230291](https://github.com/k4z3x0r/kazexor-patches/commit/a230291035a20a25af39eba701d4a370a00ead44))
+
+## [1.118.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.0-dev.2...v1.118.0-dev.3) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** fix 2.2.3 Coil3 disk cache, fetch_users batch cap, OkHttp concurrency & inlined AppCheck stall ([2da722f](https://github.com/k4z3x0r/kazexor-patches/commit/2da722f96d33c1b64cfc80a6235e84323b14acca))
+
+## [1.118.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.118.0-dev.1...v1.118.0-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **zalo,maps:** resolve Maps Dynamite crash, Zalo dark dialog contrast, monogram UID bug, flicker, and glass/AMOLED polish (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#112](https://github.com/k4z3x0r/kazexor-patches/issues/112), [#113](https://github.com/k4z3x0r/kazexor-patches/issues/113), [#114](https://github.com/k4z3x0r/kazexor-patches/issues/114), [#115](https://github.com/k4z3x0r/kazexor-patches/issues/115)) ([a230291](https://github.com/k4z3x0r/kazexor-patches/commit/a230291035a20a25af39eba701d4a370a00ead44))
+
+## [1.118.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.117.0...v1.118.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **zalo:** fix AMOLED top bar & Full-Bleed tab overlap, add 2 Black icons & chat header blur eye (Refs [#107](https://github.com/k4z3x0r/kazexor-patches/issues/107), [#109](https://github.com/k4z3x0r/kazexor-patches/issues/109), [#110](https://github.com/k4z3x0r/kazexor-patches/issues/110)) ([01e6d6b](https://github.com/k4z3x0r/kazexor-patches/commit/01e6d6bfe8ec43f85e76fc818bf10cc34b5f32f0))
+
 ## [1.117.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.116.0...v1.117.0) (2026-12-12)
 
 ### ✨ New Features

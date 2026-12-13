@@ -48,6 +48,7 @@ import app.hushpinterest.extension.pinterest.actions.DownloadLedger;
 import app.hushpinterest.extension.pinterest.ui.AmoledBlack;
 import app.hushpinterest.extension.pinterest.ui.PinterestToasts;
 import app.hushpinterest.extension.pinterest.ui.CustomFont;
+import app.hushpinterest.extension.pinterest.ui.LandingTab;
 import app.hushpinterest.extension.pinterest.ui.SplashLogo;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Logger;
@@ -321,6 +322,7 @@ public final class SettingsEntry {
     public static void onActivityCreate(Activity activity) {
         try {
             noteIntent(activity.getIntent());
+            LandingTab.onLauncherCreate(activity, openPending);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: onActivityCreate failure", ex);
         }

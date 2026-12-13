@@ -10,6 +10,7 @@ package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -17,7 +18,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -101,6 +104,7 @@ internal val reactionControlsPatch = patch {
             .toSet()
         val callCounts = LinkedHashMap<String, Int>()
         var dismissBeforeExpand: String? = null
+        var expandMethodResolved: String? = null
         for (m in pickerCls.methods) {
             val insns = m.implementation?.instructions?.toList() ?: continue
             for (idx in insns.indices) {
@@ -110,6 +114,7 @@ internal val reactionControlsPatch = patch {
                     callCounts[ref.name] = (callCounts[ref.name] ?: 0) + 1
                 }
                 if (ref.name in expandListenerMethods && idx > 0) {
+                    if (expandMethodResolved == null) expandMethodResolved = ref.name
                     for (back in 1..minOf(4, idx)) {
                         val prevRef = (insns[idx - back] as? ReferenceInstruction)?.reference as? MethodReference
                         if (prevRef != null && prevRef.definingClass == listenerType &&
@@ -117,6 +122,7 @@ internal val reactionControlsPatch = patch {
                             prevRef.name in voidListenerMethods
                         ) {
                             dismissBeforeExpand = prevRef.name
+                            expandMethodResolved = ref.name
                             break
                         }
                     }
@@ -126,12 +132,14 @@ internal val reactionControlsPatch = patch {
         val dismissMethod = dismissBeforeExpand
             ?: callCounts.entries.maxByOrNull { it.value }?.key
             ?: voidListenerMethods.singleOrNull()
+        val expandMethod = expandMethodResolved ?: expandListenerMethods.singleOrNull().orEmpty()
         check(!dismissMethod.isNullOrEmpty()) { "Could not resolve dismiss method on $listenerType" }
         bakeStringStub(REACTION_CONTROLS, "bakedReactionModelClass", modelBinaryName)
         bakeStringStub(REACTION_CONTROLS, "bakedReactionFactoryMethod", factoryMethod?.name ?: "")
         bakeStringStub(REACTION_CONTROLS, "bakedPickerSourceField", pickerSourceField)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerSendMethod", sendMethod.name)
         bakeStringStub(REACTION_CONTROLS, "bakedListenerDismissMethod", dismissMethod)
+        bakeStringStub(REACTION_CONTROLS, "bakedListenerExpandMethod", expandMethod)
 
         // Hook ReactionPickerContainerView's hit-test method so tapping the "+ Emoji bất kỳ" button
         // below the reaction bubble is NOT treated as an outside tap that immediately dismisses the picker.
@@ -243,6 +251,40 @@ internal val reactionControlsPatch = patch {
                 ExternalLabel("zaxor_keep_native_expand_gate", gateFirst),
             )
             registeredHooks.add(expandGateMethod)
+        }
+
+        // Redirect native '+' expand-reaction listener calls inside ReactionPickerView through
+        // ReactionControls.onNativeExpandListenerCall(listener, source) with zero extra registers
+        // so tapping '+' opens Aurora's free arbitrary emoji picker instead of hitting Zalo's
+        // server-side zStyle paywall/no-op gate.
+        if (expandMethod.isNotEmpty()) {
+            for (m in pickerMutableCls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                var patched = false
+                for (idx in insns.indices) {
+                    val ins = insns[idx]
+                    if (ins.opcode != Opcode.INVOKE_INTERFACE && ins.opcode != Opcode.INVOKE_INTERFACE_RANGE &&
+                        ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+                    ) continue
+                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass != listenerType || ref.name != expandMethod ||
+                        ref.returnType != "V" || ref.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;")
+                    ) continue
+                    val call = when (ins) {
+                        is FiveRegisterInstruction -> "invoke-static {v${ins.registerC}, v${ins.registerD}}"
+                        is RegisterRangeInstruction -> "invoke-static/range {v${ins.startRegister} .. v${ins.startRegister + 1}}"
+                        else -> continue
+                    }
+                    m.replaceInstruction(
+                        idx,
+                        "$call, $REACTION_CONTROLS->onNativeExpandListenerCall(Ljava/lang/Object;Ljava/lang/String;)V",
+                    )
+                    patched = true
+                }
+                if (patched && m !in registeredHooks) {
+                    registeredHooks.add(m)
+                }
+            }
         }
 
         registerHooks(PatchId.REACTION_CONTROLS, *registeredHooks.toTypedArray())

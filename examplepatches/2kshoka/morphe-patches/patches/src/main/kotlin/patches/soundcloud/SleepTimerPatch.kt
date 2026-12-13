@@ -355,6 +355,7 @@ val sleepTimerMenuPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(soundcloud)
+    category(PLAYBACK)
     dependsOn(originalInput, sleepTimerResourcePatch)
     extendWith("extensions/soundcloud.mpe")
 

@@ -48,6 +48,20 @@ internal fun Method.isRefreshGateCheck() =
 internal fun ClassDef.refreshGateDirtyField() =
     fields.filter { it.type == "Z" && it.accessFlags and AccessFlags.STATIC.value == 0 }
 
+/**
+ * The check reads the dirty flag. 48.1.5 moved the page's onDestroy cleanup into the gate as a
+ * second no-argument method, which only writes the flag back to false.
+ */
+internal fun ClassDef.refreshGateChecks(): List<Method> {
+    val dirty = refreshGateDirtyField().singleOrNull() ?: return emptyList()
+    return methods.filter { method ->
+        method.isRefreshGateCheck() && method.implementation?.instructions?.any { instruction ->
+            instruction.opcode == Opcode.IGET_BOOLEAN &&
+                instruction.getReference<FieldReference>()?.let { it.definingClass == type && it.name == dirty.name } == true
+        } == true
+    }
+}
+
 val keepListPositionPatch = bytecodePatch(
     name = "Keep list position",
     description = "Stops the Profile's History and Favorites lists from jumping back to the top " +
@@ -74,7 +88,8 @@ val keepListPositionPatch = bytecodePatch(
         val gate = mutableClassDefBy(gateType)
         val watch = gate.methods.singleOrNull { it.isRefreshGateWatch() }
             ?: throw PatchException("Keep list position: $gateType has no single watch method.")
-        val check = gate.methods.singleOrNull { it.isRefreshGateCheck() }
+        val checks = gate.refreshGateChecks()
+        val check = gate.methods.singleOrNull { it in checks }
             ?: throw PatchException("Keep list position: $gateType has no single check method.")
         val dirty = gate.refreshGateDirtyField().singleOrNull()
             ?: throw PatchException("Keep list position: $gateType has no single dirty flag.")

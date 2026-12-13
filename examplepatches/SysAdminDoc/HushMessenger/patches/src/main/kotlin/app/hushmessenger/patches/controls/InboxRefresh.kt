@@ -36,10 +36,17 @@ internal const val INBOX_SUBSCRIBE_WARNING =
 internal const val INBOX_REFRESH = "Lapp/hushmessenger/extension/InboxRefresh;"
 internal const val INBOX_ITEMS_CALL = "$INBOX_REFRESH->onInboxItems(Ljava/lang/Object;)V"
 internal const val INBOX_REFRESH_ROUTE = "$HOST_SCREENS->inboxRefreshRoute()Ljava/lang/String;"
-/** The list observer has a class of its own, built from the supplier and the subscription's generation number. */
-private const val OBSERVER_INIT = "<init>(${INBOX_SUPPLIER}I)V"
+private const val INBOX_DONE = "Lkotlin/jvm/functions/Function0;"
 /** 586's subscribe call takes the supplier and a flag; stock's retries pass true, and so does the extension. */
 private val SUBSCRIBE_PARAMS = listOf(INBOX_SUPPLIER, "Z")
+/** 589's also takes a Function0 its observer runs once rows arrive, between the two; stock's retries pass null. */
+private val DONE_SUBSCRIBE_PARAMS = listOf(INBOX_SUPPLIER, INBOX_DONE, "Z")
+
+/**
+ * The list observer has a class of its own, built from the supplier and the subscription's generation number, and in
+ * 589 the subscribe call's Function0 between them.
+ */
+private fun observerInit(withDone: Boolean) = if (withDone) "<init>($INBOX_SUPPLIER${INBOX_DONE}I)V" else "<init>(${INBOX_SUPPLIER}I)V"
 
 /** The supplier's static subscribe call and the int its list observer sets once rows arrive, as the extension reads them. */
 internal data class InboxRefreshRoute(val subscribe: String, val listed: String) {
@@ -85,21 +92,23 @@ internal fun resolveInboxRefresh(items: Method, classOf: (String) -> ClassDef?):
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType != "V" && method.parameterTypes == SUBSCRIBE_PARAMS && method.warns()
     }.map { it.hookId() }.toSet()
     val subscribe = supplier.methods.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes == SUBSCRIBE_PARAMS &&
+        val types = method.parameterTypes.map { it.toString() }
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && (types == SUBSCRIBE_PARAMS || types == DONE_SUBSCRIBE_PARAMS) &&
             (method.warns() || method.implementation?.instructions?.any {
                 it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as? MethodReference)?.toString() in helpers
             } == true)
     }.singleOrNull() ?: routeChanged()
+    val withDone = subscribe.parameterTypes.size == DONE_SUBSCRIBE_PARAMS.size
     val code = subscribe.implementation!!.instructions.toList()
     fun signature(i: Instruction) = ((i as? ReferenceInstruction)?.reference as? MethodReference)?.let {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}"
     }
-    val at = code.indices.filter { i -> code[i].opcode == Opcode.INVOKE_DIRECT && signature(code[i]) == OBSERVER_INIT }.singleOrNull()
+    val at = code.indices.filter { i -> code[i].opcode == Opcode.INVOKE_DIRECT && signature(code[i]) == observerInit(withDone) }.singleOrNull()
         ?: routeChanged()
     val init = code[at] as FiveRegisterInstruction
     val created = code.getOrNull(at - 1)
     val observerType = ((created as? ReferenceInstruction)?.reference as? TypeReference)?.type
-    if (created?.opcode != Opcode.NEW_INSTANCE || init.registerCount != 3 ||
+    if (created?.opcode != Opcode.NEW_INSTANCE || init.registerCount != (if (withDone) 4 else 3) ||
         (created as OneRegisterInstruction).registerA != init.registerC ||
         observerType != ((code[at] as ReferenceInstruction).reference as MethodReference).definingClass) routeChanged()
     val observer = classOf(observerType!!) ?: routeChanged()

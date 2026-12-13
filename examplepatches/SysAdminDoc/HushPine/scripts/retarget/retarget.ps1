@@ -182,7 +182,9 @@ foreach ($pass in $passes) {
 
 $verifyAll = Join-Path $scripts 'verify-all-patches.ps1'
 Write-Host ''
-Write-Host "[retarget] Reports: $WorkDir (rename.txt, swap.txt, viewmap.txt, identities.txt). Next, build the bundle"
+Write-Host "[retarget] Reports: $WorkDir (rename.txt, swap.txt, viewmap.txt, identities.txt). swap.py leaves the Feature"
+Write-Host '  Gate Lab catalogs alone, so regenerate them with :patches:generateGateCatalog (HUSHPINE_FIXTURE_DIR on the new'
+Write-Host '  build). Then build the bundle'
 Write-Host '  (:patches:generatePatchesList then :patches:buildAndroid), and patch the new build with every patch,'
 Write-Host '  past failures (the CLI runs with --continue-on-error):'
 Write-Host "  & `"$verifyAll`" -Apk `"$newApk`" -DesktopJar `"$DesktopJar`" -WorkDir `"$(Join-Path $WorkDir 'verify')`""

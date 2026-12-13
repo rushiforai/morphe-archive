@@ -26,9 +26,17 @@
     carousel hook and the profile's carousel and header row hooks; the settings row also holds Copy text's
     override hooks in the post row lambdas and its selection hook in PostText; Save photos and videos holds
     its row hook on the post menu's Copy link path, the stubs that draw the row, read the menu and close it,
-    and its media bridges. -SelectedPatches supplies the independent
-    validated CLI selection, read with the catalog dependencies the CLI applies along with it; a
-    standalone check uses the patched SettingsStatus flags.
+    and its media bridges.
+    Disable video looping holds its question at the top of the video player's setLooping.
+    Fix notification setup crash holds the push sign-up's stand-in for getBroadcast.
+    Don't save recent searches holds its question at the top of all three places a search is saved.
+    Strip photo location and camera data holds its hooks in both uploaders and both photo readers.
+    Hold to repost holds its question at the top of the repost button's hold, and the stubs it fills.
+    Hide notification prompts holds its questions at Activity's branch on the prompt pacer's answer
+    and at the promotions' pacing filter's return.
+    A feature a build leaves out keeps the host methods it would hook as Threads shipped them.
+    -SelectedPatches supplies the independent validated CLI selection, read with the catalog
+    dependencies the CLI applies along with it; a standalone check uses the patched SettingsStatus flags.
 
     On a device. The Android runtime's own verifier is the authority, so with -Serial the
     clean APK and the patched APK are both put through dex2oat with the verify filter and the
@@ -149,6 +157,12 @@ function Invoke-DexDiff {
             'Save photos and videos' = 'saveMedia'
             'Filter comments' = 'filterComments'
             'HushThreads settings' = 'settingsRow'
+            'Disable video looping' = 'disableVideoLooping'
+            'Fix notification setup crash' = 'fixPushRegistration'
+            "Don't save recent searches" = 'dontSaveRecentSearches'
+            'Strip photo location and camera data' = 'stripPhotoMetadata'
+            'Hold to repost' = 'holdToRepost'
+            'Hide notification prompts' = 'hideNotificationPrompts'
         }
         foreach ($name in $SelectedPatches) {
             if ($name -cnotin @($catalog.patches | ForEach-Object { $_.name })) { throw "Unknown selected patch: $name" }

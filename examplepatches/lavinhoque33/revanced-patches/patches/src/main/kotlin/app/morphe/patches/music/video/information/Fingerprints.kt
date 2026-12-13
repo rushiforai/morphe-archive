@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -45,6 +46,7 @@ package app.morphe.patches.music.video.information
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.OpcodesFilter
+import app.morphe.patcher.literal
 import app.morphe.patcher.parametersMatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -100,6 +102,29 @@ internal object ModernVideoIdFingerprint : Fingerprint(
 internal object ModernPlayerControllerSetTimeReferenceFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf(string("Media progress reported outside media playback: ", StringComparisonType.STARTS_WITH))
+)
+
+/**
+ * YouTube Music 9.50 moved the playback speed reset out of the class of
+ * [app.morphe.patches.music.utils.playbackSpeedParentFingerprint] into its own handler. The handler keeps the
+ * `const/high16 1.0f` and the `invoke-virtual (F)V` of the speed setter, behind the same experiment flag.
+ */
+internal object PlaybackSpeedResetFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(literal(0x2ba6743L)),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+
+        instructions.any { it.opcode == Opcode.CONST_HIGH16 } &&
+                instructions.any {
+                    val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    it.opcode == Opcode.INVOKE_VIRTUAL &&
+                            reference?.returnType == "V" &&
+                            reference.parameterTypes.map(CharSequence::toString) == listOf("F")
+                }
+    }
 )
 
 /**

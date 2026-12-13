@@ -78,16 +78,17 @@ https://github.com/k4z3x0r/kazexor-patches") are required under Section 7(b)
 and permitted solely to attribute origin accurately.
 
 ========================================================================
-Active 5-Application Bundle — Third-Party Code & Attributions
+Active 8-Application Bundle — Third-Party Code & Attributions
 ========================================================================
 
 See docs/UPSTREAM.md and THIRD_PARTY_NOTICES.md for the full URL-verified
 attribution matrix and modification summaries. KazeXor Patches currently
-distributes 5 flagship applications (Google Maps, Zalo, Google Photos,
-Locket Widget, and Netflix — 280 Modular Studio & Feature Patches): Google Maps is
-100% original clean-room KazeXor research, while the remaining 4 suites
-combine original KazeXor architectures with transparently credited
-GPL-3.0-compatible community references:
+distributes 8 flagship applications (Messenger, Netflix, Locket Widget, Zalo,
+Google Maps, Spotify, Google Photos, and Instagram — 463 Modular Studio &
+Feature Patches): Google Maps, Spotify, Messenger, and Instagram are 100%
+original clean-room KazeXor research, while the remaining 4 suites combine
+original KazeXor architectures with transparently credited GPL-3.0-compatible
+community references:
 
 Framework & Shared Infrastructure:
 - MorpheApp/morphe-patcher (https://github.com/MorpheApp/morphe-patcher, GPL-3.0)
@@ -160,13 +161,12 @@ Google Photos (com.google.android.apps.photos):
 Historical Attributions — Removed Applications (v1.93.0, v1.95.0, v1.96.0)
 ========================================================================
 
-The following 45 applications existed in earlier repository commits and were
-permanently removed from the source tree and distributed .mpp bundle (29 in
-v1.93.0 9147003e, InShot in v1.95.0 1d30613d, and 15 overlapping community
-suites in v1.96.0). None of the remaining 44 removed applications remain in the active 5-app
-bundle (Google Maps was subsequently re-architected from scratch as a 100%
-clean-room KazeXor implementation with zero copied upstream code); attributions
-are preserved below strictly for Git history transparency:
+The following legacy applications existed in earlier repository commits and were
+removed from the source tree in v1.93.0 (9147003e), v1.95.0 (1d30613d), and
+v1.96.0. Google Maps, Spotify, Messenger, and Instagram were subsequently
+re-architected from scratch as 100% clean-room KazeXor implementations with zero
+copied upstream code; historical attributions are preserved below strictly for
+Git history transparency:
 
 - Removed in v1.96.0 (15 overlapping community suites):
   - Facebook & Facebook Lite: SysAdminDoc/HushFacebook, andrewliang25/morphe-patches,

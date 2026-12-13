@@ -67,6 +67,22 @@ internal fun findAdEvents(classes: Iterable<ClassDef>): List<Method> =
 /** [skipFrom] is the event's new-instance, [event] its register, and [resume] the instruction after the logger call. */
 internal class VisibilitySubmit(val skipFrom: Int, val event: Int, val resume: Int)
 
+/**
+ * Kotlin's null check before a cast, which 590 puts on the logger the event code fetches: a static (Object)V call on
+ * the object the call just before it answered, then a check-cast of that same register. It reads nothing else, so it
+ * can only throw on that fresh value and never reach the tracker.
+ */
+private fun List<Instruction>.castsAfterNullCheck(at: Int): Boolean {
+    val check = this[at] as? FiveRegisterInstruction ?: return false
+    val target = (check as ReferenceInstruction).reference as? MethodReference ?: return false
+    val answer = getOrNull(at - 1) as? OneRegisterInstruction ?: return false
+    val cast = getOrNull(at + 1) as? OneRegisterInstruction ?: return false
+    return check.opcode == Opcode.INVOKE_STATIC && target.returnType == "V" &&
+        target.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;") && check.registerCount == 1 &&
+        answer.opcode == Opcode.MOVE_RESULT_OBJECT && answer.registerA == check.registerC &&
+        cast.opcode == Opcode.CHECK_CAST && cast.registerA == check.registerC
+}
+
 /** A catch handler that only rethrows what it caught, so it reads no register the skip leaves in another type. */
 private fun List<Instruction>.rethrowsAt(at: Int?): Boolean {
     val caught = at?.let(::getOrNull) as? OneRegisterInstruction ?: return false
@@ -80,10 +96,10 @@ private val FIELD_WRITE = Regex("^[isa]put")
 /**
  * The event is created right after its name loads, takes the name in its constructor, and goes to the logger in one
  * invoke-virtual whose only argument is that event. Everything from the new-instance through that call runs straight
- * through with nothing landing inside it. It writes no field or array, and every call in it is either on the event or
- * asked for its answer, so none is there only to change something else. After it the method only closes its
- * ReqContext and returns, reading no register the skipped code writes, and every catch handler covering the skip or
- * the close only rethrows.
+ * through with nothing landing inside it. It writes no field or array, and every call in it is on the event, asked for
+ * its answer, or Kotlin's null check before a cast, so none is there only to change something else. After it the
+ * method only closes its ReqContext and returns, reading no register the skipped code writes, and every catch handler
+ * covering the skip or the close only rethrows.
  */
 internal fun Method.inboxVisibilitySubmit(): VisibilitySubmit {
     fun refuse(): Nothing =
@@ -122,7 +138,7 @@ internal fun Method.inboxVisibilitySubmit(): VisibilitySubmit {
         // A call on anything but the event has to be asked for its answer. One made for its effect alone could be
         // changing the tracker.
         if (FIELD_WRITE.containsMatchIn(code[i].opcode.name) || invoke && call == null ||
-            call != null && receiver != event && (call.returnType == "V" || !answerUsed)) refuse()
+            call != null && receiver != event && (call.returnType == "V" || !answerUsed) && !code.castsAfterNullCheck(i)) refuse()
     }
     val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
     val indexAt = code.indices.associateBy { addresses[it] }

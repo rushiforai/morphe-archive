@@ -14,6 +14,7 @@ val google178019Ve = google178018Ve.copy(
         "2026-12-09: Android 12 and 17 reached Gemini sign-in with launcher 361"
     ),
     hooks = previous + mapOf(
+        HookId.GEMINI_DRIVE_SELECTION to driveTarget("Lefit;"),
         HookId.GEMINI_LOCATION_FALLBACK to previous.getValue(HookId.GEMINI_LOCATION_FALLBACK).copy(
             className = "Lamiq;",
             methodDescriptor = "(Lhwqc;)Ljava/lang/Object;",

@@ -36,6 +36,10 @@
 
 * **Google Photos - Compat:** next app version release ([afa0a41](https://github.com/Akash-Sriram/morphe-google-photos/commit/afa0a410d18afab397379616bdd9124466fbcf5a))
 
+### 🙏 Contributors
+
+* **[@oviron](https://github.com/oviron)** — Google Photos `8.4.0.1038368332` inlined Skottie font-loader support ([#123](https://github.com/Akash-Sriram/morphe-google-photos/pull/123))
+
 ## [1.20.0-dev.7](https://github.com/Akash-Sriram/morphe-google-photos/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-06)
 
 ### 🐛 Bug Fixes

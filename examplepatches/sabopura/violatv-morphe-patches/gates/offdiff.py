@@ -259,8 +259,21 @@ def main(argv):
         # Measured again: only what both rounds show counts.
         print("  differences found; measuring a second round")
         again = measure(a, out, prepares, "-2")
+        unseen_again = blind(again)
+        if unseen_again:
+            for line in unseen_again:
+                print(f"  BLIND {line}")
+            (out / "offdiff.json").write_text(json.dumps({"blind": unseen_again, "hostsPerRun": {
+                label: [sorted(r["hosts"]) for r in rs] for label, rs in again.items()}}, indent=2) + "\n", encoding="utf-8")
+            print("G6 FAIL: the second round's capture did not see the apps' traffic, so nothing was compared")
+            return 2
         differences = agreed(differences, compare(again["original"], again["patched"]))
-    dead = [label for label, rs in runs.items() if not all(r["alive"] for r in rs)]
+        dead = sorted(set(
+            [label for label, rs in runs.items() if not all(r["alive"] for r in rs)]
+            + [label for label, rs in again.items() if not all(r["alive"] for r in rs)]
+        ))
+    else:
+        dead = [label for label, rs in runs.items() if not all(r["alive"] for r in rs)]
     report = {"differences": differences, "notAlive": dead,
               "detail": compare(runs["original"], runs["patched"], DETAIL),
               "hostsPerRun": {label: [sorted(r["hosts"]) for r in rs] for label, rs in runs.items()}}

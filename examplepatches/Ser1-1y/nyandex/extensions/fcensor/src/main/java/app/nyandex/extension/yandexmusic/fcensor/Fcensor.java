@@ -171,6 +171,15 @@ public final class Fcensor {
         }
     }
 
+    static Context context() {
+        return context;
+    }
+
+    /** Ids of every track with replacement audio. */
+    static java.util.Set<String> replacedTracks() {
+        return replacements.keySet();
+    }
+
     static boolean enabled() {
         return setting(ENABLED_KEY);
     }
@@ -285,7 +294,7 @@ public final class Fcensor {
      */
     public static Object trackDto(Object dto) {
         // The patched mapper uses the result as its argument: never turn a DTO into null.
-        if (dto == null || !enabled()) {
+        if (dto == null || !enabled() || FcensorCatalog.takePrepared(dto)) {
             return dto;
         }
         try {
@@ -367,7 +376,11 @@ public final class Fcensor {
             if (album == null) {
                 return null;
             }
-            return gsonFromJson(album.toString(), type);
+            Object result = gsonFromJson(album.toString(), type);
+            if (result != null && album.optLong("id") == FcensorCatalog.ALBUM_ID) {
+                FcensorCatalog.prepared(result);
+            }
+            return result;
         } catch (Throwable t) {
             Log.w(TAG, "Cannot build album " + albumId, t);
             return null;
@@ -403,6 +416,9 @@ public final class Fcensor {
             id = Long.parseLong(albumId);
         } catch (NumberFormatException e) {
             return null;
+        }
+        if (id == FcensorCatalog.ALBUM_ID) {
+            return FcensorCatalog.album();
         }
         if (id <= SYNTHETIC_ALBUM_BASE) {
             return null;
@@ -464,7 +480,7 @@ public final class Fcensor {
     }
 
     /** The one-track album of a removed track without an album, in the API's album shape. */
-    private static JSONObject syntheticAlbumStub(String trackId, JSONObject track) throws Exception {
+    static JSONObject syntheticAlbumStub(String trackId, JSONObject track) throws Exception {
         JSONObject album = new JSONObject();
         album.put("id", String.valueOf(SYNTHETIC_ALBUM_BASE + Long.parseLong(trackId)));
         album.put("title", track.optString("title", ""));
@@ -746,7 +762,7 @@ public final class Fcensor {
         }
     }
 
-    private static String readAll(InputStream input) throws Exception {
+    static String readAll(InputStream input) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream(256 * 1024);
         byte[] buffer = new byte[16 * 1024];
         int read;

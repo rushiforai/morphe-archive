@@ -1,3 +1,40 @@
+## [1.14.0](https://github.com/Ser1-1y/nyandex/compare/v1.13.1...v1.14.0) (2026-12-12)
+
+### ✨ New Features
+
+* bottom bar tab with every removed and changed song ([5130527](https://github.com/Ser1-1y/nyandex/commit/513052746c8e8bc1a236d38abecbdd16b860ca4e))
+* keyboard typing patch with the newer bundled models ([7f790e7](https://github.com/Ser1-1y/nyandex/commit/7f790e7b5059f8cf3a9acf4b4988bb0e35b7a27a))
+
+### 🐛 Bug Fixes
+
+* Plus unlock no longer changes unrelated account fields ([ce9dc4c](https://github.com/Ser1-1y/nyandex/commit/ce9dc4c5fd92c7c491423e55b237cb6df07d7812))
+
+### 🚀 Updated App Support
+
+* Yandex Keyboard 132.9 support ([55ce954](https://github.com/Ser1-1y/nyandex/commit/55ce954ac7efa58af99de47db070a88006008eee))
+* Yandex Music 2026.12.1 support ([6b22f05](https://github.com/Ser1-1y/nyandex/commit/6b22f051078a20e3158b6bab66995bc725e55f7e))
+
+## [1.14.0-dev.2](https://github.com/Ser1-1y/nyandex/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-12)
+
+### ✨ New Features
+
+* bottom bar tab with every removed and changed song ([5130527](https://github.com/Ser1-1y/nyandex/commit/513052746c8e8bc1a236d38abecbdd16b860ca4e))
+
+## [1.14.0-dev.1](https://github.com/Ser1-1y/nyandex/compare/v1.13.1...v1.14.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* keyboard typing patch with the newer bundled models ([7f790e7](https://github.com/Ser1-1y/nyandex/commit/7f790e7b5059f8cf3a9acf4b4988bb0e35b7a27a))
+
+### 🐛 Bug Fixes
+
+* Plus unlock no longer changes unrelated account fields ([ce9dc4c](https://github.com/Ser1-1y/nyandex/commit/ce9dc4c5fd92c7c491423e55b237cb6df07d7812))
+
+### 🚀 Updated App Support
+
+* Yandex Keyboard 132.9 support ([55ce954](https://github.com/Ser1-1y/nyandex/commit/55ce954ac7efa58af99de47db070a88006008eee))
+* Yandex Music 2026.12.1 support ([6b22f05](https://github.com/Ser1-1y/nyandex/commit/6b22f051078a20e3158b6bab66995bc725e55f7e))
+
 ## [1.13.1](https://github.com/Ser1-1y/nyandex/compare/v1.13.0...v1.13.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

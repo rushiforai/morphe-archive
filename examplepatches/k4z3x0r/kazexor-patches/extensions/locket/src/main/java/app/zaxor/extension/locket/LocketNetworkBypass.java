@@ -147,7 +147,7 @@ public final class LocketNetworkBypass {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
                 cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Locket X0R");
+                cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Locket Aurora");
                 Uri uri = resolver != null ? resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv) : null;
                 if (uri != null) {
                     try (OutputStream os = resolver.openOutputStream(uri)) {
@@ -157,7 +157,7 @@ public final class LocketNetworkBypass {
                     }
                 }
             } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Locket X0R");
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Locket Aurora");
                 if (dir.exists() || dir.mkdirs()) {
                     try (FileOutputStream fos = new FileOutputStream(new File(dir, fileName))) {
                         fos.write(bytes);

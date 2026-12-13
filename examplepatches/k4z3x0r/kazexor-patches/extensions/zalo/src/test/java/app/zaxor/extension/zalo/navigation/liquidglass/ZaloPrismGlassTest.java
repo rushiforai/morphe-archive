@@ -70,5 +70,53 @@ public class ZaloPrismGlassTest {
             agsl.contains("rimWeight <= 0.0001"));
         assertTrue("Key specular power must guard keyAlign > 0.0001",
             agsl.contains("keyAlign > 0.0001"));
+        assertTrue("Adaptive luminance boost must use ascending smoothstep(0.55, 0.96, luma)",
+            agsl.contains("smoothstep(0.55, 0.96, luma)"));
+        assertTrue("Light-mode adaptive boost must use ascending smoothstep(0.06, 0.45, luma)",
+            agsl.contains("1.0 - smoothstep(0.06, 0.45, luma)"));
+    }
+
+    @Test
+    public void adaptiveLuminanceTintPreservesCrystalClarityAndVeilsGlaringBackdrops() {
+        // Dark glass over AMOLED black (luma=0.0): zero extra veil -> stays ultra-clear crystal.
+        assertEquals(0.18f, PrismOpticsRenderer.computeAdaptiveTintAlpha(0.18f, 0.0f, true), 0.001f);
+        // Dark glass over mid-dark content (luma=0.50): still zero extra veil.
+        assertEquals(0.18f, PrismOpticsRenderer.computeAdaptiveTintAlpha(0.18f, 0.50f, true), 0.001f);
+        // Dark glass over glaring white photo (luma=1.0): smoothly veils by +0.24 -> 0.42 for crisp white icons.
+        assertEquals(0.42f, PrismOpticsRenderer.computeAdaptiveTintAlpha(0.18f, 1.0f, true), 0.001f);
+
+        // Light glass over bright feed (luma=0.95): zero extra veil -> crystal clear.
+        assertEquals(0.24f, PrismOpticsRenderer.computeAdaptiveTintAlpha(0.24f, 0.95f, false), 0.001f);
+        // Light glass over deep dark photo (luma=0.0): smoothly frosts by +0.22 -> 0.46 for crisp dark icons.
+        assertEquals(0.46f, PrismOpticsRenderer.computeAdaptiveTintAlpha(0.24f, 0.0f, false), 0.001f);
+    }
+
+    @Test
+    public void scrollLinkedKeyLightVectorSweepsSmoothlyAndStaysUnitLength() {
+        float[] rest = LiquidGlassView.computeKeyLightVector(0f);
+        assertEquals(0.866f, rest[0], 0.001f);
+        assertEquals(0.500f, rest[1], 0.001f);
+
+        float[] up = LiquidGlassView.computeKeyLightVector(1f);
+        float[] down = LiquidGlassView.computeKeyLightVector(-1f);
+        assertEquals(1.0f, up[0] * up[0] + up[1] * up[1], 0.001f);
+        assertEquals(1.0f, down[0] * down[0] + down[1] * down[1], 0.001f);
+        assertTrue("Upward scroll must tilt key light steeper than resting 30 deg", up[1] > rest[1]);
+        assertTrue("Downward scroll must tilt key light shallower than resting 30 deg", down[1] < rest[1]);
+    }
+
+    @Test
+    public void api26To32FallbackSheenGeometryAndDarkTintDetectionWorkAcrossAllAndroid() {
+        assertTrue(LiquidGlassView.isDarkSurfaceTint(0xEB0A0E16));
+        assertTrue(LiquidGlassView.isDarkSurfaceTint(0x4812161E));
+        assertFalse(LiquidGlassView.isDarkSurfaceTint(0xEBF8FBFF));
+        assertFalse(LiquidGlassView.isDarkSurfaceTint(0x60FFFFFF));
+
+        float[] rest = LiquidGlassView.computeFallbackSheenEndpoints(800f, 120f, 0f);
+        float[] up = LiquidGlassView.computeFallbackSheenEndpoints(800f, 120f, 1f);
+        assertEquals(4, rest.length);
+        assertEquals(800f, rest[0] + rest[2], 0.01f);
+        assertEquals(120f, rest[1] + rest[3], 0.01f);
+        assertTrue("Fallback sheen gradient must rotate on scroll", Math.abs(up[1] - rest[1]) > 10f);
     }
 }

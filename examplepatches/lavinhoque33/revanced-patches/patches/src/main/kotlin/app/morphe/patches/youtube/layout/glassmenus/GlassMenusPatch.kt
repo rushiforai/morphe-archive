@@ -121,11 +121,7 @@ private object SheetContentViewFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
     filters = listOf(
         methodCall(opcode = Opcode.INVOKE_DIRECT, definingClass = FRAME_LAYOUT, name = "<init>"),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            definingClass = FRAME_LAYOUT,
-            name = "setOnApplyWindowInsetsListener",
-        ),
+        // The window insets listener is set with a static helper in 21.49+, so it is not matched.
         methodCall(
             opcode = Opcode.INVOKE_VIRTUAL,
             definingClass = FRAME_LAYOUT,
@@ -143,8 +139,18 @@ private object SheetContentViewFingerprint : Fingerprint(
  */
 private fun BytecodePatchContext.hookLandscapePlayerSheets() {
     val controller = PlayerGearControllerFingerprint.matchAllOrNull()?.singleOrNull()
-    val gearFragment = controller?.instructionMatches?.lastOrNull()
-        ?.instruction?.getReference<MethodReference>()?.definingClass
+    // The Gear fragment is the one created before its arguments are set. The call that shows it has the class
+    // that declares the method in 21.49+, which is not the Gear fragment.
+    val gearFragment = controller?.let {
+        val setArguments = it.instructionMatches.first().index
+        (setArguments - 1 downTo maxOf(0, setArguments - 4)).firstNotNullOfOrNull { index ->
+            val instruction = it.method.getInstruction(index)
+            instruction.getReference<MethodReference>()?.takeIf { reference ->
+                instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" &&
+                    reference.parameterTypes.isEmpty()
+            }?.definingClass
+        }
+    }
     val ancestors = generateSequence(gearFragment?.let(::classDefByOrNull)) { classDef ->
         classDef.superclass?.let(::classDefByOrNull)
     }

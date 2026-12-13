@@ -272,7 +272,8 @@ Couldn't save the size. Try again.	Не удалось сохранить раз
 More images per post	Больше изображений в посте
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Позволяет добавлять в пост до 30 изображений вместо 10, как на сайте Tumblr.
 Fix hard-to-read text	Исправлять плохо читаемый текст
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и держит счётчики под постом в одной строке, чуть уменьшая их, если места мало, чтобы последние цифры не переносились на вторую строку. А ещё затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке.
 Dark search bar and Follow button	Тёмная строка поиска и кнопка «Читать»
 Dark search bar	Тёмная строка поиска
 Turns the white search bar on Explore dark.	Делает белую строку поиска в «Обзоре» тёмной.
@@ -557,6 +558,8 @@ Couldn't save the video	Не удалось сохранить видео
 ad networks at launch	рекламные сети при запуске
 Explore's sponsored header	спонсорский заголовок в «Обзоре»
 long reblog trail entries	длинные записи в цепочке реблогов
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	счётчики под постом
 opening a cut post in place	открытие свёрнутого поста на месте
 LiveRamp at launch	LiveRamp при запуске
 Crashlytics at launch	Crashlytics при запуске
@@ -641,3 +644,13 @@ Coffee Ko-fi donate	Кофе Ko-fi пожертвовать донат
 Tumblr can see this.	Tumblr это видит.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Рисунок: %1$s, %2$s, затем %3$s
+Don't count photos	Не учитывать фото
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Когда длинные посты сворачиваются, фото не учитываются в длине, поэтому пост обрезается только из-за текста.
+Open replies without the keyboard	Открывать ответы без клавиатуры
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Открывает ответы к посту, не показывая клавиатуру. Нажмите на поле ответа, когда захотите написать.
+Hide the For you tab	Скрывать вкладку «Для вас»
+Takes For you out of the tabs at the top of your dashboard.	Убирает «Для вас» из вкладок вверху ленты.
+Hide the HushTumblr shortcut	Скрывать ярлык HushTumblr
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Убирает настройки HushTumblr из меню, которое открывается при долгом нажатии на значок Tumblr. Логотип Tumblr, вкладка «Главная» и настройки Tumblr по-прежнему открывают этот экран.
+Hide people shortcuts	Скрывать ярлыки людей
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Убирает людей, которых добавляет Tumblr, из меню, которое открывается при долгом нажатии на значок Tumblr. Они пропадают и из предложений в меню «Поделиться».

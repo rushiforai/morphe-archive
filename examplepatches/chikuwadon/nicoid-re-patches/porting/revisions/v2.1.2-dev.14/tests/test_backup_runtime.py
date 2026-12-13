@@ -6,7 +6,7 @@ import subprocess, os
 
 HERE=Path(__file__).resolve().parent.parent
 ROOT=HERE.parents[2]
-JAR=Path("/tmp/nicoid-v2-jars/json.jar")
+JAR=Path(os.environ.get("NICOID_BACKUP_JSON_JAR", "/tmp/nicoid-v2-jars/json.jar"))
 if not JAR.is_file():
     raise RuntimeError("JSON runtime jar missing; run after NicoLive contract tests")
 sources={
@@ -109,15 +109,21 @@ public class BackupRuntimeTest {
   prefs.data.put("ranking_presets_v190","[]");
   prefs.data.put("saveNGList","[]");
   prefs.data.put("save_cookie","private");
+  prefs.data.put("app_lang","2");
+  prefs.data.put("player_lang","1");
   Prefs titles=(Prefs)source.getSharedPreferences(PlaylistBackup213.TITLES,0);
   titles.data.put("sm111","Renamed title");
   SettingsBackup.TYPES.put(PlaylistBackup213.PLAYLISTS,"string");
   SettingsBackup.TYPES.put(PlaylistBackup213.TITLES,"string");
+  SettingsBackup.TYPES.put("app_lang","string");
+  SettingsBackup.TYPES.put("player_lang","string");
   Map<String,?> captured=PlaylistBackup213.snapshot(source,prefs);
   JSONObject encoded=new JSONObject((String)captured.get(PlaylistBackup213.TITLES));
   require("Renamed title".equals(encoded.getString("sm111")),"Private title export");
   JSONObject document=SettingsBackupData.encode(captured);
   JSONObject items=document.getJSONObject("settings");
+  require(items.has("app_lang"),"Display language omitted");
+  require(items.has("player_lang"),"Legacy language omitted");
   require(items.has("save_playback_position"),"Saved playback preference omitted");
   require(items.has("nicoid_local_playlist_sort_"+folder),"Sort preference omitted");
   require(items.has("ranking_presets_v190"),"Ranking preset omitted");
@@ -132,10 +138,14 @@ public class BackupRuntimeTest {
   SettingsBackup.TYPES.clear();
   SettingsBackup.TYPES.put(PlaylistBackup213.PLAYLISTS,"string");
   SettingsBackup.TYPES.put(PlaylistBackup213.TITLES,"string");
+  SettingsBackup.TYPES.put("app_lang","string");
+  SettingsBackup.TYPES.put("player_lang","string");
   PlaylistBackup213.prepareImport(document);
   Map<String,Object> decoded=SettingsBackupData.decode(document);
   require(decoded.size()==items.length(),"Decoding skipped a known setting");
   require(PlaylistBackup213.restore(destination,restored,decoded),"Fresh-device restore failed");
+  require("2".equals(restored.data.get("app_lang")),"Display language restore mismatch");
+  require("1".equals(restored.data.get("player_lang")),"Legacy language restore mismatch");
   require(playlist.equals(restored.data.get(PlaylistBackup213.PLAYLISTS)),"Playlist restore mismatch");
   require(Integer.valueOf(3).equals(restored.data.get("nicoid_local_playlist_sort_"+folder)),"Sort mode restore mismatch");
   require(Boolean.TRUE.equals(restored.data.get("save_playback_position")),"Playback option restore mismatch");
@@ -145,7 +155,10 @@ public class BackupRuntimeTest {
 
   Map<String,Object> legacy=new HashMap<>();
   legacy.put("save_playback_position",false);
+  legacy.put("app_lang","0");
   require(PlaylistBackup213.restore(destination,restored,legacy),"Legacy settings-only import");
+  require("0".equals(restored.data.get("app_lang")),"Legacy file did not restore display language");
+  require("1".equals(restored.data.get("player_lang")),"Legacy file erased the omitted preference");
   require("Renamed title".equals(targetTitles.data.get("sm111")),"Legacy import deleted title edits");
   require(playlist.equals(restored.data.get(PlaylistBackup213.PLAYLISTS)),"Legacy import deleted playlist");
   require(!Boolean.TRUE.equals(restored.data.get("save_playback_position")),"Legacy import preference ignored");
@@ -173,5 +186,7 @@ with TemporaryDirectory(prefix="backup-runtime-") as tmp:
     java=[str(x) for x in root.rglob("*.java")]
     java += [str(HERE/"PlaylistBackup213.java"),
              str(ROOT/"extensions/extension/src/main/java/e/e/a/SettingsBackupData.java")]
-    subprocess.run(["javac","--release","8","-encoding","UTF-8","-cp",str(JAR),"-d",str(classes),*java],check=True)
+    ecj = os.environ.get("ECJ")
+    compiler = ["java", "-jar", ecj, "-8", "-proc:none"] if ecj else ["javac", "--release", "8"]
+    subprocess.run([*compiler,"-encoding","UTF-8","-cp",str(JAR),"-d",str(classes),*java],check=True)
     subprocess.run(["java","-cp",os.pathsep.join([str(classes),str(JAR)]),"e.e.a.BackupRuntimeTest"],check=True)

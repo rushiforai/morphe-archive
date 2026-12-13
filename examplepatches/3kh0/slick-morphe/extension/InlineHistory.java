@@ -110,7 +110,7 @@ public final class InlineHistory {
   }
 
   private static Object lazy(Object value) throws ReflectiveOperationException {
-    return Class.forName("dagger.Lazy").getMethod("get").invoke(value);
+    return Class.forName("kotlin.Lazy").getMethod("getValue").invoke(value);
   }
 
   private static Object obj(Object model) throws ReflectiveOperationException {
@@ -125,9 +125,9 @@ public final class InlineHistory {
     owner.getClass().getMethod("setMessages", List.class, boolean.class).invoke(owner, rows, true);
   }
 
-  private static Method copy(Class<?> type, int parameters) {
+  private static Method copy(Class<?> type) {
     return Arrays.stream(type.getMethods())
-        .filter(m -> m.getName().equals("copy$default") && m.getParameterCount() == parameters)
+        .filter(m -> m.getName().equals("copy$default") && m.getReturnType() == type)
         .findFirst()
         .orElseThrow();
   }
@@ -371,9 +371,10 @@ public final class InlineHistory {
             (Boolean) shadow.invoke(grouping, Host.get(model, "pmo"), Host.get(previous, "pmo"));
         if (compact != (Boolean) Host.get(model, "shadowMessage")) {
           Object grouped =
-              copy(model.getClass(), 11)
+              copy(model.getClass())
                   .invoke(
-                      null, model, null, null, null, null, compact, null, null, false, false, ~64);
+                      null, model, null, null, null, null, compact, null, null, null, false, false,
+                      ~64);
           screen.groupedOriginals.put(grouped, model);
           result.set(i, grouped);
         }
@@ -410,8 +411,8 @@ public final class InlineHistory {
                 entry.text,
                 thread,
                 null);
-    Method copy = copy(messageType, 29);
-    Object[] args = new Object[29];
+    Method copy = copy(messageType);
+    Object[] args = new Object[copy.getParameterCount()];
     Class<?>[] types = copy.getParameterTypes();
     for (int i = 0; i < types.length; i++) {
       if (types[i] == int.class) args[i] = 0;
@@ -419,9 +420,9 @@ public final class InlineHistory {
     }
     args[0] = message;
     args[1] = entry.ts;
-    args[26] = ~16;
-    args[27] = -1;
-    args[28] = 0x3fffffff;
+    // Slack retains 27 arguments before the Kotlin default masks. Only override ts.
+    Arrays.fill(args, 27, args.length, -1);
+    args[27] = ~16;
     message = copy.invoke(null, args);
     Object state = Host.messageState(message);
     Class<?> pmoType = Class.forName("slack.model.PersistedMessageObj");

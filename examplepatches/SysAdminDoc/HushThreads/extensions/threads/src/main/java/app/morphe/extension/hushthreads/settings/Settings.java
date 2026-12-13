@@ -205,6 +205,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_hide_activity_badge", FALSE, true);
 
     /**
+     * Threads' "Turn on notifications" prompts stay away, in Activity and the promotions Meta sends
+     * in chat and as sheets, without touching the notification permission or push registration
+     * ({@link app.morphe.extension.hushthreads.notifications.NotificationPrompts}). Threads asks each
+     * time it decides on one, so a change applies to the next prompt.
+     */
+    public static final BooleanSetting HIDE_NOTIFICATION_PROMPTS =
+            new BooleanSetting("hushthreads_hide_notification_prompts", FALSE);
+
+    /**
      * The bottom tab bar floats over the feed as a rounded, see-through pill, with the tab you're
      * on highlighted, and slides away while you scroll down
      * ({@link app.morphe.extension.hushthreads.tabs.FloatingTabBar}). The tabs screen keeps the
@@ -248,6 +257,26 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting DOWNLOAD_COMPATIBLE =
             new BooleanSetting("hushthreads_download_compatible", FALSE);
+
+    /**
+     * A saved video gets a text file with the poster's username, in Documents under the save
+     * folder's name and the video's own name ({@code download.PostTextFile}). Off by default, so
+     * an update writes no file nobody asked for.
+     */
+    public static final BooleanSetting SAVE_POST_AUTHOR =
+            new BooleanSetting("hushthreads_save_post_poster", FALSE);
+
+    /** The same text file holds the post's own text and its caption. Off by default. */
+    public static final BooleanSetting SAVE_POST_TEXT =
+            new BooleanSetting("hushthreads_save_post_text", FALSE);
+
+    /**
+     * The same text file lists the replies Threads already loaded for the post, kept by Filter
+     * comments' hook ({@link app.morphe.extension.hushthreads.comments.LoadedReplies}) only while
+     * this is on. Off by default. A build without Filter comments greys it out.
+     */
+    public static final BooleanSetting SAVE_POST_REPLIES =
+            new BooleanSetting("hushthreads_save_post_replies", FALSE);
 
     /**
      * The like button under posts and replies isn't drawn

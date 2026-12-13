@@ -13,6 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -53,6 +54,7 @@ import app.zaxor.extension.zalo.messages.CompactInboxLayout;
 import app.zaxor.extension.zalo.messages.OfficialAccounts;
 import app.zaxor.extension.zalo.navigation.LiquidGlassNav;
 import app.zaxor.extension.zalo.settings.EncryptedFullBackup;
+import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.sound.NotificationSoundGuard;
 import app.zaxor.extension.zalo.ui.DualPaneFoldableLayout;
 
@@ -132,12 +134,14 @@ public class ZaloCleanRoom20WaveTest {
     @Test
     public void customIconDisguisePresetsAreClassifiedAccurately() {
         assertFalse(CustomIcon.isDisguisePreset(0));
-        assertFalse(CustomIcon.isDisguisePreset(9));
-        assertTrue(CustomIcon.isDisguisePreset(10)); // Disguise Notes
-        assertTrue(CustomIcon.isDisguisePreset(11)); // Disguise Calculator
-        assertTrue(CustomIcon.isDisguisePreset(12)); // Disguise Calendar
-        assertTrue(CustomIcon.isDisguisePreset(13)); // Disguise Custom
-        assertFalse(CustomIcon.isDisguisePreset(14));
+        assertFalse(CustomIcon.isDisguisePreset(9));  // Black Classic
+        assertFalse(CustomIcon.isDisguisePreset(10)); // Black Inverted
+        assertFalse(CustomIcon.isDisguisePreset(11)); // Custom
+        assertTrue(CustomIcon.isDisguisePreset(12));  // Disguise Notes
+        assertTrue(CustomIcon.isDisguisePreset(13));  // Disguise Calculator
+        assertTrue(CustomIcon.isDisguisePreset(14));  // Disguise Calendar
+        assertTrue(CustomIcon.isDisguisePreset(15));  // Disguise Custom
+        assertFalse(CustomIcon.isDisguisePreset(16));
     }
 
     // #7 Share & Forward Sheet Pinned Chats (preserves negative headers & pin order)
@@ -225,13 +229,17 @@ public class ZaloCleanRoom20WaveTest {
         }
     }
 
-    // #10 Native Extended Reaction Picker Gate
+    // #10 Native Extended Reaction Picker Gate & Redirect to Free Custom Emoji Picker
     @Test
     public void nativeExpandReactionRespectsHideBarAndToggle() {
         assertTrue(ReactionControls.isNativeExpandReactionActive(false, true));
         assertFalse(ReactionControls.isNativeExpandReactionActive(true, true));
         assertFalse(ReactionControls.isNativeExpandReactionActive(false, false));
         assertFalse(ReactionControls.isNativeExpandReactionActive(true, false));
+        assertTrue(ReactionControls.shouldRedirectNativeExpandToCustomEmoji(false, true, true));
+        assertFalse(ReactionControls.shouldRedirectNativeExpandToCustomEmoji(false, true, false));
+        assertFalse(ReactionControls.shouldRedirectNativeExpandToCustomEmoji(true, true, true));
+        assertFalse(ReactionControls.shouldRedirectNativeExpandToCustomEmoji(false, false, true));
     }
 
     // #12 Quick Scheduled Template Cards Serialization Round-Trip
@@ -254,14 +262,23 @@ public class ZaloCleanRoom20WaveTest {
         assertTrue(MessageReminders.parseTemplates("{broken json").isEmpty());
     }
 
-    // #13 Header Avatar Monogram Extraction
+    // #13 Header Avatar Monogram Extraction & Profile Display Name JSON Parsing (Issue #114)
     @Test
     public void liquidGlassHeaderAvatarMonogramResolution() {
+        assertEquals("S", LiquidGlassNav.resolveMonogram("SevenK"));
         assertEquals("T", LiquidGlassNav.resolveMonogram("Tú Kaze"));
         assertEquals("A", LiquidGlassNav.resolveMonogram("   anh_tu "));
-        assertEquals("9", LiquidGlassNav.resolveMonogram("987654321"));
+        assertEquals("S", LiquidGlassNav.resolveMonogram("123 SevenK"));
+        // Pure numeric UIDs must never leak digits like "4" onto the avatar monogram badge (#114).
+        assertEquals("Z", LiquidGlassNav.resolveMonogram("987654321"));
+        assertEquals("Z", LiquidGlassNav.resolveMonogram("460900200"));
         assertEquals("Z", LiquidGlassNav.resolveMonogram(""));
         assertEquals("Z", LiquidGlassNav.resolveMonogram(null));
+
+        assertEquals("SevenK", ZaloEnv.extractDisplayNameFromProfileJson("{\"uid\":\"460900200\",\"dpn\":\"SevenK\"}"));
+        assertEquals("Nguyễn Anh Tú", ZaloEnv.extractDisplayNameFromProfileJson("{\"displayName\":\"Nguy\\u1ec5n Anh T\\u00fa\"}"));
+        assertNull(ZaloEnv.extractDisplayNameFromProfileJson("{\"uid\":\"460900200\"}"));
+        assertNull(ZaloEnv.extractDisplayNameFromProfileJson("not json"));
     }
 
     // #14 Adaptive Dual-Pane Foldable Layout Width & Host Math

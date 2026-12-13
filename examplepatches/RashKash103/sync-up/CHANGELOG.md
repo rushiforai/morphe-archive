@@ -1,3 +1,15 @@
+## [1.18.1](https://github.com/RashKash103/sync-up/compare/v1.18.0...v1.18.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Fit media in a comment to the pane it is in on a tablet ([dc3beca](https://github.com/RashKash103/sync-up/commit/dc3beca81886f29dc51c7a984aeb0d77f095cfc7)), closes [#72](https://github.com/RashKash103/sync-up/issues/72)
+
+## [1.18.1-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.0...v1.18.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* Fit media in a comment to the pane it is in on a tablet ([dc3beca](https://github.com/RashKash103/sync-up/commit/dc3beca81886f29dc51c7a984aeb0d77f095cfc7)), closes [#72](https://github.com/RashKash103/sync-up/issues/72)
+
 ## [1.18.0](https://github.com/RashKash103/sync-up/compare/v1.17.0...v1.18.0) (2026-12-11)
 
 ### 🐛 Bug Fixes

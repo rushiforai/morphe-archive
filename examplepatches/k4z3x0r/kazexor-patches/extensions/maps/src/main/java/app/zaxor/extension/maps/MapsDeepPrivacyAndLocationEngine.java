@@ -76,4 +76,27 @@ public final class MapsDeepPrivacyAndLocationEngine {
         if (PROVIDER_NETWORK_ONLY.equalsIgnoreCase(raw)) return PROVIDER_NETWORK_ONLY;
         return PROVIDER_AUTO;
     }
+
+    /**
+     * Checks whether a requested provider should report as enabled under the current
+     * Hardware GPS-Only or Network-Only mode. Always returns true in Auto mode.
+     */
+    public static boolean isProviderAllowed(String provider) {
+        if (provider == null || !ZaxorMapsPrefs.locationProviderPatched() || ZaxorMapsPrefs.isMasterPaused()) {
+            return true;
+        }
+        String mode = normalizeProviderMode(ZaxorMapsPrefs.LOCATION_PROVIDER_MODE);
+        if (PROVIDER_GPS_ONLY.equals(mode)) {
+            if (LocationManager.NETWORK_PROVIDER.equalsIgnoreCase(provider)) {
+                ZaxorMapsPrefs.recordHit("location.network_blocked");
+                return false;
+            }
+        } else if (PROVIDER_NETWORK_ONLY.equals(mode)) {
+            if (LocationManager.GPS_PROVIDER.equalsIgnoreCase(provider)) {
+                ZaxorMapsPrefs.recordHit("location.gps_blocked");
+                return false;
+            }
+        }
+        return true;
+    }
 }

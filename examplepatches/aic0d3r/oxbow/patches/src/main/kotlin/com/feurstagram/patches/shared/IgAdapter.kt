@@ -21,13 +21,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 // the Quoicouview patch (not ported to Oxbow); the Notes tray and caption patches
 // still need them.
 
-// Instagram's list adapter ("IgRecyclerViewAdapter", the name survives in a
-// diagnostics string of its constructor). It is built from a builder holding
-// its row types ("item definitions"), and the inbox is one of them.
+// Match the adapter's own diagnostic. The mDefinitions diagnostic moved into
+// a separate registry in 457, while the adapter still logs under its own name.
 internal object IgRecyclerViewAdapterFingerprint : Fingerprint(
-    name = "<init>",
-    strings = listOf("IgRecyclerViewAdapter.mDefinitions"),
-    custom = { method, _ -> method.parameterTypes.size == 1 },
+    returnType = "V",
+    strings = listOf("IgRecyclerViewAdapter"),
+    custom = { method, _ -> method.params.size == 3 && method.params.last() == "I" },
 )
 
 internal val Method.params get() = parameterTypes.map { it.toString() }
@@ -73,7 +72,10 @@ internal fun BytecodePatchContext.igAdapterApply(): MutableMethod {
 
 /** The list-model interface of the adapter's row types. */
 internal fun BytecodePatchContext.igListModelType(): String {
-    val definitionType = classDefBy(IgRecyclerViewAdapterFingerprint.method.params.single()).methods.singleOrNull {
+    val adapterInit = IgRecyclerViewAdapterFingerprint.classDef.methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.size == 1
+    } ?: throw PatchException("Adapter has no single-argument constructor")
+    val definitionType = classDefBy(adapterInit.params.single()).methods.singleOrNull {
         it.name != "<init>" && it.returnType == "V" && it.parameterTypes.size == 1 &&
             it.parameterTypes[0].toString().let { type ->
                 !type.startsWith("Ljava/") && !type.startsWith("Landroid/")

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-14.
  */
@@ -42,11 +43,19 @@ private data class OnesieAbi(
     val gate: String, val closed: String, val cancelled: String, val error: String,
     val fallback: String, val service: String, val request: String,
     val converter: String, val errorType: String, val requestBase: String, val forward: String,
-    val future: String = "n", val completion: String = "m",
+    val future: String = "n", val completion: String = "m", val fallbackMethod: String = "c",
+)
+
+/** The Java NetFetch factory, its task and the task's Cronet callback, with the names the hook reads. */
+private data class NetFetchAbi(
+    val factory: String, val task: String, val callback: String,
+    val start: String, val clock: String, val watchdog: String,
 )
 
 internal fun BytecodePatchContext.prepareOnesieTransport(): (() -> Unit)? {
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> OnesieAbi("Lytc;", "Lytm;", "Lolu;", "Lyta;", "a", "p", "g",
+            "L", "O", "k", "P", "Lyuh;", "Ltgd;", "Lwon;", "Lszn;", "Lton;", "Ltmw;", "A", "h", "G", "d")
         "9.45.51" -> OnesieAbi("Lyqo;", "Lyqy;", "Lonz;", "Lyqm;", "a", "l", "d",
             "I", "K", "j", "L", "Lyrp;", "Lteq;", "Lwlz;", "Ltvq;", "Ltmw;", "Ltlf;", "y", "h", "D")
         "9.40.51" -> OnesieAbi("Lylw;", "Lymj;", "Lonr;", "Lylu;", "a", "w", "e",
@@ -123,15 +132,19 @@ internal fun BytecodePatchContext.prepareOnesieTransport(): (() -> Unit)? {
             (it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.type == abi.controller)
     } as OneRegisterInstruction).registerA
     check(listOf(sourceRegister, controllerRegister, scratch, failure).all { it < 16 })
-    val fallback = method(abi.fallback, "c",
+    val fallback = method(abi.fallback, abi.fallbackMethod,
         listOf(abi.service, "Ljava/lang/String;", abi.request, EXCEPTION), "V")
     val convert = classDefBy(abi.converter).methods.single {
         it.parameterTypes == listOf("Ljava/lang/Throwable;") && it.returnType == abi.errorType
     }
     val forward = method(abi.requestBase, abi.forward, listOf(abi.errorType), "V")
-    val installFetch = if (packageMetadata.versionName in setOf("9.45.51", "9.40.51")) {
-        prepareOnesieNetFetch(abi.controller)
-    } else null
+    val netFetch = when (packageMetadata.versionName) {
+        "9.50.51" -> NetFetchAbi("Lyrx;", "Lyrw;", "Lyrv;", "n", "i", "p")
+        "9.45.51" -> NetFetchAbi("Lyph;", "Lypg;", "Lypf;", "j", "k", "s")
+        "9.40.51" -> NetFetchAbi("Lykk;", "Lykj;", "Lyki;", "s", "j", "q")
+        else -> null
+    }
+    val installFetch = netFetch?.let { prepareOnesieNetFetch(abi.controller, it) }
     val installReader = prepareOnesieReader(abi.controller)
 
     return {
@@ -233,14 +246,11 @@ internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableClass.addOnesieCo
         null, emptySet(), emptySet()).toMutable())
 }
 
-private fun BytecodePatchContext.prepareOnesieNetFetch(controller: String): () -> Unit {
-    val newer = packageMetadata.versionName == "9.45.51"
-    val factoryType = if (newer) "Lyph;" else "Lykk;"
-    val taskType = if (newer) "Lypg;" else "Lykj;"
-    val callbackType = if (newer) "Lypf;" else "Lyki;"
-    val start = classDefBy(controller).methods.single {
-        it.name == (if (newer) "j" else "s") && it.parameterTypes.isEmpty()
-    }
+private fun BytecodePatchContext.prepareOnesieNetFetch(controller: String, abi: NetFetchAbi): () -> Unit {
+    val factoryType = abi.factory
+    val taskType = abi.task
+    val callbackType = abi.callback
+    val start = classDefBy(controller).methods.single { it.name == abi.start && it.parameterTypes.isEmpty() }
     val startCode = start.implementation!!.instructions.toList()
     val constructFactory = startCode.indexOfFirst {
         it.getReference<MethodReference>()?.let { call ->
@@ -248,6 +258,30 @@ private fun BytecodePatchContext.prepareOnesieNetFetch(controller: String): () -
         } == true
     }
     check(constructFactory >= 0)
+    // R8 keeps the controller in a copy of p0 and may build the factory in a register above v15, where the
+    // iput-object encoding cannot reach: then the object is stored through the 4-bit copy that follows the call.
+    val self = startCode.first() as TwoRegisterInstruction
+    check(self.opcode == Opcode.MOVE_OBJECT_FROM16 && self.registerB == start.implementation!!.registerCount - 1) {
+        "PlayerFallback: Onesie start does not copy this"
+    }
+    val controllerRegister = self.registerA
+    val factoryCall = startCode[constructFactory]
+    val builtIn = when (factoryCall) {
+        is RegisterRangeInstruction -> factoryCall.startRegister
+        else -> (factoryCall as FiveRegisterInstruction).registerC
+    }
+    var factoryRegister = builtIn
+    var factoryStore = constructFactory + 1
+    if (builtIn >= 16) {
+        val copy = (constructFactory + 1 until minOf(constructFactory + 4, startCode.size)).first {
+            val step = startCode[it]
+            step.opcode == Opcode.MOVE_OBJECT_FROM16 && (step as TwoRegisterInstruction).registerB == builtIn &&
+                step.registerA < 16
+        }
+        factoryRegister = (startCode[copy] as TwoRegisterInstruction).registerA
+        factoryStore = copy + 1
+    }
+    check(controllerRegister < 16 && factoryRegister < 16)
     val startTask = classDefBy(factoryType).methods.single { it.name == "startFetchTask" }
     val taskCode = startTask.implementation!!.instructions.toList()
     val constructTask = taskCode.indexOfFirst {
@@ -260,11 +294,11 @@ private fun BytecodePatchContext.prepareOnesieNetFetch(controller: String): () -
     val callbackCode = callback.implementation!!.instructions.toList()
     val clock = callbackCode.indexOfFirst {
         it.getReference<FieldReference>()?.let { field ->
-            field.definingClass == taskType && field.name == (if (newer) "k" else "j")
+            field.definingClass == taskType && field.name == abi.clock
         } == true
     }
     check(clock >= 0 && callbackCode[clock].opcode == Opcode.IGET_OBJECT)
-    val watchdog = classDefBy(taskType).fields.single { it.name == (if (newer) "s" else "q") }
+    val watchdog = classDefBy(taskType).fields.single { it.name == abi.watchdog }
     val stopWatchdog = classDefBy(watchdog.type).methods.single { it.name == "d" && it.parameterTypes.isEmpty() }
     val cancel = classDefBy(taskType).methods.single { it.name == "cancel" && it.parameterTypes.isEmpty() }
 
@@ -283,8 +317,8 @@ private fun BytecodePatchContext.prepareOnesieNetFetch(controller: String): () -
             invoke-virtual {p0}, $cancel
             return-void
         """)
-        mutableClassDefBy(controller).findMutableMethodOf(start).addInstructions(constructFactory + 1,
-            "iput-object v1, v13, $factoryType->rvxController:$OBJECT")
+        mutableClassDefBy(controller).findMutableMethodOf(start).addInstructions(factoryStore,
+            "iput-object v$controllerRegister, v$factoryRegister, $factoryType->rvxController:$OBJECT")
         mutableClassDefBy(factoryType).findMutableMethodOf(startTask).addInstructions(constructTask + 1, """
             iget-object v0, v1, $factoryType->rvxController:$OBJECT
             iput-object v0, v2, $taskType->rvxController:$OBJECT

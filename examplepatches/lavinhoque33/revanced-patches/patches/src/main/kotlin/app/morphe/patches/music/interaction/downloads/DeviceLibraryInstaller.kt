@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-10.
  * Written by lavinhoque33, 2026-11-10.
  */
@@ -13,6 +14,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.util.Utils.printInfo
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -36,8 +38,10 @@ internal fun BytecodePatchContext.installDeviceLibraryChips() {
             "SIDELOADED_LIBRARY_RELOAD_CONTINUATION_TOKEN_ALBUMS",
         )).classDef
 
+        // The service's instance method: 9.50.51 also has a static token-to-string helper of the same shape.
         val factory = mutableClassDefBy(local).methods.single { method ->
-            method.parameterTypes.size == 1 && method.returnType.startsWith("L") &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.size == 1 && method.returnType.startsWith("L") &&
                     method.implementation?.instructions?.any { instruction ->
                         instruction.opcode == Opcode.INVOKE_INTERFACE &&
                                 instruction.getReference<MethodReference>()?.let {

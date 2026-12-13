@@ -1,9 +1,12 @@
 [versions]
 # Align with morphe-patches-template (Compatibility / Manager display names). Hold the patcher
 # at the version the stable Morphe Manager bundles: a newer pin trips the manager's
-# Patcher-Version gate and it refuses the bundle. Stable Manager 2.10.2 bundles 2.8.2 (stable
-# 2026-12-03), and so does desktop 2.6.3, which the fixture gates run. 2.8.2 only moves smali to
-# a68ae1212f. 2.8.0 (2026-12-02, Manager 2.10.0) gave addInstructions() labels and deprecated
+# Patcher-Version gate and it refuses the bundle. Stable Manager 2.11.0 bundles 2.9.0 (stable
+# 2026-12-11), and so do desktop 2.7.0 and CLI 2.7.0, which the fixture gates run. 2.9.0 keeps
+# 2.8.2's smali, ARSCLib, Kotlin and every other dependency. It fails a patch whose added registers
+# would split explicit ones, and leaves a method untouched when adding instructions with temporary
+# registers fails, where 2.8.2 could write a broken method. Stable Manager 2.10.2 and desktop 2.6.3
+# bundle 2.8.2 (stable 2026-12-03), which only moved smali to a68ae1212f. 2.8.0 (2026-12-02, Manager 2.10.0) gave addInstructions() labels and deprecated
 # addInstructionsWithLabels(), which callers here still use, so the build warns at each. Stable
 # Manager 2.9.0 bundled 2.7.0 (stable 2026-11-30), as did desktop 2.5.0 and CLI 2.5.0. 2.7.0 moves
 # smali to aee934e659 and ARSCLib to e016e76dcc, stops shipping kotlin-reflect and
@@ -24,16 +27,16 @@
 # matches a fingerprint string against the whole literal, decodes only the resources a patch asks
 # for, and hides compatiblePackages behind compatibility (PatchListGenerator rebuilds the old
 # field). Manager 2.5.0 and older refuse a bundle built on 2.4.0 with their update prompt.
-morphe-patcher = "2.8.2"
+morphe-patcher = "2.9.0"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.10.2"
+manager-floor = "2.11.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.3.0 takes a library entry first and falls back to a bare version like this one). The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20. Keep it the commit the patcher
-# above requests (2.8.2 asks for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9,
+# above requests (2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9,
 # 2.3.0 back to 2.0.1 for ac700e1942, 2.0.0 for 4220ae75f7). ac700e1942 sorts above 5eaff5a2c9, so
 # this pin has to move with the patcher. Gradle merges
 # the two requests into one module and keeps the version that sorts higher, not the newer commit:

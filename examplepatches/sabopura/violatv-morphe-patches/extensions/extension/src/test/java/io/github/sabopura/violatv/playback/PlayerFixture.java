@@ -85,6 +85,8 @@ final class PlayerFixture implements AutoCloseable {
         when(main.postDelayed(any(Runnable.class), anyLong())).thenAnswer(call -> posted.add(call.getArgument(0)));
         write(OnScreen.class, "main", main);
         Fields.noPlayer();
+        Fill.left();
+        Fill.sdk = android.os.Build.VERSION.SDK_INT;
         Reload.reset();
         write(Landscape.class, "turned", new java.lang.ref.WeakReference<>(null));
         write(Speed.class, "sped", new java.lang.ref.WeakReference<>(null));
@@ -186,6 +188,8 @@ final class PlayerFixture implements AutoCloseable {
         write(PlayerEvents.class, "patched", null);
         write(OnScreen.class, "main", null);
         Fields.noPlayer();
+        Fill.left();
+        Fill.sdk = android.os.Build.VERSION.SDK_INT;
         Switches.reset();
         Sleep.clock = android.os.SystemClock::elapsedRealtime;
         ((Map<?, ?>) read(Ids.class, "KNOWN")).clear();

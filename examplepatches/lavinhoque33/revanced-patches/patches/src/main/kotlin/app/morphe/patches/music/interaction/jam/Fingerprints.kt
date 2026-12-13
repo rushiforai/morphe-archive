@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.music.interaction.jam
@@ -338,6 +339,25 @@ internal object BottomSheetPeekHeightFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
     filters = listOf(
         literal(3),
+        methodCall(
+            definingClass = "Landroid/content/res/TypedArray;",
+            name = "getDimensionPixelSize",
+            location = MatchAfterImmediately(),
+        ),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    )
+)
+
+/**
+ * 9.50+ version of [BottomSheetPeekHeightFingerprint]. The attribute before bottomSheetPeekHeight
+ * was removed, so it is now styleable index 2 and is no longer read right after another dimension.
+ */
+internal object BottomSheetPeekHeight950Fingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
+    filters = listOf(
+        literal(2),
         methodCall(
             definingClass = "Landroid/content/res/TypedArray;",
             name = "getDimensionPixelSize",

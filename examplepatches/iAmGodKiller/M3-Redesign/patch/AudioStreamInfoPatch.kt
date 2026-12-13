@@ -111,20 +111,104 @@ val audioStreamInfoPatch = patch(
     extendWith("extensions/m3navigation.mpe")
 
     execute {
-        registerMusicAddonPreference(
-            targetScreenKey = "morphe_player_screen",
-            preferenceKey = "morphe_music_audio_stream_info_entry",
-            title = "Audio stream info"
+        val separatorEntriesArray = "morphe_music_audio_info_separator_entries"
+        val separatorValuesArray = "morphe_music_audio_info_separator_entry_values"
+        registerMusicStringArrays(
+            entriesName = separatorEntriesArray,
+            entries = listOf(
+                "Middle dot ( · )",
+                "Vertical bar ( | )",
+                "Bullet ( • )",
+                "Slash ( / )",
+                "Double space"
+            ),
+            valuesName = separatorValuesArray,
+            values = listOf("DOT", "PIPE", "BULLET", "SLASH", "SPACE")
         )
+
+        registerMusicAddonScreen(
+            targetScreenKey = "morphe_player_screen",
+            screenKey = "morphe_music_audio_stream_info_screen",
+            title = "Audio stream info",
+            summary = "Show live audio codec, bitrate, sample rate, and channels below the song title"
+        ) {
+            appendMusicCategory("morphe_music_audio_cat_general", "General") {
+                appendMusicSwitch(
+                    key = "morphe_music_audio_stream_info_enabled",
+                    title = "Enable audio stream info",
+                    summary = "Display the active audio stream details in the expanded Now Playing screen"
+                )
+            }
+
+            appendMusicCategory("morphe_music_audio_cat_details", "Stream Details") {
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_show_codec",
+                    title = "Show codec",
+                    summary = "Include the active audio codec name (such as Opus or AAC)"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_show_bitrate",
+                    title = "Show bitrate",
+                    summary = "Include the active audio stream bitrate in kbps"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_show_sample_rate",
+                    title = "Show sample rate",
+                    summary = "Include the active audio sample rate in kHz"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_show_channels",
+                    title = "Show channels",
+                    summary = "Include the audio channel layout (such as 5.1 or Stereo)"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_show_stereo",
+                    title = "Show Stereo label for 2-channel audio",
+                    summary = "Explicitly display Stereo on standard 2-channel tracks"
+                )
+            }
+
+            appendMusicCategory("morphe_music_audio_cat_appearance", "Formatting & Appearance") {
+                appendMusicList(
+                    key = "morphe_music_audio_info_separator",
+                    title = "Item separator",
+                    entriesArray = separatorEntriesArray,
+                    entryValuesArray = separatorValuesArray
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_audio_info_uppercase",
+                    title = "Uppercase text",
+                    summary = "Render the audio stream info line in all uppercase letters"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_audio_info_text_size_sp",
+                    title = "Text size",
+                    summary = "Font size of the audio stream info label"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_audio_info_opacity_pct",
+                    title = "Text opacity",
+                    summary = "Opacity of the audio stream info label"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_audio_info_top_margin_dp",
+                    title = "Top spacing",
+                    summary = "Vertical spacing between the artist line and the audio stream info label"
+                )
+            }
+
+            appendMusicCategory("morphe_music_audio_cat_reset", "Reset") {
+                appendMusicResetPreference(
+                    key = "morphe_music_audio_info_reset",
+                    title = "Reset audio stream info settings",
+                    summary = "Restore all Audio stream info options to their default values"
+                )
+            }
+        }
     }
 
     finalize {
-        injectMusicAddonPreferenceIntoPrefs(
-            targetScreenKeys = listOf("morphe_player_screen"),
-            fallbackToken = "player",
-            preferenceKey = "morphe_music_audio_stream_info_entry",
-            title = "Audio stream info"
-        )
+        hookMusicPreferenceFragmentIfNeeded()
 
         // Attach player UI controller
         hookMusicPlayerAttach(AUDIO_STREAM_INFO_CLASS, "onAttach")

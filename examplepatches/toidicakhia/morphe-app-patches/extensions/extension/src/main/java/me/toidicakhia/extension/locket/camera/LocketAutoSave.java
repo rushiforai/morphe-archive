@@ -1,0 +1,124 @@
+package me.toidicakhia.extension.locket.camera;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
+/**
+ * Copies finished moment uploads into DCIM/Locket. Wired into the stock
+ * bitmap writers by the Auto-save sent moments patch (storage writer
+ * main files and draft-media outputs only, never thumbnails).
+ */
+public final class LocketAutoSave {
+
+    private LocketAutoSave() {
+    }
+
+    public static void save(Path path) {
+        try {
+            if (path == null) {
+                return;
+            }
+            File source = path.toFile();
+            String name = source.getName();
+            boolean mainUpload = name.contains("-main.");
+            if (!mainUpload) {
+                // The draft-media writer fires for the same send before the
+                // main upload writer; saving both left two copies in the
+                // gallery (one named "media.*").
+                return;
+            }
+            Context context = LocketSettings.getAppContext();
+            if (context == null || !source.isFile()) {
+                return;
+            }
+            Uri saved = saveToGallery(context, source);
+            LocketLogger.d("LocketAutoSave", "Saved sent moment "
+                    + name + (saved != null ? " to " + saved : " (already present)"));
+        } catch (Throwable error) {
+            LocketLogger.e("LocketAutoSave", "Failed to auto-save sent moment", error);
+        }
+    }
+
+    private static Uri saveToGallery(Context context, File source) throws Exception {
+        String mimeType = mimeTypeFor(source.getName());
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
+            values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DCIM + "/Locket");
+            Uri collection = mimeType.startsWith("video/")
+                    ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri uri = context.getContentResolver().insert(collection, values);
+            if (uri == null) {
+                return null;
+            }
+            try (OutputStream out = context.getContentResolver().openOutputStream(uri);
+                 FileInputStream in = new FileInputStream(source)) {
+                copy(in, out);
+            } catch (Exception copyError) {
+                // Do not leave an empty gallery entry behind.
+                try {
+                    context.getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {
+                    // Nothing else to clean up.
+                }
+                throw copyError;
+            }
+            return uri;
+        }
+        File dir = new File(Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DCIM), "Locket");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File target = new File(dir, source.getName());
+        if (target.exists()) {
+            return null;
+        }
+        try (FileOutputStream out = new FileOutputStream(target);
+             FileInputStream in = new FileInputStream(source)) {
+            copy(in, out);
+        }
+        return Uri.fromFile(target);
+    }
+
+    private static void copy(FileInputStream in, OutputStream out) throws Exception {
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        out.flush();
+    }
+
+    private static String mimeTypeFor(String name) {
+        String lower = name.toLowerCase(Locale.US);
+        if (lower.endsWith(".png")) {
+            return "image/png";
+        }
+        if (lower.endsWith(".webp")) {
+            return "image/webp";
+        }
+        if (lower.endsWith(".mp4")) {
+            return "video/mp4";
+        }
+        return "image/jpeg";
+    }
+}

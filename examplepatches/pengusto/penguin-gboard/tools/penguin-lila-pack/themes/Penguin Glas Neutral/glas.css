@@ -1,0 +1,42 @@
+/*
+ * Penguin Glas Neutral (independently authored). Modelled on a light frosted look:
+ * neutral smoked panel, almost invisible keys, one accent colour, and suggestions as
+ * plain text without chips. Pair with Frosted Glass (blur 40, background 85 %).
+ */
+@def glas_surface #161616FF;
+@def glas_key #FFFFFF22;
+@def glas_key_function #FFFFFF16;
+@def glas_pressed #FFFFFF59;
+@def glas_accent #E5E5E5FF;
+@def glas_accent_text #FFFFFFFF;
+@def glas_text #FFFFFFFF;
+@def glas_text_secondary #FFFFFFB3;
+@def default_background_corner_radius 12;
+@def default_chip_background_color #00000000;
+@def widget_chip_background_color #00000000;
+@def auto_correction_candidate_background_alpha 0;
+@def color_candidate_separator #FFFFFF1F;
+
+.keyboard-base-area, .keyboard-body-area, .keyboard-header-area,
+.candidates-area, .popup, .popup_v2 { background_color: @glas_surface; }
+
+.label, .icon { color: @glas_text; }
+.label.secondary, .label.dynamic, .label.for-space-key { color: @glas_text_secondary; }
+.icon.header, .icon.header.inactive { color: @glas_text; alpha: 1; }
+.icon.for-function-key, .label.for-function-key, .label.in-left-panel { alpha: 1; }
+.track.for-gesture { color: @glas_accent; }
+
+.keytop { background_color: @glas_key; background_corner_radius: @default_background_corner_radius; android_elevation: 0; }
+.keytop.for-function-key, .keytop.dark.for-function-key { background_color: @glas_key_function; }
+.keytop.with-popup, .keytop.dark, .keytop.for-bottom-key { background_color: @glas_key; }
+.keytop:pressed, .keytop.for-function-key:pressed { background_color: @glas_pressed; }
+.keytop.for-action-key { background_color: @glas_accent; }
+.keytop.for-action-key:pressed { background_color: @glas_pressed; }
+.background-icon.for-action-key { color: @glas_accent; }
+
+.keytop.for-candidate-key, .keytop.dark.for-candidate-key, .keytop.for-candidate-key.for-widget,
+.candidate-holder, .candidate-holder:activated { background_color: #00000000; android_elevation: 0; }
+.keytop.for-candidate-key:pressed, .keytop.for-candidate-key:hovered { background_color: @glas_pressed; }
+.label.for-candidate-key { color: @glas_text; }
+.label.for-candidate-key:selected { color: @glas_accent_text; }
+.divider.vertical.for-candidate-key { color: #FFFFFF1F; }

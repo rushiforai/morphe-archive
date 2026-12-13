@@ -89,5 +89,9 @@ val danmakuPatch = bytecodePatch(name = Group.DANMAKU.patchName, description = G
         }
 
         applyFeature(Registry.danmakuButton) { danmakuButton(danmakuButtonPlaces) }
+
+        applyFeature(Registry.danmakuTranslate) {
+            usesSharedHooks(Registry.danmaku.id)
+        }
     }
 }

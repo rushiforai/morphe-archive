@@ -28,7 +28,7 @@ import java.security.MessageDigest
 
 private const val SUPABASE_RPC_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/rest/v1/rpc/"
 private const val SUPABASE_HMAC_SECRET = "286783789c42ce2d58436f6a42b7ea87f3eaa6ace75a188f"
-private const val SUPABASE_INTEGRITY_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/functions/v1/cek-integritas"
+private const val SUPABASE_INTEGRITY_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/functions/v1/rk-q7v3"
 private const val PLAY_INTEGRITY_PLUGIN_META = "org.godotengine.plugin.v2.GodotPlayIntegrity"
 private const val PLAY_INTEGRITY_CLASS = "Lcom/neopawstudio/playintegrity/GodotPlayIntegrity;"
 private const val GODOT_IO_CLASS = "Lorg/godotengine/godot/GodotIO;"
@@ -100,7 +100,7 @@ private fun clearScriptStrings(file: File, vararg targets: String) {
 
 /**
  * Unregisters `GodotPlayIntegrity` so `cek_integritas.gdc` treats Play Integrity as unavailable and returns at once
- * without calling Google Play or posting to `/functions/v1/cek-integritas`.
+ * without calling Google Play or posting to `/functions/v1/rk-q7v3`.
  */
 private val playIntegrityManifestPatch = patch {
     execute {
@@ -114,8 +114,8 @@ private val playIntegrityManifestPatch = patch {
 }
 
 /**
- * Clears the Supabase RPC endpoint in `analitik.gdc` and `papan_online.gdc` (plus `/functions/v1/cek-integritas` in
- * `cek_integritas.gdc` on 1.3+). `HTTPRequest.request` rejects relative paths synchronously with no network traffic,
+ * Clears the Supabase RPC endpoint in `analitik.gdc` and `papan_online.gdc` (plus `/functions/v1/rk-q7v3` in
+ * `cek_integritas.gdc`). `HTTPRequest.request` rejects relative paths synchronously with no network traffic,
  * blocking analytics, crash reports (`lapor_crash_grafis`), device-ID leaderboard/anti-cheat RPCs (`kirim_skor7`,
  * `catat_hp_warung`, `cek_hp_1_3`, `cek_sita`, `catat_sita`) and unlinked device backups (`cadangan_simpan`), while
  * leaving Google cloud save (`akun_online.gdc`) intact.

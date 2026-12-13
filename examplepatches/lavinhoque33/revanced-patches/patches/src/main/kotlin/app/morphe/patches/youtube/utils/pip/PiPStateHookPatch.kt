@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -43,6 +44,7 @@
 package app.morphe.patches.youtube.utils.pip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.youtube.utils.extension.Constants.EXTENSION_PATH
@@ -61,6 +63,24 @@ val pipStateHookPatch = bytecodePatch(
     dependsOn(versionCheckPatch)
 
     execute {
+        if (pipPlaybackModernV4Fingerprint.resolvable()) {
+            // The static helper that enters PiP gets no PiP while an external downloader is launched.
+            val downloaderState = "$EXTENSION_VIDEO_UTILS_CLASS_DESCRIPTOR->getExternalDownloaderLaunchedState(Z)Z"
+            pipPlaybackModernV4Fingerprint.matchOrThrow().method.addInstructionsWithLabels(
+                0,
+                """
+                    const/4 v0, 0x1
+                    invoke-static { v0 }, $downloaderState
+                    move-result v0
+                    if-nez v0, :enter_pip
+                    return v0
+                    :enter_pip
+                    nop
+                """
+            )
+            return@execute
+        }
+
         val pipFingerprint =
             if (is_21_04_or_greater) {
                 when {

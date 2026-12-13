@@ -89,6 +89,18 @@ private fun Method.code(): List<Instruction> = implementation?.instructions?.toL
 
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
+/** Where a string is loaded: its first instruction and the one that leaves it in its register (one literal is both). */
+private class StringLoad(val start: Int, val end: Int)
+
+/** Each load of [value]: a literal, or 590's Redex table form (key, table call, move-result-object). */
+private fun List<Instruction>.stringLoads(value: String): List<StringLoad> = indices.mapNotNull { i ->
+    when {
+        this[i].opcode in CAPTION_STRINGS && this[i].string() == value -> StringLoad(i, i)
+        tableLookupAt(i, activeStringTables) == value && getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT -> StringLoad(i - 1, i + 1)
+        else -> null
+    }
+}
+
 private fun Instruction.method() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 private fun MethodReference.shape() = parameterTypes.map { it.toString() }
@@ -378,9 +390,15 @@ internal fun MutableMethod.injectMediaCaptionChat() {
 /**
  * The editor's own send to the chat: where the hook goes, the register it may use for the media list (the place
  * string's, which is written right after), the message the send takes, the message's media list the block checks, and
- * the editor parameters' flag the block starts with.
+ * the editor parameters' flag the block starts with. 589 moves the send into a helper of its own, whose flag is its
+ * caller's, so a helper's site has none ([findMediaCaptionDirect] reads it from the one caller).
  */
-internal class MediaCaptionDirectSite(val at: Int, val media: Int, val message: Int, val mediaList: String, val flag: String)
+internal class MediaCaptionDirectSite(val at: Int, val media: Int, val message: Int, val mediaList: String, val flag: String?)
+
+private const val CAPTION_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+
+/** 589's send helper takes the editor's session and the message, and nothing else. */
+private val CAPTION_HELPER_SHAPE = listOf(CAPTION_SESSION, EDITOR_MESSAGE)
 
 /**
  * The editor's send, as Messenger 588 writes it (`LX/PaT;->EqH` on 347617503):
@@ -396,31 +414,51 @@ internal class MediaCaptionDirectSite(val at: Int, val media: Int, val message: 
  *
  * Nothing lands anywhere from the flag's branch to the send, so the hook in front of the string runs exactly when the
  * editor sends by itself. The message comes from the register the send itself takes, never from the parameter.
+ *
+ * 589 (`LX/CnS;->A00` on 347826075) moves the block after the flag's checks into an instance helper taking the session
+ * and the message, which the editor's send calls behind the same flag ([captionHelperGuard]):
+ *
+ *     iget-object vList, pMessage, Message->A1L:ImmutableList     (first)
+ *     if-eqz vList, :done
+ *     ...the list isn't empty, the chat's send queue, the trigger and the kind of send
+ *     const-string vPlace, "thread_view"                <- at
+ *     invoke-virtual {vQueue, vKind, pMessage, vTrigger, vPlace}, send(LX/...;Message;NavigationTrigger;String)
+ *
+ * 590 (`LX/am3;->A00` on 348023523) loads "thread_view" from a Redex string table, so the hook goes in front of the key:
+ *
+ *     const/16 vPlace, 0x228                            <- at
+ *     invoke-static {vPlace}, LX/19d;->A00(I)String
+ *     move-result-object vPlace
+ *     invoke-virtual {vQueue, vKind, pMessage, vTrigger, vPlace}, send(...)
  */
 internal fun Method.mediaCaptionDirectSite(): MediaCaptionDirectSite? {
-    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.map { it.toString() } != CAPTION_DIRECT_SHAPE) return null
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V") return null
+    val helper = parameterTypes.map { it.toString() } == CAPTION_HELPER_SHAPE
+    if (!helper && parameterTypes.map { it.toString() } != CAPTION_DIRECT_SHAPE) return null
     val code = code()
-    val at = code.indices.singleOrNull { code[it].opcode in CAPTION_STRINGS && code[it].string() == CAPTION_DIRECT_PLACE } ?: return null
-    val call = code.getOrNull(at + 1) ?: return null
+    val load = code.stringLoads(CAPTION_DIRECT_PLACE).singleOrNull() ?: return null
+    val at = load.start
+    val call = code.getOrNull(load.end + 1) ?: return null
     val sent = call.method() ?: return null
     if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val shape = sent.shape()
     if (shape.size != 4 || shape[1] != EDITOR_MESSAGE || shape[2] != NAVIGATION_TRIGGER || shape[3] != CAPTION_STRING) return null
     val registers = call.captionRegisters()
-    val media = (code[at] as OneRegisterInstruction).registerA
+    val media = (code[load.end] as OneRegisterInstruction).registerA
     if (registers.size != 5 || registers[4] != media) return null
     val message = registers[2]
-    // Back to the flag the block starts with, past nothing but the block's own checks.
-    val guard = (at - 1 downTo 1).firstOrNull { i ->
+    // Back to the flag the block starts with, past nothing but the block's own checks. The helper starts the block.
+    val guard = if (helper) -1 else (at - 1 downTo 1).firstOrNull { i ->
         if (code[i].opcode in CAPTION_RUN_ENDS) return null
         val read = code[i - 1]
         val field = (read as? ReferenceInstruction)?.reference as? FieldReference
         code[i].opcode == Opcode.IF_EQZ && read.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == MONTAGE_PARAMS &&
             (read as OneRegisterInstruction).registerA == (code[i] as OneRegisterInstruction).registerA
     } ?: return null
-    val flag = ((code[guard - 1] as ReferenceInstruction).reference as FieldReference).captionId()
+    val flag = if (helper) null else ((code[guard - 1] as ReferenceInstruction).reference as FieldReference).captionId()
+    if (helper && (0 until at).any { code[it].opcode in CAPTION_RUN_ENDS }) return null
     val targets = jumpTargets()
-    if ((guard + 1..at + 1).any { it in targets }) return null
+    if ((maxOf(guard + 1, 1)..load.end + 1).any { it in targets }) return null
     // The block's one read of the message's media, null-checked, from the message the send takes.
     val read = (guard + 1 until at).singleOrNull { i ->
         val field = (code[i] as? ReferenceInstruction)?.reference as? FieldReference
@@ -453,10 +491,43 @@ internal fun editorOwnTaskFlag(classes: Iterable<ClassDef>): String? {
         .filter { it.definingClass == MONTAGE_PARAMS }.map { it.captionId() }.distinct().singleOrNull()
 }
 
-/** The editor's own send to the chat, behind the same flag that gives the editor a task of its own. */
+/**
+ * The flag behind which the editor's send calls 589's send [helper], or null: an instance (Bundle, Message, trigger)
+ * method that calls the helper once, right after an `iget-boolean` of the editor parameters and its `if-eqz`, with
+ * nothing but leaving checks in between and nothing landing there.
+ */
+internal fun Method.captionHelperGuard(helper: String): String? {
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.map { it.toString() } != CAPTION_DIRECT_SHAPE) return null
+    val code = code()
+    val call = code.indices.singleOrNull { code[it].method()?.id() == helper } ?: return null
+    val guard = (call - 1 downTo 1).firstOrNull { i ->
+        if (code[i].opcode in CAPTION_RUN_ENDS) return null
+        val read = code[i - 1]
+        val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+        code[i].opcode == Opcode.IF_EQZ && read.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == MONTAGE_PARAMS &&
+            (read as OneRegisterInstruction).registerA == (code[i] as OneRegisterInstruction).registerA
+    } ?: return null
+    val targets = jumpTargets()
+    if ((guard + 1..call).any { it in targets }) return null
+    return ((code[guard - 1] as ReferenceInstruction).reference as FieldReference).captionId()
+}
+
+/**
+ * The editor's own send to the chat, behind the same flag that gives the editor a task of its own: in place (588), or
+ * in 589's send helper when the editor's single send calls it behind that flag. 589 also calls the helper once per
+ * message from the several-items send's callback (behind the same flag, read earlier); the extension forgets the
+ * opening chat after its first call, so those later calls leave the send to Messenger.
+ */
 internal fun findMediaCaptionDirect(classes: Iterable<ClassDef>): List<Method> {
     val flag = editorOwnTaskFlag(classes) ?: return emptyList()
-    return classes.flatMap { it.methods }.filter { it.mediaCaptionDirectSite()?.flag == flag }
+    val methods = classes.flatMap { it.methods }
+    val sites = methods.mapNotNull { m -> m.mediaCaptionDirectSite()?.let { m to it } }
+    val helpers = sites.filter { it.second.flag == null }.map { it.first }.filter { send ->
+        val id = send.hookId()
+        val callers = methods.filter { m -> m.implementation?.instructions?.any { it.method()?.id() == id } == true }
+        callers.count { it.captionHelperGuard(id) == flag } == 1
+    }
+    return sites.filter { it.second.flag == flag }.map { it.first } + helpers
 }
 
 internal fun Method.editorSendingHooked(): Boolean = code().any { it.method()?.id() == EDITOR_SENDING_CALL }
@@ -517,12 +588,15 @@ internal class MediaCaptionResultSite(val at: Int, val fragment: Int, val messag
  * A22 is the fragment's general message send, which the text send ends in too, so the hook goes in front of this one
  * call of it. Nothing lands from the read to the return, and no try covers it. The registers are the send's own; the
  * site is found whatever they are, and [validateMediaCaptionResult] refuses the ones the hook's calls can't reach.
+ * 590 (`LX/6si;` with `A25` on 348023523) loads "extra_message" from a Redex string table (`const/16`, `LX/8Uu;->A00`,
+ * `move-result-object vKey`); the rest is unchanged, and a branch may land on the key's `const/16`.
  */
 internal fun Method.mediaCaptionResultSite(): MediaCaptionResultSite? {
     if (AccessFlags.STATIC.isSet(accessFlags) || name != "onActivityResult" || returnType != "V" ||
         parameterTypes.map { it.toString() } != ACTIVITY_RESULT_SHAPE) return null
     val code = code()
-    val key = code.indices.singleOrNull { code[it].opcode in CAPTION_STRINGS && code[it].string() == RESULT_MESSAGE_EXTRA } ?: return null
+    val load = code.stringLoads(RESULT_MESSAGE_EXTRA).singleOrNull() ?: return null
+    val key = load.end
     if (key + 7 >= code.size) return null
     val read = code[key + 1]
     if ((read.opcode != Opcode.INVOKE_VIRTUAL && read.opcode != Opcode.INVOKE_VIRTUAL_RANGE) || read.method()?.id() != PARCELABLE_EXTRA) return null
@@ -546,10 +620,10 @@ internal fun Method.mediaCaptionResultSite(): MediaCaptionResultSite? {
     if (registers.size != 3 || registers[1] != scratch || registers[2] != message || registers.distinct().size != 3) return null
     if (code[at + 2].opcode != Opcode.RETURN_VOID) return null
     val targets = jumpTargets()
-    if ((key + 1..at + 2).any { it in targets }) return null
+    if ((load.start + 1..at + 2).any { it in targets }) return null
     // The helper's send can throw, and a handler would see the hook's registers.
     val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    if (implementation!!.tryBlocks.any { block -> (key..at + 2).any { addresses[it] - block.startCodeAddress in 0 until block.codeUnitCount } })
+    if (implementation!!.tryBlocks.any { block -> (load.start..at + 2).any { addresses[it] - block.startCodeAddress in 0 until block.codeUnitCount } })
         return null
     return MediaCaptionResultSite(at, registers[0], message, scratch)
 }

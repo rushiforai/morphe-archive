@@ -23,7 +23,7 @@ class Step(unittest.TestCase):
         # 2026-12-02: a release run's emulator swelled to 128 GB in eight hours; it was looked at only once, at the start.
         mine, theirs = {"pid": run.os.getpid()}, {"pid": run.os.getpid() + 1}
         for holder, restarts in ((mine, 1), (theirs, 0), (None, 0)):
-            with mock.patch.dict(run.os.environ, {"VIOLATV_SERIAL": "emulator-5578"}), \
+            with mock.patch.dict(run.os.environ, {"VIOLATV_SERIAL": "emulator-5578", "VIOLATV_SERIALS": ""}), \
                     mock.patch.object(run.slot, "holder", return_value=holder), \
                     mock.patch.object(run.emulator, "refresh") as refresh:
                 self.step(0, expect_failure=False)
@@ -54,7 +54,7 @@ class Release(unittest.TestCase):
 class AppGates(unittest.TestCase):
     """Which gates run on the app, with what: every step is recorded instead of run."""
 
-    def gates(self, release):
+    def gates(self, release=False, mode=None, pages=None, serials="emulator-5578"):
         import os
         import tempfile
         import zipfile
@@ -68,20 +68,23 @@ class AppGates(unittest.TestCase):
             apkm = pathlib.Path(folder) / "twitch.apkm"
             with zipfile.ZipFile(apkm, "w") as z:
                 z.writestr("base.apk", b"base")
-            environment = {"VIOLATV_SERIAL": "emulator-5578"}
+            environment = {"VIOLATV_SERIAL": serials, "VIOLATV_SERIALS": ""}
             if release:
                 environment["VIOLATV_RELEASE"] = "1"
             with mock.patch.dict(os.environ, environment), mock.patch.object(run, "step", side_effect=record), \
                     mock.patch.object(run, "TWITCH_APKM", str(apkm)), mock.patch.object(run, "phone_gates", return_value=[]):
                 os.environ.pop("VIOLATV_QUICK", None)
+                os.environ.pop("VIOLATV_MODE", None)
+                os.environ.pop("VIOLATV_PAGES", None)
                 if not release:
                     os.environ.pop("VIOLATV_RELEASE", None)
                 (pathlib.Path(folder) / "out").mkdir()
-                run.app_gates(pathlib.Path(folder) / "out", {"BUILD_TEMP": folder}, "gradlew")
+                run.app_gates(pathlib.Path(folder) / "out", {"BUILD_TEMP": folder}, "gradlew", mode=mode, pages=pages)
         return {name: (command, expect) for name, command, expect in steps}
 
     def test_every_day_g8_starts_each_setting_and_g6_compares_the_screens_the_original_opens(self):
         steps = self.gates(release=False)
+        self.assertTrue(any(n.startswith("OFFGUARD") for n in steps))
         g8 = next(c for n, (c, _) in steps.items() if n.startswith("G8"))
         self.assertNotIn("--tour", g8)
         tour = next(c for n, (c, _) in steps.items() if "past the start screen" in n)
@@ -90,6 +93,7 @@ class AppGates(unittest.TestCase):
 
     def test_before_a_release_the_extended_gates_run(self):
         steps = self.gates(release=True)
+        self.assertTrue(any(n.startswith("OFFGUARD") for n in steps))
         g8 = next(c for n, (c, _) in steps.items() if n.startswith("G8"))
         self.assertIn("--tour", g8)
         tour = next(c for n, (c, _) in steps.items() if "past the start screen" in n)
@@ -98,6 +102,38 @@ class AppGates(unittest.TestCase):
         self.assertTrue(canary[1], "G6's own check must be a rejection")
         self.assertTrue(any("patchsets.py" in str(part) for n, (c, _) in steps.items() if n.startswith("P1") for part in c))
         self.assertTrue(any(n.startswith("G10") for n in steps))
+
+    def test_bump_mode_runs_mechanical_gates_offguard_s2_and_short_tour_only(self):
+        steps = self.gates(mode="bump")
+        self.assertTrue(any(n.startswith("OFFGUARD") for n in steps))
+        self.assertTrue(any(n.startswith("S2") for n in steps))
+        g13 = next(c for n, (c, _) in steps.items() if n.startswith("G13"))
+        self.assertIn("--short", g13)
+        self.assertNotIn("--long", g13)
+        self.assertFalse(any(n.startswith(("G3", "R5", "G8", "G6", "P1", "G10", "G12")) for n in steps))
+
+    def test_feature_mode_runs_short_tour_g8_without_tour_and_scoped_g6(self):
+        steps = self.gates(mode="feature", pages="danmaku", serials="emulator-5578,emulator-5580")
+        self.assertTrue(any(n.startswith("OFFGUARD") for n in steps))
+        g13 = next(c for n, (c, _) in steps.items() if n.startswith("G13"))
+        self.assertIn("--short", g13)
+        g8 = next(c for n, (c, _) in steps.items() if n.startswith("G8"))
+        self.assertNotIn("--tour", g8)
+        offtour = next(c for n, (c, _) in steps.items() if "past the start screen" in n)
+        self.assertEqual(["--part", "watch", "--pages", "danmaku"], offtour[-4:])
+        self.assertFalse(any(n.startswith(("G3", "R5", "P1", "G10", "G12")) for n in steps))
+
+    def test_feature_mode_without_pages_runs_offtour_open(self):
+        steps = self.gates(mode="feature")
+        offtour = next(c for n, (c, _) in steps.items() if "past the start screen" in n)
+        self.assertEqual(["--part", "open"], offtour[-2:])
+
+    def test_run_mode_precedence(self):
+        with mock.patch.dict(run.os.environ, {"VIOLATV_RELEASE": "1", "VIOLATV_MODE": ""}, clear=False):
+            self.assertEqual("release", run.run_mode())
+            self.assertEqual("bump", run.run_mode("bump"))
+        with mock.patch.dict(run.os.environ, {"VIOLATV_MODE": "feature"}, clear=False):
+            self.assertEqual("feature", run.run_mode())
 
 
 if __name__ == "__main__":

@@ -73,6 +73,10 @@ public final class CustomSounds extends Fragment {
         String contactLabel = contactFile != null ? PerContactSounds.resolveActiveContactLabel(context) : null;
         File file = contactFile != null ? contactFile : selectedFile(context, NOTIFICATION);
         if (file == null || channelId == null) return channelId;
+        String lowerChannel = channelId.toLowerCase(java.util.Locale.ROOT);
+        // Never hijack VoIP / outgoing / ongoing call notification channels (prevents outgoing calls
+        // from triggering custom notification ringtones, vibration & incoming-call flash — Issue #151).
+        if (lowerChannel.contains("call") || lowerChannel.contains("voip")) return channelId;
         String channelPrefix = contactFile != null ? "zaxor_csound_" : "zaxor_sound_";
         try {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -81,7 +85,8 @@ public final class CustomSounds extends Fragment {
                     || original.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return channelId;
             AudioAttributes attributes = original.getAudioAttributes();
             int usage = attributes == null ? AudioAttributes.USAGE_NOTIFICATION : attributes.getUsage();
-            if (usage != AudioAttributes.USAGE_NOTIFICATION && (usage < 7 || usage > 10)) return channelId;
+            // Exclude USAGE_NOTIFICATION_RINGTONE (6) and USAGE_NOTIFICATION_COMMUNICATION_REQUEST (7 = call notifications).
+            if (usage != AudioAttributes.USAGE_NOTIFICATION && (usage < 8 || usage > 10)) return channelId;
             byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(channelId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             String key = android.util.Base64.encodeToString(digest,

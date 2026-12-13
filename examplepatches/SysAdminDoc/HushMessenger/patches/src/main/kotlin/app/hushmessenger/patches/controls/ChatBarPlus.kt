@@ -34,12 +34,12 @@ internal fun MutableMethod.injectChatBarPlus() {
  * and with the gallery's and the mic's own flags on too, those two go with it. The menu's builder then adds a Camera, a
  * Gallery and a Voice row for them. The switch turns those three flags on wherever Messenger reads them: the check every
  * chat asks, the menu's builder, the bar's answer for each button and the mic's composer setup. The test's flag is the
- * same on every 588 build.
+ * same on every 589 build.
  */
 internal const val CHAT_BAR_PLUS_MENU = "chat_bar_plus_menu"
-internal const val CHAT_BAR_MENU_FLAG = 0x10104dc000740e7L
-internal const val CHAT_BAR_GALLERY_FLAG = 0x10104dc000f40e8L
-internal const val CHAT_BAR_VOICE_FLAG = 0x10104dc001440ebL
+internal const val CHAT_BAR_MENU_FLAG = 0x10104d4000742b1L
+internal const val CHAT_BAR_GALLERY_FLAG = 0x10104d4000f42b2L
+internal const val CHAT_BAR_VOICE_FLAG = 0x10104d4001442b5L
 internal const val CHAT_BAR_PLUS_MENU_CALL = "Lapp/hushmessenger/extension/ChatBarPlus;->menuFlag(I)Z"
 
 private val CHAT_BAR_MENU_FLAGS = setOf(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG, CHAT_BAR_VOICE_FLAG)

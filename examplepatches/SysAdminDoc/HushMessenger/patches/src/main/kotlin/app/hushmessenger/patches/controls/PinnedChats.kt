@@ -47,9 +47,10 @@ internal const val PINNED_CHAT_ROUTE = "$HOST_SCREENS->pinnedChatRoute()Ljava/la
 /**
  * The config number Messenger reads its pinned chat limit from. Most 587 builds have no getter for it and read it in
  * place wherever the pinned count is compared with it: the Pin row's check before a pin, the recount after one, the chat
- * list's fetch of pinned chats and the thread details' Pin state. Family B reads it in one getter those places call.
+ * list's fetch of pinned chats and the thread details' Pin state. Family B reads it in one getter those places call,
+ * and so does every 589 build.
  */
-internal const val PINNED_CHAT_LIMIT_CONFIG = 0x82058c00020f73L
+internal const val PINNED_CHAT_LIMIT_CONFIG = 0x82058200020f2bL
 
 internal const val PINNED_CHAT_LIMIT_GATE = "$SETTINGS->pinnedChatLimit(I)I"
 
@@ -168,16 +169,35 @@ private fun Method.isPinRow(): Boolean {
     return isStatic() && returnType == "Z" && types.size == 3 && types[0] == FB_USER_SESSION && types[1] == THREAD_SUMMARY && types[2].words() == 1
 }
 
-/** The chat key field and both pinned flags a menu row's check reads first: it answers no when either flag is set. */
-private class PinFields(val key: String, val flag: String, val otherFlag: String)
+/**
+ * The chat key field and both pinned flags a menu row's check reads first: it answers no when either flag is set. The key
+ * is null when the check hands the key test to a helper and no classes were given to read the helper with.
+ */
+private class PinFields(val key: String?, val flag: String, val otherFlag: String)
 
-private fun Method.pinFields(): PinFields? {
-    val fields = implementation?.instructions?.toList().orEmpty().mapNotNull { i ->
+private fun Method.pinFields(classOf: ((String) -> ClassDef?)? = null): PinFields? {
+    val code = implementation?.instructions?.toList().orEmpty()
+    val fields = code.mapNotNull { i ->
         ((i as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { it.definingClass == THREAD_SUMMARY }?.let { i.opcode to it }
     }
-    val key = fields.firstOrNull { (opcode, field) -> opcode == Opcode.IGET_OBJECT && field.type == THREAD_KEY_TYPE }?.second ?: return null
     val flags = fields.filter { (opcode, _) -> opcode == Opcode.IGET_BOOLEAN }.map { it.second.toString() }.distinct()
-    return if (flags.size < 2) null else PinFields(key.toString(), flags[1], flags[0])
+    if (flags.size < 2) return null
+    val direct = fields.firstOrNull { (opcode, field) -> opcode == Opcode.IGET_OBJECT && field.type == THREAD_KEY_TYPE }?.second
+    if (direct != null) return PinFields(direct.toString(), flags[1], flags[0])
+    // 590 hands the key test to a static (ThreadSummary)Z helper before it reads either flag, and the key is the one that
+    // helper reads. The Pin row asks more such helpers after the flags (LX/2we;->A01 and the rest), which don't count.
+    fun MethodReference.isKeyCheck() = returnType == "Z" && parameterTypes.map { it.toString() } == listOf(THREAD_SUMMARY)
+    val firstFlag = code.indexOfFirst { i ->
+        i.opcode == Opcode.IGET_BOOLEAN && ((i as ReferenceInstruction).reference as? FieldReference)?.definingClass == THREAD_SUMMARY
+    }
+    val check = code.take(firstFlag).mapNotNull { i -> ((i as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { i.opcode == Opcode.INVOKE_STATIC && it.isKeyCheck() } }
+        .distinctBy { it.toString() }.singleOrNull() ?: return null
+    if (classOf == null) return PinFields(null, flags[1], flags[0])
+    val helper = classOf(check.definingClass)?.methods?.singleOrNull { it.name == check.name && it.isKeyCheck() } ?: return null
+    val key = helper.implementation?.instructions?.mapNotNull { i ->
+        ((i as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { i.opcode == Opcode.IGET_OBJECT && it.definingClass == THREAD_SUMMARY && it.type == THREAD_KEY_TYPE }
+    }?.distinctBy { it.toString() }?.singleOrNull() ?: return null
+    return PinFields(key.toString(), flags[1], flags[0])
 }
 
 /**
@@ -256,6 +276,7 @@ internal fun Method.pinFullSite(): PinFullSite? {
     return code.indices.mapNotNull { code.pinFullSiteAt(it) }.singleOrNull()
 }
 
+private val PIN_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val PIN_DIALOG_PARAMS = listOf("Landroid/app/Activity;", "Landroid/content/Context;", "Landroid/content/DialogInterface\$OnClickListener;")
 
 private fun List<Instruction>.pinFullSiteAt(at: Int): PinFullSite? {
@@ -276,22 +297,25 @@ private fun List<Instruction>.pinFullSiteAt(at: Int): PinFullSite? {
         first.registerA == first.registerB || controller.registerB != first.registerB ||
         (gap > 0 && (early!!.registerB != first.registerB || early.registerA == taken.registerA))) return null
     val owner = ((cast as ReferenceInstruction).reference as TypeReference).type
-    var key: FieldReference? = null
-    for (i in at + 5 + gap until minOf(at + 40, size - 1)) {
+    val window = at + 5 + gap until minOf(at + 40, size - 1)
+    // 590 reads the chat key only on the way past the limit, after the dialog, so the whole window counts.
+    val key = window.firstOrNull { i ->
+        this[i].opcode == Opcode.CHECK_CAST && ((this[i] as ReferenceInstruction).reference as TypeReference).type == THREAD_KEY_TYPE &&
+            this[i - 1].opcode == Opcode.IGET_OBJECT
+    }?.let { (this[it - 1] as ReferenceInstruction).reference as FieldReference } ?: return null
+    for (i in window) {
         val step = this[i]
-        if (key == null && step.opcode == Opcode.CHECK_CAST && ((step as ReferenceInstruction).reference as TypeReference).type == THREAD_KEY_TYPE &&
-            this[i - 1].opcode == Opcode.IGET_OBJECT) {
-            key = (this[i - 1] as ReferenceInstruction).reference as FieldReference
-        }
         val dialog = (step as? ReferenceInstruction)?.reference as? MethodReference ?: continue
         if ((step.opcode != Opcode.INVOKE_STATIC && step.opcode != Opcode.INVOKE_STATIC_RANGE) || dialog.definingClass != owner || dialog.returnType != "V" ||
             dialog.parameterTypes.map { it.toString() } != PIN_DIALOG_PARAMS + listOf(owner, "I", "I")) continue
-        if (this[i + 1].opcode != Opcode.IF_EQZ) return null
-        val done = branchTarget(i + 1)
+        // 590 runs a callback with no result after the dialog, then goes to the way out.
+        val leave = if (this[i + 1].opcode == Opcode.INVOKE_VIRTUAL && getOrNull(i + 2)?.opcode in PIN_GOTOS) i + 2 else i + 1
+        if (this[leave].opcode != Opcode.IF_EQZ && this[leave].opcode !in PIN_GOTOS) return null
+        val done = branchTarget(leave)
         val exit = getOrNull(done) as? OneRegisterInstruction ?: return null
         val out = getOrNull(done + 1) as? OneRegisterInstruction ?: return null
         if (exit.opcode != Opcode.SGET_OBJECT || out.opcode != Opcode.RETURN_OBJECT || out.registerA != exit.registerA) return null
-        return PinFullSite(at + 5 + gap, first.registerB, first.registerA, key ?: return null, done, owner)
+        return PinFullSite(at + 5 + gap, first.registerB, first.registerA, key, done, owner)
     }
     return null
 }
@@ -340,9 +364,9 @@ internal data class PinnedChatRoute(val key: String, val flag: String, val other
 
 /** Proved on the stock classes before any edit. */
 internal fun resolvePinnedChatRoute(row: Method, items: Method, classOf: (String) -> ClassDef?): PinnedChatRoute {
-    val fields = row.pinFields() ?: pinRouteChanged()
+    val fields = row.pinFields(classOf) ?: pinRouteChanged()
     val list = items.pinListField() ?: pinRouteChanged()
-    return PinnedChatRoute(fields.key, fields.flag, fields.otherFlag, list, resolveInboxRefresh(items, classOf))
+    return PinnedChatRoute(fields.key ?: pinRouteChanged(), fields.flag, fields.otherFlag, list, resolveInboxRefresh(items, classOf))
 }
 
 /** Checks the extension's half before any edit and returns the stub the route goes into. */

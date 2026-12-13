@@ -13,6 +13,25 @@
     "2026-12-11: Enable assistant overlay applied; the same force-enable at runtime opened the Gemini overlay on an Android 13 head unit"
   ],
   "hooks": {
+    "GEMINI_DRIVE_SELECTION": {
+      "className": "Lejgv;",
+      "methodName": "d",
+      "methodDescriptor": "(Ljava/lang/String;ZILjava/util/Set;IZ)Landroid/content/Intent;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.apps.docs.GET_METADATA",
+        "com.google.android.apps.docs.SelectMode"
+      ],
+      "methodSignatures": [
+        "c(Landroid/content/Context;)I"
+      ],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Route the Drive metadata request to a private picker in this Google clone."
+    },
     "GEMINI_LOCATION_FALLBACK": {
       "className": "Laufz;",
       "methodName": "b",

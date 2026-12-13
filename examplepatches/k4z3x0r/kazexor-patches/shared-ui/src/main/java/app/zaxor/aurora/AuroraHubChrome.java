@@ -50,12 +50,18 @@ public final class AuroraHubChrome {
         void onSelect(String filterId);
     }
 
-    /** Safely resolves the actual installed host application's versionName (never fabricated). */
+    private static volatile String cachedHostVersion;
+
+    /** Safely resolves the actual installed host application's versionName (cached, never fabricated). */
     public static String resolveHostVersion(Context ctx) {
         if (ctx == null) return "";
+        String cached = cachedHostVersion;
+        if (cached != null) return cached;
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return pi != null && pi.versionName != null ? pi.versionName : "";
+            String ver = pi != null && pi.versionName != null ? pi.versionName : "";
+            cachedHostVersion = ver;
+            return ver;
         } catch (Throwable ignored) {
             return "";
         }
@@ -118,10 +124,7 @@ public final class AuroraHubChrome {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(bannerPrimaryInk);
-        title.setGravity(Gravity.START);
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        title.setMaxLines(1);
-        title.setEllipsize(TextUtils.TruncateAt.END);
+        AuroraTextSafety.configureTitle(title, 2);
         if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         titleCol.addView(title);
 
@@ -442,11 +445,7 @@ public final class AuroraHubChrome {
         tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvTitle.setTextColor(p.textPrimary);
-        tvTitle.setIncludeFontPadding(false);
-        tvTitle.setGravity(Gravity.START);
-        tvTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        tvTitle.setMaxLines(1);
-        tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+        AuroraTextSafety.configureTitle(tvTitle, 2);
         textCol.addView(tvTitle);
 
         if (subtitle != null && !subtitle.isEmpty()) {
@@ -454,11 +453,7 @@ public final class AuroraHubChrome {
             tvSub.setText(subtitle);
             tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.6f);
             tvSub.setTextColor(p.textSecondary);
-            tvSub.setIncludeFontPadding(false);
-            tvSub.setGravity(Gravity.START);
-            tvSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            tvSub.setMaxLines(1);
-            tvSub.setEllipsize(TextUtils.TruncateAt.END);
+            AuroraTextSafety.configureSubtitle(tvSub, 2);
             tvSub.setPadding(0, AuroraMotion.dp(ctx, 2.5f), 0, 0);
             textCol.addView(tvSub);
         }

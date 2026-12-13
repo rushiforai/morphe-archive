@@ -39,6 +39,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.speed.RESUME_PLAYER_TRACE
 import app.morphe.patches.instagram.reels.speed.reelsResumePlayers
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -94,22 +95,66 @@ internal fun BytecodePatchContext.reelsAudioToggle(refuse: (String) -> Nothing):
         ?: refuse("the Reels audio toggle: expected one method of ${pause.definingClass} flipping the session's sound, found ${toggles.size}")
 }
 
-/** Whether [code] flips the session's sound state starting at [at]: factory, ask, xor 1 with the answer, set. */
-private fun flipsSessionSound(code: List<Instruction>, at: Int): Boolean {
-    val factory = code[at].methodReference() ?: return false
-    if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return false
+/** Whether [code] flips the session's sound state starting at [at] ([soundFlipAt]). */
+private fun flipsSessionSound(code: List<Instruction>, at: Int): Boolean = soundFlipAt(code, at) != null
+
+/**
+ * A flip of the session's sound state: [factory] the static taking the session and answering its
+ * audio state, [ask] the state's no-argument boolean, [set] its boolean setter handed the opposite,
+ * which [flipped] holds when it's called.
+ */
+internal class SoundFlip(val factory: MethodReference, val ask: MethodReference, val set: MethodReference, val flipped: Int)
+
+/**
+ * The flip of the session's sound state starting at [at], or null: the static taking the session,
+ * the state it answers asked whether sound is on, then the state's boolean setter handed the
+ * opposite. Up to 457 the ask comes right after the static and an xor with 1 makes the opposite.
+ * 458 asks a few steps later and branches instead: a yes jumps straight to the setter with the
+ * register still 0, a no loads 1 first (084h.A1X on 386421780).
+ */
+internal fun soundFlipAt(code: List<Instruction>, at: Int): SoundFlip? {
+    val factory = code[at].methodReference() ?: return null
+    if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return null
     val stateType = factory.returnType
-    val asks = code.getOrNull(at + 2)?.methodReference()
-    val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-    val flip = code.getOrNull(at + 4)
-    val sets = code.getOrNull(at + 5)?.methodReference()
-    return code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && code[at + 2].opcode == Opcode.INVOKE_VIRTUAL &&
-        asks?.definingClass == stateType && asks.returnType == "Z" && asks.parameterTypes.isEmpty() &&
-        answer != null && code[at + 3].opcode == Opcode.MOVE_RESULT &&
-        flip?.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 &&
-        (flip as TwoRegisterInstruction).registerB == answer.registerA &&
-        code[at + 5].opcode == Opcode.INVOKE_VIRTUAL && sets?.definingClass == stateType && sets.returnType == "V" &&
-        sets.parameterTypes.map(Any::toString).let { it == listOf("Z") || it == listOf("Z", "Z") }
+    if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val state = (code[at + 1] as OneRegisterInstruction).registerA
+    val askAt = (at + 2..minOf(code.lastIndex, at + 14)).firstOrNull { index ->
+        code[index].opcode == Opcode.INVOKE_VIRTUAL && (code[index] as FiveRegisterInstruction).registerC == state &&
+            code[index].methodReference()?.let { it.definingClass == stateType && it.returnType == "Z" && it.parameterTypes.isEmpty() } == true
+    } ?: return null
+    if ((at + 2 until askAt).any { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == state }) return null
+    if (code.getOrNull(askAt + 1)?.opcode != Opcode.MOVE_RESULT) return null
+    val answer = (code[askAt + 1] as OneRegisterInstruction).registerA
+    val next = code.getOrNull(askAt + 2) ?: return null
+    val flipped: Int
+    val setAt: Int
+    if (next.opcode == Opcode.XOR_INT_LIT8 && (next as NarrowLiteralInstruction).narrowLiteral == 1 &&
+        (next as TwoRegisterInstruction).registerB == answer
+    ) {
+        flipped = next.registerA
+        setAt = askAt + 3
+    } else if (next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer &&
+        code.getOrNull(askAt + 3)?.opcode == Opcode.CONST_4 && (code[askAt + 3] as NarrowLiteralInstruction).narrowLiteral == 1
+    ) {
+        // The yes lands on the setter itself, past the 1.
+        val units = code.take(askAt + 4).sumOf { it.codeUnits }
+        val branchAt = code.take(askAt + 2).sumOf { it.codeUnits }
+        if (branchAt + (next as OffsetInstruction).codeOffset != units) return null
+        flipped = (code[askAt + 3] as OneRegisterInstruction).registerA
+        setAt = askAt + 4
+    } else {
+        return null
+    }
+    val set = code.getOrNull(setAt)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } ?: return null
+    val sets = set.methodReference() ?: return null
+    val call = set as FiveRegisterInstruction
+    if (sets.definingClass != stateType || sets.returnType != "V" ||
+        sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") }
+    ) {
+        return null
+    }
+    if (call.registerC != state || call.registerD != flipped) return null
+    return SoundFlip(factory, code[askAt].methodReference()!!, sets, flipped)
 }
 
 /** The reason the audio button hands the toggle, which the tap hands it too. */
@@ -222,7 +267,9 @@ internal class AudioState(
  * the list (an interface, so [holderInterface]) hands over its current holder from a call taking nothing.
  * Some 454 builds keep [indexOf] but answer the list as an interface, cast to [listCast] before it's asked.
  * 457's player, a [playerType], has no [stateOf]: its one implementation holds the state, reached
- * through the casts and fields of [statePath].
+ * through the casts and fields of [statePath]. 458 doesn't read the state off the player [playerFor]
+ * made: the controller's [resolverField] holds what [resolve] turns that player into the one to ask,
+ * the same player or a paired reel's. Both are null up to 457.
  */
 internal class PlayerAudio(
     val currentList: MethodReference,
@@ -237,7 +284,21 @@ internal class PlayerAudio(
     val playerType: String,
     val statePath: List<PlayerStep>,
     val flag: FieldReference,
+    val resolverField: FieldReference? = null,
+    val resolve: MethodReference? = null,
 ) {
+    /**
+     * The smali handing the player in [player] to 458's resolver, read into [scratch] off the
+     * controller in [controller], and keeping its answer in [player]. A missing resolver or a null
+     * answer jumps to [none]. Nothing up to 457.
+     */
+    fun toResolved(player: String, scratch: String, controller: String, none: String): String = resolve?.let { call ->
+        listOf(
+            "iget-object $scratch, $controller, $resolverField", "if-eqz $scratch, $none",
+            "invoke-virtual { $scratch, $player }, $call", "move-result-object $player", "if-eqz $player, $none",
+        ).joinToString("\n", postfix = "\n")
+    } ?: ""
+
     /** The smali taking [register] from the player to its audio state, jumping to [none] when that's null. */
     fun toState(register: String, none: String): String = stateOf?.let { call ->
         "${if (stateOfInterface) "invoke-interface" else "invoke-virtual"} { $register }, $call\n" +
@@ -399,21 +460,9 @@ private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instr
     val code = toggle.code()
     val found = mutableListOf<AudioState>()
     for (at in code.indices) {
-        val factory = code[at].methodReference() ?: continue
-        if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) continue
-        val stateType = factory.returnType
-        val asks = code.getOrNull(at + 2)?.methodReference()
-        val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-        val flip = code.getOrNull(at + 4)
-        val sets = code.getOrNull(at + 5)?.methodReference()
-        if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT || code[at + 2].opcode != Opcode.INVOKE_VIRTUAL ||
-            asks?.definingClass != stateType || asks.returnType != "Z" || asks.parameterTypes.isNotEmpty() ||
-            answer == null || code[at + 3].opcode != Opcode.MOVE_RESULT ||
-            flip?.opcode != Opcode.XOR_INT_LIT8 || (flip as NarrowLiteralInstruction).narrowLiteral != 1 ||
-            (flip as TwoRegisterInstruction).registerB != answer.registerA ||
-            code[at + 5].opcode != Opcode.INVOKE_VIRTUAL || sets?.definingClass != stateType || sets.returnType != "V" ||
-            sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") }
-        ) continue
+        val flip = soundFlipAt(code, at) ?: continue
+        val factory = flip.factory
+        val asks = flip.ask
         // The session register the static takes was loaded by the nearest write before it: an iget-object of the controller's.
         val sessionRegister = (code[at] as? FiveRegisterInstruction)?.registerC ?: continue
         val load = (at - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == sessionRegister } ?: continue
@@ -422,7 +471,7 @@ private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instr
         val controllerFields = runCode.mapNotNull { instruction ->
             instruction.fieldReference()?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == run.definingClass && it.type == controller }
         }.distinctBy { it.toString() }
-        val player = findPlayerAudio(code, controller) ?: continue
+        val player = findPlayerAudio(toggle, code, controller) ?: continue
         found += AudioState(controllerFields.singleOrNull() ?: continue, session, factory, asks, player)
     }
     val audio = found.distinctBy { "${it.sessionField}${it.state}${it.isOn}${it.player.flag}${it.player.playerFor}" }.singleOrNull()
@@ -477,6 +526,7 @@ private fun BytecodePatchContext.playerReachable(from: String, player: PlayerAud
     }
     return reaches(player.currentList) && player.indexOf?.let { reaches(it) } != false && reaches(player.holderAt, player.holderInterface) &&
         reaches(player.playerFor) && player.listCast?.let { classDefByOrNull(it) != null && opensTo(from, it, AccessFlags.PUBLIC.value) } != false &&
+        player.resolve?.let { reaches(it) && player.resolverField?.let(::fieldOpen) == true } != false &&
         (player.stateOf?.let { reaches(it, player.stateOfInterface) } ?: pathOpen(from, player)) && fieldOpen(player.factoryField) && fieldOpen(player.flag)
 }
 
@@ -496,18 +546,18 @@ private fun BytecodePatchContext.pathOpen(from: String, player: PlayerAudio): Bo
  * object and flips that, then the session's. The player comes from the controller: its current list,
  * the position in it, the holder at that position (on 454 the list hands over its current holder
  * itself, see [holderChain]), then the controller's factory field turns that
- * holder into the player, whose state object holds the flag. Found as the one boolean read straight
- * before an xor with 1 whose object came from a no-argument call on that player, with the controller's
- * chain in front of it exactly as written above. Null when the toggle doesn't read it that way.
+ * holder into the player, whose state object holds the flag. Found as the one boolean read the toggle
+ * flips ([flipsFlagAt]) whose object came from a no-argument call on that player, with the controller's
+ * chain in front of it exactly as written above. On 458 the player is handed to the controller's
+ * resolver first ([playerResolverAt]). Null when the toggle doesn't read it that way.
  */
-private fun BytecodePatchContext.findPlayerAudio(code: List<Instruction>, controller: String): PlayerAudio? {
+private fun BytecodePatchContext.findPlayerAudio(toggle: Method, code: List<Instruction>, controller: String): PlayerAudio? {
     val found = mutableListOf<PlayerAudio>()
+    val flow by lazy { ControlFlow.of(toggle.readOnly()) }
     for (x in 2 until code.size) {
-        val flip = code[x]
-        if (flip.opcode != Opcode.XOR_INT_LIT8 || (flip as NarrowLiteralInstruction).narrowLiteral != 1) continue
         val read = code[x - 1]
         val flag = read.fieldReference()
-        if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || (flip as TwoRegisterInstruction).registerB != (read as OneRegisterInstruction).registerA) continue
+        if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || !flipsFlagAt(code, x - 1)) continue
         val holder = (read as TwoRegisterInstruction).registerB
         // The state object came from a no-argument call on the player, taken just before. 457's
         // player has no such call: the toggle casts it to its one implementation and reads the state.
@@ -521,6 +571,7 @@ private fun BytecodePatchContext.findPlayerAudio(code: List<Instruction>, contro
         val j: Int
         val playerType: String
         val statePath: List<PlayerStep>
+        var resolver: PlayerResolver? = null
         if (stateOf != null) {
             val playerRegister = (stateCall as? FiveRegisterInstruction)?.registerC ?: continue
             // The player is what the controller's factory made of the holder, a few calls up.
@@ -531,11 +582,15 @@ private fun BytecodePatchContext.findPlayerAudio(code: List<Instruction>, contro
             playerType = stateOf.definingClass
             statePath = emptyList()
         } else {
-            // The player is the answer of the factory call right in front of the path's start.
+            // The player is the answer of the factory call right in front of the path's start, or
+            // on 458 of the resolver's, which took the factory's.
             val path = valuePath(code, x - 1, holder) ?: continue
             if (path.steps.lastOrNull()?.field?.type != flag.definingClass || code[path.start].opcode != Opcode.MOVE_RESULT_OBJECT) continue
-            j = path.start - 1
-            if (j < 6 || code[j].opcode != Opcode.INVOKE_VIRTUAL || code[j].methodReference()?.returnType != path.player) continue
+            val answered = path.start - 1
+            if (answered < 6 || code[answered].opcode != Opcode.INVOKE_VIRTUAL || code[answered].methodReference()?.returnType != path.player) continue
+            resolver = playerResolverAt(flow, code, answered, controller, path.player)
+            j = resolver?.madeAt ?: answered
+            if (j < 6) continue
             playerType = path.player
             statePath = path.steps
         }
@@ -553,11 +608,83 @@ private fun BytecodePatchContext.findPlayerAudio(code: List<Instruction>, contro
         if (playerFor.parameterTypes[0] != chain.holderAt.returnType) continue
         found += PlayerAudio(
             chain.list, chain.indexOf, chain.holderAt, chain.holderInterface, chain.listCast, factoryField, playerFor, stateOf, interfaceCall,
-            playerType, statePath, flag,
+            playerType, statePath, flag, resolver?.field, resolver?.resolve,
         )
     }
-    return found.distinctBy { "${it.currentList}${it.listCast}${it.holderAt}${it.playerFor}${it.stateOf}${it.statePath.joinToString()}${it.flag}" }
-        .singleOrNull()
+    return found.distinctBy {
+        "${it.currentList}${it.listCast}${it.holderAt}${it.playerFor}${it.resolverField}${it.resolve}${it.stateOf}${it.statePath.joinToString()}${it.flag}"
+    }.singleOrNull()
+}
+
+/**
+ * Whether the toggle flips the boolean it reads at [at]. Up to 457 an xor with 1 comes right after
+ * the read. 458 branches instead, as it does for the session's ([soundFlipAt]): a yes jumps past a
+ * `const 1`, and that constant's register is written back to the same field of the same object
+ * further down (084h.A1X reads and writes 04PO.A00 on 386421780).
+ */
+private fun flipsFlagAt(code: List<Instruction>, at: Int): Boolean {
+    val read = code[at] as TwoRegisterInstruction
+    val next = code.getOrNull(at + 1) ?: return false
+    if (next.opcode == Opcode.XOR_INT_LIT8) {
+        return (next as NarrowLiteralInstruction).narrowLiteral == 1 && (next as TwoRegisterInstruction).registerB == read.registerA
+    }
+    val one = code.getOrNull(at + 2) ?: return false
+    if (next.opcode != Opcode.IF_NEZ || (next as OneRegisterInstruction).registerA != read.registerA ||
+        one.opcode != Opcode.CONST_4 || (one as NarrowLiteralInstruction).narrowLiteral != 1
+    ) return false
+    // The yes lands right past the 1.
+    val units = code.take(at + 3).sumOf { it.codeUnits }
+    val branchAt = code.take(at + 1).sumOf { it.codeUnits }
+    if (branchAt + (next as OffsetInstruction).codeOffset != units) return false
+    val flipped = (one as OneRegisterInstruction).registerA
+    val flag = code[at].fieldReference()
+    return (at + 3..code.lastIndex).any { index ->
+        code[index].opcode == Opcode.IPUT_BOOLEAN && code[index].fieldReference() == flag &&
+            (code[index] as TwoRegisterInstruction).let { it.registerA == flipped && it.registerB == read.registerB }
+    }
+}
+
+/** 458's player resolver: the controller's [field] holding it, its [resolve] call, and [madeAt], the factory's call whose player it takes. */
+private class PlayerResolver(val field: FieldReference, val resolve: MethodReference, val madeAt: Int)
+
+/** How far back from the resolver's call the factory's may be, counted in instructions run. */
+private const val RESOLVER_REACH = 8
+
+/**
+ * 458's toggle doesn't read the state off the player the factory made. It hands that player to a
+ * resolver the controller keeps in a field of its own, a virtual call taking a player and answering
+ * one (084m.A03 on 386421780, which answers a paired reel's player in the player's place), and reads
+ * the state off the answer. The call at [at] is that one when the instruction before it loads its
+ * receiver from a field of [controller], and the player it takes is the answer of a call reached by
+ * walking back from that load one way only: each step has a single way in, and none of them writes
+ * the player's register but the call's own answer. Null when [at] isn't such a call, which is every
+ * build up to 457, where the call at [at] is the factory's.
+ */
+private fun playerResolverAt(flow: ControlFlow, code: List<Instruction>, at: Int, controller: String, player: String): PlayerResolver? {
+    val resolve = code[at].methodReference() ?: return null
+    val call = code[at] as? FiveRegisterInstruction ?: return null
+    if (resolve.returnType != player || resolve.parameterTypes.map(Any::toString) != listOf(player) || call.registerCount != 2) return null
+    val load = code.getOrNull(at - 1) ?: return null
+    val field = load.fieldReference()
+    if (load.opcode != Opcode.IGET_OBJECT || field == null || field.definingClass != controller || field.type != resolve.definingClass ||
+        (load as OneRegisterInstruction).registerA != call.registerC
+    ) return null
+    val taken = call.registerD
+    var here = at - 1
+    repeat(RESOLVER_REACH) {
+        val before = code.indices.filter { here in flow.normal[it] || here in flow.exceptional[it] }
+        here = before.singleOrNull() ?: return null
+        val step = code[here]
+        if (step.opcode.setsRegister() && (step as? OneRegisterInstruction)?.registerA == taken) {
+            val made = code.getOrNull(here - 1)?.methodReference()
+            return if (step.opcode == Opcode.MOVE_RESULT_OBJECT && made != null && made.returnType == player) {
+                PlayerResolver(field, resolve, here - 1)
+            } else {
+                null
+            }
+        }
+    }
+    return null
 }
 
 private class HolderChain(
@@ -644,6 +771,8 @@ internal fun BytecodePatchContext.applyKeepMuted(site: VolumeSite) {
                 invoke-virtual { v$state, v$direction }, ${player.playerFor}
                 move-result-object v$direction
                 if-eqz v$direction, :session
+                ${player.resolve?.let { "iget-object v$state, v$self, ${audio.controllerField}" } ?: ""}
+                ${player.toResolved("v$direction", "v$state", "v$state", ":session")}
                 ${player.toState("v$direction", ":session")}
                 iget-boolean v$state, v$direction, ${player.flag}
                 goto :ask
@@ -780,6 +909,7 @@ internal fun BytecodePatchContext.applySpeaker(site: SpeakerSite) {
         invoke-virtual { v1, v0 }, ${player.playerFor}
         move-result-object v0
         if-eqz v0, :session
+        ${player.toResolved("v0", "v1", "p0", ":session")}
         ${player.toState("v0", ":session")}
         iget-boolean v1, v0, ${player.flag}
         return v1

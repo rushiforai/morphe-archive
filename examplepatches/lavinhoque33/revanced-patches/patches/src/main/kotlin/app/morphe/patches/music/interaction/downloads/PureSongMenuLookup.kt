@@ -1,13 +1,14 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-11.
  */
 package app.morphe.patches.music.interaction.downloads
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.music.interaction.jam.addBridge
@@ -173,13 +174,16 @@ internal fun BytecodePatchContext.resolvePureSongMenuLookup(
     )
     removed.addAll(contextStart..contextEnd)
     removed.add(sendIndex)
-    requireNoEntryInto(lookup, removed)
+    // A replaced instruction keeps its address and labels, so a branch may enter at it (9.50 jumps to the first
+    // instruction of the context read); every other removed instruction must stay unreachable from outside.
+    requireNoEntryInto(lookup, removed - replacements.keys)
     val clone = lookup.cloneMutable(name = name,
         registerCount = lookup.implementation!!.registerCount + 1,
         parameters = lookup.parameters + ImmutableMethodParameter(OPTIONAL, null, null))
     for (index in code.indices.reversed()) {
-        if (index in removed) clone.implementation!!.removeInstruction(index)
-        replacements[index]?.let { clone.addInstruction(index, it) }
+        val replacement = replacements[index]
+        if (replacement != null) clone.replaceInstruction(index, replacement)
+        else if (index in removed) clone.implementation!!.removeInstruction(index)
     }
     val observerRegistration = code[registration].getReference<MethodReference>()!!
     check(clone.implementation!!.instructions.none {

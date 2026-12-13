@@ -52,9 +52,9 @@ import io.github.sabopura.violatv.core.Guard;
  * message's words alone, at most [SENT_BYTES] of them, and each answer is read for [WAIT_MS] at most and [MOST]
  * bytes at most.
  */
-final class Translators {
+public final class Translators {
     /** What one attempt came to. */
-    static final int DONE = 0, SAME = 1, FAILED = 2, OUT = 3, BAD_KEY = 4, UNAVAILABLE = 5;
+    public static final int DONE = 0, SAME = 1, FAILED = 2, OUT = 3, BAD_KEY = 4, UNAVAILABLE = 5;
     static final int WAIT_MS = 8000;
     /** How long an answer is waited for (tests shorten it), and the Android version (tests set it). */
     static int waitMs = WAIT_MS;
@@ -72,12 +72,12 @@ final class Translators {
     static final float SURE = 0.5f;
 
     /** One attempt's answer: what it came to, the translation, and the language the message was in (null unknown). */
-    static final class Answer {
-        final int state;
-        final String text;
-        final String from;
+    public static final class Answer {
+        public final int state;
+        public final String text;
+        public final String from;
 
-        Answer(int state, String text, String from) {
+        public Answer(int state, String text, String from) {
             this.state = state;
             this.text = text;
             this.from = from;
@@ -91,7 +91,7 @@ final class Translators {
     }
 
     /** The main language of the phone (not of the app), as a BCP 47 tag such as "ja" or "zh-Hant". */
-    static String phoneLanguage() {
+    public static String phoneLanguage() {
         Locale locale = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0);
         return tagOf(locale);
     }
@@ -120,7 +120,7 @@ final class Translators {
     // ---- telling the language ----
 
     /** The language of [text] and how sure of it: the phone's classifier first, then the letters' script. Null when unknown. */
-    static String[] detect(Context context, String text) {
+    public static String[] detect(Context context, String text) {
         String[] told = classify(context, text);
         return told != null ? told : script(text);
     }
@@ -202,7 +202,7 @@ final class Translators {
     }
 
     /** [text] in [from] translated into [to] by the phone, or why not. */
-    static Answer onPhone(Context context, String text, String from, String to) {
+    public static Answer onPhone(Context context, String text, String from, String to) {
         if (sdk < 31) return new Answer(UNAVAILABLE, null, from);
         return Device.translate(context, text, from, to);
     }
@@ -328,7 +328,7 @@ final class Translators {
     // ---- Google Translate ----
 
     /** [text] translated into [to] by Google Translate (no account or key; Google detects the language). */
-    static Answer google(String text, String to) throws IOException {
+    public static Answer google(String text, String to) throws IOException {
         String url = GOOGLE + "?client=gtx&sl=auto&tl=" + URLEncoder.encode(googleTarget(to), "UTF-8")
                 + "&dt=t&q=" + URLEncoder.encode(bytes(text, SENT_BYTES), "UTF-8");
         HttpURLConnection connection = open(url);
@@ -375,7 +375,7 @@ final class Translators {
     // ---- MyMemory ----
 
     /** [text] in [from] translated into [to] by MyMemory, which must be told the message's language. */
-    static Answer myMemory(String text, String from, String to) throws IOException {
+    public static Answer myMemory(String text, String from, String to) throws IOException {
         if (from == null) return new Answer(UNAVAILABLE, null, null);
         String url = MYMEMORY + "?q=" + URLEncoder.encode(bytes(text, SENT_BYTES), "UTF-8")
                 + "&langpair=" + URLEncoder.encode(main(from) + "|" + to, "UTF-8");
@@ -410,7 +410,7 @@ final class Translators {
     // ---- DeepL ----
 
     /** [text] translated into [to] by DeepL with the viewer's [key]; DeepL tells the message's language itself. */
-    static Answer deepL(String text, String to, String key) throws IOException {
+    public static Answer deepL(String text, String to, String key) throws IOException {
         if (key == null || key.trim().isEmpty()) return new Answer(BAD_KEY, null, null);
         String trimmed = key.trim();
         HttpURLConnection connection = open(trimmed.endsWith(":fx") ? DEEPL_FREE : DEEPL_PRO);

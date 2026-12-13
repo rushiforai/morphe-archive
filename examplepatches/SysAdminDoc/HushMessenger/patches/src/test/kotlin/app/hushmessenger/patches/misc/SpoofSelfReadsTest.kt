@@ -1,11 +1,9 @@
 package app.hushmessenger.patches.misc
 
 import app.hushmessenger.patches.MessengerTarget
-import app.hushmessenger.patches.controls.controlProfileFor
 import app.hushmessenger.patches.controls.fixtureMethod
 import app.hushmessenger.patches.controls.hookId
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.SupportedAbi
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
@@ -214,14 +212,6 @@ class SpoofSelfReadsTest {
         assertTrue(spoofSelfReadsPatch in spoofPackageVersionPatch.dependencies)
     }
 
-    /** The armv7 builds expect their pre-Android 9 branches' reads too, 75 to the arm64 builds' 66. */
-    @Test fun theArmv7BuildExpectsItsOlderBranches() {
-        for (code in MessengerTarget.VERSION_CODES) {
-            val armv7 = MessengerTarget.ABIS[code] == SupportedAbi.ARMEABI_V7A
-            assertEquals(if (armv7) 75 else 66, selfVersionReadsFor(controlProfileFor(code.toString())), "$code")
-        }
-    }
-
     /** Every supported stock build has its family's own reads, AppComponentManager's mismatch check among them. */
     @Test fun everyStockBuildHasItsFamilysOwnVersionReads() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
@@ -233,14 +223,14 @@ class SpoofSelfReadsTest {
         for (apk in apks) {
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val methods = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes.flatMap { it.methods } }
-            val expected = selfVersionReadsFor(controlProfileFor(apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')))
+            val expected = SELF_VERSION_READS
             val reads = findSelfVersionReads(methods)
             if (reads.values.sum() != expected) {
                 miscounts += "${apk.fileName} ${reads.values.sum()} not $expected: ${reads.entries.map { "${it.key.hookId()} x${it.value}" }.sorted()}"
                 continue
             }
             val found = planSelfVersionReads(methods, expected)
-            // The obfuscated owners move between 588's arm64 and armv7 builds, so those two go by the version check's log line and the trace hook's name.
+            // The obfuscated owners move between builds, so those two go by the version check's log line and the trace hook's name.
             val versionCheck = methods.filter { m ->
                 m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(VERSION_CHECK_LOG) == true } == true
             }.map { it.hookId() }.distinct()

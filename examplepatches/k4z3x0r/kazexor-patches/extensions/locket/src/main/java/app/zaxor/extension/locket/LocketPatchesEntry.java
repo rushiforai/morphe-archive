@@ -163,16 +163,150 @@ public final class LocketPatchesEntry {
         }
         LocketMicrophone.requestIfNeeded(activity);
         LocketGridDrawable.refreshAll();
-        attachFloatingHubPill(activity);
+        syncFloatingHubPill(activity);
         registerLauncherShortcut(activity);
         handleIntent(activity, activity.getIntent());
     }
 
     private static final String FLOATING_PILL_TAG = "zaxor_floating_hub_pill";
+    private static volatile Object cachedNativeSettingsClickHandler;
 
     /**
-     * Attaches a compact, draggable "X0R" pill on MainActivity so users on Native 2.2.3+ Compose
-     * builds can open Aurora X0R Settings Hub with 1 tap without hunting for a RN settings row.
+     * Baked to {@code true} by {@code LocketSettingsMenuPatch} whenever an in-app Locket Settings
+     * entry row (RN {@code AccountManagementSheet} or Native 2.2.3+ Compose Settings) is installed
+     * so the floating "X0R" pill stays hidden by default unless explicitly opted in (#116).
+     */
+    public static boolean isNativeSettingsEntryInstalled() {
+        return false;
+    }
+
+    /** Native 2.2.3+ Compose Settings row title (localized via {@link LocketI18n}). */
+    public static String getNativeSettingsTitle() {
+        return LocketI18n.tr("C\u00e0i \u0111\u1eb7t Locket Aurora", "Locket Aurora Settings");
+    }
+
+    /** Native 2.2.3+ Compose Settings row subtitle (localized via {@link LocketI18n}). */
+    public static String getNativeSettingsSubtitle() {
+        return LocketI18n.tr("T\u00f9y ch\u1ec9nh b\u1ea3n v\u00e1 \u2022 Aurora Hub", "Patch settings \u2022 Aurora Hub");
+    }
+
+    /**
+     * Returns a cached {@code kotlin.jvm.functions.Function1} singleton invoked when tapping the
+     * injected "Locket X0R" row inside Locket 2.2.3+'s native Compose Settings screen (#116).
+     * Returning the same instance across recompositions avoids Compose recomposition churn.
+     */
+    public static Object getNativeSettingsClickHandler() {
+        Object existing = cachedNativeSettingsClickHandler;
+        if (existing != null) {
+            return existing;
+        }
+        try {
+            ClassLoader cl = LocketPatchesEntry.class.getClassLoader();
+            Class<?> fn1 = AuroraReflectCache.findClass(cl, "kotlin.jvm.functions.Function1");
+            if (fn1 == null) {
+                return null;
+            }
+            final Object unitSingleton = resolveKotlinUnitSingleton(cl);
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
+                    cl,
+                    new Class<?>[] { fn1 },
+                    (p, method, args) -> {
+                        String name = method.getName();
+                        if ("invoke".equals(name)) {
+                            openFromNativeSettings();
+                            return unitSingleton;
+                        }
+                        if ("equals".equals(name)) {
+                            return args != null && args.length == 1 && p == args[0];
+                        }
+                        if ("hashCode".equals(name)) {
+                            return System.identityHashCode(p);
+                        }
+                        if ("toString".equals(name)) {
+                            return "LocketX0RSettingsClickHandler";
+                        }
+                        return null;
+                    }
+            );
+            cachedNativeSettingsClickHandler = proxy;
+            return proxy;
+        } catch (Throwable ex) {
+            LocketPatchesLogger.warn("Entry", "Failed to create Compose Settings click handler: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    private static Object resolveKotlinUnitSingleton(ClassLoader cl) {
+        try {
+            Class<?> unitCls = AuroraReflectCache.findClass(cl, "kotlin.Unit");
+            if (unitCls == null) {
+                return null;
+            }
+            for (java.lang.reflect.Field f : unitCls.getFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == unitCls) {
+                    Object val = f.get(null);
+                    if (val != null) {
+                        return val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Best-effort Kotlin Unit lookup (covers both INSTANCE and R8-obfuscated fields).
+        }
+        return null;
+    }
+
+    /** Opens {@link LocketPatchesDialog} when the user taps the injected native Settings row (#116). */
+    public static void openFromNativeSettings() {
+        Activity act = getCurrentActivity();
+        if (act != null) {
+            runOnMainThread(() -> show(act));
+        }
+    }
+
+    /** Refreshes the optional floating "X0R" corner pill immediately after toggling it live (#116). */
+    public static void refreshFloatingHubPill(Context context) {
+        Activity activity = context instanceof Activity ? (Activity) context : getCurrentActivity();
+        if (activity != null) {
+            syncFloatingHubPill(activity);
+        }
+    }
+
+    /**
+     * Live-syncs the optional floating "X0R" corner pill on {@code MainActivity}: attaches when
+     * enabled and immediately removes it when disabled so screenshots stay completely clean (#116).
+     */
+    public static void syncFloatingHubPill(final Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (LocketPatchesSettings.isFloatingHubPillVisible()) {
+            attachFloatingHubPill(activity);
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                Window window = activity.getWindow();
+                if (window == null) {
+                    return;
+                }
+                View decor = window.getDecorView();
+                if (!(decor instanceof ViewGroup)) {
+                    return;
+                }
+                View existing = decor.findViewWithTag(FLOATING_PILL_TAG);
+                if (existing != null && existing.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) existing.getParent()).removeView(existing);
+                }
+            } catch (Throwable ignored) {
+                // Best-effort overlay removal.
+            }
+        });
+    }
+
+    /**
+     * Attaches a compact, draggable "X0R" pill on MainActivity when opted in (or as fallback if
+     * native Settings entry injection is unavailable).
      */
     private static void attachFloatingHubPill(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -196,7 +330,7 @@ public final class LocketPatchesEntry {
                 float density = activity.getResources().getDisplayMetrics().density;
                 TextView pill = new TextView(activity);
                 pill.setTag(FLOATING_PILL_TAG);
-                pill.setText("X0R");
+                pill.setText("Hub");
                 pill.setTextColor(Color.parseColor("#FFB000"));
                 pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
                 pill.setTypeface(Typeface.DEFAULT_BOLD);
@@ -631,8 +765,8 @@ public final class LocketPatchesEntry {
                 Toast.makeText(
                         activity,
                         LocketI18n.tr(
-                                "Không thể mở Cài đặt Locket X0R: " + ex.getClass().getSimpleName(),
-                                "Unable to open Locket X0R Settings: " + ex.getClass().getSimpleName()
+                                "Không thể mở Cài đặt Locket Aurora: " + ex.getClass().getSimpleName(),
+                                "Unable to open Locket Aurora Settings: " + ex.getClass().getSimpleName()
                         ),
                         Toast.LENGTH_LONG
                 ).show();
@@ -689,8 +823,8 @@ public final class LocketPatchesEntry {
                         TAB_CHAT_URI, iconResId));
             }
             shortcuts.add(buildShortcut(context, SHORTCUT_ID,
-                    "Locket X0R",
-                    LocketI18n.tr("Cài đặt Locket X0R", "Locket X0R Settings"),
+                    "Locket Aurora",
+                    LocketI18n.tr("Cài đặt Locket Aurora", "Locket Aurora Settings"),
                     EXTRAS_URI, iconResId));
             manager.setDynamicShortcuts(shortcuts);
             LocketPatchesLogger.debug("Entry", "Registered " + shortcuts.size() + " dynamic launcher shortcuts");

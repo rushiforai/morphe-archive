@@ -308,8 +308,8 @@ public class DexDiff {
             Map.entry("darkBackground", 9), Map.entry("storeButtons", 5), Map.entry("blazeButtons", 8), Map.entry("accountIdentity", 10),
             Map.entry("matureContent", 12), Map.entry("rootPostMutes", 9), Map.entry("dashboardPage", 9), Map.entry("mutualMarkers", 13),
             Map.entry("reblogSources", 5), Map.entry("imageLimit", 4), Map.entry("blogViewer", 5), Map.entry("textScale", 4),
-            Map.entry("readableText", 6), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11),
-            Map.entry("blogHeaderImages", 1));
+            Map.entry("readableText", 6), Map.entry("readableCounts", 7), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11),
+            Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("replyKeyboard", 2));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -6980,6 +6980,170 @@ public class DexDiff {
             return unique(found, "the footer's " + control);
         }
 
+        /** The clean method a call names, or null when it's not in the app. */
+        Method cleanCalled(Instruction i) {
+            return called(i) == null ? null : clean.methods.get(called(i).toString());
+        }
+
+        static boolean staticCall(Instruction i) {
+            return i != null && (i.getOpcode() == Opcode.INVOKE_STATIC || i.getOpcode() == Opcode.INVOKE_STATIC_RANGE);
+        }
+
+        /** Whether the clean method [m] loads a text starting with [note]. */
+        boolean carries(Method m, String note) {
+            if (m == null || m.getImplementation() == null) return false;
+            Set<String> texts = clean.texts.get(m.toString());
+            return texts != null && texts.stream().anyMatch(t -> t.startsWith(note));
+        }
+
+        static List<String> types(MethodReference m) {
+            List<String> out = new ArrayList<>();
+            if (m != null) for (CharSequence p : m.getParameterTypes()) out.add(p.toString());
+            return out;
+        }
+
+        /** Where [wider] takes one more parameter than [plain], when that's the only difference, or -1. */
+        static int inserted(List<String> plain, List<String> wider) {
+            if (wider.size() != plain.size() + 1) return -1;
+            int found = -1;
+            for (int k = 0; k < wider.size(); k++) {
+                List<String> left = new ArrayList<>(wider);
+                left.remove(k);
+                if (left.equals(plain)) { if (found >= 0) return -1; found = k; }
+            }
+            return found;
+        }
+
+        /**
+         * Keep counts on one line, the soft part of Fix hard-to-read text. The footer's count function
+         * hands its text to the first hook right before Material's Text draws it. The BasicText that
+         * Text calls asks the second hook, in front of its call to the overload taking an auto size,
+         * with the text, the auto size companion and the style's font size: on an answer it casts it
+         * to the auto size, puts it in the call's auto size register and clears soft wrap and the
+         * defaults mask, whose only bit was the auto size's. On null it goes straight to Tumblr's
+         * call. Every shape the patch checks is checked here; where one doesn't hold, the patch
+         * leaves both alone and the capability is off.
+         */
+        void readableCounts(Contract c) {
+            List<String> s = c.strings;
+            String armHook = s.get(0), askHook = s.get(1), countNote = s.get(2) + " (", materialNote = s.get(3) + " (";
+            String basicNote = s.get(4) + " (", stepNote = s.get(5), fontNote = s.get(6);
+            List<Method> counters = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (carries(m, countNote)) counters.add(m);
+            Method counter = counters.size() == 1 && isStatic(counters.get(0)) && counters.get(0).getReturnType().equals("V") ? counters.get(0) : null;
+            List<Instruction> was = counter == null ? List.of() : instructions(counter);
+            List<Integer> draws = new ArrayList<>();
+            for (int k = 0; k < was.size(); k++) if (staticCall(was.get(k)) && carries(cleanCalled(was.get(k)), materialNote)) draws.add(k);
+            int drawn = draws.size() == 1 ? draws.get(0) : -1;
+            Method material = drawn < 0 ? null : cleanCalled(was.get(drawn));
+            int count = material != null && !types(material).isEmpty() && types(material).get(0).equals(STRING_TYPE) ? arguments(was.get(drawn)).get(0) : -1;
+            boolean shaped = drawn > 0 && count >= 0 && count < 16;
+
+            Set<String> plains = new TreeSet<>();
+            if (shaped) for (Instruction i : instructions(material)) {
+                Method t = staticCall(i) ? cleanCalled(i) : null;
+                if (carries(t, basicNote) && !types(t).isEmpty() && types(t).get(0).equals(STRING_TYPE)) plains.add(t.toString());
+            }
+            Method plain = plains.size() == 1 ? clean.methods.get(plains.iterator().next()) : null;
+            List<Instruction> body = plain == null ? List.of() : instructions(plain);
+            List<Integer> asks = new ArrayList<>();
+            for (int k = 0; k < body.size(); k++) {
+                Method t = staticCall(body.get(k)) ? cleanCalled(body.get(k)) : null;
+                if (carries(t, basicNote) && inserted(types(plain), types(t)) >= 0) asks.add(k);
+            }
+            int at = asks.size() == 1 ? asks.get(0) : -1;
+            Method sized = at < 0 ? null : cleanCalled(body.get(at));
+            List<String> sizedTypes = types(sized);
+            int slot = sized == null ? -1 : inserted(types(plain), sizedTypes);
+            shaped &= sized != null && body.get(at).getOpcode() == Opcode.INVOKE_STATIC_RANGE && slot < 31
+                    && sizedTypes.stream().noneMatch(t -> t.equals("J") || t.equals("D")) && sizedTypes.get(sizedTypes.size() - 1).equals("I");
+            int start = shaped ? arguments(body.get(at)).get(0) : -1;
+
+            Set<String> fontReads = new TreeSet<>();
+            if (shaped) for (Method m : tumblrMethods()) if (carries(m, fontNote)) for (Instruction i : instructions(m)) {
+                MethodReference r = called(i);
+                if (i.getOpcode() == Opcode.INVOKE_VIRTUAL && r != null && descriptor(r).equals("()J") && sizedTypes.contains(r.getDefiningClass()))
+                    fontReads.add(r.toString());
+            }
+            String fontSize = fontReads.size() == 1 ? fontReads.iterator().next() : null;
+            String styleType = fontSize == null ? null : fontSize.substring(0, fontSize.indexOf("->"));
+            List<Integer> styles = new ArrayList<>(), wraps = new ArrayList<>();
+            for (int k = 0; k < sizedTypes.size(); k++) {
+                if (sizedTypes.get(k).equals(styleType)) styles.add(k);
+                if (sizedTypes.get(k).equals("Z")) wraps.add(k);
+            }
+            shaped &= styles.size() == 1 && wraps.size() == 1;
+            int text = start, style = shaped ? start + styles.get(0) : -1, softWrap = shaped ? start + wraps.get(0) : -1;
+            int autoSize = start + slot, defaults = start + sizedTypes.size() - 1;
+            shaped &= text >= 0 && text < 16 && style < 16;
+            FeatureFlow graph = plain == null ? null : new FeatureFlow(plain);
+            for (int[] constant : shaped ? List.of(new int[]{autoSize, 0}, new int[]{defaults, 1 << slot}) : List.<int[]>of()) {
+                int written = at - 1;
+                while (written >= 0 && !writes(body.get(written), constant[0])) written--;
+                Instruction w = get(body, written);
+                shaped &= w != null && Set.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST).contains(w.getOpcode())
+                        && w instanceof NarrowLiteralInstruction n && n.getNarrowLiteral() == constant[1];
+                for (int k = written + 1; shaped && k <= at; k++) shaped = onlyFrom(graph, k, k - 1);
+            }
+
+            String autoSizeType = shaped ? sizedTypes.get(slot) : null;
+            ClassDef sizes = autoSizeType == null ? null : clean.classes.get(autoSizeType);
+            List<FieldReference> companions = new ArrayList<>();
+            if (sizes != null) for (Method m : sizes.getMethods()) if (m.getName().equals("<clinit>") && m.getImplementation() != null)
+                for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.SGET_OBJECT && field(i) != null) companions.add(field(i));
+            FieldReference companion = companions.size() == 1 && companions.get(0).getDefiningClass().equals(companions.get(0).getType()) ? companions.get(0) : null;
+            ClassDef companionClass = companion == null ? null : clean.classes.get(companion.getType());
+            List<Method> makers = new ArrayList<>();
+            if (companionClass != null) for (Method m : companionClass.getMethods())
+                if (!isStatic(m) && types(m).equals(List.of("J", "J", "J")) && !m.getReturnType().matches("[ZBSCIJFDV]")) makers.add(m);
+            Method maker = makers.size() == 1 && makers.get(0).getReturnType().equals(autoSizeType) && makers.get(0).getImplementation() != null ? makers.get(0) : null;
+            List<ClassDef> stepBased = new ArrayList<>();
+            if (maker != null) for (ClassDef cd : clean.classes.values()) if (!cd.getType().startsWith(OWN) && cd.getInterfaces().contains(autoSizeType)) {
+                boolean noted = false;
+                for (Method m : cd.getMethods()) noted |= carries(m, stepNote);
+                if (noted) stepBased.add(cd);
+            }
+            shaped &= stepBased.size() == 1 && instructions(maker).stream().anyMatch(i -> i.getOpcode() == Opcode.NEW_INSTANCE
+                    && String.valueOf(reference(i)).equals(stepBased.get(0).getType()));
+
+            Method arm = shaped ? actual(counter) : null, ask = shaped ? actual(plain) : null;
+            boolean present = arm != null && !callSites(instructions(arm), armHook).isEmpty() || ask != null && !callSites(instructions(ask), askHook).isEmpty();
+            if (!shaped || !present) { capability(c.callee, false); return; }
+
+            boolean found = hookAt(counter, arm, drawn, armHook, List.of(count), -1, List.of(count));
+            List<Integer> sites = calls(ask, askHook, 1);
+            if (sites.size() != 1) { capability(c.callee, false); return; }
+            List<Instruction> now = instructions(ask);
+            int from = sites.get(0) - 3, scratch = get(now, from) == null ? -1 : firstRegister(get(now, from));
+            int size = get(now, from + 2) == null ? -1 : firstRegister(get(now, from + 2));
+            Instruction cast = get(now, from + 6);
+            Set<Integer> locals = new HashSet<>(List.of(scratch, size, size + 1));
+            boolean injected = from >= 0 && locals.size() == 3 && !locals.contains(text) && !locals.contains(style)
+                    && locals.stream().allMatch(r -> r >= 0 && r < 16 && r < parameter(ask, -1) && deadAt(plain, at, r))
+                    && fieldIs(get(now, from), Opcode.SGET_OBJECT, companion.toString(), scratch, -1)
+                    && callIs(get(now, from + 1), Opcode.INVOKE_VIRTUAL, fontSize, style)
+                    && movesTo(get(now, from + 2), size, Opcode.MOVE_RESULT_WIDE)
+                    && callIs(get(now, from + 3), Opcode.INVOKE_STATIC, askHook, text, scratch, size, size + 1)
+                    && movesTo(get(now, from + 4), scratch, Opcode.MOVE_RESULT_OBJECT)
+                    && movesTo(get(now, from + 5), scratch, Opcode.IF_EQZ) && target(ask, from + 5) == from + 10
+                    && cast != null && cast.getOpcode() == Opcode.CHECK_CAST && firstRegister(cast) == scratch
+                    && autoSizeType.equals(String.valueOf(reference(cast)))
+                    && moveIs(get(now, from + 7), Opcode.MOVE_OBJECT_FROM16, autoSize, scratch)
+                    && literalIs(get(now, from + 8), Opcode.CONST_16, softWrap, 0)
+                    && literalIs(get(now, from + 9), Opcode.CONST_16, defaults, 0)
+                    && get(now, from + 10) != null && String.valueOf(reference(now.get(from + 10))).equals(sized.toString())
+                    && arguments(now.get(from + 10)).equals(arguments(body.get(at)));
+            if (!injected) fail(askHook + " doesn't ask for the count's auto size with the text, the companion and the style's font size,"
+                    + " and on an answer hand it to Tumblr's call with soft wrap and the defaults cleared, in " + ask);
+            else {
+                remove(ask, from, from + 10);
+                anchor(ask, from, at, askHook);
+                fallthroughOnly(plain, at, askHook);
+                vouch(ask, from + 3, List.of(text, scratch, size, size + 1));
+            }
+            capability(c.callee, found && injected);
+        }
+
         /** A footer button asking its hook first, and on a community post the footer's bind handing it the footer before its return. */
         void footerButton(Contract c) {
             Method old = footerControl(c.strings.get(1));
@@ -7718,6 +7882,123 @@ public class DexDiff {
             return false;
         }
 
+        /**
+         * Hide the For you tab. The dashboard's row of tabs is built by the one place that asks a
+         * tab whether it's hidden, branches on the answer right after and adds the tab to a
+         * collection. [hook] is asked there once, in front of that branch, with the tab that's
+         * added and Tumblr's answer, and its own answer is moved back over Tumblr's. The tab asked
+         * has to be the tab added: the same register, or a cast copy of it. The hidden answer is the
+         * tab's ()Z getter of the boolean its description prints after the rule's label. A clean
+         * target with no such place has nothing to hook and its capability stays off.
+         */
+        void forYouTab(Contract c) {
+            String hook = c.strings.get(0), tab = c.strings.get(1);
+            ClassDef owner = clean.classes.get(tab);
+            String getter = owner == null ? null : printedGetter(owner, c.strings.get(2));
+            List<Method> keepers = new ArrayList<>();
+            List<Integer> asks = new ArrayList<>();
+            if (getter != null) for (Method m : tumblrMethods()) {
+                List<Instruction> body = instructions(m);
+                for (int k = 0; k + 3 < body.size(); k++) {
+                    Instruction kept = body.get(k + 1), test = body.get(k + 2), add = body.get(k + 3);
+                    if (body.get(k).getOpcode() != Opcode.INVOKE_VIRTUAL || !isCall(body.get(k), tab, getter, "()Z")) continue;
+                    if (kept.getOpcode() != Opcode.MOVE_RESULT || test.getOpcode() != Opcode.IF_NEZ || firstRegister(test) != firstRegister(kept)) continue;
+                    if (add.getOpcode() != Opcode.INVOKE_INTERFACE || !isCall(add, "Ljava/util/Collection;", "add", "(Ljava/lang/Object;)Z")) continue;
+                    keepers.add(m);
+                    asks.add(k);
+                }
+            }
+            boolean found = false;
+            if (keepers.size() > 1) fail(hook + ": " + keepers.size() + " places keep the tabs that aren't hidden, expected 1");
+            else if (keepers.size() == 1) {
+                Method old = keepers.get(0);
+                List<Instruction> body = instructions(old);
+                int at = asks.get(0), asked = arguments(body.get(at)).get(0), hidden = firstRegister(body.get(at + 1));
+                int kept = arguments(body.get(at + 3)).get(1), back = at - 1;
+                while (back >= 0 && body.get(back).getOpcode() == Opcode.CHECK_CAST && firstRegister(body.get(back)) == asked) back--;
+                Instruction copy = get(body, back);
+                boolean same = asked == kept || copy instanceof TwoRegisterInstruction t && t.getRegisterA() == asked && t.getRegisterB() == kept
+                        && Set.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16).contains(copy.getOpcode());
+                if (!same || kept == hidden || kept >= 16 || hidden >= 16) fail(hook + ": the tab that's kept isn't the tab that's asked in " + old);
+                else found = hookAt(old, actual(old), at + 2, hook, List.of(kept, hidden), hidden, List.of(kept, hidden));
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The name of [owner]'s ()Z getter of the boolean its toString prints right after [label],
+         * or null. R8 reads every field up front and appends them afterwards, so the printed
+         * register is followed back to the read that filled it.
+         */
+        static String printedGetter(ClassDef owner, String label) {
+            Method described = null;
+            for (Method m : owner.getMethods()) if (m.getName().equals("toString") && descriptor(m).equals("()" + STRING_TYPE)) described = m;
+            if (described == null) return null;
+            List<Instruction> body = instructions(described);
+            int named = firstIndex(body, 0, i -> reference(i) instanceof StringReference text && text.getString().equals(label));
+            if (named < 0) return null;
+            int shown = firstIndex(body, named + 1, i -> reference(i) instanceof StringReference
+                    || isCall(i, "Ljava/lang/StringBuilder;", "append", "(Z)Ljava/lang/StringBuilder;"));
+            if (shown < 0 || reference(body.get(shown)) instanceof StringReference) return null;
+            int printed = arguments(body.get(shown)).get(1), read = shown - 1;
+            while (read >= 0 && !writes(body.get(read), printed)) read--;
+            FieldReference kept = read < 0 || body.get(read).getOpcode() != Opcode.IGET_BOOLEAN ? null : field(body.get(read));
+            if (kept == null || !kept.getDefiningClass().equals(owner.getType())) return null;
+            List<String> getters = new ArrayList<>();
+            for (Method m : owner.getMethods()) {
+                List<Instruction> steps = instructions(m);
+                if (!isStatic(m) && descriptor(m).equals("()Z") && steps.size() == 2 && steps.get(0).getOpcode() == Opcode.IGET_BOOLEAN
+                        && field(steps.get(0)).getName().equals(kept.getName()) && steps.get(1).getOpcode() == Opcode.RETURN) getters.add(m.getName());
+            }
+            return getters.size() == 1 ? getters.get(0) : null;
+        }
+
+        /**
+         * Open replies without the keyboard. The one class whose static initializer makes the name
+         * ending in the rule's text keeps it in a field of its own, and the one place in that class
+         * that reads the field, then one of the class's own booleans, and passes the two together
+         * is where a notes screen is told to start in its reply box. [hook] is asked there once,
+         * right before the two are passed, with that boolean, and its answer is moved back over it.
+         * A clean target with no such class has nothing to hook and its capability stays off.
+         */
+        void replyKeyboard(Contract c) {
+            String hook = c.strings.get(0), ending = c.strings.get(1);
+            List<Method> makers = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (m.getName().equals("<clinit>") && clean.texts.getOrDefault(m.toString(), Set.of()).contains(ending)) makers.add(m);
+            boolean found = false;
+            if (makers.size() > 1) fail(hook + ": " + makers.size() + " classes make the reply box's argument name, expected 1");
+            else if (makers.size() == 1) {
+                List<Instruction> start = instructions(makers.get(0));
+                String owner = makers.get(0).getDefiningClass();
+                int named = firstIndex(start, 0, i -> reference(i) instanceof StringReference text && text.getString().equals(ending));
+                int stored = firstIndex(start, named + 1, i -> reference(i) instanceof StringReference || i.getOpcode() == Opcode.SPUT_OBJECT);
+                FieldReference key = stored < 0 || start.get(stored).getOpcode() != Opcode.SPUT_OBJECT ? null : field(start.get(stored));
+                List<Method> builders = new ArrayList<>();
+                List<Integer> reads = new ArrayList<>();
+                if (key != null && key.getDefiningClass().equals(owner) && key.getType().equals(STRING_TYPE)) for (Method m : clean.classes.get(owner).getMethods()) {
+                    List<Instruction> body = instructions(m);
+                    for (int k = 0; k + 2 < body.size(); k++) {
+                        Instruction name = body.get(k), flag = body.get(k + 1), put = body.get(k + 2);
+                        if (name.getOpcode() != Opcode.SGET_OBJECT || !names(field(name), owner + "->" + key.getName())) continue;
+                        if (flag.getOpcode() != Opcode.IGET_BOOLEAN || !field(flag).getDefiningClass().equals(owner)) continue;
+                        MethodReference call = called(put);
+                        List<Integer> passed = call == null ? List.of() : arguments(put);
+                        if (call == null || !types(call).equals(List.of(STRING_TYPE, "Z")) || passed.size() != 3
+                                || passed.get(1) != firstRegister(name) || passed.get(2) != firstRegister(flag)) continue;
+                        builders.add(m);
+                        reads.add(k);
+                    }
+                }
+                if (builders.size() != 1) fail(hook + ": " + builders.size() + " places pass the reply box flag to a notes screen, expected 1");
+                else {
+                    Method old = builders.get(0);
+                    int flag = firstRegister(instructions(old).get(reads.get(0) + 1));
+                    found = hookAt(old, actual(old), reads.get(0) + 2, hook, List.of(flag), flag, List.of(flag));
+                }
+            }
+            capability(c.callee, found);
+        }
+
         static boolean themeOfWrapper(Instruction i) {
             return i.getOpcode() == Opcode.INVOKE_VIRTUAL && isCall(i, "Landroid/view/ContextThemeWrapper;", "getTheme", "()Landroid/content/res/Resources$Theme;");
         }
@@ -8173,6 +8454,7 @@ public class DexDiff {
                     case "imageLimit": imageLimit(c); break;
                     case "blogViewer": blogViewer(c); break;
                     case "readableText": readableText(c); break;
+                    case "readableCounts": readableCounts(c); break;
                     case "darkControls": darkControls(c); break;
                     case "longText": longText(c); break;
                     case "sideMenuRows": sideMenuRows(c); break;
@@ -8194,6 +8476,8 @@ public class DexDiff {
                     case "bottomBarTabs": bottomBarTabs(c); break;
                     case "darkBackground": darkBackground(c); break;
                     case "blogHeaderImages": blogHeaderImages(c); break;
+                    case "forYouTab": forYouTab(c); break;
+                    case "replyKeyboard": replyKeyboard(c); break;
                     case "storeButtons": storeButtons(c); break;
                     case "blazeButtons": blazeButtons(c); break;
                     default: fail("unknown mutation kind " + c.target);

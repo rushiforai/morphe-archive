@@ -289,6 +289,20 @@ Smallest	الأصغر
 Video file name	اسم ملف الفيديو
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	تُسمى مقاطع الفيديو %1$s. تُسمى الصور دائمًا %2$s متبوعة بالتاريخ والوقت.
 Videos go to %1$s and photos to %2$s.	تذهب مقاطع الفيديو إلى %1$s والصور إلى %2$s.
+Save the author with a video	حفظ اسم الناشر مع الفيديو
+Save the post's text with a video	حفظ نص المنشور مع الفيديو
+Saving a video also writes the poster's username into a text file.	عند حفظ فيديو، يُكتب اسم مستخدم ناشره أيضًا في ملف نصي.
+Saving a video also writes the post's text and caption into a text file.	عند حفظ فيديو، يُكتب نص المنشور وتعليقه التوضيحي أيضًا في ملف نصي.
+The text file goes to %1$s and takes the video's name.	يُحفظ الملف النصي في %1$s ويأخذ اسم الفيديو.
+Save replies with a video	حفظ الردود مع الفيديو
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	عند حفظ فيديو، تُكتب أيضًا الردود التي حمّلها Threads بالفعل في ملف نصي. افتح المنشور قبل حفظه حتى تُحمَّل ردوده.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	يتطلب %1$s، وهو غير موجود في هذا البناء. طبّق التصحيح مجددًا مع تحديده لحفظ الردود.
+Maximum replies	الحد الأقصى للردود
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	يسرد الملف النصي %1$s على الأكثر من الردود التي حمّلها Threads بالفعل، بترتيب Threads.
+Reply depth	عمق الردود
+Replies to the post only	الردود على المنشور فقط
+Only replies to the post go in the text file.	تُكتب في الملف النصي الردود على المنشور فقط.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	الردود على المنشور، والردود التي تحتها حتى المستوى %1$s. لا تظهر ردود الرد إلا إذا فتحته في Threads.
 Version code raised	تم رفع رمز الإصدار
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	تم تعيين رقم الإصدار بأعلى مستوى يسمح به Android، لذا لن يقدم Google Play تحديثات Meta فوق هذا البناء. لا يزال Threads يرى إصداره الحقيقي. للعودة إلى Threads الأصلي، قم بإلغاء تثبيت هذا أولًا، مما يحذف بيانات Threads على هذا الهاتف. تحتاج إصدارات HushThreads اللاحقة أيضًا إلى تغيير رمز الإصدار، وإلا فلن تُثبت فوق هذا الإصدار.
 the raised version code	رمز الإصدار المرفوع
@@ -441,6 +455,9 @@ Hide interest prompts	إخفاء أسئلة الاهتمام
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	يزيل البطاقات التي تسألك إن كنت مهتمًا بمنشور، أو إن كانت نتائج البحث ملائمة. لا تتم الإجابة نيابةً عنك.
 Hide the Activity badge	إخفاء شارة النشاط
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	يزيل النقطة الحمراء أو الرقم من تبويب النشاط، فلا تظهر شارة للردود والإعجابات الجديدة. تحتفظ الرسائل بشارتها. أعد تشغيل Threads لرؤية التغيير.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	إخفاء طلبات تشغيل الإشعارات
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	يتوقف Threads عن مطالبتك بتشغيل الإشعارات، في النشاط وفي رسائلك. تبقى إعدادات الإشعارات كما هي.
 Floating tab bar	شريط تبويب عائم
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	يطفو شريط التبويب فوق خلاصتك كشريط مستدير شبه شفاف، مع تمييز التبويب الذي أنت فيه. يختفي عند التمرير لأسفل ويعود عند التمرير لأعلى. أعد تشغيل Threads لرؤية التغيير.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

@@ -664,20 +664,14 @@ class CloneInstallPatchTest {
 
     @Test fun eachBuildFamilyHasItsOwnPinnedSites() {
         val families = MessengerTarget.VERSION_CODES.map { expectedCloneSitesFor(it.toString()) }.toSet()
-        assertEquals(2, families.size)
+        // 590's four arm64 builds share one family.
+        assertEquals(1, families.size)
         assertTrue(families.all { it.size == 7 && it.count { id -> '@' in id } == 5 })
-        assertEquals(setOf("LX/Ukb;-><init>()V", "LX/4VT;->A00(Ljava/lang/String;)Z",
-            "LX/59I;->A00(Landroid/content/Intent;Landroid/content/Context;)V@1",
-            "LX/60J;->A04(Landroid/os/Bundle;)LX/6YQ;@230", "LX/60J;->A04(Landroid/os/Bundle;)LX/6YQ;@326",
-            "LX/KAf;->onClick(Landroid/view/View;)V@201", "LX/KAw;->onClick(Landroid/view/View;)V@101"), expectedCloneSitesFor("347617503"))
-        assertEquals(expectedCloneSitesFor("347617503"), expectedCloneSitesFor("347617590"))
-        assertEquals(setOf("LX/MF6;-><init>()V", "LX/4Yk;->A00(Ljava/lang/String;)Z",
-            "LX/5CZ;->A00(Landroid/content/Intent;Landroid/content/Context;)V@1",
-            "LX/63a;->A05(Landroid/os/Bundle;)LX/6bK;@189", "LX/63a;->A05(Landroid/os/Bundle;)LX/6bK;@285",
-            "LX/K0T;->onClick(Landroid/view/View;)V@69", "LX/K0k;->onClick(Landroid/view/View;)V@197"), expectedCloneSitesFor("347617497"))
-        assertEquals(expectedCloneSitesFor("347617497"), expectedCloneSitesFor("347617583"))
-        // 587's builds and an older release's are refused.
-        assertFailsWith<PatchException> { expectedCloneSitesFor("347415354") }
+        assertEquals(setOf("LX/hx4;-><init>()V", "LX/4XA;$ATTACHMENT_CHECK", "LX/3Ih;->A00(Landroid/content/Intent;Landroid/content/Context;)V@1",
+            "LX/50X;->A04(Landroid/os/Bundle;)LX/5Bn;@230", "LX/50X;->A04(Landroid/os/Bundle;)LX/5Bn;@326",
+            "LX/G7N;->onClick(Landroid/view/View;)V@72", "LX/Ung;->onClick(Landroid/view/View;)V@69"), expectedCloneSitesFor("348023504"))
+        // 589's builds and an older release's are refused.
+        assertFailsWith<PatchException> { expectedCloneSitesFor("347826075") }
         assertFailsWith<PatchException> { expectedCloneSitesFor("346611999") }
     }
 
@@ -749,7 +743,8 @@ class CloneInstallPatchTest {
             val classes: List<ClassDef> = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
             val expected = expectedCloneSitesFor(code)
             val pools = ownNamePoolKeys(classes)
-            // Every 588 build's two inbox clicks take Messenger's name from one string pool key (586's family B used constants).
+            // Every 589 build keeps Messenger's name under one string pool key. Its inbox click reads it there, and so
+            // does the armv7 builds' story link button (arm64's loads the constant).
             assertEquals(1, pools.size, code)
             assertEquals(expected, findCloneSites(classes, pools), code)
             families += expected

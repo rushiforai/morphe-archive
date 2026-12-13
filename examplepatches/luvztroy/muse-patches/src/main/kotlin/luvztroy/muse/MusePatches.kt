@@ -75,7 +75,8 @@ private fun requireInput(metadata: PackageMetadata) {
         metadata.versionName == "15.0.0.9.156" && metadata.versionCode == "1062001524" ||
         metadata.versionName == "16.0.0.2.159" && metadata.versionCode == "1062101702" ||
         metadata.versionName == "18.0.0.14.161" && metadata.versionCode == "1062301956" ||
-        metadata.versionName == "19.0.0.18.147" && metadata.versionCode == "1062401822"
+        metadata.versionName == "19.0.0.18.147" && metadata.versionCode == "1062401822" ||
+        metadata.versionName == "20.0.0.10.143" && metadata.versionCode == "1062501698"
     )) {
         throw PatchException("Requires a supported original Muse APK.")
     }
@@ -89,16 +90,13 @@ private val museCompatibility = Compatibility(
         AppTarget(version = "15.0.0.9.156", versionCode = 1062001524, minSdk = 29),
         AppTarget(version = "16.0.0.2.159", versionCode = 1062101702, minSdk = 29),
         AppTarget(version = "18.0.0.14.161", versionCode = 1062301956, minSdk = 29),
-        AppTarget(version = "19.0.0.18.147", versionCode = 1062401822, minSdk = 29)
+        AppTarget(version = "19.0.0.18.147", versionCode = 1062401822, minSdk = 29),
+        AppTarget(version = "20.0.0.10.143", versionCode = 1062501698, minSdk = 29)
     )
 )
-private val longPressCompatibility = Compatibility(
+private val longPressCompatibility20 = Compatibility(
     packageName = ORIGINAL, name = "Muse", apkFileType = ApkFileType.APK_REQUIRED,
-    targets = listOf(AppTarget(version = "18.0.0.14.161", versionCode = 1062301956, minSdk = 29))
-)
-private val longPressCompatibility19 = Compatibility(
-    packageName = ORIGINAL, name = "Muse", apkFileType = ApkFileType.APK_REQUIRED,
-    targets = listOf(AppTarget(version = "19.0.0.18.147", versionCode = 1062401822, minSdk = 29))
+    targets = listOf(AppTarget(version = "20.0.0.10.143", versionCode = 1062501698, minSdk = 29))
 )
 
 // Per-version behavior differences that fingerprints cannot express. New
@@ -130,6 +128,7 @@ private fun behaviorFor(versionName: String?) = when (versionName) {
     "16.0.0.2.159" -> Behavior(serviceOnlyTrust = true,
         jsonGroup = "jsonhooks16", expectedFields = 4)
     "18.0.0.14.161" -> Behavior(jsonGroup = "jsonhooks18")
+    "20.0.0.10.143" -> Behavior(jsonGroup = "jsonhooks20", expectedFields = 6)
     else -> Behavior()
 }
 
@@ -244,15 +243,16 @@ private object HeaderButtonFingerprint : Fingerprint(
         "L", "Z", "L", "I", "I"
     )
 )
-private object IconSurfaceFingerprint : Fingerprint(
+// v20 surface method: 15 params, composer scope is parameter 11.
+private object IconSurfaceFingerprint20 : Fingerprint(
     definingClass = "Lcom/facebook/aura/vds/compose/button/AuraElevatedButtonKt;",
-    name = "AuraElevatedIconSurface-7poYlZM",
+    name = "AuraElevatedIconSurface-FPnaZWo",
     returnType = "V",
     parameters = listOf(
         "L", "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;",
         "L", "Z", "F",
         "Lcom/facebook/aura/vds/compose/icons/AuraIconSize;",
-        "L", "L", "Z", "L", "I", "I"
+        "L", "L", "Z", "F", "L", "I", "I", "I"
     )
 )
 private object ApplicationFingerprint : Fingerprint(
@@ -372,19 +372,22 @@ private val cloneResources = resourcePatch {
         }
         if (accountTypes != 1) throw PatchException("Expected one account-authenticator, got $accountTypes")
         var labels = 0
+        // Share-target label string moved: 0x7f120006 on 19 and earlier,
+        // 0x7f120001 on 20 ("Ask Muse" in both; ids shift between builds).
+        val labelId = if (packageMetadata.versionName == "20.0.0.10.143") 0x7f120001L else 0x7f120006L
         decode("res/values*/strings.xml").forEach { path ->
             document(path).use { doc ->
                 val strings = doc.getElementsByTagName("string")
                 for (i in 0 until strings.length) {
                     val e = strings.item(i) as Element
-                    if (resourceIds.getOrNull(ResourceType.STRING, e.getAttribute("name")) == 0x7f120006L) {
+                    if (resourceIds.getOrNull(ResourceType.STRING, e.getAttribute("name")) == labelId) {
                         e.textContent = cloneAppName
                         labels++
                     }
                 }
             }
         }
-        if (labels == 0) throw PatchException("Share-target label resource 0x7f120006 not found")
+        if (labels == 0) throw PatchException("Share-target label resource 0x${labelId.toString(16)} not found")
         listOf("stamp-cert-sha256", "META-INF/code_transparency_signed.jwt",
             "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm").forEach { delete(it) }
         println("Updated account type and $labels labels.")
@@ -593,7 +596,7 @@ private fun BytecodePatchContext.applyLongPress() {
             Opcode.INVOKE_STATIC, 3, buttonRegister, onClickRegister, scopeRegister, 0, 0, maybeWrapRef))
     headerImpl.addInstruction(iconButtonCall + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, onClickRegister))
 
-    val surface = IconSurfaceFingerprint.matchSingle()
+    val surface = IconSurfaceFingerprint20.matchSingle()
     val surfaceMethod = method(surface.originalClassDef.type, surface.originalMethod.id())
     val surfaceImpl = surfaceMethod.implementation!!
     val surfaceCall = surfaceImpl.instructions.indices.singleOrNull { index ->
@@ -606,7 +609,8 @@ private fun BytecodePatchContext.applyLongPress() {
     val modifierRegister = surfaceRegisters[0]
     val surfaceOnClickRegister = surfaceRegisters[4]
     val modifierType = surface.originalMethod.parameterTypes[3].toString()
-    val surfaceScopeType = surface.originalMethod.parameterTypes[10].toString()
+    // Composer scope is parameter 11 (a Float param precedes it).
+    val surfaceScopeType = surface.originalMethod.parameterTypes[11].toString()
     val surfaceScopeRegister = surfaceImpl.instructions.indices.firstNotNullOfOrNull { index ->
         val instruction = surfaceImpl.instructions[index]
         if (instruction.opcode == Opcode.INVOKE_INTERFACE &&
@@ -622,25 +626,14 @@ private fun BytecodePatchContext.applyLongPress() {
     println("Debug long-press added to the Side Panel menu; tap behavior remains delegated to the original callback.")
 }
 
-val museDebugLongPress = bytecodePatch(
+val museDebugLongPress20 = bytecodePatch(
     name = "Debug settings long-press",
     description = "Open Internal Settings by long-pressing the top-left menu button.",
     default = true
 ) {
-    compatibleWith(longPressCompatibility)
+    compatibleWith(longPressCompatibility20)
     dependsOn(museMcDebug)
-    extendWith("muse/longpress18.dex")
-    execute { applyLongPress() }
-}
-
-val museDebugLongPress19 = bytecodePatch(
-    name = "Debug settings long-press",
-    description = "Open Internal Settings by long-pressing the top-left menu button.",
-    default = true
-) {
-    compatibleWith(longPressCompatibility19)
-    dependsOn(museMcDebug)
-    extendWith("muse/longpress19.dex")
+    extendWith("muse/longpress20.dex")
     execute { applyLongPress() }
 }
 

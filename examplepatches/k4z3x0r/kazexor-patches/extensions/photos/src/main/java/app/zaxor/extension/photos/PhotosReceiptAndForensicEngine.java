@@ -641,7 +641,7 @@ public final class PhotosReceiptAndForensicEngine {
                 titleP.setColor(0xFF0F172A);
                 titleP.setTypeface(Typeface.DEFAULT_BOLD);
                 titleP.setTextSize(18f);
-                canvas.drawText("Photos X0R — Offline Receipt & Warranty Ledger", 36f, 52f, titleP);
+                canvas.drawText("Photos Aurora — Offline Receipt & Warranty Ledger", 36f, 52f, titleP);
 
                 Paint bodyP = new Paint(Paint.ANTI_ALIAS_FLAG);
                 bodyP.setColor(0xFF1E293B);

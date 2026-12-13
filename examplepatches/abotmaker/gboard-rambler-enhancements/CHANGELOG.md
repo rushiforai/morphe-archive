@@ -1,5 +1,66 @@
 # Changelog
 
+## [3.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.1...v3.0.0) (2026-12-13)
+
+### ✨ New Features
+
+* **Gboard - AI Rewrite V2 (Describe your edit Fix & 1-Tap Saved Prompts):** Fixed custom "Describe your edit" instructions in Gboard's AI Rewrite on Gboard 18.8.3, added a `☆` quick-save button to save any instruction once, and added native 1-tap saved prompt pills directly on Gboard's AI Rewrite bar and above "Describe your edit".
+* **Gboard - Custom LLM API (BYOK) for AI Rewrite V2:** Optional Bring-Your-Own-Key backend for **Describe your edit** and **Saved AI Rewrite prompts** with 1-tap presets for **Groq (Free · Default, `qwen/qwen3.8-27b`, ~250-600 ms)**, **Gemini (Free, `gemini-3.5-flash-lite`)**, **OpenRouter (Free, `openrouter/free`)**, **OpenAI (`gpt-6-luna`)**, and local OpenAI-compatible endpoints (such as Ollama) for unlimited rewrite length and accurate translation. Built-in styles stay on fast stock Gboard Server.
+* **Gboard - Encrypted Per-Provider API Keys, Key Links & Fallback Toast:** Switch providers anytime with direct **Get free API key ↗** links, a live **Test API connection** button, per-provider keys encrypted locally via Android Keystore (AES-256-GCM) and excluded from JSON backups, plus automatic fallback to Gboard Server with a brief toast if your custom API fails.
+* **Gboard - AI Rewrite Bar & Built-In Style Manager:** Choose where saved prompts appear on the AI Rewrite bar, hide or restore built-in styles, and add, edit, reorder, or delete prompts (all included in JSON Backup & Restore).
+* **Gboard - How to enable:** Open **Rambler Enhancements -> AI Rewrite enhancements** to manage saved prompts and built-in styles, or tap **Custom LLM API (BYOK)** directly from Settings Home (single tap) to pick a provider preset (Groq free tier is pre-filled by default), paste your API key, test the connection, and save.
+
+### ✨ Improvements
+
+* **Gboard - Dedicated AI Rewrite Enhancements Hub Section:** Promoted **AI Rewrite enhancements** into its own top-level Settings Home section with dedicated **AI Rewrite & saved prompts** and 1-tap **Custom LLM API (BYOK)** rows, custom sparkle and key icons, and updated Hub search entries.
+* **Gboard - Survive Screen Rotation Enabled by Default:** Screen rotation recovery is now enabled by default while keeping saved preferences intact, **Rescue detached transcript to clipboard** remains opt-in, and the **Try Rambler here** dictation sandbox stays open across screen rotations.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Gboard Server v10 Prompt Reliability & Recovery:** Compacted the v10 prompt header, added `<DRAFT>` prefill and translation examples to reduce context-echo cutoffs on `composer_stylization_base`, and added safe recovery for truncated or untagged drafts while rejecting request replays and chatbot refusals.
+* **Gboard - Auto-Learn Cursor-Drag Freeze Fix:** Auto-Learn now relies on text updates Gboard already provides while tracking corrections instead of issuing an extra editor read that could freeze the keyboard while dragging the cursor. ([#11](https://github.com/abotmaker/gboard-rambler-enhancements/issues/11))
+* **Gboard - Clickable AI Rewrite Settings Controls:** Fixed **Provider, model & API key**, **Saved prompt position on AI Rewrite bar**, and **Show all built-in styles** rows appearing disabled, and preserved saved BYOK credentials when pausing and resuming.
+
+## [2.1.2-dev.4](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.2-dev.3...v2.1.2-dev.4) (2026-12-13)
+
+### ✨ Improvements
+
+* **Gboard - 1-Tap Custom LLM API (BYOK) Access:** Tapping **Custom LLM API (BYOK)** from the Settings Home hub now opens the BYOK configuration dialog in a single tap instead of opening an intermediate screen, with an **Enable custom LLM API for AI Rewrite** checkbox right at the top to toggle or switch providers in one place.
+
+## [2.1.2-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.2-dev.2...v2.1.2-dev.3) (2026-12-13)
+
+### ✨ New Features
+
+* **Gboard - Custom LLM API (BYOK) for AI Rewrite:** Optional Bring-Your-Own-Key backend for **Describe your edit** and **Saved AI Rewrite prompts** supporting **Groq (Free · Default, `qwen/qwen3.8-27b`)**, **Gemini (Free, `gemini-3.5-flash-lite`)**, **OpenRouter (Free, `openrouter/free`)**, **OpenAI (`gpt-6-luna`)**, and local OpenAI-compatible endpoints (e.g. Ollama) for unlimited length and accurate translation without Google's ~256-token server cap. Built-in styles stay on fast stock Gboard Server.
+* **Gboard - Encrypted Per-Provider API Keys & Key Links:** Switch providers anytime with 1-tap presets, direct **Get free API key ↗** links per provider, live **Test API connection**, and per-provider API keys encrypted locally via Android Keystore (AES-256-GCM) and never exported in JSON backups.
+* **Gboard - Automatic Fallback with Toast Notification:** Optional **Fallback to Gboard Server if API fails** (ON by default) automatically falls back to Google's server and shows a brief toast with the provider/HTTP status when your custom API fails.
+* **Gboard - How to enable:** Open **Rambler Enhancements → AI Rewrite enhancements → Custom LLM API (BYOK)**, pick a provider preset (Groq free tier is pre-filled by default), paste your API key, tap **Test API connection**, and **Save**.
+
+### ✨ Improvements
+
+* **Gboard - Dedicated AI Rewrite Enhancements Section:** Promoted **AI Rewrite enhancements** into its own top-level Hub section with dedicated **AI Rewrite & saved prompts** and **Custom LLM API (BYOK)** rows, custom sparkle & key icons, consistent AI Rewrite naming, and updated Hub search entries.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Gboard Server Prompt Reliability & Recovery:** Compacted the v10 prompt header, added `<DRAFT>` prefill and translation examples to avoid context-echo cutoffs on `composer_stylization_base`, and added safe recovery for truncated/untagged drafts while rejecting request replays and chatbot refusals.
+* **Gboard - Clickable AI Rewrite Settings Rows:** Fixed **Provider, model & API key**, **Saved prompt position on AI Rewrite bar**, and **Show all built-in styles** rows appearing disabled/unclickable, and ensured pausing/resuming BYOK preserves saved credentials.
+
+## [2.1.2-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.2-dev.1...v2.1.2-dev.2) (2026-12-11)
+
+* **Fixed “Describe your edit” in Gboard’s AI Rewrite.** Custom instructions could return an error or produce no rewrite. You can now submit an instruction such as “Make this shorter and friendlier” and get a rewritten draft.
+* **Save an instruction once and run it from the toolbar.** Tap `☆` next to **Describe your edit** to save an instruction. Tap a saved prompt above the input or on the **AI Rewrite** bar to run it. Use **Show on AI Rewrite bar** to choose which prompts appear on the toolbar panel.
+* **Choose what appears on the AI Rewrite bar.** Tap **⚙ Manage** or open **Rambler Enhancements → Appearance & prompts → AI Write & saved prompts**. Hide or restore built-in styles, choose where saved prompts appear, and add, edit, reorder, or remove prompts. JSON Backup & Restore includes your saved prompts and bar settings.
+* **Fixed an Auto-Learn freeze when dragging the cursor after dictation.** Auto-Learn now uses the text updates Gboard already provides while tracking corrections, avoiding an extra editor read that could block the keyboard during a drag. ([#11](https://github.com/abotmaker/gboard-rambler-enhancements/issues/11))
+
+**Updating**
+
+Refresh the Rambler Enhancements source in Morphe Manager and reapply the patches with **Rambler AI Write & Saved Prompts** selected. The patch is selected by default. The custom rewrite fix was tested on Gboard **18.8.3** with GboardWu **v5.0.1** using the Gboard-server backend.
+
+## [2.1.2-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.1...v2.1.2-dev.1) (2026-12-10)
+
+* **Survive screen rotation is on by default.** Saved choices are preserved, and **Rescue detached transcript to clipboard** remains opt-in.
+* **Keep the dictation sandbox open when rotating.** The **Try Rambler here** editor stays in place when the settings screen rotates.
+
 ## [2.1.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0...v2.1.1) (2026-12-10)
 
 * **Fix Rambler failing to start.** Corrected a rotation patch error that could prevent Android from loading Rambler even with **Survive screen rotation** turned off. Refresh the Morphe source and reapply the patches to update an affected installation.

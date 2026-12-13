@@ -147,6 +147,30 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
         self.assertIn("verify-release-mpp.py check", exec_config["publishCmd"])
         self.assertIn("Unapproved release", exec_config["prepareCmd"])
 
+    def test_v246_release_builds_from_main_and_locks_the_candidate(self):
+        prepare = (ROOT / ".github/scripts/prepare-v2.4.6-mpp.sh").read_text()
+        stage = (ROOT / ".github/scripts/stage-v2.4.6-mpp.sh").read_text()
+        verify = (ROOT / ".github/scripts/verify-v2.4.6-prepared-release.py").read_text()
+        self.assertIn('GITHUB_REF:-}" == refs/heads/main', prepare)
+        self.assertIn("grep -Fxq 'version = 2.4.6'", prepare)
+        self.assertIn('verify-release-mpp.py record 2.4.6', prepare)
+        self.assertIn('"check", VERSION', verify)
+        self.assertIn('GITHUB_REF:-}" == refs/heads/main', stage)
+        self.assertIn('NICOID_OFFICIAL_RELEASE_APPROVED', stage)
+        self.assertIn('Version: 2.4.6', verify)
+        workflow = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn('verify-v2.4.6-prepared-release.py 2.4.6', workflow)
+        self.assertIn('2[.]4[.]6', workflow)
+        cfg = json.loads((ROOT / ".releaserc").read_text(encoding="utf-8"))
+        analyzer = next(plugin[1] for plugin in cfg["plugins"]
+                        if isinstance(plugin, list) and plugin[0] == "@semantic-release/commit-analyzer")
+        rules = analyzer["releaseRules"]
+        for subject in (
+            "unify settings value summaries and remove the successful patch warning",
+            "add uploader information to video menus and refine settings summaries",
+        ):
+            self.assertIn({"type": "feat", "subject": subject, "release": "patch"}, rules)
+
 
 if __name__ == "__main__":
     unittest.main()

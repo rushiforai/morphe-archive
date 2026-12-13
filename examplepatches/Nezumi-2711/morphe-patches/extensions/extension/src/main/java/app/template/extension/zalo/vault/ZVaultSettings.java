@@ -77,7 +77,7 @@ public final class ZVaultSettings {
 
         // Server.
         String serverLabel = vi ? "Máy chủ" : "Server";
-        View server = ZaloUi.row(context, serverLabel, ZaloUi.zdsIcon(context, "setting", dark), true, dark, null);
+        View server = ZaloUi.row(context, serverLabel, ZaloUi.icon(context, "server", dark), true, dark, null);
         Runnable serverNote = () -> note(server, serverLabel, VaultConfig.hasCredentials(context)
             ? hostOf(VaultConfig.endpoint(context)) + " · " + VaultConfig.bucket(context)
             : (vi ? "Chưa thiết lập" : "Not set up"), dark, !VaultConfig.hasCredentials(context));
@@ -87,7 +87,7 @@ public final class ZVaultSettings {
 
         // Passphrase.
         String passLabel = vi ? "Mật khẩu kho" : "Vault passphrase";
-        View pass = ZaloUi.row(context, passLabel, ZaloUi.zdsIcon(context, "lock", dark), true, dark, null);
+        View pass = ZaloUi.row(context, passLabel, ZaloUi.icon(context, "lock", dark), true, dark, null);
         Runnable passNote = () -> {
             boolean ready = VaultConfig.vaultKey(context) != null;
             note(pass, passLabel, ready ? (vi ? "Đã thiết lập" : "Set up")
@@ -125,7 +125,7 @@ public final class ZVaultSettings {
             VaultConfig.GROUP_LIMIT, VaultConfig.DEFAULT_GROUP_LIMIT, vi ? " thành viên" : " members", 2, 100000);
 
         String perChatLabel = vi ? "Tuỳ chỉnh theo hội thoại" : "Per-conversation settings";
-        View perChat = ZaloUi.row(context, perChatLabel, ZaloUi.zdsIcon(context, "hide", dark), true, dark, null);
+        View perChat = ZaloUi.row(context, perChatLabel, ZaloUi.icon(context, "chat_settings", dark), true, dark, null);
         Runnable perChatNote = () -> refreshOverridesNote(context, perChat, perChatLabel, dark, vi);
         perChatNote.run();
         perChat.setOnClickListener(view -> conversationsDialog(context, dark, vi, perChatNote));
@@ -134,7 +134,7 @@ public final class ZVaultSettings {
 
         // Status line; 7 taps toggle developer mode.
         String statusLabel = vi ? "Trạng thái" : "Status";
-        View status = ZaloUi.row(context, statusLabel, ZaloUi.zdsIcon(context, "info_circle", dark), false, dark, null);
+        View status = ZaloUi.row(context, statusLabel, ZaloUi.icon(context, "status", dark), false, dark, null);
         Runnable statusNote = () -> refreshStatus(context, status, statusLabel, dark, vi);
         statusNote.run();
         group.addView(status);
@@ -175,7 +175,7 @@ public final class ZVaultSettings {
     private static void buildDevRows(LinearLayout group, Context context, boolean dark, boolean vi) {
         SharedPreferences prefs = VaultConfig.prefs(context);
         String simulateLabel = vi ? "Giả lập hết hạn sau N phút" : "Simulate rolled after N minutes";
-        View simulate = ZaloUi.row(context, simulateLabel, ZaloUi.zdsIcon(context, "setting", dark), true, dark, null);
+        View simulate = ZaloUi.row(context, simulateLabel, ZaloUi.icon(context, "simulate", dark), true, dark, null);
         Runnable simulateNote = () -> {
             int minutes = prefs.getInt(VaultConfig.SIMULATE_ROLLED_MINUTES, 0);
             note(simulate, simulateLabel, minutes <= 0 ? (vi ? "Tắt" : "Off")
@@ -198,7 +198,7 @@ public final class ZVaultSettings {
         group.addView(simulate);
 
         String deleteLabel = vi ? "Xóa bản cục bộ của tệp đã sao lưu" : "Delete local copy of backed-up media";
-        View delete = ZaloUi.row(context, deleteLabel, ZaloUi.zdsIcon(context, "delete", dark), true, dark, null);
+        View delete = ZaloUi.row(context, deleteLabel, ZaloUi.icon(context, "delete", dark), true, dark, null);
         note(delete, deleteLabel, vi ? "Để thử khôi phục từ kho" : "To test restoring from the vault", dark);
         delete.setOnClickListener(view -> deleteLocalDialog(context, dark, vi));
         group.addView(delete);
@@ -329,7 +329,7 @@ public final class ZVaultSettings {
     /** Red trash icon button (20dp icon, 36dp touch area) for one list entry, with a ripple and a spoken label. */
     private static View removeButton(Context context, boolean dark, boolean vi) {
         ImageView icon = new ImageView(context);
-        android.graphics.drawable.Drawable trash = ZaloUi.zdsIcon(context, "delete", dark);
+        android.graphics.drawable.Drawable trash = ZaloUi.icon(context, "delete", dark);
         if (trash != null) trash.setTint(ERROR_COLOR);
         icon.setImageDrawable(trash);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -657,7 +657,7 @@ public final class ZVaultSettings {
         LinearLayout notice = new LinearLayout(context);
         notice.setPadding(px(context, 12), px(context, 10), px(context, 12), px(context, 10));
         notice.setBackground(rounded(dark ? 0xFF3A2A14 : 0xFFFFF1DC, 10, context));
-        android.graphics.drawable.Drawable icon = ZaloUi.zdsIcon(context, "warning", dark);
+        android.graphics.drawable.Drawable icon = ZaloUi.icon(context, "warning", dark);
         if (icon != null) {
             icon.setTint(amber);
             android.widget.ImageView image = new android.widget.ImageView(context);
@@ -703,7 +703,7 @@ public final class ZVaultSettings {
             int tint, int iconDp) {
         android.widget.FrameLayout tile = new android.widget.FrameLayout(context);
         tile.setBackground(rounded(fill, radiusDp, context));
-        android.graphics.drawable.Drawable drawable = ZaloUi.zdsIcon(context, icon, dark);
+        android.graphics.drawable.Drawable drawable = ZaloUi.icon(context, icon, dark);
         if (drawable != null) {
             drawable.setTint(tint);
             android.widget.ImageView image = new android.widget.ImageView(context);
@@ -738,7 +738,7 @@ public final class ZVaultSettings {
         if (!last) circle.setStroke(Math.max(1, px(context, 1.5f)), blend(accent, ZaloUi.dialogColor(context, dark), 0.45f));
         android.widget.FrameLayout badge = new android.widget.FrameLayout(context);
         badge.setBackground(circle);
-        android.graphics.drawable.Drawable drawable = ZaloUi.zdsIcon(context, step[0], dark);
+        android.graphics.drawable.Drawable drawable = ZaloUi.icon(context, step[0], dark);
         if (drawable != null) {
             drawable.setTint(last ? 0xFFFFFFFF : accent);
             android.widget.ImageView image = new android.widget.ImageView(context);

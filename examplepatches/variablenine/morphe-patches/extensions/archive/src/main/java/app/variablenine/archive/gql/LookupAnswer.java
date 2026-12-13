@@ -28,9 +28,11 @@ public final class LookupAnswer {
      * any of the things the answer does not name, and it may be a new way of saying no.
      * So nothing is known about those.
      *
-     * <p>The first is how a kind of post arrives that the question has no words for. The
-     * question about posts asks for the id kind by kind, and what comes back of a kind
-     * it does not name is the name of the kind and nothing else.</p>
+     * <p>The first is how a kind arrives that the question has no words for. The
+     * question about posts asks for the id of whatever Reddit counts as a post, of the
+     * shell of a deleted post and of a post that is kept from the person who asks. Of
+     * anything else what comes back is the name of its kind and nothing else. (A new kind
+     * that Reddit counts as a post would come with its id.)</p>
      */
     public boolean unplaced;
 }

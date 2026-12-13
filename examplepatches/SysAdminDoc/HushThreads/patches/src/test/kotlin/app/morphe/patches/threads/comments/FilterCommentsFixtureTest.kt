@@ -45,11 +45,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Filter comments on each declared build: the opened post's parse hands the answer's reply list to
- * the extension right after reading it, into the register it iterates, and the reads the
- * extension needs are written in from getters Threads can actually call and fields of the post's
- * data. A second reply list, a second caption field or a second caption text getter is refused
- * before anything changes.
+ * Filter comments on each declared build: the opened post's parse hands the answer to the
+ * extension first thing, and the answer's reply list right after reading it, into the register it
+ * iterates. The reads the extension needs are written in from getters Threads can actually call
+ * and fields of the post's data. A second reply list, a second caption field or a second caption
+ * text getter, or a branch back to the parse's start, is refused before anything changes.
  */
 class FilterCommentsFixtureTest {
     @Test
@@ -58,6 +58,9 @@ class FilterCommentsFixtureTest {
         assertTrue(AccessFlags.STATIC.isSet(filter.accessFlags) && AccessFlags.PUBLIC.isSet(filter.accessFlags))
         assertEquals(LIST, filter.parameterTypes.joinToString(""))
         assertEquals(LIST, filter.returnType)
+        val capture = ExtensionDex.classDef(COMMENTS).methods.single { it.name == "captureResponse" }
+        assertTrue(AccessFlags.STATIC.isSet(capture.accessFlags) && AccessFlags.PUBLIC.isSet(capture.accessFlags))
+        assertEquals(CAPTURE, "$COMMENTS->${capture.name}(${capture.parameterTypes.joinToString("")})${capture.returnType}")
 
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
@@ -84,6 +87,23 @@ class FilterCommentsFixtureTest {
             val kept = stockBody[site + 1]
             assertEquals(where, Opcode.MOVE_RESULT_OBJECT, kept.opcode)
             val list = (kept as OneRegisterInstruction).registerA
+            // The register the answer arrives in: past the locals, after `this` when there is one
+            // and the parameters before it, a long or a double taking two.
+            val types = stock.parameterTypes.map { it.toString() }
+            val self = if (AccessFlags.STATIC.isSet(stock.accessFlags)) 0 else 1
+            val words = self + types.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+            val parameter = self +
+                types.take(types.indexOf(REPLIES_RESPONSE)).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+            val answer = stock.implementation!!.registerCount - words + parameter
+            // Nothing in the stock parse comes back to its first instruction, so the answer is read
+            // once, before anything writes over its register.
+            assertTrue("$where: a branch lands on the parse's first instruction", stockBody.indices.none { i ->
+                (stockBody[i] as? com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction)?.let {
+                    stockBody.subList(0, i).sumOf { before -> before.codeUnits } + it.codeOffset == 0
+                } == true
+            })
+            assertTrue("$where: a try block's handler is the parse's first instruction",
+                stock.implementation!!.tryBlocks.none { block -> block.exceptionHandlers.any { it.handlerCodeAddress == 0 } })
 
             // The post's model and the object it keeps the post's fields on, since 458 drops its getters.
             val models = TreeModelFixtures.of(build)
@@ -138,19 +158,27 @@ class FilterCommentsFixtureTest {
             filterCommentsPatch.execute(context)
 
             val patched = context.mutable(stock).body()
-            assertEquals(where, stockBody.size + 2, patched.size)
-            // The range form, which reaches a list held above v15.
-            val hook = patched[site + 2] as RegisterRangeInstruction
+            assertEquals(where, stockBody.size + 3, patched.size)
+            // The answer, handed over first thing, in the range form, which reaches a register above v15.
+            val entry = patched[0] as RegisterRangeInstruction
+            assertEquals(where, Opcode.INVOKE_STATIC_RANGE, entry.opcode)
+            assertEquals(where, CAPTURE, entry.getReference<MethodReference>().toString())
+            assertEquals(where, 1, entry.registerCount)
+            assertEquals(where, answer, entry.startRegister)
+            BY_HAND_ANSWER[where.substringAfterLast('-').substringBefore('.')]?.let { register ->
+                assertEquals(where, register, "p$parameter")
+            }
+            val hook = patched[site + 3] as RegisterRangeInstruction
             assertEquals(where, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
             assertEquals(where, FILTER, hook.getReference<MethodReference>().toString())
             assertEquals(where, 1, hook.registerCount)
             assertEquals(where, list, hook.startRegister)
-            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[site + 3].opcode)
-            assertEquals(where, list, (patched[site + 3] as OneRegisterInstruction).registerA)
-            assertEquals(where, stockBody.take(site + 2).map { it.kind() }, patched.take(site + 2).map { it.kind() })
-            assertEquals(where, stockBody.drop(site + 2).map { it.kind() }, patched.drop(site + 4).map { it.kind() })
+            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[site + 4].opcode)
+            assertEquals(where, list, (patched[site + 4] as OneRegisterInstruction).registerA)
+            assertEquals(where, stockBody.take(site + 2).map { it.kind() }, patched.subList(1, site + 3).map { it.kind() })
+            assertEquals(where, stockBody.drop(site + 2).map { it.kind() }, patched.drop(site + 5).map { it.kind() })
             // What the parse iterates and casts is now the list the extension handed back.
-            assertEquals(where, THREAD, patched.castsEntriesTo(site + 3))
+            assertEquals(where, THREAD, patched.castsEntriesTo(site + 4))
 
             assertEquals(where, listOf("$THREAD->${threadList.name}()$LIST"), context.stubCalls("threadItems"))
             assertEquals(where, listOf("$THREAD_ITEM->${itemMedia.name}()$post"), context.stubCalls("itemMedia"))
@@ -174,7 +202,48 @@ class FilterCommentsFixtureTest {
                 ),
                 context.stubCalls("mediaLink"),
             )
+            // A reply's id, and the id of the thread the answer is about: the keys a saved video's
+            // text file finds the loaded replies by. Each stub checks its argument's type first.
+            val threadId = classes.getValue(THREAD).methods.single {
+                it.name == "getId" && it.parameterTypes.isEmpty() && it.returnType == STRING
+            }
+            val answerThread = classes.getValue(REPLIES_RESPONSE).methods.single {
+                it.parameterTypes.isEmpty() && it.returnType == THREAD
+            }
+            BY_HAND_THREAD[where.substringAfterLast('-').substringBefore('.')]?.let { name ->
+                assertEquals(where, name, answerThread.name)
+            }
+            for (method in listOf(threadId, answerThread)) {
+                assertTrue("$where: ${method.signature()} is public", AccessFlags.PUBLIC.isSet(method.accessFlags))
+            }
+            assertEquals(where, listOf("$THREAD->getId()$STRING"), context.stubCalls("threadId"))
+            assertEquals(
+                where,
+                listOf("$REPLIES_RESPONSE->${answerThread.name}()$THREAD", "$THREAD->getId()$STRING"),
+                context.stubCalls("repliesRootId"),
+            )
+            for ((stub, type) in listOf("threadId" to THREAD, "repliesRootId" to REPLIES_RESPONSE)) {
+                val first = context.mutableClassDefBy(COMMENTS).methods.single { it.name == stub }.body().first()
+                assertEquals("$where: $stub", Opcode.INSTANCE_OF, first.opcode)
+                assertEquals("$where: $stub", type, first.getReference<TypeReference>()?.type)
+            }
             assertEquals(where, 1, status(context))
+        }
+    }
+
+    @Test
+    fun `a branch landing on the parse's first instruction is refused`() {
+        // The answer is read where the parse starts. A loop back to that instruction would hand it
+        // over again with whatever its register holds by then.
+        for (build in Fixtures.declaredBuilds()) {
+            RepliesParseFingerprint.clearMatch()
+            val context = context(build)
+            val parse = context.mutable(stockParse(build))
+            val returns = parse.body().indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+            parse.addInstructionsWithLabels(returns, "goto/32 :start", ExternalLabel("start", parse.getInstruction(0)))
+            val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("lands on its first instruction"))
+            assertUntouched(build.name, context, parse)
         }
     }
 
@@ -319,11 +388,11 @@ class FilterCommentsFixtureTest {
         }
     }
 
-    /** Nothing changed: the switch's status is off, the parse calls no filter and every stub is still empty. */
+    /** Nothing changed: the switch's status is off, the parse calls no hook and every stub is still empty. */
     private fun assertUntouched(where: String, context: BytecodePatchContext, parse: Method) {
         assertEquals(where, 0, status(context))
-        assertFalse(where, parse.body().any { it.getReference<MethodReference>()?.toString() == FILTER })
-        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption", "mediaLink")) {
+        assertFalse(where, parse.body().any { it.getReference<MethodReference>()?.toString() in setOf(FILTER, CAPTURE) })
+        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption", "mediaLink", "threadId", "repliesRootId")) {
             assertEquals("$where: $stub", emptyList<String>(), context.stubCalls(stub))
         }
     }
@@ -414,7 +483,14 @@ class FilterCommentsFixtureTest {
         const val STRING = "Ljava/lang/String;"
         const val OBJECT = "Ljava/lang/Object;"
         const val FILTER = "$COMMENTS->filter($LIST)$LIST"
+        const val CAPTURE = "$COMMENTS->captureResponse($OBJECT)V"
         val TYPES = FILTER_COMMENTS_TYPES
+
+        /** Read off 512814873's dex by hand: its parse is static and takes the answer first. */
+        val BY_HAND_ANSWER = mapOf("512814873" to "p0")
+
+        /** Read off 512814873's dex by hand: the answer's one getter answering a thread. */
+        val BY_HAND_THREAD = mapOf("512814873" to "B3t")
 
         /**
          * Read off 512814873's dex by hand: the post's text, its caption, the caption's text getter,

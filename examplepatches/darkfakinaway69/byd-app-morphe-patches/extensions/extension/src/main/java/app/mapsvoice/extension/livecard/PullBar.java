@@ -18,6 +18,11 @@ import android.view.ViewConfiguration;
 public final class PullBar extends View {
     /** The pill: {@link #PILL_W} x {@link #PILL_H} dp, in a touch area of {@link #TOUCH_W} x {@link #TOUCH_H} dp. */
     public static final int PILL_W = 6, PILL_H = 64, TOUCH_W = 36, TOUCH_H = 112;
+    /**
+     * The space between the pill and the open card, in dp: the same as between the closed card's bar and the screen's
+     * edge, so the bar keeps its spacing open or closed.
+     */
+    public static final int GAP_DP = 20;
 
     /** What the card does with a pull. */
     public interface Listener {
@@ -33,8 +38,8 @@ public final class PullBar extends View {
     private final float density;
     private final int slop;
     private Listener listener;
-    /** The pill is at the right of the touch area (the card is to its left). */
-    private boolean outerRight;
+    /** The card is to the right of the bar: the pill is at the right of the touch area, next to the card. */
+    private boolean cardOnRight;
     /** +1 when the screen's edge (where a pull closes the card) is to the right, else -1. */
     private int edge = 1;
     private float downX, downY;
@@ -61,16 +66,16 @@ public final class PullBar extends View {
     /** [edgeRight]: the screen edge the card closes to is on the right. The pill sits next to the card. */
     public void setSide(boolean edgeRight) {
         edge = edgeRight ? 1 : -1;
-        boolean right = !edgeRight;   // the card is on the right of the bar: the pill hugs the card
-        if (right != outerRight) {
-            outerRight = right;
+        // The card is at the edge on the right: the bar is to its left, so the card is on the bar's right.
+        if (edgeRight != cardOnRight) {
+            cardOnRight = edgeRight;
             invalidate();
         }
     }
 
-    /** The space between the pill and the card. */
+    /** The space between the pill and the card ({@link #GAP_DP}). */
     public int pillGap() {
-        return dp(3);
+        return dp(GAP_DP);
     }
 
     private int dp(float v) {
@@ -80,7 +85,7 @@ public final class PullBar extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         float w = dp(PILL_W), h = dp(PILL_H);
-        float left = outerRight ? getWidth() - pillGap() - w : pillGap();
+        float left = cardOnRight ? getWidth() - pillGap() - w : pillGap();
         float top = (getHeight() - h) / 2f;
         pill.set(left, top, left + w, top + h);
         canvas.drawRoundRect(pill, w / 2f, w / 2f, paint);

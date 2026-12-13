@@ -2,6 +2,16 @@
 
 [![Release](https://img.shields.io/github/v/release/Akash-Sriram/morphe-google-photos?label=Release&color=blue)](https://github.com/Akash-Sriram/morphe-google-photos/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%20v3.0-green.svg)](https://www.gnu.org/licenses/gpl-3.0)
+![Status: Archived](https://img.shields.io/badge/Status-Archived%20%2F%20Unmaintained-orange)
+
+> [!WARNING]
+> **Notice — Project Archived / No Longer Maintained**
+>
+> Development on **Morphe Google Photos (MGP)** is paused indefinitely at [`v1.20.0`](https://github.com/Akash-Sriram/morphe-google-photos/releases/tag/v1.20.0) and this repository is now **archived** with no confirmed plans to resume maintenance.
+>
+> For ongoing updates, newer Google Photos versions, and active development built on top of this feature set, please follow these active maintainers:
+> - **[kasimeka/morphe-patches](https://github.com/kasimeka/morphe-patches)**
+> - **[k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches)**
 
 **Morphe Google Photos (MGP)** is a modular patch suite for **Google Photos** (`com.google.android.apps.photos`), derived from [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced). It brings Pixel backup spoofing, non-root GmsCore/MicroG support, DCIM backup & timeline folder controls, a resumable batch media toolkit, Phenotype flag management, OLED dark theme, optional AI model seeding, and a Material 3 **Morphe Control Hub**.
 

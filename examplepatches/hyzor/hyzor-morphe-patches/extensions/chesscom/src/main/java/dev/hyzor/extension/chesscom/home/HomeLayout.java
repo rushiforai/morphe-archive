@@ -168,10 +168,45 @@ public final class HomeLayout {
         return false;
     }
 
-    /** Players online now, or nothing when that row is hidden. */
+    /**
+     * Players online now, or nothing when that row is hidden. 4.10.36 wraps the users in a
+     * sealed interface (Loaded holds the list, NotLoaded is its empty state), so the hidden
+     * row needs that empty instance rather than an empty list.
+     */
     public static Object onlineNow(Object users) {
         if (users == null || !enabled() || !hiddenSections().contains("online_now")) return users;
-        return Collections.emptyList();
+        if (users instanceof List) return Collections.emptyList();
+        Object empty = emptyOnlineNow(users);
+        return empty != null ? empty : users;
+    }
+
+    /** The online-now interface's empty (NotLoaded) singleton, found by shape: a nested implementation holding a static instance of itself. */
+    private static Object emptyOnlineNow(Object users) {
+        try {
+            for (Class<?> type = users.getClass(); type != null; type = type.getSuperclass()) {
+                for (Class<?> iface : type.getInterfaces()) {
+                    for (char c = 'a'; c <= 'z'; c++) {
+                        Class<?> nested;
+                        try {
+                            nested = Class.forName(iface.getName() + "$" + c);
+                        } catch (Throwable ignored) {
+                            continue;
+                        }
+                        if (!iface.isAssignableFrom(nested)) continue;
+                        for (Field field : nested.getDeclaredFields()) {
+                            if (Modifier.isStatic(field.getModifiers()) && field.getType() == nested) {
+                                field.setAccessible(true);
+                                Object value = field.get(null);
+                                if (value != null) return value;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable throwable) {
+            Utils.logError("Home online-now empty state failed", throwable);
+        }
+        return null;
     }
 
     public static List<String> tileOrder() {

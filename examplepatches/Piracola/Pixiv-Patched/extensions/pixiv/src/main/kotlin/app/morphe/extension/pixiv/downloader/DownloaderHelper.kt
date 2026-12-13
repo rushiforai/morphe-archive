@@ -87,6 +87,21 @@ object DownloaderHelper {
     /** `_ugoira600x600` in an archive name, used to pick the largest of several offered sizes. */
     private val UGOIRA_SIZE_REGEX = Regex("_ugoira(\\d+)x(\\d+)")
 
+    /**
+     * The still of an animated work, which is the only image address the work model carries. Pixiv
+     * ships the frame archive under the same upload path, so the archive URL can be built from it.
+     * The file name is `{id}_ugoira0.jpg`, or `{id}-{hash}_ugoira0.jpg` once the uploader edits the
+     * work, and has no resampled variant, so `img-master` only ever shows up as a safety net.
+     */
+    private val UGOIRA_STILL_REGEX = Regex(
+        "^(https?://(?:[a-z0-9-]+\\.)*pximg\\.net)/(?:[^/]+/)*img-(?:original|master)/img/" +
+            "(\\d{4}/\\d{2}/\\d{2}/\\d{2}/\\d{2}/\\d{2})/(\\d+)(?:-[0-9a-z]+)?_ugoira\\d*" +
+            "(?:_[a-z0-9]+)?\\.[a-z0-9]+$",
+        RegexOption.IGNORE_CASE
+    )
+
+    private const val UGOIRA_ARCHIVE_DIR = "/img-zip-ugoira/img/"
+
     // Matches the CDN host whatever subdomain it uses, so a switch to another one keeps working.
     private const val PXIMG_MARKER = "pximg.net"
     private const val MIME_ZIP = "application/zip"
@@ -157,7 +172,6 @@ object DownloaderHelper {
             if (download == null) {
                 // A work with nothing to save (a novel, a restricted work) must not inherit the
                 // button of whatever was bound before it.
-                Log.i(TAG, "No artwork URL in ${work.javaClass.name}, hiding the save button")
                 removeInjectedMenuItem(view)
                 cleanupBrokenBottomBarButton(view)
                 return
@@ -1055,7 +1069,7 @@ object DownloaderHelper {
         val chosenArchive = selectArchive(archives, metadata.id)
         if (chosenArchive != null) {
             val id = chosenArchive.groupValues[1]
-            Log.i(TAG, "Work $id: animation archive in ${(System.nanoTime() - startedAt) / 1_000_000}ms")
+            Log.i(TAG, "Work $id: archive named by the model in ${elapsedMs(startedAt)}ms")
             return WorkDownload(
                 metadata = metadata.copy(id = id),
                 pages = emptyList(),
@@ -1063,8 +1077,26 @@ object DownloaderHelper {
             )
         }
 
+        // An animated work names no archive of its own, only its still, and the still sits on the
+        // same upload path as the archive. Only the model's own id is trusted here: the graph can
+        // carry a neighbour's still - the pager preloads, the user object carries other works - and
+        // its archive must never be saved under this work's name.
+        val still = found
+            .mapNotNull { url -> UGOIRA_STILL_REGEX.find(url.trim().substringBefore('?')) }
+            .firstOrNull { it.groupValues[3] == metadata.id }
+        if (still != null) {
+            val id = still.groupValues[3]
+            val archiveUrl = still.groupValues[1] + UGOIRA_ARCHIVE_DIR +
+                still.groupValues[2] + "/${id}_ugoira600x600.zip"
+            Log.i(TAG, "Work $id: archive derived from the still in ${elapsedMs(startedAt)}ms")
+            return WorkDownload(metadata = metadata.copy(id = id), pages = emptyList(), archiveUrl = archiveUrl)
+        }
+
         val matches = found.mapNotNull { url -> ILLUST_URL_REGEX.find(url.trim().substringBefore('?')) }
-        if (matches.isEmpty()) return null
+        if (matches.isEmpty()) {
+            Log.i(TAG, "No artwork URL in ${work.javaClass.name} for id ${metadata.id}, urls: ${found.take(6)}")
+            return null
+        }
 
         // The object graph can hold more than one work (a user object that carries other works, a
         // cached list), so the pages are taken from one id only: the one the model reports as its
@@ -1094,7 +1126,7 @@ object DownloaderHelper {
         val pages = pageIndexByUrl.map { (index, url) ->
             PageItem(pageIndex = index, originalUrl = url, thumbnailUrl = toSquareUrl(url))
         }
-        Log.i(TAG, "Work $workId: ${pages.size} page(s) in ${(System.nanoTime() - startedAt) / 1_000_000}ms")
+        Log.i(TAG, "Work $workId: ${pages.size} page(s) in ${elapsedMs(startedAt)}ms")
 
         return WorkDownload(metadata = metadata.copy(id = workId), pages = pages)
     }
@@ -1189,6 +1221,8 @@ object DownloaderHelper {
         }
         return hit
     }
+
+    private fun elapsedMs(startedAt: Long): Long = (System.nanoTime() - startedAt) / 1_000_000
 
     private fun callMethod(target: Any, name: String): Any? =
         runCatching { target.javaClass.getMethod(name).invoke(target) }.getOrNull()

@@ -7,11 +7,14 @@ package app.hushtumblr.extension.tumblr.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.preference.Preference;
+import android.widget.ListView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -22,6 +25,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.util.EnumSet;
@@ -49,6 +53,7 @@ public class TextSizeRowTest {
         Settings.TEXT_SIZE.resetToDefault();
         TextSettings.TEXT_SIZE_PERCENT.resetToDefault();
         AbstractPreferenceFragment.restartPending.clear();
+        ShadowAlertDialog.reset();
     }
 
     @After
@@ -61,24 +66,51 @@ public class TextSizeRowTest {
         Locale.setDefault(before);
     }
 
-    /** Each tap saves the next size at once and the row names it, back to the smallest after the largest. */
+    /** Opens the row's list and answers it, showing. */
+    private static AlertDialog open(Preference row) throws Exception {
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        settle();
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the tap opened no list", list);
+        assertTrue(list.isShowing());
+        return list;
+    }
+
+    /**
+     * #28: one tap opens every size with the saved one marked, and a pick saves that size. It used
+     * to take a tap for each step round the list.
+     */
     @Test
-    public void eachTapSavesTheNextSizeAndTheRowNamesIt() throws Exception {
+    public void aTapListsEverySizeAndAPickSavesIt() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
             assertEquals("115% of your phone's text size. Tap to change.", String.valueOf(row.getSummary()));
             SettingsL10nTest.openPageOf(page, ROW);
-            String[] saved = {"120", "130", "85", "90", "110", "115"};
-            for (String size : saved) {
-                row.getOnPreferenceClickListener().onPreferenceClick(row);
-                settle();
-                assertEquals(size, TextSettings.TEXT_SIZE_PERCENT.persistedValue());
-                assertEquals(size + "% of your phone's text size. Tap to change.",
-                        String.valueOf(page.findPreference(ROW).getSummary()));
-                assertNull("with the switch off nothing waits for a restart", SettingsFeedbackTest.message(row));
+
+            AlertDialog list = open(row);
+            assertEquals("opening the list saves nothing", "115", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
+            ListView choices = list.getListView();
+            String[] sizes = {"85%", "90%", "110%", "115%", "120%", "130%"};
+            assertEquals(sizes.length, choices.getCount());
+            for (int at = 0; at < sizes.length; at++) {
+                assertEquals(sizes[at], String.valueOf(choices.getAdapter().getItem(at)));
             }
+            assertEquals("the saved size is the marked one", 3, choices.getCheckedItemPosition());
+
+            choices.performItemClick(null, 5, 5);
+            settle();
+            assertFalse("a pick closes the list", list.isShowing());
+            assertEquals("130", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
+            assertEquals("130% of your phone's text size. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            assertNull("with the switch off nothing waits for a restart", SettingsFeedbackTest.message(row));
             assertFalse(AbstractPreferenceFragment.restartPending.contains(TextSettings.TEXT_SIZE_PERCENT.key));
+
+            AlertDialog again = open(row);
+            assertEquals(5, again.getListView().getCheckedItemPosition());
+            again.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            settle();
+            assertEquals("Cancel keeps the saved size", "130", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
         }
     }
 
@@ -91,17 +123,15 @@ public class TextSizeRowTest {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             SettingsL10nTest.openPageOf(page, ROW);
             Preference row = page.findPreference(ROW);
-            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            open(row).getListView().performItemClick(null, 4, 4);
             settle();
             assertEquals("120", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
             assertTrue(AbstractPreferenceFragment.restartPending.contains(TextSettings.TEXT_SIZE_PERCENT.key));
             assertEquals("Saved. Restart Tumblr to apply this change.", SettingsFeedbackTest.message(page.findPreference(ROW)));
 
             // Back to the size Tumblr started with owes nothing.
-            for (int tap = 0; tap < 5; tap++) {
-                row.getOnPreferenceClickListener().onPreferenceClick(row);
-                settle();
-            }
+            open(row).getListView().performItemClick(null, 3, 3);
+            settle();
             assertEquals("115", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
             assertFalse(AbstractPreferenceFragment.restartPending.contains(TextSettings.TEXT_SIZE_PERCENT.key));
         }
@@ -112,11 +142,14 @@ public class TextSizeRowTest {
     public void aSizeTheRowNeverOffersReadsAsTheDefault() throws Exception {
         TextSettings.TEXT_SIZE_PERCENT.save("95");
         assertEquals("115%", HushTumblrPreferenceFragment.textSizeShown("95"));
-        assertEquals("120", HushTumblrPreferenceFragment.nextTextSize("95"));
-        assertEquals("85", HushTumblrPreferenceFragment.nextTextSize("130"));
+        assertEquals(3, HushTumblrPreferenceFragment.choiceOf(TextSettings.TEXT_SIZES, "95", TextSettings.TEXT_SIZE_PERCENT.defaultValue));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
-            assertEquals("115% of your phone's text size. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            Preference row = page.findPreference(ROW);
+            assertEquals("115% of your phone's text size. Tap to change.", String.valueOf(row.getSummary()));
+            AlertDialog list = open(row);
+            assertEquals("the default is the marked one", 3, list.getListView().getCheckedItemPosition());
+            list.dismiss();
         }
     }
 

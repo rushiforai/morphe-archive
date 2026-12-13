@@ -19,8 +19,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val EMOJI_DRAWER = "emoji_drawer"
 
-/** Meta's server flag for the redesigned emoji drawer as 588 numbers it (587 read 36320360873934571). Meta renumbers it with each release. */
-internal const val EMOJI_DRAWER_FLAG = 36320322219228945L
+/** Meta's server flag for the redesigned emoji drawer as 590 numbers it (589 read 36320262089686814). Meta renumbers it with each release. */
+internal const val EMOJI_DRAWER_FLAG = 36320227729948363L
 
 /** The drawer renderer throws this when the redesign can't draw. It's what ties the flag to the emoji drawer. */
 internal const val EMOJI_DRAWER_ANCHOR = "Cannot render redesigned drawer with search icon "
@@ -36,15 +36,18 @@ internal fun Instruction.isEmojiDrawerFlag() =
  * Every method that reads the redesign flag, but only when the one renderer that throws [EMOJI_DRAWER_ANCHOR] reads it
  * too, itself or through a call to a [isEmojiDrawerGetter] reader. Without that link nothing is found, so the switch
  * can't patch an unrelated flag. A static getter is called by its own id. Family B's getter is an instance method the
- * renderer reaches through an interface of its class, which [interfaces] lists by the reader's class.
+ * renderer reaches through an interface of its class, which [interfaces] lists by the reader's class. 590's renderer
+ * calls its instance getter straight, by the getter's own id.
  */
 internal fun connectEmojiDrawer(readers: List<Method>, anchors: List<Method>, interfaces: Map<String, List<String>> = emptyMap()): List<Method> {
     val anchor = anchors.singleOrNull() ?: return emptyList()
     val (static, instance) = readers.filter { it.isEmojiDrawerGetter() }.partition { AccessFlags.STATIC.isSet(it.accessFlags) }
     val getters = static.map { it.hookId() }.toSet()
+    val own = instance.map { it.hookId() }.toSet()
     val shared = instance.flatMap { getter -> interfaces[getter.definingClass].orEmpty().map { "$it->${getter.name}()Z" } }.toSet()
     val linked = readers.any { it.hookId() == anchor.hookId() } || anchor.implementation?.instructions?.any {
         (it.opcode == Opcode.INVOKE_STATIC && (it as ReferenceInstruction).reference.toString() in getters) ||
+            (it.opcode == Opcode.INVOKE_VIRTUAL && (it as ReferenceInstruction).reference.toString() in own) ||
             (it.opcode == Opcode.INVOKE_INTERFACE && (it as ReferenceInstruction).reference.toString() in shared)
     } == true
     return if (linked) readers.distinctBy { it.hookId() } else emptyList()

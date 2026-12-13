@@ -10,24 +10,40 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
-import app.morphe.patcher.patch.resourceXmlOrNull
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val MUSIC_ADDON_PREFS_FILE = "morphe_addon_prefs.xml"
-internal const val MUSIC_ADDON_PREFERENCE_TAG =
+private const val MUSIC_ARRAYS_XML_PATH = "res/values/arrays.xml"
+
+internal const val MORPHE_MUSIC_CATEGORY_TAG =
+    "app.morphe.extension.shared.settings.preference.TitledPreferenceCategory"
+
+internal const val MORPHE_MUSIC_SWITCH_TAG =
+    "app.morphe.extension.shared.settings.preference.BooleanSettingPreference"
+
+internal const val MORPHE_MUSIC_LIST_TAG =
+    "app.morphe.extension.shared.settings.preference.CustomDialogListPreference"
+
+internal const val MORPHE_MUSIC_SEEKBAR_TAG =
+    "app.morphe.extension.shared.settings.preference.SeekBarPreference"
+
+internal const val MUSIC_ADDON_RESET_PREF_TAG =
     "app.morphe.extension.music.patches.miniplayer.MusicAddonPreference"
 
-internal val MUSIC_PREF_XML_PATHS = arrayOf(
-    "res/xml/morphe_prefs.xml",
-    "res/xml/morphe_prefs_icons.xml",
-    "res/xml/morphe_prefs_icons_bold.xml"
-)
+internal const val M3_DUAL_SLIDER_PREF_TAG =
+    "app.morphe.extension.music.patches.miniplayer.M3NavigationPreference"
+
+internal const val MUSIC_ADDON_PREFERENCE_CLASS =
+    "Lapp/morphe/extension/music/patches/miniplayer/MusicAddonPreference;"
 
 /**
  * Shared YouTube Music compatibility target across all M3-Redesign YouTube Music patches.
@@ -68,6 +84,16 @@ internal object MusicPlayerAttachFingerprint : Fingerprint(
     )
 )
 
+private object MusicMorphePreferenceFragmentInitializeFingerprint : Fingerprint(
+    definingClass = "Lapp/morphe/extension/music/settings/preference/MusicPreferenceFragment;",
+    name = "initialize",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(name = "sortPreferenceGroups")
+    )
+)
+
 /**
  * Hooks the shared miniplayer constructor before the play/pause findViewById call,
  * passing the parent View register to the given static extension callback.
@@ -88,6 +114,44 @@ internal fun hookMusicPlayerAttach(extensionClass: String, methodName: String) {
     }
 }
 
+/**
+ * Hooks Morphe's MusicPreferenceFragment.initialize() once so add-on Setting instances and
+ * SeekBarPreference configs are registered before XML inflation, live refresh listeners are
+ * attached, and any fallback placement runs synchronously before sortPreferenceGroups and
+ * toolbar wiring.
+ */
+internal fun hookMusicPreferenceFragmentIfNeeded() {
+    MusicMorphePreferenceFragmentInitializeFingerprint.clearMatch()
+    val match = runCatching { MusicMorphePreferenceFragmentInitializeFingerprint.matchOrNull() }
+        .getOrNull() ?: return
+
+    match.method.apply {
+        val instrs = implementation?.instructions?.toList() ?: return@apply
+        val alreadyHooked = instrs.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+            ref != null
+                && ref.definingClass == MUSIC_ADDON_PREFERENCE_CLASS
+                && ref.name == "onPreferenceFragmentInitialize"
+        }
+        if (alreadyHooked) {
+            return@apply
+        }
+
+        val sortIndex = match.instructionMatches.first().index
+        // Insert higher index first so index 0 does not shift sortIndex.
+        addInstruction(
+            sortIndex,
+            "invoke-static/range { p0 .. p0 }, " +
+                "$MUSIC_ADDON_PREFERENCE_CLASS->onPreferenceFragmentInflated(Landroid/preference/PreferenceFragment;)V"
+        )
+        addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, " +
+                "$MUSIC_ADDON_PREFERENCE_CLASS->onPreferenceFragmentInitialize(Landroid/preference/PreferenceFragment;)V"
+        )
+    }
+}
+
 internal fun isFrameworkType(type: String): Boolean =
     type.startsWith("Ljava/") ||
         type.startsWith("Ljavax/") ||
@@ -96,6 +160,10 @@ internal fun isFrameworkType(type: String): Boolean =
         type.startsWith("Lkotlin/") ||
         type.startsWith("Lkotlinx/") ||
         type.startsWith("Ldalvik/")
+
+// =========================================================================
+// Native Morphe Add-on Settings XML Declaration Helpers
+// =========================================================================
 
 private const val MAX_XML_SCAN_NODES = 4096
 
@@ -115,34 +183,7 @@ internal fun XmlElement.findMusicElementByKey(key: String): XmlElement? {
     return null
 }
 
-internal fun XmlElement.findMusicScreenContaining(token: String): XmlElement? {
-    val needle = token.lowercase()
-    val queue = ArrayDeque<XmlElement>()
-    queue.addAll(children)
-    var visited = 0
-    var fallback: XmlElement? = null
-    while (queue.isNotEmpty() && visited < MAX_XML_SCAN_NODES) {
-        val element = queue.removeFirst()
-        visited++
-        val elementKey = element.attribute("android:key").orEmpty().lowercase()
-        if (element.children.isNotEmpty() && elementKey.contains(needle)) {
-            if (elementKey.contains("screen")) {
-                return element
-            }
-            if (fallback == null) {
-                fallback = element
-            }
-        }
-        queue.addAll(element.children)
-    }
-    return fallback
-}
-
-internal fun registerMusicAddonPreference(
-    targetScreenKey: String,
-    preferenceKey: String,
-    title: String
-) {
+private fun ensureMusicAddOnPrefsFile() {
     val addOnFile = resourceFile(MUSIC_ADDON_PREFS_FILE)
     if (!addOnFile.exists()) {
         addOnFile.writeText(
@@ -153,58 +194,148 @@ internal fun registerMusicAddonPreference(
             """.trimIndent()
         )
     }
+}
 
+internal fun registerMusicAddonScreen(
+    targetScreenKey: String,
+    screenKey: String,
+    title: String,
+    summary: String,
+    afterKey: String? = null,
+    block: XmlElement.() -> Unit
+) {
+    ensureMusicAddOnPrefsFile()
     resourceXml(MUSIC_ADDON_PREFS_FILE).use { xml ->
-        if (xml.root.findMusicElementByKey(preferenceKey) != null) {
+        if (xml.root.findMusicElementByKey(screenKey) != null) {
             return@use
         }
-        val existingScreen = xml.root.children.firstOrNull { child ->
-            child.attribute("key") == targetScreenKey && child.attribute("after") == null
-        }
-        if (existingScreen != null) {
-            existingScreen.appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
-                setAttribute("android:key", preferenceKey)
-                setAttribute("android:title", title)
-                setAttribute("android:selectable", "true")
+        xml.root.appendChild("screen") {
+            setAttribute("key", targetScreenKey)
+            if (afterKey != null) {
+                setAttribute("after", afterKey)
             }
-        } else {
-            xml.root.appendChild("screen") {
-                setAttribute("key", targetScreenKey)
-                appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
-                    setAttribute("android:key", preferenceKey)
-                    setAttribute("android:title", title)
-                    setAttribute("android:selectable", "true")
-                }
+            appendChild("PreferenceScreen") {
+                setAttribute("android:key", screenKey)
+                setAttribute("android:title", title)
+                setAttribute("android:summary", summary)
+                block()
             }
         }
     }
 }
 
-internal fun injectMusicAddonPreferenceIntoPrefs(
-    targetScreenKeys: List<String>,
-    fallbackToken: String,
-    preferenceKey: String,
+internal fun XmlElement.appendMusicCategory(
+    key: String,
+    title: String,
+    block: XmlElement.() -> Unit
+) {
+    appendChild(MORPHE_MUSIC_CATEGORY_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        block()
+    }
+}
+
+internal fun XmlElement.appendMusicSwitch(
+    key: String,
+    title: String,
+    summary: String
+) {
+    appendChild(MORPHE_MUSIC_SWITCH_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
+
+internal fun XmlElement.appendMusicList(
+    key: String,
+    title: String,
+    entriesArray: String,
+    entryValuesArray: String
+) {
+    appendChild(MORPHE_MUSIC_LIST_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:entries", "@array/$entriesArray")
+        setAttribute("android:entryValues", "@array/$entryValuesArray")
+    }
+}
+
+internal fun XmlElement.appendMusicSeekBar(
+    key: String,
+    title: String,
+    summary: String
+) {
+    appendChild(MORPHE_MUSIC_SEEKBAR_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
+
+internal fun XmlElement.appendMusicDualSlider(
+    key: String,
     title: String
 ) {
-    MUSIC_PREF_XML_PATHS.forEach { prefPath ->
-        resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.root
-            if (rootNode.findMusicElementByKey(preferenceKey) != null) {
-                return@use
-            }
-            var target: XmlElement? = null
-            for (screenKey in targetScreenKeys) {
-                target = rootNode.findMusicElementByKey(screenKey)
-                if (target != null) break
-            }
-            if (target == null) {
-                target = rootNode.findMusicScreenContaining(fallbackToken)
-            }
-            val dest = target ?: rootNode
-            dest.appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
-                setAttribute("android:key", preferenceKey)
-                setAttribute("android:title", title)
-                setAttribute("android:selectable", "true")
+    appendChild(M3_DUAL_SLIDER_PREF_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+    }
+}
+
+internal fun XmlElement.appendMusicResetPreference(
+    key: String,
+    title: String,
+    summary: String
+) {
+    appendChild(MUSIC_ADDON_RESET_PREF_TAG) {
+        setAttribute("android:key", key)
+        setAttribute("android:title", title)
+        setAttribute("android:summary", summary)
+    }
+}
+
+internal fun registerMusicStringArrays(
+    entriesName: String,
+    entries: List<String>,
+    valuesName: String,
+    values: List<String>
+) {
+    val arraysFile = resourceFile(MUSIC_ARRAYS_XML_PATH)
+    if (!arraysFile.exists()) {
+        arraysFile.parentFile?.mkdirs()
+        arraysFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <resources>
+            </resources>
+            """.trimIndent()
+        )
+    }
+
+    resourceXml(MUSIC_ARRAYS_XML_PATH).use { xml ->
+        appendMusicStringArrayIfAbsent(xml.root, entriesName, entries)
+        appendMusicStringArrayIfAbsent(xml.root, valuesName, values)
+    }
+}
+
+private fun appendMusicStringArrayIfAbsent(
+    resourcesRoot: XmlElement,
+    name: String,
+    items: List<String>
+) {
+    val exists = resourcesRoot.children.any { child ->
+        child.tag == "string-array" && child.attribute("name") == name
+    }
+    if (exists) {
+        return
+    }
+    resourcesRoot.appendChild("string-array") {
+        setAttribute("name", name)
+        items.forEach { item ->
+            appendChild("item") {
+                text = item
             }
         }
     }

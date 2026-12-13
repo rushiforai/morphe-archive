@@ -233,7 +233,7 @@ public final class LichessPuzzles {
         Class<?> mode = Class.forName("com.chess.navigationinterface.PathPuzzlesMode");
         Object guest = mode.getField(guestField).get(null);
         String name = directionsType.substring(1, directionsType.length() - 1).replace('/', '.');
-        Object target = Class.forName(name).getConstructor(mode).newInstance(guest);
+        Object target = puzzleDirections(Class.forName(name), mode, guest);
         for (java.lang.reflect.Method method : router.getClass().getMethods()) {
             Class<?>[] parameters = method.getParameterTypes();
             if (parameters.length == 2 && parameters[1] == directions &&
@@ -248,6 +248,45 @@ public final class LichessPuzzles {
             }
         }
         throw new IllegalStateException("The puzzle navigation method was not found");
+    }
+
+    /**
+     * The PuzzlesGame directions for a mode, built by constructor shape: 4.10.36 gives the class
+     * a second field (skipTrainFreeview, default false) and only the synthetic (mode, mask)
+     * constructor, where the mask bit for that parameter (2) selects its default.
+     */
+    private static Object puzzleDirections(Class<?> type, Class<?> mode, Object guest) throws Exception {
+        java.lang.reflect.Constructor<?> best = null;
+        Object[] bestArguments = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (java.lang.reflect.Constructor<?> constructor : type.getConstructors()) {
+            Class<?>[] parameters = constructor.getParameterTypes();
+            if (parameters.length == 0 || parameters[0] != mode) continue;
+            Object[] arguments = new Object[parameters.length];
+            arguments[0] = guest;
+            int rank = 2;
+            boolean complete = true;
+            for (int i = 1; i < parameters.length; i++) {
+                if (parameters[i] == boolean.class) {
+                    arguments[i] = Boolean.FALSE;
+                } else if (parameters[i] == int.class) {
+                    // Synthetic default-arguments mask: bit i selects the default for parameter i.
+                    arguments[i] = 1 << i;
+                    rank = i == 1 && parameters.length == 2 ? 1 : rank;
+                } else {
+                    complete = false;
+                    break;
+                }
+            }
+            if (parameters.length == 1) rank = 0;
+            if (complete && rank < bestRank) {
+                best = constructor;
+                bestArguments = arguments;
+                bestRank = rank;
+            }
+        }
+        if (best == null) throw new IllegalStateException("The puzzle directions constructor was not found on " + type.getName());
+        return best.newInstance(bestArguments);
     }
 
     /** True while the Lichess puzzle screen is in front. */

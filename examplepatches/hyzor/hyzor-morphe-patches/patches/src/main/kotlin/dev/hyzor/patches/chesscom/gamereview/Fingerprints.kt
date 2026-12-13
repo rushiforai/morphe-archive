@@ -71,7 +71,7 @@ internal object GameReviewV2V0DFingerprint : Fingerprint(
     },
 )
 
-/** Builds the per-move review item: (AnalyzedPosition, history.i, GameAnalysisPermissions, Z) -> api.d. */
+/** Builds the per-move review item: (AnalyzedPosition, history.i, GameAnalysisPermissions, Z) -> api type. */
 internal object GameReviewV2V0JFingerprint : Fingerprint(
     custom = { method, classDef ->
         classDef.type.startsWith("Lcom/chess/gamereview/v2/") &&
@@ -80,7 +80,7 @@ internal object GameReviewV2V0JFingerprint : Fingerprint(
             method.parameterTypes[1].toString().startsWith("Lcom/chess/chessboard/history/") &&
             method.parameterTypes[2] == "Lcom/chess/entities/GameAnalysisPermissions;" &&
             method.parameterTypes[3] == "Z" &&
-            method.returnType == "Lcom/chess/gamereview/api/d;"
+            method.returnType.startsWith("Lcom/chess/gamereview/api/")
     },
 )
 

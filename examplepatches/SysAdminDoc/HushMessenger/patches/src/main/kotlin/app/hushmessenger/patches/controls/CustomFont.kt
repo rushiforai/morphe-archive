@@ -130,6 +130,60 @@ private fun List<Instruction>.monospaceFallback(flow: List<List<Int>>, exit: Int
     return monospace && calls.all { it.toString() == CREATE_WEIGHTED || it.toString() in monospaceMakers || it.returnType == "V" }
 }
 
+/**
+ * 590's key makers (`LX/0Q1;->A0T`): static (String, int) helpers that answer the two put together, the text then the
+ * number, through one StringBuilder. Their ids, set by [findCustomFont] from the repository's own calls before anything
+ * asks [fontRepositorySite].
+ */
+internal var fontKeyMakers: Set<String> = emptySet()
+
+private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
+
+/** A static (String, int) helper whose whole body is `new StringBuilder().append(text).append(number).toString()`. */
+internal fun Method.isFontKeyMaker(): Boolean {
+    if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "Ljava/lang/String;" || fontParameters() != listOf("Ljava/lang/String;", "I")) return false
+    val code = fontCode()
+    val text = implementation!!.registerCount - 2
+    val calls = listOf("$STRING_BUILDER-><init>()V", "$STRING_BUILDER->append(Ljava/lang/String;)$STRING_BUILDER",
+        "$STRING_BUILDER->append(I)$STRING_BUILDER")
+    if (code.size != 7 || code[0].opcode != Opcode.NEW_INSTANCE || (code[0] as ReferenceInstruction).reference.toString() != STRING_BUILDER) return false
+    val builder = (code[0] as OneRegisterInstruction).registerA
+    val made = code.subList(1, 5).mapIndexed { i, insn ->
+        val call = insn as? FiveRegisterInstruction ?: return false
+        val wanted = if (i == 0) Opcode.INVOKE_DIRECT else Opcode.INVOKE_VIRTUAL
+        if (insn.opcode != wanted || call.registerC != builder || call.registerCount != (if (i == 1 || i == 2) 2 else 1)) return false
+        if (i == 1 && call.registerD != text || i == 2 && call.registerD != text + 1) return false
+        insn.fontCall()?.toString()
+    }
+    if (made.take(3) != calls || made[3]?.substringAfter("->") != "toString()Ljava/lang/String;" ||
+        made[3]?.substringBefore("->") !in setOf("Ljava/lang/Object;", STRING_BUILDER)) return false
+    val result = code[5] as? OneRegisterInstruction ?: return false
+    return code[5].opcode == Opcode.MOVE_RESULT_OBJECT && code[6].opcode == Opcode.RETURN_OBJECT &&
+        (code[6] as OneRegisterInstruction).registerA == result.registerA
+}
+
+/**
+ * 590's cache key, for a resolver that writes over the family on its way to the hooked return: the register the family
+ * constant's name goes into on the straight line in from the start, then, when a weight was asked for, a [fontKeyMakers]
+ * helper's name + weight in its place. Null unless those are its only writes and the weight still holds at the helper.
+ * The extension reads the family's name back out of it with the weight it's handed.
+ */
+private fun List<Instruction>.fontCacheKey(family: Int, weight: Int, targets: Set<Int>): Int? {
+    val named = indexOfFirst { it.fontCall()?.toString() == ENUM_NAME }
+    if (named < 0 || this[named].opcode != Opcode.INVOKE_VIRTUAL || (this[named] as FiveRegisterInstruction).registerC != family) return null
+    if ((0..named).any { it in targets || this[it] is OffsetInstruction || this[it].writesRegister(family) }) return null
+    if (getOrNull(named + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT || named + 1 in targets) return null
+    val key = (this[named + 1] as OneRegisterInstruction).registerA
+    val writes = indices.filter { this[it].writesRegister(key) }
+    if (writes == listOf(named + 1)) return key
+    if (writes.size != 2 || this[writes[1]].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val append = writes[1] - 1
+    val maker = this[append] as? FiveRegisterInstruction ?: return null
+    if (this[append].opcode != Opcode.INVOKE_STATIC || this[append].fontCall()?.toString() !in fontKeyMakers ||
+        maker.registerCount != 2 || maker.registerC != key || maker.registerD != weight || writes[1] in targets) return null
+    return key.takeIf { (0 until append).none { this[it].writesRegister(weight) } }
+}
+
 /** TextLayoutBuilder.setTypeface, where every Litho text component's typeface goes before it's laid out. */
 internal fun Method.isFontLayout() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     fontParameters() == listOf(TYPEFACE) && holds(FONT_LAYOUT_ANCHOR)
@@ -142,9 +196,14 @@ internal fun Method.isFontRepository() = AccessFlags.STATIC.isSet(accessFlags) &
     fontParameters().let { it.size == 4 && it[0].startsWith("L") && it[1] == definingClass && it[2] !in WIDE_TYPES && it[3] == "I" } &&
     fontCode().any { it.fontCall()?.toString() == ENUM_NAME } && holds(FONT_REPOSITORY_ANCHOR)
 
-/** The Roboto builder: the phone's sans-serif at the weight a text style names. */
+/**
+ * The Roboto builder: the phone's sans-serif at the weight a text style names. 590 dropped its unused Context
+ * (`LX/2qY;->A00(Integer)`), and its per-weight entries call it instead of carrying their own copy.
+ */
 internal fun Method.isFontRoboto() = AccessFlags.STATIC.isSet(accessFlags) && returnType == TYPEFACE &&
-    fontParameters() == listOf(CONTEXT, "Ljava/lang/Integer;") && holds(FONT_ROBOTO_ANCHOR)
+    fontParameters() in ROBOTO_BUILDER_PARAMETERS && holds(FONT_ROBOTO_ANCHOR)
+
+private val ROBOTO_BUILDER_PARAMETERS = setOf(listOf(CONTEXT, "Ljava/lang/Integer;"), listOf("Ljava/lang/Integer;"))
 
 /**
  * Family B's copies of the builder for one weight each (Regular, Bold): an instance (Context)Typeface method that still
@@ -161,9 +220,9 @@ private fun robotoBuilders(holders: Set<Method>): List<Method> {
     return if (copies.all { it.isFontRobotoCopy(builder.definingClass) }) listOf(builder) + copies else emptyList()
 }
 
-/** A copy validates against the profile's own builder, the one static (Context, Integer) entry. */
+/** A copy validates against the profile's own builder, the one static entry that takes the weight last. */
 private fun Method.copiesProfiledRoboto() = activeProfile.hooks.getValue(FONT_ROBOTO)
-    .filter { it.endsWith("(${CONTEXT}Ljava/lang/Integer;)$TYPEFACE") }.any { isFontRobotoCopy(it.substringBefore("->")) }
+    .filter { it.endsWith("Ljava/lang/Integer;)$TYPEFACE") }.any { isFontRobotoCopy(it.substringBefore("->")) }
 
 /** MIG's typeface by name: a repository family by its constant's name, else Android's family of that name. */
 internal fun Method.isFontByName() = AccessFlags.STATIC.isSet(accessFlags) && returnType == TYPEFACE &&
@@ -211,6 +270,11 @@ internal fun findCustomFont(classes: Iterable<ClassDef>): Map<String, List<Metho
     monospaceMakers = makers
     fun only(anchor: String, shape: Method.() -> Boolean) = holders.getValue(anchor).singleOrNull()?.takeIf { it.shape() }
     val repository = only(FONT_REPOSITORY_ANCHOR) { isFontRepository() }
+    // The repository's static (String, int) calls, read where they're declared.
+    val keyCalls = repository?.fontCode().orEmpty().filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.fontCall()?.toString() }
+        .filter { it.endsWith("(Ljava/lang/String;I)Ljava/lang/String;") }.toSet()
+    fontKeyMakers = if (keyCalls.isEmpty()) emptySet() else classes.filter { cls -> keyCalls.any { it.startsWith("${cls.type}->") } }
+        .flatMap { it.methods }.filter { it.hookId() in keyCalls && it.isFontKeyMaker() }.map { it.hookId() }.toSet()
     return mapOf(
         FONT_LAYOUT to listOfNotNull(only(FONT_LAYOUT_ANCHOR) { isFontLayout() }),
         FONT_REPOSITORY to listOfNotNull(repository),
@@ -248,9 +312,15 @@ internal fun Method.fontLayoutSite(): Int {
  *     return-object vResult                <- returned
  *
  * From 587 the resolver can also return the phone's monospace typeface early. That return stays as it is, since the
- * switch passes monospace through anyway.
+ * switch passes monospace through anyway. 590 writes over the family once a family loads from a file descriptor
+ * (`new-instance p0, LX/1EO;` in `LX/5o6;->A00`), so there the call gets the resolver's cache key in its place.
  */
-internal fun Method.fontRepositorySite(): Int {
+internal fun Method.fontRepositorySite(): Int = fontRepository().at
+
+/** The resolver's hooked return and the register the call hands over as the family: the family itself, or [fontCacheKey]'s. */
+private class FontRepositorySite(val at: Int, val family: Int)
+
+private fun Method.fontRepository(): FontRepositorySite {
     if (!isFontRepository()) fontChanged("typeface repository")
     val code = fontCode()
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -266,11 +336,11 @@ internal fun Method.fontRepositorySite(): Int {
     val family = implementation!!.registerCount - 4
     val weight = implementation!!.registerCount - 1
     // Only a write on the way to the hooked return matters. 587's fallback sets the weight on its own way out.
-    if (code.indices.any { i -> (code[i].writesRegister(family) || code[i].writesRegister(weight)) && at in flow.reach(i) }) {
-        fontChanged("repository parameter reused")
-    }
-    if (result > 15 || weight > 15) fontChanged("repository registers out of range")
-    return at
+    fun reused(register: Int) = code.indices.any { i -> code[i].writesRegister(register) && at in flow.reach(i) }
+    if (reused(weight)) fontChanged("repository parameter reused")
+    val handed = if (!reused(family)) family else code.fontCacheKey(family, weight, jumpTargets()) ?: fontChanged("repository parameter reused")
+    if (result > 15 || weight > 15 || handed > 15) fontChanged("repository registers out of range")
+    return FontRepositorySite(at, handed)
 }
 
 /** The Roboto builder's one return, a branch target, so the return itself becomes the call. A copy's return too. */
@@ -330,7 +400,7 @@ internal fun MutableMethod.injectCustomFont(hook: String) {
         else -> {
             val result = (getInstruction(at) as OneRegisterInstruction).registerA
             replaceInstruction(at, when (hook) {
-                FONT_REPOSITORY -> "invoke-static {v$result, p0, p3}, $FONT_REPOSITORY_CALL"
+                FONT_REPOSITORY -> "invoke-static {v$result, v${fontRepository().family}, p3}, $FONT_REPOSITORY_CALL"
                 FONT_BY_NAME -> "invoke-static {v$result, p1}, $FONT_BY_NAME_CALL"
                 else -> "invoke-static/range {v$result .. v$result}, $FONT_ROBOTO_CALL"
             })

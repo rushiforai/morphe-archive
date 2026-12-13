@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-26.
  */
 package app.morphe.patches.music.interaction.downloads
@@ -41,6 +42,7 @@ private const val MAX_ENTRY_STEPS = 12
 private data class TailAbi(val model: String, val base: String, val reply: String, val shuffleEntry: String)
 
 private val tailAbis = mapOf(
+    "9.50.51" to TailAbi("Libj;", "Labsn;", "Lgnw;", "w"),
     "9.45.51" to TailAbi("Lhzx;", "Labld;", "Lgpo;", "x"),
     "9.40.51" to TailAbi("Liar;", "Labfd;", "Lgri;", "x"),
     "9.15.51" to TailAbi("Lnyb;", "Lazav;", "Lnyd;", "A"),
@@ -138,8 +140,12 @@ private fun BytecodePatchContext.resolveShuffleEntry(abi: TailAbi, model: Mutabl
     val steps = entry.steps()
     val remove = steps.mapNotNull { it.call() }.filter { it.parameterTypes == listOf("I", "I", "I") }
     val sizes = steps.mapNotNull { it.call() }.filter { it.name == lane.size.name && it.parameterTypes == listOf("I") }
+    // 9.50 guards an optional listener call with a forward branch; the only exit is still the final return.
     check(steps.size <= MAX_ENTRY_STEPS && steps.last().opcode == Opcode.RETURN_VOID &&
-        steps.none { it is OffsetInstruction || it is SwitchPayload } && remove.size == 1 && sizes.size == 1) {
+        steps.dropLast(1).none { it.opcode == Opcode.RETURN_VOID } &&
+        steps.none { it is SwitchPayload } &&
+        steps.filterIsInstance<OffsetInstruction>().all { it.opcode == Opcode.IF_EQZ && it.codeOffset > 0 } &&
+        remove.size == 1 && sizes.size == 1) {
         "not the straight-line lane reset of a server Shuffle reply"
     }
 

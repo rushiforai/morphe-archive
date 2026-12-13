@@ -203,7 +203,7 @@ private val photosVideoBackupCapOption = stringOption(
         "Photos Only (Skip all videos)" to "0",
     ),
     title = "Default video backup size cap",
-    description = "Initial smart video backup limit (adjustable live in Photos X0R without restarting).",
+    description = "Initial smart video backup limit (adjustable live in Photos Aurora without restarting).",
     required = true,
 ) { it in setOf("-1", "0", "50", "200", "500") }
 
@@ -309,7 +309,7 @@ val photosSmartPowerNetworkBackupPatch = patch(
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosTimelineFolderFilterPatch = patch(
-    name = "Timeline folder filter",
+    name = "Custom Photos timeline folder filter",
     description = "[3 Features] • Live Device MediaStore Folder Auto-Discovery • Both Blocklist (NOT IN) & Allowlist (IN) Timeline Modes • Clean-Room Finite-State SQLite Lexical Tokenizer Rewriter",
     default = true,
 ) {

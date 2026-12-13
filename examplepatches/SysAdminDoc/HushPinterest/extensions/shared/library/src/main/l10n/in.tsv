@@ -156,6 +156,25 @@ Removes pins that Pinterest labels as made or changed with AI from your home fee
 # context: a Feed switch right under Hide AI-labeled pins. It removes pins Pinterest doesn't label as AI when their own title or description says they're AI art, or when they come from a website that only hosts AI images. It has its own switch.
 Hide pins that say they're AI	Sembunyikan pin yang menyebut dirinya AI
 Removes pins without the label whose title or description calls them AI art, or that come from an AI image site. It goes by their words, so some still show.	Menghapus pin tanpa label yang judul atau deskripsinya menyebutnya seni AI, atau yang berasal dari situs gambar AI. Ini berpatokan pada kata-katanya, jadi sebagian masih muncul.
+# context: Feed page, the Blur AI pins instead row and what it draws. A blurred pin keeps its place in the grid with the reason (AI-labeled pin, or Says it's AI) and Tap to show over it; TalkBack reads Blurred pin, then the reason.
+Blur AI pins instead	Buramkan pin AI, jangan dihapus
+Pins the two switches above would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Pin yang akan dihapus oleh dua sakelar di atas tetap di tempatnya, diburamkan dengan alasannya di atasnya. Ketuk salah satunya untuk melihatnya sampai Anda memulai ulang Pinterest. Pin video tetap dihapus.
+AI-labeled pin	Pin berlabel AI
+Says it's AI	Menyebut dirinya AI
+Tap to show	Ketuk untuk melihat
+Blurred pin, %1$s	Pin diburamkan, %1$s
+Show pin	Tampilkan pin
+# context: a short name for the Blur AI pins instead switch, listed in the settings report among what this build covers.
+blurred AI pins	pin AI yang diburamkan
+# context: Feed page, the two Blur ... instead rows under Muted words and under Hide pins from people you've blocked, and the reason a blurred pin shows (Muted for a muted word or account, Blocked account for someone you've blocked).
+Blur muted pins instead	Buramkan pin yang dibisukan, jangan dihapus
+Pins your muted words would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Pin yang akan dihapus oleh kata yang dibisukan tetap di tempatnya, diburamkan dengan alasannya di atasnya. Ketuk salah satunya untuk melihatnya sampai Anda memulai ulang Pinterest. Pin video tetap dihapus.
+Blur blocked people's pins instead	Buramkan pin dari orang yang diblokir, jangan dihapus
+Pins from people you've blocked stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Pin dari orang yang Anda blokir tetap di tempatnya, diburamkan dengan alasannya di atasnya. Ketuk salah satunya untuk melihatnya sampai Anda memulai ulang Pinterest. Pin video tetap dihapus.
+Muted	Dibisukan
+Blocked account	Akun diblokir
+# context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
+blurred muted and blocked pins	pin yang dibisukan dan diblokir yang diburamkan
 Promoted and AI-labeled pins	Pin promosi dan pin berlabel AI
 Promoted pins	Pin promosi
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Menghapus pin promosi dari beranda, pencarian, pin terkait, dan papan Anda, serta menyembunyikan panel yang hanya berisi iklan.
@@ -873,6 +892,11 @@ Blank Search page	Halaman Cari kosong
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Hanya menyisakan bilah pencarian di halaman Cari, tanpa apa pun di bawahnya. Pencarian berfungsi seperti biasa. Perubahan terlihat saat halaman diperbarui berikutnya.
 Second Search tap opens the keyboard	Ketuk Cari kedua kali membuka keyboard
 On the Search page, pressing Search in the bottom bar again puts the cursor in the search bar and opens the keyboard.	Di halaman Cari, menekan Cari lagi di bilah bawah menempatkan kursor di bilah pencarian dan membuka keyboard.
+# context: a choice row on the Interface page after the Notifications dot rows, from the Hide navigation buttons patch. It picks the bottom bar tab Pinterest opens on when it's started from its icon: Pinterest's choice (Home), Saved, Search or Notifications. Saved, Search and Notifications are Pinterest's own bottom bar labels (nav_bar_tab_label_saved, nav_bar_tab_label_search, nav_bar_tab_label_notifications), so use the label Pinterest shows in your language. The title also names this part of the patch in a build report.
+Opening tab	Tab saat dibuka
+%s. The tab Pinterest opens on when you start it from its icon. Links, notifications and screens you come back to still open where they lead.	%s. Tab yang dibuka Pinterest saat Anda memulainya dari ikonnya. Tautan, notifikasi, dan layar yang Anda buka kembali tetap terbuka ke tujuannya.
+Saved	Disimpan
+Search	Cari
 Hide pin menu rows	Sembunyikan baris menu pin
 Hides the rows you pick below from pin menus you open from now on. A menu that's already open won't change.	Menyembunyikan baris yang kamu pilih di bawah dari menu pin yang kamu buka mulai sekarang. Menu yang sudah terbuka tidak berubah.
 Pick pin menu rows	Pilih baris menu pin
@@ -934,7 +958,18 @@ Swipe down to close pins	Geser ke bawah untuk menutup pin
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Tutup pin yang kamu buka dengan menariknya ke bawah. Pinterest sudah membuat gerakan ini, tapi hanya memberikannya ke sebagian akun. Kembali dan panah kembali tetap berfungsi seperti biasa. Perubahannya terlihat di pin berikutnya yang kamu buka.
 # context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
 Arrows on pin pages	Panah di halaman pin
-Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Menambahkan tombol panah ke pin yang kamu buka untuk pin sebelum dan sesudahnya, ke tempat geser ke samping akan membawamu. Geser juga tetap bisa. Perubahannya terlihat di pin berikutnya yang kamu buka.
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and it stays there on every pin. The change shows on the next pin you open.	Menambahkan tombol panah ke pin yang kamu buka untuk pin sebelum dan sesudahnya, ke tempat geser ke samping akan membawamu. Geser juga tetap bisa. Seret panah untuk memindahkannya ke mana saja, dan panah itu tetap di sana di setiap pin. Perubahannya terlihat di pin berikutnya yang kamu buka.
+# context: Plain arrows and Put the arrows back sit under Arrows on pin pages. An arrow can be dragged anywhere over the pin and stays there; Plain arrows draws them without the dark circle behind each one; Put the arrows back moves both back to the left and right edges. The last four are its toasts and summaries.
+Plain arrows	Panah polos
+Draws the arrows on pin pages without their dark circle, with a soft shadow so they still show on a white picture.	Menggambar panah di halaman pin tanpa lingkaran gelapnya, dengan bayangan lembut agar tetap terlihat di gambar putih.
+Put the arrows back	Kembalikan panah
+The arrows are back at the sides.	Panah sudah kembali ke samping.
+The arrows are already at the sides.	Panah sudah ada di samping.
+You moved an arrow. Tap to put both back at the sides of the pin.	Kamu memindahkan panah. Ketuk untuk mengembalikan keduanya ke samping pin.
+Both arrows sit at the sides of the pin. Drag one on a pin page to move it.	Kedua panah ada di samping pin. Seret salah satunya di halaman pin untuk memindahkannya.
+# context: Volume buttons change pins, a switch under the arrows rows on the Interface page. With it on, volume down shows the next pin and volume up the one before, on a pin page and in View (the long-press full-screen picture); the phone's volume doesn't change there.
+Volume buttons change pins	Tombol volume mengganti pin
+On a pin you opened, and in View, volume down goes to the next pin and volume up to the one before. While it's on, the volume buttons don't change the volume there, videos included. Everywhere else they work as always.	Di pin yang kamu buka, dan di Lihat, tombol volume turun pindah ke pin berikutnya dan volume naik ke pin sebelumnya. Selama ini aktif, tombol volume tidak mengubah volume di sana, termasuk video. Di tempat lain tombolnya bekerja seperti biasa.
 Full-size profile photos	Foto profil ukuran penuh
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Ketuk foto profil seseorang di profilnya untuk melihatnya dalam ukuran penuh. Pinterest sudah melakukan ini untuk sebagian akun. Perubahannya terlihat di profil berikutnya yang kamu buka.
 Best video quality	Kualitas video terbaik
@@ -1062,7 +1097,11 @@ Transparent gesture bar	Bilah gestur transparan
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah gestur atau tombol navigasi di bagian bawah layar. Pinterest sudah melakukan ini untuk sebagian akun. Bilah bawahnya bergeser naik agar tidak menutupi bilah gestur. Perubahan berlaku saat Pinterest dimulai berikutnya.
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Bilah status transparan
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Pin yang dibuka bisa digulir hingga ke bawahnya. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
+# context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
+Pins scroll under the status bar	Pin bergulir ke bawah bilah status
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Strip gestur hitam
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Dalam mode gelap, mewarnai strip di balik bilah gestur atau tombol navigasi menjadi hitam pekat setelah logo pembuka Pinterest hilang. Jika hanya Bilah bawah hitam yang aktif, strip itu tetap berwarna Pinterest. Mode terang tetap seperti biasa.
@@ -1087,3 +1126,9 @@ Turns down Pinterest's how-to tips, like the hint on the Save button, the first-
 # context: a switch on the Interface page under Hide tips and tooltips, from the Hide pop-up banners patch. It turns down just one tip, the save-for-later hint Pinterest shows on its Save button (Pinterest's own Save label), and leaves every other tip alone. The title also names this part of the patch in a build report and the settings import preview.
 Hide Save button hint	Sembunyikan petunjuk tombol Simpan
 Only the save-for-later hint Pinterest shows on the Save button is turned down. Every other tip keeps showing. A hint that's already open stays.	Hanya petunjuk simpan untuk nanti yang ditampilkan Pinterest di tombol Simpan yang ditolak. Tips lainnya tetap muncul. Petunjuk yang sudah terbuka tetap ada.
+# context: a switch on the Interface page under Board order when saving, from the Board order when saving patch. Some Save taps in Pinterest put the pin straight on the user's profile without showing the Save to sheet (the list of boards); with this on, those taps open the sheet so the user picks a board. The sheet's Profile row is Pinterest's own row that saves to the profile. The title also names this part of the patch in a build report and the settings import preview.
+Always ask for a board	Selalu tanyakan papan
+A Save that Pinterest would send straight to your profile opens the Save to sheet instead, so you pick the board. The sheet's own Profile row still saves to your profile. The change shows the next time you save a pin.	Simpan yang akan dikirim Pinterest langsung ke profilmu kini membuka lembar Simpan, jadi kamu yang memilih papannya. Baris Profil di lembar itu tetap menyimpan ke profilmu. Perubahannya terlihat saat kamu menyimpan pin berikutnya.
+# context: a switch on the Feed page under Hide pins from people you've blocked, from the Filter feed patch. Pinterest's board tabs are "Make it yours" or "More ideas" (Pinterest's suggested pins) and "All saves" (the pins in the board). A per-board Pinterest option, "Show recommendations first", opens a board on the suggestions tab; with this on, boards open on All saves. "All saves" and "Show recommendations first" are Pinterest's own labels (board_tabs_saves_tab_title, board_options_default_tab_setting_title). The title also names this part of the patch in a build report and the settings import preview.
+Open boards on All saves	Buka papan di "Semua simpan"
+Boards open on All saves even when Pinterest's "Show recommendations first" is on for them, so its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your account. The change shows the next time you open a board.	Papan terbuka di "Semua simpan" meski "Tampilkan rekomendasi lebih dahulu" dari Pinterest aktif untuknya, jadi sarannya tidak muncul lebih dulu. Tab ide tetap hanya satu ketukan, dan tidak ada yang berubah di akun Anda. Perubahan terlihat saat Anda membuka papan berikutnya.

@@ -651,7 +651,8 @@ public final class TranscriptTranslator {
             joined.append(seg.text);
         }
 
-        String source = TranscriptFetcher.lastSourceLang;
+        // Every segment of a batch still has the language of the caption track it came from.
+        String source = TranscriptSourceSelector.baseLanguage(segments.get(0).lang);
         //noinspection CharsetObjectCanBeUsed
         String encoded = URLEncoder.encode(joined.toString(), StandardCharsets.UTF_8.name());
 

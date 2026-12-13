@@ -11,6 +11,8 @@
 
 package app.zaxor.extension.photos;
 
+import app.zaxor.aurora.AuroraFlagLabStore;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -70,6 +72,16 @@ public final class PhotosSettings {
     public static final String KEY_SCREENSHOT_EXPIRE_DAYS = "photos_screenshot_expire_days";
     public static final String KEY_PHOTO_TAGS_JSON = "photos_offline_tags_json";
     public static final String KEY_GEO_AUTO_STAMP = "photos_geo_auto_stamp";
+    public static final String KEY_LAB_UDON_MAGIC = "photos_lab_udon_magic";
+    public static final String KEY_LAB_FONDUE_KEPLER = "photos_lab_fondue_kepler";
+    public static final String KEY_LAB_VIDEO_AUDIO_AI = "photos_lab_video_audio_ai";
+    public static final String KEY_LAB_HDR_PRO_TONE = "photos_lab_hdr_pro_tone";
+    public static final String KEY_LAB_ASK_PHOTOS_EXT = "photos_lab_ask_photos_ext";
+    public static final String KEY_LAB_FACE_RETOUCH_CROP = "photos_lab_face_retouch_crop";
+    public static final String KEY_LAB_VIDEO_PRO_BOOST = "photos_lab_video_pro_boost";
+    public static final String KEY_LAB_TIMELINE_FACE_UI = "photos_lab_timeline_face_ui";
+    public static final String KEY_DOCK_STYLE = "photos_dock_style";
+    public static final String KEY_STORY_TYPOGRAPHY = "photos_story_typography";
     public static final String KEY_GEO_PRESERVE_ON_EXPORT = "photos_geo_preserve_on_export";
     public static final String KEY_GEO_PIN_LAT = "photos_geo_pin_lat";
     public static final String KEY_GEO_PIN_LON = "photos_geo_pin_lon";
@@ -138,6 +150,14 @@ public final class PhotosSettings {
         bools.add(KEY_BACKUP_CHARGING_ONLY);
         bools.add(KEY_BACKUP_BLOCK_METERED_ROAMING);
         bools.add(KEY_GEO_AUTO_STAMP);
+        bools.add(KEY_LAB_UDON_MAGIC);
+        bools.add(KEY_LAB_FONDUE_KEPLER);
+        bools.add(KEY_LAB_VIDEO_AUDIO_AI);
+        bools.add(KEY_LAB_HDR_PRO_TONE);
+        bools.add(KEY_LAB_ASK_PHOTOS_EXT);
+        bools.add(KEY_LAB_FACE_RETOUCH_CROP);
+        bools.add(KEY_LAB_VIDEO_PRO_BOOST);
+        bools.add(KEY_LAB_TIMELINE_FACE_UI);
         bools.add(KEY_GEO_PRESERVE_ON_EXPORT);
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             String key = "feat_" + f.id;
@@ -187,6 +207,7 @@ public final class PhotosSettings {
         if (context == null) return;
         Context app = context.getApplicationContext();
         appContext = app != null ? app : context;
+        AuroraFlagLabStore.registerContext(appContext);
         if (prefs != null) return;
         try {
             prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -666,6 +687,46 @@ public final class PhotosSettings {
         SharedPreferences sp = prefs;
         if (sp != null) {
             sp.edit().putBoolean(KEY_GEO_AUTO_STAMP, enabled).apply();
+        }
+    }
+
+    public static boolean isLabEnabled(String key) {
+        if (key == null) return false;
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(key, true);
+    }
+
+    public static void setLabEnabled(String key, boolean enabled) {
+        if (key == null) return;
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(key, enabled).apply();
+        }
+    }
+
+    public static String getDockStyle() {
+        SharedPreferences sp = prefs;
+        String v = sp != null ? sp.getString(KEY_DOCK_STYLE, "stock") : "stock";
+        return v != null ? v : "stock";
+    }
+
+    public static void setDockStyle(String style) {
+        SharedPreferences sp = prefs;
+        if (sp != null && style != null) {
+            sp.edit().putString(KEY_DOCK_STYLE, style).apply();
+        }
+    }
+
+    public static String getStoryTypography() {
+        SharedPreferences sp = prefs;
+        String v = sp != null ? sp.getString(KEY_STORY_TYPOGRAPHY, "system") : "system";
+        return v != null ? v : "system";
+    }
+
+    public static void setStoryTypography(String mode) {
+        SharedPreferences sp = prefs;
+        if (sp != null && mode != null) {
+            sp.edit().putString(KEY_STORY_TYPOGRAPHY, mode).apply();
         }
     }
 

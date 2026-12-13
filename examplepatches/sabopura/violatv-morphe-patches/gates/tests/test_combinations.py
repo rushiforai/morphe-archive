@@ -53,6 +53,17 @@ class Groups(unittest.TestCase):
         self.assertEqual(1, len(found))
         self.assertEqual(["class LA;", "code Shared"], found[0]["shared"])
 
+    def test_a_small_group_needing_full_combinations_is_not_downgraded_into_a_large_3wise_group(self):
+        # A 4-switch group needs all 2^4=16 combinations; absorbing it into an 8-switch group (> FULL=6)
+        # would drop it to 3-wise only!
+        big = [f"f.{i}" for i in range(8)]
+        small = big[:4]
+        things = [{"kind": "resource", "name": "big_box", "features": big},
+                  {"kind": "method", "name": "LA;->m()V", "features": small}]
+        found = interactions.groups(things)
+        self.assertEqual(2, len(found))
+        self.assertIn(small, [g["features"] for g in found])
+
     def test_dispatchers_and_previews_make_no_group(self):
         things = [{"kind": "dispatch", "name": "core.player_hooks", "features": ["a.x", "b.y", "c.z"]},
                   {"kind": "preview", "name": "ChatSample", "features": ["a.x", "b.y", "c.z"]}]

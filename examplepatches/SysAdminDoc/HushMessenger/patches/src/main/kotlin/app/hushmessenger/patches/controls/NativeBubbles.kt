@@ -1,5 +1,6 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.coexist.poolString
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -26,8 +27,8 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal const val BUBBLE_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
-/** The specifier of the bubble rollout read as 588 numbers it (587 read 36311994277695516, 586 36311998572662839). Each release renumbers it, and no other is accepted. */
-internal const val BUBBLE_ROLLOUT = 36311959917957240L
+/** The specifier of the bubble rollout read as 590 numbers it (589 read 36311955622989941, 588 36311959917957240). Each release renumbers it, and no other is accepted. */
+internal const val BUBBLE_ROLLOUT = 36311955622989878L
 internal const val BUBBLE_ACTIVITY = "com.facebook.messaging.msys.thread.bubbles.activity.StaxThreadViewBubblesActivity"
 internal const val NATIVE_BUBBLE_ROUTES = "$HOST_SCREENS->nativeBubbleRoutes()Z"
 internal const val NATIVE_BUBBLE_METADATA = "hush.native_bubble_routes"
@@ -45,18 +46,21 @@ private fun Instruction.calls(vararg registers: Int) = this is FiveRegisterInstr
     registerCount == registers.size && listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount) == registers.toList()
 private fun bubbleChanged(): Nothing = throw PatchException("Messenger controls: the native bubble gate differs from the tested build")
 
+/** How 590 reads each of the gate's holders: one field, its value, then a null check on that value. */
+private val HOLDER_FETCH = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC)
+
 /** A00's SDK 30 and low-memory checks must remain stock whenever no verified native override is selected. */
 internal fun Method.validateBubbleEligibility() {
     val c = bubbleCode()
-    val opcodes = listOf(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
-        Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN)
+    val opcodes = listOf(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT) + HOLDER_FETCH + listOf(Opcode.CHECK_CAST,
+        Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN)
     if (hookId() !in activeProfile.hooks.getValue("bubbles") || AccessFlags.STATIC.isSet(accessFlags) ||
         bubbleParameters().isNotEmpty() || returnType != "Z" || implementation?.registerCount != 3 ||
         implementation?.tryBlocks?.isNotEmpty() == true || c.map { it.opcode } != opcodes ||
         c[0].bubbleRef() != "Landroid/os/Build\$VERSION;->SDK_INT:I" || c[0].bubbleRegister() != 1 ||
         (c[1] as? NarrowLiteralInstruction)?.narrowLiteral != 30 || c[1].bubbleRegister() != 0 ||
         (c[2] as? TwoRegisterInstruction)?.let { it.registerA != 1 || it.registerB != 0 } != false ||
+        c[5].bubbleRegister() != 0 || !c[6].calls(0) ||
         !c.jumpsTo(2, 13) || c[7].bubbleRef() != "Landroid/app/ActivityManager;" ||
         c[8].bubbleRef() != "Landroid/app/ActivityManager;->isLowRamDevice()Z" || !c[8].calls(0) ||
         c[9].bubbleRegister() != 0 || c[10].bubbleRegister() != 0 || !c.jumpsTo(10, 13) ||
@@ -65,76 +69,44 @@ internal fun Method.validateBubbleEligibility() {
         c[13].bubbleRegister() != 0 || c[14].bubbleRegister() != 0) bubbleChanged()
 }
 
-private val CALLED_ELIGIBILITY = listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ)
-private val INLINE_ELIGIBILITY = listOf(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
-    Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ)
-private val LAZY_CONFIG = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT)
-private val NUMBERED_CONFIG = listOf(Opcode.CONST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST)
+/** The mode gate's rollout answer, moved into v0 right before it's returned. */
+private const val BUBBLE_ROLLOUT_ANSWER = 23
+/** The gate's false return, where every early branch lands. */
+private const val BUBBLE_MODE_FALSE = 25
 
-/** 586's family B arm64 builds copy A00's SDK 30 and low-memory checks into the mode gate and fetch the config by number. */
-internal fun Method.inlinesBubbleEligibility() = bubbleCode().size == 35
-
-/** Both false branches precede the rollout read. Never override the account capability or either return. */
+/**
+ * Both false branches precede the rollout read. Never override the account capability or either return. Every 590 build
+ * calls A00 here (586's family B copied its checks in and is gone).
+ */
 internal fun Method.validateNativeBubbleMode() {
     val c = bubbleCode()
-    val inline = inlinesBubbleEligibility()
-    // e and f are how far the inlined eligibility, then the numbered config fetch, push everything after them.
-    val e = if (inline) 8 else 0
-    val f = if (inline) 10 else 0
-    val last = 24 + f
-    val opcodes = listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC) + (if (inline) INLINE_ELIGIBILITY else CALLED_ELIGIBILITY) +
-        listOf(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
-            Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
-            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE) + (if (inline) NUMBERED_CONFIG else LAZY_CONFIG) +
-        listOf(Opcode.CONST_WIDE, Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN)
+    val last = BUBBLE_MODE_FALSE
+    val opcodes = listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ) +
+        HOLDER_FETCH + listOf(Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ) +
+        HOLDER_FETCH + listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_WIDE, Opcode.CHECK_CAST,
+            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN)
     val eligibility = activeProfile.hooks.getValue("bubbles").single()
     if (hookId() !in activeProfile.hooks.getValue("bubble_mode") || AccessFlags.STATIC.isSet(accessFlags) ||
         returnType != "Z" || bubbleParameters() != listOf(BUBBLE_SESSION) || implementation?.registerCount != 5 ||
         implementation?.tryBlocks?.isNotEmpty() == true || c.map { it.opcode } != opcodes ||
         c[0].bubbleRegister() != 2 || (c[0] as? NarrowLiteralInstruction)?.narrowLiteral != 0 || !c[1].calls(4, 2) ||
-        (if (inline) !c.inlineEligibility(definingClass, eligibility, last) else c[2].bubbleRef() != eligibility ||
-            !c[2].calls(3) || c[3].bubbleRegister() != 0 || c[4].bubbleRegister() != 0 || !c.jumpsTo(4, last)) ||
-        c[9 + e].bubbleRef() != activeProfile.bubbleCapabilityGetter.substringBefore("->") || c[9 + e].bubbleRegister() != 1 ||
-        c[10 + e].bubbleRegister() != 0 || (c[10 + e] as? NarrowLiteralInstruction)?.narrowLiteral != 28 ||
-        c[11 + e].bubbleRef() != activeProfile.bubbleCapabilityGetter || !c[11 + e].calls(1, 4, 0) ||
-        c[12 + e].bubbleRegister() != 0 || c[13 + e].bubbleRegister() != 0 || !c.jumpsTo(13 + e, last) ||
-        (if (inline) !c.numberedConfig(17 + e) else c[18].bubbleRegister() != 2) || c[19 + f].bubbleRegister() != 0 ||
-        (c[19 + f] as? WideLiteralInstruction)?.wideLiteral != BUBBLE_ROLLOUT ||
-        c[20 + f].bubbleRegister() != 2 || c[20 + f].bubbleRef() != MOBILE_CONFIG ||
-        c[21 + f].bubbleRef() != activeProfile.bubbleRolloutGetter || !c[21 + f].calls(2, 0, 1) ||
-        c[22 + f].bubbleRegister() != 0 || c[23 + f].bubbleRegister() != 0 || c[last].bubbleRegister() != 2) bubbleChanged()
-}
-
-/** The copy reads the same holder as A00, which sits beside this gate, and both of its false branches return v2. */
-private fun List<Instruction>.inlineEligibility(owner: String, eligibility: String, last: Int): Boolean {
-    val holder = (get(5) as? ReferenceInstruction)?.reference as? FieldReference
-    return eligibility.substringBefore("->") == owner && get(2).bubbleRef() == "Landroid/os/Build\$VERSION;->SDK_INT:I" &&
-        get(2).bubbleRegister() == 1 && (get(3) as? NarrowLiteralInstruction)?.narrowLiteral == 30 && get(3).bubbleRegister() == 0 &&
-        (get(4) as? TwoRegisterInstruction)?.let { it.registerA == 1 && it.registerB == 0 } == true && jumpsTo(4, last) &&
-        holder?.definingClass == owner && (get(5) as? TwoRegisterInstruction)?.let { it.registerA == 0 && it.registerB == 3 } == true &&
-        get(9).bubbleRef() == "Landroid/app/ActivityManager;" && get(9).bubbleRegister() == 0 &&
-        get(10).bubbleRef() == "Landroid/app/ActivityManager;->isLowRamDevice()Z" && get(10).calls(0) &&
-        get(11).bubbleRegister() == 0 && get(12).bubbleRegister() == 0 && jumpsTo(12, last)
-}
-
-/** const v0, n; invoke-static {v0}, (I)Object; move-result-object v2; check-cast v2. */
-private fun List<Instruction>.numberedConfig(at: Int): Boolean {
-    val fetch = (get(at + 1) as? ReferenceInstruction)?.reference as? MethodReference
-    return get(at).bubbleRegister() == 0 && get(at + 1).calls(0) && fetch?.parameterTypes?.map { it.toString() } == listOf("I") &&
-        fetch.returnType == "Ljava/lang/Object;" && get(at + 2).bubbleRegister() == 2 && get(at + 3).bubbleRegister() == 2
+        c[2].bubbleRef() != eligibility || !c[2].calls(3) || c[3].bubbleRegister() != 0 || c[4].bubbleRegister() != 0 ||
+        !c.jumpsTo(4, last) || c[7].bubbleRegister() != 1 || !c[8].calls(1) ||
+        c[9].bubbleRef() != activeProfile.bubbleCapabilityGetter.substringBefore("->") || c[9].bubbleRegister() != 1 ||
+        c[10].bubbleRegister() != 0 || (c[10] as? NarrowLiteralInstruction)?.narrowLiteral != 28 ||
+        c[11].bubbleRef() != activeProfile.bubbleCapabilityGetter || !c[11].calls(1, 4, 0) ||
+        c[12].bubbleRegister() != 0 || c[13].bubbleRegister() != 0 || !c.jumpsTo(13, last) ||
+        c[16].bubbleRegister() != 0 || !c[17].calls(0) || c[19].bubbleRegister() != 2 || c[20].bubbleRegister() != 0 ||
+        (c[20] as? WideLiteralInstruction)?.wideLiteral != BUBBLE_ROLLOUT ||
+        c[21].bubbleRegister() != 2 || c[21].bubbleRef() != MOBILE_CONFIG ||
+        c[22].bubbleRef() != activeProfile.bubbleRolloutGetter || !c[22].calls(2, 0, 1) ||
+        c[BUBBLE_ROLLOUT_ANSWER].bubbleRegister() != 0 || c[24].bubbleRegister() != 0 || c[last].bubbleRegister() != 2) bubbleChanged()
 }
 
 internal fun MutableMethod.injectNativeBubbleMode() {
     validateNativeBubbleMode()
-    val inline = inlinesBubbleEligibility()
     // The account check has already returned false if unavailable. Only its later rollout result is changed.
-    addInstructions(if (inline) 33 else 23, "invoke-static {v0}, $SETTINGS->nativeBubbleRollout(Z)Z\nmove-result v0")
-    // A00 answers true while Android bubbles are picked. The inlined copy of it skips to the account check the same way.
-    if (inline) addInstructionsWithLabels(2, """
-        invoke-static {}, $SETTINGS->enableBubbles()Z
-        move-result v0
-        if-nez v0, :bubble_eligible
-    """.trimIndent(), ExternalLabel("bubble_eligible", getInstruction(13)))
+    addInstructions(BUBBLE_ROLLOUT_ANSWER + 1, "invoke-static {v0}, $SETTINGS->nativeBubbleRollout(Z)Z\nmove-result v0")
     addInstructionsWithLabels(0, """
         invoke-static {}, $SETTINGS->forceChatHeads()Z
         move-result v0
@@ -210,12 +182,32 @@ private fun Method.bubbleGateHelper(gate: String): Boolean {
         c[4].bubbleRef() == gate && c[4].calls(0, 1) && c[5].bubbleRegister() == 0 && c[6].bubbleRegister() == 0
 }
 
-/** The shortcut builder names its ID through a static (ThreadKey)String helper that does. */
+private val BUBBLE_POOL_KEYS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+
+/**
+ * The strings a body reads out of Redex string pools: a constant key loaded just before a static (I)String lookup that
+ * takes only it, answered from the pool's own switch.
+ */
+private fun List<Instruction>.bubblePoolStrings(byType: Map<String, ClassDef>): List<String> = indices.mapNotNull { at ->
+    val lookup = this[at] as? FiveRegisterInstruction ?: return@mapNotNull null
+    val ref = (lookup as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+    if (lookup.opcode != Opcode.INVOKE_STATIC || lookup.registerCount != 1 || ref.returnType != "Ljava/lang/String;" ||
+        ref.parameterTypes.map(CharSequence::toString) != listOf("I")) return@mapNotNull null
+    val key = getOrNull(at - 1)?.takeIf { it.opcode in BUBBLE_POOL_KEYS && (it as OneRegisterInstruction).registerA == lookup.registerC }
+        as? NarrowLiteralInstruction ?: return@mapNotNull null
+    val pool = byType[ref.definingClass]?.methods?.singleOrNull { it.hookId() == ref.toString() } ?: return@mapNotNull null
+    poolString(pool, key.narrowLiteral)
+}
+
+/**
+ * The shortcut builder names its ID through a static (ThreadKey)String helper that does. 589's helper reads the
+ * "thread_shortcut_" prefix out of a string pool instead of loading it.
+ */
 private fun List<Instruction>.namesThreadShortcut(byType: Map<String, ClassDef>) =
     any { i -> i.opcode == Opcode.INVOKE_STATIC && ((i as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
         ref.parameterTypes.map(CharSequence::toString) == listOf("Lcom/facebook/messaging/model/threadkey/ThreadKey;") &&
             ref.returnType == "Ljava/lang/String;" && byType[ref.definingClass]?.methods?.singleOrNull { it.hookId() == ref.toString() }
-                ?.bubbleCode()?.any { it.bubbleRef() == "thread_shortcut_" } == true
+                ?.bubbleCode()?.let { helper -> helper.any { it.bubbleRef() == "thread_shortcut_" } || "thread_shortcut_" in helper.bubblePoolStrings(byType) } == true
     } == true }
 
 /** Discover only existing, connected host routes; these methods are inspected, never rewritten. */

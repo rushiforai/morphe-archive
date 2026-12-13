@@ -91,7 +91,7 @@ class CommunityInboxTest {
         val contract = assertNotNull(findCommunityInbox(communityInboxFixture()))
         val render = contract.render as MutableMethod
         val at = render.communityReadSite(contract.capturedScope)
-        assertEquals(63, at)
+        assertEquals(60, at)
         injectCommunityInbox(contract, render, communityStub(JOINED_COMMUNITY_ROW), communityStub(MAIN_INBOX_SCOPE))
         val code = body(render)
         val filter = code[at + 3] as FiveRegisterInstruction
@@ -106,7 +106,7 @@ class CommunityInboxTest {
         // v0 is scratch only because the closure writes it again before the sink reads it.
         val live = communityInboxFixture()
         val liveRender = assertNotNull(findCommunityInbox(live)).render as MutableMethod
-        liveRender.replaceInstruction(70, "nop")
+        liveRender.replaceInstruction(67, "nop")
         assertNull(findCommunityInbox(live))
     }
 
@@ -156,13 +156,13 @@ class CommunityInboxTest {
         assertFailsWith<PatchException> { validateControls(mirroredControls(twice), setOf(COMMUNITY_INBOX)) }
     }
 
-    @Test fun theSecondListReadIsTakenOnlyAt63() {
-        assertNotNull(findCommunityInbox(communityInboxFixture(secondRead = 63)))
-        // 586 read the list at 60 (a getter call for the search icon flag). Every recorded build refuses a read elsewhere, and discovery fails before anything changes.
-        // A family B fixture moves its read at 76 by the same amount, so it lands at 75, 77 and 73.
+    @Test fun theSecondListReadIsTakenOnlyAt60() {
+        assertNotNull(findCommunityInbox(communityInboxFixture(secondRead = 60)))
+        // 588 read the list at 63 (the search icon flag asked inline). Every recorded build refuses a read elsewhere, and discovery fails before anything changes.
+        // A family B fixture moves its read at 76 by the same amount, so it lands at 75, 77 and 79.
         for (profile in listOf(SYNTHETIC_PROFILE, familyBProfile()) + controlProfiles.values.toSet()) {
             activeProfile = profile
-            for (secondRead in listOf(62, 64, 60)) {
+            for (secondRead in listOf(59, 61, 63)) {
                 val classes = communityInboxFixture(secondRead = secondRead)
                 val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
                 assertNull(findCommunityInbox(classes), "read at $secondRead")
@@ -492,7 +492,8 @@ class CommunityInboxTest {
                 Opcode.SGET_OBJECT -> registers[one!!.registerA] = statics[ref.toString()]
                 Opcode.SPUT_OBJECT -> statics[ref.toString()] = registers[one!!.registerA]
                 Opcode.CONST_4 -> registers[one!!.registerA] = (i as NarrowLiteralInstruction).narrowLiteral
-                Opcode.CONST_STRING -> registers[one!!.registerA] = (ref as StringReference).string
+                // 589's string pool puts the predicate's literal past 65535, so it loads with the jumbo form.
+                Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> registers[one!!.registerA] = (ref as StringReference).string
                 Opcode.MONITOR_ENTER, Opcode.MONITOR_EXIT -> Unit
                 Opcode.GOTO -> next = c.branchTarget(at)
                 Opcode.IF_EQZ -> if (registers[one!!.registerA] == null || registers[one.registerA] == false || registers[one.registerA] == 0) next = c.branchTarget(at)

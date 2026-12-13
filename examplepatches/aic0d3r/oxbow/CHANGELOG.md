@@ -4,6 +4,26 @@ All notable changes to Oxbow are documented in this file. Oxbow is a fork of
 [FeurStagram](https://github.com/jean-voila/FeurStagram); its history before the fork is
 kept below, unchanged.
 
+## Oxbow v458-0-0-58-163, patch bundle 1.3.6
+
+### Added
+- **Mark as seen for a single story in Ghost mode.** When hiding story views is on, the story
+  menu now includes a Mark as seen row so you can send a view receipt for just that story without
+  turning Ghost mode off.
+
+### Changed
+- **Based on Instagram 458.0.0.58.163.** All patches apply to it, including Download media with
+  Instagram 458's obfuscated model names.
+- **Response-layer filtering for blocked content.** Oxbow now empties blocked content lists as
+  JSON responses arrive instead of failing requests at the network layer. Blocked feeds no longer
+  trigger error retries, and post captions stay visible when comments are off.
+- **Contacts and location pre-prompts stay quiet.** Popup hiding now skips Instagram's contacts
+  sync modal and extra location pre-prompt without breaking normal permission dialogs.
+- **Readable release notes in the app and Morphe Manager.** The What's new card renders bold text
+  and hanging bullets, and release notes stay on single lines in Morphe Manager.
+- **Quieter GitHub star prompt.** Once you tap Star on GitHub it does not show up again; first-time
+  users get a single prompt four days after installing.
+
 ## Oxbow v456-1-0-56-78, patch bundle 1.3.5
 
 ### Fixed

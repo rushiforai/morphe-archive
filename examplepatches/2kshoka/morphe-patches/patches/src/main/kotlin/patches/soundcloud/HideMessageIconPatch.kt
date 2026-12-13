@@ -31,6 +31,7 @@ val hideMessageIconPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(soundcloud)
+    category(INTERFACE)
     dependsOn(originalInput)
 
     execute {

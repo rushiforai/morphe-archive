@@ -746,6 +746,123 @@ internal fun MutableMethod.guardObjectReturnStaticOrEmptyList(
     )
 }
 
+/**
+ * Guards every site consuming [needle] inside an object-returning Dalvik method behind
+ * `LocketPatchesSettings.isActive(featureId)`, returning [staticFieldDescriptor] or
+ * `Collections.emptyList()` without touching sibling `switch` branches in R8-merged lambdas.
+ *
+ * Handles both:
+ * 1. Inline `const-string` inside a `switch` case (e.g. `mo1.invoke` case 5): guards right before
+ *    the `const-string` using its destination register as scratch.
+ * 2. D8/R8-hoisted `const-string` placed BEFORE `packed-switch`/`sparse-switch` when two cases
+ *    share the same SQL literal (e.g. `ig6.invoke` cases 15 & 16): resolves every post-switch
+ *    1-arg `(Ljava/lang/String;)` invoke consuming that register and guards right before each call,
+ *    reloading `const-string` on the fallthrough path so sibling switch cases stay 100% untouched.
+ */
+internal fun MutableMethod.guardObjectReturnAtStringMatch(
+    featureId: String,
+    needle: String,
+    staticFieldDescriptor: String?,
+): Int {
+    val insns = implementation?.instructions?.toList() ?: return 0
+    val firstSwitchIdx = insns.indexOfFirst {
+        it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH
+    }
+    val stringIndices = insns.indices.filter { idx ->
+        val insn = insns[idx]
+        (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == needle
+    }
+    if (stringIndices.isEmpty()) {
+        return 0
+    }
+
+    // Pairs of (insertIndex, scratchRegister, reloadNeedleOnFallthrough)
+    val sites = mutableListOf<Triple<Int, Int, Boolean>>()
+    for (strIdx in stringIndices) {
+        val strReg = (insns[strIdx] as? OneRegisterInstruction)?.registerA ?: continue
+        if (strReg !in 0..255) {
+            continue
+        }
+        if (firstSwitchIdx >= 0 && strIdx < firstSwitchIdx) {
+            // D8/R8 hoisted the shared SQL string before the switch dispatcher: guard each post-switch
+            // call site that passes `strReg` as its single String argument (e.g. SQLiteConnection.prepare(String)).
+            var regReassignedInCase = false
+            for (i in (firstSwitchIdx + 1) until insns.size) {
+                val insn = insns[i]
+                if (insn.opcode == Opcode.RETURN_OBJECT ||
+                    insn.opcode == Opcode.RETURN_VOID ||
+                    insn.opcode == Opcode.RETURN ||
+                    insn.opcode == Opcode.RETURN_WIDE ||
+                    insn.opcode == Opcode.THROW ||
+                    insn.opcode == Opcode.GOTO ||
+                    insn.opcode == Opcode.GOTO_16 ||
+                    insn.opcode == Opcode.GOTO_32
+                ) {
+                    regReassignedInCase = false
+                    continue
+                }
+                val isInvoke = insn.opcode == Opcode.INVOKE_INTERFACE ||
+                    insn.opcode == Opcode.INVOKE_VIRTUAL ||
+                    insn.opcode == Opcode.INVOKE_INTERFACE_RANGE ||
+                    insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+                if (isInvoke && !regReassignedInCase) {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (ref != null && ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() == "Ljava/lang/String;"
+                    ) {
+                        val argReg = when (insn) {
+                            is FiveRegisterInstruction -> if (insn.registerCount >= 2) insn.registerD else -1
+                            is RegisterRangeInstruction -> if (insn.registerCount >= 2) insn.startRegister + 1 else -1
+                            else -> -1
+                        }
+                        if (argReg == strReg) {
+                            sites.add(Triple(i, strReg, true))
+                            continue
+                        }
+                    }
+                }
+                if (insn is OneRegisterInstruction && insn.registerA == strReg && insn.opcode.setsRegister()) {
+                    regReassignedInCase = true
+                }
+            }
+        } else {
+            sites.add(Triple(strIdx, strReg, false))
+        }
+    }
+
+    if (sites.isEmpty()) {
+        return 0
+    }
+
+    var guarded = 0
+    for ((idx, reg, reloadNeedle) in sites.sortedByDescending { it.first }) {
+        val regName = smaliRegisterName(reg)
+        val label = ":cond_stock_str_$idx"
+        val loadExpr = if (staticFieldDescriptor != null) {
+            "sget-object $regName, $staticFieldDescriptor"
+        } else {
+            "invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;\nmove-result-object $regName"
+        }
+        val escapedNeedle = needle.replace("\\", "\\\\").replace("\"", "\\\"")
+        val reloadExpr = if (reloadNeedle) "\nconst-string $regName, \"$escapedNeedle\"" else ""
+        addInstructions(
+            idx,
+            """
+                const-string $regName, "$featureId"
+                invoke-static/range {$regName .. $regName}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                move-result $regName
+                if-eqz $regName, $label
+                $loadExpr
+                return-object $regName
+                $label$reloadExpr
+            """.trimIndent(),
+        )
+        guarded++
+    }
+    return guarded
+}
+
 /** Guards an array-returning Dalvik method to return a zero-length [arrayType] when [featureId] is active. */
 internal fun MutableMethod.guardEmptyArrayReturnEarly(featureId: String, arrayType: String) {
     if (localRegisterCount() < 1) {

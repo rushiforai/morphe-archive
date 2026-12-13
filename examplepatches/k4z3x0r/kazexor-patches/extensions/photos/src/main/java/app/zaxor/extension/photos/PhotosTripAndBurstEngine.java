@@ -251,7 +251,7 @@ public final class PhotosTripAndBurstEngine {
         StringBuilder sb = new StringBuilder(2048);
         String name = (trip != null && !trip.destinationLabel.isEmpty())
                 ? escapeXml(trip.destinationLabel)
-                : "Photos X0R Trip";
+                : "Photos Aurora Trip";
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append("<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n");
         sb.append(" <Document>\n");

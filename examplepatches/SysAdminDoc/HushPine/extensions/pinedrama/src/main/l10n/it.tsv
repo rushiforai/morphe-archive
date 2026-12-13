@@ -1420,7 +1420,6 @@ Save comments to Favorites	Salva i commenti nei Preferiti
 Comment sort and dislike styles	Ordinamento dei commenti e stili di Non mi piace
 Message bubble colors, Inbox archive and sharing to more chats	Colori delle bolle dei messaggi, archivio della Posta in arrivo e condivisione con più chat
 Visual search	Ricerca visiva
-AI Self	AI Self
 Long-press menu on every post	Menu a pressione prolungata su ogni post
 PineDrama's hold to speed up	Tieni premuto per accelerare di PineDrama
 PineDrama's background play and Auto scroll	Riproduzione in background e scorrimento automatico di PineDrama
@@ -1943,29 +1942,11 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Si può saltare con Nascondi i popup CAPTCHA
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Problemi? Disattiva Nascondi i popup CAPTCHA.
-# context: Inbox, the heading over the rows for messages someone unsent
-Unsent messages	Messaggi ritirati
-Keep unsent messages	Conserva i messaggi ritirati
-When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Quando qualcuno ritira un messaggio, resta nella tua chat invece di sparire. I messaggi che ritiri tu vengono comunque rimossi.
-# context: the status line under Keep unsent messages; %1$d is how many messages are kept
-Kept so far: %1$d	Conservati finora: %1$d
-Mark kept messages	Contrassegna i messaggi conservati
-Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Aggiunge (ritirato) dopo il testo di un messaggio conservato, così lo distingui dagli altri.
-# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
-(unsent)	(ritirato)
-# context: Inbox, the row that removes every kept message, and its toasts
-Clear kept messages	Elimina i messaggi conservati
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Rimuove tutti i messaggi conservati. Ogni chat mostra il consueto avviso di PineDrama che un messaggio è stato ritirato.
-Nothing has been kept	Non è stato conservato nulla
-Removing the kept messages	Rimozione dei messaggi conservati
-# context: toast after Clear kept messages removed them all; %1$d is how many
-Removed: %1$d	Rimossi: %1$d
-# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
-Some are still there. Open your Inbox, then try again.	Alcuni sono ancora lì. Apri la casella e riprova.
-# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
-PineDrama isn't ready. Open your Inbox first.	PineDrama non è pronto. Apri prima la Posta in arrivo.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok può vederlo. Usarlo potrebbe far bannare il tuo account.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
 Hide the share prompt after a like	Nascondi l'invito a condividere dopo un Mi piace
 Stop the bubble that asks you to share a video with friends after you like it.	Blocca il fumetto che ti chiede di condividere un video con gli amici dopo averlo messo mi piace.
+# context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
+Clean full screen	Schermo intero pulito
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	A schermo intero nasconde il conto alla rovescia del video successivo e il titolo sopra ogni nuovo episodio. In Vista pulita la barra in basso compare solo dopo un tocco sul video, e le barre di stato e di navigazione di Android si nascondono.

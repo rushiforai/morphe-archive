@@ -52,7 +52,7 @@ private val defaultCatalogLocaleOption = stringOption(
         "German (de)" to "de",
     ),
     title = "Default catalog locale",
-    description = "Locale tag sent on GraphQL/Falkor/manifest requests when 'Unlock catalog languages' is enabled in Netflix X0R.",
+    description = "Locale tag sent on GraphQL/Falkor/manifest requests when 'Unlock catalog languages' is enabled in Netflix Aurora.",
     required = true,
 ) { it in setOf("en-US", "en-GB", "ja", "ko", "zh-Hant", "fr", "es", "de") }
 

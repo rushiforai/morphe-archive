@@ -40,9 +40,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 internal const val SETTINGS = "Lapp/hushmessenger/extension/Settings;"
 internal const val IMMUTABLE_LIST = "Lcom/google/common/collect/ImmutableList;"
 private const val PEOPLE_JEWEL_KEY = "pymk_jewel_section_hidden"
-/** Only the People tab's suggestion handler starts this coroutine; the handler itself is obfuscated. */
-internal const val PEOPLE_TAB_FETCH = "Lcom/facebook/messaging/peopletab/segments/friendrequests/usecase/" +
-    "PeopleTabPYMKHandler\$fetchPymkSuggestions\$\$inlined\$CoroutineExceptionHandler\$1;"
+/**
+ * The People tab's load-more error handler keeps the obfuscated suggestion handler it reports for, the last thing its
+ * constructor takes (589 and 590; 590 moved the fetch coroutine out of the handler's own class).
+ */
+internal const val PEOPLE_TAB_LOAD_MORE = "Lcom/facebook/messaging/peopletab/segments/friendrequests/usecase/" +
+    "PeopleTabPYMKHandler\$loadMoreSuggestions\$\$inlined\$CoroutineExceptionHandler\$1;"
 /** The search screen's empty-state suggestions source logs under this name. */
 internal const val PEOPLE_SEARCH_SOURCE = "PeopleYouMayKnowSectionDataSource"
 /** The story viewer requests its page of suggested people under this query name. */
@@ -136,8 +139,8 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     captureLaunchers, launcherStarts, cameraUriChecks, internalFileOpens, galleryItemsShapes, galleryHandlerShapes,
     inboundCopies, tempFolderChecks, configHolders, playoutSwitches, playoutWriters, recordHandovers, recentMediaDetectors,
     attributionUploads, instantCaptures, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
-    ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageDebugStrings,
-    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
+    ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageTextColumns,
+    profileMenuBuilders, profileCallRows, recoveryCodeRows, secureStorageRenders, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
     searchResultSources, searchSectionTypes, aiChatLaunchers,
     storyTrayBuilders,
     messageSoundPickers,
@@ -156,11 +159,13 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue("ai_sticker_cell").addAll(findAiStickerCells(classes))
     found.getValue("ai_sticker_grid").addAll(findAiStickerGrids(classes))
     val peopleJewelKeys = findPeopleJewelKeys(classes)
+    val peopleTabHandlers = classes.filter { it.type == PEOPLE_TAB_LOAD_MORE }.flatMap { it.methods }
+        .filter { it.name == "<init>" }.mapNotNull { it.parameterTypes.lastOrNull()?.toString() }.toSet()
     val storyCardKeys = findStoryCardKeys(classes)
     resolveMessageGetterNames(classes)
     val stringTables = redexStringTables(classes)
     activeStringTables = stringTables
-    val scan = ControlScan(found, peopleJewelKeys, storyCardKeys, stringTables)
+    val scan = ControlScan(found, peopleJewelKeys, peopleTabHandlers, storyCardKeys, stringTables)
     for (cls in classes) {
         val original = cls.fields.firstOrNull { it.name == "__redex_internal_original_name" }
             ?.initialValue.let { (it as? StringEncodedValue)?.value }
@@ -264,6 +269,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(PHONE_ID_SYNC).addAll(findPhoneIdSync(classes))
     found.getValue(PASSKEY_LOGIN).addAll(findPasskeyLogin(classes))
     found.getValue(RECOVERY_CODE_ROW).addAll(findRecoveryCodeRow(classes))
+    found.getValue(SECURE_STORAGE_ROWS).addAll(findSecureStorageRows(classes))
     found.getValue(STORY_HOLD).addAll(findStoryHold(classes))
     found.getValue(CHAT_PREVIEW).addAll(findChatPreview(classes))
     found.getValue(CHAT_PREVIEW_SIZE).addAll(findChatPreviewSize(classes))
@@ -370,14 +376,52 @@ private fun findStoryCardKeys(classes: Iterable<ClassDef>): Set<String> = classe
             .map { (it as ReferenceInstruction).reference.toString() }
 }.toSet()
 
-/** The methods that write a message row's debug string, with its text, id and unsent fields. */
-internal val messageDebugStrings = MethodCheck {
-    val fields = listOf("text=", "message_id=", "is_unsent=").map(::StringMatch)
-    val test: MethodTest = { _, m -> fields.all { it.inCode(m) } }
+/** A CQL result-set column a message row getter reads, with the reader it calls and the type it returns. */
+private class MessageColumn(val column: Int, val reader: String, val returns: String)
+
+/*
+ * The columns behind the message row getters the unsent and message log hooks call. Through 589 the row's debug string
+ * (text=, message_id=, is_unsent= and the rest) named them; 590 dropped it. 589 and 590 number these columns the same,
+ * and only the message row reads longs from 68 and 74 and ints from 82 and 83 (the other CQL row family, which also reads
+ * a string from 70 and a boolean from 14, reads strings and nullable ints there).
+ */
+private val TEXT_COLUMN = MessageColumn(70, "getString", "Ljava/lang/String;")
+private val MESSAGE_COLUMNS = listOf(
+    TEXT_COLUMN,
+    MessageColumn(19, "getString", "Ljava/lang/String;"), // message id
+    MessageColumn(14, "getBoolean", "Z"), // unsent
+    MessageColumn(34, "getString", "Ljava/lang/String;"), // offline threading id
+    MessageColumn(74, "getLong", "J"), // time
+    MessageColumn(68, "getLong", "J"), // sender
+    MessageColumn(82, "getInteger", "I"), // content type
+    MessageColumn(83, "getInteger", "I"), // content subtype
+)
+
+/** An instance getter that returns one column of a CQL row: the result set, the column number, the reader, the return. */
+private fun Method.readsColumn(column: MessageColumn): Boolean {
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != column.returns ||
+        parameterTypes.map { it.toString() } != listOf("I")) return false
+    val code = implementation?.instructions?.toList() ?: return false
+    // Nine covers the id getter's null check and throw.
+    return code.size <= 9 && code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == column.column } &&
+        code.any { insn ->
+            insn.opcode == Opcode.INVOKE_INTERFACE &&
+                ((insn as ReferenceInstruction).reference as? DexMethodReference)
+                    ?.let { it.definingClass == CQL_RESULT_SET && it.name == column.reader } == true
+        }
+}
+
+/** The CQL row getters that read a message's text column, the way into the message row classes. */
+internal val messageTextColumns = MethodCheck {
+    val test: MethodTest = { _, m -> m.readsColumn(TEXT_COLUMN) }
     test
 }
 
-/** The getters the unsent hooks call on a message row, named by the row's debug string and the wrapper that serves it. */
+/**
+ * The getters the unsent and message log hooks call on a message row, named by the CQL columns the row classes read.
+ * The names are the row interface's, so the list wrapper that serves the same interface answers to them too. Every
+ * message row class has to agree on the interface and the names, or none are named and discovery stops.
+ */
 private fun resolveMessageGetterNames(classes: Iterable<ClassDef>) {
     messageTextGetterName = ""
     messageIdGetterName = ""
@@ -388,69 +432,23 @@ private fun resolveMessageGetterNames(classes: Iterable<ClassDef>) {
     messageContentTypeGetterName = ""
     messageContentSubtypeGetterName = ""
     messageRowInterface = ""
-    var rawText = ""
-    var rawId = ""
-    var rawUnsent = ""
-    var rawOtid = ""
-    var rawTimestamp = ""
-    var rawSender = ""
-    var rawContentType = ""
-    var rawContentSubtype = ""
-    var debugClass: ClassDef? = null
-    for ((cls, m) in messageDebugStrings.sites(classes)) {
-        // A class's first debug string is the only one read, and none once the text getter is named.
-        if (cls === debugClass) continue
-        if (rawText.isNotEmpty()) break
-        debugClass = cls
-        var lastRef: DexMethodReference? = null
-        for (insn in m.implementation!!.instructions) {
-            val ref = (insn as? ReferenceInstruction)?.reference ?: continue
-            if (insn.opcode == Opcode.INVOKE_INTERFACE && ref is DexMethodReference) {
-                lastRef = ref
-            } else if (ref is StringReference && lastRef != null) {
-                when (ref.string) {
-                    "text=" -> if (lastRef.returnType == "Ljava/lang/String;") { rawText = lastRef.name; lastRef = null }
-                    "message_id=" -> if (lastRef.returnType == "Ljava/lang/String;") { rawId = lastRef.name; lastRef = null }
-                    "is_unsent=" -> if (lastRef.returnType == "Z") { rawUnsent = lastRef.name; lastRef = null }
-                    "offline_threading_id=" -> if (lastRef.returnType == "Ljava/lang/String;") { rawOtid = lastRef.name; lastRef = null }
-                    "timestamp_ms=" -> if (lastRef.returnType == "J") { rawTimestamp = lastRef.name; lastRef = null }
-                    "sender_id=" -> if (lastRef.returnType == "J") { rawSender = lastRef.name; lastRef = null }
-                    "message_content_type=" -> if (lastRef.returnType == "I") { rawContentType = lastRef.name; lastRef = null }
-                    "message_content_subtype=" -> if (lastRef.returnType == "I") { rawContentSubtype = lastRef.name; lastRef = null }
-                }
-            }
+    val rows = messageTextColumns.sites(classes).map { it.first }.distinct().mapNotNull { cls ->
+        if (cls.interfaces.size != 1) return@mapNotNull null
+        val names = MESSAGE_COLUMNS.map { column ->
+            cls.methods.filter { it.readsColumn(column) }.map { it.name }.singleOrNull() ?: return@mapNotNull null
         }
-    }
-    if (rawText.isNotEmpty()) {
-        messageTextGetterName = rawText
-        messageIdGetterName = rawId
-        messageIsUnsentGetterName = rawUnsent
-        messageOtidGetterName = rawOtid
-        for (wrapperCls in classes) {
-            if (!wrapperCls.isRowWrapper()) continue
-            fun resolve(raw: String, ret: String): String {
-                if (wrapperCls.methods.any { it.name == raw && it.returnType == ret && it.parameterTypes == listOf("I") }) return raw
-                return wrapperCls.methods.firstOrNull { wm ->
-                    wm.returnType == ret && wm.parameterTypes == listOf("I") &&
-                        wm.implementation?.instructions?.any { insn ->
-                            insn.opcode == Opcode.INVOKE_INTERFACE &&
-                                ((insn as? ReferenceInstruction)?.reference as? DexMethodReference)?.name == raw
-                        } == true
-                }?.name ?: raw
-            }
-            messageTextGetterName = resolve(rawText, "Ljava/lang/String;")
-            messageIdGetterName = resolve(rawId, "Ljava/lang/String;")
-            messageIsUnsentGetterName = resolve(rawUnsent, "Z")
-            if (rawOtid.isNotEmpty()) messageOtidGetterName = resolve(rawOtid, "Ljava/lang/String;")
-            if (rawTimestamp.isNotEmpty()) messageTimestampGetterName = resolve(rawTimestamp, "J")
-            if (rawSender.isNotEmpty()) messageSenderGetterName = resolve(rawSender, "J")
-            if (rawContentType.isNotEmpty()) messageContentTypeGetterName = resolve(rawContentType, "I")
-            if (rawContentSubtype.isNotEmpty()) messageContentSubtypeGetterName = resolve(rawContentSubtype, "I")
-            // The debug writer reads each item, while encrypted chats' CQL rows serve the row interface the wrapper does.
-            messageRowInterface = wrapperCls.interfaces.single().toString()
-            break
-        }
-    }
+        cls.interfaces.single().toString() to names
+    }.distinct()
+    val (rowInterface, names) = rows.singleOrNull() ?: return
+    messageTextGetterName = names[0]
+    messageIdGetterName = names[1]
+    messageIsUnsentGetterName = names[2]
+    messageOtidGetterName = names[3]
+    messageTimestampGetterName = names[4]
+    messageSenderGetterName = names[5]
+    messageContentTypeGetterName = names[6]
+    messageContentSubtypeGetterName = names[7]
+    messageRowInterface = rowInterface
 }
 
 /** One method findControls looks at, with what its checks read taken out once. */
@@ -480,6 +478,7 @@ private class ScannedMethod(
 private class ControlScan(
     val found: Map<String, MutableList<Method>>,
     val peopleJewelKeys: Set<String>,
+    val peopleTabHandlers: Set<String>,
     val storyCardKeys: Set<String>,
     val stringTables: Map<String, Map<Int, String>>,
 ) {
@@ -573,11 +572,8 @@ private class ControlScan(
             params == listOf("Landroid/net/Uri;", BUBBLE_SESSION)) add("browser")
         if (ret == "Z" && AccessFlags.STATIC.isSet(method.accessFlags) && method.isPeopleSectionShape() &&
             refs.any { it.toString() in peopleJewelKeys } && refs.any { it.toString() == activeProfile.preferenceGetter }) add("people_jewel")
-        if (AccessFlags.STATIC.isSet(method.accessFlags) && ret == "V" && params == listOf(cls.type) &&
-            refs.any { (it as? DexMethodReference)?.publishesSuggestions() == true } &&
-            cls.methods.any { other ->
-                other.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type == PEOPLE_TAB_FETCH } == true
-            }) add("people_tab")
+        if (AccessFlags.STATIC.isSet(method.accessFlags) && ret == "V" && params == listOf(cls.type) && cls.type in peopleTabHandlers &&
+            refs.any { (it as? FieldReference)?.let { f -> f.definingClass == cls.type && f.type == IMMUTABLE_LIST } == true }) add("people_tab")
         if (!AccessFlags.STATIC.isSet(method.accessFlags) && refs.any { peopleSearch.matches(it) } &&
             strings.containsAll(setOf(PEOPLE_SEARCH_SOURCE, "Failed to load people you may know"))) add("people_search")
         if (AccessFlags.STATIC.isSet(method.accessFlags) && ret == "V" && params == listOf(cls.type) &&
@@ -610,7 +606,9 @@ private class ControlScan(
             add(ORIGINAL_VIDEO)
             if (method.parsesTranscodeSource()) add(XHE_TRANSCODE)
         }
-        if (ret == "V" && method.isKeepUnsentShape() && strings.any { "ACTION_REVOKE_MESSAGE" in it }) add("keep_unsent")
+        // 590 looks the revoke action up in a string table.
+        if (ret == "V" && method.isKeepUnsentShape() &&
+            (strings.any { "ACTION_REVOKE_MESSAGE" in it } || method.tableStrings(activeStringTables).any { "ACTION_REVOKE_MESSAGE" in it })) add("keep_unsent")
         // Both unsent hooks call the wrapper's own message id getter, so the wrapper that holds them has to have one.
         // Encrypted chats read their rows straight from a CQL result set, so those row classes get the same hooks.
         if (messageTextGetterName.isNotEmpty() && method.name == messageTextGetterName &&
@@ -640,8 +638,8 @@ private class ControlScan(
 
     private fun storiesAndChats(scanned: ScannedMethod): Unit = with(scanned) {
         // The sticker keyboard's tab list is filled inline in a composer factory method that reads the avatar
-        // tab's activate event and returns the built list.
-        if (ret == IMMUTABLE_LIST && cls.type == COMPOSER_FACTORY &&
+        // tab's activate event and builds the list (returned through 589; 590 inlines it into a void method).
+        if ((ret == IMMUTABLE_LIST || ret == "V") && cls.type == COMPOSER_FACTORY &&
             refs.any { it.toString().startsWith("$AVATAR_TAB_EVENT->") } &&
             refs.any { it.toString().startsWith("$IMMUTABLE_LIST->builder()") }) add("avatar_tabs")
         if (method.name == "render" && SEARCH_CLEAR_TAG in strings) searchFieldRender = method
@@ -658,9 +656,10 @@ private class ControlScan(
         // Every story preview is built here, so a card opened anonymously can start out seen in the chat list.
         if (cls.type == MONTAGE_BUCKET_PREVIEW && method.name == "<init>" &&
             params.any { it.toString() == MONTAGE_CARD }) add("anonymous_stories")
-        // The story viewer's More options button builds its menu here, your own story's Save item included.
-        if (method.name == "onClick" && ret == "V" && params == listOf("Landroid/view/View;") &&
-            STORY_MENU_TAG in strings) add("save_stories")
+        // The story viewer's More options button builds its menu here, your own story's Save item included. 589 moves
+        // the button's body out of onClick into a static (owner, View, int) method of the same class, (View, owner, int)
+        // on 347826144.
+        if (ret == "V" && method.isStoryMenuBuilderShape() && STORY_MENU_TAG in strings) add("save_stories")
         // Notes open every tip sheet through this one suspend call, which returns whether it showed one.
         if (!AccessFlags.STATIC.isSet(method.accessFlags) && ret == "Ljava/lang/Object;" && refs.any { notesTip.matches(it) } &&
             strings.containsAll(setOf(NOTES_TIP_SHEET, NOTES_TIP_TYPE_ARG))) add("growth_notes")
@@ -1113,13 +1112,18 @@ private fun cqlRowGetters() = listOf(messageOtidGetterName to "Ljava/lang/String
 /**
  * A row class built on a CQL result set that serves the message row interface itself, the way encrypted chats get their
  * rows. Its text hook also asks for the row's offline threading id, time, sender, content type and subtype, so a class
- * without those getters is left alone.
+ * without those getters is left alone. 589's Redex inlined the constructor of four of its five row classes where
+ * they're made (on 347826075 LX/5L4;, and LX/ipP;, LX/ipQ; and LX/ipR;, which the new message list's queries make:
+ * new-instance, then the CQL base's own (CQLResultSet) constructor, then the adapter field), so a class with no
+ * constructor of its own counts too. 588 had two row classes, both with the constructor.
  */
 internal fun ClassDef.isCqlRowWrapper(): Boolean =
     messageRowInterface.isNotEmpty() && cqlRowGetters().all { (name, _) -> name.isNotEmpty() } &&
         !AccessFlags.ABSTRACT.isSet(accessFlags) && !AccessFlags.INTERFACE.isSet(accessFlags) &&
         interfaces.map { it.toString() } == listOf(messageRowInterface) &&
-        methods.any { it.name == "<init>" && it.parameterTypes.map { p -> p.toString() } == listOf(CQL_RESULT_SET) } &&
+        methods.filter { it.name == "<init>" }.let { inits ->
+            inits.isEmpty() || inits.any { it.parameterTypes.map { p -> p.toString() } == listOf(CQL_RESULT_SET) }
+        } &&
         cqlRowGetters().all { (name, ret) ->
             methods.any { it.name == name && it.returnType == ret && it.parameterTypes.map { p -> p.toString() } == listOf("I") }
         }
@@ -1128,8 +1132,8 @@ internal fun ClassDef.isCqlRowWrapper(): Boolean =
 internal fun ClassDef.hasMessageIdGetter(): Boolean = messageIdGetterName.isNotEmpty() &&
     methods.any { it.name == messageIdGetterName && it.returnType == "Ljava/lang/String;" && it.parameterTypes == listOf("I") }
 
-/** The Notifications tab's server flag ID as 588 numbers it (587 read 72344137076128710). Meta renumbers it with each release. */
-private const val PEOPLE_SERVER_FLAG = 72344141371096311L
+/** The Notifications tab's server flag ID as 589 and 590 number it (588 read 72344141371096311). Meta may renumber it with a release. */
+private const val PEOPLE_SERVER_FLAG = 72344098421423677L
 
 /**
  * Where the Notifications tab loads its server flag: the method's only constant with that value, at 17, after the
@@ -1151,22 +1155,24 @@ private fun Method.isPeopleSectionShape() = parameterTypes.map(CharSequence::toS
 /**
  * The Notifications tab reads its stock "section hidden" preference into v0 and branches on it. A hidden
  * section is still shown when a server flag (v0, three instructions after its constant) is on; both branches
- * land on the final false return. The false value is a local loaded at 9: v3 of the eight-register body 586
- * compiles, or v5 of the ten-register one older builds had. The body logs a skipped impression under a monitor after the
- * server branch.
+ * land on the final false return. The false value is a local: v3 of the eight-register body 586 compiles, or v5 of
+ * the ten-register one older builds had. Up to 589 the key loads at 8 and the false value at 9; 590 loads the false
+ * value at 6 and the key at 9, after the preferences, so each is the last write of its register ahead of the getter at
+ * 10, on a straight run with no branch. The body logs a skipped impression under a monitor after the server branch.
  */
 internal fun MutableMethod.validatePeopleSection() {
     val code = implementation!!.instructions.toList()
-    val key = code.getOrNull(8)
-    val default = code.getOrNull(9)
     val getter = code.getOrNull(10) as? FiveRegisterInstruction
+    // A local past v0 and v1, which carry the key, the getter and the flag, and below the two parameters.
+    val no = getter?.takeIf { it.registerCount == 3 }?.registerE?.takeIf { it in 2 until implementation!!.registerCount - 2 } ?: -1
+    val key = (minOf(9, code.lastIndex) downTo 0).firstOrNull { code[it].setsPeopleDefault(0) }?.let(code::get)
+    val default = (minOf(9, code.lastIndex) downTo 0).firstOrNull { no >= 0 && code[it].setsPeopleDefault(no) }?.let(code::get)
     val at = code.peopleFlagIndex()
     val flag = code.getOrNull(at)
     val last = code.lastIndex
-    // A local past v0 and v1, which carry the key, the getter and the flag, and below the two parameters.
-    val no = (default as? OneRegisterInstruction)?.registerA?.takeIf { it in 2 until implementation!!.registerCount - 2 } ?: -1
     // Both branches return it, so nothing between the getter and the server branch may overwrite it.
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "Z" || !isPeopleSectionShape() || no < 0 ||
+        code.take(12).any { it is OffsetInstruction } ||
         (10..minOf(at + 3, last)).any { code[it].setsPeopleDefault(no) } ||
         flag?.opcode != Opcode.CONST_WIDE || (flag as? OneRegisterInstruction)?.registerA != 0 ||
         code.getOrNull(at + 1)?.opcode != Opcode.INVOKE_STATIC ||
@@ -1183,7 +1189,7 @@ internal fun MutableMethod.validatePeopleSection() {
         (default as? WideLiteralInstruction)?.wideLiteral != 0L ||
         code.getOrNull(10)?.opcode != Opcode.INVOKE_INTERFACE ||
         (code[10] as? ReferenceInstruction)?.reference.toString() != activeProfile.preferenceGetter ||
-        getter?.registerCount != 3 || getter.registerC != 1 || getter.registerD != 0 || getter.registerE != no ||
+        getter == null || getter.registerC != 1 || getter.registerD != 0 ||
         code.getOrNull(11)?.opcode != Opcode.MOVE_RESULT || (code[11] as? OneRegisterInstruction)?.registerA != 0 ||
         code.getOrNull(12)?.opcode != Opcode.IF_EQZ || (code[12] as? OneRegisterInstruction)?.registerA != 0) {
         throw PatchException("Messenger controls: the Notifications tab suggestions setting no longer matches the tested build")
@@ -1199,34 +1205,50 @@ internal fun MutableMethod.injectPeopleSection() {
     addInstructions(12, "invoke-static {v0}, $SETTINGS->hidePeopleSection(Z)Z\nmove-result v0")
 }
 
-private fun DexMethodReference.publishesSuggestions() =
-    returnType == "V" && parameterTypes.map { it.toString() } == listOf(IMMUTABLE_LIST, "Ljava/util/Map;")
+/** The People tab handler's one publish: the state its first field holds, that state's flow, the pairing and the set. */
+internal data class PeopleTabPublish(val state: String, val flow: String, val pair: String, val set: String)
 
 /**
- * Every People tab suggestion update (fetch result, removal, refresh) ends here: the handler's list and
- * per-filter map go to one listener, loaded first from the handler parameter. Returns that field and call.
+ * Every People tab suggestion update (fetch result, removal, refresh, load more) ends here: the handler pairs its list
+ * with its per-filter map and sets the pair on the tab state's flow, which it reaches through one of its own fields
+ * (590; 589 handed the two to a listener instead). Straight-line code, so nothing skips the publish.
  */
-internal fun MutableMethod.validatePeopleTab(): Pair<String, String> {
+internal fun MutableMethod.validatePeopleTab(): PeopleTabPublish {
     val code = implementation!!.instructions.toList()
     val handler = implementation!!.registerCount - 1
-    val load = code.firstOrNull()
-    val field = (load as? ReferenceInstruction)?.reference as? FieldReference
-    val publish = code.singleOrNull { it.opcode == Opcode.INVOKE_INTERFACE }
-    val call = (publish as? ReferenceInstruction)?.reference as? DexMethodReference
-    val matches = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && parameterTypes == listOf(definingClass) &&
-        implementation!!.registerCount in 4..16 && code.lastOrNull()?.opcode == Opcode.RETURN_VOID &&
-        load?.opcode == Opcode.IGET_OBJECT && (load as TwoRegisterInstruction).registerB == handler &&
-        field != null && field.definingClass == definingClass &&
-        call != null && call.publishesSuggestions() && field.type == call.definingClass &&
-        (publish as FiveRegisterInstruction).registerCount == 3 && publish.registerC == load.registerA
+    val n = code.size
+    fun field(i: Int?) = ((i?.let { code[it] } as? ReferenceInstruction)?.reference as? FieldReference)
+    fun lastWrite(reg: Int, before: Int) = (before - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == reg }
+    fun loadsFromHandler(i: Int?) = i != null && code[i].opcode == Opcode.IGET_OBJECT && (code[i] as TwoRegisterInstruction).registerB == handler &&
+        field(i)?.definingClass == definingClass
+    val set = code.getOrNull(n - 2) as? FiveRegisterInstruction
+    val made = code.getOrNull(n - 3)
+    val pair = code.getOrNull(n - 4) as? FiveRegisterInstruction
+    val setCall = (set as? ReferenceInstruction)?.reference as? DexMethodReference
+    val pairCall = (pair as? ReferenceInstruction)?.reference as? DexMethodReference
+    val twoObjects = listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+    val shapes = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && parameterTypes.map { it.toString() } == listOf(definingClass) &&
+        implementation!!.registerCount in 4..16 && code.lastOrNull()?.opcode == Opcode.RETURN_VOID && code.none { it is OffsetInstruction } &&
+        set?.opcode == Opcode.INVOKE_STATIC && set.registerCount == 2 && setCall?.returnType == "V" && setCall.parameterTypes.map { it.toString() } == twoObjects &&
+        made?.opcode == Opcode.MOVE_RESULT_OBJECT && (made as OneRegisterInstruction).registerA == set.registerD &&
+        pair?.opcode == Opcode.INVOKE_STATIC && pair.registerCount == 2 && pairCall != null && pairCall.returnType == pairCall.definingClass &&
+        pairCall.parameterTypes.map { it.toString() } == twoObjects
+    val flowAt = if (shapes) lastWrite(set!!.registerC, n - 4) else null
+    val stateAt = flowAt?.takeIf { code[it].opcode == Opcode.IGET_OBJECT }?.let { lastWrite((code[it] as TwoRegisterInstruction).registerB, it) }
+    val flow = field(flowAt)
+    val state = field(stateAt)
+    val list = pair?.let { lastWrite(it.registerC, n - 4) }
+    val matches = shapes && loadsFromHandler(stateAt) && flow != null && flow.definingClass == state?.type &&
+        loadsFromHandler(list) && field(list)?.type == IMMUTABLE_LIST &&
+        code.indices.any { loadsFromHandler(it) && field(it)?.type in setOf("Ljava/util/Map;", "Ljava/util/concurrent/ConcurrentHashMap;") }
     if (!matches) {
         throw PatchException("Messenger controls: the People tab suggestions no longer match the tested build")
     }
-    return field.toString() to call.toString()
+    return PeopleTabPublish(state.toString(), flow.toString(), pairCall.toString(), setCall.toString())
 }
 
 internal fun MutableMethod.injectPeopleTab() {
-    val (listener, publish) = validatePeopleTab()
+    val publish = validatePeopleTab()
     val handler = implementation!!.registerCount - 1
     // An empty list and map are what the tab gets when Meta has no suggestions, so the section is left out.
     addInstructionsWithLabels(0, """
@@ -1234,12 +1256,15 @@ internal fun MutableMethod.injectPeopleTab() {
         invoke-static {v0}, $SETTINGS->enabled(Ljava/lang/String;)Z
         move-result v0
         if-eqz v0, :stock_behavior
-        iget-object v2, v$handler, $listener
+        iget-object v1, v$handler, ${publish.state}
+        iget-object v1, v1, ${publish.flow}
         invoke-static {}, $IMMUTABLE_LIST->of()$IMMUTABLE_LIST
-        move-result-object v1
+        move-result-object v2
         invoke-static {}, Ljava/util/Collections;->emptyMap()Ljava/util/Map;
         move-result-object v0
-        invoke-interface {v2, v1, v0}, $publish
+        invoke-static {v2, v0}, ${publish.pair}
+        move-result-object v0
+        invoke-static {v1, v0}, ${publish.set}
         return-void
     """.trimIndent(), ExternalLabel("stock_behavior", getInstruction(0)))
 }
@@ -1398,6 +1423,7 @@ private const val KEYBOARD_TABS_ADD_ALL = "$IMMUTABLE_LIST_BUILDER->addAll(Ljava
  *     invoke-static {vB, vList}, <static (Builder, Iterable) -> ImmutableList>
  *     (or invoke-virtual {vB, vList}, ImmutableList$Builder;->addAll(Iterable)ImmutableList$Builder)
  *
+ * 590 inlines the fill into a void composer setup (`A8O(LX/Vsc;)V` on 348023523), which keeps the built list and goes on.
  * Returns the copy's index and list register.
  */
 internal fun MutableMethod.validateKeyboardTabsInline(): Pair<Int, Int> {
@@ -1410,7 +1436,7 @@ internal fun MutableMethod.validateKeyboardTabsInline(): Pair<Int, Int> {
             (code[index].opcode == Opcode.INVOKE_VIRTUAL && call.toString() == KEYBOARD_TABS_ADD_ALL))
     }.singleOrNull()
     // Code inserted before a jump target would be skipped by whatever jumps there.
-    if (returnType != IMMUTABLE_LIST || copy == null || copy < 2 || copy in jumpTargets()) changed()
+    if (returnType !in setOf(IMMUTABLE_LIST, "V") || copy == null || copy < 2 || copy in jumpTargets()) changed()
     val add = code[copy] as FiveRegisterInstruction
     val builder = (code[copy - 1] as? OneRegisterInstruction)?.takeIf { code[copy - 1].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA
     val made = (code[copy - 2] as? ReferenceInstruction)?.reference as? DexMethodReference
@@ -1675,14 +1701,27 @@ internal fun MutableMethod.validateUnsentIndicator(): Boolean {
         return true
     }
     val code = implementation!!.instructions.toList()
-    // 584 takes the row from the wrapper's list, casts it and asks it for its text, ending in v0.
-    val shape = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+    // 584 takes the row from the wrapper's list, casts it and asks it for its text, ending in v0. 589 has its own static
+    // (wrapper, int) helper fetch the row from {p0, p1}, which leaves both alone for the hook's own calls.
+    val listShape = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
         Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
-    if (code.size != shape.size) throw PatchException("Messenger controls: unsent_indicator hook has ${code.size} instructions, expected ${shape.size}")
+    val helperShape = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
+        Opcode.RETURN_OBJECT)
+    val shape = if (code.size == helperShape.size) helperShape else listShape
+    if (code.size != shape.size)
+        throw PatchException("Messenger controls: unsent_indicator hook has ${code.size} instructions, expected ${listShape.size} or ${helperShape.size}")
     if (code.map { it.opcode } != shape || (code.last() as OneRegisterInstruction).registerA != 0 || implementation!!.registerCount != 3 ||
-        AccessFlags.STATIC.isSet(accessFlags))
+        AccessFlags.STATIC.isSet(accessFlags) || (shape == helperShape && !code[0].fetchesOwnRow(definingClass)))
         throw PatchException("Messenger controls: unsent_indicator hook no longer reads the row's text from its list")
     return false
+}
+
+/** 589's row fetch: a static helper of the wrapper's own class taking (wrapper, int), called with {p0, p1} of a 3-register getter. */
+private fun Instruction.fetchesOwnRow(wrapper: String): Boolean {
+    val call = (this as? ReferenceInstruction)?.reference as? DexMethodReference ?: return false
+    val args = this as? FiveRegisterInstruction ?: return false
+    return call.definingClass == wrapper && call.parameterTypes.map { it.toString() } == listOf(wrapper, "I") &&
+        call.returnType.startsWith("L") && args.registerCount == 2 && args.registerC == 1 && args.registerD == 2
 }
 
 internal fun MutableMethod.injectUnsentIndicator() {
@@ -1770,6 +1809,7 @@ internal fun MutableMethod.validateDeltaUnsent() {
     if (parameterTypes != listOf("I")) throw PatchException("Messenger controls: delta_unsent hook must take one int param")
     // An encrypted chat's row reads the flag from its result set into v0, with p0 and p1 in v2 and v3.
     if (readsOneCqlColumn("getBoolean(II)Z", Opcode.MOVE_RESULT, Opcode.RETURN)) return
+    if (answersThroughStaticRowHelper()) return
     val code = implementation!!.instructions.toList()
     if (code.size != 5) throw PatchException("Messenger controls: delta_unsent hook has ${code.size} instructions, expected 5")
     if (code[4].opcode != Opcode.RETURN) throw PatchException("Messenger controls: delta_unsent hook must end with return")
@@ -1780,6 +1820,23 @@ internal fun MutableMethod.validateDeltaUnsent() {
     if (answer.opcode != Opcode.MOVE_RESULT || (answer as OneRegisterInstruction).registerA != 0 ||
         (code[4] as OneRegisterInstruction).registerA != 0 || implementation!!.registerCount != 3 || AccessFlags.STATIC.isSet(accessFlags))
         throw PatchException("Messenger controls: delta_unsent hook no longer answers from v0 of a three-register instance method")
+}
+
+/**
+ * 590's newer encrypted chat rows (LX/jp6;, LX/jp7; and LX/jp8; on every 590 build) hand {p0, p1} to a static helper of
+ * their CQL base that reads the flag column, `invoke-static {p0, p1}, LX/jis;->A1Q(LX/E0Z;I)Z; move-result v0;
+ * return v0`, in a three-register instance method. v0 holds the answer at the return and nothing writes p0 or p1.
+ */
+private fun MutableMethod.answersThroughStaticRowHelper(): Boolean {
+    val code = implementation!!.instructions.toList()
+    if (code.map { it.opcode } != listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN)) return false
+    val call = (code[0] as ReferenceInstruction).reference as? DexMethodReference ?: return false
+    val args = code[0] as FiveRegisterInstruction
+    val params = call.parameterTypes.map { it.toString() }
+    return call.returnType == "Z" && params.size == 2 && params[0].startsWith("L") && params[1] == "I" &&
+        args.registerCount == 2 && args.registerC == 1 && args.registerD == 2 &&
+        (code[1] as OneRegisterInstruction).registerA == 0 && (code[2] as OneRegisterInstruction).registerA == 0 &&
+        implementation!!.registerCount == 3 && !AccessFlags.STATIC.isSet(accessFlags)
 }
 
 internal fun MutableMethod.injectDeltaUnsent() {
@@ -2107,11 +2164,22 @@ internal class StorySave(
     val handler: String,
 )
 
+/**
+ * The More options button's own onClick(View), or the static (owner, View, int) method 589's onClick hands the tap to
+ * with the case it picked (347826144's takes (View, owner, int)). Either way the menu code reads the same.
+ */
+internal fun Method.isStoryMenuBuilderShape(): Boolean {
+    val types = parameterTypes.map { it.toString() }
+    return returnType == "V" && if (AccessFlags.STATIC.isSet(accessFlags)) {
+        types == listOf(definingClass, "Landroid/view/View;", "I") || types == listOf("Landroid/view/View;", definingClass, "I")
+    } else {
+        name == "onClick" && types == listOf("Landroid/view/View;")
+    }
+}
+
 internal fun MutableMethod.validateStorySave(): StorySave {
     fun fail(what: String): Nothing = throw PatchException("Messenger controls: the story menu $what")
-    if (name != "onClick" || returnType != "V" || parameterTypes.map { it.toString() } != listOf("Landroid/view/View;")) {
-        fail("builder ${hookId()} is no longer onClick(View)")
-    }
+    if (!isStoryMenuBuilderShape()) fail("builder ${hookId()} is no longer onClick(View) or the static method it hands the tap to")
     val code = implementation!!.instructions.toList()
     val addresses = IntArray(code.size + 1)
     for (i in code.indices) addresses[i + 1] = addresses[i] + code[i].codeUnits

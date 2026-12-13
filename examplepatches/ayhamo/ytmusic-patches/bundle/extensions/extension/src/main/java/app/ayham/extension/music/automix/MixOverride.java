@@ -779,9 +779,11 @@ public final class MixOverride {
                 c.out.put("highpassHz", at(D, new double[][]{{0.5, 20}, {1, HP_CLOSED}}));
                 c.in.put("highpassHz", at(D, new double[][]{{0, HP_CLOSED}, {0.5, 20}}));
                 break;
+            // (Spotify's two-deck filters take the half-window shape of lpBoth/hpBoth: A's flat to the centre,
+            // then closing; B's open by the centre. editor.md §3, ruled 2026-12-12: DJ club pairs 34, 84)
             case "lpInHpOut":
-                c.out.put("highpassHz", at(D, new double[][]{{0, 20}, {1, HP_CLOSED}}));
-                c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {1, 20000}}));
+                c.out.put("highpassHz", at(D, new double[][]{{0.5, 20}, {1, HP_CLOSED}}));
+                c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {0.5, 20000}}));
                 break;
             // (Spotify's: flat to the window's centre, then up; its editor (2 screenshots) and recordings 2026-12-11)
             case "hpOut":
@@ -791,8 +793,8 @@ public final class MixOverride {
                 c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {1, 20000}}));
                 break;
             case "hpInLpOut":
-                c.out.put("lowpassHz", at(D, new double[][]{{0, 20000}, {1, LP_CLOSED}}));
-                c.in.put("highpassHz", at(D, new double[][]{{0, HP_CLOSED}, {1, 20}}));
+                c.out.put("lowpassHz", at(D, new double[][]{{0.5, 20000}, {1, LP_CLOSED}}));
+                c.in.put("highpassHz", at(D, new double[][]{{0, HP_CLOSED}, {0.5, 20}}));
                 break;
             case "hpHalfOut":
                 c.out.put("highpassHz", at(D, new double[][]{{0.5, 20}, {1, HP_CLOSED}}));

@@ -11,7 +11,9 @@ package app.zaxor.extension.zalo.call;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -52,8 +54,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.TimeZone;
 import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -280,7 +286,7 @@ public final class RecordingLibrary {
                     : (vi ? "Xem danh sách cuộc gọi đã ghi âm của liên hệ này"
                         : "Browse recorded calls for this conversation");
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Cuộc gọi ghi âm (X0R)" : "Call recordings (X0R)", sub, null));
+                    vi ? "Cuộc gọi ghi âm (Aurora)" : "Call recordings (Aurora)", sub, null));
             }
 
             @Override
@@ -684,6 +690,28 @@ public final class RecordingLibrary {
         page.setOnDismissListener(d -> player.stopAll());
 
         final List<Item> allItems = new ArrayList<>();
+
+        // 1-tap Call Recording Notes & Log CSV Exporter button
+        TextView exportCsvBtn = new TextView(context);
+        exportCsvBtn.setTag("zaxor-rec-export-csv");
+        exportCsvBtn.setText(vietnamese ? "Xuất nhật ký & ghi chú (.csv)" : "Export call log & notes (.csv)");
+        exportCsvBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        exportCsvBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        exportCsvBtn.setGravity(Gravity.CENTER);
+        exportCsvBtn.setTextColor(darkMode ? 0xFF93C5FD : 0xFF0052CC);
+        GradientDrawable exportBg = new GradientDrawable();
+        exportBg.setCornerRadius(ZaloUi.px(context, 10));
+        exportBg.setColor(darkMode ? 0xFF17253B : 0xFFEAF2FF);
+        exportBg.setStroke(Math.max(1, ZaloUi.px(context, 1)), darkMode ? 0xFF2B4366 : 0xFFBFDBFE);
+        exportCsvBtn.setBackground(makeRipple(exportBg, darkMode ? 0x33FFFFFF : 0x22000000));
+        exportCsvBtn.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 8),
+            ZaloUi.px(context, 12), ZaloUi.px(context, 8));
+        LinearLayout.LayoutParams exportLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        exportLp.setMargins(ZaloUi.px(context, 12), 0, ZaloUi.px(context, 12), ZaloUi.px(context, 8));
+        exportCsvBtn.setOnClickListener(v -> exportNotesCsvAsync(appCtx, new ArrayList<>(allItems),
+            perContact ? displayPeer : "All", vietnamese));
+        filterPanel.addView(exportCsvBtn, exportLp);
         final int[] selectedDir = { CallRecordingIndex.DIRECTION_ALL };
         final int[] selectedSlot = { CallRecordingIndex.SLOT_ALL };
         final String[] selectedTag = { CallRecordingIndex.TAG_ALL };
@@ -1069,9 +1097,9 @@ public final class RecordingLibrary {
         msg.setText(perContact
             ? (vietnamese
                 ? ("Chưa có bản ghi cuộc gọi nào với " + displayPeer
-                    + ".\n\nKhi bạn bấm ghi âm trong cuộc gọi (hoặc bật Tự động ghi âm ở Zalo X0R), các cuộc gọi đến & gọi đi sẽ tự hiển thị theo dạng khung chat ngay tại đây.")
+                    + ".\n\nKhi bạn bấm ghi âm trong cuộc gọi (hoặc bật Tự động ghi âm ở Zalo Aurora), các cuộc gọi đến & gọi đi sẽ tự hiển thị theo dạng khung chat ngay tại đây.")
                 : ("No recorded calls yet with " + displayPeer
-                    + ".\n\nTap Record during a call (or enable Auto-record in Zalo X0R Settings) to browse incoming & outgoing calls as a chat timeline here."))
+                    + ".\n\nTap Record during a call (or enable Auto-record in Zalo Aurora Settings) to browse incoming & outgoing calls as a chat timeline here."))
             : (vietnamese
                 ? "Chưa có bản ghi nào trong Music/ZaloRecordings hoặc Movies/ZaloRecordings."
                 : "No recordings found in Music/ZaloRecordings or Movies/ZaloRecordings."));
@@ -2608,6 +2636,88 @@ public final class RecordingLibrary {
         for (File f : files) {
             if (!f.isFile() || !isRecordingFilename(f.getName(), false)) continue;
             out.add(new Item(null, f, f.getName(), f.lastModified(), 0L, f.length(), video));
+        }
+    }
+
+    /** Exports the current list of call recordings (date, time, peer, direction, duration, tag, note) as UTF-8 BOM CSV. */
+    private static void exportNotesCsvAsync(Context appCtx, List<Item> snapshot, String scopeLabel, boolean vi) {
+        if (appCtx == null) return;
+        if (snapshot == null || snapshot.isEmpty()) {
+            Toast.makeText(appCtx,
+                vi ? "Chưa có bản ghi cuộc gọi nào để xuất" : "No call recordings to export",
+                Toast.LENGTH_SHORT).show();
+            return;
+        }
+        IO.execute(() -> {
+            try {
+                List<CallRecordingIndex.ExportRow> rows = new ArrayList<>(snapshot.size());
+                for (Item it : snapshot) {
+                    if (it == null) continue;
+                    rows.add(new CallRecordingIndex.ExportRow(
+                        it.effectiveTimestampMs(), it.peerName, it.direction,
+                        it.durationMs, it.tag, it.note, it.displayName));
+                }
+                byte[] bytes = CallRecordingIndex.exportCallLogCsv(rows, vi, TimeZone.getDefault())
+                    .getBytes(StandardCharsets.UTF_8);
+                String slug = CallRecordingIndex.sanitizeNameLikeFileBase(scopeLabel);
+                if (slug.isEmpty()) slug = "All";
+                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                String fileName = "ZaloCallNotes_" + slug + "_" + stamp + ".csv";
+                boolean saved = writeCsvToDownloads(appCtx, bytes, fileName);
+                MAIN.post(() -> Toast.makeText(appCtx,
+                    saved
+                        ? (vi ? "Đã xuất " + rows.size() + " dòng → Downloads/ZaloExports/" + fileName
+                            : "Exported " + rows.size() + " rows → Downloads/ZaloExports/" + fileName)
+                        : (vi ? "Không thể lưu file CSV nhật ký cuộc gọi" : "Failed to save call notes CSV"),
+                    Toast.LENGTH_LONG).show());
+            } catch (Throwable failure) {
+                ZaxorLog.e(Patch.CALL_RECORDING, TAG, "export call notes CSV failed", failure);
+                MAIN.post(() -> Toast.makeText(appCtx,
+                    vi ? "Xuất CSV thất bại: " + failure.getClass().getSimpleName()
+                        : "CSV export failed: " + failure.getClass().getSimpleName(),
+                    Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private static boolean writeCsvToDownloads(Context context, byte[] data, String fileName) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = context.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ZaloExports");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                boolean ok = false;
+                try (OutputStream out = cr.openOutputStream(uri)) {
+                    if (out != null) {
+                        out.write(data);
+                        ok = true;
+                    }
+                } finally {
+                    if (ok) {
+                        ContentValues done = new ContentValues();
+                        done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        cr.update(uri, done, null, null);
+                    } else {
+                        cr.delete(uri, null, null);
+                    }
+                }
+                return ok;
+            }
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "ZaloExports");
+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
+            File out = new File(dir, fileName);
+            try (FileOutputStream os = new FileOutputStream(out)) {
+                os.write(data);
+            }
+            return out.isFile() && out.length() > 0L;
+        } catch (Exception failure) {
+            ZaxorLog.e(Patch.CALL_RECORDING, TAG, "write CSV failed", failure);
+            return false;
         }
     }
 }

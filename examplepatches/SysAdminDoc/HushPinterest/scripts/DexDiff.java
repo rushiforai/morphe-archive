@@ -295,21 +295,21 @@ public class DexDiff {
             Map.entry("firebaseCertificate", 1), Map.entry("closeupButtons", 3), Map.entry("closeupSearchLabel", 1),
             Map.entry("closeupRemix", 2), Map.entry("closeupShuffles", 1), Map.entry("closeupRemixedFrom", 1), Map.entry("closeupActionBar", 2), Map.entry("closeupVisitSite", 2), Map.entry("closeupSaveButton", 1), Map.entry("postedDate", 1),
             Map.entry("saveSheet", 2), Map.entry("suggestedBoard", 3), Map.entry("creatorHub", 3), Map.entry("boardListHeight", 2), Map.entry("boardOrder", 2),
-            Map.entry("aiLabel", 1), Map.entry("aiLabelFirst", 1), Map.entry("gridTitles", 1), Map.entry("gridMenuButton", 1), Map.entry("boardSaveSound", 4), Map.entry("boardSavePause", 1),
+            Map.entry("aiLabel", 1), Map.entry("aiLabelFirst", 1), Map.entry("blurredPins", 5), Map.entry("gridTitles", 1), Map.entry("gridMenuButton", 1), Map.entry("boardSaveSound", 4), Map.entry("boardSavePause", 1),
             Map.entry("pinVideoAutoplay", 1), Map.entry("pinVideoSound", 1), Map.entry("pinchZoom", 1),
             Map.entry("blackSheets", 3), Map.entry("blackBoards", 7),
             Map.entry("longPressChoices", 1), Map.entry("longPressView", 2), Map.entry("longPressStays", 2), Map.entry("savedElsewhere", 3), Map.entry("homeBack", 1), Map.entry("offlineBanner", 1), Map.entry("refreshPill", 1),
             Map.entry("downloadToasts", 1),
             Map.entry("blackToasts", 1), Map.entry("blackButtons", 1), Map.entry("blackSearchGuides", 1), Map.entry("blackSettingsCard", 1), Map.entry("blackSearchBubbles", 1),
             Map.entry("homeTabs", 1),
-            Map.entry("searchLanding", 2), Map.entry("searchSuggestions", 1), Map.entry("experimentGroup", 1), Map.entry("pinPageArrows", 2),
+            Map.entry("searchLanding", 2), Map.entry("searchSuggestions", 1), Map.entry("experimentGroup", 1), Map.entry("pinPageArrows", 2), Map.entry("volumeKeys", 3),
             Map.entry("searchKeyboard", 1),
-            Map.entry("navBadge", 1), Map.entry("tips", 2),
+            Map.entry("navBadge", 1), Map.entry("tips", 2), Map.entry("landingTab", 1),
             Map.entry("pinMenuRows", 2),
             Map.entry("boardTabHeader", 1),
             Map.entry("boardTabCovers", 1),
             Map.entry("closeupGate", 1), Map.entry("highlightRing", 1), Map.entry("visualSearchThumbnails", 1), Map.entry("relatedPinsFold", 3), Map.entry("screenSleep", 3), Map.entry("ownAuthorities", 1), Map.entry("reportedPackage", 1),
-            Map.entry("fontResource", 1), Map.entry("holidayLaunch", 1), Map.entry("windowWatch", 1));
+            Map.entry("fontResource", 1), Map.entry("holidayLaunch", 1), Map.entry("alwaysAsk", 4), Map.entry("savesFirst", 1), Map.entry("windowWatch", 4));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -3695,6 +3695,31 @@ public class DexDiff {
             capability(c.callee, placed);
         }
 
+        /**
+         * Opening tab: the main screen's one pending tab reader, an instance (Intent)V method naming
+         * the pending tab extra and the extra that keeps it, hands this and the intent to the hook
+         * before anything else runs.
+         */
+        void landingTab(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> readers = new ArrayList<>();
+            for (Method m : clean.holding("com.pinterest.EXTRA_PENDING_TAB")) if (!AccessFlags.STATIC.isSet(m.getAccessFlags())
+                    && descriptor(m).equals("(Landroid/content/Intent;)V")
+                    && clean.texts.get(m.toString()).contains("com.pinterest.EXTRA_DO_NOT_RESET_PENDING_TAB")) readers.add(m);
+            if (readers.size() != 1) { capability(c.callee, false); return; }
+            Method m = actual(readers.get(0));
+            List<Integer> sites = calls(m, hook, 1);
+            boolean placed = false;
+            if (m != null && sites.size() == 1) {
+                Instruction first = instructions(m).get(0);
+                placed = sites.get(0) == 0 && first.getOpcode() == Opcode.INVOKE_STATIC_RANGE
+                        && arguments(first).equals(List.of(parameter(m, -1), parameter(m, 0)));
+                if (!placed) fail(hook + " doesn't take the screen and its intent first thing in " + m);
+                else remove(m, 0, 1);
+            }
+            capability(c.callee, placed);
+        }
+
         /** The one fragment reading the landing list's id gets its root view before anything else runs. */
         static final String ONE_BAR_MODULES = "one_bar_modules";
 
@@ -3818,6 +3843,45 @@ public class DexDiff {
             for (Method original : created) {
                 Method m = actual(original);
                 if (m != null) prefix(m, hook, List.of(parameter(m, 0)), false);
+            }
+            capability(c.callee, true);
+        }
+
+        /**
+         * Volume buttons change pins (#48): the onKeyDown and onKeyUp the main activity runs, each the
+         * nearest with a body at or above it, ask their hook first with this, the key code and the
+         * event, keep its answer as the key code, go on to their own first instruction for an answer
+         * of zero or more, and return true otherwise. A main activity with neither leaves the switch out.
+         */
+        void volumeKeys(Contract c) {
+            List<Method> stock = new ArrayList<>();
+            for (String name : List.of("onKeyDown", "onKeyUp")) {
+                Method found = null;
+                for (ClassDef cd = clean.classes.get(c.strings.get(2)); cd != null && found == null; cd = clean.classes.get(cd.getSuperclass()))
+                    for (Method m : cd.getMethods())
+                        if (m.getName().equals(name) && descriptor(m).equals("(ILandroid/view/KeyEvent;)Z")
+                                && !AccessFlags.STATIC.isSet(m.getAccessFlags())) found = m;
+                if (found == null || found.getImplementation() == null) { capability(c.callee, false); return; }
+                stock.add(found);
+            }
+            for (int k = 0; k < stock.size(); k++) {
+                String hook = c.strings.get(k);
+                Method m = actual(stock.get(k));
+                List<Integer> sites = calls(m, hook, 1);
+                if (m == null || sites.size() != 1) continue;
+                List<Instruction> body = instructions(m);
+                Layout layout = new Layout(m.getImplementation());
+                int self = parameter(m, -1), code = parameter(m, 0);
+                boolean placed = sites.get(0) == 0 && body.size() > 5
+                        && arguments(body.get(0)).equals(List.of(self, code, parameter(m, 1)))
+                        && body.get(1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(1)) == code
+                        && body.get(2).getOpcode() == Opcode.IF_GEZ && firstRegister(body.get(2)) == code
+                        && layout.addresses.get(2) + ((OffsetInstruction) body.get(2)).getCodeOffset() == layout.addresses.get(5)
+                        && body.get(3) instanceof WideLiteralInstruction && ((WideLiteralInstruction) body.get(3)).getWideLiteral() == 1
+                        && firstRegister(body.get(3)) == code
+                        && body.get(4).getOpcode() == Opcode.RETURN && firstRegister(body.get(4)) == code;
+                if (placed) remove(m, 0, 5);
+                else fail(hook + " doesn't ask first and go on to the original key handling in " + m);
             }
             capability(c.callee, true);
         }
@@ -6567,9 +6631,12 @@ public class DexDiff {
                 }
                 if (m == null) { handed = false; continue; }
                 List<Instruction> body = instructions(m), was = instructions(entry.getKey());
+                // Pin under the status bar hands a pin page's view over first thing in its onViewCreated
+                // (windowWatch checks that call), one instruction ahead of every button there.
+                int shift = !body.isEmpty() && PIN_PAGE_HOOK.equals(String.valueOf(reference(body.get(0)))) ? 1 : 0;
                 for (int n = 0; n < here.size(); n++) {
                     ButtonSite site = here.get(n);
-                    int at = site.at() + n;
+                    int at = site.at() + n + shift;
                     boolean placed = at + 1 < body.size() && site.hook().equals(String.valueOf(reference(body.get(at))))
                             && arguments(body.get(at)).equals(List.of(site.register()))
                             && body.get(at + 1).getOpcode() == was.get(site.at()).getOpcode()
@@ -6618,6 +6685,7 @@ public class DexDiff {
             return true;
         }
 
+        static final String PIN_PAGE_HOOK = BASE + "ui/AmoledBlack;->pinPage(Landroid/view/View;)V";
         static final String CLOSEUP_REMIX_ID = "collages_remix_closeup_button", CLOSEUP_COMMENTS_ID = "action_module_comments_icon",
                 CLOSEUP_VISIT_SITE_ID = "clickthrough_button", BUTTON_GROUP = "/GestaltButtonGroup;";
         static final String CLOSEUP_SHUFFLES_LABEL = "shuffles_closeup_made_with_shuffles",
@@ -8744,6 +8812,269 @@ public class DexDiff {
             capability(c.callee, asked && told);
         }
 
+        static final String BOARD_RESTRICT = "pinner_actionability_board_restrict",
+                QUICK_SAVE_SWITCH = "ap_android_new_user_disable_quick_save",
+                PICKER_EXTRA = "com.pinterest.EXTRA_BOARD_CREATE_OR_PICKER_NAVIGATION_OBJECT",
+                QUICKSAVE_EXPERIENCE = "ANDROID_QUICKSAVE",
+                FUNCTION0_INVOKE = "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;";
+
+        /** True when [owner] declares a field named [name] of its own type, an enum entry. */
+        private static boolean entry(ClassDef owner, String name) {
+            if (owner == null) return false;
+            for (Field f : owner.getFields()) if (f.getName().equals(name) && f.getType().equals(owner.getType())) return true;
+            return false;
+        }
+
+        private static boolean invokes(Method m, String target) {
+            for (Instruction i : instructions(m)) if (reference(i) instanceof MethodReference r && r.toString().equals(target)) return true;
+            return false;
+        }
+
+        /**
+         * Always ask for a board, Board order when saving's second switch. Three spots send a Save to
+         * your profile with no Save to sheet. The save router, the static method logging the quick
+         * save switch that asks the board-restrict test, jumps to its profile save with two if-nez
+         * right in front of the sheet opener's Function0.invoke and return-void: the opener goes to
+         * the hook in front of the two, and a yes jumps to the opener. The grid's save, in the class
+         * holding the picker's extra, compares the test's answer with FULL by an if-ne: the hook asks
+         * in front of it, and a yes lands where that branch does. The static check whether an
+         * experience runs at a spot, taking a String and the experience enum holding ANDROID_QUICKSAVE,
+         * hands the experience to the hook at its start and answers false on a yes. The patch finds
+         * all three before it changes anything, so a build missing any of them gets none of the hooks
+         * and the switch stays out. Where the router loads feed_holiday_finds, compares it by a static
+         * call answering a boolean and branches with if-eqz into code reading PIN_ICON, the fourth hook
+         * asks in front of that if-eqz and a yes lands where it does. A router naming the feed in some
+         * other shape keeps the switch out too.
+         */
+        void alwaysAsk(Contract c) {
+            String opens = c.strings.get(0), asks = c.strings.get(1), declines = c.strings.get(2), skips = c.strings.get(3);
+            List<Method> restricts = new ArrayList<>();
+            for (Method m : clean.holding(BOARD_RESTRICT))
+                if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getParameterTypes().isEmpty()
+                        && entry(clean.classes.get(m.getReturnType()), "FULL")) restricts.add(m);
+            Method restrict = uniqueIfAny(restricts, "The board-restrict test");
+
+            // The router.
+            List<Method> routers = new ArrayList<>();
+            List<Integer> routerSpots = new ArrayList<>();
+            for (Method m : restrict == null ? List.<Method>of() : clean.holding(QUICK_SAVE_SWITCH)) {
+                if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getDefiningClass().startsWith(OWN) || !invokes(m, restrict.toString())) continue;
+                List<Instruction> body = instructions(m);
+                Layout layout = new Layout(m.getImplementation());
+                for (int k = 2; k + 1 < body.size(); k++) {
+                    Instruction call = body.get(k);
+                    if ((call.getOpcode() != Opcode.INVOKE_INTERFACE && call.getOpcode() != Opcode.INVOKE_INTERFACE_RANGE)
+                            || !String.valueOf(reference(call)).equals(FUNCTION0_INVOKE) || body.get(k + 1).getOpcode() != Opcode.RETURN_VOID
+                            || body.get(k - 1).getOpcode() != Opcode.IF_NEZ || body.get(k - 2).getOpcode() != Opcode.IF_NEZ
+                            || branchTarget(layout, k - 1) != branchTarget(layout, k - 2)) continue;
+                    routers.add(m);
+                    routerSpots.add(k - 2);
+                }
+            }
+            Method router = uniqueIfAny(routers, "The save router's sheet opener");
+
+            // The grid's save.
+            String full = restrict == null ? null : restrict.getReturnType() + "->FULL:" + restrict.getReturnType();
+            Set<String> pickers = new TreeSet<>();
+            for (Method m : clean.holding(PICKER_EXTRA)) if (!m.getDefiningClass().startsWith(OWN)) pickers.add(m.getDefiningClass());
+            List<Method> grids = new ArrayList<>();
+            List<Integer> gridSpots = new ArrayList<>();
+            for (Method m : restrict == null ? List.<Method>of() : clean.methods.values()) {
+                if (!pickers.contains(m.getDefiningClass()) || m.getImplementation() == null) continue;
+                List<Instruction> body = instructions(m);
+                for (int k = 3; k < body.size(); k++) {
+                    if (body.get(k).getOpcode() != Opcode.IF_NE || body.get(k - 2).getOpcode() != Opcode.MOVE_RESULT_OBJECT
+                            || body.get(k - 1).getOpcode() != Opcode.SGET_OBJECT || !String.valueOf(reference(body.get(k - 1))).equals(full)
+                            || !String.valueOf(reference(body.get(k - 3))).equals(restrict.toString())) continue;
+                    TwoRegisterInstruction compare = (TwoRegisterInstruction) body.get(k);
+                    if (!new HashSet<>(List.of(compare.getRegisterA(), compare.getRegisterB()))
+                            .equals(new HashSet<>(List.of(firstRegister(body.get(k - 2)), firstRegister(body.get(k - 1)))))) continue;
+                    grids.add(m);
+                    gridSpots.add(k);
+                }
+            }
+            Method grid = uniqueIfAny(grids, "The grid save's board-restrict test");
+
+            // The quick save check.
+            List<Method> checks = new ArrayList<>();
+            for (Method m : clean.methods.values()) {
+                if (m.getDefiningClass().startsWith(OWN) || m.getImplementation() == null || !AccessFlags.STATIC.isSet(m.getAccessFlags())
+                        || !m.getReturnType().equals("Z") || m.getParameterTypes().size() != 2
+                        || !m.getParameterTypes().get(0).toString().equals("Ljava/lang/String;")) continue;
+                String experience = m.getParameterTypes().get(1).toString();
+                if (!entry(clean.classes.get(experience), QUICKSAVE_EXPERIENCE)) continue;
+                boolean parses = false, values = false;
+                for (Instruction i : instructions(m)) if (reference(i) instanceof MethodReference r) {
+                    if (r.getDefiningClass().equals("Ljava/lang/Integer;") && r.getName().equals("parseInt")) parses = true;
+                    if (r.getDefiningClass().equals(experience) && r.getName().equals("value") && r.getReturnType().equals("I")) values = true;
+                }
+                if (parses && values) checks.add(m);
+            }
+            Method check = uniqueIfAny(checks, "The check whether an experience runs at a spot");
+
+            // The router's Holiday finds save: -1 when it never names the feed, -2 in a shape the patch refuses.
+            int holiday = router == null ? -1 : holidaySave(router);
+            boolean all = router != null && grid != null && check != null && holiday != -2;
+            int expected = all ? 1 : 0;
+            Method rm = router == null ? null : actual(router), gm = grid == null ? null : actual(grid), cm = check == null ? null : actual(check);
+            List<Integer> opened = calls(rm, opens, expected), asked = calls(gm, asks, expected), declined = calls(cm, declines, expected);
+            List<Integer> skipped = calls(rm, skips, all && holiday >= 0 ? 1 : 0);
+            if (!all) { capability(c.callee, false); return; }
+
+            boolean holidayed = holiday < 0;
+            if (rm != null && holiday >= 0 && skipped.size() == 1) {
+                List<Instruction> was = instructions(router), body = instructions(rm);
+                Layout layout = new Layout(rm.getImplementation());
+                int at = skipped.get(0);
+                int answer = at + 3 < body.size() ? firstRegister(body.get(at + 1)) : -1;
+                holidayed = answer >= 0 && arguments(body.get(at)).isEmpty()
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT
+                        && body.get(at + 2).getOpcode() == Opcode.IF_NEZ && firstRegister(body.get(at + 2)) == answer
+                        && body.get(at + 3).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(at + 3)) == firstRegister(was.get(holiday))
+                        && branchTarget(layout, at + 2) >= 0 && branchTarget(layout, at + 2) == branchTarget(layout, at + 3)
+                        && onlyFrom(rm, at + 1, at) && onlyFrom(rm, at + 2, at + 1) && onlyFrom(rm, at + 3, at + 2)
+                        && unread(new FeatureFlow(router), was, holiday, answer);
+                if (holidayed) remove(rm, at, at + 3);
+                else fail(skips + " doesn't ask in front of the router's Holiday finds check in " + rm);
+            }
+
+            boolean routed = false;
+            if (rm != null && opened.size() == 1) {
+                List<Instruction> was = instructions(router), body = instructions(rm);
+                Layout layout = new Layout(rm.getImplementation());
+                int at = opened.get(0), spot = routerSpots.get(0);
+                List<Integer> opener = arguments(was.get(spot + 2));
+                int answer = at + 6 < body.size() ? firstRegister(body.get(at + 1)) : -1;
+                routed = answer >= 0 && opener.size() == 1 && arguments(body.get(at)).equals(opener) && !opener.contains(answer)
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT
+                        && body.get(at + 2).getOpcode() == Opcode.IF_NEZ && firstRegister(body.get(at + 2)) == answer
+                        && branchTarget(layout, at + 2) == at + 5
+                        && body.get(at + 3).getOpcode() == Opcode.IF_NEZ && body.get(at + 4).getOpcode() == Opcode.IF_NEZ
+                        && String.valueOf(reference(body.get(at + 5))).equals(FUNCTION0_INVOKE) && arguments(body.get(at + 5)).equals(opener)
+                        && body.get(at + 6).getOpcode() == Opcode.RETURN_VOID
+                        && onlyFrom(rm, at + 1, at) && onlyFrom(rm, at + 2, at + 1) && onlyFrom(rm, at + 3, at + 2)
+                        && unread(new FeatureFlow(router), was, spot, answer);
+                if (routed) remove(rm, at, at + 3);
+                else fail(opens + " doesn't take the Save to sheet's opener in front of the router's two flags in " + rm);
+            }
+
+            boolean gridded = false;
+            if (gm != null && asked.size() == 1) {
+                List<Instruction> was = instructions(grid), body = instructions(gm);
+                Layout layout = new Layout(gm.getImplementation());
+                int at = asked.get(0), spot = gridSpots.get(0);
+                TwoRegisterInstruction stock = (TwoRegisterInstruction) was.get(spot);
+                int answer = at + 3 < body.size() ? firstRegister(body.get(at + 1)) : -1;
+                gridded = answer >= 0 && arguments(body.get(at)).isEmpty()
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT
+                        && body.get(at + 2).getOpcode() == Opcode.IF_NEZ && firstRegister(body.get(at + 2)) == answer
+                        && body.get(at + 3).getOpcode() == Opcode.IF_NE
+                        && ((TwoRegisterInstruction) body.get(at + 3)).getRegisterA() == stock.getRegisterA()
+                        && ((TwoRegisterInstruction) body.get(at + 3)).getRegisterB() == stock.getRegisterB()
+                        && branchTarget(layout, at + 2) >= 0 && branchTarget(layout, at + 2) == branchTarget(layout, at + 3)
+                        && onlyFrom(gm, at + 1, at) && onlyFrom(gm, at + 2, at + 1) && onlyFrom(gm, at + 3, at + 2)
+                        && unread(new FeatureFlow(grid), was, spot, answer);
+                if (gridded) remove(gm, at, at + 3);
+                else fail(asks + " doesn't ask in front of the grid save's board-restrict test in " + gm);
+            }
+
+            boolean turned = false;
+            if (cm != null && declined.size() == 1) {
+                List<Instruction> was = instructions(check), body = instructions(cm);
+                Layout layout = new Layout(cm.getImplementation());
+                int answer = body.size() > 5 ? firstRegister(body.get(1)) : -1;
+                turned = answer >= 0 && declined.get(0) == 0 && arguments(body.get(0)).equals(List.of(parameter(cm, 1)))
+                        && answer < parameter(cm, -1)
+                        && body.get(1).getOpcode() == Opcode.MOVE_RESULT
+                        && body.get(2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(2)) == answer && branchTarget(layout, 2) == 5
+                        && body.get(3).getOpcode() == Opcode.CONST_4 && firstRegister(body.get(3)) == answer
+                        && ((NarrowLiteralInstruction) body.get(3)).getNarrowLiteral() == 0
+                        && body.get(4).getOpcode() == Opcode.RETURN && firstRegister(body.get(4)) == answer
+                        && unread(new FeatureFlow(check), was, 0, answer);
+                if (turned) remove(cm, 0, 5);
+                else fail(declines + " doesn't turn down the quick save experience at the start of " + cm);
+            }
+            capability(c.callee, routed && gridded && turned && holidayed);
+        }
+
+        /**
+         * The router's if-eqz on whether a pin came from feed_holiday_finds, the code it falls into
+         * reading PIN_ICON: its index, -1 when the router never loads the feed's name, -2 when it
+         * loads it in any other shape.
+         */
+        static int holidaySave(Method router) {
+            List<Instruction> body = instructions(router);
+            List<Integer> spots = new ArrayList<>();
+            boolean named = false;
+            // Its own graph: the cache keys by signature, which the patched router shares.
+            FeatureFlow graph = new FeatureFlow(router);
+            for (int k = 0; k < body.size(); k++) {
+                if (!"feed_holiday_finds".equals(loadedString(body.get(k)))) continue;
+                named = true;
+                if (k + 4 >= body.size()) continue;
+                Instruction compare = body.get(k + 1);
+                if ((compare.getOpcode() != Opcode.INVOKE_STATIC && compare.getOpcode() != Opcode.INVOKE_STATIC_RANGE)
+                        || !(reference(compare) instanceof MethodReference r) || !r.getReturnType().equals("Z")
+                        || r.getParameterTypes().size() != 2 || !arguments(compare).contains(firstRegister(body.get(k)))
+                        || body.get(k + 2).getOpcode() != Opcode.MOVE_RESULT || body.get(k + 3).getOpcode() != Opcode.IF_EQZ
+                        || firstRegister(body.get(k + 3)) != firstRegister(body.get(k + 2))
+                        || !onlyFrom(graph, k + 2, k + 1) || !onlyFrom(graph, k + 3, k + 2)) continue;
+                boolean pinIcon = false;
+                for (int j = k + 4; j < Math.min(body.size(), k + 24); j++) {
+                    if (body.get(j).getOpcode() == Opcode.SGET_OBJECT && reference(body.get(j)) instanceof FieldReference f
+                            && f.getName().equals("PIN_ICON")) pinIcon = true;
+                }
+                if (pinIcon) spots.add(k + 3);
+            }
+            return !named ? -1 : spots.size() == 1 ? spots.get(0) : -2;
+        }
+
+        /**
+         * Open boards on All saves, a Filter feed capability. The board's tab select is the instance
+         * method taking one other argument and a tab of the enum whose entries include Ideas and
+         * Saves, answering nothing, that asks whether the board's tab list holds the tab
+         * (List.contains) and reads the tab's place from a (tab)I call. It hands the tab to the
+         * hook at its start and returns on a yes, before Pinterest moves the board.
+         */
+        void savesFirst(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> selects = new ArrayList<>();
+            for (Method m : clean.methods.values()) {
+                if (m.getDefiningClass().startsWith(OWN) || m.getImplementation() == null || AccessFlags.STATIC.isSet(m.getAccessFlags())
+                        || m.getName().equals("<init>") || !m.getReturnType().equals("V") || m.getParameterTypes().size() != 2) continue;
+                String tab = m.getParameterTypes().get(1).toString();
+                ClassDef tabs = clean.classes.get(tab);
+                if (tabs == null || !"Ljava/lang/Enum;".equals(tabs.getSuperclass()) || !entry(tabs, "Ideas") || !entry(tabs, "Saves")) continue;
+                boolean contains = false, place = false;
+                for (Instruction i : instructions(m)) if (reference(i) instanceof MethodReference r) {
+                    if (r.toString().equals("Ljava/util/List;->contains(Ljava/lang/Object;)Z")) contains = true;
+                    if (r.getReturnType().equals("I") && r.getParameterTypes().size() == 1
+                            && r.getParameterTypes().get(0).toString().equals(tab)) place = true;
+                }
+                if (contains && place) selects.add(m);
+            }
+            Method select = uniqueIfAny(selects, "The board's tab select");
+            Method sm = select == null ? null : actual(select);
+            List<Integer> asked = calls(sm, hook, select == null ? 0 : 1);
+            if (select == null) { capability(c.callee, false); return; }
+
+            boolean kept = false;
+            if (sm != null && asked.size() == 1) {
+                List<Instruction> was = instructions(select), body = instructions(sm);
+                Layout layout = new Layout(sm.getImplementation());
+                int answer = body.size() > 4 ? firstRegister(body.get(1)) : -1;
+                kept = answer >= 0 && asked.get(0) == 0 && arguments(body.get(0)).equals(List.of(parameter(sm, 1)))
+                        && answer < parameter(sm, -1)
+                        && body.get(1).getOpcode() == Opcode.MOVE_RESULT
+                        && body.get(2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(2)) == answer && branchTarget(layout, 2) == 4
+                        && body.get(3).getOpcode() == Opcode.RETURN_VOID
+                        && unread(new FeatureFlow(select), was, 0, answer);
+                if (kept) remove(sm, 0, 4);
+                else fail(hook + " doesn't hand the tab over at the start of " + sm);
+            }
+            capability(c.callee, kept);
+        }
+
         static final String ORGANIC_CLOSEUP = "Lcom/pinterest/feature/pin/closeup/presenter/OrganicPinCloseupPresenter;",
                 PROMOTED_CLOSEUP = "Lcom/pinterest/feature/pin/closeup/presenter/PromotedPinCloseupPresenter;",
                 UNBIND_RESET = "onUnbind$lambda$0",
@@ -10182,17 +10513,39 @@ public class DexDiff {
         }
 
         /**
-         * Transparent status bar (#56) changes no bytecode: AMOLED black's extension clears the bar
-         * as each activity starts, from the start-up its settings entry already runs. While the
-         * capability is on, the patched extension must carry that start-up, public and static.
+         * Transparent status bar (#56): AMOLED black's extension clears the bar as each activity
+         * starts, from the start-up its settings entry already runs, and each pin page hands its
+         * view over first thing in its own onViewCreated, before Pinterest pads it for the status
+         * bar. While the capability is on, the patched extension must carry that start-up, public
+         * and static, and each pin page class named here that the clean build has must start its
+         * one onViewCreated with the hand-over, on the view. A build without a page lets it go: the
+         * patch leaves both pages as they are then. The second capability the rule names is the
+         * pin pages' own, on only for a clean build that has every page.
          */
         void windowWatch(Contract c) {
+            String[] caps = c.callee.split(",");
+            boolean every = true;
+            for (String page : c.strings.subList(2, c.strings.size())) {
+                every &= clean.methods.get(page + "->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V") != null;
+            }
+            if (caps.length > 1) capability(caps[1], every);
             boolean on = false;
-            for (String cap : c.callee.split(",")) on |= flag(cap);
+            for (String cap : caps) on |= flag(cap);
             if (!on) return;
             Method watch = actual(c.strings.get(0));
             if (watch != null && (!AccessFlags.PUBLIC.isSet(watch.getAccessFlags()) || !AccessFlags.STATIC.isSet(watch.getAccessFlags())))
                 fail(c.strings.get(0) + " is not a public static start-up");
+            String hook = c.strings.get(1);
+            List<Method> pages = new ArrayList<>();
+            for (String page : c.strings.subList(2, c.strings.size())) {
+                Method created = clean.methods.get(page + "->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V");
+                if (created == null) return;
+                pages.add(created);
+            }
+            for (Method created : pages) {
+                Method m = actual(created);
+                if (m != null) prefix(m, hook, List.of(parameter(m, 0)), false);
+            }
         }
 
         /** The authority a literal names: a content:// address's host, or the literal itself; null unless it's under Pinterest's package. */
@@ -10776,6 +11129,104 @@ public class DexDiff {
             references.addAll(Arrays.asList(null, null));
             Method read = hooked ? stub(pinOf, opcodes, references) : null;
             capability(c.callee, hooked && read != null);
+        }
+
+        /**
+         * Blur AI pins: every public pin grid cell, a class declaring its own public getPin() of a pin
+         * model, markImpressionStart() that isn't the Object bridge, and public onDraw(Canvas),
+         * dispatchTouchEvent(MotionEvent) and performClick(), asks the extension first thing in the last
+         * three, handing over itself and the canvas or event. On yes the method ends there, drawing
+         * nothing more or answering true; on no it runs its own first instruction. The stubs read the
+         * pin through each cell's getter and draw it through each cell's own onDraw, by class name. A
+         * build without such a cell, or where a branch lands on the first instruction of one of those
+         * methods or one has no local register, claims nothing, as the patch leaves the blur out.
+         */
+        void blurredPins(Contract c) {
+            String draw = c.strings.get(0), touch = c.strings.get(1), click = c.strings.get(2), pinOf = c.strings.get(3), drawPin = c.strings.get(4);
+            TreeMap<String, Method[]> cells = new TreeMap<>();
+            boolean fits = true;
+            for (ClassDef owner : clean.classes.values()) {
+                if (owner.getType().startsWith(OWN) || !AccessFlags.PUBLIC.isSet(owner.getAccessFlags())
+                        || AccessFlags.INTERFACE.isSet(owner.getAccessFlags())) continue;
+                Method pin = ownMethod(owner, "getPin", List.of(), m -> appClass(m.getReturnType()));
+                Method start = ownMethod(owner, "markImpressionStart", List.of(), m -> !m.getReturnType().equals("Ljava/lang/Object;"));
+                Method onDraw = ownMethod(owner, "onDraw", List.of("Landroid/graphics/Canvas;"), m -> m.getReturnType().equals("V"));
+                Method onTouch = ownMethod(owner, "dispatchTouchEvent", List.of("Landroid/view/MotionEvent;"), m -> m.getReturnType().equals("Z"));
+                Method onClick = ownMethod(owner, "performClick", List.of(), m -> m.getReturnType().equals("Z"));
+                if (pin == null || start == null || onDraw == null || onTouch == null || onClick == null) continue;
+                for (Method m : List.of(onDraw, onTouch, onClick)) {
+                    FeatureFlow graph = new FeatureFlow(m);
+                    for (int k = 0; k < graph.normal.size(); k++) if (graph.normal.get(k).contains(0) || graph.handlers.get(k).contains(0)) fits = false;
+                    if (parameter(m, -1) < 1) fits = false;
+                }
+                cells.put(owner.getType(), new Method[]{pin, onDraw, onTouch, onClick});
+            }
+            if (cells.isEmpty() || !fits) { capability(c.callee, false); return; }
+            boolean hooked = true;
+            List<Opcode> reads = new ArrayList<>(), draws = new ArrayList<>();
+            List<String> readNames = new ArrayList<>(), drawNames = new ArrayList<>();
+            for (Method[] cell : cells.values()) {
+                Method onDraw = actual(cell[1]), onTouch = actual(cell[2]), onClick = actual(cell[3]);
+                hooked &= onDraw != null && firstGuard(onDraw, draw, List.of(parameter(onDraw, -1), parameter(onDraw, 0)), false);
+                hooked &= onTouch != null && firstGuard(onTouch, touch, List.of(parameter(onTouch, -1), parameter(onTouch, 0)), true);
+                hooked &= onClick != null && firstGuard(onClick, click, List.of(parameter(onClick, -1)), true);
+                String type = cell[0].getDefiningClass();
+                reads.addAll(List.of(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL,
+                        Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT));
+                readNames.addAll(Arrays.asList(type, null, type, cell[0].toString(), null, null));
+                draws.addAll(List.of(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID));
+                drawNames.addAll(Arrays.asList(type, null, type, cell[1].toString(), null));
+            }
+            reads.addAll(List.of(Opcode.CONST_4, Opcode.RETURN_OBJECT));
+            readNames.addAll(Arrays.asList(null, null));
+            draws.add(Opcode.RETURN_VOID);
+            drawNames.add(null);
+            Method read = hooked ? stub(pinOf, reads, readNames) : null;
+            Method drawn = hooked ? stub(drawPin, draws, drawNames) : null;
+            capability(c.callee, hooked && read != null && drawn != null);
+        }
+
+        /** [owner]'s one public instance method [name] with a body, taking [parameters] and passing [fits], or null. */
+        static Method ownMethod(ClassDef owner, String name, List<String> parameters, Predicate<Method> fits) {
+            Method found = null;
+            for (Method m : owner.getMethods()) {
+                if (!m.getName().equals(name) || m.getImplementation() == null || !AccessFlags.PUBLIC.isSet(m.getAccessFlags())
+                        || AccessFlags.STATIC.isSet(m.getAccessFlags()) || AccessFlags.ABSTRACT.isSet(m.getAccessFlags())) continue;
+                List<String> types = new ArrayList<>();
+                for (CharSequence p : m.getParameterTypes()) types.add(p.toString());
+                if (!types.equals(parameters) || !fits.test(m)) continue;
+                if (found != null) return null;
+                found = m;
+            }
+            return found;
+        }
+
+        /**
+         * [hook] is the first thing [m] does, with [arguments]. Its answer goes to a local register the
+         * if-eqz right after tests: no lands on [m]'s own first instruction, and yes ends [m] there with
+         * return-void or, when [answers], a true from that register.
+         */
+        boolean firstGuard(Method m, String hook, List<Integer> arguments, boolean answers) {
+            List<Integer> sites = calls(m, hook, 1);
+            if (sites.size() != 1) return false;
+            List<Instruction> body = instructions(m);
+            int resume = answers ? 5 : 4;
+            if (sites.get(0) != 0 || body.size() <= resume || !arguments(body.get(0)).equals(arguments)) {
+                fail(hook + " isn't the first thing " + m + " does, with " + arguments); return false;
+            }
+            int answer = firstRegister(body.get(1));
+            boolean ok = body.get(1).getOpcode() == Opcode.MOVE_RESULT && answer < parameter(m, -1)
+                    && body.get(2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(2)) == answer
+                    && branchTarget(new Layout(m.getImplementation()), 2) == resume
+                    && (answers
+                        ? body.get(3).getOpcode() == Opcode.CONST_4 && firstRegister(body.get(3)) == answer
+                            && ((NarrowLiteralInstruction) body.get(3)).getNarrowLiteral() == 1
+                            && body.get(4).getOpcode() == Opcode.RETURN && firstRegister(body.get(4)) == answer
+                        : body.get(3).getOpcode() == Opcode.RETURN_VOID)
+                    && onlyFrom(m, 1, 0) && onlyFrom(m, 2, 1) && onlyFrom(m, 3, 2) && (!answers || onlyFrom(m, 4, 3));
+            if (!ok) { fail(hook + " doesn't end " + m + " on yes and run its own code on no"); return false; }
+            remove(m, 0, resume);
+            return true;
         }
 
         static final List<String> BLOCK_RESULT = List.of("Success(uid=", ", blocked=", ", user="),
@@ -11660,12 +12111,15 @@ public class DexDiff {
                     case "creatorHub": creatorHub(c); break;
                     case "aiLabel": aiLabel(c); break;
                     case "aiLabelFirst": aiLabelFirst(c); break;
+                    case "blurredPins": blurredPins(c); break;
                     case "gridTitles": gridTitles(c); break;
                     case "gridMenuButton": gridMenuButton(c); break;
                     case "boardSaveSound": boardSaveSound(c); break;
                     case "boardSavePause": boardSavePause(c); break;
                     case "boardListHeight": boardListHeight(c); break;
                     case "boardOrder": boardOrder(c); break;
+                    case "alwaysAsk": alwaysAsk(c); break;
+                    case "savesFirst": savesFirst(c); break;
                     case "pinVideoAutoplay": pinVideoAutoplay(c); break;
                     case "pinVideoSound": pinVideoSound(c); break;
                     case "pinchZoom": pinchZoom(c); break;
@@ -11687,8 +12141,10 @@ public class DexDiff {
                     case "searchSuggestions": searchSuggestions(c); break;
                     case "experimentGroup": experimentGroup(c); break;
                     case "pinPageArrows": pinPageArrows(c); break;
+                    case "volumeKeys": volumeKeys(c); break;
                     case "searchKeyboard": searchKeyboard(c); break;
                     case "navBadge": navBadge(c); break;
+                    case "landingTab": landingTab(c); break;
                     case "tips": tips(c); break;
                     case "pinMenuRows": pinMenuRows(c); break;
                     case "boardTabHeader": boardTabHeader(c); break;

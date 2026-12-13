@@ -96,6 +96,17 @@ final class OwnFont {
         return family != null && family.startsWith("OPTIMISTIC");
     }
 
+    /**
+     * The family's constant name from what the repository hands over: the family enum's constant, or (590) the cache key
+     * made from it, its name with [weight] after it when one was asked for. Null for anything else.
+     */
+    static String familyName(Object family, int weight) {
+        if (family instanceof Enum) return ((Enum<?>) family).name();
+        if (!(family instanceof String)) return null;
+        String key = (String) family, asked = Integer.toString(weight);
+        return key.length() > asked.length() && key.endsWith(asked) ? key.substring(0, key.length() - asked.length()) : key;
+    }
+
     /** Messenger's asset copies of Roboto Light, which are the phone's font in all but name. */
     static boolean isRobotoLight(String family) {
         return "ROBOTO_LIGHT".equals(family) || "ROBOTO_LIGHT_ITALIC".equals(family);

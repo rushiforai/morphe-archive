@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.2** (`main`) · **3 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.2** (`main`) · **4 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 |---|---|
 | **Auto unblock microphone** | When you tap Gboard's voice typing key, unblocks the microphone through Shizuku (cmd sensor_privacy) and blocks it again when voice typing ends. Needs Shizuku running and Gboard allowed in Shizuku. |
 | **Learn typed words** | Gboard remembers the words you type (Arabic and English), stores them only on the phone, and suggests them first, ahead of Gboard's own suggestions, from the first letters once you have typed a word twice. |
-| **Learned words backup** | Adds a "Learned words" entry to Gboard settings to export the words learned by "Learn typed words" to a file and import them back (merged, nothing is lost). |
+| **Learned words backup** | Adds a "Learned words" screen (under "LW patch" in Gboard settings) to export the words learned by "Learn typed words" to a file, import them back (merged, nothing is lost) and view them. |
+| **Per-app keyboard language** | Adds an "App keyboard language" screen (under "LW patch" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back. |
 
 ---

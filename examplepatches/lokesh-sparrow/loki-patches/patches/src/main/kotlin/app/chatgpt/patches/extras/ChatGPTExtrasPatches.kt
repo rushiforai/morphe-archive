@@ -360,28 +360,51 @@ val temporaryByDefaultPatch = bytecodePatch(
     dependsOn(settingsRowPatch)
 
     execute {
-        // jc00.g(...) is the new-conversation builder (106 callers). Param 10 (p9) is isTemporaryChat,
-        // the second-to-last int (p38) is the defaults mask whose bit 1024 means "not temporary".
+        // The new-conversation builder (fb00.g in 1.2026.335, eky.g in 1.2026.342) is the static default-arguments
+        // function g(self, mode, ..., isTemporaryChat, ..., mask1, mask2): param 10 is isTemporaryChat and bit 1024 of
+        // the first mask (second-to-last int) means "not temporary". Its parameter count moves between builds (40 ->
+        // 38), so it is found by shape plus its second parameter, the conversation-mode enum (Voice / Sketch /
+        // Whisper). The registers are worked out from the parameter list, so a dropped field changes nothing here.
+        // The mode enum (Text / Voice / Sketch / Whisper ...) keeps its constant names only as strings in its own
+        // <clinit>; the field names are obfuscated. Its type is the builder's second parameter.
+        fun loads(m: com.android.tools.smali.dexlib2.iface.Method) = m.implementation?.instructions?.mapNotNull {
+            ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
+        }?.toSet().orEmpty()
+        val modes = mutableSetOf<String>()
+        classDefForEach { def ->
+            if (!obfuscated(def.type)) return@classDefForEach
+            val init = def.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+            val strings = loads(init)
+            if ("Voice" in strings && "Whisper" in strings && "Sketch" in strings) modes += def.type
+        }
         val builders = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
         classDefForEach { def ->
             if (!obfuscated(def.type)) return@classDefForEach
             def.methods.forEach { m ->
-                if (m.parameterTypes.size == 40 && m.parameterTypes[9].toString() == "Z" && obfuscated(m.returnType)
-                ) builders += def.type to m
+                val types = m.parameterTypes.map { it.toString() }
+                if (types.size !in 30..60 || types[0] != def.type || types[1] !in modes || types[9] != "Z") return@forEach
+                if (types[types.size - 1] != "I" || types[types.size - 2] != "I") return@forEach
+                if (!obfuscated(m.returnType) || m.returnType == def.type) return@forEach
+                builders += def.type to m
             }
         }
-        val (builderType, builderMethod) = builders.singleOrNull()
+        val (builderType, builderMethod) = builders.distinctBy { it.first + it.second.name }.singleOrNull()
             ?: throw PatchException("ChatGPT: new chat builder not found (${builders.size})")
         val build = mutableClassDefBy(builderType).methods.first {
             it.name == builderMethod.name && it.parameterTypes == builderMethod.parameterTypes
         }
+        val types = build.parameterTypes.map { it.toString() }
+        fun register(index: Int) = "p" + types.subList(0, index).sumOf { if (it == "J" || it == "D") 2 else 1 }.toInt()
+        val temporary = register(9)
+        val mask = register(types.size - 2)
         build.addInstructions(
             0,
             """
-                invoke-static/range {p9 .. p9}, $EXTRAS->temporary(Z)Z
-                move-result p9
-                invoke-static/range {p38 .. p38}, $EXTRAS->temporaryMask(I)I
-                move-result p38
+                invoke-static/range {$temporary .. $temporary}, $EXTRAS->temporary(Z)Z
+                move-result $temporary
+                invoke-static/range {$mask .. $mask}, $EXTRAS->temporaryMask(I)I
+                move-result $mask
             """,
         )
     }

@@ -7,9 +7,12 @@ body:
     attributes:
       value: |
         ### KazeXor Patches — Structured Bug Report / Báo Lỗi Có Cấu Trúc
-        - **Search existing issues first:** [Open & Closed Issues](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue)
+        - **Search existing issues first / Tìm lỗi cũ trước:** [Open & Closed Issues](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue)
         - **Security vulnerability?** Do **NOT** post here — use [GitHub Private Security Advisories](https://github.com/k4z3x0r/kazexor-patches/security/advisories/new).
-        - **Fastest diagnostics:** Open **In-App Aurora X0R → Support & Diagnostics Center** to export a PII-redacted diagnostic summary.
+        - **Cách gửi Log sạch để Dev sửa nhanh gấp 10 lần / Fastest Fix with Clean Logs:**
+          1. Mở **Cài đặt Aurora → Trung tâm Hỗ trợ (Support Center)** → kiểm tra thẻ trạng thái Log (nếu đang TẮT thì bấm **Bật ghi Log ngay** rồi gây lại lỗi 1 lần).
+          2. Bấm **Xuất .ZIP** (lưu thẳng vào **`Downloads/KazeXorLogs/`** trên Android 10+) hoặc **Chép Log** (Zalo: **`Download/Zaxor/zaxor-log-*.txt`**) — toàn bộ mật khẩu, cookie, token, SĐT & tin nhắn được tự động tẩy sạch.
+          3. Dán log vào ô **Log lỗi đã che bí mật** bên dưới hoặc kéo-thả tệp `.ZIP` / `.txt` vào đây!
 
   - type: dropdown
     id: app
@@ -19,9 +22,12 @@ body:
       options:
         - "Zalo (com.zing.zalo)"
         - "Locket Widget (com.locket.Locket)"
-        - "Netflix (com.netflix.mediaclient)"
+        - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
-        - "Shared UI / Aurora X0R v4.0 / Localization"
+        - "Netflix (com.netflix.mediaclient)"
+        - "Spotify (com.spotify.music)"
+        - "Messenger (com.facebook.orca)"
+        - "Shared UI / Aurora / Localization"
         - "Other"
     validations:
       required: true
@@ -46,7 +52,7 @@ body:
     id: bundle_version
     attributes:
       label: "KazeXor Patch Bundle Version / Phiên bản gói bản vá"
-      placeholder: "e.g. v1.78.0"
+      placeholder: "e.g. v1.135.0"
     validations:
       required: true
 
@@ -96,7 +102,10 @@ body:
     id: diagnostics
     attributes:
       label: "Redacted Error Logs / Aurora Diagnostics Export / Log lỗi đã che bí mật"
-      description: "Paste the redacted export from Aurora Support Center or `adb logcat -d *:E`. NEVER paste cookies, Bearer tokens, emails, phone numbers, or passwords."
+      description: |
+        Dán nội dung từ **Trung tâm Hỗ trợ → Chép Log** (hoặc đính kèm tệp `.ZIP` trong `Downloads/KazeXorLogs/`, Zalo: `Download/Zaxor/zaxor-log-*.txt`, hoặc `adb logcat -d *:E`).
+        Paste the redacted export from **Support Center → Copy Log** (or attach `.ZIP` from `Downloads/KazeXorLogs/`). NEVER paste cookies, Bearer tokens, emails, phone numbers, or passwords.
+      placeholder: "Dán log đã che bí mật vào đây hoặc kéo-thả tệp .ZIP / zaxor-log-*.txt..."
       render: shell
 
   - type: textarea

@@ -26,6 +26,12 @@ fun main(args: Array<String>) {
     }
     val helper = "Lapp/geminipatch/extension/MicrogPermissions;"
     val dialog = helper.dropLast(1) + "\$PermissionDialog;"
+    val refresh = "Lapp/geminipatch/extension/AccountRefresh;"
+    check(classes.getValue(refresh).superclass == "Landroid/app/Fragment;")
+    check(classes.getValue(helper).methods.single { it.name == "onCreate" }.implementation!!.instructions.any {
+        val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == refresh && ref.name == "install"
+    }) { "Missing foreground account refresh" }
     val updates = "Lapp/geminipatch/extension/MicrogUpdates;"
     val updateDialog = updates.dropLast(1) + "\$UpdateDialog;"
     check(classes.getValue(updateDialog).superclass == "Landroid/app/DialogFragment;")
@@ -53,7 +59,7 @@ fun main(args: Array<String>) {
         ref?.name == "requestPermissions"
     }) { "Old unexplained startup request remains" }
     val strings = mutableSetOf<String>()
-    for (type in listOf(helper, dialog, updates, updateDialog)) for (runtime in classes.getValue(type).methods) {
+    for (type in listOf(helper, dialog, updates, updateDialog, refresh)) for (runtime in classes.getValue(type).methods) {
         val impl = runtime.implementation ?: continue
         for (instruction in impl.instructions) {
             val registers = when (instruction) {

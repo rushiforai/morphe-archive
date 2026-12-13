@@ -356,6 +356,8 @@ public final class CustomizationActivity extends Activity {
                     alertSub.setText(Vi.t(alertStyles[which]));
                 }));
         body.addView(alertRow);
+        addChoiceRow(body, OverlaySettings.ALERT_POSITION_TITLE, OverlaySettings.ALERT_POSITION_LABELS,
+                OverlaySettings.alertPosition(this), which -> OverlaySettings.setAlertPosition(this, which));
         addPercentageRow(body, "Alert size", OverlaySettings.ALERT_SCALES, OverlaySettings.alertScale(this),
                 value -> OverlaySettings.setAlertScale(this, value));
 

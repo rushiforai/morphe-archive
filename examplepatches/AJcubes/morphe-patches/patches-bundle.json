@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T08:42:45",
-  "description": "## [1.27.0](https://github.com/AJcubes/morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-10)\n\n### ✨ New Features\n\n* bump up Macrodroid version to 6.3.6 ([6a3e039](https://github.com/AJcubes/morphe-patches/commit/6a3e039f58ecdc1bc6ac3e259e2fc53603be8472))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.27.0/patches-1.27.0.mpp",
+  "created_at": "2026-12-13T09:08:58",
+  "description": "## [1.29.0](https://github.com/AJcubes/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-13)\n\n### ✨ New Features\n\n* update Beaky News color ([23d85e7](https://github.com/AJcubes/morphe-patches/commit/23d85e749d1b62e8c07b54baabb78d68ca78f07f))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.29.0/patches-1.29.0.mpp",
   "signature_download_url": "",
-  "version": "1.27.0"
+  "version": "1.29.0"
 }

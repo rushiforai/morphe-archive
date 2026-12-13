@@ -3867,4 +3867,10 @@ RVX の [一般] → [ボタンを置換] → [内蔵ダウンローダー] で�
     <string name="morphe_ghost_play_history_limit_unlimited">無制限</string>
     <string name="morphe_ghost_play_view_history_title">ゴースト モードのローカル再生履歴を開く</string>
     <string name="morphe_ghost_play_view_history_summary">デバイスに保存された再生履歴の表示、検索、再生の再開、削除ができます。</string>
+    <string name="morphe_hide_notification_media_prev_next_summary">メディア通知とロック画面の [前へ] / [次へ] ボタンを非表示にし、ヘッドホンからの対応する操作も無効にします。</string>
+    <string name="morphe_hide_notification_media_prev_next_title">[前へ] / [次へ] ボタンを非表示 (通知コントロール)</string>
+    <string name="morphe_hide_search_ask_summary">検索ボックスの [質問する] ボタンと、その入力ヒントを非表示にします。</string>
+    <string name="morphe_hide_search_ask_title">検索欄の [質問する] ボタンを非表示</string>
+    <string name="morphe_local_queue_added">キューに追加しました。</string>
+    <string name="morphe_local_queue_clear">すべて削除</string>
 </resources>

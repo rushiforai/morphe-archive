@@ -33,17 +33,17 @@ internal const val TAB_BAR_SCROLL_AWAY = "tab_bar_scroll_away"
 
 private const val TAB_BAR_FLAGS = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 
-/** The flag the builder reads before it sets up the floating pill, as 588 numbers it (587 read 0x0101055600014560). */
-internal const val FLOATING_TAB_BAR_FLAG = 0x010105590001470eL
+/** The flag the builder reads before it sets up the floating pill, as 589 numbers it (588 read 0x010105590001470e). */
+internal const val FLOATING_TAB_BAR_FLAG = 0x0101055400014977L
 
-/** The flag the Chats page reads for its scroll-away answer, as 588 numbers it (587 read 0x0101039000033352). */
-internal const val CHATS_SCROLL_AWAY_FLAG = 0x01010390000333f8L
+/** The flag the Chats page reads for its scroll-away answer, as 589 numbers it (588 read 0x01010390000333f8). */
+internal const val CHATS_SCROLL_AWAY_FLAG = 0x0101038a0003344cL
 
 /**
- * The flag the Chats page reads when the bar's frame asks whether a scroll may move the bar at all, as 588 numbers it (587 read 0x0101039000003351).
+ * The flag the Chats page reads when the bar's frame asks whether a scroll may move the bar at all, as 589 numbers it (588 read 0x01010390000033f7).
  * The scroll-away answer only sets how far the bar can go, so without this one the bar never starts sliding.
  */
-internal const val CHATS_SLIDE_FLAG = 0x01010390000033f7L
+internal const val CHATS_SLIDE_FLAG = 0x0101038a0000344bL
 
 private val CHATS_PAGE_FLAGS = setOf(CHATS_SCROLL_AWAY_FLAG, CHATS_SLIDE_FLAG)
 
@@ -69,6 +69,8 @@ private fun Instruction.reads(): List<Int> =
 
 /** Where a hook goes: right before the instruction at [index], handing the extension the yes or no in [answer]. */
 internal class TabBarGate(val index: Int, val answer: Int)
+
+private val OVERLAY_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 internal fun Method.isTabBarBuilder() = !AccessFlags.STATIC.isSet(accessFlags) && returnType.startsWith("L") &&
     parameterTypes.map { it.toString() }.let { it == TAB_BAR_BUILDER_PARAMETERS || name == "onCreateView" && it == TAB_BAR_FRAGMENT_PARAMETERS }
@@ -107,7 +109,8 @@ internal fun Method.floatingTabBarGate(): TabBarGate? {
  * hook goes on the second if-nez. The checks before the flag that skip the pill chain one register through the same
  * shape, so the first if-nez must test another register than the check's answer. 587 reads the same lazy answer
  * inline ([lazyOverlayCheck]) and branches the other way: an if-nez on the floating setup goes to the overlay right
- * after the check, the check's if-eqz to the plain column, and any if-nez between them to the column as well.
+ * after the check, the check's if-eqz to the plain column, and any if-nez between them to the column as well. 589
+ * moved that first if-nez out of the run: it sits just before the one goto onto the run's start.
  */
 internal fun Method.tabBarOverlayGate(): TabBarGate? {
     if (!isTabBarBuilder()) return null
@@ -125,8 +128,12 @@ internal fun Method.tabBarOverlayGate(): TabBarGate? {
         if (!code.lazyOverlayCheck(at)) return@filter false
         val column = code.branchTarget(at + 5)
         val skips = (at - 1 downTo flag + 1).takeWhile { code[it].opcode == Opcode.IF_NEZ }
-        column > at + 6 && skips.isNotEmpty() && code.branchTarget(skips.last()) == at + 6 &&
-            skips.dropLast(1).all { code.branchTarget(it) == column }
+        if (column <= at + 6 || skips.isEmpty()) return@filter false
+        if (code.branchTarget(skips.last()) == at + 6) return@filter skips.dropLast(1).all { code.branchTarget(it) == column }
+        val onto = code.indices.filter { code[it].opcode in OVERLAY_GOTOS && code.branchTarget(it) == skips.last() }.singleOrNull()
+            ?: return@filter false
+        onto > flag + 2 && code[onto - 1].opcode == Opcode.IF_NEZ && code.branchTarget(onto - 1) == at + 6 &&
+            skips.all { code.branchTarget(it) == column }
     }.map { it + 5 }
     val gate = sites.singleOrNull() ?: return null
     val answer = code[gate - 1].register() ?: return null
@@ -160,6 +167,35 @@ internal fun Method.tabBarScrollAwayReturn(): TabBarGate? = chatsPageAnswer()?.s
 private fun Method.chatsPageAnswer(): Pair<Long, TabBarGate>? {
     if (AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.isNotEmpty() || returnType != "Z") return null
     val code = code()
+    return chatsPageReturn(code) ?: chatsPageEither(code)
+}
+
+/**
+ * 589's form: the flag's answer is one way to a yes. Its one read goes through the config interface's (long) check
+ * right after a cast, then an if-nez on the answer jumps to a `const/4 1` and its return, and past the if-nez the page
+ * asks its own list state. The hook goes on that if-nez, so the switch's yes returns yes and a no goes on to
+ * Messenger's second question. The early no's jump past it onto the return, and nothing may land on the if-nez.
+ */
+private fun Method.chatsPageEither(code: List<Instruction>): Pair<Long, TabBarGate>? {
+    val at = code.indices.singleOrNull { code[it].opcode == Opcode.CONST_WIDE && code[it].wide() in CHATS_PAGE_FLAGS } ?: return null
+    val flag = code[at].register() ?: return null
+    val cast = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
+    val call = code.getOrNull(at + 2)?.method() ?: return null
+    val held = cast.register() ?: return null
+    if ((cast as ReferenceInstruction).reference.toString() != TAB_BAR_FLAGS || held == flag || held == flag + 1 ||
+        code[at + 2].opcode != Opcode.INVOKE_INTERFACE || call.definingClass != TAB_BAR_FLAGS || call.returnType != "Z" ||
+        call.parameterTypes.map { it.toString() } != listOf("J") || code[at + 2].reads() != listOf(held, flag, flag + 1)) return null
+    val answer = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.MOVE_RESULT }?.register() ?: return null
+    val gate = at + 4
+    if (code.getOrNull(gate)?.opcode != Opcode.IF_NEZ || code[gate].register() != answer || answer > 15 || gate in jumpTargets()) return null
+    val yes = code.branchTarget(gate)
+    val one = code.getOrNull(yes)?.takeIf { yes > gate && it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1 } ?: return null
+    if (code.getOrNull(yes + 1)?.opcode != Opcode.RETURN || code[yes + 1].register() != one.register()) return null
+    return code[at].wide()!! to TabBarGate(gate, answer)
+}
+
+/** 586 to 588: the flag's answer is the method's own, read last and returned. */
+private fun Method.chatsPageReturn(code: List<Instruction>): Pair<Long, TabBarGate>? {
     val end = code.size - 1
     if (end < 3 || code[end].opcode != Opcode.RETURN) return null
     val cast = code[end - 3].takeIf { it.opcode == Opcode.CHECK_CAST }
@@ -215,9 +251,9 @@ internal fun Method.tabBarSlideCheck(asksPage: (MethodReference) -> Boolean = { 
         val call = code[at].method()
         code[at].opcode == Opcode.INVOKE_INTERFACE && call != null && call.returnType == "Z" && call.parameterTypes.isEmpty() && asksPage(call)
     }.mapNotNull { at ->
-        val check = (at + 1..at + 4).firstOrNull { code.slideFunctionCheck(it) } ?: return@mapNotNull null
+        val check = (at + 1..at + 4).firstOrNull { code.slideFunctionCheck(it) != null } ?: return@mapNotNull null
         val between = setOf(Opcode.MOVE_RESULT, Opcode.CONST_4, Opcode.IF_NE, Opcode.IF_EQZ)
-        if ((at + 1 until check).all { code[it].opcode in between }) check + 3 else null
+        if ((at + 1 until check).all { code[it].opcode in between }) code.slideFunctionCheck(check) else null
     }
     val gate = gates.singleOrNull() ?: return null
     val answer = code[gate].register() ?: return null
@@ -225,17 +261,31 @@ internal fun Method.tabBarSlideCheck(asksPage: (MethodReference) -> Boolean = { 
     return TabBarGate(gate, answer)
 }
 
-/** A function read from a field, unboxed to a yes or no by a static helper, and an if-eqz forward on the answer. */
-private fun List<Instruction>.slideFunctionCheck(at: Int): Boolean {
-    val field = (getOrNull(at) as? ReferenceInstruction)?.reference as? FieldReference ?: return false
-    val unbox = getOrNull(at + 1)?.method() ?: return false
-    val held = this[at].register() ?: return false
-    val answer = getOrNull(at + 2)?.register() ?: return false
-    return this[at].opcode == Opcode.IGET_OBJECT && field.type == FUNCTION0 &&
-        this[at + 1].opcode == Opcode.INVOKE_STATIC && unbox.returnType == "Z" &&
-        unbox.parameterTypes.map { it.toString() } == listOf(FUNCTION0) && this[at + 1].reads() == listOf(held) &&
-        this[at + 2].opcode == Opcode.MOVE_RESULT && getOrNull(at + 3)?.opcode == Opcode.IF_EQZ &&
-        this[at + 3].register() == answer && branchTarget(at + 3) > at + 3
+/**
+ * A function read from a field, unboxed to a yes or no, and an if-eqz forward on the answer: the if-eqz's index, or
+ * null. 588 unboxes through a static (Function0) boolean helper; 589 inlines it as invoke(), a cast to Boolean and
+ * booleanValue().
+ */
+private fun List<Instruction>.slideFunctionCheck(at: Int): Int? {
+    val field = (getOrNull(at) as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    val held = this[at].register() ?: return null
+    if (this[at].opcode != Opcode.IGET_OBJECT || field.type != FUNCTION0) return null
+    val unbox = getOrNull(at + 1)?.method() ?: return null
+    if (this[at + 1].reads() != listOf(held)) return null
+    val result = if (this[at + 1].opcode == Opcode.INVOKE_STATIC) {
+        if (unbox.returnType != "Z" || unbox.parameterTypes.map { it.toString() } != listOf(FUNCTION0)) return null
+        at + 2
+    } else {
+        if (this[at + 1].opcode != Opcode.INVOKE_INTERFACE || unbox.toString() != "$FUNCTION0->invoke()Ljava/lang/Object;") return null
+        val box = getOrNull(at + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.register() ?: return null
+        val cast = getOrNull(at + 3)?.takeIf { it.opcode == Opcode.CHECK_CAST && it.register() == box } ?: return null
+        if ((cast as ReferenceInstruction).reference.toString() != "Ljava/lang/Boolean;" || getOrNull(at + 4)?.opcode != Opcode.INVOKE_VIRTUAL ||
+            this[at + 4].method()?.toString() != "Ljava/lang/Boolean;->booleanValue()Z" || this[at + 4].reads() != listOf(box)) return null
+        at + 5
+    }
+    val answer = getOrNull(result)?.takeIf { it.opcode == Opcode.MOVE_RESULT }?.register() ?: return null
+    val gate = result + 1
+    return gate.takeIf { getOrNull(gate)?.opcode == Opcode.IF_EQZ && this[gate].register() == answer && branchTarget(gate) > gate }
 }
 
 private fun Iterable<ClassDef>.tabBarBuilders() = flatMap { cls -> cls.methods.filter { it.isTabBarBuilder() } }

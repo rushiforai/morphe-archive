@@ -142,6 +142,11 @@ final class Diagnostics {
      * identifying removed so it can be pasted into an issue.
      */
     static String report(Context context) {
+        return report(context, false);
+    }
+
+    /** {@code full}: for a file - the whole log and 3000 logcat lines, instead of the newest 200. */
+    static String report(Context context, boolean full) {
         StringBuilder sb = new StringBuilder();
         sb.append("### Loki Patches diagnostic report\n")
                 .append("Links, IDs, and e-mail addresses were removed. Please check it before posting.\n\n")
@@ -170,10 +175,15 @@ final class Diagnostics {
             }
         }
 
-        sb.append("\nLog (newest ").append(REPORT_LINES).append(" lines):\n");
-        List<String> tail = newestLines(REPORT_LINES);
+        sb.append(full ? "\nLog (whole file):\n" : "\nLog (newest " + REPORT_LINES + " lines):\n");
+        List<String> tail = newestLines(full ? Integer.MAX_VALUE : REPORT_LINES);
         if (tail.isEmpty()) sb.append("  (empty)\n");
         for (String line : tail) sb.append(line).append('\n');
+        List<String> warnings = app.loki.extension.LokiLog.systemLog(full ? 3000 : 120);
+        if (!warnings.isEmpty()) {
+            sb.append("\nApp warnings and errors (this app's logcat, newest last):\n");
+            for (String line : warnings) sb.append(line).append('\n');
+        }
         sb.append("```\n");
         return redact(sb.toString());
     }

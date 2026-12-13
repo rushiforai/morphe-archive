@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Written by lavinhoque33, 2026-11-26.
  */
@@ -57,10 +58,10 @@ private const val SWIPE_REFRESH = "/ui/refresh/MusicSwipeRefreshLayout;"
 
 /**
  * Where the Library fragment gives a tab its section list, in every supported version: the fragment's private method
- * of a tab list and an optional saved state (9.45.51 `Lgme.ak`, 9.40.51 `Lgoa.ai`, 9.15.51 `Ljqt.ai`, 8.30.54
- * `Ljid.W`, 8.28.54 `Ljhb.W`, 8.12.54 `Lizr.Y`) makes a swipe to refresh view and an adapter for each tab, takes the
- * tab's section list holder, and binds it to the adapter (`Ladzf.au(Lwgr;)V` in 9.45.51), unless a saved state of the
- * adapter restores the page.
+ * of a tab list and an optional saved state (9.50.51 `Lgmf.ay`, 9.45.51 `Lgme.ak`, 9.40.51 `Lgoa.ai`, 9.15.51
+ * `Ljqt.ai`, 8.30.54 `Ljid.W`, 8.28.54 `Ljhb.W`, 8.12.54 `Lizr.Y`) makes a swipe to refresh view and an adapter for
+ * each tab, takes the tab's section list holder, and binds it to the adapter (`Laehh.aC(Lwja;)V` in 9.50.51,
+ * `Ladzf.au(Lwgr;)V` in 9.45.51), unless a saved state of the adapter restores the page.
  */
 private class LandingAbi(
     val host: String,
@@ -104,6 +105,7 @@ private data class LegacySlots(
 )
 
 private fun landingSlots(version: String) = when (version) {
+    "9.50.51" -> LandingSlots("t", "x", "aq", "q", "Lwix;", "Lamxu;", "Laqhs;", "ba", "ah", "V")
     "9.45.51" -> LandingSlots("s", "w", "an", "p", "Lwgo;", "Lammy;", "Lapwf;", "aT", "ad", "S")
     "9.40.51" -> LandingSlots("s", "w", "ak", "o", "Lwbb;", "Lambp;", "Lapjy;", "aR", "ae", "T")
     "9.15.51" -> LandingSlots("B", "I", "at", "j", "Laoxy;", "Lbtbf;", "Lbzmc;", "aM", "R", "R", "Z")
@@ -118,6 +120,7 @@ private fun landingSlots(version: String) = when (version) {
 
 /** A request is already in flight by the time the fragment's continuation observer gets called. */
 private fun landingDispatch(version: String) = when (version) {
+    "9.50.51" -> "Laeim;" to "j"
     "9.45.51" -> "Laeaj;" to "f"
     "9.40.51" -> "Ladpc;" to "h"
     "9.15.51" -> "Lbduj;" to "h"
@@ -653,7 +656,8 @@ private fun BytecodePatchContext.prepareRetainedLandingReload(
         val apply = adapter.methods.single { method ->
             method.parameterTypes == listOf(abi.holderType, "Z") && method.returnType == "Z" &&
                 method.implementation?.instructions?.any {
-                    it.opcode == Opcode.INVOKE_DIRECT && it.getReference<MethodReference>() == commit
+                    (it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                        it.getReference<MethodReference>() == commit
                 } == true
         }
         val receive = adapter.methods.single { method ->
@@ -666,11 +670,7 @@ private fun BytecodePatchContext.prepareRetainedLandingReload(
         val site = code.indices.single {
             code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].getReference<MethodReference>() == apply
         }
-        check(code[site - 4].opcode == Opcode.SGET_OBJECT &&
-            code[site - 4].getReference<FieldReference>() == reload && code[site - 3].opcode == Opcode.IF_NE &&
-            code[site - 2].opcode == Opcode.INVOKE_INTERFACE && code[site - 1].opcode == Opcode.MOVE_RESULT) {
-            "landing: accepted section is not on the native RELOAD branch"
-        }
+        check(isReloadBranch(code, site, reload)) { "landing: accepted section is not on the native RELOAD branch" }
         val call = code[site] as FiveRegisterInstruction
         val self = receive.implementation!!.registerCount - 3
         check(call.registerC == self && call.registerD == self + 1 &&
@@ -689,6 +689,25 @@ private fun BytecodePatchContext.prepareRetainedLandingReload(
     }
 }
 
+/**
+ * Whether the apply call at [site] sits right behind the test of the response kind against [reload]: the kind in one
+ * register of an `if-ne`, the constant loaded with `sget-object` in the other (right before it up to 9.45.51, earlier
+ * since 9.50.51, which tests for a missing section first), a `()Z` read and its result between the test and the call.
+ */
+private fun isReloadBranch(code: List<Instruction>, site: Int, reload: FieldReference): Boolean {
+    val test = code[site - 3] as? TwoRegisterInstruction ?: return false
+    if (test.opcode != Opcode.IF_NE || code[site - 2].opcode != Opcode.INVOKE_INTERFACE ||
+        code[site - 1].opcode != Opcode.MOVE_RESULT) return false
+
+    return (0 until site - 3).reversed().firstOrNull { index ->
+        code[index].opcode == Opcode.SGET_OBJECT && code[index].getReference<FieldReference>() == reload &&
+            (code[index] as OneRegisterInstruction).registerA in setOf(test.registerA, test.registerB)
+    }?.let { load ->
+        val register = (code[load] as OneRegisterInstruction).registerA
+        (load + 1 until site - 3).none { code[it].writes(register) }
+    } ?: false
+}
+
 /** Stock Elements chip payload used by both the Library tab adapter and its local loading header. */
 private class LandingChipSlots(
     val container: String,
@@ -704,6 +723,7 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
     section: FieldReference,
 ): (() -> Unit)? {
     val slots = when (packageMetadata.versionName) {
+        "9.50.51" -> LandingChipSlots("ap", "Ldya;", "Ljbq;", "j", "Laqhj;", "Lalih;")
         "9.45.51" -> LandingChipSlots("am", "Lect;", "Liyt;", "j", "Lapvw;", "Lakya;")
         "9.40.51" -> LandingChipSlots("aj", "Leev;", "Liyx;", "h", "Lapjp;", "Lakmy;")
         "9.15.51" -> LandingChipSlots("as", "Ljpe;", "Lqhb;", "h", "Lbzli;", "Lbpvt;")
@@ -719,11 +739,8 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
         val headerKind = landingField(slots.header, "b", "I")
         val element = landingField(slots.header, "c", OBJECT)
         val serializeHeader = serializerOf(slots.header)
-        val loading = classDefByOrNull(abi.host)!!.methods.single { method ->
-            method.parameterTypes == listOf(abi.pageModel) && method.implementation?.instructions?.any {
-                it.getReference<StringReference>()?.string == "loading_state_chip_downloads"
-            } == true
-        }
+        val (loading, loadingOwner) = loadingRowOf(abi)
+        val loadingCallers = loadingCallersOf(abi.host, loadingOwner, loading)
         val loadingCode = loading.implementation!!.instructions.toList()
         val countIndex = loadingCode.indices.single {
             loadingCode[it].getReference<MethodReference>()?.let { ref ->
@@ -747,9 +764,12 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
                 loaderCode[it].getReference<TypeReference>()?.type == slots.elements
         }
         val payloadRegister = (loaderCode[builtIndex] as OneRegisterInstruction).registerA
-        check(payloadRegister in 1..15) { "landing: native loading chip registers" }
         val attachedIndex = loaderCode.indices.single {
             loaderCode[it].getReference<MethodReference>()?.name == "isAttachedToWindow"
+        }
+        val containerRegister = loadingContainerRegister(loaderCode, attachedIndex) ?: 0
+        check(payloadRegister in 0..15 && containerRegister in 0..15 && payloadRegister != containerRegister) {
+            "landing: native loading chip registers"
         }
         val skipRender = attachedIndex + 3
         val next = loaderCode[builtIndex + 1]
@@ -757,7 +777,7 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
             loaderCode[skipRender + 1].opcode == Opcode.RETURN_OBJECT &&
             next.opcode == Opcode.IGET_OBJECT) { "landing: native loading chip return" }
         val renderGateRegister = (next as TwoRegisterInstruction).registerA
-        check(renderGateRegister != 0 && renderGateRegister != payloadRegister &&
+        check(renderGateRegister != containerRegister && renderGateRegister != payloadRegister &&
             renderGateRegister != next.registerB) {
             "landing: native loading chip guard register"
         }
@@ -827,17 +847,19 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
                 const/4 v0, 0x0
                 return-object v0
             """)
-            val loadingCallback = host.findMutableMethodOf(loading)
+            val loadingCallback = mutableClassDefBy(loadingOwner).findMutableMethodOf(loading)
             loadingCallback.addInstructions(countIndex + 2, """
                 invoke-static {v$groupRegister, v$countRegister}, $LANDING->loadingHeaderChildCount(${OBJECT}I)I
                 move-result v$countRegister
             """)
             val loadingHook = "$LANDING->loadingHeaderStarted($OBJECT)V"
-            loadingCallback.addInstructions(0, "invoke-static/range {p0 .. p0}, $loadingHook")
+            loadingCallers.forEach {
+                host.findMutableMethodOf(it).addInstructions(0, "invoke-static/range {p0 .. p0}, $loadingHook")
+            }
 
             val callback = mutableClassDefBy(slots.loader).findMutableMethodOf(loader)
             callback.addInstructionsWithLabels(builtIndex + 1, """
-                invoke-static {v0, v$payloadRegister}, $LANDING->loadingHeaderBuilt($OBJECT$OBJECT)Z
+                invoke-static {v$containerRegister, v$payloadRegister}, $LANDING->loadingHeaderBuilt($OBJECT$OBJECT)Z
                 move-result v$renderGateRegister
                 if-eqz v$renderGateRegister, :skip_native_header
             """, ExternalLabel("skip_native_header", callback.getInstruction<Instruction>(skipRender)))
@@ -852,12 +874,63 @@ private fun BytecodePatchContext.prepareLandingChipHeader(
                 $renderCall
                 return-void
             """)
-            printInfo("LibraryLanding: ${abi.host}->${loading.name} native chip-header retention")
+            printInfo("LibraryLanding: $loadingOwner->${loading.name} native chip-header retention")
         }
     } catch (ex: Exception) {
         printWarn("LibraryLanding: native chip-row restore unavailable; keeping stock cache misses: ${ex.message}")
         return null
     }
+}
+
+/**
+ * The fragment methods that start the loading chip row: the method itself up to 9.45.51, where the fragment builds
+ * the row, and every method of the fragment that calls it since 9.50.51, where a helper class builds it.
+ */
+private fun BytecodePatchContext.loadingCallersOf(host: String, owner: String, loading: Method): List<Method> {
+    val hostClass = classDefByOrNull(host)!!
+    if (owner == host) return listOf(loading)
+
+    val callers = hostClass.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation?.instructions?.any {
+            it.getReference<MethodReference>()?.let { ref ->
+                ref.definingClass == owner && ref.name == loading.name &&
+                    ref.parameterTypes == loading.parameterTypes
+            } == true
+        } == true
+    }
+    check(callers.isNotEmpty()) { "landing: nothing in $host starts the loading chip row of $owner" }
+    return callers
+}
+
+/**
+ * The register that holds the chip container in the loader: it is loaded from the loader's own state, moved, cast to
+ * the view group and asked whether it is attached to the window, right before [attachedIndex]. Null where the loader
+ * is not shaped like that, which is where the container has always been in register 0.
+ */
+private fun loadingContainerRegister(code: List<Instruction>, attachedIndex: Int): Int? {
+    if (attachedIndex < 3) return null
+
+    val load = code[attachedIndex - 3] as? TwoRegisterInstruction ?: return null
+    val move = code[attachedIndex - 2] as? TwoRegisterInstruction ?: return null
+    val shaped = load.opcode == Opcode.IGET_OBJECT && move.opcode == Opcode.MOVE_OBJECT &&
+        move.registerB == load.registerA && code[attachedIndex - 1].opcode == Opcode.CHECK_CAST
+    return load.registerA.takeIf { shaped }
+}
+
+/**
+ * The method that builds the loading chip row and the type it is in: the fragment's own method of the page model up
+ * to 9.45.51, the one method of a helper class with the row's loading state since 9.50.51.
+ */
+private fun BytecodePatchContext.loadingRowOf(abi: LandingAbi): Pair<Method, String> {
+    val own = classDefByOrNull(abi.host)!!.methods.singleOrNull { method ->
+        method.parameterTypes == listOf(abi.pageModel) && method.implementation?.instructions?.any {
+            it.getReference<StringReference>()?.string == "loading_state_chip_downloads"
+        } == true
+    }
+    if (own != null) return own to abi.host
+
+    val match = Fingerprint(strings = listOf("loading_state_chip_downloads")).matchSingle()
+    return match.method to match.classDef.type
 }
 
 private fun BytecodePatchContext.landingMethod(owner: String, name: String, args: List<String>, result: String) =
@@ -1105,29 +1178,48 @@ private fun BytecodePatchContext.pageStartOf(host: String, binder: Method): Meth
 /**
  * The method of the page model that returns the browse id: it takes nothing, returns a string, and reads the browse
  * endpoint out of the command the page model holds. That read is an extension lookup, which the protobuf runtime
- * does through `checkIsLite` on an extension field (the names of the app's own classes are obfuscated).
+ * does through `checkIsLite` on an extension field up to 9.45.51 and through a plain `get(extension)` of the message
+ * since 9.50.51 (the names of the app's own classes are obfuscated).
  */
 private fun BytecodePatchContext.browseIdOf(pageModel: String): Method {
+    val lite = browseIdCandidates(pageModel, direct = false)
+    val found = lite.ifEmpty { browseIdCandidates(pageModel, direct = true) }
+    check(found.size == 1) { "landing: ${found.size} browse id methods on $pageModel" }
+    return found.single()
+}
+
+private fun BytecodePatchContext.browseIdCandidates(pageModel: String, direct: Boolean): List<Method> {
     val found = mutableListOf<Method>()
     var type: String? = pageModel
     while (type != null) {
         val owner = classDefByOrNull(type) ?: break
         owner.methods.filterTo(found) { method ->
             method.returnType == STRING && method.parameterTypes.isEmpty() &&
-                !AccessFlags.STATIC.isSet(method.accessFlags) && method.readsBrowseEndpoint()
+                !AccessFlags.STATIC.isSet(method.accessFlags) && readsBrowseEndpoint(method, direct)
         }
         type = owner.superclass
     }
-    check(found.size == 1) { "landing: ${found.size} browse id methods on $pageModel" }
-    return found.single()
+    return found
 }
 
-private fun Method.readsBrowseEndpoint(): Boolean {
-    val steps = implementation?.instructions?.toList() ?: return false
-    val readsExtension = steps.any { it.opcode == Opcode.SGET_OBJECT } && steps.any {
-        it.getReference<MethodReference>()?.name?.endsWith("checkIsLite") == true
+private fun BytecodePatchContext.readsBrowseEndpoint(method: Method, direct: Boolean): Boolean {
+    val steps = method.implementation?.instructions?.toList() ?: return false
+    val extensions = steps.filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.getReference<FieldReference>() }
+    val readsExtension = extensions.isNotEmpty() && steps.any { step ->
+        val ref = step.getReference<MethodReference>() ?: return@any false
+        if (direct) extensions.any { isReadOf(ref, it.type) } else ref.name.endsWith("checkIsLite")
     }
-    return name != "toString" && readsExtension
+    return method.name != "toString" && readsExtension
+}
+
+/** The plain read of an extension off a message: `Object get(Key)`, with the extension field's type as a `Key`. */
+private fun BytecodePatchContext.isReadOf(ref: MethodReference, extension: String): Boolean {
+    if (ref.returnType != OBJECT || ref.parameterTypes.size != 1) return false
+
+    val key = ref.parameterTypes.single().toString()
+    var type: String? = extension
+    while (type != null && type != key) type = classDefByOrNull(type)?.superclass
+    return type == key
 }
 
 /** The class that holds a section list: one constructor of the list and one field of it. */

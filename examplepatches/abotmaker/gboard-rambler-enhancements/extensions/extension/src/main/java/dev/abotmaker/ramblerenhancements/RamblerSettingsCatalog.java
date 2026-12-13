@@ -256,6 +256,41 @@ final class RamblerSettingsCatalog {
                     RamblerUiKit.IconType.INSTRUCTIONS));
         }
 
+        if (RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+            String sec = RamblerEnhancementsActivity.SECTION_WRITING_TOOLS;
+            String secLabel = "AI Rewrite enhancements";
+            items.add(new SettingSearchItem(
+                    "writing_tools_prompt_fix", null, sec, secLabel,
+                    "Fix \"Describe your edit\" (v10)",
+                    "Repairs Gboard Writing Tools V2 server prompt formatting and <DRAFT> recovery.",
+                    "ai rewrite ai write writing tools describe your edit v10 prompt fix jarvis",
+                    RamblerUiKit.IconType.AI_REWRITE));
+            items.add(new SettingSearchItem(
+                    "writing_tools_saved_prompts_bar", null, sec, secLabel,
+                    "Show saved prompts on AI Rewrite bar",
+                    "Show quick-tap saved instruction chips and a save star button in AI Rewrite.",
+                    "ai rewrite ai write chips quick bar star bookmark describe your edit",
+                    RamblerUiKit.IconType.AI_REWRITE));
+            items.add(new SettingSearchItem(
+                    "writing_tools_main_placement", null, sec, secLabel,
+                    "Saved prompt position on AI Rewrite bar",
+                    "Choose where saved prompts appear relative to built-in AI Rewrite styles.",
+                    "ai rewrite saved prompt position order bar built-in styles",
+                    RamblerUiKit.IconType.AI_REWRITE));
+            items.add(new SettingSearchItem(
+                    "writing_tools_saved_prompts", null, sec, secLabel,
+                    "Saved AI Rewrite prompts",
+                    "Add, edit, reorder, or delete custom edit instructions shown in AI Rewrite.",
+                    "saved prompts custom instructions presets manage ai rewrite ai write chips",
+                    RamblerUiKit.IconType.AI_REWRITE));
+            items.add(new SettingSearchItem(
+                    "writing_tools_byok_config", "writing_tools_byok_enabled", sec, secLabel,
+                    "Custom LLM API (BYOK)",
+                    "Use Groq, Gemini, OpenRouter, OpenAI, or Ollama for AI Rewrite.",
+                    "byok api key groq qwen gemini openai openrouter ollama custom llm translate long text ai rewrite",
+                    RamblerUiKit.IconType.LLM_API));
+        }
+
         if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING
                 || RamblerDynamicConfig.FEATURE_APP_CONTEXT
                 || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {

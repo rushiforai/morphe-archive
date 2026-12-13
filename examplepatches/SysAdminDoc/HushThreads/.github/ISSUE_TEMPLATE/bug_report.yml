@@ -18,7 +18,7 @@ body:
     attributes:
       label: HushThreads and Threads versions
       description: Long-press the Threads icon and tap HushThreads, or open Threads' App info page and tap Additional settings in the app. Copy the version line under the HushThreads title. If the screen opens on category pages, open About and copy the Version line.
-      placeholder: Version 0.0.19 for Threads 457.0.0.57.74
+      placeholder: Version 0.0.20 for Threads 458.0.0.54.164
     validations:
       required: true
   - type: input
@@ -42,7 +42,7 @@ body:
     attributes:
       label: Its version
       description: Morphe Manager shows its version in its own settings. If you picked "Something else", name the program too.
-      placeholder: Morphe Manager 2.10.2
+      placeholder: Morphe Manager 2.11.0
     validations:
       required: true
   - type: dropdown
@@ -91,6 +91,7 @@ body:
         - Hide ads
         - Hide ghost post bubbles
         - Hide interest prompts
+        - Hide notification prompts
         - Hide post buttons
         - Hide suggested users
         - Hide the Activity badge

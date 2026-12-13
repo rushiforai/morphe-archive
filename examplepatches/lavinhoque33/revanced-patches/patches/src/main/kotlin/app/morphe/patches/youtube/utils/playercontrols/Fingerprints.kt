@@ -5,6 +5,7 @@ import app.morphe.patches.youtube.utils.resourceid.bottomUiContainerStub
 import app.morphe.patches.youtube.utils.resourceid.controlsLayoutStub
 import app.morphe.patches.youtube.utils.resourceid.fullScreenButton
 import app.morphe.patches.youtube.utils.resourceid.heatseekerViewstub
+import app.morphe.patches.youtube.utils.resourceid.videoExploderBottomUiContainerStub
 import app.morphe.util.fingerprint.legacyFingerprint
 import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.or
@@ -60,6 +61,16 @@ internal val playerBottomControlsInflateFingerprint = legacyFingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = emptyList(),
     literals = listOf(bottomUiContainerStub)
+)
+
+/**
+ * 21.47+ always inflates the exploder bottom controls layout.
+ */
+internal val playerBottomControlsExploderInflateFingerprint = legacyFingerprint(
+    name = "playerBottomControlsExploderInflateFingerprint",
+    returnType = "Ljava/lang/Object;",
+    parameters = emptyList(),
+    literals = listOf(videoExploderBottomUiContainerStub)
 )
 
 internal val overlayViewInflateFingerprint = legacyFingerprint(

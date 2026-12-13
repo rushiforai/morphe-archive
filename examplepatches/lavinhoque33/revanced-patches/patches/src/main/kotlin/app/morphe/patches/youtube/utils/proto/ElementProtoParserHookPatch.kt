@@ -3,15 +3,19 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.patches.youtube.utils.proto
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.util.cloneMutable
+import app.morphe.util.findMutableClassOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 
 private var elementprotoParserInsertIndexStep = 2
 private var elementprotoParserInsertIndex = elementprotoParserInsertIndexStep
@@ -47,6 +51,25 @@ val elementProtoParserHookPatch = bytecodePatch(
                 elementProtoParserMethod = this
             }
         }
+    }
+}
+
+/**
+ * The static method of the class of the element hook that reads the element of a message and passes it through
+ * the hook, such as `ajbv.b(Lasas;)[B` of YouTube 20.05. It is called with the message that holds the element.
+ *
+ * @return The method, or null if the class has none or more than one.
+ */
+context(_: BytecodePatchContext)
+internal fun elementProtoParserMessageMethod(): MutableMethod? {
+    val hookedMethod = elementProtoParserMethod
+
+    return findMutableClassOrThrow(hookedMethod.definingClass).methods.singleOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "[B" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0] != hookedMethod.parameterTypes[0] &&
+                !method.name.startsWith("patch_")
     }
 }
 

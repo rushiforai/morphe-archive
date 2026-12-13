@@ -9,6 +9,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-05
  * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.shorts.components
@@ -28,9 +29,14 @@ import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.copyResources
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 private const val EXTENSION_RAIL_BUTTONS_CLASS_DESCRIPTOR = "$SHORTS_PATH/ShortsRailButtons;"
 private const val FRAME_LAYOUT = "Landroid/widget/FrameLayout;"
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 private const val UNSUPPORTED_WARNING = "Shorts %s is not supported on this YouTube version: "
 
@@ -87,6 +93,31 @@ private object ShortsClearModeKeyWriterFingerprint : Fingerprint(
     parameters = listOf("Z", "L"),
     strings = listOf("shorts_clear_mode_global_key"),
 )
+
+/**
+ * The register that holds the receiver of this method at [index], or null if no register holds it. The receiver
+ * starts in its parameter register, and moves to another register by an object move. A register that is written by
+ * another instruction stops holding it. The method is followed in order, which is exact for the straight-line
+ * construction code this is used on.
+ */
+private fun Method.registerHoldingReceiverAt(index: Int): Int? {
+    val code = implementation ?: return null
+    val holders = mutableSetOf(code.registerCount - parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } - 1)
+
+    code.instructions.take(index).forEach { instruction ->
+        val opcode = instruction.opcode
+        if (opcode == Opcode.CHECK_CAST || (!opcode.setsRegister() && !opcode.setsWideRegister())) return@forEach
+
+        val written = (instruction as OneRegisterInstruction).registerA
+        val isReceiverCopy = opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerB in holders
+
+        holders.remove(written)
+        if (opcode.setsWideRegister()) holders.remove(written + 1)
+        if (isReceiverCopy) holders.add(written)
+    }
+
+    return holders.firstOrNull()
+}
 
 /**
  * The buttons that this version can have, each with the reason when it cannot. The conditions are checked first,
@@ -148,10 +179,19 @@ internal fun hookShortsRailButtons(): ShortsRailButtonsSupport {
         return ShortsRailButtonsSupport()
     }
 
-    // The page is complete when its constructor returns.
+    // The page is complete when its constructor returns. The constructor of 21.49+ reuses the register of the
+    // receiver for other values, so the receiver is taken from the register that still holds it.
+    val returnIndex = returnIndexes.single()
+    val pageRegister = overlayBuilder.registerHoldingReceiverAt(returnIndex)
+    if (pageRegister == null) {
+        printWarn(UNSUPPORTED_WARNING.format("buttons") + "the Shorts overlay page is not held at its end.")
+        return ShortsRailButtonsSupport()
+    }
+
     overlayBuilder.addInstruction(
-        returnIndexes.single(),
-        "invoke-static { p0 }, $EXTENSION_RAIL_BUTTONS_CLASS_DESCRIPTOR->install($FRAME_LAYOUT)V"
+        returnIndex,
+        "invoke-static/range { v$pageRegister .. v$pageRegister }, " +
+            "$EXTENSION_RAIL_BUTTONS_CLASS_DESCRIPTOR->install($FRAME_LAYOUT)V"
     )
     clearModeKeyWriter.addInstruction(
         0,

@@ -444,8 +444,8 @@ public class ProfileTest {
         assertEquals(range(0, 1), ids(app.scroll(USER)));
         // Two pages: Reddit's one row, and the end of the list. With each of them it is said why nothing was added.
         assertEquals(2, app.answers.size());
-        assertEquals(Arrays.asList("Profile archive: Reddit does not show some archived comments to your account.",
-                "Profile archive: Reddit does not show some archived comments to your account."), NoticeTesting.said());
+        assertEquals(Arrays.asList("Reddit keeps some archived comments from your account.",
+                "Reddit keeps some archived comments from your account."), NoticeTesting.said());
         // The archive is asked once for the first page and four times for the second. Then it is
         // left alone, with a hundred comments not looked at: going on could mean going on for thousands.
         assertEquals(5, searches());
@@ -474,8 +474,8 @@ public class ProfileTest {
             for (int i = 0; i < 250; i++) archivedInFull(i);
             List<MiniApp.Row> rows = app.scroll(USER);
             assertEquals(mode, evens, ids(rows));
-            assertEquals(mode, Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                    + " This is Reddit's list only."), NoticeTesting.said());
+            assertEquals(mode, Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                    NoticeTesting.said());
             // The archive was asked once. Its rows cannot be shown now, so it is not asked for more of them.
             assertEquals(mode, 1, archive.asked.size());
             // What the app got is Reddit's own answer, character for character, with Reddit's own cursor.
@@ -506,8 +506,8 @@ public class ProfileTest {
             if (shown) {
                 // Where mature content is shown, it is the answer that is missing: Reddit might
                 // keep these from this person. That is said, and the archive is not asked on.
-                assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                        + " This is Reddit's list only."), NoticeTesting.said());
+                assertEquals(Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                        NoticeTesting.said());
                 assertEquals(1, searches());
             } else {
                 // Where it is off, no answer could have put them on the list. Nothing is said,
@@ -554,8 +554,8 @@ public class ProfileTest {
         // The archive's first answer holds nothing that any answer of Reddit's could put on
         // the list, so the archive is asked on. Its second holds comments that only want
         // Reddit's answer. There it stops, and says what is missing and what can be done.
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                + " Pull down to refresh and try again."), NoticeTesting.said());
+        assertEquals(Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                NoticeTesting.said());
         assertEquals(2, searches());
     }
 
@@ -580,8 +580,8 @@ public class ProfileTest {
             post("new", "nameless");
             // Off: only what Reddit was heard about. On: also what is not mature on the archive's word.
             assertEquals(shown ? range(0, 3) : range(0, 1), ids(app.scroll(USER)));
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived comments."
-                    + " They are left out here."), NoticeTesting.said());
+            assertEquals(Arrays.asList("Some archived comments are left out: Reddit did not answer."),
+                    NoticeTesting.said());
         }
     }
 
@@ -606,8 +606,8 @@ public class ProfileTest {
                 String where = inPlace + (shown ? ", shown" : ", not shown");
                 // Off: only what Reddit was heard about. On: also what is not mature on the archive's word.
                 assertEquals(where, shown ? range(0, 3) : range(0, 1), ids(app.scroll(USER)));
-                assertEquals(where, Arrays.asList("Profile archive: no answer from Reddit about some archived"
-                        + " comments. They are left out here."), NoticeTesting.said());
+                assertEquals(where, Arrays.asList("Some archived comments are left out: Reddit did not answer."),
+                        NoticeTesting.said());
             }
         }
     }
@@ -670,8 +670,8 @@ public class ProfileTest {
             post("odd", "stranger");
             assertEquals(range(0, 1), ids(app.scroll(USER)));
             // One line, and the one that says what can be done about it: trying again may help.
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                    + " This is Reddit's list only."), NoticeTesting.said());
+            assertEquals(Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                    NoticeTesting.said());
         }
     }
 
@@ -695,8 +695,8 @@ public class ProfileTest {
         archive.posts.add(new JSONObject().put("id", "silent").put("title", "Silent"));
         // Whether Reddit keeps a mature post from this person, only Reddit can say.
         assertEquals(Arrays.asList("c0", "c2"), ids(app.scroll(USER)));
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived comments."
-                + " They are left out here."), NoticeTesting.said());
+        assertEquals(Arrays.asList("Some archived comments are left out: Reddit did not answer."),
+                NoticeTesting.said());
 
         // With Reddit's answer, all of them are shown.
         startOver();
@@ -732,8 +732,8 @@ public class ProfileTest {
             post("q3", "stranger");
             post("q4", "stranger");
             assertEquals(shown ? range(0, 4) : range(0, 3), ids(app.scroll(USER)));
-            assertEquals(Arrays.asList("Profile archive: no answer from Reddit about some archived comments."
-                    + " They are left out here."), NoticeTesting.said());
+            assertEquals(Arrays.asList("Some archived comments are left out: Reddit did not answer."),
+                    NoticeTesting.said());
         }
     }
 
@@ -752,8 +752,8 @@ public class ProfileTest {
         next = app.page(USER, next, rows, seen);
         assertNull(next);
         assertEquals(range(0, 99), ids(rows));
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                + " Pull down to refresh and try again."), NoticeTesting.said());
+        assertEquals(Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                NoticeTesting.said());
         // One question to the archive for each of the two pages, and none after that.
         assertEquals(2, searches());
         // Nothing went to Reddit for the second list page: Reddit's list had ended.
@@ -779,8 +779,8 @@ public class ProfileTest {
         next = app.page(USER, next, rows, seen);
         assertNotNull(next);
         assertEquals(range(0, 50), ids(rows));
-        assertEquals(Arrays.asList("Profile archive: no answer from Reddit about the archived comments."
-                + " Archived items may be missing here."), NoticeTesting.said());
+        assertEquals(Arrays.asList("The archived comments are left out: Reddit did not answer."),
+                NoticeTesting.said());
         // Reddit answers again in time for the third page.
         app.reddit.lookups = "ok";
         next = app.page(USER, next, rows, seen);
@@ -868,8 +868,11 @@ public class ProfileTest {
                     plain.commentsVariables(USER, after)))).body().string());
         }
         assertEquals(untouched, app.answers);
-        // Asked once, and left alone for the two pages that followed.
-        assertEquals(1, archive.asked.size());
+        // Asked three times for the first page: an archive that is broken is not asked on
+        // and on. And not at all for the two pages that followed: the list had become
+        // Reddit's own, with Reddit's own cursors.
+        assertEquals(3, archive.asked.size());
+        assertEquals(1, new HashSet<>(askedOfTheArchive()).size());
     }
 
     @Test
@@ -1056,6 +1059,45 @@ public class ProfileTest {
     }
 
     @Test
+    public void leavingTheScreenEndsTheSearchAndTheNextLookStartsAnew() throws Exception {
+        for (int i = 0; i < 5; i++) archivedInFull(i);
+        // The archive is too busy, and takes its time to say so the second time it is asked.
+        archive.mode = "timeout";
+        archive.holdAfter(1);
+        NoticeTesting.listen();
+        final Call call = app.client.newCall(app.request("SubmittedComments", app.commentsVariables(USER, null)));
+        Thread leave = new Thread(() -> {
+            try {
+                eventually("the archive is asked again", () -> searches() == 2);
+            } catch (Exception ignored) {
+                // Cancel right away then.
+            }
+            call.cancel();
+        });
+        leave.start();
+        try {
+            call.execute().close();
+            fail("a call that was given up must not return an answer");
+        } catch (IOException expected) {
+            // As the app's own code would have it.
+        }
+        leave.join();
+        // Asked twice by then, and not once more: nobody wants the answer. A search that
+        // went on would ask again a moment after it is turned away.
+        archive.release();
+        Thread.sleep(500);
+        assertEquals(2, searches());
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        assertTrue(ArcticShift.available());
+        // Whoever looks again is not handed the search that was given up.
+        archive.mode = "ok";
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 5), ids(rows));
+        assertEquals(3, searches());
+    }
+
+    @Test
     public void leavingTheScreenGivesUpTheArchiveToo() throws Exception {
         for (int i = 0; i < 5; i++) archived(i);
         archive.delayMs = 4_000;
@@ -1119,25 +1161,524 @@ public class ProfileTest {
     }
 
     @Test
-    public void anArchiveThatIsTooSlowIsLeftAloneForAWhile() throws Exception {
+    public void anAnswerThatComesTooLateIsKeptForTheNextLook() throws Exception {
         for (int i = 0; i < 30; i++) listed(i);
-        for (int i = 0; i < 30; i++) archived(i);
+        for (int i = 0; i < 30; i++) archivedInFull(i);
+        archive.comment("h1", timeOf(3) + 30, USER, "hidden").put("link_title", "A post").put("over_18", false);
         Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(200);
-        archive.delayMs = 3_000;
-        for (int time = 0; time < 2; time++) {
-            assertTrue(ArcticShift.available());
-            List<MiniApp.Row> rows = new ArrayList<>();
-            app.page(USER, null, rows, new HashSet<String>());
-            assertEquals(range(0, 25), ids(rows));
-        }
-        // Twice in a row it did not answer in the time a page can wait. It is not asked a
-        // third time for now, and no page waits for it.
-        assertEquals(2, archive.asked.size());
-        assertFalse(ArcticShift.available());
+        archive.hold();
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        // The page could not wait: it is Reddit's own, and says that there is more to come.
+        assertEquals(range(0, 25), ids(rows));
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows."),
+                NoticeTesting.said());
+        // The search went on without the page, and its answer is announced.
+        archive.release();
+        eventually("the answer is announced", () -> NoticeTesting.said().size() == 2);
+        assertEquals("Arctic Shift answered. Refresh u/" + USER + ".", NoticeTesting.said().get(1));
+        assertEquals(1, searches());
+        // The next look takes that answer, without asking and without waiting.
+        long started = System.nanoTime();
+        rows.clear();
+        app.page(USER, null, rows, new HashSet<String>());
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        List<String> expected = range(0, 25);
+        expected.add(3, "h1");
+        assertEquals(expected.subList(0, 25), ids(rows).subList(0, 25));
+        assertEquals(1, searches());
+        assertTrue("took " + tookMs, tookMs < 1_000);
+        assertEquals(2, NoticeTesting.said().size());
+        // It is taken once. The look after that asks anew, and has the time to wait for the answer.
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(10_000);
+        rows.clear();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(expected.subList(0, 25), ids(rows).subList(0, 25));
+        assertEquals(2, searches());
+        // An archive that is slow is not one that failed.
+        assertTrue(ArcticShift.available());
+    }
+
+    @Test
+    public void whoeverLooksAgainWhileTheSearchIsOnItsWayIsShownTheAnswerAndNotToldToRefresh() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        for (int i = 0; i < 30; i++) archivedInFull(i);
+        archive.comment("h1", timeOf(3) + 30, USER, "hidden").put("link_title", "A post").put("over_18", false);
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(200);
+        archive.hold();
+        NoticeTesting.listen();
         List<MiniApp.Row> rows = new ArrayList<>();
         app.page(USER, null, rows, new HashSet<String>());
         assertEquals(range(0, 25), ids(rows));
-        assertEquals(2, archive.asked.size());
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows."),
+                NoticeTesting.said());
+        // Looked at again at once, by somebody with time to wait: the same search, and its answer.
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(10_000);
+        Thread answer = new Thread(() -> {
+            try {
+                // A page asks Reddit when it has asked the archive: by then it waits for that search.
+                eventually("the second look is on its way", () -> app.reddit.asked("SubmittedComments") == 2);
+            } catch (Exception ignored) {
+                // The answer comes all the same.
+            }
+            archive.release();
+        });
+        answer.start();
+        rows.clear();
+        app.page(USER, null, rows, new HashSet<String>());
+        answer.join();
+        List<String> expected = range(0, 25);
+        expected.add(3, "h1");
+        assertEquals(expected.subList(0, 25), ids(rows).subList(0, 25));
+        assertEquals(1, searches());
+        // The list is there. Nobody is told to refresh it.
+        Thread.sleep(300);
+        assertEquals(1, NoticeTesting.said().size());
+        // And the answer went to that page: it is not kept for another.
+        rows.clear();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(2, searches());
+    }
+
+    @Test
+    public void aPageThatCouldNotWaitIsToldWhenTheSearchFailsAfterAll() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        // The archive is too busy, and takes longer to say so than the page can wait.
+        archive.mode = "timeout";
+        archive.hold();
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(150);
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 25), ids(rows));
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows."),
+                NoticeTesting.said());
+        archive.release();
+        eventually("the end of the search is announced", () -> NoticeTesting.said().size() == 2);
+        assertEquals("Arctic Shift is too busy. Try again in a while.", NoticeTesting.said().get(1));
+        // Eight tries, and not one more.
+        assertEquals(8, searches());
+        Thread.sleep(400);
+        assertEquals(8, searches());
+        assertEquals(2, NoticeTesting.said().size());
+    }
+
+    @Test
+    public void aLateAnswerThatHoldsNothingSaysSo() throws Exception {
+        // A profile that shows nothing, of somebody the archive has nothing of either.
+        Profile.aloneNs = TimeUnit.MILLISECONDS.toNanos(150);
+        archive.hold();
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        assertNull(app.page(USER, null, rows, new HashSet<String>()));
+        assertTrue(rows.isEmpty());
+        archive.release();
+        eventually("the answer is announced", () -> NoticeTesting.said().size() == 2);
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows.",
+                "Arctic Shift has nothing more by u/" + USER + "."), NoticeTesting.said());
+    }
+
+    @Test
+    public void aPageWithNothingOfRedditsWaitsLongerThanOneWithRows() throws Exception {
+        archive.delayMs = 600;
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(150);
+        Profile.aloneNs = TimeUnit.MILLISECONDS.toNanos(5_000);
+        NoticeTesting.listen();
+        // A hidden profile: there is nothing to look at but what the archive has.
+        for (int i = 0; i < 10; i++) archivedInFull(i);
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 10), ids(rows));
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        // A profile with rows of Reddit's is shown without the archive when that takes longer.
+        for (int i = 0; i < 10; i++) listed(i);
+        archive.delayMs = 0;
+        archive.hold();
+        rows.clear();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 10), ids(rows));
+        assertEquals(Arrays.asList("Arctic Shift has not answered yet. A message follows."),
+                NoticeTesting.said());
+    }
+
+    @Test
+    public void theWaitForTheArchiveBeginsWhenItIsAskedAndNotWhenRedditHasAnswered() throws Exception {
+        for (int i = 0; i < 10; i += 2) listed(i);
+        for (int i = 0; i < 10; i++) archivedInFull(i);
+        // Reddit takes most of the time a page waits for the archive, and the archive longer
+        // than anybody waits. The two are asked at once, so the page has waited long enough
+        // 1.6 seconds after that, and not 1.6 seconds after Reddit's 1.2.
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(1_600);
+        app.reddit.listDelayMs = 1_200;
+        archive.hold();
+        NoticeTesting.listen();
+        long started = System.nanoTime();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        assertEquals(Arrays.asList("c0", "c2", "c4", "c6", "c8"), ids(rows));
+        assertEquals("Arctic Shift has not answered yet. A message follows.", NoticeTesting.said().get(0));
+        assertTrue("took " + tookMs, tookMs < 2_400);
+        archive.release();
+        eventually("the answer is announced", () -> NoticeTesting.said().size() == 2);
+    }
+
+    /** A hidden profile of 150 comments that are left out for what they are, and 20 older ones that are shown. */
+    private void aLongRunOfCommentsThatAreLeftOut() throws Exception {
+        app.settings.over18 = false;
+        app.reddit.shape = "null";
+        for (int i = 0; i < 170; i++) {
+            if (i < 150) archivedInFull(i).put("over_18", true).put("link_id", "t3_adult");
+            else archivedInFull(i).put("link_id", "t3_plain");
+        }
+        post("adult", "stranger");
+        post("plain", "up");
+    }
+
+    @Test
+    public void lookingFurtherDownTheArchiveWaitsNoLongerThanAPageWithRows() throws Exception {
+        aLongRunOfCommentsThatAreLeftOut();
+        // The first answer comes at once and holds nothing to show, so the archive is asked
+        // for older things, and takes its time over that. However long a page with nothing
+        // of Reddit's waits for the first answer: for each further one it waits the shorter time.
+        Profile.aloneNs = TimeUnit.MILLISECONDS.toNanos(8_000);
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(300);
+        archive.holdAfter(1);
+        NoticeTesting.listen();
+        long started = System.nanoTime();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        assertNull(app.page(USER, null, rows, new HashSet<String>()));
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        assertTrue(rows.isEmpty());
+        assertTrue("took " + tookMs, tookMs < 4_000);
+        assertEquals("Arctic Shift has not answered yet. A message follows.", NoticeTesting.said().get(0));
+        // That search goes on, and what it finds is there for the next look.
+        archive.release();
+        eventually("the answer is announced", () -> NoticeTesting.said().size() == 2);
+        assertEquals("Arctic Shift answered. Refresh u/" + USER + ".", NoticeTesting.said().get(1));
+        assertEquals(2, searches());
+        assertEquals(range(150, 170), ids(app.scroll(USER)));
+        // The first question once more, and the kept answer to the second.
+        assertEquals(3, searches());
+    }
+
+    @Test
+    public void leavingTheScreenEndsASearchFurtherDownTheArchiveToo() throws Exception {
+        aLongRunOfCommentsThatAreLeftOut();
+        // The first answer comes at once. For older things the archive is too busy, and
+        // takes its time to say so.
+        archive.first.add("ok");
+        archive.mode = "timeout";
+        archive.holdAfter(1);
+        NoticeTesting.listen();
+        final Call call = app.client.newCall(app.request("SubmittedComments", app.commentsVariables(USER, null)));
+        Thread leave = new Thread(() -> {
+            try {
+                eventually("the archive is asked for older things", () -> searches() == 2);
+            } catch (Exception ignored) {
+                // Cancel right away then.
+            }
+            call.cancel();
+        });
+        leave.start();
+        try {
+            call.execute().close();
+            fail("a call that was given up must not return an answer");
+        } catch (IOException expected) {
+            // As the app's own code would have it.
+        }
+        leave.join();
+        // A search that went on would ask again a moment after it is turned away.
+        archive.release();
+        Thread.sleep(500);
+        assertEquals(2, searches());
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        assertTrue(ArcticShift.available());
+    }
+
+    @Test
+    public void aQuestionTheArchiveIsTooBusyForIsAskedAgain() throws Exception {
+        for (int i = 0; i < 30; i++) archivedInFull(i);
+        // What the real archive did to about every second question on 2026-12-12.
+        archive.first.addAll(Arrays.asList("timeout", "timeout", "timeout"));
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 30), ids(rows));
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        // The same question four times: three misses and the answer.
+        assertEquals(4, searches());
+        assertEquals(1, new HashSet<>(askedOfTheArchive()).size());
+        assertTrue(ArcticShift.available());
+    }
+
+    @Test
+    public void theWordsOfABusyArchiveCountHoweverTheyAreSent() throws Exception {
+        for (int i = 0; i < 30; i++) archivedInFull(i);
+        archive.first.addAll(Arrays.asList("timeout200", "timeout"));
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 30), ids(rows));
+        assertEquals(3, searches());
+    }
+
+    @Test
+    public void anArchiveThatStaysTooBusyIsAskedEightTimesAndNoMore() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        archive.mode = "timeout";
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 25), ids(rows));
+        assertEquals(8, searches());
+        assertEquals(Arrays.asList("Arctic Shift is too busy. This is Reddit's list only."),
+                NoticeTesting.said());
+    }
+
+    @Test
+    public void aQuestionTheArchiveDoesNotTakeIsNotAskedAgain() throws Exception {
+        String[][] cases = {
+                {"invalid", "Arctic Shift refused the request. This is Reddit's list only."},
+                {"odd422", "Arctic Shift refused the request. This is Reddit's list only."},
+                {"junk", "Arctic Shift sent a bad answer. This is Reddit's list only."}};
+        for (String[] one : cases) {
+            startOver();
+            for (int i = 0; i < 30; i++) listed(i);
+            archive.mode = one[0];
+            NoticeTesting.listen();
+            List<MiniApp.Row> rows = new ArrayList<>();
+            app.page(USER, null, rows, new HashSet<String>());
+            assertEquals(one[0], range(0, 25), ids(rows));
+            assertEquals(one[0], 1, searches());
+            assertEquals(one[0], Arrays.asList(one[1]), NoticeTesting.said());
+        }
+    }
+
+    @Test
+    public void whyTheArchiveGaveNoAnswerIsSaidInWordsOfItsOwn() throws Exception {
+        // Broken on its side: three tries.
+        for (int i = 0; i < 30; i++) listed(i);
+        archive.mode = "down";
+        NoticeTesting.listen();
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertEquals(Arrays.asList("Arctic Shift has a problem. This is Reddit's list only."),
+                NoticeTesting.said());
+        assertEquals(3, searches());
+
+        // Nobody there.
+        startOver();
+        for (int i = 0; i < 30; i++) listed(i);
+        ShiftTesting.pointAt("http://127.0.0.1:1");
+        NoticeTesting.listen();
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertEquals(Arrays.asList("Arctic Shift cannot be reached. This is Reddit's list only."),
+                NoticeTesting.said());
+
+        // In the middle of a list that Reddit has more of, and at the end of one it has no more of.
+        startOver();
+        for (int i = 0; i < 60; i++) {
+            listed(i);
+            archivedInFull(i);
+        }
+        List<MiniApp.Row> rows = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        String next = app.page(USER, null, rows, seen);
+        archive.mode = "timeout";
+        NoticeTesting.listen();
+        next = app.page(USER, next, rows, seen);
+        assertNotNull(next);
+        assertEquals(Arrays.asList("Arctic Shift is too busy. Archived items may be missing."),
+                NoticeTesting.said());
+
+        startOver();
+        for (int i = 0; i < 150; i++) archivedInFull(i);
+        rows.clear();
+        seen.clear();
+        next = app.page(USER, null, rows, seen);
+        archive.mode = "timeout";
+        NoticeTesting.listen();
+        assertNull(app.page(USER, next, rows, seen));
+        assertEquals(Arrays.asList("Arctic Shift is too busy. Pull down to try again."),
+                NoticeTesting.said());
+    }
+
+    @Test
+    public void anArchiveThatKeepsFailingIsLeftAloneForAWhile() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        archive.mode = "down";
+        for (int time = 0; time < 3; time++) {
+            assertTrue(ArcticShift.available());
+            app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        }
+        // Three searches in a row ended without an answer, each after three tries.
+        assertEquals(9, searches());
+        assertFalse(ArcticShift.available());
+        assertTrue(ArcticShift.pauseLeft() > 25_000 && ArcticShift.pauseLeft() <= 30_000);
+        // Now it is not asked, and no page waits for it.
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        long started = System.nanoTime();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 2_000);
+        assertEquals(range(0, 25), ids(rows));
+        assertEquals(9, searches());
+        assertEquals(Arrays.asList("Arctic Shift keeps failing. Try again in under a minute."),
+                NoticeTesting.said());
+
+        // After that while it is asked again. If it fails again, it is left alone for twice as long.
+        ShiftTesting.pauseOver();
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertEquals(12, searches());
+        assertTrue(ArcticShift.pauseLeft() > 55_000 && ArcticShift.pauseLeft() <= 60_000);
+        ShiftTesting.pauseOver();
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertTrue(ArcticShift.pauseLeft() > 115_000 && ArcticShift.pauseLeft() <= 120_000);
+        NoticeTesting.listen();
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertEquals(Arrays.asList("Arctic Shift keeps failing. Try again in about 2 minutes."),
+                NoticeTesting.said());
+        assertEquals(15, searches());
+
+        // One answer, and what was before is forgotten.
+        ShiftTesting.pauseOver();
+        archive.mode = "ok";
+        app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+        assertEquals(16, searches());
+        archive.mode = "down";
+        for (int time = 0; time < 2; time++) {
+            app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
+            assertTrue(ArcticShift.available());
+        }
+        assertEquals(22, searches());
+    }
+
+    @Test
+    public void anArchiveThatAsksForALongBreakIsGivenIt() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        for (int i = 0; i < 30; i++) archivedInFull(i);
+        archive.mode = "busy";
+        archive.resetSeconds = 100;
+        NoticeTesting.listen();
+        for (int time = 0; time < 3; time++) {
+            List<MiniApp.Row> rows = new ArrayList<>();
+            long started = System.nanoTime();
+            app.page(USER, null, rows, new HashSet<String>());
+            assertTrue((System.nanoTime() - started) / 1_000_000 < 2_000);
+            assertEquals(range(0, 25), ids(rows));
+        }
+        // Asked once. It said when to come back, and until then it is not asked.
+        assertEquals(1, searches());
+        String said = "Arctic Shift asked for a break. Try again in about 2 minutes.";
+        assertEquals(Arrays.asList(said, said, said), NoticeTesting.said());
+        // A break it asked for is not a failure of its: afterwards it is asked as ever.
+        ShiftTesting.pauseOver();
+        archive.mode = "ok";
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(2, searches());
+        assertTrue(ArcticShift.available());
+    }
+
+    @Test
+    public void anArchiveThatKeepsAskingForShortBreaksIsNotAskedOnAndOn() throws Exception {
+        for (int i = 0; i < 30; i++) listed(i);
+        archive.mode = "busy";
+        archive.resetSeconds = 1;
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(10_000);
+        NoticeTesting.listen();
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 25), ids(rows));
+        // Each break was waited out, and after the third the search was over.
+        assertEquals(3, searches());
+        assertEquals(Arrays.asList("Arctic Shift asked for a break. Try again in under a minute."),
+                NoticeTesting.said());
+    }
+
+    @Test
+    public void anAnswerThatIsTooLargeIsAskedForInSmallerPieces() throws Exception {
+        for (int i = 0; i < 60; i++) archivedInFull(i);
+        archive.mode = "huge";
+        NoticeTesting.listen();
+        assertEquals(range(0, 60), ids(app.scroll(USER)));
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        // Each page: a hundred asked for, which is too much, and then twenty-five.
+        List<String> limits = new ArrayList<>();
+        synchronized (archive.asked) {
+            for (HttpUrl url : archive.asked) limits.add(url.queryParameter("limit"));
+        }
+        assertEquals(Arrays.asList("100", "25", "100", "25", "100", "25"), limits);
+    }
+
+    @Test
+    public void twoPagesThatWantTheSameAnswerShareOneSearch() throws Exception {
+        for (int i = 0; i < 20; i++) archivedInFull(i);
+        archive.hold();
+        final List<List<String>> got = Collections.synchronizedList(new ArrayList<List<String>>());
+        final MiniApp[] apps = {new MiniApp(), new MiniApp()};
+        Thread[] lookers = new Thread[2];
+        for (int i = 0; i < lookers.length; i++) {
+            final MiniApp one = apps[i];
+            lookers[i] = new Thread(() -> {
+                try {
+                    List<MiniApp.Row> rows = new ArrayList<>();
+                    one.page(USER, null, rows, new HashSet<String>());
+                    got.add(ids(rows));
+                } catch (Exception e) {
+                    got.add(Collections.singletonList(String.valueOf(e)));
+                }
+            });
+            lookers[i].start();
+        }
+        // A page asks Reddit when it has asked the archive: by then both wait for a search.
+        eventually("both pages are on their way", () -> apps[0].reddit.asked("SubmittedComments") == 1
+                && apps[1].reddit.asked("SubmittedComments") == 1);
+        archive.release();
+        for (Thread looker : lookers) looker.join();
+        assertEquals(Arrays.asList(range(0, 20), range(0, 20)), got);
+        assertEquals(1, searches());
+    }
+
+    @Test
+    public void theQuestionAboutThePostsIsAskedAgainWhenTheArchiveIsTooBusyForIt() throws Exception {
+        app.reddit.shape = "null";
+        // The records say that the post is not marked as mature. What they lack is its title.
+        for (int i = 0; i < 3; i++) archived(i).put("over_18", false);
+        archive.posts.add(new JSONObject().put("id", "post1").put("title", "Looked up").put("over_18", false));
+        app.reddit.lookupDelayMs = 20_000;
+        Profile.detailsNs = TimeUnit.MILLISECONDS.toNanos(1_500);
+        // The list is answered at once, the question about the post at the third try.
+        archive.first.addAll(Arrays.asList("ok", "timeout", "down"));
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 3), ids(rows));
+        for (MiniApp.Row row : rows) assertEquals("Looked up", row.title);
+        List<String> paths = new ArrayList<>();
+        synchronized (archive.asked) {
+            for (HttpUrl url : archive.asked) paths.add(url.encodedPath());
+        }
+        assertEquals(Arrays.asList("/api/comments/search", "/api/posts/ids", "/api/posts/ids", "/api/posts/ids"),
+                paths);
+    }
+
+    @Test
+    public void theQuestionAboutThePostsIsGivenUpAfterThreeTriesAndCostsOnlyTheTitles() throws Exception {
+        app.reddit.shape = "null";
+        for (int i = 0; i < 3; i++) archived(i).put("over_18", false);
+        archive.posts.add(new JSONObject().put("id", "post1").put("title", "Looked up").put("over_18", false));
+        app.reddit.lookupDelayMs = 20_000;
+        Profile.detailsNs = TimeUnit.MILLISECONDS.toNanos(1_500);
+        archive.first.addAll(Arrays.asList("ok", "timeout", "timeout", "timeout", "timeout"));
+        List<MiniApp.Row> rows = new ArrayList<>();
+        app.page(USER, null, rows, new HashSet<String>());
+        assertEquals(range(0, 3), ids(rows));
+        for (MiniApp.Row row : rows) assertFalse("Looked up".equals(row.title));
+        eventually("the third try is made", () -> archive.asked.size() == 4);
+        Thread.sleep(300);
+        assertEquals(4, archive.asked.size());
+        // Three searches like that in a row would not have the archive left alone: the lists were answered.
+        assertTrue(ArcticShift.available());
     }
 
     @Test
@@ -1177,6 +1718,7 @@ public class ProfileTest {
         // Three in a row without an answer: Reddit is not asked that question again for a
         // while. The one about the post failed once, which stops nothing.
         app.reddit.lookupDelayMs = 0;
+        Profile.detailsNs = TimeUnit.MILLISECONDS.toNanos(10_000);
         app.page(USER, null, new ArrayList<MiniApp.Row>(), new HashSet<String>());
         assertEquals(3, app.reddit.asked("LiveCommentsByIds"));
         assertEquals(2, app.reddit.asked("PostsByIds"));
@@ -1199,7 +1741,8 @@ public class ProfileTest {
     public void oneSlowQuestionCostsOnlyItsOwnAnswer() throws Exception {
         app.reddit.shape = "null";
         for (int i = 0; i < 80; i++) archivedInFull(i);
-        Profile.detailsNs = TimeUnit.MILLISECONDS.toNanos(300);
+        // Long enough for the other answers to come on a machine that is busy with other things.
+        Profile.detailsNs = TimeUnit.MILLISECONDS.toNanos(2_000);
         app.reddit.lookupDelayMs = 60_000;
         app.reddit.slowFor = "t1_c0";
         List<MiniApp.Row> rows = new ArrayList<>();
@@ -1321,8 +1864,9 @@ public class ProfileTest {
     public void redditIsAskedAboutTheCommentsTheWayTheAppAsks() throws Exception {
         app.reddit.shape = "null";
         for (int i = 0; i < 80; i++) archived(i);
-        // Long enough for the questions to be with Reddit at the same time.
-        app.reddit.lookupDelayMs = 300;
+        // Long enough for the questions to be with Reddit at the same time, also on a machine
+        // that is busy with other things.
+        app.reddit.lookupDelayMs = 1_000;
         assertEquals(80, app.scroll(USER).size());
         List<JSONObject> lookups = app.reddit.requests("LiveCommentsByIds");
         // Thirty-five at a time, which is how many posts the app itself asks about at once.

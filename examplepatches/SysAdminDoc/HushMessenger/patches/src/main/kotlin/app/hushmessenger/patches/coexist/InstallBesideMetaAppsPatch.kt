@@ -91,45 +91,22 @@ internal val expectedGuardOwners = mapOf(
     ),
 )
 
-/** The three permission loads in 588.1.0.66.98's arm64 builds. Generated from 347617503's record. */
-internal val expectedDexSites347617503 = mapOf(
-    "LX/0kh;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
-    "LX/0zs;->A03()V@25" to APP_COMMUNICATION,
-    "LX/1mW;->A0A(Lcom/facebook/auth/usersession/FbUserSession;LX/1mW;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
-)
-
-/** The three permission loads in 588.1.0.66.98's armv7 builds. Generated from 347617497's record. */
-internal val expectedDexSites347617497 = mapOf(
-    "LX/0kq;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
-    "LX/12L;->A03()V@25" to APP_COMMUNICATION,
-    "LX/1mv;->A0A(Lcom/facebook/auth/usersession/FbUserSession;LX/1mv;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
+/** The three permission loads in 590.0.0.61.199's builds. Generated from 348023504's record. */
+internal val expectedDexSites348023504 = mapOf(
+    "LX/0jl;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
+    "LX/0zG;->A03()V@25" to APP_COMMUNICATION,
+    "LX/1ic;->A0F(Lcom/facebook/auth/usersession/FbUserSession;LX/1ic;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
 )
 
 /** The loads an unknown build is checked against. */
-internal val expectedDexSites = expectedDexSites347617503
+internal val expectedDexSites = expectedDexSites348023504
 
 /** Each supported build's permission loads, by version code, as scripts/profiles records them. */
 internal val expectedDexSitesByBuild: Map<Int, Map<String, String>> = mapOf(
-    347617497 to expectedDexSites347617497,
-    347617499 to expectedDexSites347617503,
-    347617503 to expectedDexSites347617503,
-    347617513 to expectedDexSites347617497,
-    347617515 to expectedDexSites347617503,
-    347617516 to expectedDexSites347617503,
-    347617517 to expectedDexSites347617503,
-    347617519 to expectedDexSites347617503,
-    347617532 to expectedDexSites347617503,
-    347617533 to expectedDexSites347617503,
-    347617535 to expectedDexSites347617503,
-    347617537 to expectedDexSites347617503,
-    347617566 to expectedDexSites347617497,
-    347617569 to expectedDexSites347617503,
-    347617572 to expectedDexSites347617503,
-    347617583 to expectedDexSites347617497,
-    347617586 to expectedDexSites347617503,
-    347617587 to expectedDexSites347617503,
-    347617588 to expectedDexSites347617503,
-    347617590 to expectedDexSites347617503,
+    348023504 to expectedDexSites348023504,
+    348023523 to expectedDexSites348023504,
+    348023594 to expectedDexSites348023504,
+    348023597 to expectedDexSites348023504,
 )
 
 internal fun expectedDexSitesFor(

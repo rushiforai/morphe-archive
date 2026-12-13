@@ -193,12 +193,13 @@ public class SettingsBackupTest {
                 Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES,
                 Settings.PURE_BLACK, Settings.HEADER_LOGO, Settings.CUSTOM_FONT,
                 Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_ACTIVITY_BADGE,
-                Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES,
+                Settings.HIDE_NOTIFICATION_PROMPTS, Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES,
                 Settings.FULL_SIZE_PROFILE_PICTURES,
                 Settings.EXACT_POST_TIMES, Settings.EXACT_POST_TIMES_KEEP_SHORT,
                 Settings.HIDE_LIKE_BUTTON, Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON,
                 Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON, Settings.HOLD_TO_REPOST,
                 Settings.FILTER_COMMENTS, Settings.HIDE_COMMENT_LINKS, Settings.SAVE_MEDIA, Settings.DOWNLOAD_COMPATIBLE,
+                Settings.SAVE_POST_AUTHOR, Settings.SAVE_POST_TEXT, Settings.SAVE_POST_REPLIES,
                 Settings.COPY_TEXT),
                 SettingsBackup.ALLOWLIST);
     }

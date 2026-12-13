@@ -11,6 +11,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-13.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -43,6 +44,7 @@
 
 package app.morphe.patches.music.actionbar.components
 
+import app.morphe.patches.music.interaction.downloads.deadScratchRegisterAt
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -439,13 +441,16 @@ val actionBarComponentsPatch = bytecodePatch(
                         opcode == Opcode.INVOKE_INTERFACE &&
                                 getReference<MethodReference>()?.name == "hasNext"
                     }
-                    val freeRegister = min(implementation!!.registerCount - parameters.size - 2, 15)
-
                     val spannedIndex = indexOfFirstInstructionOrThrow {
                         getReference<MethodReference>()?.returnType == "Landroid/text/Spanned;"
                     }
                     val spannedRegister =
                         getInstruction<FiveRegisterInstruction>(spannedIndex).registerC
+                    val freeRegister = deadScratchRegisterAt(
+                        spannedIndex + 1,
+                        listOf(spannedRegister),
+                        min(implementation!!.registerCount - parameters.size - 2, 15),
+                    )
                     val spannedReference =
                         getInstruction<ReferenceInstruction>(spannedIndex).reference
 

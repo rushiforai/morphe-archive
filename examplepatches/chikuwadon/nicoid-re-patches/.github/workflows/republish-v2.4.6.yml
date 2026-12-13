@@ -1,0 +1,60 @@
+name: Republish verified v2.4.6 MPP
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter REPUBLISH_V2_4_6 after device verification
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: republish-v2.4.6
+  cancel-in-progress: false
+jobs:
+  republish:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'REPUBLISH_V2_4_6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NICOID_OFFICIAL_RELEASE_APPROVED: APPROVE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify source and freeze the approved payload
+        run: |
+          set -euo pipefail
+          for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+          done
+          bash .github/scripts/prepare-v2.4.6-mpp.sh
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          notes = Path(".github/release-notes/v2.4.6.md").read_bytes()
+          assert hashlib.sha256(notes).hexdigest() == "1d74e7e53af65a7b34c70b0394493827f99e52a7cab4deef546207fd900e6b43"
+          assert notes.count(b"* **nicoid:**") == 16
+          assert notes.decode().strip() == json.loads(Path("patches-bundle.json").read_text())["description"]
+          PY
+      - name: Verify draft, move only the old tag and publish
+        run: |
+          set -euo pipefail
+          tag=refs/tags/v2.4.6
+          old=db64f25676c4512b3a6adffd6cfd7f924f766ed4
+          bundle=patches/build/libs/patches-2.4.6.mpp
+          digest=sha256:c1b5d107e27b49cf63c39b8d13d882ab8ca9b52bd59741a7d818785f745b2d41
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin "$tag" | cut -f1)" = "$old"
+          gh release create v2.4.6 "$bundle" --draft --verify-tag --title v2.4.6 --notes-file .github/release-notes/v2.4.6.md
+          gh release view v2.4.6 --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.4.6" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.4.6.mpp") | .digest')" = "$digest"
+          git push --force-with-lease="$tag:$old" origin "$GITHUB_SHA:$tag"
+          test "$(git ls-remote origin "$tag" | cut -f1)" = "$GITHUB_SHA"
+          gh release edit v2.4.6 --draft=false --latest
+          gh release download v2.4.6 --pattern patches-2.4.6.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.4.6 "$RUNNER_TEMP/published/patches-2.4.6.mpp"

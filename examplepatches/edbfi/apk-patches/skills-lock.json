@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "morphe-device-test": {
+      "commit": "1a1828921b282f0223bdae38c5c9bb2a67feaaec",
+      "computedHash": "d85416032a5bd7790cf19ff07c7f87d94cd82adb8076b0cd1cb7bc50c88286ff",
+      "skillPath": "morphe/morphe-device-test/SKILL.md",
+      "source": "edbfi/skills",
+      "sourceType": "github"
+    },
+    "reverse-engineer-anything": {
+      "computedHash": "41abf59988463c085f534ecea11e9b42fbe611a094ecb541d59152a50db3b29e",
+      "skillPath": "skills/reverse-engineer-anything/SKILL.md",
+      "source": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.0.0.tgz",
+      "sourceType": "download",
+      "sourceUrl": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.0.0.tgz"
+    }
+  },
+  "version": 2
+}

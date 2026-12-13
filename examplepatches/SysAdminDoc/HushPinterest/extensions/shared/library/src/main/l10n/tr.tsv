@@ -156,6 +156,25 @@ Removes pins that Pinterest labels as made or changed with AI from your home fee
 # context: a Feed switch right under Hide AI-labeled pins. It removes pins Pinterest doesn't label as AI when their own title or description says they're AI art, or when they come from a website that only hosts AI images. It has its own switch.
 Hide pins that say they're AI	Yapay zeka olduğunu söyleyen pinleri gizle
 Removes pins without the label whose title or description calls them AI art, or that come from an AI image site. It goes by their words, so some still show.	Etiketi olmayan ama başlığı veya açıklaması kendini yapay zeka sanatı olarak tanıtan ya da bir yapay zeka görsel sitesinden gelen pinleri kaldırır. Kelimelerine göre karar verir, bu yüzden bazıları yine görünür.
+# context: Feed page, the Blur AI pins instead row and what it draws. A blurred pin keeps its place in the grid with the reason (AI-labeled pin, or Says it's AI) and Tap to show over it; TalkBack reads Blurred pin, then the reason.
+Blur AI pins instead	Yapay zeka pinlerini kaldırmak yerine bulanıklaştır
+Pins the two switches above would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Yukarıdaki iki anahtarın kaldıracağı pinler yerinde kalır, bulanıklaşır ve üstünde nedeni yazar. Birine dokunursan Pinterest'i yeniden başlatana kadar görünür. Video pinleri yine de kaldırılır.
+AI-labeled pin	Yapay zeka etiketli pin
+Says it's AI	Yapay zeka olduğunu söylüyor
+Tap to show	Görmek için dokun
+Blurred pin, %1$s	Bulanık pin, %1$s
+Show pin	Pini göster
+# context: a short name for the Blur AI pins instead switch, listed in the settings report among what this build covers.
+blurred AI pins	bulanıklaştırılmış yapay zeka pinleri
+# context: Feed page, the two Blur ... instead rows under Muted words and under Hide pins from people you've blocked, and the reason a blurred pin shows (Muted for a muted word or account, Blocked account for someone you've blocked).
+Blur muted pins instead	Sessize alınan pinleri kaldırmak yerine bulanıklaştır
+Pins your muted words would take out stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Sessize aldığın kelimelerin kaldıracağı pinler yerinde kalır, bulanıklaşır ve üstünde nedeni yazar. Birine dokunursan Pinterest'i yeniden başlatana kadar görünür. Video pinleri yine de kaldırılır.
+Blur blocked people's pins instead	Engellenen kişilerin pinlerini kaldırmak yerine bulanıklaştır
+Pins from people you've blocked stay in place, blurred, with the reason on top. Tap one to see it until you restart Pinterest. Video pins still go.	Engellediğin kişilerin pinleri yerinde kalır, bulanıklaşır ve üstünde nedeni yazar. Birine dokunursan Pinterest'i yeniden başlatana kadar görünür. Video pinleri yine de kaldırılır.
+Muted	Sessize alındı
+Blocked account	Engellenen hesap
+# context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
+blurred muted and blocked pins	bulanıklaştırılmış sessize alınan ve engellenen pinler
 Promoted and AI-labeled pins	Reklamlı ve yapay zeka etiketli pinler
 Promoted pins	Reklamlı pinler
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Reklamlı pinleri ana akışından, aramadan, ilgili pinlerden ve panolardan kaldırır; yalnızca reklam içeren panelleri gizler.
@@ -873,6 +892,11 @@ Blank Search page	Boş Arama sayfası
 Leaves only the search bar on the Search page, with nothing under it. Searching works as usual. The change shows the next time the page updates.	Ara sayfasında yalnızca arama çubuğunu bırakır, altında hiçbir şey kalmaz. Arama her zamanki gibi çalışır. Değişiklik sayfa bir sonraki güncellenişinde görünür.
 Second Search tap opens the keyboard	Ara'ya ikinci dokunuş klavyeyi açar
 On the Search page, pressing Search in the bottom bar again puts the cursor in the search bar and opens the keyboard.	Ara sayfasındayken alt çubuktaki Ara'ya yeniden basmak imleci arama çubuğuna getirir ve klavyeyi açar.
+# context: a choice row on the Interface page after the Notifications dot rows, from the Hide navigation buttons patch. It picks the bottom bar tab Pinterest opens on when it's started from its icon: Pinterest's choice (Home), Saved, Search or Notifications. Saved, Search and Notifications are Pinterest's own bottom bar labels (nav_bar_tab_label_saved, nav_bar_tab_label_search, nav_bar_tab_label_notifications), so use the label Pinterest shows in your language. The title also names this part of the patch in a build report.
+Opening tab	Açılış sekmesi
+%s. The tab Pinterest opens on when you start it from its icon. Links, notifications and screens you come back to still open where they lead.	%s. Pinterest'i simgesinden başlattığında açıldığı sekme. Bağlantılar, bildirimler ve geri döndüğün ekranlar yine gittikleri yerde açılır.
+Saved	Kaydedilenler
+Search	Ara
 Hide pin menu rows	Pin menüsü satırlarını gizle
 Hides the rows you pick below from pin menus you open from now on. A menu that's already open won't change.	Aşağıda seçtiğin satırları bundan sonra açtığın pin menülerinden gizler. Zaten açık olan menü değişmez.
 Pick pin menu rows	Pin menüsü satırlarını seç
@@ -934,7 +958,18 @@ Swipe down to close pins	Pinleri kapatmak için aşağı kaydır
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Açtığın bir pini aşağı çekerek kapat. Pinterest bu hareketi yaptı ama yalnızca bazı hesaplara veriyor. Geri ve geri oku eskisi gibi çalışır. Değişiklik açtığın bir sonraki pinde görünür.
 # context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
 Arrows on pin pages	Pin sayfalarında oklar
-Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Açtığın bir pine, yana kaydırmanın götüreceği önceki ve sonraki pinler için ok düğmeleri ekler. Kaydırmak da işe yarar. Değişiklik açtığın bir sonraki pinde görünür.
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and it stays there on every pin. The change shows on the next pin you open.	Açtığın bir pine, yana kaydırmanın götüreceği önceki ve sonraki pinler için ok düğmeleri ekler. Kaydırmak da işe yarar. Bir oku istediğin yere taşımak için sürükle, her pinde orada kalır. Değişiklik açtığın bir sonraki pinde görünür.
+# context: Plain arrows and Put the arrows back sit under Arrows on pin pages. An arrow can be dragged anywhere over the pin and stays there; Plain arrows draws them without the dark circle behind each one; Put the arrows back moves both back to the left and right edges. The last four are its toasts and summaries.
+Plain arrows	Sade oklar
+Draws the arrows on pin pages without their dark circle, with a soft shadow so they still show on a white picture.	Pin sayfalarındaki okları koyu daireleri olmadan, beyaz bir resimde de görünsünler diye yumuşak bir gölgeyle çizer.
+Put the arrows back	Okları yerine koy
+The arrows are back at the sides.	Oklar yeniden kenarlarda.
+The arrows are already at the sides.	Oklar zaten kenarlarda.
+You moved an arrow. Tap to put both back at the sides of the pin.	Bir oku taşıdın. İkisini de pinin kenarlarına geri koymak için dokun.
+Both arrows sit at the sides of the pin. Drag one on a pin page to move it.	İki ok da pinin kenarlarında. Taşımak için bir pin sayfasında birini sürükle.
+# context: Volume buttons change pins, a switch under the arrows rows on the Interface page. With it on, volume down shows the next pin and volume up the one before, on a pin page and in View (the long-press full-screen picture); the phone's volume doesn't change there.
+Volume buttons change pins	Ses tuşları pin değiştirir
+On a pin you opened, and in View, volume down goes to the next pin and volume up to the one before. While it's on, the volume buttons don't change the volume there, videos included. Everywhere else they work as always.	Açtığın bir pinde ve Görüntüle'de ses kısma bir sonraki pine, ses açma bir öncekine geçer. Bu açıkken ses tuşları orada sesi değiştirmez, videolarda da. Başka her yerde her zamanki gibi çalışırlar.
 Full-size profile photos	Tam boyutlu profil fotoğrafları
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Birinin profilinde profil fotoğrafına dokunarak onu tam boyutta gör. Pinterest bunu bazı hesaplar için zaten yapıyor. Değişiklik açtığın bir sonraki profilde görünür.
 Best video quality	En iyi video kalitesi
@@ -1062,7 +1097,11 @@ Transparent gesture bar	Şeffaf hareket çubuğu
 Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Ekranın altındaki hareket çubuğunun veya gezinme düğmelerinin arkasında sayfanın görünmesini sağlar. Pinterest bunu bazı hesaplar için zaten yapıyor. Alt çubuğu, hareket çubuğunu kapatmamak için yukarı kayar. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Şeffaf durum çubuğu
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Açık bir pin kaydırıldığında onun altına geçer. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
+# context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
+Pins scroll under the status bar	Pinler durum çubuğunun altına kayar
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Siyah hareket şeridi
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Karanlık modda hareket çubuğunun veya gezinme düğmelerinin arkasındaki şeridi, Pinterest'in açılış logosu kaybolur kaybolmaz tamamen siyaha boyar. Yalnızca Siyah alt çubuk açıkken bu şerit Pinterest'in rengini korur. Aydınlık mod olduğu gibi kalır.
@@ -1087,3 +1126,9 @@ Turns down Pinterest's how-to tips, like the hint on the Save button, the first-
 # context: a switch on the Interface page under Hide tips and tooltips, from the Hide pop-up banners patch. It turns down just one tip, the save-for-later hint Pinterest shows on its Save button (Pinterest's own Save label), and leaves every other tip alone. The title also names this part of the patch in a build report and the settings import preview.
 Hide Save button hint	Kaydet düğmesi ipucunu gizle
 Only the save-for-later hint Pinterest shows on the Save button is turned down. Every other tip keeps showing. A hint that's already open stays.	Yalnızca Pinterest'in Kaydet düğmesinde gösterdiği sonra kaydet ipucu reddedilir. Diğer tüm ipuçları görünmeye devam eder. Zaten açık olan bir ipucu kalır.
+# context: a switch on the Interface page under Board order when saving, from the Board order when saving patch. Some Save taps in Pinterest put the pin straight on the user's profile without showing the Save to sheet (the list of boards); with this on, those taps open the sheet so the user picks a board. The sheet's Profile row is Pinterest's own row that saves to the profile. The title also names this part of the patch in a build report and the settings import preview.
+Always ask for a board	Her zaman pano sor
+A Save that Pinterest would send straight to your profile opens the Save to sheet instead, so you pick the board. The sheet's own Profile row still saves to your profile. The change shows the next time you save a pin.	Pinterest'in doğrudan profiline göndereceği bir Kaydet, bunun yerine Kaydet sayfasını açar, böylece panoyu sen seçersin. Sayfadaki Profil satırı yine profiline kaydeder. Değişiklik bir sonraki pin kaydedişinde görünür.
+# context: a switch on the Feed page under Hide pins from people you've blocked, from the Filter feed patch. Pinterest's board tabs are "Make it yours" or "More ideas" (Pinterest's suggested pins) and "All saves" (the pins in the board). A per-board Pinterest option, "Show recommendations first", opens a board on the suggestions tab; with this on, boards open on All saves. "All saves" and "Show recommendations first" are Pinterest's own labels (board_tabs_saves_tab_title, board_options_default_tab_setting_title). The title also names this part of the patch in a build report and the settings import preview.
+Open boards on All saves	Panoları "Bütün kaydetmeler" sekmesinde aç
+Boards open on All saves even when Pinterest's "Show recommendations first" is on for them, so its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your account. The change shows the next time you open a board.	Pinterest'in "Önce öneriler sekmesini göster" ayarı açık olsa da panolar "Bütün kaydetmeler" sekmesinde açılır, böylece önerileri önce gelmez. Fikirler sekmesi yine bir dokunuş uzakta ve hesabında hiçbir şey değişmez. Değişiklik bir sonraki pano açışında görünür.

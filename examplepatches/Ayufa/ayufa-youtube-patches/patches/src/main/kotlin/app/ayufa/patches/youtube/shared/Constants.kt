@@ -38,7 +38,7 @@ internal object Constants {
     /**
      * Targets for current Android versions.
      *
-     * 21.30.216 is the newest non-experimental target declared by upstream
+     * 21.35.448 is the newest non-experimental target declared by upstream
      * MorpheApp/morphe-patches (the recommended target for current Android).
      * The live chat clutter patch is developed and verified against
      * this target.
@@ -56,7 +56,7 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "21.30.216",
+                version = "21.35.448",
                 minSdk = 29
             )
         )

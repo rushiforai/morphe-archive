@@ -764,4 +764,77 @@ public final class CallRecordingIndex {
             tmp.delete();
         }
     }
+
+    /** Immutable row DTO for pure-JVM Call Recording Notes & Log CSV export. */
+    public static final class ExportRow {
+        public final long timestampMs;
+        public final String peerName;
+        public final int direction;
+        public final long durationMs;
+        public final String tag;
+        public final String note;
+        public final String fileName;
+
+        public ExportRow(long timestampMs, String peerName, int direction, long durationMs,
+                String tag, String note, String fileName) {
+            this.timestampMs = timestampMs;
+            this.peerName = peerName == null ? "" : peerName;
+            this.direction = direction;
+            this.durationMs = Math.max(0L, durationMs);
+            this.tag = normalizeTag(tag);
+            this.note = note == null ? "" : note;
+            this.fileName = fileName == null ? "" : fileName;
+        }
+    }
+
+    /**
+     * Generates a UTF-8 BOM RFC-4180 CSV spreadsheet of call recording timestamps, direction,
+     * peer, duration, tag, and note so Vietnamese diacritics open cleanly in Excel/Sheets.
+     */
+    public static String exportCallLogCsv(List<ExportRow> rows, boolean vi, TimeZone tz) {
+        TimeZone zone = tz != null ? tz : TimeZone.getDefault();
+        SimpleDateFormat dateFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        dateFmt.setTimeZone(zone);
+        SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm:ss", Locale.US);
+        timeFmt.setTimeZone(zone);
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.append('\uFEFF'); // UTF-8 BOM for Excel VN compatibility
+        sb.append(vi
+            ? "Ngày,Giờ,Liên hệ,Chiều cuộc gọi,Thời lượng (giây),Nhãn,Ghi chú,Tệp ghi âm\r\n"
+            : "Date,Time,Contact,Direction,Duration (sec),Tag,Note,Filename\r\n");
+        if (rows != null) {
+            for (ExportRow r : rows) {
+                if (r == null) continue;
+                Date d = new Date(Math.max(0L, r.timestampMs));
+                String dateStr = r.timestampMs > 0L ? dateFmt.format(d) : "";
+                String timeStr = r.timestampMs > 0L ? timeFmt.format(d) : "";
+                long sec = (r.durationMs + 500L) / 1000L;
+                String tagText = r.tag.isEmpty() ? "" : tagLabel(r.tag, vi);
+                sb.append(csvEscape(dateStr)).append(',')
+                    .append(csvEscape(timeStr)).append(',')
+                    .append(csvEscape(r.peerName)).append(',')
+                    .append(csvEscape(directionLabel(r.direction, vi))).append(',')
+                    .append(sec).append(',')
+                    .append(csvEscape(tagText)).append(',')
+                    .append(csvEscape(r.note)).append(',')
+                    .append(csvEscape(r.fileName)).append("\r\n");
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String csvEscape(String value) {
+        if (value == null || value.isEmpty()) return "";
+        // Neutralize spreadsheet formula injection (=, +, -, @) while keeping clean text
+        String safe = value;
+        char first = safe.charAt(0);
+        if (first == '=' || first == '+' || first == '-' || first == '@') {
+            safe = "'" + safe;
+        }
+        boolean needsQuote = safe.indexOf(',') >= 0 || safe.indexOf('"') >= 0
+            || safe.indexOf('\n') >= 0 || safe.indexOf('\r') >= 0;
+        if (!needsQuote) return safe;
+        return "\"" + safe.replace("\"", "\"\"") + "\"";
+    }
 }

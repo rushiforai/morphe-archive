@@ -32,6 +32,15 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * nearly clear. Over a bright header the words disappear. {@link #blogSearchBox} makes the box a
  * shade that stands against the text: dark behind light text, light behind dark.
  *
+ * <p><b>The counts under a post.</b> The like, reblog and comment buttons under a post each get a
+ * third of the row, and the count beside each icon wraps when it doesn't fit, so at a bigger text
+ * size "12,345" or "123.5K" shows its last digits on a second line under the rest. Tumblr draws
+ * each count with Compose's {@code Text}, which hands it to {@code BasicText}. The count's own
+ * function hands the count to {@link #engagementCount} first, and {@code BasicText} asks
+ * {@link #countAutoSize} for that same string: the answer is a Compose auto size, so the count
+ * stays on one line and steps down from its own size, no further than a third of it, until it fits.
+ * Its digits are never cut off unless even a third of its size can't fit.
+ *
  * <p>Tumblr's own values stand while the switch is off, HushTumblr is paused, the settings aren't
  * ready or anything throws.
  */
@@ -39,14 +48,44 @@ public final class ReadableText {
     /** The steps a failure is reported under. */
     static final String TAG_STEP = "related tag height";
     static final String BOX_STEP = "blog search box";
+    static final String COUNT_STEP = "footer count";
 
     /** What the diagnostic report counts. Fixed text only. */
     static final String TAG_FITTED = "related tag fitted";
     static final String BOX_SHADED = "blog search box shaded";
+    static final String COUNT_FITTED = "footer count kept on one line";
 
     /** Black and white at 60%, enough behind text of the other shade over any photo. */
     static final int DARK_BOX = 0x99000000;
     static final int LIGHT_BOX = 0x99FFFFFF;
+
+    /**
+     * How a Compose TextUnit packs its unit: the type sits above the float's 32 bits, 1 for sp
+     * and 2 for em. Only an sp size is a size on its own.
+     */
+    static final long UNIT_TYPE = 0xFFL << 32;
+    static final long SP = 1L << 32;
+
+    /**
+     * The least a count shrinks to is its own size divided by this. Divided, not multiplied by a
+     * third: 1f / 3f is already rounded, so the product can land a float step above size / 3.
+     */
+    static final float SMALLEST_DIVISOR = 3f;
+
+    /** How finely the size steps down, in sp: Compose's own default. */
+    static final float STEP = 0.25f;
+
+    /**
+     * The counts handed to {@link #engagementCount} lately, by identity. A screen shows a few
+     * dozen at most, so the oldest go first once there are more. The same string, not an equal
+     * one, marks a count: any other text that reads "12" keeps Tumblr's wrapping.
+     */
+    private static final String[] counts = new String[64];
+    private static int nextCount;
+
+    /** The method that makes Compose's step-based auto size, found once on the object handed in. */
+    @Nullable
+    private static java.lang.reflect.Method stepBased;
 
     private ReadableText() {
     }
@@ -84,6 +123,93 @@ public final class ReadableText {
             HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, BOX_STEP, failure);
             return tint;
         }
+    }
+
+    /**
+     * Injected in the function that draws a count under a post, right before it hands the count to
+     * Compose's {@code Text}, with the count as it will be drawn. Remembers that string, so
+     * {@link #countAutoSize} knows it when {@code BasicText} asks. Never throws.
+     */
+    public static void engagementCount(@Nullable String count) {
+        try {
+            if (count == null || count.isEmpty() || !on(PatchFamily.Capability.READABLE_COUNTS)) return;
+            synchronized (counts) {
+                counts[nextCount] = count;
+                nextCount = (nextCount + 1) % counts.length;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, COUNT_STEP, failure);
+        }
+    }
+
+    /**
+     * Injected where Compose's {@code BasicText} passes its text on to the version that takes an
+     * auto size, with the text, the auto size's companion (which makes the step-based kind) and the
+     * size the text's style asks for. Every piece of text drawn with {@code Text} comes through
+     * here, so anything that isn't a count {@link #engagementCount} was handed answers null at
+     * once, and so does a size that isn't in sp. A count gets an auto size from a third of its size
+     * up to its own size, which the caller draws on one line. Null keeps Tumblr's own text. Never
+     * throws.
+     */
+    @Nullable
+    public static Object countAutoSize(@Nullable String text, @Nullable Object sizes, long fontSize) {
+        if (text == null || !isCount(text)) return null;
+        try {
+            if (sizes == null || (fontSize & UNIT_TYPE) != SP || !on(PatchFamily.Capability.READABLE_COUNTS)) return null;
+            float size = Float.intBitsToFloat((int) fontSize);
+            if (!(size > 0f) || Float.isInfinite(size)) return null;
+            Object fit = stepBased(sizes).invoke(sizes, sp(size / SMALLEST_DIVISOR), sp(size), sp(STEP));
+            if (fit == null) return null;
+            HookStatus.counted(FamilyNames.FIX_HARD_TO_READ_TEXT, COUNT_FITTED);
+            return fit;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, COUNT_STEP, failure);
+            return null;
+        }
+    }
+
+    /** Whether {@code text} is one of the counts handed in lately, the same string and not an equal one. */
+    static boolean isCount(String text) {
+        for (String count : counts) {
+            if (count == text) return true;
+        }
+        return false;
+    }
+
+    /** Forgets every count handed in, for tests. */
+    static void forgetCounts() {
+        synchronized (counts) {
+            java.util.Arrays.fill(counts, null);
+            nextCount = 0;
+        }
+    }
+
+    /** {@code value} in sp, packed the way Compose packs a TextUnit. */
+    static long sp(float value) {
+        return SP | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
+    }
+
+    /**
+     * The one instance method of {@code sizes}'s class that takes three TextUnits, a min, a max and a
+     * step, and answers an auto size: Compose's {@code TextAutoSize.StepBased}. R8 renames it, so
+     * it's found by its shape.
+     */
+    private static java.lang.reflect.Method stepBased(Object sizes) throws NoSuchMethodException {
+        java.lang.reflect.Method known = stepBased;
+        if (known != null && known.getDeclaringClass() == sizes.getClass()) return known;
+        java.lang.reflect.Method found = null;
+        for (java.lang.reflect.Method method : sizes.getClass().getDeclaredMethods()) {
+            Class<?>[] takes = method.getParameterTypes();
+            if (java.lang.reflect.Modifier.isStatic(method.getModifiers()) || takes.length != 3
+                    || takes[0] != long.class || takes[1] != long.class || takes[2] != long.class
+                    || method.getReturnType().isPrimitive()) continue;
+            if (found != null) throw new NoSuchMethodException("two step-based auto size makers in " + sizes.getClass());
+            found = method;
+        }
+        if (found == null) throw new NoSuchMethodException("no step-based auto size maker in " + sizes.getClass());
+        found.setAccessible(true);
+        stepBased = found;
+        return found;
     }
 
     /** Whether a color reads as light, by the usual weighted sum of its red, green and blue. */

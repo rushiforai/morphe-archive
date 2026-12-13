@@ -13,7 +13,8 @@ import app.morphe.patcher.patch.Compatibility
 
 internal object Constants {
     /**
-     * Yandex Music 2026.11.1 (versionCode 24026561) and 2026.11.2 (versionCode 24026572).
+     * Yandex Music 2026.11.1 (versionCode 24026561), 2026.11.2 (versionCode 24026572) and
+     * 2026.12.1 (versionCode 24026611).
      *
      * The patches find classes and methods by structure (strings, signatures, field layouts)
      * instead of by obfuscated names, but they are only tested on these builds, so they are
@@ -39,6 +40,11 @@ internal object Constants {
                 version = "2026.11.2 #172.1gpr",
                 versionCode = 24026572,
                 minSdk = 32,
+            ),
+            AppTarget(
+                version = "2026.12.1 #176gpr",
+                versionCode = 24026611,
+                minSdk = 29,
             ),
         ),
     )

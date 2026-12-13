@@ -1,3 +1,10 @@
+## [1.6.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+- Update patch targets and upstream audit baselines for RuStore 1.117.0.3
+- Disable the new power metrics analytics flag
+- Drop targets for the removed subscription update worker while keeping startup cleanup for older installs
+- Target Morphe 2.9.0 (Morphe Manager 2.11) and extract native libraries for on-demand resource decoding
+
 ## [1.5.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.4.0...v1.5.0) (2026-12-04)
 
 - Support RuStore 1.116.0.1

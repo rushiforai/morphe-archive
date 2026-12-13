@@ -45,11 +45,22 @@ private const val IMAGE = "Landroid/widget/ImageView;"
 private const val TEXT = "Landroid/widget/TextView;"
 private val CLICK_PARAMETERS = listOf(CONTEXT, BASE_PACKAGE)
 
+/** 48.1.5 swapped the click's arguments: the share package first, then the screen. */
+private fun Iterable<CharSequence>.isClickParameters() = map(CharSequence::toString).let {
+    it == CLICK_PARAMETERS || it == CLICK_PARAMETERS.reversed()
+}
+
+/**
+ * The Report action's constructor: the post, its share package, two strings, the screen and the
+ * fragment. 48.1.5 added a flag at the end, and a synthetic copy for its default value that ends
+ * in an int, which isn't this one.
+ */
 internal fun Method.isReportActionConstructor(): Boolean {
     val parameters = parameterTypes.map(CharSequence::toString)
-    return name == "<init>" && returnType == "V" && parameters.size == 6 &&
-        parameters[0] == AWEME && parameters[1].startsWith("L") &&
-        parameters.drop(2) == listOf(STRING, STRING, ACTIVITY, "Landroidx/fragment/app/Fragment;")
+    val base = if (parameters.size == 7 && parameters.last() == "Z") parameters.dropLast(1) else parameters
+    return name == "<init>" && returnType == "V" && !AccessFlags.SYNTHETIC.isSet(accessFlags) && base.size == 6 &&
+        base[0] == AWEME && base[1].startsWith("L") &&
+        base.drop(2) == listOf(STRING, STRING, ACTIVITY, "Landroidx/fragment/app/Fragment;")
 }
 
 private fun Method.constantString(value: String): Boolean {
@@ -91,12 +102,12 @@ internal fun ClassDef.reportLabel(helper: Method): Method {
 /** The real Report click invokes its own report implementation; shared dispatch methods don't. */
 internal fun ClassDef.reportClick(): Method = methods.single { method ->
     AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-        method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == CLICK_PARAMETERS &&
+        method.returnType == "V" && method.parameterTypes.isClickParameters() &&
         method.implementation?.instructions?.any { instruction ->
             if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_VIRTUAL_RANGE) false
             else instruction.getReference<MethodReference>()?.let { called ->
                 called.definingClass == type && called.returnType == "V" &&
-                    called.parameterTypes.map(CharSequence::toString) == CLICK_PARAMETERS &&
+                    called.parameterTypes.isClickParameters() &&
                     called.name != method.name
             } == true
         } == true
@@ -114,7 +125,6 @@ internal fun ClassDef.isNativeReportAction(): Boolean {
 internal object NativeReportActionFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
-    parameters = listOf(AWEME, "L", STRING, STRING, ACTIVITY, "Landroidx/fragment/app/Fragment;"),
     filters = listOf(fieldAccess(opcode = Opcode.IPUT_OBJECT, type = AWEME)),
     custom = { method, classDef -> method.isReportActionConstructor() && classDef.isNativeReportAction() },
 )
@@ -133,9 +143,10 @@ internal fun MutableMethod.answerOwnedShareObject(member: String, resultType: St
 }
 
 internal fun MutableMethod.takeOwnedShareClick() {
+    val arguments = if (parameterTypes.first().toString() == CONTEXT) "$OBJECT$CONTEXT$OBJECT" else "$OBJECT$OBJECT$CONTEXT"
     guardAtEntry(
         BLOCK,
-        "invoke-static/range { p0 .. p2 }, $OWNED_SHARE_ACTIONS->click($OBJECT$CONTEXT$OBJECT)Z",
+        "invoke-static/range { p0 .. p2 }, $OWNED_SHARE_ACTIONS->click($arguments)Z",
         "return-void",
     )
 }
@@ -227,7 +238,9 @@ internal fun Method.withOwnedShareBody(action: ClassDef): MutableMethod {
     val constructor = action.methods.single { it.isReportActionConstructor() }
     check(AccessFlags.STATIC.isSet(accessFlags) && returnType == OBJECT &&
         parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, OBJECT)) { "$BLOCK: invalid native factory" }
-    return cloneMutable(additionalRegisters = 7).apply {
+    // 48.2.3's trailing flag goes in as false, after the fragment.
+    val last = constructor.parameterTypes.size
+    return cloneMutable(additionalRegisters = last + 1).apply {
         addInstructions(
             0,
             """
@@ -239,7 +252,8 @@ internal fun Method.withOwnedShareBody(action: ClassDef): MutableMethod {
                 move-object v4, v3
                 move-object/from16 v5, p0
                 const/4 v6, 0x0
-                invoke-direct/range { v0 .. v6 }, ${action.type}-><init>(${constructor.parameterTypes.joinToString("")})V
+                ${if (last == 7) "const/4 v7, 0x0" else ""}
+                invoke-direct/range { v0 .. v$last }, ${action.type}-><init>(${constructor.parameterTypes.joinToString("")})V
                 return-object v0
             """,
         )

@@ -72,6 +72,9 @@
     "Camera and microphone indicator": [
       "CAMERA_MIC_INDICATOR"
     ],
+    "Clean full screen": [
+      "CLEAN_FULL_SCREEN"
+    ],
     "Comment sort controls": [
       "COMMENT_SORT_CONTROLS"
     ],
@@ -298,10 +301,6 @@
     ],
     "Keep the screen's refresh rate": [
       "UNCAP_REFRESH_RATE"
-    ],
-    "Keep unsent messages": [
-      "KEEP_UNSENT_MESSAGES",
-      "MARK_KEPT_UNSENT_MESSAGES"
     ],
     "Limit background traffic": [
       "LIMIT_BACKGROUND_TRAFFIC"

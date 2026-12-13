@@ -3,7 +3,7 @@
  * https://github.com/springfurst/morphe-patches
  *
  * Ported from the Nova Launcher 8.9.7 privacy patches in springfurst/morphe-patches (GPLv3)
- * and re-resolved for 9.0.5.
+ * and re-resolved for 9.0.7.
  */
 
 package dev.hyzor.patches.nova.privacy

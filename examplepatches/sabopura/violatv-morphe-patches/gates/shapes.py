@@ -155,16 +155,59 @@ def table(shapes, every):
     return "\n".join(rows) + "\n"
 
 
+def declared_missing(found, every, declared_versions):
+    """Literals present in at least one declared Twitch version (the names ViolaTV takes from Twitch) that are missing
+    in another declared version — catches silent breakages on Twitch updates beyond NamedViews."""
+    missing_list = []
+    declared_set = [v for v in declared_versions if v in every]
+    for literal, places in sorted(found.items()):
+        present_in = [v for v in declared_set if present(literal, every[v])]
+        if not present_in:
+            continue
+        absent_in = [v for v in declared_set if v not in present_in]
+        if absent_in:
+            missing_list.append(f"{literal} (in {', '.join(present_in)}, missing on {', '.join(absent_in)}) at {', '.join(places[:3])}")
+    return missing_list
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("apks")
     parser.add_argument("out")
     parser.add_argument("--newest")
+    parser.add_argument("--check", metavar="CORE_KT", help="fail if a Twitch shape present in one declared version is missing in another")
     a = parser.parse_args(argv[1:])
     apkms = versions.apkms(a.apks)
-    newest = a.newest or versions.text(max(apkms))
+    if not apkms:
+        print(f"shapes: no Twitch APKM in {a.apks}")
+        return 2
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    cache_root = pathlib.Path(os.environ.get("BUILD_TEMP", str(out))) / "violatv-shapes-cache"
+    if a.check:
+        import view_names
+        declared = [versions.text(v) for v in view_names.supported(a.check)]
+        if not declared:
+            print(f"shapes: no supportedTwitch declared in {a.check}")
+            return 2
+        selected = {v: p for v, p in apkms.items() if versions.text(v) in declared}
+        if len(selected) < len(declared):
+            missing_v = sorted(set(declared) - {versions.text(v) for v in selected})
+            print(f"shapes: missing APKM for declared version(s): {', '.join(missing_v)}")
+            return 2
+        every = {versions.text(v): names_of(p, cache_root / f"{versions.text(v)}.json") for v, p in sorted(selected.items())}
+        for names in every.values():
+            names["index"] = resource_index(names)
+        found = literals()
+        if not found:
+            print("shapes: no extension string literals found")
+            return 2
+        problems = declared_missing(found, every, declared)
+        for p in problems:
+            print(f"  MISSING SHAPE {p}")
+        print(f"SHAPES ({', '.join(declared)}): {'FAIL' if problems else 'PASS'} {len(problems)}")
+        return 1 if problems else 0
+    newest = a.newest or versions.text(max(apkms))
     shapes, every = check(literals(), apkms, out, newest)
     (out / "shapes.json").write_text(json.dumps(shapes, indent=1) + "\n", encoding="utf-8")
     (out / "shapes.md").write_text(table(shapes, every), encoding="utf-8")

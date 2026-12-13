@@ -25,7 +25,7 @@ public final class NavigationTabsPage {
     /** Settings row showing the visible tabs in order; {@code onChanged} runs when the page changed something. */
     public static View settingsRow(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         String title = vietnamese ? "Thanh điều hướng" : "Navigation tabs";
-        View row = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
+        View row = ZaloUi.row(context, title, ZaloUi.icon(context, "nav_tabs", darkMode), true, darkMode, null);
         TextView label = ZaloUi.rowTitle(row);
         Runnable update = () -> ZaloUi.setRowNote(label, title, summary(context, vietnamese), darkMode);
         update.run();
@@ -120,7 +120,7 @@ public final class NavigationTabsPage {
         spacer.setBackgroundColor(ZaloUi.section(context, darkMode));
         list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.px(context, 8)));
         View reset = ZaloUi.row(context, vietnamese ? "Khôi phục mặc định" : "Reset to default",
-            ZaloUi.zdsIcon(context, "auto_counter_clockwise", darkMode), false, darkMode, null);
+            ZaloUi.icon(context, "auto_counter_clockwise", darkMode), false, darkMode, null);
         reset.setOnClickListener(view -> {
             NavigationTabs.reset(context);
             reorder.build();
@@ -135,7 +135,7 @@ public final class NavigationTabsPage {
     /** A tab row without its handle (ReorderList adds that): a switch for the tabs that can be hidden. */
     private static View row(Context context, String tab, boolean darkMode, boolean vietnamese) {
         String title = label(tab, vietnamese);
-        View row = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, icon(tab), darkMode), false, darkMode, null);
+        View row = ZaloUi.row(context, title, ZaloUi.icon(context, icon(tab), darkMode), false, darkMode, null);
         LinearLayout content = (LinearLayout) ((ViewGroup) row).getChildAt(0);
         if (NavigationTabs.isHideable(tab)) {
             CompoundButton toggle = ZaloUi.switchButton(context, darkMode);

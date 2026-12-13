@@ -3,6 +3,7 @@ package com.feurstagram.patches.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -12,10 +13,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.feurstagram.patches.shared.CONFIG_CLASS
 import com.feurstagram.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import com.feurstagram.patches.shared.Constants.EXTENSION
+import com.feurstagram.patches.shared.addBridge
 import com.feurstagram.patches.shared.branchesToEntry
 import com.feurstagram.patches.shared.loadsString
 import com.feurstagram.patches.shared.holdReceipt
@@ -149,14 +152,72 @@ val ghostModePatch = bytecodePatch(
 
     execute {
         // Stories: never even build the request (the network block in Block.java is the backstop).
-        val stateType = PendingStorySeenStateFingerprint.classDef.type
-        val send = PendingStorySeenStoreFingerprint.classDef.methods.singleOrNull {
-            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(stateType)
+        val stateBuild = PendingStorySeenStateFingerprint.method
+        val stateClass = PendingStorySeenStateFingerprint.classDef
+        val stateType = stateBuild.definingClass
+        val storeClass = PendingStorySeenStoreFingerprint.classDef
+        val storeType = storeClass.type
+        val send = storeClass.methods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(stateType) &&
+                method.implementation?.instructions?.any { insn ->
+                    insn.getReference<MethodReference>()?.let {
+                        it.definingClass == stateType && it.name == stateBuild.name
+                    } == true
+                } == true
         } ?: throw PatchException("Story seen store: no single send(state) method")
-        mutableClassDefBy(PendingStorySeenStoreFingerprint.classDef).methods
+        mutableClassDefBy(storeClass).methods
             .first { it.name == send.name && it.parameterTypes == send.parameterTypes }
-            .returnEarlyIf("isStorySeenHidden")
+            .returnEarlyIf("shouldHideStorySeen")
         StoriesViewInfoFingerprint.method.returnEarlyIf("isStorySeenHidden", "const-string v0, \"[]\"\nreturn-object v0")
+
+        // Single-story "Mark as seen": build a fresh PendingReelSeenState with only the tapped story
+        // and send it through Instagram's own store so every other watched story stays hidden.
+        val hasEmptyInit = stateClass.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() }
+        val reelsField = stateBuild.implementation?.instructions.orEmpty()
+            .filter { it.opcode == Opcode.IGET_OBJECT }
+            .mapNotNull { it.getReference<FieldReference>() }
+            .firstOrNull { it.definingClass == stateType && it.type == "Ljava/util/HashMap;" }
+        val addEntry = stateClass.methods.singleOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameterTypes.size == 6 &&
+                method.parameterTypes.subList(1, 6).map(CharSequence::toString) ==
+                listOf(TEXT, TEXT, TEXT, "Ljava/util/Map;", "J")
+        }
+        val storeGetter = storeClass.methods.singleOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == storeType &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION)
+        }
+        if (!hasEmptyInit || reelsField == null || addEntry == null || storeGetter == null) {
+            throw PatchException("Story mark-as-seen: init=$hasEmptyInit reels=$reelsField add=$addEntry store=$storeGetter")
+        }
+        val configClass = mutableClassDefBy(CONFIG_CLASS)
+        configClass.methods.first { it.name == "canSendStorySeen" }
+            .addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        configClass.methods.removeIf { it.name == "sendStorySeen" }
+        configClass.addBridge(
+            name = "sendStorySeen",
+            parameters = listOf("Ljava/lang/Object;", TEXT, TEXT, TEXT, "J"),
+            returnType = "Z",
+            registers = 14,
+            accessFlags = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+            smali = """
+                check-cast p0, $USER_SESSION
+                new-instance v0, $stateType
+                invoke-direct { v0 }, $stateType-><init>()V
+                iget-object v5, v0, $reelsField
+                const/4 v1, 0x0
+                move-object/from16 v2, p1
+                move-object/from16 v3, p2
+                move-object/from16 v4, p3
+                move-wide/from16 v6, p4
+                invoke-static/range { v1 .. v7 }, $addEntry
+                invoke-static/range { p0 .. p0 }, $storeGetter
+                move-result-object v1
+                invoke-virtual { v1, v0 }, $send
+                const/4 v0, 0x1
+                return v0
+            """,
+        )
 
         // Skipping the request alone leaves the queued receipt unfinished, and Instagram clears
         // your own unread mark only once the queue reports it done: finish it here, without the

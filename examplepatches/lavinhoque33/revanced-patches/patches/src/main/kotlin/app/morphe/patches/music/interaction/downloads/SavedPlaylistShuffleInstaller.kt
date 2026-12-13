@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-26.
  */
@@ -63,6 +64,7 @@ private data class ShuffleAbi(
 )
 
 private val shuffleAbis = mapOf(
+    "9.50.51" to ShuffleAbi("Libj;", "u", "L", "x", "Lakdz;", "n", "u", "Lgty;"),
     "9.45.51" to ShuffleAbi("Lhzx;", "v", "K", "y", "Lajtz;", "n", "u", "Lgtr;"),
     "9.40.51" to ShuffleAbi("Liar;", "u", "K", "y", "Lajjj;", "n", "u", "Lgvf;"),
     "9.15.51" to ShuffleAbi("Lnyb;", "u", "z", "B", "Lbnqa;", "n", "t", "Lkdl;"),

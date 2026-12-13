@@ -1,7 +1,7 @@
 package app.template.patches.offerup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_OFFERUP
 
 /**
@@ -18,7 +18,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_OFFERUP
  * warned on the OfferUp compatibility / target descriptions.
  */
 @Suppress("unused")
-val hideAdsPatch = bytecodePatch(
+val hideAdsPatch = patch(
     name = "Hide Ads",
     description = "Hides Google, Nimbus, Moloco, Liftoff, in-feed promo tiles, Inbox banners, " +
         "and the Go Premium bar. Note: patching OfferUp breaks the listing map embed " +

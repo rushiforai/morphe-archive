@@ -7,6 +7,7 @@
 package app.morphe.extension.reddit;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Application;
 import android.app.Fragment;
 import android.content.Context;
@@ -21,6 +22,7 @@ import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
+import android.preference.TwoStatePreference;
 import android.view.View;
 import android.widget.ListAdapter;
 import android.widget.ListView;
@@ -183,13 +185,44 @@ public final class MorpheSettingsBridge {
         PreferenceScreen page = fragment.getPreferenceManager().createPreferenceScreen(ctx);
         page.setKey(PAGE_KEY);
         page.setTitle("redditpatch");
-        page.setSummary("r/all, Incognito, RIF toolbar, feed & crash logs");
+        page.setSummary("Home tabs, r/all, Incognito, RIF toolbar, feed & crash logs");
         root.addPreference(page);
+
+        if (MorpheDefaults.isMorpheInstalled()) {
+            PreferenceCategory home = category(ctx, page, "Home");
+            sw(ctx, home, "morphe_home_feed_tabs", "Home feed tabs",
+                "Show the Home feed tabs. The same switch as Morphe settings → Feed → Home tabs. "
+                    + "Has no effect while Disable modern home UI is on. Restart Reddit to apply",
+                MorpheDefaults.isHomeFeedTabsEnabled(ctx),
+                enabled -> MorpheDefaults.setHomeFeedTabsEnabled(ctx, enabled));
+            Preference apply = new Preference(ctx);
+            apply.setKey("redditpatch_morphe_apply_recommended");
+            apply.setPersistent(false);
+            apply.setTitle("Apply recommended Morphe settings");
+            apply.setSummary("Home feed tabs, RIF bottom toolbar, bar of Home, Refresh, Incognito, Profile kept visible "
+                + "while scrolling, no auto-refresh or refresh on back, Reddit Pro, Games and Resources hidden from the "
+                + "sidebar and Recently visited shown. Overrides your changes, then offers to restart Reddit");
+            apply.setOnPreferenceClickListener(p -> {
+                MorpheDefaults.applyRecommended(ctx);
+                refreshPage(page);
+                new AlertDialog.Builder(ctx)
+                    .setTitle("Recommended settings applied")
+                    .setMessage("Restart Reddit now so they take effect?")
+                    .setPositiveButton("Restart", (d, w) -> MorpheDefaults.restartApp(ctx))
+                    .setNegativeButton("Later", null)
+                    .show();
+                return true;
+            });
+            home.addPreference(apply);
+        }
 
         PreferenceCategory rall = category(ctx, page, "r/all");
         sw(ctx, rall, "rall_separate_tab", "Bring back Popular",
             "Keep the Popular tab and add r/all as its own tab (experimental). Restart Reddit to apply.",
             RAllFeedHelper.isSeparateTabEnabled(), RAllFeedHelper::setSeparateTabEnabled);
+        sw(ctx, rall, "rall_sidebar_row", "r/all in the sidebar",
+            "An r/all row at the top of Reddit's sidebar. Reopen the sidebar to apply",
+            RAllFeedHelper.isSidebarRowEnabled(), RAllFeedHelper::setSidebarRowEnabled);
         sw(ctx, rall, "rall_open_inside", "Open posts inside r/all",
             "Comments, videos, images and voting without leaving r/all",
             RAllFeedHelper.isOpenPostsInsideEnabled(), RAllFeedHelper::setOpenPostsInsideEnabled);
@@ -199,12 +232,26 @@ public final class MorpheSettingsBridge {
         sw(ctx, rall, "rall_profiles_inside", "Open user profiles inside r/all",
             "Tap u/name to see their posts without leaving r/all",
             RAllFeedHelper.isProfilesInsideEnabled(), RAllFeedHelper::setProfilesInsideEnabled);
-        sw(ctx, rall, "rall_inline_media", "Show images & GIFs in comments and text posts",
-            "Instead of bare links (i.redd.it, preview.redd.it, imgur, giphy)",
-            RAllFeedHelper.isInlineMediaEnabled(), RAllFeedHelper::setInlineMediaEnabled);
+        Preference media = new Preference(ctx);
+        media.setKey("redditpatch_rall_media_sources");
+        media.setPersistent(false);
+        media.setTitle(MediaSourcesEditor.TITLE);
+        media.setSummary(MediaSourcesEditor.summary());
+        media.setOnPreferenceClickListener(p -> {
+            MediaSourcesEditor.show(ctx, () -> p.setSummary(MediaSourcesEditor.summary()));
+            return true;
+        });
+        rall.addPreference(media);
         sw(ctx, rall, "rall_gif_autoplay", "Autoplay GIFs in r/all",
             "Off: GIFs show a still frame until tapped",
             RAllFeedHelper.isGifAutoplayEnabled(), RAllFeedHelper::setGifAutoplayEnabled);
+        sw(ctx, rall, "rall_video_sound", "Video sound in r/all",
+            "How videos start. Off by default",
+            RAllFeedHelper.isVideoSoundEnabled(), RAllFeedHelper::setVideoSoundEnabled);
+        sw(ctx, rall, "rall_video_sound_sticky", "Speaker button applies to all videos",
+            "On: turning sound on or off in one video keeps it that way for every video, and updates the "
+                + "setting above. Off: it only changes the video you're watching",
+            RAllFeedHelper.isVideoSoundStickyEnabled(), RAllFeedHelper::setVideoSoundStickyEnabled);
         sw(ctx, rall, "rall_forward_bar", "\"Forward to r/all\" bar",
             "After leaving r/all, offer a bar on Reddit's home screen to jump back",
             RAllFeedHelper.isForwardBarEnabled(), RAllFeedHelper::setForwardBarEnabled);
@@ -229,6 +276,46 @@ public final class MorpheSettingsBridge {
             p.setSummary(RAllFeedHelper.forwardHideScrollLabel(dp));
             return true;
         });
+
+        sw(ctx, rall, "rall_subreddit_filter", "Filter subreddits in r/all",
+            "Hide posts from the subreddits below in r/all and multi-subreddit feeds opened from it",
+            RAllFeedHelper.isSubredditFilterEnabled(), RAllFeedHelper::setSubredditFilterEnabled);
+        sw(ctx, rall, "main_feed_subreddit_filter", "Filter subreddits in Home and Popular",
+            "Hide posts from the subreddits below in Reddit's own feeds too",
+            RAllFeedHelper.isMainFeedSubredditFilterEnabled(), RAllFeedHelper::setMainFeedSubredditFilterEnabled);
+        Preference filterList = new Preference(ctx);
+        filterList.setKey("redditpatch_rall_subreddit_filter_list");
+        filterList.setPersistent(false);
+        filterList.setTitle("Filtered subreddits");
+        filterList.setSummary(SubredditFilterEditor.summary());
+        filterList.setOnPreferenceClickListener(p -> {
+            SubredditFilterEditor.show(ctx, () -> p.setSummary(SubredditFilterEditor.summary()));
+            return true;
+        });
+        rall.addPreference(filterList);
+        sw(ctx, rall, "rall_dim_read", "Dim read posts",
+            "Grey out titles of posts you've already opened in r/all",
+            RAllFeedHelper.isDimReadEnabled(), RAllFeedHelper::setDimReadEnabled);
+        sw(ctx, rall, "rall_hide_read", "Hide read posts",
+            "Leave posts you've already opened out of r/all when it loads",
+            RAllFeedHelper.isHideReadEnabled(), RAllFeedHelper::setHideReadEnabled);
+        sw(ctx, rall, "rall_mark_read_on_media", "Mark read when opening media",
+            "Opening a post's image, GIF, gallery or video counts as reading it",
+            RAllFeedHelper.isMarkReadOnMediaEnabled(), RAllFeedHelper::setMarkReadOnMediaEnabled);
+        sw(ctx, rall, "rall_comment_nav", "Next-comment button",
+            "Button in r/all comments: tap for the next top-level comment, long-press for the previous",
+            RAllFeedHelper.isCommentNavEnabled(), RAllFeedHelper::setCommentNavEnabled);
+        Preference clearRead = new Preference(ctx);
+        clearRead.setKey("redditpatch_rall_clear_read");
+        clearRead.setPersistent(false);
+        clearRead.setTitle("Clear read history");
+        clearRead.setSummary("Forget which r/all posts you've opened (kept only on this device)");
+        clearRead.setOnPreferenceClickListener(p -> {
+            RAllFeedHelper.clearReadPosts();
+            android.widget.Toast.makeText(ctx, "Read history cleared", android.widget.Toast.LENGTH_SHORT).show();
+            return true;
+        });
+        rall.addPreference(clearRead);
 
         PreferenceCategory privacy = category(ctx, page, "Privacy");
         sw(ctx, privacy, "persistent_incognito", "Persistent Anonymous (Incognito) browsing",
@@ -293,20 +380,35 @@ public final class MorpheSettingsBridge {
 
     /** Re-reads values that may have been changed elsewhere (e.g. from the r/all ⋮ menu). */
     private static void refreshPage(PreferenceScreen page) {
+        setChecked(page, "morphe_home_feed_tabs", MorpheDefaults.isHomeFeedTabsEnabled(RAllFeedHelper.appContext()));
         setChecked(page, "rall_separate_tab", RAllFeedHelper.isSeparateTabEnabled());
+        setChecked(page, "rall_sidebar_row", RAllFeedHelper.isSidebarRowEnabled());
         setChecked(page, "rall_open_inside", RAllFeedHelper.isOpenPostsInsideEnabled());
         setChecked(page, "rall_return", RAllFeedHelper.isReturnToRAllEnabled());
         setChecked(page, "rall_profiles_inside", RAllFeedHelper.isProfilesInsideEnabled());
-        setChecked(page, "rall_inline_media", RAllFeedHelper.isInlineMediaEnabled());
+        Preference media = page.findPreference("redditpatch_rall_media_sources");
+        if (media != null) media.setSummary(MediaSourcesEditor.summary());
         setChecked(page, "rall_gif_autoplay", RAllFeedHelper.isGifAutoplayEnabled());
+        setChecked(page, "rall_video_sound", RAllFeedHelper.isVideoSoundEnabled());
+        setChecked(page, "rall_video_sound_sticky", RAllFeedHelper.isVideoSoundStickyEnabled());
+        setChecked(page, "rall_mark_read_on_media", RAllFeedHelper.isMarkReadOnMediaEnabled());
         setChecked(page, "rall_forward_bar", RAllFeedHelper.isForwardBarEnabled());
         setChecked(page, "rall_hide_forward_on_scroll", RAllFeedHelper.isHideForwardOnScrollEnabled());
+        setChecked(page, "rall_subreddit_filter", RAllFeedHelper.isSubredditFilterEnabled());
+        setChecked(page, "main_feed_subreddit_filter", RAllFeedHelper.isMainFeedSubredditFilterEnabled());
+        setChecked(page, "rall_dim_read", RAllFeedHelper.isDimReadEnabled());
+        setChecked(page, "rall_hide_read", RAllFeedHelper.isHideReadEnabled());
+        setChecked(page, "rall_comment_nav", RAllFeedHelper.isCommentNavEnabled());
+        Preference filterList = page.findPreference("redditpatch_rall_subreddit_filter_list");
+        if (filterList != null) filterList.setSummary(SubredditFilterEditor.summary());
         setChecked(page, "persistent_incognito", RedditPatchSettings.isPersistentIncognitoEnabled());
+        setChecked(page, "rif_bottom_toolbar", RedditPatchSettings.isRifBottomToolbarEnabled());
+        setChecked(page, "hide_drawer_clutter", RedditPatchSettings.isHideDrawerClutterEnabled());
     }
 
     private static void setChecked(PreferenceScreen page, String key, boolean value) {
         Preference p = page.findPreference("redditpatch_" + key);
-        if (p instanceof SwitchPreference) ((SwitchPreference) p).setChecked(value);
+        if (p instanceof TwoStatePreference) ((TwoStatePreference) p).setChecked(value);
     }
 
     /** Gives the new sub-page Morphe's toolbar/styling, the same way Morphe decorates its own pages. */

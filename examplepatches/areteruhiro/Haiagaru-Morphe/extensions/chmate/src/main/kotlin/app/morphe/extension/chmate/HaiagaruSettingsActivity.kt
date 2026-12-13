@@ -188,6 +188,17 @@ internal class SettingsScreenController(
         // asynchronous search index is being rebuilt. Keep the same controls/listeners.
         val visibleMatches = if (indexedScope == selected) matches.map { (group, option) -> group to option.refreshed() } else emptyList()
         val update: () -> Unit = { revision++ }
+        val appearanceTitle = if (english) "Settings interface" else "設定画面の表示方式"
+        val appearanceResult = !embedded && selected < 0 && searchQuery.isNotBlank() &&
+            SettingsSections.matches("$appearanceTitle 表示方式 ChMate UI Haiagaru UI Settings interface", searchQuery)
+        val chooseAppearance = {
+            SettingsAppearance.choose(activity) {
+                if (!SettingsAppearance.usesHaiagaru(activity)) {
+                    activity.startActivity(NativeToolTabs.settingsIntent(activity))
+                    activity.finish()
+                }
+            }
+        }
         var copying by remember { mutableStateOf(false) }
         val copyAction: @Composable () -> Unit = {
             TextButton(enabled = !copying, onClick = {
@@ -314,14 +325,7 @@ internal class SettingsScreenController(
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 SettingsHomeAction(if (english) "Choose minimal setup again" else "最低限構成を選び直す") { MinimalSetup.choose(activity) }
-                                if (!embedded) SettingsHomeAction(if (english) "Settings interface" else "設定画面の表示方式") {
-                                    SettingsAppearance.choose(activity) {
-                                        if (!SettingsAppearance.usesHaiagaru(activity)) {
-                                            activity.startActivity(NativeToolTabs.settingsIntent(activity))
-                                            activity.finish()
-                                        }
-                                    }
-                                }
+                                if (!embedded) SettingsHomeAction(appearanceTitle, onClick = chooseAppearance)
 
                             }
                         }
@@ -344,9 +348,13 @@ internal class SettingsScreenController(
                             }
                         }
                 } else if (searchQuery.isNotBlank()) {
-                        item { Text(if (searching || indexedScope != selected) (if (english) "Searching…" else "検索中…") else if (visibleMatches.isEmpty())
+                        val matchCount = visibleMatches.size + if (appearanceResult) 1 else 0
+                        item { Text(if (searching || indexedScope != selected) (if (english) "Searching…" else "検索中…") else if (matchCount == 0)
                             (if (english) "No settings found. Try a shorter word." else "見つかりませんでした。短い言葉で探してみてください。")
-                            else if (english) "${visibleMatches.size} settings" else "${visibleMatches.size}件の設定") }
+                            else if (english) "$matchCount settings" else "${matchCount}件の設定") }
+                        if (appearanceResult) item("settings-appearance") {
+                            SettingsFrame { SettingsHomeAction(appearanceTitle, onClick = chooseAppearance) }
+                        }
                         if (visibleMatches.isNotEmpty()) item {
                             Text(if (english) "Change settings here. Changes are saved automatically."
                                 else "検索結果のスイッチでオン／オフできます。長押しすると設定一覧を開き、該当項目が青く点滅します。",

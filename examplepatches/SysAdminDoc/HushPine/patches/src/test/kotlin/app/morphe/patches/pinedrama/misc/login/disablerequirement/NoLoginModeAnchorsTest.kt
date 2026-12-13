@@ -52,7 +52,7 @@ class NoLoginModeAnchorsTest {
     @Test
     fun `the mode is picked by one static yes or no that the rest of the app asks too`() = forEachBuild { version, classes ->
         val mode = classes.taken(DramaNujModeFingerprint)
-        val check = noLoginCheck(mode)
+        val check = noLoginCheck(modePick(mode) { classes[it] }, mode.returnType)
         val owner = checkNotNull(classes[check.definingClass]) { "$version: no ${check.definingClass}" }
         val method = owner.methods.single { it.name == check.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
         assertTrue("$version: the check isn't static", AccessFlags.STATIC.isSet(method.accessFlags))

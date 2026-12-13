@@ -7,8 +7,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Every supported 588 build as a failure names them, in VERSIONS order. */
-internal val CODES_588 = MessengerTarget.VERSIONS.getValue("588.1.0.66.98").joinToString(" or ")
+/** Every supported 590 build as a failure names them, in VERSIONS order. */
+internal val CODES_590 = MessengerTarget.VERSIONS.getValue("590.0.0.61.199").joinToString(" or ")
 
 /** The supported sites with every load one instruction later, standing in for another build's. */
 private val otherSites = expectedDexSites.mapKeys { (site, _) ->
@@ -17,8 +17,8 @@ private val otherSites = expectedDexSites.mapKeys { (site, _) ->
 
 class DexSiteContractTest {
     private fun assertActionable(failure: PatchException) {
-        assertContains(failure.message.orEmpty(), "Use an unmodified Messenger 588.1.0.66.98 APK")
-        assertContains(failure.message.orEmpty(), "version code $CODES_588)")
+        assertContains(failure.message.orEmpty(), "Use an unmodified Messenger 590.0.0.61.199 APK")
+        assertContains(failure.message.orEmpty(), "version code $CODES_590)")
     }
 
     @Test
@@ -29,23 +29,18 @@ class DexSiteContractTest {
     @Test
     fun eachBuildAcceptsOnlyItsOwnInstructionSites() {
         assertEquals(MessengerTarget.VERSION_CODES.toSet(), expectedDexSitesByBuild.keys)
-        for (code in listOf("347617499", "347617503", "347617590")) validateDexSites(expectedDexSites347617503.toList(), expectedDexSitesFor(code))
-        for (code in listOf("347617497", "347617513", "347617566", "347617583")) validateDexSites(expectedDexSites347617497.toList(), expectedDexSitesFor(code))
-        // 588's two sets load the same permissions under other names, so neither set's sites pass for the other.
-        val families = mapOf("347617503" to expectedDexSites347617503, "347617497" to expectedDexSites347617497)
-        for (code in families.keys) for ((other, sites) in families) if (other != code) {
-            assertFailsWith<PatchException>("$other on $code") { validateDexSites(sites.toList(), expectedDexSitesFor(code)) }
-        }
-        assertEquals(listOf(3, 3), families.values.map { it.size })
-        val sites = expectedDexSitesByBuild + (347617501 to otherSites)
-        validateDexSites(otherSites.toList(), expectedDexSitesFor("347617501", sites))
-        assertFailsWith<PatchException> { validateDexSites(otherSites.toList(), expectedDexSitesFor("347617503", sites)) }
-        assertFailsWith<PatchException> { validateDexSites(expectedDexSites.toList(), expectedDexSitesFor("347617501", sites)) }
+        // 590's four arm64 builds load the permissions at the same sites.
+        for (code in listOf("348023504", "348023523", "348023594", "348023597")) validateDexSites(expectedDexSites348023504.toList(), expectedDexSitesFor(code))
+        assertEquals(3, expectedDexSites348023504.size)
+        val sites = expectedDexSitesByBuild + (348023505 to otherSites)
+        validateDexSites(otherSites.toList(), expectedDexSitesFor("348023505", sites))
+        assertFailsWith<PatchException> { validateDexSites(otherSites.toList(), expectedDexSitesFor("348023504", sites)) }
+        assertFailsWith<PatchException> { validateDexSites(expectedDexSites.toList(), expectedDexSitesFor("348023505", sites)) }
     }
 
     @Test
     fun aSecondVersionNameUsesItsOwnBuildsSitesAndIsNamedInFailures() {
-        val versions = MessengerTarget.VERSIONS + ("589.0.0.1.91" to listOf(348000001))
+        val versions = MessengerTarget.VERSIONS + ("590.0.0.1.91" to listOf(348000001))
         val sites = expectedDexSitesByBuild + (348000001 to otherSites)
         validateVersionCode("348000001", versions)
         assertFailsWith<PatchException> { validateVersionCode("348000001") }
@@ -54,7 +49,7 @@ class DexSiteContractTest {
             validateDexSites(expectedDexSites.toList(), expectedDexSitesFor("348000001", sites), versions)
         }
         assertContains(failure.message.orEmpty(),
-            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 589.0.0.1.91 APK (version code 348000001).")
+            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 590.0.0.1.91 APK (version code 348000001).")
     }
 
     @Test

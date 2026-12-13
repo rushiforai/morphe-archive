@@ -8,6 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.utils.playertype
@@ -25,6 +26,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_29_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_36_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_41_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.util.findInstructionIndicesReversed
 import app.morphe.util.insertLiteralOverride
@@ -67,14 +69,15 @@ internal val legacyPlayerStatePatch = bytecodePatch(
     )
 
     execute {
-        if (is_21_36_or_greater) {
+        // 21.49+ always uses the player seekbar and no longer reads the flag.
+        if (is_21_36_or_greater && !is_21_49_or_greater) {
             NewPlayerTypeEnumFeatureFlagFingerprint.matchAll().forEach {
                 it.method.insertLiteralOverride(
                     it.instructionMatches.first().index,
                     "$EXTENSION_CLASS_DESCRIPTOR->forcePlayerSeekbar(Z)Z",
                 )
             }
-        } else if (is_20_29_or_greater) {
+        } else if (is_20_29_or_greater && !is_21_36_or_greater) {
             // Client flag that interferes with background playback of some video types.
             // Exact purpose is not clear and it's used in ~ 100 locations.
             // Flag cannot be forced off with 21.36+ or the player seekbar is missing.

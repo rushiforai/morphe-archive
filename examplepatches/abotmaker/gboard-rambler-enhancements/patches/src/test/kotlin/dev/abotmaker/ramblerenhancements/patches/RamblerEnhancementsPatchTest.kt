@@ -9,9 +9,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class RamblerEnhancementsPatchTest {
     @Test
-    fun catalogPublishesAllSevenSingleAppGboardRamblerPatches() {
+    fun catalogPublishesAllEightSingleAppGboardRamblerPatches() {
         val patches = PatchCatalog.morpheRegistrations
-        assertEquals(7, patches.size)
+        assertEquals(8, patches.size)
         val names = patches.mapNotNull { it.name }.toSet()
         assertEquals(
             setOf(
@@ -22,6 +22,7 @@ class RamblerEnhancementsPatchTest {
                 "Rambler Cursor-Aware Editing",
                 "Rambler App Context",
                 "Rambler Productivity Tools",
+                "Rambler AI Write & Saved Prompts",
             ),
             names,
         )
@@ -66,6 +67,7 @@ class RamblerEnhancementsPatchTest {
         assertEquals(1, activities.size)
         assertEquals("false", activities.single().androidAttr("exported"))
         assertEquals(SETTINGS_ACTIVITY_CLASS, activities.single().androidAttr("name"))
+        assertEquals("orientation|screenSize", activities.single().androidAttr("configChanges"))
         val queries = manifest.documentElement.childElements("queries")
         assertEquals(1, queries.size)
         assertEquals(1, queries.single().childElements("intent").size)

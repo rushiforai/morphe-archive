@@ -196,30 +196,88 @@ public class GlassConfigTest {
     @Test
     public void unifiedCrystalSurfaceOpticsMatchDockClarityWhilePreservingTextContrast() {
         assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(0), 0.001f);
-        assertEquals(3.36f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(8), 0.01f);
-        assertEquals(3.4f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(16), 0.001f);
+        assertEquals(2.40f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(8), 0.01f);
+        assertEquals(2.4f, LiquidGlassNav.resolveSurfaceCrystalBlurDp(16), 0.001f);
 
         assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(0), 0.001f);
         assertEquals(12.96f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(24), 0.01f);
         assertEquals(14.5f, LiquidGlassNav.resolveSurfaceCrystalRefractDp(40), 0.001f);
 
+        // Dispersion stays strictly <= 0.08f to prevent rainbow border artifacts on circular QR/+ buttons (#107)
         assertEquals(0f, LiquidGlassNav.resolveSurfaceCrystalDispersion(0f), 0.001f);
-        assertEquals(0.15f, LiquidGlassNav.resolveSurfaceCrystalDispersion(0.5f), 0.001f);
-        assertEquals(0.16f, LiquidGlassNav.resolveSurfaceCrystalDispersion(1.0f), 0.001f);
+        assertEquals(0.08f, LiquidGlassNav.resolveSurfaceCrystalDispersion(0.5f), 0.001f);
+        assertEquals(0.08f, LiquidGlassNav.resolveSurfaceCrystalDispersion(1.0f), 0.001f);
 
         int darkSurface = LiquidGlassNav.resolveSurfaceCrystalTintArgb(true, 0x48, false);
         int darkSurfaceA = (darkSurface >>> 24) & 0xFF;
-        assertTrue("Dark crystal bar tint stays translucent [0x1C..0x36], got " + darkSurfaceA,
-            darkSurfaceA >= 0x1C && darkSurfaceA <= 0x36);
+        assertTrue("Dark crystal bar tint stays obsidian-harmonized [0x18..0x30], got " + darkSurfaceA,
+            darkSurfaceA >= 0x18 && darkSurfaceA <= 0x30);
         int lightSurface = LiquidGlassNav.resolveSurfaceCrystalTintArgb(false, 0x60, false);
         int lightSurfaceA = (lightSurface >>> 24) & 0xFF;
         assertTrue("Light crystal bar tint stays legible ice [0x32..0x54], got " + lightSurfaceA,
             lightSurfaceA >= 0x32 && lightSurfaceA <= 0x54);
 
-        // Long-press popup overlay carries slightly stronger frosted opacity for dense menu rows
+        // Long-press popup overlay stays genuinely translucent while slightly richer than bars (#107)
         int darkOverlayA = (LiquidGlassNav.resolveSurfaceCrystalTintArgb(true, 0x48, true) >>> 24) & 0xFF;
         int lightOverlayA = (LiquidGlassNav.resolveSurfaceCrystalTintArgb(false, 0x60, true) >>> 24) & 0xFF;
-        assertTrue(darkOverlayA > darkSurfaceA && darkOverlayA <= 0x58);
-        assertTrue(lightOverlayA > lightSurfaceA && lightOverlayA <= 0x78);
+        assertTrue(darkOverlayA > darkSurfaceA && darkOverlayA <= 0x46);
+        assertTrue(lightOverlayA > lightSurfaceA && lightOverlayA <= 0x6A);
+
+        // Dark mode crystal bevel rim stays razor-sleek and translucent (Issue #107 follow-up)
+        assertTrue(LiquidGlassNav.resolveCrystalRimStrokeFactor(true, false) <= 0.85f);
+        assertTrue(LiquidGlassNav.resolveCrystalRimStrokeFactor(true, true) <= 0.80f);
+        assertTrue(LiquidGlassNav.resolveCrystalRimStrokeFactor(true, false)
+            < LiquidGlassNav.resolveCrystalRimStrokeFactor(false, false));
+        assertTrue(LiquidGlassNav.resolveCrystalRimPeakAlpha(true) <= 0x90);
+    }
+
+    @Test
+    public void messagesListPaddingTopGuardPreservesFullBleedAndInboxDockAcrossTabSwitches() {
+        // Standard mode (no Full-Bleed, no InboxFilter dock): preserve exact stock paddingTop.
+        assertEquals(126, LiquidGlassNav.computeMessagesListPaddingTop(126, 0, false, 126));
+        assertEquals(0, LiquidGlassNav.computeMessagesListPaddingTop(0, 0, false, 126));
+
+        // Full-Bleed ON with native Ưu tiên | Khác visible (InboxFilter OFF, Issue #115):
+        // J7() passes headerHeight (126) -> must include actionBar topOverlap (260) = 386.
+        assertEquals(386, LiquidGlassNav.computeMessagesListPaddingTop(126, 260, false, 386));
+        // E7() passes 0 -> must still keep actionBar topOverlap (260) so Khác never slides under Tìm kiếm.
+        assertEquals(260, LiquidGlassNav.computeMessagesListPaddingTop(0, 260, false, 386));
+        // Negative stock input is safely clamped to 0 before adding topOverlap.
+        assertEquals(260, LiquidGlassNav.computeMessagesListPaddingTop(-10, 260, false, 0));
+
+        // InboxFilter dock visible: never let J7/E7 wipe out dock clearance already applied to RecyclerView.
+        assertEquals(420, LiquidGlassNav.computeMessagesListPaddingTop(126, 260, true, 420));
+        assertEquals(420, LiquidGlassNav.computeMessagesListPaddingTop(0, 260, true, 420));
+        assertEquals(150, LiquidGlassNav.computeMessagesListPaddingTop(150, 0, true, 120));
+    }
+
+    @Test
+    public void fullBleedScrollerPaddingClearsTimelineHeaderAndSearchComboWithoutDoublePadding() {
+        final int pagerTop = 0;
+        final int actionBarH = 180;
+        final int timelineTabH = 120;
+        final int pageHeaderBottom = pagerTop + actionBarH + timelineTabH; // 300
+        final int tol = 12;
+
+        // 1. Standard mode (actionBarOverlap == 0): untouched.
+        assertEquals(40, LiquidGlassNav.computeFullBleedScrollerPaddingTop(40, 0, pagerTop, 0, pageHeaderBottom, tol));
+
+        // 2. Timeline feed RecyclerView overlaid at y=0 with 0 stock padding:
+        //    must clear BOTH floating Search bar (180) AND shifted Nhật ký / Zalo Video strip (120) = 300 (#107).
+        assertEquals(300, LiquidGlassNav.computeFullBleedScrollerPaddingTop(0, 0, pagerTop, actionBarH, pageHeaderBottom, tol));
+
+        // 3. Timeline feed RecyclerView overlaid at y=0 with stock padding=120 for the native tab bar:
+        //    must stay 300 (no double-counting the 120px tab bar height).
+        assertEquals(300, LiquidGlassNav.computeFullBleedScrollerPaddingTop(120, 0, pagerTop, actionBarH, pageHeaderBottom, tol));
+
+        // 4. Timeline feed RecyclerView inside inner ViewPager starting below unshifted header (y=120):
+        //    old reachesTop() skipped this completely; new resolver pads by 180 so item 0 starts at y=300 (#107).
+        assertEquals(180, LiquidGlassNav.computeFullBleedScrollerPaddingTop(0, 120, pagerTop, actionBarH, pageHeaderBottom, tol));
+
+        // 5. LinearLayout page where scroller already starts at y=300 below shifted header: untouched (0).
+        assertEquals(0, LiquidGlassNav.computeFullBleedScrollerPaddingTop(0, 300, pagerTop, actionBarH, pageHeaderBottom, tol));
+
+        // 6. Messages page without native tab strip (pageHeaderBottom == 180): clears Search bar cleanly.
+        assertEquals(180, LiquidGlassNav.computeFullBleedScrollerPaddingTop(0, 0, pagerTop, actionBarH, actionBarH, tol));
     }
 }

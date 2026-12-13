@@ -706,7 +706,7 @@ public final class MessageReminders {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                vi ? "Nhắc lịch gửi tin (Zalo X0R)" : "Scheduled message reminders (Zalo X0R)",
+                vi ? "Nhắc lịch gửi tin (Zalo Aurora)" : "Scheduled message reminders (Zalo Aurora)",
                 NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription(vi ? "Thông báo khi tới giờ gửi tin nhắn đã hẹn lịch cục bộ"
                 : "Alerts when a local scheduled message reminder is due");
@@ -1605,7 +1605,7 @@ public final class MessageReminders {
                     ? (vi ? "Đang có " + count + " lịch nhắc chờ gửi" : count + " pending reminder(s)")
                     : (vi ? "Đặt giờ nhắc kèm nội dung tự điền vào ô chat" : "Set a reminder with auto-prefilled draft");
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Hẹn nhắc gửi tin (X0R)" : "Schedule reminder (X0R)", sub, null));
+                    vi ? "Hẹn nhắc gửi tin (Aurora)" : "Schedule reminder (Aurora)", sub, null));
             }
 
             @Override

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-14.
  */
@@ -32,6 +33,7 @@ private data class ReaderAbi(val reader: String, val owner: String, val start: S
 /** A read error must reach both outputs before the stock abort notification can cancel the scalar Future. */
 internal fun BytecodePatchContext.prepareOnesieReader(controller: String): () -> Unit {
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> ReaderAbi("Lyvd;", "Lyve;", "n")
         "9.45.51" -> ReaderAbi("Lysn;", "Lyso;", "j")
         "9.40.51" -> ReaderAbi("Lypc;", "Lypd;", "s")
         "9.15.51" -> ReaderAbi("Latxa;", "Latxb;", "r")
@@ -54,7 +56,7 @@ internal fun BytecodePatchContext.prepareOnesieReader(controller: String): () ->
         check(register < 16)
         index to register
     }
-    val oneReader = packageMetadata.versionName in setOf("9.45.51", "8.12.54")
+    val oneReader = packageMetadata.versionName in setOf("9.50.51", "9.45.51", "8.12.54")
     check(constructors.size == if (oneReader) 1 else 2)
     val readerOwner = classDefBy(abi.reader).fields.single { it.name == "a" && it.type == abi.owner }
     val run = classDefBy(abi.reader).methods.single { it.name == "run" && it.parameterTypes.isEmpty() }
@@ -62,7 +64,9 @@ internal fun BytecodePatchContext.prepareOnesieReader(controller: String): () ->
     val ioMessage = code.indices.single { code[it].getReference<StringReference>()?.string == "IO error " }
     val handler = (0 until ioMessage).last { code[it].opcode == Opcode.MOVE_EXCEPTION }
     val failure = (code[handler] as OneRegisterInstruction).registerA
-    val errorOpcode = if (packageMetadata.versionName == "9.45.51") Opcode.INVOKE_VIRTUAL else Opcode.INVOKE_INTERFACE
+    val errorOpcode = if (packageMetadata.versionName in setOf("9.50.51", "9.45.51")) {
+        Opcode.INVOKE_VIRTUAL
+    } else Opcode.INVOKE_INTERFACE
     val errorDelivery = (ioMessage + 1 until code.size).first {
         code[it].opcode == errorOpcode &&
             code[it].getReference<MethodReference>()?.parameterTypes == listOf(EXCEPTION)

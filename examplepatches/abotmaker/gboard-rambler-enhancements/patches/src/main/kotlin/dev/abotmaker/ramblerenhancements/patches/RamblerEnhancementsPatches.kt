@@ -232,3 +232,21 @@ val ramblerProductivityToolsPatch = bytecodePatch(
         RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.PRODUCTIVITY_TOOLS)
     }
 }
+
+@Suppress("unused")
+val ramblerWritingToolsPatch = bytecodePatch(
+    name = "Rambler AI Write & Saved Prompts",
+    description = "Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(
+        ramblerSharedExtensionPatch,
+        ramblerSharedSettingsResourcePatch,
+        ramblerWritingToolsResourcePatch,
+    )
+
+    execute {
+        RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.WRITING_TOOLS)
+    }
+}

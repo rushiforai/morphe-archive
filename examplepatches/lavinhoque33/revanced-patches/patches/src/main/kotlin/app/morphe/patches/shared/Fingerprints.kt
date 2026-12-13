@@ -4,6 +4,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 /*
@@ -250,6 +252,7 @@ internal val createPlayerRequestBodyFingerprint = Fingerprint(
  * On YouTube Music, class names are obfuscated.
  *
  * Literal checks remain predicates so instructionMatches still starts with the opcode sequence.
+ * YouTube 21.49 and YouTube Music 9.50 replaced the experiment flag 45374643 with 0x2bc637d.
  */
 internal val formatStreamModelConstructorFingerprint = Fingerprint(
     returnType = "V",
@@ -259,7 +262,7 @@ internal val formatStreamModelConstructorFingerprint = Fingerprint(
         Opcode.IPUT_WIDE,
     ),
     custom = { method, _ ->
-        method.containsLiteralInstruction(45374643L)
+        method.containsLiteralInstruction(45374643L) || method.containsLiteralInstruction(0x2bc637dL)
     }
 )
 

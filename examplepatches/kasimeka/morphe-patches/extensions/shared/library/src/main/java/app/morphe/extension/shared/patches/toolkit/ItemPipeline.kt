@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.MediaStore
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.requests.MediaExport
 import app.morphe.extension.shared.requests.TrustedGoogleMedia
@@ -12,6 +13,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /** Whether an item's original made it into its stage file. */
 internal sealed interface StageResult {
@@ -30,22 +32,49 @@ internal class ItemPipeline(
     private val ledger: ExportSessionLedger,
     private val link: DownloadLink,
 ) {
+    private val resolvedDates = ConcurrentHashMap<String, MediaDate>()
+
     fun stage(
         entry: ExportSessionLedger.Entry,
         stageFile: File,
         account: StorageScanner.AccountInfo?,
     ): StageResult {
-        if (stageFromDevice(entry, stageFile)) {
-            return StageResult.Copied
+        var localMtime = 0L
+        val copied =
+            if (stageFromDevice(entry, stageFile)) {
+                localMtime = ItemPipelinePolicy.localPath(entry.item.remoteUrl)?.let(::File)?.lastModified() ?: 0L
+                true
+            } else {
+                val local = stageFromLocalMedia(entry, stageFile, account)
+                val mtime = local.getOrNull() ?: 0L
+                if (mtime > 0L) {
+                    localMtime = mtime
+                    true
+                } else {
+                    if (!download(entry, stageFile)) {
+                        return StageResult.Missing(
+                            local.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
+                        )
+                    }
+                    true
+                }
+            }
+        if (copied) {
+            val uploadMillis =
+                if (entry.item.captureTimestamp <= 0L && localMtime <= 0L) {
+                    LocalMediaPath.resolveUploadTimestamp(account, entry.item.dedupKey)
+                } else {
+                    0L
+                }
+            resolvedDates[stageFile.absolutePath] =
+                ItemPipelinePolicy.pickDate(
+                    captureMillis = entry.item.captureTimestamp,
+                    localMtimeMillis = localMtime,
+                    uploadMillis = uploadMillis,
+                    nowMillis = System.currentTimeMillis(),
+                )
         }
-        val local = stageFromLocalMedia(entry, stageFile, account)
-        return if (local.getOrNull() == true || download(entry, stageFile)) {
-            StageResult.Copied
-        } else {
-            StageResult.Missing(
-                local.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
-            )
-        }
+        return StageResult.Copied
     }
 
     /** Photos and free items outside Safe Offload may fall back to a full-size thumbnail. */
@@ -81,6 +110,17 @@ internal class ItemPipeline(
      * published. Returns the published size.
      */
     fun publish(entry: ExportSessionLedger.Entry, stageFile: File, staged: StagedCopy): Long {
+        val date =
+            resolvedDates.remove(stageFile.absolutePath)
+                ?: ItemPipelinePolicy.pickDate(
+                    captureMillis = entry.item.captureTimestamp,
+                    localMtimeMillis = 0L,
+                    uploadMillis = 0L,
+                    nowMillis = System.currentTimeMillis(),
+                )
+        if (date is MediaDate.FromModified || date is MediaDate.FromUpload) {
+            MediaDateStamper.stampIfMissing(stageFile, entry.resolvedMime, date.millisOrZero())
+        }
         val tagged =
             !ItemPipelinePolicy.needsDedupTag(entry.item.quotaBytes) ||
                 tagForReupload(entry, stageFile)
@@ -97,7 +137,7 @@ internal class ItemPipeline(
                 stageFile,
                 entry.sanitizedFilename,
                 entry.resolvedMime,
-                entry.item.captureTimestamp,
+                date.millisOrZero(),
             )
         stageFile.delete()
         val published =
@@ -127,10 +167,10 @@ internal class ItemPipeline(
         entry: ExportSessionLedger.Entry,
         stageFile: File,
         account: StorageScanner.AccountInfo?,
-    ): Result<Boolean> = runCatching {
+    ): Result<Long> = runCatching {
         val candidates = LocalMediaPath.findCandidates(context, account, entry.item, entry.isVideo)
         for (match in candidates) {
-            if (link.stopRequested) return@runCatching false
+            if (link.stopRequested) return@runCatching 0L
             val size = probeLocalSize(match.location)
             if (size <= 0L) continue
             val (w, h) =
@@ -157,11 +197,31 @@ internal class ItemPipeline(
                     "Staged full-quality local copy (exact=${match.exactDedupMatch}) for " +
                         "${entry.sanitizedFilename} ($stagedBytes B), skipped download"
                 }
-                return@runCatching true
+                return@runCatching probeLocalMtime(match.location).coerceAtLeast(1L)
             }
         }
-        false
+        0L
     }
+
+    private fun probeLocalMtime(location: String): Long =
+        runCatching {
+                if (location.startsWith("content://")) {
+                    context.contentResolver
+                        .query(
+                            Uri.parse(location),
+                            arrayOf(MediaStore.MediaColumns.DATE_MODIFIED),
+                            null,
+                            null,
+                            null,
+                        )
+                        ?.use { c ->
+                            if (c.moveToFirst()) c.getLong(0) * 1000L else 0L
+                        } ?: 0L
+                } else {
+                    File(location).takeIf(File::exists)?.lastModified() ?: 0L
+                }
+            }
+            .getOrDefault(0L)
 
     private fun openLocalStream(location: String): InputStream? =
         runCatching {

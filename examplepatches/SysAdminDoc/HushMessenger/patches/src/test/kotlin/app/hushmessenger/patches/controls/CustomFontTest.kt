@@ -122,6 +122,27 @@ private val RESOLVER_587_BODY = """
 
 private val MONOSPACE_MAKER = "LX/blQ;->A00(IZ)$TYPEFACE"
 
+private const val FONT_KEY_MAKER = "LX/0Q1;->A0T(Ljava/lang/String;I)Ljava/lang/String;"
+
+/** 590's LX/0Q1;->A0T: the text, then the number, through one StringBuilder. Parameters start at v1. */
+private val KEY_MAKER_BODY = """
+    new-instance v0, Ljava/lang/StringBuilder;
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v0}, Ljava/lang/Object;->toString()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+""".trimIndent()
+
+/**
+ * 590's resolver (LX/5o6;->A00), cut down: its cache key is the family's name, with the weight on the end when one was
+ * asked for, and the file descriptor path makes its holder in the family's register on the way to the cast return.
+ */
+private val RESOLVER_590_BODY = RESOLVER_587_BODY
+    .replace("move-result-object v5\n", "move-result-object v5\nif-eq p3, v2, :keyed\ninvoke-static {v5, p3}, $FONT_KEY_MAKER\nmove-result-object v5\n:keyed\n")
+    .replace("\n:load\n", "\n:load\nnew-instance p0, LX/1EO;\ninvoke-direct {p0}, Ljava/lang/Object;-><init>()V\n")
+
 /** 262's (armv7) copy of the 587 resolver, whose weighted way out asks an outlined monospace helper instead. */
 private val RESOLVER_587_ARM_BODY = RESOLVER_587_BODY.substringBefore("\n:weighted\n") + "\n" + """
     :weighted
@@ -263,8 +284,14 @@ private fun injectAndCheck(hook: String, method: MutableMethod, message: String)
             val result = (before[at] as OneRegisterInstruction).registerA
             assertEquals(before.size + 2, after.size, message)
             assertEquals(before.take(at), after.take(at), message)
+            // 590's resolver writes over the family on its way to the hooked return, so it hands the cache key the family's
+            // name went into instead.
+            val family = registers - 4
+            val overwritten = before.any { it is OneRegisterInstruction && it.opcode.setsRegister() && it.registerA == family }
+            val named = before.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == "Ljava/lang/Enum;->name()Ljava/lang/String;" }
             val expected = when (hook) {
-                FONT_REPOSITORY -> FONT_REPOSITORY_CALL to listOf(result, registers - 4, registers - 1)
+                FONT_REPOSITORY -> FONT_REPOSITORY_CALL to listOf(result,
+                    if (overwritten) (before[named + 1] as OneRegisterInstruction).registerA else family, registers - 1)
                 FONT_BY_NAME -> FONT_BY_NAME_CALL to listOf(result, registers - 2)
                 else -> FONT_ROBOTO_CALL to listOf(result)
             }
@@ -285,6 +312,7 @@ class CustomFontTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
         monospaceMakers = emptySet()
+        fontKeyMakers = emptySet()
     }
 
     @Test fun everyFontHookIsFoundByItsStringShapeAndCalls() {
@@ -313,6 +341,17 @@ class CustomFontTest {
         builder.injectCustomFont(FONT_ROBOTO)
         assertTrue(at in builder.jumpTargets())
         assertEquals(FONT_ROBOTO_CALL, builder.code()[at].reference())
+    }
+
+    /** 590's builder takes the weight alone (`LX/2qY;->A00(Integer)`), and its per-weight entries call it. */
+    @Test fun aBuilderWithoutItsContextIsStillTheRobotoBuilder() {
+        val id = "LX/2qY;->A00(Ljava/lang/Integer;)$TYPEFACE"
+        val builder = fixtureMethod(id, ROBOTO_BODY.replace("{p1}", "{p0}"), registers = 3, flags = STATIC)
+        val found = findCustomFont(customFontFixture().filter { it.type != "LX/1z1;" } + fixtureClass("LX/2qY;", listOf(builder)))
+        assertEquals(listOf(id), found.getValue(FONT_ROBOTO).map { it.hookId() })
+        injectAndCheck(FONT_ROBOTO, builder, id)
+        val wrong = fixtureMethod("LX/2qY;->A00(Ljava/lang/String;)$TYPEFACE", ROBOTO_BODY.replace("{p1}", "{p0}"), registers = 3, flags = STATIC)
+        assertFailsWith<PatchException> { wrong.validateCustomFont(FONT_ROBOTO) }
     }
 
     @Test fun familyBsInstanceCopiesOfTheRobotoBuilderAreHookedBesideIt() {
@@ -413,6 +452,38 @@ class CustomFontTest {
         findCustomFont(customFontFixture() + maker(MONOSPACE_MAKER_BODY.replaceFirst("->MONOSPACE:", "->SERIF:")))
         assertTrue(monospaceMakers.isEmpty())
         assertFailsWith<PatchException> { fixtureMethod(FONT_RESOLVER, RESOLVER_587_ARM_BODY, registers = 10, flags = STATIC).validateCustomFont(FONT_REPOSITORY) }
+    }
+
+    @Test fun a590ResolverHandsItsCacheKeyWhereTheFileDescriptorPathWritesOverTheFamily() {
+        fun fixture(body: String, maker: String? = KEY_MAKER_BODY) = customFontFixture().filter { it.type != "LX/7V1;" } +
+            fixtureClass("LX/7V1;", listOf(fixtureMethod(FONT_RESOLVER, body, registers = 10, flags = STATIC))) +
+            listOfNotNull(maker?.let { fixtureClass("LX/0Q1;", listOf(fixtureMethod(FONT_KEY_MAKER, it, registers = 3, flags = STATIC))) })
+        val found = findCustomFont(fixture(RESOLVER_590_BODY))
+        assertEquals(setOf(FONT_KEY_MAKER), fontKeyMakers)
+        validateControls(found, CUSTOM_FONT_HOOKS.toSet())
+        val stock = found.getValue(FONT_REPOSITORY).single() as MutableMethod
+        val returns = stock.code().indices.filter { stock.code()[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals(2, returns.size)
+        assertEquals(returns.last(), stock.validateCustomFont(FONT_REPOSITORY))
+        injectAndCheck(FONT_REPOSITORY, stock, "590 resolver")
+        // v5 holds the name, or the name and weight once A0T has put them together.
+        assertEquals(listOf(3, 5, 9), (stock.code()[returns.last()] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
+
+        // The key has to stay the family's name: another write to it, a weight written before A0T, a helper that does more
+        // than put the two together, or no helper found leaves nothing to hand over.
+        fun refused(body: String, maker: String? = KEY_MAKER_BODY) {
+            assertTrue(body != RESOLVER_590_BODY || maker != KEY_MAKER_BODY)
+            val resolver = findCustomFont(fixture(body, maker)).getValue(FONT_REPOSITORY).single()
+            assertFailsWith<PatchException> { resolver.validateCustomFont(FONT_REPOSITORY) }
+        }
+        refused(RESOLVER_590_BODY.replace(":found\ncheck-cast v3", ":found\nconst-string v5, \"x\"\ncheck-cast v3"))
+        refused(RESOLVER_590_BODY.replace("if-eq p3, v2, :keyed", "const/4 p3, 0x0\nif-eq p3, v2, :keyed"))
+        refused(RESOLVER_590_BODY, KEY_MAKER_BODY.replace("invoke-virtual {v0, p1}",
+            "invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\ninvoke-virtual {v0, p1}"))
+        assertTrue(fontKeyMakers.isEmpty())
+        refused(RESOLVER_590_BODY, maker = null)
+        // The name has to go into the key on the straight line in, before anything branches.
+        refused(RESOLVER_590_BODY.replaceFirst("const/4 v2, -0x1\n", "const/4 v2, -0x1\nif-eqz p0, :keyed\n"))
     }
 
     @Test fun aSecondHolderOfAnAnchorLeavesItsHookUnfound() {

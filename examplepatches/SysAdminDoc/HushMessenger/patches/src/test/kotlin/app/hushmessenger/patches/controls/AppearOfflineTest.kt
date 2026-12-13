@@ -16,7 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** The report's id, which every 587 build keeps, and the two publishers under one build's names for them. */
-internal const val SYNTHETIC_PRESENCE_REPORT = "$PRESENCE_MANAGER->A0f(Z)V"
+internal const val SYNTHETIC_PRESENCE_REPORT = "$PRESENCE_MANAGER->A0g(Z)V"
 internal const val SYNTHETIC_AVAILABILITY_LEGACY = "LX/2QW;->onSharedPreferenceChanged(${FB_SHARED_PREFERENCES}LX/2w2;)V"
 internal const val SYNTHETIC_AVAILABILITY_LITE = "LX/3uv;->onSharedPreferenceChanged(${FB_SHARED_PREFERENCES}LX/2w2;)V"
 /** The msys presence plugin's updateAppState dispatcher under one build's name, and the gateway's write request (#243). */

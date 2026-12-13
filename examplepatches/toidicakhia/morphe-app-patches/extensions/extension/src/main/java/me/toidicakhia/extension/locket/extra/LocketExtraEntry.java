@@ -16,8 +16,8 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 /**
  * Opens the Locket Extra dialog from a row in Locket's profile menu.
  *
- * <p>Locket 2.2.0 renders the profile/settings sheet with Jetpack Compose.
- * {@code LocketExtraMenuPatch} inserts an extra {@code kcf.c} row call into
+ * <p>Locket 2.2.3 renders the profile/settings sheet with Jetpack Compose.
+ * {@code LocketExtraMenuPatch} inserts an extra {@code adf.c} row call into
  * the Support section lambda, after "Report a problem", with
  * {@link #menuAction()} as its click handler. The row uses the same
  * icon/text/tint path as the stock rows and opens the native Extra dialog.
@@ -122,8 +122,16 @@ public final class LocketExtraEntry {
         }
     }
 
+    private static volatile boolean legacyShortcutRemovalAttempted;
+
     /** Removes the shortcut published by older builds of this bundle. */
     private static void removeLegacyShortcut(Context context) {
+        // install() runs on every resume; the removal IPC only needs to
+        // happen once per process.
+        if (legacyShortcutRemovalAttempted) {
+            return;
+        }
+        legacyShortcutRemovalAttempted = true;
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);
         if (manager == null) {
             return;

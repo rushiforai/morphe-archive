@@ -35,6 +35,7 @@ import android.text.style.StyleSpan;
 
 import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
 import app.hushpinterest.extension.pinterest.ads.BlockedPeopleForTests;
+import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.BaseSettings;
@@ -307,6 +308,14 @@ public class HushPinterestPreferenceFragmentTest {
             try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
                 HushPinterestPreferenceFragment page = pageOf(controller);
                 Map<PatchFamily.Capability, BooleanSetting> own = blackSurfaceRows();
+                if (missing == PatchFamily.Capability.PIN_UNDER_STATUS_BAR) {
+                    // No switch of its own: the status bar's row stays, and says only what the bar does.
+                    String kept = String.valueOf(page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
+                    assertTrue(kept, kept.startsWith("Lets the page show through "));
+                    assertFalse(kept, kept.contains("scrolls up under it"));
+                    assertFalse(kept, kept.contains("This build"));
+                    continue;
+                }
                 if (own.containsKey(missing)) {
                     // A surface with a switch to itself promises nothing for the others, so no row
                     // is rewritten: its own row goes unless another hook still backs it, and each
@@ -351,7 +360,7 @@ public class HushPinterestPreferenceFragmentTest {
                                     "full-screen ads when opening a pin")) + ".",
                     String.valueOf(page.findPreference(Settings.HIDE_ADS.key).getSummary()));
             assertEquals("This build doesn't include the parts that handle "
-                            + L10n.join(Arrays.asList("AI-labeled pins in lists", "AI label", "AI label with the pin")) + ".",
+                            + L10n.join(Arrays.asList("AI-labeled pins in lists", "AI label", "AI label with the pin", "blurred AI pins")) + ".",
                     String.valueOf(page.findPreference(Settings.HIDE_AI_PINS.key).getSummary()));
         }
     }
@@ -407,6 +416,72 @@ public class HushPinterestPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             assertEquals(indexOfKey(rows, Settings.HIDE_AI_PINS.key) + 1, indexOfKey(rows, Settings.HIDE_AI_SELF_DESCRIBED.key));
+        }
+    }
+
+    /**
+     * Blur AI pins has its own hooks, on the pin grid cell, so its row shows only when they went in,
+     * right under the two AI switches it acts for. It starts off, which keeps removing.
+     */
+    @Test
+    public void blurAiPinsShowsOnlyWhereTheCellHooksWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.BLUR_AI_PINS);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.BLUR_AI_PINS.key));
+            assertNotNull(page.findPreference(Settings.HIDE_AI_SELF_DESCRIBED.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.BLUR_AI_PINS.key);
+            assertNotNull(row);
+            assertEquals("Blur AI pins instead", String.valueOf(row.getTitle()));
+            assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).contains("Tap one to see it"));
+            assertFalse("Blur AI pins starts off", row.isChecked());
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertEquals(indexOfKey(rows, Settings.HIDE_AI_SELF_DESCRIBED.key) + 1, indexOfKey(rows, Settings.BLUR_AI_PINS.key));
+        }
+    }
+
+    /**
+     * Blur muted pins and Blur blocked people's pins ride on Filter feed's own cell hooks, so their rows
+     * show only when those went in, each right under the filter it acts for. Both start off.
+     */
+    @Test
+    public void blurMutedAndBlockedPinsShowOnlyWhereFilterFeedsCellHooksWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.BLUR_FILTERED_PINS);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.BLUR_MUTED_PINS.key));
+            assertNull(page.findPreference(Settings.BLUR_BLOCKED_PINS.key));
+            assertNotNull(page.findPreference(Settings.HIDE_BLOCKED_PEOPLE.key));
+            assertNotNull(page.findPreference(Settings.BLUR_AI_PINS.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            SwitchPreference muted = (SwitchPreference) page.findPreference(Settings.BLUR_MUTED_PINS.key);
+            SwitchPreference blocked = (SwitchPreference) page.findPreference(Settings.BLUR_BLOCKED_PINS.key);
+            assertNotNull(muted);
+            assertNotNull(blocked);
+            assertEquals("Blur muted pins instead", String.valueOf(muted.getTitle()));
+            assertEquals("Blur blocked people's pins instead", String.valueOf(blocked.getTitle()));
+            assertTrue(String.valueOf(muted.getSummary()), String.valueOf(muted.getSummary()).contains("Tap one to see it"));
+            assertTrue(String.valueOf(blocked.getSummary()), String.valueOf(blocked.getSummary()).contains("Tap one to see it"));
+            assertFalse("Blur muted pins starts off", muted.isChecked());
+            assertFalse("Blur blocked people's pins starts off", blocked.isChecked());
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertEquals(indexOfKey(rows, "action_muted_words") + 1, indexOfKey(rows, Settings.BLUR_MUTED_PINS.key));
+            assertEquals(indexOfKey(rows, Settings.HIDE_BLOCKED_PEOPLE.key) + 1, indexOfKey(rows, Settings.BLUR_BLOCKED_PINS.key));
         }
     }
 
@@ -763,6 +838,69 @@ public class HushPinterestPreferenceFragmentTest {
     }
 
     /**
+     * Always ask for a board follows Board order when saving, starts off, and shows only where its
+     * hooks went in. Board order when saving keeps its row either way.
+     */
+    @Test
+    public void alwaysAskForABoardFollowsBoardOrderOnlyWhereItsHooksWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference ask = (SwitchPreference) page.findPreference(Settings.ALWAYS_ASK_FOR_BOARD.key);
+            assertEquals("Always ask for a board", String.valueOf(ask.getTitle()));
+            assertFalse("Always ask for a board starts off", ask.isChecked());
+            assertEquals(indexOfKey(rows, Settings.BOARD_ORDER_WHEN_SAVING.key) + 1, indexOfKey(rows, Settings.ALWAYS_ASK_FOR_BOARD.key));
+        }
+        Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
+        without.remove(PatchFamily.Capability.ALWAYS_ASK_FOR_BOARD);
+        PatchFamily.capabilitiesForTests = without;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.ALWAYS_ASK_FOR_BOARD.key));
+            assertNotNull(page.findPreference(Settings.BOARD_ORDER_WHEN_SAVING.key));
+        }
+        Set<PatchFamily> noBoardOrder = EnumSet.allOf(PatchFamily.class);
+        noBoardOrder.remove(PatchFamily.BOARD_ORDER_WHEN_SAVING);
+        PatchFamily.inBuildForTests = noBoardOrder;
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.ALWAYS_ASK_FOR_BOARD.key));
+        }
+    }
+
+    /**
+     * Opening tab follows the Notifications dot color row, starts on Pinterest's choice, and shows
+     * only where the pending tab hook went in.
+     */
+    @Test
+    public void theOpeningTabRowFollowsTheDotColorOnlyWhereItsHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            Preference row = page.findPreference("action_landing_tab");
+            assertNotNull(row);
+            assertEquals("Opening tab", String.valueOf(row.getTitle()));
+            assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).startsWith("Pinterest's choice. "));
+            assertEquals(indexOfKey(rows, "action_nav_badge_color") + 1, indexOfKey(rows, "action_landing_tab"));
+        }
+        Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
+        without.remove(PatchFamily.Capability.LANDING_TAB);
+        PatchFamily.capabilitiesForTests = without;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference("action_landing_tab"));
+            assertNotNull(page.findPreference("action_nav_badge_color"));
+        }
+    }
+
+    /**
      * Copy image has its own switch under the download rows, starts off, and shows only where the
      * pin menu row went in.
      */
@@ -945,6 +1083,8 @@ public class HushPinterestPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.PIN_PAGE_ARROWS.key));
+            assertNull(page.findPreference(Settings.PLAIN_ARROWS.key));
+            assertNull(page.findPreference("action_put_arrows_back"));
             assertNotNull("the pull-down keeps its row", page.findPreference(Settings.SWIPE_TO_CLOSE_PINS.key));
         }
         PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
@@ -957,6 +1097,79 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Arrows on pin pages", String.valueOf(row.getTitle()));
             assertFalse("they start off", row.isChecked());
             assertEquals(indexOfKey(rows, Settings.SWIPE_TO_CLOSE_PINS.key) + 1, indexOfKey(rows, Settings.PIN_PAGE_ARROWS.key));
+            SwitchPreference plain = (SwitchPreference) page.findPreference(Settings.PLAIN_ARROWS.key);
+            assertNotNull(plain);
+            assertEquals("Plain arrows", String.valueOf(plain.getTitle()));
+            assertFalse("the circle stays by default", plain.isChecked());
+            assertEquals(indexOfKey(rows, Settings.PIN_PAGE_ARROWS.key) + 1, indexOfKey(rows, Settings.PLAIN_ARROWS.key));
+            assertEquals(indexOfKey(rows, Settings.PLAIN_ARROWS.key) + 1, indexOfKey(rows, "action_put_arrows_back"));
+        }
+    }
+
+    /**
+     * Volume buttons change pins (#48) follows the arrows' rows, starts off, and shows only where its
+     * own hook went in, which the arrows don't need.
+     */
+    @Test
+    public void volumeButtonsShowOnlyWhereTheirHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.VOLUME_KEYS);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.VOLUME_KEYS_CHANGE_PINS.key));
+            assertNotNull("the arrows keep their row", page.findPreference(Settings.PIN_PAGE_ARROWS.key));
+        }
+        Set<PatchFamily.Capability> withoutArrows = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutArrows.remove(PatchFamily.Capability.PIN_PAGE_ARROWS);
+        PatchFamily.capabilitiesForTests = withoutArrows;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertNotNull("View still takes the buttons", page.findPreference(Settings.VOLUME_KEYS_CHANGE_PINS.key));
+            assertEquals(indexOfKey(rows, Settings.SWIPE_TO_CLOSE_PINS.key) + 1, indexOfKey(rows, Settings.VOLUME_KEYS_CHANGE_PINS.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.VOLUME_KEYS_CHANGE_PINS.key);
+            assertNotNull(row);
+            assertEquals("Volume buttons change pins", String.valueOf(row.getTitle()));
+            assertFalse("it starts off", row.isChecked());
+            assertEquals(indexOfKey(rows, "action_put_arrows_back") + 1, indexOfKey(rows, Settings.VOLUME_KEYS_CHANGE_PINS.key));
+        }
+    }
+
+    /** Put the arrows back (#48) clears where either arrow was dragged to, and says so. */
+    @Test
+    public void putTheArrowsBackForgetsWhereTheyWereDragged() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            Preference back = page.findPreference("action_put_arrows_back");
+            assertNotNull(back);
+            assertEquals("Put the arrows back", String.valueOf(back.getTitle()));
+            assertEquals("Both arrows sit at the sides of the pin. Drag one on a pin page to move it.",
+                    String.valueOf(back.getSummary()));
+            back.getOnPreferenceClickListener().onPreferenceClick(back);
+            assertEquals("The arrows are already at the sides.", ShadowToast.getTextOfLatestToast());
+
+            PinPageArrows.NEXT_SPOT.save("0.5000,0.9000");
+            back.setSummary(HushPinterestPreferenceFragment.putArrowsBackSummary());
+            assertEquals("You moved an arrow. Tap to put both back at the sides of the pin.", String.valueOf(back.getSummary()));
+            back.getOnPreferenceClickListener().onPreferenceClick(back);
+            assertEquals("", PinPageArrows.NEXT_SPOT.get());
+            assertEquals("The arrows are back at the sides.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Both arrows sit at the sides of the pin. Drag one on a pin page to move it.",
+                    String.valueOf(back.getSummary()));
+        } finally {
+            PinPageArrows.PREVIOUS_SPOT.resetToDefault();
+            PinPageArrows.NEXT_SPOT.resetToDefault();
         }
     }
 
@@ -1100,6 +1313,35 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Transparent status bar", String.valueOf(statusBar.getTitle()));
             assertFalse("Transparent status bar starts off", statusBar.isChecked());
             assertEquals(bar + 10, indexOfKey(rows, Settings.TRANSPARENT_STATUS_BAR.key));
+        }
+    }
+
+    /**
+     * #56: Transparent status bar's row says an open pin scrolls up under the bar only in a build
+     * whose pin pages took the hook. Without it the switch still clears the bar, and the row says
+     * only that.
+     */
+    @Test
+    public void theStatusBarRowPromisesPinScrollingOnlyWhereThePinPagesWereFound() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> every = EnumSet.allOf(PatchFamily.Capability.class);
+        PatchFamily.capabilitiesForTests = every;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            String summary = String.valueOf(pageOf(controller).findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
+            assertTrue(summary, summary.contains("An open pin scrolls up under it."));
+            assertTrue(summary, summary.contains("stay readable"));
+        }
+        Set<PatchFamily.Capability> barOnly = EnumSet.copyOf(every);
+        barOnly.remove(PatchFamily.Capability.PIN_UNDER_STATUS_BAR);
+        PatchFamily.capabilitiesForTests = barOnly;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Preference row = pageOf(controller).findPreference(Settings.TRANSPARENT_STATUS_BAR.key);
+            assertNotNull("the bar still clears without the pin pages", row);
+            String summary = String.valueOf(row.getSummary());
+            assertFalse(summary, summary.contains("scrolls up under it"));
+            assertTrue(summary, summary.contains("status bar at the top of the screen"));
+            assertTrue(summary, summary.contains("stay readable"));
+            assertTrue(summary, summary.contains("next time Pinterest starts"));
         }
     }
 
@@ -1318,7 +1560,7 @@ public class HushPinterestPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             int row = indexOfKey(rows, "action_pinterest_ai_setting");
-            assertEquals(indexOfKey(rows, Settings.HIDE_AI_SELF_DESCRIBED.key) + 1, row);
+            assertEquals(indexOfKey(rows, Settings.BLUR_AI_PINS.key) + 1, row);
             Preference link = rows.get(row);
             assertTrue(String.valueOf(link.getSummary()), String.valueOf(link.getSummary()).contains("neither one catches every AI pin"));
 
@@ -1356,10 +1598,10 @@ public class HushPinterestPreferenceFragmentTest {
                 List<Preference> rows = new ArrayList<>();
                 collect(page.getPreferenceScreen(), rows);
                 int toggle = indexOfKey(rows, Settings.HIDE_BLOCKED_PEOPLE.key);
-                assertEquals(indexOfKey(rows, "action_muted_words") + 1, toggle);
-                assertEquals(toggle + 1, indexOfKey(rows, "action_forget_blocked_people"));
+                assertEquals(indexOfKey(rows, Settings.BLUR_MUTED_PINS.key) + 1, toggle);
+                assertEquals(toggle + 2, indexOfKey(rows, "action_forget_blocked_people"));
                 Preference blocked = rows.get(toggle);
-                Preference forget = rows.get(toggle + 1);
+                Preference forget = rows.get(toggle + 2);
                 assertEquals("Hide pins from people you've blocked", String.valueOf(blocked.getTitle()));
                 assertTrue(String.valueOf(blocked.getSummary()), String.valueOf(blocked.getSummary()).endsWith("\n\nKnows 2 blocked accounts."));
                 assertEquals("Tap to forget the accounts it knows, so their pins can show again.", String.valueOf(forget.getSummary()));
@@ -1382,11 +1624,44 @@ public class HushPinterestPreferenceFragmentTest {
                 List<Preference> rows = rowsOf(controller);
                 assertEquals(-1, indexOfKey(rows, Settings.HIDE_BLOCKED_PEOPLE.key));
                 assertEquals(-1, indexOfKey(rows, "action_forget_blocked_people"));
+                assertEquals(-1, indexOfKey(rows, Settings.BLUR_BLOCKED_PINS.key));
                 assertTrue(indexOfKey(rows, "action_muted_words") >= 0);
+                assertEquals(indexOfKey(rows, "action_muted_words") + 1, indexOfKey(rows, Settings.BLUR_MUTED_PINS.key));
             }
         } finally {
             Settings.HIDE_BLOCKED_PEOPLE.resetToDefault();
             BlockedPeopleForTests.clear();
+        }
+    }
+
+    /**
+     * Open boards on All saves follows the blocked people rows in Feed, starts off, and shows only
+     * where its hook went in. The rows above it stay either way.
+     */
+    @Test
+    public void boardsOpenOnAllSavesFollowsBlockedPeopleOnlyWhereItsHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference boards = (SwitchPreference) page.findPreference(Settings.BOARDS_OPEN_ON_SAVES.key);
+            assertEquals("Open boards on All saves", String.valueOf(boards.getTitle()));
+            assertFalse("Open boards on All saves starts off", boards.isChecked());
+            assertEquals(indexOfKey(rows, "action_forget_blocked_people") + 1, indexOfKey(rows, Settings.BOARDS_OPEN_ON_SAVES.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.BOARDS_OPEN_ON_SAVES));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.BOARDS_OPEN_ON_SAVES.key));
+            assertNotNull(page.findPreference(Settings.HIDE_BLOCKED_PEOPLE.key));
+        }
+        PatchFamily.inBuildForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.FILTER_FEED));
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.BOARDS_OPEN_ON_SAVES.key));
         }
     }
 

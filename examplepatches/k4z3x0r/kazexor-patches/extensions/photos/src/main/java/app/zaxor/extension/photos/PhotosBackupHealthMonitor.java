@@ -17,6 +17,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Environment;
@@ -280,7 +281,7 @@ public final class PhotosBackupHealthMonitor {
                 + est.totalMediaCount + " (" + PhotosStorageHygieneEngine.formatBytes(est.totalMediaBytes) + ")\n"
                 + (vi ? "• Dự kiến tải lên Cloud: " : "• Projected Cloud upload: ")
                 + est.projectedUploadCount + " (" + PhotosStorageHygieneEngine.formatBytes(est.projectedUploadBytes) + ")\n"
-                + (vi ? "• Tiết kiệm được nhờ bộ lọc X0R: " : "• Quota saved by X0R filters: ")
+                + (vi ? "• Tiết kiệm được nhờ bộ lọc Aurora: " : "• Quota saved by Aurora filters: ")
                 + PhotosStorageHygieneEngine.formatBytes(est.totalSavedBytes()) + "\n\n"
                 + (vi ? "  – Bị chặn bởi bộ lọc thư mục (DCIM / Timeline): " : "  – Filtered by DCIM / Timeline folders: ")
                 + est.blockedFolderCount + " (" + PhotosStorageHygieneEngine.formatBytes(est.blockedFolderBytes) + ")\n"
@@ -291,8 +292,8 @@ public final class PhotosBackupHealthMonitor {
     public static void openBackupDryRunDialog(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         Toast.makeText(activity,
-                PhotosI18n.t("Simulating backup quota with active X0R filters…",
-                        "Đang mô phỏng dung lượng sao lưu theo bộ lọc X0R…"),
+                PhotosI18n.t("Simulating backup quota with active Aurora filters…",
+                        "Đang mô phỏng dung lượng sao lưu theo bộ lọc Aurora…"),
                 Toast.LENGTH_SHORT).show();
         final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
         new Thread(() -> {
@@ -301,7 +302,7 @@ public final class PhotosBackupHealthMonitor {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 PhotosAuroraModal.showMessage(activity,
                         PhotosI18n.t("Backup Quota Dry-Run Estimator", "Dự toán dung lượng sao lưu"),
-                        PhotosI18n.t("Simulated upload based on active X0R filters", "Ước tính dung lượng tải lên theo bộ lọc X0R"),
+                        PhotosI18n.t("Simulated upload based on active Aurora filters", "Ước tính dung lượng tải lên theo bộ lọc Aurora"),
                         formatDryRunReport(est, PhotosI18n.isVietnamese()), false,
                         PhotosI18n.t("Close", "Đóng"), null, null, null, null, null);
             });
@@ -442,11 +443,147 @@ public final class PhotosBackupHealthMonitor {
         return sb.toString().trim();
     }
 
+    public static final class CloudBackupCount {
+        public final int backedUpPhotos;
+        public final int backedUpVideos;
+        public final boolean dbFound;
+
+        public CloudBackupCount(int backedUpPhotos, int backedUpVideos, boolean dbFound) {
+            this.backedUpPhotos = Math.max(0, backedUpPhotos);
+            this.backedUpVideos = Math.max(0, backedUpVideos);
+            this.dbFound = dbFound;
+        }
+
+        public int totalBackedUp() {
+            return backedUpPhotos + backedUpVideos;
+        }
+
+        public String formatLine(boolean vi) {
+            if (!dbFound && totalBackedUp() == 0) {
+                return vi
+                        ? "• Đã sao lưu trên Cloud: Chưa đồng bộ CSDL Photos (mở lưới ảnh để cập nhật)"
+                        : "• Backed Up on Cloud: Syncing Photos DB (open main grid to refresh)";
+            }
+            return vi
+                    ? "• Đã sao lưu trên Cloud: " + totalBackedUp() + " mục (" + backedUpPhotos + " ảnh · " + backedUpVideos + " video)"
+                    : "• Backed Up on Cloud: " + totalBackedUp() + " items (" + backedUpPhotos + " photos · " + backedUpVideos + " videos)";
+        }
+
+        public String formatShortBadge(boolean vi) {
+            if (!dbFound && totalBackedUp() == 0) return "";
+            return vi ? (totalBackedUp() + " đã sao lưu") : (totalBackedUp() + " backed up");
+        }
+    }
+
+    public static final class LocalCloudDeltaReport {
+        public final int localTotal;
+        public final int cloudTotal;
+        public final int estimatedUnbacked;
+
+        public LocalCloudDeltaReport(int localTotal, int cloudTotal) {
+            this.localTotal = Math.max(0, localTotal);
+            this.cloudTotal = Math.max(0, cloudTotal);
+            this.estimatedUnbacked = Math.max(0, this.localTotal - this.cloudTotal);
+        }
+
+        public String formatDeltaLine(boolean vi) {
+            return vi
+                    ? "• Đối chiếu Máy vs Cloud: " + localTotal + " trên máy · " + cloudTotal + " trên Cloud · ~" + estimatedUnbacked + " chưa sao lưu"
+                    : "• Local vs Cloud Delta: " + localTotal + " local · " + cloudTotal + " cloud · ~" + estimatedUnbacked + " pending";
+        }
+    }
+
+    public static LocalCloudDeltaReport computeLocalCloudDelta(Context ctx, CloudBackupCount cloud) {
+        BackupDryRunEstimate est = runMediaStoreBackupDryRun(ctx);
+        int cloudTotal = cloud != null ? cloud.totalBackedUp() : 0;
+        return new LocalCloudDeltaReport(est.totalMediaCount, cloudTotal);
+    }
+
+    /**
+     * Reads Google Photos' own local SQLite database(s) (gphotos*.db) in read-only mode
+     * to count total cloud-backed-up photos (type=1) and videos (type=2) without root.
+     */
+    public static CloudBackupCount queryCloudBackedUpCounts(Context ctx) {
+        if (ctx == null) return new CloudBackupCount(0, 0, false);
+        String[] dbs;
+        try {
+            dbs = ctx.databaseList();
+        } catch (Throwable ignored) {
+            return new CloudBackupCount(0, 0, false);
+        }
+        if (dbs == null) return new CloudBackupCount(0, 0, false);
+        int photos = 0;
+        int videos = 0;
+        boolean found = false;
+        for (String name : dbs) {
+            if (name == null || !name.startsWith("gphotos") || !name.endsWith(".db")) continue;
+            java.io.File dbFile = ctx.getDatabasePath(name);
+            if (dbFile == null || !dbFile.isFile() || !dbFile.canRead()) continue;
+            SQLiteDatabase db = null;
+            try {
+                db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                found = true;
+                int[] counts = queryRemoteMediaCounts(db);
+                photos += counts[0];
+                videos += counts[1];
+            } catch (Throwable ignored) {
+            } finally {
+                if (db != null) {
+                    try {
+                        db.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return new CloudBackupCount(photos, videos, found);
+    }
+
+    private static int[] queryRemoteMediaCounts(SQLiteDatabase db) {
+        int[] out = new int[]{0, 0};
+        String[] queries = {
+                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media WHERE state = 0 GROUP BY type",
+                "SELECT type, COUNT(*) FROM remote_media GROUP BY type"
+        };
+        for (String sql : queries) {
+            Cursor c = null;
+            try {
+                c = db.rawQuery(sql, null);
+                if (c != null) {
+                    boolean any = false;
+                    while (c.moveToNext()) {
+                        int type = c.getInt(0);
+                        int cnt = c.getInt(1);
+                        if (type == 1) {
+                            out[0] = cnt;
+                            any = true;
+                        } else if (type == 2) {
+                            out[1] = cnt;
+                            any = true;
+                        }
+                    }
+                    if (any) return out;
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (c != null) {
+                    try {
+                        c.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     public static void openHealthDashboard(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean vi = PhotosI18n.isVietnamese();
         HealthSnapshot snap = captureSnapshot(activity);
-        String msg = formatHealthReport(snap, vi);
+        CloudBackupCount cloud = queryCloudBackedUpCounts(activity);
+        LocalCloudDeltaReport delta = computeLocalCloudDelta(activity, cloud);
+        String msg = cloud.formatLine(vi) + "\n" + delta.formatDeltaLine(vi) + "\n\n" + formatHealthReport(snap, vi);
 
         PhotosAuroraModal.showMessage(activity,
                 PhotosI18n.t("4K Backup & MicroG Health", "Sức khỏe sao lưu 4K & MicroG"),

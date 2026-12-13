@@ -163,20 +163,65 @@ val transparentStatusBarPatch = patch(
     extendWith("extensions/m3navigation.mpe")
 
     execute {
-        registerMusicAddonPreference(
-            targetScreenKey = "morphe_general_screen",
-            preferenceKey = "morphe_music_transparent_status_bar_entry",
-            title = "Transparent status bar"
-        )
+        registerMusicAddonScreen(
+            targetScreenKey = "morphe_appearance_screen",
+            screenKey = "morphe_music_transparent_status_bar_screen",
+            title = "Transparent status bar",
+            summary = "Edge-to-edge transparent status bar across browse, detail, and search screens"
+        ) {
+            appendMusicCategory("morphe_music_tsb_cat_general", "General") {
+                appendMusicSwitch(
+                    key = "morphe_music_transparent_status_bar_enabled",
+                    title = "Enable transparent status bar",
+                    summary = "Draw content edge-to-edge behind a completely transparent status bar"
+                )
+            }
+
+            appendMusicCategory("morphe_music_tsb_cat_behavior", "Behavior & Layout") {
+                appendMusicSwitch(
+                    key = "morphe_music_tsb_transparent_top_bar",
+                    title = "Transparent top bar",
+                    summary = "Remove solid background fills behind the main top app bar"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_tsb_detail_page_bleed",
+                    title = "Detail page header bleed",
+                    summary = "Allow playlist, album, and artist artwork headers to bleed under the status bar"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_tsb_suppress_scrims",
+                    title = "Suppress top scrims",
+                    summary = "Hide dark gradient scrims drawn at the top of scrolling pages"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_tsb_search_safe_padding",
+                    title = "Search safe top padding",
+                    summary = "Keep the search header cleanly aligned below the status bar without doubled gaps"
+                )
+                appendMusicSwitch(
+                    key = "morphe_music_tsb_protect_now_playing",
+                    title = "Protect Now Playing insets",
+                    summary = "Keep native top spacing intact on the expanded Now Playing screen"
+                )
+                appendMusicSeekBar(
+                    key = "morphe_music_tsb_extra_top_padding_dp",
+                    title = "Extra top padding",
+                    summary = "Additional breathing room added below the status bar"
+                )
+            }
+
+            appendMusicCategory("morphe_music_tsb_cat_reset", "Reset") {
+                appendMusicResetPreference(
+                    key = "morphe_music_tsb_reset",
+                    title = "Reset transparent status bar settings",
+                    summary = "Restore all Transparent status bar options to their default values"
+                )
+            }
+        }
     }
 
     finalize {
-        injectMusicAddonPreferenceIntoPrefs(
-            targetScreenKeys = listOf("morphe_general_screen", "morphe_navigation_screen"),
-            fallbackToken = "general",
-            preferenceKey = "morphe_music_transparent_status_bar_entry",
-            title = "Transparent status bar"
-        )
+        hookMusicPreferenceFragmentIfNeeded()
 
         // 1. Hook MusicActivity.onCreate (only registers ActivityLifecycleCallbacks & tracks the
         //    Activity without touching Window/DecorView synchronously before super.onCreate).

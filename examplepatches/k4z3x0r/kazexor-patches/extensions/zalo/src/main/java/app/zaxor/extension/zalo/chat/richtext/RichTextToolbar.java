@@ -95,8 +95,10 @@ public final class RichTextToolbar {
                 ZaxorLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (bar is null)");
                 return;
             }
-            // Attach zero-overhead inline Vietnamese money calculator pill (=150k*3+30k) independently of Aa toggle.
-            app.zaxor.extension.zalo.chat.ZaloInlineCalcBar.attach(bar, Controller.findComposer(bar));
+            // Attach zero-overhead inline Vietnamese money calculator pill (=150k*3+30k) & slash snippets (/stk, /dc) independently of Aa toggle.
+            EditText composer = Controller.findComposer(bar);
+            app.zaxor.extension.zalo.chat.ZaloInlineCalcBar.attach(bar, composer);
+            app.zaxor.extension.zalo.chat.ZaloSlashSnippetBar.attach(bar, composer);
             if (!RichTextSend.isEnabled()) {
                 ZaxorLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (feature disabled)");
                 return;

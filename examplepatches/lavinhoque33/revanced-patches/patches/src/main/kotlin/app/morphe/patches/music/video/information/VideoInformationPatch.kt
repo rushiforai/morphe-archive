@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -231,6 +232,7 @@ val videoInformationPatch = bytecodePatch(
 
             // YouTube Music 9.40: const/high16 is hoisted out of the check-cast..invoke-virtual window,
             // so fall back to ModernPlaybackSpeedFingerprint and hook the `Labrl;->I(F)V` walker method.
+            // YouTube Music 9.50 moved the reset into its own handler, found by PlaybackSpeedResetFingerprint.
             val playbackSpeedWalkerMethod =
                 playbackSpeedFingerprint.matchOrNull(playbackSpeedParentFingerprint)?.let {
                     it.getWalkerMethod(it.instructionMatches.last().index)
@@ -238,6 +240,7 @@ val videoInformationPatch = bytecodePatch(
                     val parentClassDef = playbackSpeedParentFingerprint.second.classDefOrNull
                         ?: throw PatchException("Failed to resolve ${playbackSpeedParentFingerprint.first}")
                     val speedMethod = ModernPlaybackSpeedFingerprint.matchOrNull(parentClassDef)?.method
+                        ?: PlaybackSpeedResetFingerprint.matchOrNull()?.method
                         ?: throw PatchException("Failed to resolve ${playbackSpeedFingerprint.first}")
                     speedMethod.getWalkerMethod(
                         speedMethod.indexOfFirstInstructionOrThrow {

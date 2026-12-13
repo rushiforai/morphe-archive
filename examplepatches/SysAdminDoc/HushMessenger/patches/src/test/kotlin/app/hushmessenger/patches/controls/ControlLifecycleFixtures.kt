@@ -47,7 +47,7 @@ internal fun lifecycleClasses(brokenMenu: Boolean = false, brokenPeople: Boolean
         fixtureMethod("LX/1pm;->A0B()Z", pluginBody(listEnd)),
         fixtureMethod("LX/2Wl;->A04()Z", pluginBody(people, if (brokenPeople) "if-ne" else "if-eq")),
         fixtureMethod("LX/2Wl;->A03()Z", pluginBody(listEnd)),
-        peopleJewelMethod(), peopleTabMethod(), peopleTabFetchMethod(), peopleSearchMethod(), peopleStoryMethod(),
+        peopleJewelMethod(), peopleTabMethod(), peopleTabLoadMoreInit(), peopleSearchMethod(), peopleStoryMethod(),
     )
     val theme = listOf(
         fixtureClass(DARK_SCHEME, listOf(fixtureMethod("$DARK_SCHEME->DCz(LX/Token;)I", """
@@ -86,7 +86,7 @@ private fun fixtureCall(target: Any, name: String, vararg arguments: Any): Any? 
 }.invoke(target, *arguments)
 
 /** The supported build number the lifecycle manifest claims. Its classes follow the synthetic mapping instead. */
-internal const val LIFECYCLE_VERSION_CODE = 347617503
+internal const val LIFECYCLE_VERSION_CODE = 348023504
 
 internal fun lifecycleApk(directory: Path, classes: List<ClassDef>, manifestExtra: String = "", applicationExtra: String = ""): File {
     // Patching reads the profile by the manifest's version code, and these classes carry the synthetic names.
@@ -114,7 +114,7 @@ internal fun lifecycleApk(directory: Path, classes: List<ClassDef>, manifestExtr
         fixtureCall(manifest, "setPackageBlock", pkg)
         fixtureCall(manifest, "parse", parser.invoke(null, StringReader("""
             <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.facebook.orca"
-                android:versionCode="$LIFECYCLE_VERSION_CODE" android:versionName="588.1.0.66.98">
+                android:versionCode="$LIFECYCLE_VERSION_CODE" android:versionName="590.0.0.61.199">
               <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
               $manifestExtra
               <application android:appComponentFactory="$APP_COMPONENT_FACTORY">

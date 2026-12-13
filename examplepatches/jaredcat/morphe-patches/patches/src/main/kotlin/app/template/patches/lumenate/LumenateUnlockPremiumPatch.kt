@@ -1,30 +1,31 @@
 package app.template.patches.lumenate
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_LUMENATE
 
 /**
- * Unlocks Lumenate Premium (entitlement id `"unlocked"`) for version 7.1.3.
+ * Unlocks Lumenate Premium (entitlement id `"unlocked"`) for version 7.4.0.
  *
  * Prefer first-party gates over rewriting RevenueCat:
  * 1. [IsSubscriberFingerprint] — `SubscriptionManager` always reports subscribed and
  *    persists the SharedPreferences offline fallback as premium.
  * 2. [SetFullAppAccessFingerprint] — every `setFullAppAccess` / listener write forces
- *    `Lumenate.q = true` (and updates LiveData observers).
+ *    `Lumenate.t = true` (and updates LiveData observers).
  * 3. [ProcessedCustomerInfoSubscribedFingerprint] — `ProcessedCustomerInfo.subscribed`
  *    always returns true if any path still constructs a free-tier result.
  * 4. [PremiumLiveDataInitFingerprint] — initial LiveData value is true so UI does not
  *    briefly treat the user as free before callbacks.
- * 5. [LumenateOnCreateFingerprint] — set `Lumenate.q` at Application start so Activity
+ * 5. [LumenateOnCreateFingerprint] — set `Lumenate.t` at Application start so Activity
  *    snapshots (Guide Begin lock, favourite overlays) see premium immediately.
- * 6. UI belts: Guide Begin click, session-landing favourite lock wiring, demo toast overlays.
+ * 6. UI belts: Guide Begin click, session-landing favourite lock wiring, unlock snackbar.
  *
  * Leaves Nova hardware, journey progression, account/network, and real Play Billing
  * purchase flows untouched except for the entitlement result used for access checks.
  */
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks Lumenate Premium without a subscription.",
     default = true,
@@ -62,8 +63,8 @@ val unlockPremiumPatch = bytecodePatch(
                 move-result-object v3
                 invoke-interface {v3}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
 
-                new-instance v3, Lcom/lumenate/lumenate/subscription/M;
-                invoke-direct {v3, v0, v1, v2}, Lcom/lumenate/lumenate/subscription/M;-><init>(ZLjava/lang/String;Ljava/lang/Boolean;)V
+                new-instance v3, Lcom/lumenate/lumenate/subscription/o0;
+                invoke-direct {v3, v0, v1, v2}, Lcom/lumenate/lumenate/subscription/o0;-><init>(ZLjava/lang/String;Ljava/lang/Boolean;)V
                 return-object v3
             """,
         )
@@ -76,35 +77,29 @@ val unlockPremiumPatch = bytecodePatch(
             """,
         )
 
-        ProcessedCustomerInfoSubscribedFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """,
-        )
+        ProcessedCustomerInfoSubscribedFingerprint.method.returnEarly(true)
 
-        // new I(Boolean.TRUE) instead of Boolean.FALSE (7.1.3 uses lifecycle.I)
+        // new J(Boolean.TRUE) instead of Boolean.FALSE (7.4.0 uses lifecycle.J)
         PremiumLiveDataInitFingerprint.method.addInstructions(
             0,
             """
-                new-instance v0, Landroidx/lifecycle/I;
+                new-instance v0, Landroidx/lifecycle/J;
                 sget-object v1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                invoke-direct {v0, v1}, Landroidx/lifecycle/I;-><init>(Ljava/lang/Object;)V
+                invoke-direct {v0, v1}, Landroidx/lifecycle/J;-><init>(Ljava/lang/Object;)V
                 return-object v0
             """,
         )
 
-        // Eager premium flag before any Activity onCreate snapshots Lumenate.q.
+        // Eager premium flag before any Activity onCreate snapshots Lumenate.t.
         LumenateOnCreateFingerprint.method.addInstructions(
             0,
             """
                 const/4 v0, 0x1
-                sput-boolean v0, Lcom/lumenate/lumenate/Lumenate;->q:Z
+                sput-boolean v0, Lcom/lumenate/lumenate/Lumenate;->t:Z
             """,
         )
 
-        // Guide Begin: always take the OpenAIFlow path (never Paywall / UnlockAllContent).
+        // Guide Begin: always take the OpenAIFlow path (never Paywall).
         GuideBeginClickFingerprint.method.addInstructions(
             0,
             """
@@ -116,13 +111,11 @@ val unlockPremiumPatch = bytecodePatch(
         SessionLandingLockFavoritesFingerprint.method.addInstructions(
             0,
             """
-                invoke-direct {p0}, Lcom/lumenate/lumenate/landing/b;->I1()V
+                invoke-direct {p0}, Lcom/lumenate/lumenate/landing/LandingActivity;->K1()V
                 return-void
             """,
         )
 
-        // Demo landing unlock toasts (favourite / download overlays).
-        DemoFavoriteUnlockToastFingerprint.method.addInstructions(0, "return-void")
-        DemoDownloadUnlockToastFingerprint.method.addInstructions(0, "return-void")
+        UnlockDownloadSnackbarFingerprint.method.returnEarly()
     }
 }

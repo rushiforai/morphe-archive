@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Checks
+
+- For developers, the release walk now moves a walk-list device that a retarget left on an older Messenger build up to the newest stock build in place, instead of passing it over. A device whose own build goes back on after the walk is still passed over. For 0.33.0 the emulator had to be moved to 590 by hand before it could walk.
+- For developers, the release script now takes the fixture folder, Desktop jar and its other settings from the saved user values even when the shell that started it still holds older ones. The first 0.33.0 gate ran every native test against the 588 fixtures because of that.
+- For developers, `scripts/new_control.py` reads the target from the test totals, so its last steps name `fixtures/590` and `HOOKS_590` instead of a retired 589 folder and constant.
+
+## 0.33.0 (2026-12-12)
+
 ### New
 
 - `Settings language` is a new row under Appearance on the App tab. Pick one of the nine languages the settings come in, and HushMessenger's screens and its own messages switch to it while Messenger keeps its own. It starts on `Same as Messenger`. Saved choice files leave it out, so a phone you restore them on keeps its own pick. Refs #281.
@@ -11,9 +19,12 @@
 - Auto reply has a list of chats it answers. A chat shows up there once it sends a message one of your replies would answer, and turning any of them on means only those chats get answered. With none on, it answers everyone like before. Group chats still need `Answer in group chats too`. Refs #332.
 - `Your own chat sounds` has two more sounds, Seen and Typing, for when someone sees your message or starts typing in the chat you have open. They only play where Messenger would play its own. Every sound also has `No sound` now, so you can keep Sending quiet and still hear Sent. Refs #224.
 - The Controls and App tabs in HushMessenger's settings end in Page up and Page down buttons, so the long list moves a screen at a time, plus a Restart button that's there even when no change is waiting on a restart. With large text or on a narrow screen they get their own row under the tabs. Refs #207.
+- Live captions on calls can work out the language for you. On Android 14 and newer, when your phone's speech recognizer has two or more languages downloaded, `Language they speak` lists `Detect the language`. The recognizer tells which of those languages the other person is using and switches to it, and captions get translated from whatever it heard. Refs #311.
+- `Show turn off and delete for secure storage` is a new switch under Privacy, and it starts off. Some accounts don't get Messenger's `Turn off secure storage` row in Message storage. With this on, that row comes back, and `Delete secure storage` shows up once storage is off. Messenger still asks before either one changes anything. Refs #197.
 
 ### Changed and fixed
 
+- When your phone's own speech recognizer turns a language down, Live captions on calls asks the phone's other recognizer apps too (Samsung phones carry their own next to Google's). One that has the language on the phone, or can download it, and takes it the way a call asks gets saved for that language, and calls listen through it. Settings still checks before it saves, so a language nothing on the phone can do is still turned down there. Refs #244.
 - The message log's `Unsent` filter shows from the start now. It used to turn up only after something had been unsent, so it looked like it was missing. Refs #272.
 - `See-through tab bar` on Frosted really blurs the chats behind the floating tab bar now, on Android 12 and newer. Before, Frosted was only the most solid of the four levels. Refs #277.
 - The `Facebook package to open` option of `Clone install under another package name` gives HushFacebook's clone (com.facebook.katana.hush) as its example now. The old example didn't match it. Refs #283.
@@ -29,7 +40,9 @@
 - `Smaller stories row` keeps the row at your size when Messenger builds it again or when you scroll back up to it. It used to show at full size for a moment, or until the next time the screen moved if the scroll stopped first. Refs #240.
 - `Your own tab icons` lists the tabs your bar actually has now, in the bar's order, once Messenger has drawn it. Messenger's People tab can go by Stories with the stories icon, and a picture set on the Stories row never reached it, so that row reads `People or Stories` now. The Friends tab (Instants) has a row of its own too. Refs #186.
 - `Show Remove contact` puts Remove contact in the menu you get when you press and hold a chat with one person you aren't friends with. Holding someone in Messenger's contact list doesn't open any menu now, so the switch never had a place to show up and sat on "Waiting for Messenger to use it". Friends, pages and group chats don't get the row. Refs #339, #253.
-- The patches are built with Morphe patcher 2.8.2 now, the one that comes with Morphe Manager 2.10.2 and Morphe Desktop 2.6.3. Manager won't load a bundle made with a newer patcher than its own, so update Manager to 2.10.2 or newer (or Desktop to 2.6.3) before you add this release.
+- The patches now take Messenger 590.0.0.61.199 and drop 588. All four of 590's APK builds on APKMirror are covered. They're all arm64, since APKMirror has no armv7 build of 590 yet. Refs #145.
+- `Save any story` sits under Photos and videos now, in Morphe's patch list and in HushMessenger settings, next to the other ways of keeping media. Your pick for it stays as it was.
+- The patches are built with Morphe patcher 2.9.0 now, the one that comes with Morphe Manager 2.11.0 and Morphe Desktop 2.7.0. Manager won't load a bundle made with a newer patcher than its own, so update Manager to 2.11.0 or newer (or Desktop to 2.7.0) before you add this release.
 - With `Keep photos at full size` or `Keep videos` on, the message log swaps a notification's small preview for the photo or video itself once it's on the phone, in encrypted chats too. Before, an entry could keep the blurry preview for good. Refs #307.
 - A HushMessenger screen or video window left open behind other apps no longer keeps the phone busy. Its shimmering title and the video window's progress checks stop while you can't see them and pick up again when you come back. Refs #320.
 - Facebook videos shared from the Facebook app play in the chat now with `Play video links in the chat` on. Those links carry a share code that Facebook's player turns away as unavailable, so HushMessenger opens the link's page once, without cookies, to find the video it points to. A share link to a post or a photo still opens in Facebook. Refs #330.
@@ -38,7 +51,8 @@
 
 ### Checks
 
-- For developers, the build runs on Gradle 9.9.3, outside the four Gradle security advisories published on November 19, and on the Morphe settings plugin 2.2.0, which brings the Android Gradle plugin 9.5.3. Bouncy Castle is 1.87 everywhere the build pulls it in. Plugin 2.2.0 stamps the list of patch classes it adds to the bundle with the clock, so `buildAndroid` puts every entry back on the manifest's fixed time and two builds of one commit still come out the same.
+- For developers, the build runs on Gradle 9.9.4, outside the four Gradle security advisories published on November 19, and on the Morphe settings plugin 2.3.0, which brings the Android Gradle plugin 9.5.3. The Gradle Plugin Portal publishes that plugin as `software.morphe.patches` now, and the patcher comes from Maven Central as `io.github.morpheapp:morphe-patcher` 2.9.0 (its jar is the same file GitHub Packages served). Bouncy Castle is 1.87 everywhere the build pulls it in. The plugin stamps the list of patch classes it adds to the bundle with the clock, so `buildAndroid` puts every entry back on the manifest's fixed time and two builds of one commit still come out the same.
+- For developers, lint 9.5.3 follows ShortcutManager's worker thread annotations through every caller, so the Menu row's check for the launcher shortcut and the shortcut's use report now run on the shortcut thread. The check answers from the last read and asks for a new one in the background.
 - For developers, the release script now waits up to 8 minutes for GitHub to serve the new source index. Right after the push, GitHub's raw copy can stay on the old one for about 5 minutes.
 
 ## 0.32.0 (2026-11-29)

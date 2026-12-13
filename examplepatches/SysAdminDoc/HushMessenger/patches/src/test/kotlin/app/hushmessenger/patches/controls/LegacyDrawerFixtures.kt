@@ -48,6 +48,18 @@ private fun drawerMapping(refreshOwner: String) = when (refreshOwner) {
     // 588's armv7 builds, the same shape: JP6.A00 returning Inf.
     "LX/5qV;" -> DrawerFixtureMapping("LX/7Ad;", "Blb", "LX/Hvt;", "LX/Ico;", "LX/J2h;", "LX/JP6;", "LX/Inf;", "LX/1iT;", "LX/0S1;",
         qrRow = true, iconFactoryOnBase = true)
+    // 589's arm64 builds take the Settings icon from Iua.A00, returning ILb.
+    "LX/5lM;" -> DrawerFixtureMapping("LX/78u;", "Bty", "LX/IBy;", "LX/IBz;", "LX/IZA;", "LX/Iua;", "LX/ILb;", "LX/1oA;", "LX/0Rt;",
+        qrRow = true, iconFactoryOnBase = true)
+    // 589's second arm64 family, 347826144: IvZ.A00 returning IMb.
+    "LX/5lL;" -> DrawerFixtureMapping("LX/7AY;", "Btz", "LX/ID1;", "LX/ID2;", "LX/IaF;", "LX/IvZ;", "LX/IMb;", "LX/1oA;", "LX/0Rt;",
+        qrRow = true, iconFactoryOnBase = true)
+    // 589's armv7 builds, the same shape: IvJ.A00 returning ILV.
+    "LX/5lV;" -> DrawerFixtureMapping("LX/792;", "Bu4", "LX/IAi;", "LX/IAj;", "LX/IYu;", "LX/IvJ;", "LX/ILV;", "LX/1ob;", "LX/0Rz;",
+        qrRow = true, iconFactoryOnBase = true)
+    // 590's four arm64 builds take the Settings icon from Wpi.A00, which returns its own class again.
+    "LX/AFl;" -> DrawerFixtureMapping("LX/Bam;", "Bxt", "LX/Xsf;", "LX/Xsg;", "LX/TyK;", "LX/XBm;", "LX/Wpi;", "LX/1n0;", "LX/0PP;",
+        qrRow = true)
     else -> error("Unrecorded drawer mapping: $refreshOwner")
 }
 
@@ -222,7 +234,7 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
         drawerField(model.row, name, if (broken == "row-field" && name == "A06") "Ljava/lang/Object;" else rowParams[slot])
     }
     val sectionSource = fixtureMethod("$SETTINGS_SECTION->A00()${model.section}", """
-        sget-object v2, ${model.enums}->${if (broken == "section-kind") "A1Q" else "A1P"}:Ljava/lang/Integer;
+        sget-object v2, ${model.enums}->${if (broken == "section-kind") "A1P" else "A1M"}:Ljava/lang/Integer;
         sget-object v3, ${model.enums}->A01:Ljava/lang/Integer;
         const/4 v1, 0x0
         const/4 v4, 0x0
@@ -296,7 +308,8 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
         fixtureClass(model.dispatcher, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.dispatcher })),
         fixtureClass(model.iconBase, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.iconBase })), fixtureClass(model.glyph, listOf(glyphInitializer(model.glyph)),
             extraFields = listOf(drawerField(model.glyph, "A64", model.glyph, true), drawerField(model.glyph, "A65", model.glyph, true))),
-        fixtureClass(model.enums, extraFields = listOf(drawerField(model.enums, "A1P", FIXTURE_INTEGER, true), drawerField(model.enums, "A01", FIXTURE_INTEGER, true))),
+        fixtureClass(model.enums, extraFields = listOf(drawerField(model.enums, "A1M", FIXTURE_INTEGER, true), drawerField(model.enums, "A1P", FIXTURE_INTEGER, true),
+            drawerField(model.enums, "A01", FIXTURE_INTEGER, true))),
         fixtureClass(FIXTURE_COLOR_TYPE), fixtureClass(FIXTURE_COLOR, interfaces = listOf(FIXTURE_COLOR_TYPE),
             extraFields = listOf(drawerField(FIXTURE_COLOR, "A0A", FIXTURE_COLOR, true))),
         fixtureClass(model.icon, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.icon }) + drawerConstructor(model.icon,

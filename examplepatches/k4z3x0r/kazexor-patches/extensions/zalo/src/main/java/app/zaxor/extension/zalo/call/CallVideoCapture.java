@@ -151,12 +151,8 @@ public final class CallVideoCapture {
 
     // ---- quality ----
 
-    /** Thấp / Chuẩn / Cao: width, height, fps. Bitrates per codec in {@link RecordingCodecs#videoBitRate}. */
-    static final int[][] QUALITIES = {
-        { 480, 854, 15 },
-        { 720, 1280, 20 },
-        { 720, 1280, 30 },
-    };
+    /** Shared video profiles (480p..4K 60fps); see {@link RecordingCodecs#VIDEO_QUALITIES}. */
+    static final int[][] QUALITIES = RecordingCodecs.VIDEO_QUALITIES;
     static final int DEFAULT_QUALITY = RecordingCodecs.DEFAULT_VIDEO_LEVEL;
 
     // ---- session ----
@@ -222,22 +218,23 @@ public final class CallVideoCapture {
     private final Runnable tick = this::tick;
     private final Runnable pauseToast = this::showPauseToast;
 
-    private CallVideoCapture(Context context, PauseTimeline timeline, String peerName, int[] quality, int bitRate,
+    private CallVideoCapture(Context context, PauseTimeline timeline, String peerName, int level, int bitRate,
             String mime, File file, Scene scene) throws IOException {
         this.context = context;
         this.scene = scene;
         this.timeline = timeline;
         this.peerName = peerName == null ? "" : peerName;
-        this.periodMs = Math.max(1, 1000 / quality[2]);
         this.file = file;
         MediaCodec created = MediaCodec.createEncoderByType(mime);
-        int[] size = configure(created, quality, bitRate, mime);
-        if (size == null) {
+        int[] negotiated = configure(created, level, bitRate, mime);
+        if (negotiated == null) {
             created.release();
-            throw new IOException("no supported encoder size for " + quality[0] + "x" + quality[1]);
+            int[] req = QUALITIES[Math.max(0, Math.min(QUALITIES.length - 1, level))];
+            throw new IOException("no supported encoder size for " + req[0] + "x" + req[1] + "@" + req[2]);
         }
-        width = size[0];
-        height = size[1];
+        width = negotiated[0];
+        height = negotiated[1];
+        this.periodMs = Math.max(1, 1000 / negotiated[2]);
         codec = created;
         Surface input = null;
         MediaMuxer output = null;
@@ -267,26 +264,26 @@ public final class CallVideoCapture {
         namePaint.setFakeBoldText(true);
     }
 
-    /** Configures the encoder for the quality, trying a 16-aligned size when the exact one is refused. */
-    private static int[] configure(MediaCodec codec, int[] quality, int bitRate, String mime) {
-        int[][] sizes = {
-            { quality[0], quality[1] },
-            { quality[0] / 16 * 16, quality[1] / 16 * 16 },
-        };
-        for (int[] size : sizes) {
+    /** Configures the encoder using the descending size/fps fallback chain until hardware accepts it. */
+    private static int[] configure(MediaCodec codec, int level, int bitRate, String mime) {
+        int[][] candidates = RecordingCodecs.fallbackChainForLevel(level);
+        for (int[] cand : candidates) {
             try {
                 MediaCodecInfo.VideoCapabilities capabilities =
                     codec.getCodecInfo().getCapabilitiesForType(mime).getVideoCapabilities();
-                if (capabilities != null && !capabilities.isSizeSupported(size[0], size[1])) continue;
-                MediaFormat format = MediaFormat.createVideoFormat(mime, size[0], size[1]);
+                if (capabilities != null && !capabilities.areSizeAndRateSupported(cand[0], cand[1], cand[2])) {
+                    continue;
+                }
+                MediaFormat format = MediaFormat.createVideoFormat(mime, cand[0], cand[1]);
                 format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
                 format.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
-                format.setInteger(MediaFormat.KEY_FRAME_RATE, quality[2]);
+                format.setInteger(MediaFormat.KEY_FRAME_RATE, cand[2]);
                 format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
                 codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-                return size;
+                return cand;
             } catch (RuntimeException failure) {
-                ZaxorLog.w(Patch.CALL_RECORDING, TAG, "encoder refused " + size[0] + "x" + size[1], failure);
+                ZaxorLog.w(Patch.CALL_RECORDING, TAG,
+                    "encoder refused " + cand[0] + "x" + cand[1] + "@" + cand[2], failure);
                 try {
                     codec.reset();
                 } catch (RuntimeException ignored) {
@@ -309,11 +306,16 @@ public final class CallVideoCapture {
     /** Like {@link #start(Context, int, String, String, PauseTimeline)} with another picture ({@code scene}). */
     static CallVideoCapture start(Context context, int quality, String codec, String peerName, PauseTimeline timeline,
             Scene scene) {
-        int level = quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY;
         boolean hevc = RecordingCodecs.HEVC.equals(RecordingCodecs.videoCodec(codec));
         if (hevc && !CodecSupport.canEncodeHevc()) {
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "no H.265 encoder, recording H.264");
             hevc = false;
+        }
+        int level;
+        if (quality == RecordingCodecs.LEVEL_AUTO_MAX) {
+            level = CodecSupport.resolveAutoMaxVideoLevel(context, hevc ? RecordingCodecs.HEVC : RecordingCodecs.AVC);
+        } else {
+            level = quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY;
         }
         if (hevc) {
             CallVideoCapture capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_HEVC, RecordingCodecs.HEVC,
@@ -330,17 +332,16 @@ public final class CallVideoCapture {
 
     private static CallVideoCapture start(Context context, int level, String mime, String codec, String peerName,
             PauseTimeline timeline, Scene scene) {
-        int[] chosen = QUALITIES[level];
         int bitRate = RecordingCodecs.videoBitRate(level, codec);
         File file = null;
         try {
             File dir = new File(context.getCacheDir(), "zaxor_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache dir");
             file = File.createTempFile("video_", ".mp4", dir);
-            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, bitRate, mime, file,
+            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, level, bitRate, mime, file,
                 scene);
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "video start " + RecordingCodecs.videoLabel(codec) + " " + capture.width
-                + "x" + capture.height + " @" + chosen[2] + "fps " + bitRate / 1000 + "kbps");
+                + "x" + capture.height + " @" + (1000 / Math.max(1L, capture.periodMs)) + "fps " + bitRate / 1000 + "kbps");
             MAIN.post(() -> {
                 capture.nextTickAt = SystemClock.uptimeMillis();
                 capture.tick();

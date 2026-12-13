@@ -16,9 +16,10 @@ pluginManagement {
     }
 }
 
-// The Morphe patches plugin 2.2.0 brings the Android Gradle plugin 9.5.3 and kotlin-gradle-plugin
+// The Morphe patches plugin 2.3.0 (renamed software.morphe.patches and published on the Gradle Plugin
+// Portal; app.morphe.patches stops at 2.2.0 on GitHub Packages) brings the Android Gradle plugin 9.5.3 and kotlin-gradle-plugin
 // 2.4.21, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, unsafe deserialization in the Kotlin build
-// cache); 1.3.4 brought 2.4.10, inside it. Gradle 9.9.3 embeds kotlin-stdlib and kotlin-reflect 2.4.21
+// cache); 1.3.4 brought 2.4.10, inside it. Gradle 9.9.4 embeds kotlin-stdlib and kotlin-reflect 2.4.21
 // too, but the Android build tools still ask for older stdlib-jdk7/jdk8, so every org.jetbrains.kotlin
 // request is held to the plugin's 2.4.21. AGP 9.5.3 already runs device tests on Android Test Engine,
 // so the 9.4.1 force plugin 2.1.1's AGP 9.1.0 needed is gone. The same classpath carries Bouncy
@@ -39,7 +40,7 @@ buildscript {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.2.0"
+    id("software.morphe.patches") version "2.3.0"
 }
 
 settings {

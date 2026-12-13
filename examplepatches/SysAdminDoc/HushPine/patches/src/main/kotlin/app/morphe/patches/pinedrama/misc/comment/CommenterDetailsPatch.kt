@@ -73,8 +73,9 @@ internal object CommentReplyLabelFingerprint : Fingerprint(
 )
 
 /**
- * The cell's time and status row (`U8` on 47.1.4). Each of its layouts reads the comment's
- * creation time, formats it and writes it on one of two time views.
+ * The cell's time and status row (`U8` on 47.1.4, `Rd` on 48.2.3). Each of its layouts reads the
+ * comment's creation time, formats it and writes it on a time view. Up to 48.1.5 a second layout
+ * behind a flag wrote the other time view; 48.2.3 has only the one.
  */
 internal object CommentTimeWriteFingerprint : Fingerprint(
     definingClass = COMMENT_CELL,

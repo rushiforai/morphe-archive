@@ -328,6 +328,7 @@ private fun installFloatingMiniplayerMotion(): List<String> {
     val currentRect = MiniplayerOffscreenHandlerFingerprint.matchOrNull()
         ?.instructionMatches?.first()?.fieldReference
     val snapToCorner = MiniplayerSnapToCornerFingerprint.matchOrNull()
+        ?: MiniplayerSnapToCornerModernFingerprint.matchOrNull()
 
     if (currentRect == null || snapToCorner == null) {
         printWarn(

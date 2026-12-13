@@ -116,6 +116,7 @@ def main():
     sub = parser.add_subparsers(dest="mode", required=True)
     patch = sub.add_parser("patch")
     patch.add_argument("logs", type=Path, nargs="+")
+    patch.add_argument("--diagnostics", action="store_true", help="Include compact diagnostic summaries without changing metric validation")
     device = sub.add_parser("device")
     device.add_argument("scenario", choices=["startup", "scroll", "comments"])
     device.add_argument("--component", required=True)
@@ -130,6 +131,9 @@ def main():
                                                     or args.max_regression_percent < 0):
         parser.error("A regression threshold requires --baseline and a finite, nonnegative percentage")
     report = patch_metrics(args.logs) if args.mode == "patch" else device_metrics(args)
+    if args.mode == "patch" and args.diagnostics:
+        from compact_log import summarize as summarize_log
+        report["diagnostics"] = [summarize_log(path) for path in args.logs]
     regressions = []
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())

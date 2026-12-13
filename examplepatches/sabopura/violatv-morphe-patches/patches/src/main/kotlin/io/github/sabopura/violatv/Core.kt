@@ -29,8 +29,8 @@ class TwitchVersion(val version: String, val leftOut: List<Feature> = listOf()) 
  * version and fails when what is left out there differs from [TwitchVersion.leftOut].
  */
 val supportedTwitch = listOf(
+    TwitchVersion("32.4.0"),
     TwitchVersion("32.3.0"),
-    TwitchVersion("32.2.0"),
 )
 
 internal val TWITCH = Compatibility(

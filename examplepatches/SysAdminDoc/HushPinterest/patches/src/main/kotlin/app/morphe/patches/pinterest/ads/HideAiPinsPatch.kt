@@ -245,13 +245,18 @@ internal fun BytecodePatchContext.installAiLabelFirst(getter: Method) {
  * extension, which keeps it, shortens it to "AI" or answers none. So does the label first switch
  * (#48), which has every pin list ask for the label's text and the pin page put it in on the pin's
  * first bind, where stock waits for the pin page's own request, the one that brings the likes.
+ *
+ * Blur AI pins instead keeps the pins those two switches take out and has each pin grid cell ask
+ * first thing in its draw, touch and click ([installBlurCells]), so the cell draws blurred and a tap
+ * shows the pin. A build without such a cell leaves just that switch out.
  */
 @Suppress("unused")
 val hideAiPinsPatch = bytecodePatch(
     name = PATCH,
     description = "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, " +
         "related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls " +
-        "them AI art, or that come from an AI image site. Other AI images still show. Both start off. Turn " +
+        "them AI art, or that come from an AI image site. Other AI images still show. A third leaves those pins in place, " +
+        "blurred, until you tap one. All three start off. Turn " +
         "them on in HushPinterest settings > Feed, where you can also have a labeled pin say just \"AI\" or show no label, " +
         "and have the label show as soon as a pin opens instead of after its likes load.",
 ) {
@@ -264,6 +269,7 @@ val hideAiPinsPatch = bytecodePatch(
         requireStatusMethod("feedAiPins")
         requireStatusMethod("aiLabel")
         requireStatusMethod("aiLabelFirst")
+        requireStatusMethod("blurAiPins")
         if (feedListHoldersHooked == 0) throw PatchException("$PATCH: no list holder was hooked")
         enableCapability("feedAiPins")
         optionalTarget(PATCH, "the AI label choice") {
@@ -273,6 +279,11 @@ val hideAiPinsPatch = bytecodePatch(
         optionalTarget(PATCH, "the AI label with the pin") {
             installAiLabelFirst(aiLabelGetter())
             enableCapability("aiLabelFirst")
+        }
+        // Blur AI pins: the pin grid cell's draw, touch and click ask first, all three or none.
+        optionalTarget(PATCH, "blurred pins") {
+            installBlurCells(blurCells())
+            enableCapability("blurAiPins")
         }
         enableStatus("hideAiPins")
     }

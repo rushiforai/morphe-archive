@@ -32,7 +32,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                 || SettingsStatus.h264PlaybackEnabled || SettingsStatus.playbackSpeedEnabled
                 || SettingsStatus.autoAdvanceEnabled || SettingsStatus.videoFitEnabled
                 || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.stopVideoLoopingEnabled
-                || SettingsStatus.keepPulledSoundsEnabled
+                || SettingsStatus.keepPulledSoundsEnabled || SettingsStatus.cleanFullScreenEnabled
                 || SettingsStatus.landscapeEpisodesEnabled || SettingsStatus.subtitleDubPreferenceEnabled
                 || SettingsStatus.backgroundPlayEnabled
                 || SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled || SettingsStatus.resumeVideoAfterScrollEnabled;
@@ -144,7 +144,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         // How the player itself behaves: the bar, the frame, the sound and what happens when you
         // leave. The bar rows were on App and the frame rows under Quality, which they aren't.
         if (SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled
-                || SettingsStatus.videoFitEnabled
+                || SettingsStatus.videoFitEnabled || SettingsStatus.cleanFullScreenEnabled
                 || SettingsStatus.keepPulledSoundsEnabled || SettingsStatus.backgroundPlayEnabled) {
             addPreference(new SectionHeadingPreference(context, "Player"));
         }
@@ -243,6 +243,13 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             });
             addPreference(fit);
             addPreference(fill);
+        }
+        if (SettingsStatus.cleanFullScreenEnabled) {
+            addPreference(new TogglePreference(context, "Clean full screen",
+                    "In full screen, hides the countdown to the next video and the title over "
+                            + "each new episode. In clear display, the bottom bar shows only after "
+                            + "a tap on the video, and Android's status and navigation bars hide.",
+                    Settings.CLEAN_FULL_SCREEN));
         }
         if (SettingsStatus.keepPulledSoundsEnabled) {
             addPreference(new TogglePreference(context, "Play sounds PineDrama pulled",

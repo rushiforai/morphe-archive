@@ -9,10 +9,15 @@
 package app.zaxor.extension.zalo.messages;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.os.SystemClock;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -38,15 +43,19 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
  */
 public final class NotificationRules {
     private static final String TAG = "NotificationRules";
+    public static final String RADAR_CHANNEL_ID = "zaxor_keyword_radar";
     public static final int MAX_RULES_PER_LIST = 100;
     public static final int MAX_RULE_LENGTH = 120;
     private static final int MAX_JSON_LENGTH = 65_536;
     private static final int MAX_NOTIFICATION_TEXT_CHARS = 2048;
+    private static final long RADAR_DEDUP_MS = 3_000L;
 
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern FORMAT_CHARS = Pattern.compile("\\p{Cf}+");
 
     private static volatile RuleSet cachedRules;
+    private static volatile String lastRadarSignature = "";
+    private static volatile long lastRadarAlertUptimeMs = 0L;
 
     private NotificationRules() { }
 
@@ -55,30 +64,42 @@ public final class NotificationRules {
         public final List<String> allowKeywords;
         public final List<String> blockSenders;
         public final List<String> allowSenders;
+        /** Muted-Group Keyword Radar: urgent keywords that break through quiet/muted notifications. */
+        public final List<String> radarKeywords;
         final List<String> normBlockKeywords;
         final List<String> normAllowKeywords;
         final List<String> normBlockSenders;
         final List<String> normAllowSenders;
+        final List<String> normRadarKeywords;
 
         public RuleSet(List<String> blockKeywords, List<String> allowKeywords,
                 List<String> blockSenders, List<String> allowSenders) {
+            this(blockKeywords, allowKeywords, blockSenders, allowSenders, Collections.emptyList());
+        }
+
+        public RuleSet(List<String> blockKeywords, List<String> allowKeywords,
+                List<String> blockSenders, List<String> allowSenders,
+                List<String> radarKeywords) {
             this.blockKeywords = sanitizeList(blockKeywords);
             this.allowKeywords = sanitizeList(allowKeywords);
             this.blockSenders = sanitizeList(blockSenders);
             this.allowSenders = sanitizeList(allowSenders);
+            this.radarKeywords = sanitizeList(radarKeywords);
             this.normBlockKeywords = preNormalize(this.blockKeywords);
             this.normAllowKeywords = preNormalize(this.allowKeywords);
             this.normBlockSenders = preNormalize(this.blockSenders);
             this.normAllowSenders = preNormalize(this.allowSenders);
+            this.normRadarKeywords = preNormalize(this.radarKeywords);
         }
 
         public static RuleSet empty() {
             return new RuleSet(Collections.emptyList(), Collections.emptyList(),
-                Collections.emptyList(), Collections.emptyList());
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         }
 
         public int totalCount() {
-            return blockKeywords.size() + allowKeywords.size() + blockSenders.size() + allowSenders.size();
+            return blockKeywords.size() + allowKeywords.size()
+                + blockSenders.size() + allowSenders.size() + radarKeywords.size();
         }
     }
 
@@ -157,6 +178,9 @@ public final class NotificationRules {
         root.put("ak", safe.allowKeywords);
         root.put("bs", safe.blockSenders);
         root.put("as", safe.allowSenders);
+        if (!safe.radarKeywords.isEmpty()) {
+            root.put("rk", safe.radarKeywords);
+        }
         return SimpleJson.stringify(root, false);
     }
 
@@ -169,7 +193,8 @@ public final class NotificationRules {
                 extractStringList(root.get("bk")),
                 extractStringList(root.get("ak")),
                 extractStringList(root.get("bs")),
-                extractStringList(root.get("as"))
+                extractStringList(root.get("as")),
+                extractStringList(root.get("rk"))
             );
         } catch (SimpleJson.ParseException | RuntimeException ignored) {
             return RuleSet.empty();
@@ -236,23 +261,35 @@ public final class NotificationRules {
         return false;
     }
 
+    /**
+     * Pure Muted-Group Keyword Radar matcher: returns the original display keyword if the
+     * notification title/body contains any urgent radar keyword (Vietnamese diacritic-insensitive),
+     * or {@code null} otherwise.
+     */
+    public static String matchRadarKeyword(String senderOrTitle, String body, RuleSet rules) {
+        if (rules == null || rules.normRadarKeywords.isEmpty()) return null;
+        String normCombined = normalize((senderOrTitle == null ? "" : senderOrTitle) + " " + (body == null ? "" : body));
+        if (normCombined.isEmpty()) return null;
+        int n = Math.min(rules.normRadarKeywords.size(), rules.radarKeywords.size());
+        for (int i = 0; i < n; i++) {
+            String normKw = rules.normRadarKeywords.get(i);
+            if (!normKw.isEmpty() && normCombined.contains(normKw)) {
+                return rules.radarKeywords.get(i);
+            }
+        }
+        return null;
+    }
+
     /** Hooked at entry of Zalo's central notification poster (in finalize -> runs before Cooldown & History). */
     public static boolean shouldBlockNotification(int notificationId, Notification notification) {
         try {
             if (notification == null) return false;
+            if (Build.VERSION.SDK_INT >= 26 && RADAR_CHANNEL_ID.equals(notification.getChannelId())) {
+                return false;
+            }
             Context context = ZaloEnv.appContext(Patch.NOTIFICATION_RULES);
             boolean protectedCall = isProtectedCallOrForeground(notification);
             if (protectedCall) return false;
-
-            // Exclusive KazeXor Work-Hours Quiet Schedule & VIP Bypass check (runs before keyword rules).
-            if (ZaloWorkQuietSchedule.shouldSilenceNotification(context, notificationId, notification, false)) {
-                return true;
-            }
-
-            if (!isEnabled(context)) return false;
-
-            RuleSet rules = load(context);
-            if (rules.normBlockKeywords.isEmpty() && rules.normBlockSenders.isEmpty()) return false;
 
             Bundle extras = notification.extras;
             String title = extractCharSeq(extras, Notification.EXTRA_TITLE);
@@ -262,6 +299,21 @@ public final class NotificationRules {
                 ? (title + " " + convTitle) : title;
             String body = extractBody(extras);
 
+            RuleSet rules = isEnabled(context) ? load(context) : RuleSet.empty();
+            String radarHit = matchRadarKeyword(sender, body, rules);
+            if (radarHit != null) {
+                postKeywordRadarAlert(context, radarHit, title, body);
+                return false;
+            }
+
+            // Exclusive KazeXor Work-Hours Quiet Schedule & VIP Bypass check (runs before keyword rules).
+            if (ZaloWorkQuietSchedule.shouldSilenceNotification(context, notificationId, notification, false)) {
+                return true;
+            }
+
+            if (!isEnabled(context)) return false;
+            if (rules.normBlockKeywords.isEmpty() && rules.normBlockSenders.isEmpty()) return false;
+
             boolean blocked = shouldBlock(sender, body, rules, false);
             if (blocked) {
                 ZaxorLog.i(Patch.NOTIFICATION_RULES, TAG, "blocked notification id=" + notificationId);
@@ -270,6 +322,62 @@ public final class NotificationRules {
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.NOTIFICATION_RULES, TAG, "shouldBlockNotification failed", failure);
             return false;
+        }
+    }
+
+    private static void postKeywordRadarAlert(Context context, String keyword, String senderTitle, String body) {
+        if (context == null || keyword == null || keyword.isEmpty()) return;
+        try {
+            long now = SystemClock.uptimeMillis();
+            String sig = normalize(senderTitle) + "|" + normalize(keyword);
+            if (sig.equals(lastRadarSignature) && (now - lastRadarAlertUptimeMs) < RADAR_DEDUP_MS) {
+                return;
+            }
+            lastRadarSignature = sig;
+            lastRadarAlertUptimeMs = now;
+
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            boolean vi = ZaloEnv.isVietnamese(Patch.NOTIFICATION_RULES, context);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = nm.getNotificationChannel(RADAR_CHANNEL_ID);
+                if (ch == null) {
+                    ch = new NotificationChannel(
+                        RADAR_CHANNEL_ID,
+                        vi ? "Radar từ khóa khẩn cấp (Zalo Aurora)" : "Urgent Keyword Radar (Zalo Aurora)",
+                        NotificationManager.IMPORTANCE_HIGH);
+                    ch.enableVibration(true);
+                    ch.setDescription(vi
+                        ? "Báo khẩn khi tin nhắn chứa từ khóa quan trọng (vượt nhóm tắt chuông)"
+                        : "High-priority alerts when messages match urgent radar keywords");
+                    nm.createNotificationChannel(ch);
+                }
+            }
+            Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            PendingIntent pi = null;
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                pi = PendingIntent.getActivity(context, 0x5A52, launch, piFlags);
+            }
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(context, RADAR_CHANNEL_ID)
+                : new Notification.Builder(context);
+            String header = "Radar [" + keyword + "]"
+                + (senderTitle != null && !senderTitle.isEmpty() ? (" · " + senderTitle) : "");
+            String preview = body == null ? "" : (body.length() > 160 ? body.substring(0, 160) + "…" : body);
+            int smallIcon = context.getApplicationInfo().icon;
+            b.setSmallIcon(smallIcon != 0 ? smallIcon : android.R.drawable.ic_dialog_info)
+                .setContentTitle(header)
+                .setContentText(preview)
+                .setAutoCancel(true);
+            if (pi != null) b.setContentIntent(pi);
+            int alertId = 0x5A520000 | (sig.hashCode() & 0x7FFF);
+            nm.notify(alertId, b.build());
+            ZaxorLog.i(Patch.NOTIFICATION_RULES, TAG, "keyword radar alert fired");
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.NOTIFICATION_RULES, TAG, "keyword radar alert failed", failure);
         }
     }
 

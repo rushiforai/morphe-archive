@@ -28,6 +28,9 @@ private const val MENU = "LX/Idm;"
 private const val ICON = "LX/1hJ;"
 private const val HANDLER = "LX/Jlk;"
 private const val BUILDER = "LX/JgG;->onClick(Landroid/view/View;)V"
+/** Where 589's onClick hands the tap, with the case it picked. */
+private const val MERGED_BUILDER = "LX/JgG;->A02(LX/JgG;Landroid/view/View;I)V"
+private const val SWAPPED_BUILDER = "LX/JgG;->A01(Landroid/view/View;LX/JgG;I)V"
 private const val LABEL_OF = "LX/CW2;->A0w(Landroidx/fragment/app/Fragment;I)Ljava/lang/String;"
 private const val ADD_ITEM = "$FRAGMENT->A0f($ICON$FRAGMENT${MENU}Ljava/lang/String;I)V"
 private const val CONTROLLER = "$FRAGMENT->A0D($FRAGMENT)LX/JQP;"
@@ -218,6 +221,31 @@ class SaveStoriesTest {
         rejects(body.replace("return-void", "new-instance v1, $HANDLER\ninvoke-direct {v1, v6}, $HANDLER-><init>($FRAGMENT)V\n" +
             "invoke-virtual {v5, v1}, LX/Ntp;->A0P(LX/Q2E;)V\nreturn-void"))
         assertFailsWith<PatchException> { fixtureMethod("LX/JgG;->A01(Landroid/view/View;)V", body, registers = 16).validateStorySave() }
+    }
+
+    // 589 moves the button's body out of onClick into a static (owner, View, int) method onClick hands the tap to.
+    @Test fun a589MenuInTheMethodOnClickHandsTheTapToReadsTheSame() {
+        val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val method = fixtureMethod(MERGED_BUILDER, builderBody(), registers = 16, flags = static)
+        assertTrue(method.isStoryMenuBuilderShape())
+        val save = method.validateStorySave()
+        assertEquals(listOf(14, 6, 5), listOf(save.others, save.fragment, save.menu))
+        method.injectStorySave(save)
+        val code = method.implementation!!.instructions.toList()
+        assertEquals("LX/JgG;->$STORY_SAVE_HELPER($FRAGMENT$MENU)V", reference(code[14]))
+        assertEquals(listOf(6, 5), args(code[14]))
+        // The same method as an instance one, or a static one taking another class, isn't it.
+        assertFailsWith<PatchException> { fixtureMethod(MERGED_BUILDER, builderBody(), registers = 16).validateStorySave() }
+        assertFailsWith<PatchException> {
+            fixtureMethod(MERGED_BUILDER.replace("A02(LX/JgG;", "A02(LX/Other;"), builderBody(), registers = 16, flags = static).validateStorySave()
+        }
+        // 347826144 hands the view first and the owner second. The menu reads the same; another class there still isn't it.
+        val swapped = fixtureMethod(SWAPPED_BUILDER, builderBody(), registers = 16, flags = static)
+        assertTrue(swapped.isStoryMenuBuilderShape())
+        assertEquals(listOf(14, 6, 5), swapped.validateStorySave().let { listOf(it.others, it.fragment, it.menu) })
+        assertFailsWith<PatchException> {
+            fixtureMethod(SWAPPED_BUILDER.replace("View;LX/JgG;", "View;LX/Other;"), builderBody(), registers = 16, flags = static).validateStorySave()
+        }
     }
 
     @Test fun a587MenuAsksTheCardsControllerAndTheHelperAsksTheSame() {

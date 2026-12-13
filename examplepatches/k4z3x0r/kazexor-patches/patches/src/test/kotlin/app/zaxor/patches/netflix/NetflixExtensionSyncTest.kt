@@ -263,8 +263,9 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.STORAGE_ARTWORK_CLEANER,
             NetflixFeatureId.NF_HIGH_CONTRAST_SUBTITLE_BOX,
             NetflixFeatureId.NF_THERMAL_PLAYBACK_GOVERNOR,
+            NetflixFeatureId.EXPERIMENTS_FLAG_LAB,
         )
-        assertEquals(70, kotlinIds.size)
+        assertEquals(71, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")

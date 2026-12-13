@@ -1,4 +1,4 @@
-import com.android.tools.r8.CompilationMode
+﻿import com.android.tools.r8.CompilationMode
 import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
@@ -15,7 +15,7 @@ group = "app.zaxor.patches"
 patches {
     about {
         name = "KazeXor Patches"
-        description = "Non-root Android patch bundle compatible with Morphe (5 apps: Zalo, Locket Widget, Netflix, Google Photos, and Google Maps)"
+        description = "Non-root Android patch bundle compatible with Morphe (Messenger, Netflix, Locket Widget, Zalo, Google Maps, Spotify, Google Photos, and Instagram)"
         source = "https://github.com/K4Z3X0R/kazexor-patches"
         author = "K4Z3X0R"
         contact = "https://github.com/K4Z3X0R/kazexor-patches/issues"

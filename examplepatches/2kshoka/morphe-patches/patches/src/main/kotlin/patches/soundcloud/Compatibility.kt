@@ -15,3 +15,6 @@ internal val soundcloud = Compatibility(
 // original-input guard pins package, version, build and signer and deliberately does not
 // reject a manifest minimum-SDK difference between such variants.
 internal val originalInput = patches.shared.originalInput(soundcloud)
+internal const val INTERFACE = "Interface"
+internal const val PLAYBACK = "Playback & Features"
+internal const val PRIVACY = "Ads & Privacy"

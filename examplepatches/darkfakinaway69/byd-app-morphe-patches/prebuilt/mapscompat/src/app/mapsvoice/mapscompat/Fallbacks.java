@@ -105,46 +105,75 @@ final class Fallbacks {
      * WindowInsets.getInsets(types) from Android 10's insets, the way AndroidX's WindowInsetsCompat does it there: the
      * status bar is the top of the system window insets, the navigation bar the rest, the keyboard what the bottom
      * has beyond the stable navigation bar.
+     *
+     * AndroidX compares with the root view's stable insets; this only has the insets Maps was given, and insets that
+     * Maps' views rebuild on the way down can lack stable insets. They count only when present: with a missing stable
+     * bottom the navigation bar came out 0 (Maps laid out its whole screen under the head unit's bottom bar) and the
+     * keyboard as the bar's height. Ported from fangkampanat's ApiCompat
+     * (https://github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0); thanks.
      */
     static Insets insets(WindowInsets insets, int types, boolean ignoringVisibility) {
         Insets result = Insets.NONE;
-        Insets system = ignoringVisibility ? insets.getStableInsets() : insets.getSystemWindowInsets();
-        Insets stable = insets.getStableInsets();
-        if ((types & STATUS_BARS) != 0) result = Insets.max(result, Insets.of(0, system.top, 0, 0));
-        if ((types & NAVIGATION_BARS) != 0) {
-            int bottom = ignoringVisibility ? stable.bottom : Math.min(system.bottom, stable.bottom);
-            result = Insets.max(result, Insets.of(system.left, 0, system.right, bottom));
+        for (int type = STATUS_BARS; type <= DISPLAY_CUTOUT; type <<= 1) {
+            if ((types & type) != 0) result = Insets.max(result, insetsFor(insets, type, ignoringVisibility));
         }
-        if ((types & IME) != 0 && !ignoringVisibility) {
-            int keyboard = insets.getSystemWindowInsetBottom() - stable.bottom;
-            if (keyboard > 0) result = Insets.max(result, Insets.of(0, 0, 0, insets.getSystemWindowInsetBottom()));
-        }
-        if ((types & SYSTEM_GESTURES) != 0) result = Insets.max(result, insets.getSystemGestureInsets());
-        if ((types & MANDATORY_SYSTEM_GESTURES) != 0) result = Insets.max(result, insets.getMandatorySystemGestureInsets());
-        if ((types & TAPPABLE_ELEMENT) != 0) result = Insets.max(result, insets.getTappableElementInsets());
-        if ((types & DISPLAY_CUTOUT) != 0) {
-            DisplayCutout cutout = insets.getDisplayCutout();
-            if (cutout != null) {
-                result = Insets.max(result, Insets.of(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
-                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom()));
-            }
-        }
-        // CAPTION_BAR: Android 10 has none.
         return result;
     }
 
-    static boolean isVisible(WindowInsets insets, int types) {
-        if ((types & IME) != 0) {
-            return insets.getSystemWindowInsetBottom() - insets.getStableInsetBottom() > 0;
+    private static Insets insetsFor(WindowInsets insets, int type, boolean ignoringVisibility) {
+        Insets system = insets.getSystemWindowInsets();
+        Insets stable = insets.hasStableInsets() ? insets.getStableInsets() : null;
+        switch (type) {
+            case STATUS_BARS: {
+                int top = ignoringVisibility && stable != null ? Math.max(stable.top, system.top) : system.top;
+                return Insets.of(0, top, 0, 0);
+            }
+            case NAVIGATION_BARS:
+                if (stable == null) return Insets.of(system.left, 0, system.right, system.bottom);
+                if (ignoringVisibility) return Insets.of(stable.left, 0, stable.right, stable.bottom);
+                return Insets.of(system.left, 0, system.right, Math.min(system.bottom, stable.bottom));
+            case IME: {
+                // Without a stable bottom the keyboard and the navigation bar can't be told apart. Android has no
+                // largest keyboard size, so ignoring visibility gives none.
+                if (stable == null || ignoringVisibility) return Insets.NONE;
+                int bottom = system.bottom - stable.bottom;
+                return bottom > 0 ? Insets.of(0, 0, 0, bottom) : Insets.NONE;
+            }
+            case SYSTEM_GESTURES:
+                return insets.getSystemGestureInsets();
+            case MANDATORY_SYSTEM_GESTURES:
+                return insets.getMandatorySystemGestureInsets();
+            case TAPPABLE_ELEMENT:
+                return insets.getTappableElementInsets();
+            case DISPLAY_CUTOUT: {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout == null) return Insets.NONE;
+                return Insets.of(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
+                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
+            }
+            default:   // CAPTION_BAR: Android 10 has none.
+                return Insets.NONE;
         }
-        return !insets(insets, types & ~IME, false).equals(Insets.NONE);
+    }
+
+    /** WindowInsets.isVisible(types): every asked type is there (gesture and tappable areas always count as shown). */
+    static boolean isVisible(WindowInsets insets, int types) {
+        for (int type = STATUS_BARS; type <= DISPLAY_CUTOUT; type <<= 1) {
+            if ((types & type) == 0) continue;
+            if (type == SYSTEM_GESTURES || type == MANDATORY_SYSTEM_GESTURES || type == TAPPABLE_ELEMENT) continue;
+            if (insetsFor(insets, type, false).equals(Insets.NONE)) return false;
+        }
+        return true;
     }
 
     static WindowInsets consumedInsets() {
         return new WindowInsets.Builder().build().consumeDisplayCutout().consumeStableInsets().consumeSystemWindowInsets();
     }
 
-    /** Window.setDecorFitsSystemWindows on Android 10: the matching system UI flags, as AndroidX's WindowCompat sets. */
+    /**
+     * Window.setDecorFitsSystemWindows on Android 10: the matching system UI flags, as AndroidX's WindowCompat sets.
+     * Maps then draws under the bars and keeps its buttons and cards clear of them by their insets (see {@link #insets}).
+     */
     static void setDecorFitsSystemWindows(Window window, boolean fits) {
         View decor = window.getDecorView();
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

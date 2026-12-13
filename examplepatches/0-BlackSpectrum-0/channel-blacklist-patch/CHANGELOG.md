@@ -1,3 +1,9 @@
+## [2.13.1](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.13.0...v2.13.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Show the like count of the feed cards reliably, never a count of 0, and remove the three dot button of every card of the layout ([5e34013](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/5e34013ee0675ed17872a56c1b87384cc71bc18b))
+
 ## [2.13.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.12.0...v2.13.0) (2026-12-12)
 
 ### ✨ New Features

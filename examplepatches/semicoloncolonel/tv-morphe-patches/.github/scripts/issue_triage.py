@@ -49,8 +49,7 @@ DEFAULT_BUILD = os.environ.get("TRIAGE_DEFAULT_BUILD", "")
 # sets it; this repository leaves it empty.
 TV_REPO = os.environ.get("TRIAGE_TV_REPO", "")
 # A heading that only one form has, which tells the forms apart.
-FORM_MARKERS = {"Morphe Manager's message": "0-version-or-build.yml", "What happened": "1-bug-report.yml", "What could be better": "2-enhancement.yml",
-                "What the patch should do": "3-new-app-or-patch.yml", "Topic": "4-something-else.yml"}
+FORM_MARKERS = {"Morphe Manager's message": "0-version-or-build.yml", "What happened": "1-bug-report.yml"}
 ATTACHMENT = re.compile(r"https://github\.com/(?:user-attachments/assets|user-attachments/files|[^/\s]+/[^/\s]+/assets)/|"
                         r"https://user-images\.githubusercontent\.com/|https://private-user-images\.githubusercontent\.com/")
 CRASH = re.compile(r"FATAL EXCEPTION|^\s*at [\w$.<>]+\(|\b(?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)\b", re.M)

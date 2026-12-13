@@ -31,6 +31,7 @@ import android.preference.PreferenceManager;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.StaticLayout;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
 import android.util.TypedValue;
 import android.view.Display;
@@ -70,6 +71,8 @@ public final class GboardM3Helper {
     public static final String KEY_UI_STYLE_MODE = "ui_style_mode_v220_b3";
     public static final String UI_STYLE_LIQUID_GLASS = "liquid_glass";
     public static final String UI_STYLE_CLASSIC = "classic";
+    public static final String UI_STYLE_NOTHING = "nothing";
+    public static final String UI_STYLE_GLASSMORPHISM = "glassmorphism";
     private static final String PREF_BOARD_UI = "gboard_pro_board_ui_prefs";
     private static final String KEY_AMOLED_BLACK = "amoled_black_enabled";
     private static final String KEY_PRIVACY_DEFAULTS_MIGRATED = "privacy_defaults_off_v215";
@@ -133,7 +136,10 @@ public final class GboardM3Helper {
         }
 
         public static Palette forContext(Context context) {
-            boolean liquidGlass = context != null && isLiquidGlassUiEnabled(context);
+            String uiStyle = getUiStyleMode(context);
+            boolean liquidGlass = UI_STYLE_LIQUID_GLASS.equals(uiStyle);
+            boolean nothingUi = UI_STYLE_NOTHING.equals(uiStyle);
+            boolean glassUi = UI_STYLE_GLASSMORPHISM.equals(uiStyle);
             boolean amoled = context != null && isAmoledBlackEnabled(context);
             boolean night = false;
             int uiMode = 0;
@@ -143,19 +149,84 @@ public final class GboardM3Helper {
                 night = (uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             }
             String selectedTheme = getSelectedThemeKey(context);
-            String cacheKey = liquidGlass + "|" + amoled + "|" + night + "|" + uiMode + "|" + selectedTheme;
+            String cacheKey = uiStyle + "|" + amoled + "|" + night + "|" + uiMode + "|" + selectedTheme;
             Palette cachedPalette = sCachedPalette;
             if (cachedPalette != null && cacheKey.equals(sCachedPaletteKey)) {
                 return cachedPalette;
             }
-            Palette resolved = computePalette(context, liquidGlass, amoled, night, selectedTheme);
+            Palette resolved = computePalette(context, uiStyle, liquidGlass, nothingUi, glassUi, amoled, night, selectedTheme);
             sCachedPalette = resolved;
             sCachedPaletteKey = cacheKey;
             return resolved;
         }
 
-        private static Palette computePalette(Context context, boolean liquidGlass, boolean amoled,
+        private static Palette computePalette(Context context, String uiStyle, boolean liquidGlass,
+                                              boolean nothingUi, boolean glassUi, boolean amoled,
                                               boolean night, String selectedTheme) {
+            if (glassUi) {
+                int accent = night ? 0xFF9BE800 : 0xFF3E7B00;
+                int accentContainer = night ? 0xB82D4200 : 0xC8D4FF88;
+                int onAccentContainer = night ? 0xFFE8FFB8 : 0xFF122208;
+                if (Build.VERSION.SDK_INT >= 31 && context != null) {
+                    try {
+                        accent = context.getColor(night
+                                ? android.R.color.system_accent1_200
+                                : android.R.color.system_accent1_600);
+                        accentContainer = blendAlpha(context.getColor(night
+                                ? android.R.color.system_accent1_800
+                                : android.R.color.system_accent1_100), night ? 0.72f : 0.78f);
+                        onAccentContainer = context.getColor(night
+                                ? android.R.color.system_neutral1_50
+                                : android.R.color.system_neutral1_900);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (night) {
+                    return new Palette(
+                            0xFF101316,
+                            0x24FFFFFF,
+                            0x1EFFFFFF,
+                            0x42FFFFFF,
+                            0xFFF4F6FA,
+                            0xFFB8C0CC,
+                            accent,
+                            accentContainer,
+                            onAccentContainer,
+                            blendAlpha(accent, 0.24f),
+                            true
+                    );
+                } else {
+                    return new Palette(
+                            0xFFEAF0EC,
+                            0x9EFFFFFF,
+                            0x7CFFFFFF,
+                            0xCCFFFFFF,
+                            0xFF161C18,
+                            0xFF4D5852,
+                            accent,
+                            accentContainer,
+                            onAccentContainer,
+                            blendAlpha(accent, 0.18f),
+                            false
+                    );
+                }
+            }
+            if (nothingUi) {
+                return new Palette(
+                        amoled ? 0xFF000000 : 0xFF121214, // Pure OLED Black only when AMOLED is ON; matte charcoal otherwise
+                        amoled ? 0xFF111113 : 0xFF1B1B1F, // Charcoal Nothing surface card
+                        amoled ? 0xFF1A1A1D : 0xFF25252A, // Elevated dark pill/input
+                        amoled ? 0xFF2C2C30 : 0xFF333339, // Crisp 1dp hairline border
+                        0xFFFFFFFF, // Pure white primary text
+                        0xFF9A9AA0, // Cool neutral secondary text
+                        0xFFE82226, // Signature Nothing Red accent
+                        0xFF2B1012, // Dark red container
+                        0xFFFFFFFF, // White on container
+                        0x33E82226, // Red ripple
+                        true,
+                        amoled
+                );
+            }
             if (amoled) {
                 if (!liquidGlass) {
                     int accent = 0xFFA8C7FA;
@@ -291,13 +362,13 @@ public final class GboardM3Helper {
                     int neu900 = context.getColor(android.R.color.system_neutral1_900);
                     if (!liquidGlass) {
                         if (night) {
-                            int winBg = blendColor(0xFF121316, neu900, 0.55f);
-                            int surf = blendColor(0xFF1E2025, neu800, 0.55f);
-                            int surfAlt = blendColor(0xFF282B32, neu800, 0.35f);
+                            int winBg = blendColor(blendColor(0xFF111311, neu900, 0.55f), acc800, 0.08f);
+                            int surf = blendColor(blendColor(0xFF1B1F19, neu800, 0.50f), acc800, 0.16f);
+                            int surfAlt = blendColor(blendColor(0xFF252B22, neu800, 0.40f), acc800, 0.22f);
                             int txtPri = blendColor(0xFFE5E4E9, neu50, 0.55f);
                             int txtSec = blendColor(0xFFC4C6D0, neu100, 0.35f);
                             return new Palette(
-                                    winBg, surf, surfAlt, 0x1FFFFFFF,
+                                    winBg, surf, surfAlt, blendAlpha(acc200, 0.12f),
                                     txtPri, txtSec, acc200, acc800,
                                     neu50, blendAlpha(acc200, 0.18f), true
                             );
@@ -454,11 +525,11 @@ public final class GboardM3Helper {
         return result;
     }
 
-    public static boolean isLiquidGlassUiEnabled(Context context) {
-        if (context == null) return false;
+    public static String getUiStyleMode(Context context) {
+        if (context == null) return UI_STYLE_CLASSIC;
         String cached = sCachedUiStyleMode;
         if (cached != null) {
-            return UI_STYLE_LIQUID_GLASS.equals(cached);
+            return cached;
         }
         String resolved = null;
         try {
@@ -496,16 +567,58 @@ public final class GboardM3Helper {
             } catch (Throwable ignored) {
             }
         }
-        if (resolved == null) {
+        if (!UI_STYLE_LIQUID_GLASS.equals(resolved)
+                && !UI_STYLE_NOTHING.equals(resolved)
+                && !UI_STYLE_GLASSMORPHISM.equals(resolved)) {
             resolved = UI_STYLE_CLASSIC;
         }
         sCachedUiStyleMode = resolved;
-        return UI_STYLE_LIQUID_GLASS.equals(resolved);
+        return resolved;
+    }
+
+    public static boolean isLiquidGlassUiEnabled(Context context) {
+        return UI_STYLE_LIQUID_GLASS.equals(getUiStyleMode(context));
+    }
+
+    public static boolean isNothingUiEnabled(Context context) {
+        return UI_STYLE_NOTHING.equals(getUiStyleMode(context));
+    }
+
+    public static boolean isGlassmorphismUiEnabled(Context context) {
+        return UI_STYLE_GLASSMORPHISM.equals(getUiStyleMode(context));
+    }
+
+    public static boolean isM3EClassicUiEnabled(Context context) {
+        return UI_STYLE_CLASSIC.equals(getUiStyleMode(context));
+    }
+
+    public static boolean isCustomUiStyleActive(Context context) {
+        String mode = getUiStyleMode(context);
+        return UI_STYLE_LIQUID_GLASS.equals(mode)
+                || UI_STYLE_NOTHING.equals(mode)
+                || UI_STYLE_GLASSMORPHISM.equals(mode);
+    }
+
+    public static String getActiveUiDisplayName(Context context) {
+        String mode = getUiStyleMode(context);
+        if (UI_STYLE_LIQUID_GLASS.equals(mode)) return "3D Liquid Glass UI";
+        if (UI_STYLE_NOTHING.equals(mode)) return "Nothing UI";
+        if (UI_STYLE_GLASSMORPHISM.equals(mode)) return "Glassmorphism";
+        return "Material 3 Expressive (Default)";
     }
 
     public static void setLiquidGlassUiEnabled(Context context, boolean enabled) {
+        setUiStyleMode(context, enabled ? UI_STYLE_LIQUID_GLASS : UI_STYLE_CLASSIC);
+    }
+
+    public static void setUiStyleMode(Context context, String mode) {
         if (context == null) return;
-        String modeValue = enabled ? UI_STYLE_LIQUID_GLASS : UI_STYLE_CLASSIC;
+        String modeValue = UI_STYLE_CLASSIC;
+        if (UI_STYLE_LIQUID_GLASS.equals(mode)
+                || UI_STYLE_NOTHING.equals(mode)
+                || UI_STYLE_GLASSMORPHISM.equals(mode)) {
+            modeValue = mode;
+        }
         sCachedUiStyleMode = modeValue;
         sCachedPalette = null;
         sCachedPaletteKey = null;
@@ -1416,6 +1529,635 @@ public final class GboardM3Helper {
     }
 
     // =========================================================================
+    // Nothing UI Switch Drawables (Nothing Red ON, Dark Outlined OFF)
+    // =========================================================================
+
+    public static Drawable createNothingSwitchTrackDrawable(Context context) {
+        return new NothingSwitchTrackDrawable(context);
+    }
+
+    public static Drawable createNothingSwitchThumbDrawable(Context context) {
+        return new NothingSwitchThumbDrawable(context);
+    }
+
+    private static final class NothingSwitchTrackDrawable extends Drawable {
+        private final Context context;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private boolean isChecked = false;
+        private boolean isEnabled = true;
+
+        NothingSwitchTrackDrawable(Context context) {
+            this.context = context;
+            fillPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override public boolean isStateful() { return true; }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            boolean checked = false;
+            boolean enabled = false;
+            for (int s : state) {
+                if (s == android.R.attr.state_checked) checked = true;
+                if (s == android.R.attr.state_enabled) enabled = true;
+            }
+            if (isChecked != checked || isEnabled != enabled) {
+                isChecked = checked;
+                isEnabled = enabled;
+                invalidateSelf();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.width() <= 0 || bounds.height() <= 0) return;
+            float d = context.getResources().getDisplayMetrics().density;
+            float strokeW = 1.6f * d;
+            rect.set(bounds.left + strokeW * 0.5f, bounds.top + strokeW * 0.5f,
+                    bounds.right - strokeW * 0.5f, bounds.bottom - strokeW * 0.5f);
+            float radius = rect.height() / 2f;
+            if (isChecked) {
+                int red = isEnabled ? 0xFFE82226 : blendAlpha(0xFFE82226, 0.45f);
+                fillPaint.setColor(red);
+                canvas.drawRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom,
+                        bounds.height() / 2f, bounds.height() / 2f, fillPaint);
+            } else {
+                fillPaint.setColor(0xFF1A1A1D);
+                canvas.drawRoundRect(rect, radius, radius, fillPaint);
+                strokePaint.setStrokeWidth(strokeW);
+                strokePaint.setColor(isEnabled ? 0xFF787880 : 0xFF44444A);
+                canvas.drawRoundRect(rect, radius, radius, strokePaint);
+            }
+        }
+
+        @Override public int getIntrinsicWidth() { return dp(context, 52); }
+        @Override public int getIntrinsicHeight() { return dp(context, 28); }
+        @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); strokePaint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter colorFilter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static final class NothingSwitchThumbDrawable extends Drawable {
+        private final Context context;
+        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean isChecked = false;
+        private boolean isEnabled = true;
+
+        NothingSwitchThumbDrawable(Context context) {
+            this.context = context;
+            thumbPaint.setStyle(Paint.Style.FILL);
+        }
+
+        @Override public boolean isStateful() { return true; }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            boolean checked = false;
+            boolean enabled = false;
+            for (int s : state) {
+                if (s == android.R.attr.state_checked) checked = true;
+                if (s == android.R.attr.state_enabled) enabled = true;
+            }
+            if (isChecked != checked || isEnabled != enabled) {
+                isChecked = checked;
+                isEnabled = enabled;
+                invalidateSelf();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            float d = context.getResources().getDisplayMetrics().density;
+            float cx = bounds.exactCenterX();
+            float cy = bounds.exactCenterY();
+            float r = isChecked ? (9.8f * d) : (8.6f * d);
+            int color = isChecked
+                    ? (isEnabled ? 0xFFFFFFFF : 0xFFB0B0B5)
+                    : (isEnabled ? 0xFF8A8A92 : 0xFF55555A);
+            thumbPaint.setColor(color);
+            canvas.drawCircle(cx, cy, r, thumbPaint);
+        }
+
+        @Override public int getIntrinsicWidth() { return dp(context, 26); }
+        @Override public int getIntrinsicHeight() { return dp(context, 26); }
+        @Override public void setAlpha(int alpha) { thumbPaint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter colorFilter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    public static Drawable createNothingCardDrawable(Context ctx, int cornerDp) {
+        GradientDrawable card = new GradientDrawable();
+        card.setShape(GradientDrawable.RECTANGLE);
+        card.setCornerRadius(dpF(ctx, cornerDp));
+        card.setColor(0xFF141416);
+        card.setStroke(dp(ctx, 1), 0xFF2C2C30);
+        return card;
+    }
+
+    public static Drawable createNothingClickableCardDrawable(Context ctx, int cornerDp) {
+        Drawable content = createNothingCardDrawable(ctx, cornerDp);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dpF(ctx, cornerDp));
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(0x33E82226), content, mask);
+    }
+
+    public static Drawable createNothingPillButtonDrawable(Context ctx, boolean redPrimary) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setShape(GradientDrawable.RECTANGLE);
+        pill.setCornerRadius(dpF(ctx, 999f));
+        if (redPrimary) {
+            pill.setColor(0xFFE82226);
+        } else {
+            pill.setColor(0xFF161618);
+            pill.setStroke(dp(ctx, 1), 0xFF3C3C42);
+        }
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dpF(ctx, 999f));
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), pill, mask);
+    }
+
+    // =========================================================================
+    // Glassmorphism App Bokeh Backdrop, Translucent Cards & Frosted Pills
+    // =========================================================================
+
+    public static Drawable createGlassmorphismAppBackdropDrawable(Context ctx, final Palette palette) {
+        final boolean night = palette == null || palette.isNight;
+        final int accent = palette != null ? palette.accent : 0xFF9BE800;
+        return new Drawable() {
+            private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint orbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                int w = b.width();
+                int h = b.height();
+                if (w <= 0 || h <= 0) return;
+
+                basePaint.setStyle(Paint.Style.FILL);
+                basePaint.setColor(night ? 0xFF0D0F13 : 0xFFEAF0EC);
+                canvas.drawRect(b, basePaint);
+
+                int[][] blooms = night
+                        ? new int[][]{
+                                {(int) (w * 0.76f), (int) (h * 0.14f), (int) (w * 0.72f), 0x5C2E4A82},
+                                {(int) (w * 0.14f), (int) (h * 0.12f), (int) (w * 0.60f), 0x4424425E},
+                                {(int) (w * 0.62f), (int) (h * 0.42f), (int) (w * 0.76f), 0x4C6C3458},
+                                {(int) (w * 0.18f), (int) (h * 0.72f), (int) (w * 0.72f), 0x462D5036},
+                                {(int) (w * 0.78f), (int) (h * 0.86f), (int) (w * 0.70f), 0x5234487A},
+                                {(int) (w * 0.48f), (int) (h * 0.62f), (int) (w * 0.62f), 0x3A444E64}
+                        }
+                        : new int[][]{
+                                {(int) (w * 0.82f), (int) (h * 0.14f), (int) (w * 0.68f), 0x44C8DCFF},
+                                {(int) (w * 0.15f), (int) (h * 0.30f), (int) (w * 0.64f), blendAlpha(accent, 0.20f)},
+                                {(int) (w * 0.68f), (int) (h * 0.48f), (int) (w * 0.70f), 0x3CE0D4FF},
+                                {(int) (w * 0.24f), (int) (h * 0.74f), (int) (w * 0.64f), 0x3AC2EFE4},
+                                {(int) (w * 0.78f), (int) (h * 0.86f), (int) (w * 0.64f), blendAlpha(accent, 0.18f)},
+                                {(int) (w * 0.48f), (int) (h * 0.95f), (int) (w * 0.56f), 0x34FFD8E4}
+                        };
+                for (int[] bloom : blooms) {
+                    float cx = b.left + bloom[0];
+                    float cy = b.top + bloom[1];
+                    float rad = Math.max(40f, bloom[2]);
+                    int col = bloom[3];
+                    orbPaint.setShader(new RadialGradient(
+                            cx, cy, rad,
+                            new int[]{col, blendAlpha(col, 0.38f), Color.TRANSPARENT},
+                            new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+                    canvas.drawCircle(cx, cy, rad, orbPaint);
+                }
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        };
+    }
+
+    public static Drawable createGlassmorphismCardDrawable(final Context ctx, final Palette palette, final int cornerDp) {
+        final boolean night = palette != null && palette.isNight;
+        return new Drawable() {
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF rect = new RectF();
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.width() <= 0 || b.height() <= 0) return;
+                float r = dpF(ctx, cornerDp);
+                float sw = dpF(ctx, 1.05f);
+                rect.set(b.left + sw * 0.5f, b.top + sw * 0.5f, b.right - sw * 0.5f, b.bottom - sw * 0.5f);
+
+                int[] fills = night
+                        ? new int[]{0x20FFFFFF, 0x10FFFFFF, 0x16FFFFFF}
+                        : new int[]{0xAEFFFFFF, 0x86FFFFFF, 0x9CFFFFFF};
+                fillPaint.setStyle(Paint.Style.FILL);
+                fillPaint.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        fills, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, fillPaint);
+
+                int[] rims = night
+                        ? new int[]{0x46FFFFFF, 0x1CFFFFFF, 0x36FFFFFF}
+                        : new int[]{0xE8FFFFFF, 0x58FFFFFF, 0xC8FFFFFF};
+                rimPaint.setStyle(Paint.Style.STROKE);
+                rimPaint.setStrokeWidth(sw);
+                rimPaint.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        rims, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, rimPaint);
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    public static Drawable createGlassmorphismPillDrawable(final Context ctx, final Palette palette, final int cornerDp) {
+        final boolean night = palette != null && palette.isNight;
+        final float maxR = cornerDp >= 500 ? -1f : dpF(ctx, cornerDp);
+        return new Drawable() {
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF rect = new RectF();
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.width() <= 0 || b.height() <= 0) return;
+                float sw = dpF(ctx, 1.05f);
+                rect.set(b.left + sw * 0.5f, b.top + sw * 0.5f, b.right - sw * 0.5f, b.bottom - sw * 0.5f);
+                float r = maxR < 0f ? (Math.min(rect.width(), rect.height()) * 0.5f) : maxR;
+
+                fillPaint.setStyle(Paint.Style.FILL);
+                fillPaint.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        night ? new int[]{0x2EFFFFFF, 0x1AFFFFFF, 0x24FFFFFF}
+                              : new int[]{0xB8FFFFFF, 0x8EFFFFFF, 0xA8FFFFFF},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, fillPaint);
+
+                rimPaint.setStyle(Paint.Style.STROKE);
+                rimPaint.setStrokeWidth(sw);
+                rimPaint.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        night ? new int[]{0x6CFFFFFF, 0x22FFFFFF, 0x52FFFFFF}
+                              : new int[]{0xFAFFFFFF, 0x64FFFFFF, 0xDCFFFFFF},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, rimPaint);
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    public static Drawable createGlassmorphismClickablePillDrawable(Context ctx, Palette palette, int cornerDp) {
+        Drawable content = createGlassmorphismPillDrawable(ctx, palette, cornerDp);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dpF(ctx, cornerDp >= 500 ? 999f : cornerDp));
+        mask.setColor(Color.WHITE);
+        int rippleColor = palette != null ? palette.ripple : 0x33FFFFFF;
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    }
+
+    public static float colorLuminance(int color) {
+        return (0.2126f * Color.red(color) + 0.7152f * Color.green(color) + 0.0722f * Color.blue(color)) / 255f;
+    }
+
+    public static Drawable createGlassmorphismAccentPillDrawable(Context ctx, Palette palette) {
+        int accent = palette != null ? palette.accent : 0xFF9BE800;
+        GradientDrawable fill = new GradientDrawable();
+        fill.setShape(GradientDrawable.RECTANGLE);
+        fill.setCornerRadius(dpF(ctx, 999f));
+        fill.setColor(accent);
+        fill.setStroke(dp(ctx, 1), blendAlpha(Color.WHITE, 0.35f));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dpF(ctx, 999f));
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(palette != null ? palette.ripple : 0x33FFFFFF), fill, mask);
+    }
+
+    public static Drawable createGlassmorphismSwitchTrackDrawable(final Context context, final Palette palette) {
+        final boolean night = palette == null || palette.isNight;
+        final int accent = palette != null ? palette.accent : 0xFF9BE800;
+        return new Drawable() {
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF rect = new RectF();
+            private boolean isChecked = false;
+            private boolean isEnabled = true;
+
+            {
+                fillPaint.setStyle(Paint.Style.FILL);
+                rimPaint.setStyle(Paint.Style.STROKE);
+            }
+
+            @Override public boolean isStateful() { return true; }
+
+            @Override
+            protected boolean onStateChange(int[] state) {
+                boolean checked = false;
+                boolean enabled = false;
+                for (int s : state) {
+                    if (s == android.R.attr.state_checked) checked = true;
+                    if (s == android.R.attr.state_enabled) enabled = true;
+                }
+                if (isChecked != checked || isEnabled != enabled) {
+                    isChecked = checked;
+                    isEnabled = enabled;
+                    invalidateSelf();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect bounds = getBounds();
+                if (bounds.width() <= 0 || bounds.height() <= 0) return;
+                float sw = dpF(context, 1.0f);
+                rect.set(bounds.left + sw * 0.5f, bounds.top + sw * 0.5f,
+                        bounds.right - sw * 0.5f, bounds.bottom - sw * 0.5f);
+                float radius = rect.height() * 0.5f;
+                if (isChecked) {
+                    fillPaint.setColor(isEnabled ? accent : blendAlpha(accent, 0.45f));
+                    canvas.drawRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom,
+                            bounds.height() * 0.5f, bounds.height() * 0.5f, fillPaint);
+                    rimPaint.setStrokeWidth(sw * 0.8f);
+                    rimPaint.setColor(0x34FFFFFF);
+                    canvas.drawRoundRect(rect, radius, radius, rimPaint);
+                } else {
+                    fillPaint.setColor(night ? 0x44FFFFFF : 0x64FFFFFF);
+                    canvas.drawRoundRect(rect, radius, radius, fillPaint);
+                    rimPaint.setStrokeWidth(sw);
+                    rimPaint.setColor(night ? (isEnabled ? 0x34FFFFFF : 0x1CFFFFFF) : (isEnabled ? 0x6094A096 : 0x3594A096));
+                    canvas.drawRoundRect(rect, radius, radius, rimPaint);
+                }
+            }
+
+            @Override public int getIntrinsicWidth() { return dp(context, 54); }
+            @Override public int getIntrinsicHeight() { return dp(context, 28); }
+            @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); rimPaint.setAlpha(alpha); }
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    public static Drawable createGlassmorphismSwitchThumbDrawable(final Context context, final Palette palette) {
+        final boolean night = palette == null || palette.isNight;
+        final int accent = palette != null ? palette.accent : 0xFF9BE800;
+        return new Drawable() {
+            private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF pillRect = new RectF();
+            private boolean isChecked = false;
+            private boolean isEnabled = true;
+
+            {
+                thumbPaint.setStyle(Paint.Style.FILL);
+            }
+
+            @Override public boolean isStateful() { return true; }
+
+            @Override
+            protected boolean onStateChange(int[] state) {
+                boolean checked = false;
+                boolean enabled = false;
+                for (int s : state) {
+                    if (s == android.R.attr.state_checked) checked = true;
+                    if (s == android.R.attr.state_enabled) enabled = true;
+                }
+                if (isChecked != checked || isEnabled != enabled) {
+                    isChecked = checked;
+                    isEnabled = enabled;
+                    invalidateSelf();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect bounds = getBounds();
+                float d = context.getResources().getDisplayMetrics().density;
+                float cx = bounds.exactCenterX();
+                float cy = bounds.exactCenterY();
+                float w = 24f * d;
+                float h = 19f * d;
+                pillRect.set(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f);
+                thumbPaint.setColor(isEnabled ? 0xFFFFFFFF : 0x88FFFFFF);
+                canvas.drawRoundRect(pillRect, 9.5f * d, 9.5f * d, thumbPaint);
+            }
+
+            @Override public int getIntrinsicWidth() { return dp(context, 28); }
+            @Override public int getIntrinsicHeight() { return dp(context, 24); }
+            @Override public void setAlpha(int alpha) { thumbPaint.setAlpha(alpha); }
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private static void drawGlassmorphismCapsuleForText(
+            Canvas canvas, Context ctx, Palette palette, float left, float top, float right, float bottom) {
+        boolean night = palette == null || palette.isNight;
+        float r = (bottom - top) * 0.5f;
+        float sw = dpF(ctx, 1.05f);
+        RectF rect = new RectF(left, top, right, bottom);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setShader(new LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                night ? new int[]{0x32FFFFFF, 0x1EFFFFFF, 0x28FFFFFF}
+                      : new int[]{0xBCFFFFFF, 0x94FFFFFF, 0xACFFFFFF},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, r, r, fill);
+
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(sw);
+        rim.setShader(new LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                night ? new int[]{0x6CFFFFFF, 0x24FFFFFF, 0x54FFFFFF}
+                      : new int[]{0xFAFFFFFF, 0x64FFFFFF, 0xDCFFFFFF},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, r, r, rim);
+    }
+
+    // =========================================================================
+    // Material 3 Expressive (M3E Classic) Switches, Segmented Cards & Tonal Orbs
+    // =========================================================================
+
+    public static Drawable createM3ESwitchTrackDrawable(final Context context, final Palette palette) {
+        final int accent = palette != null ? palette.accent : 0xFFA8C7FA;
+        final int trackOff = palette != null ? palette.surfaceAlt : 0xFF282B33;
+        final int strokeOff = palette != null ? palette.textSecondary : 0xFF8E9099;
+        return new Drawable() {
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF rect = new RectF();
+            private boolean isChecked = false;
+            private boolean isEnabled = true;
+
+            {
+                fillPaint.setStyle(Paint.Style.FILL);
+                strokePaint.setStyle(Paint.Style.STROKE);
+            }
+
+            @Override public boolean isStateful() { return true; }
+
+            @Override
+            protected boolean onStateChange(int[] state) {
+                boolean checked = false;
+                boolean enabled = false;
+                for (int s : state) {
+                    if (s == android.R.attr.state_checked) checked = true;
+                    if (s == android.R.attr.state_enabled) enabled = true;
+                }
+                if (isChecked != checked || isEnabled != enabled) {
+                    isChecked = checked;
+                    isEnabled = enabled;
+                    invalidateSelf();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect bounds = getBounds();
+                if (bounds.width() <= 0 || bounds.height() <= 0) return;
+                float sw = dpF(context, 1.8f);
+                rect.set(bounds.left + sw * 0.5f, bounds.top + sw * 0.5f,
+                        bounds.right - sw * 0.5f, bounds.bottom - sw * 0.5f);
+                float radius = rect.height() * 0.5f;
+                if (isChecked) {
+                    fillPaint.setColor(isEnabled ? accent : blendAlpha(accent, 0.45f));
+                    canvas.drawRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom,
+                            bounds.height() * 0.5f, bounds.height() * 0.5f, fillPaint);
+                } else {
+                    fillPaint.setColor(isEnabled ? trackOff : blendAlpha(trackOff, 0.55f));
+                    canvas.drawRoundRect(rect, radius, radius, fillPaint);
+                    strokePaint.setStrokeWidth(sw);
+                    strokePaint.setColor(isEnabled ? strokeOff : blendAlpha(strokeOff, 0.45f));
+                    canvas.drawRoundRect(rect, radius, radius, strokePaint);
+                }
+            }
+
+            @Override public int getIntrinsicWidth() { return dp(context, 52); }
+            @Override public int getIntrinsicHeight() { return dp(context, 30); }
+            @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); strokePaint.setAlpha(alpha); }
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    public static Drawable createM3ESwitchThumbDrawable(final Context context, final Palette palette) {
+        final int accent = palette != null ? palette.accent : 0xFFA8C7FA;
+        final int offThumb = palette != null ? palette.textSecondary : 0xFF8E9099;
+        return new Drawable() {
+            private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private boolean isChecked = false;
+            private boolean isEnabled = true;
+
+            {
+                thumbPaint.setStyle(Paint.Style.FILL);
+            }
+
+            @Override public boolean isStateful() { return true; }
+
+            @Override
+            protected boolean onStateChange(int[] state) {
+                boolean checked = false;
+                boolean enabled = false;
+                for (int s : state) {
+                    if (s == android.R.attr.state_checked) checked = true;
+                    if (s == android.R.attr.state_enabled) enabled = true;
+                }
+                if (isChecked != checked || isEnabled != enabled) {
+                    isChecked = checked;
+                    isEnabled = enabled;
+                    invalidateSelf();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect bounds = getBounds();
+                float d = context.getResources().getDisplayMetrics().density;
+                float cx = bounds.exactCenterX();
+                float cy = bounds.exactCenterY();
+                float r = isChecked ? (10.5f * d) : (8.0f * d);
+                int col = isChecked
+                        ? (colorLuminance(accent) > 0.58f ? 0xFF1A2210 : Color.WHITE)
+                        : offThumb;
+                thumbPaint.setColor(isEnabled ? col : blendAlpha(col, 0.55f));
+                canvas.drawCircle(cx, cy, r, thumbPaint);
+            }
+
+            @Override public int getIntrinsicWidth() { return dp(context, 28); }
+            @Override public int getIntrinsicHeight() { return dp(context, 28); }
+            @Override public void setAlpha(int alpha) { thumbPaint.setAlpha(alpha); }
+            @Override public void setColorFilter(ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    public static Drawable createM3ESegmentedCardDrawable(
+            Context ctx, int fillColor, int strokeColor, int rippleColor, boolean isFirst, boolean isLast) {
+        float topR = dpF(ctx, isFirst ? 24f : 6f);
+        float botR = dpF(ctx, isLast ? 24f : 6f);
+        float[] radii = new float[]{topR, topR, topR, topR, botR, botR, botR, botR};
+
+        GradientDrawable content = new GradientDrawable();
+        content.setShape(GradientDrawable.RECTANGLE);
+        content.setCornerRadii(radii);
+        content.setColor(fillColor);
+        if (strokeColor != 0 && strokeColor != Color.TRANSPARENT) {
+            content.setStroke(dp(ctx, 1), strokeColor);
+        }
+
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadii(radii);
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    }
+
+    public static Drawable createM3ETonalCircleDrawable(Context ctx, Palette palette) {
+        int accent = palette != null ? palette.accent : 0xFFA8C7FA;
+        int surfaceAlt = palette != null ? palette.surfaceAlt : 0xFF282B33;
+        int fill = blendColor(surfaceAlt, accent, palette != null && palette.isNight ? 0.12f : 0.10f);
+        int ripple = palette != null ? palette.ripple : 0x33FFFFFF;
+        GradientDrawable content = new GradientDrawable();
+        content.setShape(GradientDrawable.OVAL);
+        content.setColor(fill);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(ripple), content, mask);
+    }
+
+    // =========================================================================
     // Native SettingsActivity Theme, Liquid Glass Hierarchy Styling & Animations
     // =========================================================================
 
@@ -1423,17 +2165,21 @@ public final class GboardM3Helper {
         if (activity == null || activity.isFinishing()) return;
         ensurePrivacyDefaultsOff(activity);
 
+        final String uiStyle = getUiStyleMode(activity);
         final boolean amoled = isAmoledBlackEnabled(activity);
-        final boolean liquidGlass = isLiquidGlassUiEnabled(activity);
+        final boolean liquidGlass = UI_STYLE_LIQUID_GLASS.equals(uiStyle);
+        final boolean glassUi = UI_STYLE_GLASSMORPHISM.equals(uiStyle);
         final String themeKey = getSelectedThemeKey(activity);
         final Palette palette = Palette.forContext(activity);
-        final String stateKey = themeKey + "_" + amoled + "_" + palette.isNight + "_" + palette.accent + "_" + palette.windowBackground + "|" + liquidGlass;
+        final String stateKey = themeKey + "_" + amoled + "_" + palette.isNight + "_" + palette.accent + "_" + palette.windowBackground + "|" + uiStyle;
         sAppliedThemes.put(activity, stateKey);
 
         try {
             final Window window = activity.getWindow();
             if (window != null) {
-                window.setBackgroundDrawable(new ColorDrawable(palette.windowBackground));
+                window.setBackgroundDrawable(glassUi
+                        ? createGlassmorphismAppBackdropDrawable(activity, palette)
+                        : new ColorDrawable(palette.windowBackground));
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     try {
                         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -1501,7 +2247,11 @@ public final class GboardM3Helper {
 
                 final View decor = window.getDecorView();
                 if (decor != null) {
-                    decor.setBackgroundColor(palette.windowBackground);
+                    if (glassUi) {
+                        decor.setBackground(createGlassmorphismAppBackdropDrawable(activity, palette));
+                    } else {
+                        decor.setBackgroundColor(palette.windowBackground);
+                    }
                     decor.post(new Runnable() {
                         @Override
                         public void run() {
@@ -1555,12 +2305,12 @@ public final class GboardM3Helper {
         ensurePrivacyDefaultsOff(activity);
 
         Palette p = Palette.forContext(activity);
-        boolean liquidGlass = isLiquidGlassUiEnabled(activity);
-        String currentState = getSelectedThemeKey(activity) + "_" + isAmoledBlackEnabled(activity) + "_" + p.isNight + "_" + p.accent + "_" + p.windowBackground + "|" + liquidGlass;
+        String uiStyle = getUiStyleMode(activity);
+        String currentState = getSelectedThemeKey(activity) + "_" + isAmoledBlackEnabled(activity) + "_" + p.isNight + "_" + p.accent + "_" + p.windowBackground + "|" + uiStyle;
         String lastApplied = sAppliedThemes.get(activity);
 
         if (lastApplied != null && !lastApplied.equals(currentState)) {
-            boolean uiModeChanged = !lastApplied.endsWith("|" + liquidGlass);
+            boolean uiModeChanged = !lastApplied.endsWith("|" + uiStyle);
             sAppliedThemes.put(activity, currentState);
             sStyledViews.clear();
             if (uiModeChanged) {
@@ -1600,8 +2350,12 @@ public final class GboardM3Helper {
 
     private static void stylePreferenceCardRow(final View rowView, final Context ctx, final Palette palette) {
         if (rowView == null) return;
-        if (!isLiquidGlassUiEnabled(ctx)) {
-            String classicTag = "pref_card_classic_" + palette.windowBackground;
+        boolean liquidGlass = isLiquidGlassUiEnabled(ctx);
+        boolean glassUi = isGlassmorphismUiEnabled(ctx);
+        boolean isLangRow = rowView.getParent() instanceof View pv && pv.getId() == 0x7f0b0609;
+        boolean m3eLangCard = isM3EClassicUiEnabled(ctx) && isLangRow;
+        if (!liquidGlass && !m3eLangCard) {
+            String classicTag = "pref_card_classic_" + palette.windowBackground + "_" + glassUi;
             Drawable bg = rowView.getBackground();
             boolean hasClassicBg = (bg instanceof RippleDrawable) && !(bg instanceof LiquidGlassCardRipple)
                     && classicTag.equals(sStyledViews.get(rowView));
@@ -1618,7 +2372,7 @@ public final class GboardM3Helper {
                         rowView.setLayoutParams(mlp);
                     }
                 }
-                rowView.setPaddingRelative(dp(ctx, 16), dp(ctx, 12), dp(ctx, 16), dp(ctx, 12));
+                rowView.setPaddingRelative(dp(ctx, 16), dp(ctx, glassUi ? 14 : 12), dp(ctx, 16), dp(ctx, glassUi ? 14 : 12));
                 GradientDrawable mask = new GradientDrawable();
                 mask.setColor(Color.WHITE);
                 rowView.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, mask));
@@ -1628,8 +2382,8 @@ public final class GboardM3Helper {
             }
             return;
         }
-        boolean liquidGlass = isLiquidGlassUiEnabled(ctx);
-        String stateTag = "pref_card_v5_" + palette.windowBackground + "_" + palette.isAmoled + "_" + liquidGlass;
+        String stateTag = "pref_card_v7_" + palette.windowBackground + "_" + palette.isAmoled
+                + "_" + liquidGlass + "_" + glassUi + "_" + m3eLangCard;
         boolean hasLayout = rowView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams;
         Drawable bg = rowView.getBackground();
         boolean hasCardBg = stateTag.equals(sStyledViews.get(rowView))
@@ -1656,11 +2410,14 @@ public final class GboardM3Helper {
                 ((ViewGroup) rowView).setClipChildren(false);
                 ((ViewGroup) rowView).setClipToPadding(false);
             }
-            rowView.setPaddingRelative(dp(ctx, 14), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
+            rowView.setPaddingRelative(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
             if (!hasCardBg) {
                 rowView.setBackground(liquidGlass
                         ? createLiquidGlassClickableCardDrawable(ctx, palette, 20, stateTag)
-                        : createClickableCardDrawable(palette.surface, palette.surfaceStroke, palette.ripple, dp(ctx, 16)));
+                        : (glassUi
+                            ? createGlassmorphismClickablePillDrawable(ctx, palette, 22)
+                            : createClickableCardDrawable(palette.surface, m3eLangCard ? Color.TRANSPARENT : palette.surfaceStroke,
+                                    palette.ripple, dp(ctx, m3eLangCard ? 18 : 16))));
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 rowView.setElevation(0f);
@@ -1668,33 +2425,56 @@ public final class GboardM3Helper {
         }
     }
 
+    private static boolean isInsideLanguageList(View v) {
+        ViewParent p = v != null ? v.getParent() : null;
+        for (int i = 0; i < 4 && p instanceof View pv; i++) {
+            if (pv.getId() == 0x7f0b0609) {
+                return true;
+            }
+            p = pv.getParent();
+        }
+        return false;
+    }
+
     private static void stylePreferenceIcon(ImageView iv, Palette palette) {
         if (iv == null || iv.getDrawable() == null || iv.getVisibility() != View.VISIBLE) {
             return;
         }
         Context ctx = iv.getContext();
+        boolean nothingUi = isNothingUiEnabled(ctx);
+        boolean glassUi = isGlassmorphismUiEnabled(ctx);
+        boolean m3eLangBadge = isM3EClassicUiEnabled(ctx) && isInsideLanguageList(iv);
         if (!isLiquidGlassUiEnabled(ctx)) {
-            int iconTint = palette.textSecondary;
-            String classicTag = "pref_icon_classic_v2_" + palette.isNight + "_" + iconTint;
+            int iconTint = nothingUi ? 0xFFFFFFFF : (glassUi || m3eLangBadge ? palette.textPrimary : palette.textSecondary);
+            String classicTag = "pref_icon_classic_v5_" + nothingUi + "_" + glassUi + "_" + m3eLangBadge + "_" + palette.isNight + "_" + iconTint;
             if (!classicTag.equals(sStyledViews.get(iv))) {
                 sStyledViews.put(iv, classicTag);
                 ViewGroup.LayoutParams lp = iv.getLayoutParams();
                 if (lp != null) {
-                    int size24 = dp(ctx, 24);
-                    if (lp.width != size24 || lp.height != size24) {
-                        lp.width = size24;
-                        lp.height = size24;
+                    int sz = dp(ctx, m3eLangBadge ? 40 : 24);
+                    if (lp.width != sz || lp.height != sz) {
+                        lp.width = sz;
+                        lp.height = sz;
                         iv.setLayoutParams(lp);
                     }
                 }
-                iv.setPadding(0, 0, 0, 0);
-                iv.setBackground(null);
+                if (m3eLangBadge) {
+                    int pad9 = dp(ctx, 9);
+                    iv.setPadding(pad9, pad9, pad9, pad9);
+                    GradientDrawable badge = new GradientDrawable();
+                    badge.setShape(GradientDrawable.OVAL);
+                    badge.setColor(blendAlpha(palette.accent, 0.16f));
+                    iv.setBackground(badge);
+                } else {
+                    iv.setPadding(0, 0, 0, 0);
+                    iv.setBackground(null);
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     iv.setElevation(0f);
                 }
                 if (iv.getParent() instanceof ViewGroup frame && frame.getId() != android.R.id.list) {
-                    frame.setMinimumWidth(dp(ctx, 48));
-                    frame.setPaddingRelative(0, 0, dp(ctx, 16), 0);
+                    frame.setMinimumWidth(dp(ctx, m3eLangBadge ? 56 : 48));
+                    frame.setPaddingRelative(0, 0, dp(ctx, m3eLangBadge ? 14 : 16), 0);
                 }
                 iv.setImageTintList(ColorStateList.valueOf(iconTint));
                 iv.setColorFilter(new PorterDuffColorFilter(iconTint, PorterDuff.Mode.SRC_IN));
@@ -1744,8 +2524,11 @@ public final class GboardM3Helper {
     public static void styleViewHierarchy(View view, Palette palette) {
         if (view == null || palette == null) return;
         Context ctx = view.getContext();
-        final boolean liquidGlass = isLiquidGlassUiEnabled(ctx);
-        String hierarchyTag = palette.windowBackground + "_" + palette.accent + "_" + palette.isAmoled + "_" + liquidGlass;
+        final String uiStyle = getUiStyleMode(ctx);
+        final boolean liquidGlass = UI_STYLE_LIQUID_GLASS.equals(uiStyle);
+        final boolean nothingUi = UI_STYLE_NOTHING.equals(uiStyle);
+        final boolean glassUi = UI_STYLE_GLASSMORPHISM.equals(uiStyle);
+        String hierarchyTag = palette.windowBackground + "_" + palette.accent + "_" + palette.isAmoled + "_" + uiStyle;
 
         try {
             int vid = view.getId();
@@ -1759,19 +2542,20 @@ public final class GboardM3Helper {
                     || className.contains("AppBarLayout")
                     || className.contains("RecyclerView")
                     || className.contains("ListView")) {
-                view.setBackgroundColor(palette.windowBackground);
+                view.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
             }
 
             if (className.contains("CollapsingToolbarLayout")) {
-                view.setBackgroundColor(palette.windowBackground);
-                String ctlTag = "ctl_v2_" + hierarchyTag;
+                view.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
+                String ctlTag = "ctl_v3_" + hierarchyTag;
                 if (!ctlTag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, ctlTag);
+                    int scrimColor = glassUi ? Color.TRANSPARENT : palette.windowBackground;
                     try {
-                        view.getClass().getMethod("setContentScrimColor", int.class).invoke(view, palette.windowBackground);
+                        view.getClass().getMethod("setContentScrimColor", int.class).invoke(view, scrimColor);
                     } catch (Throwable ignored) {}
                     try {
-                        view.getClass().getMethod("setStatusBarScrimColor", int.class).invoke(view, palette.windowBackground);
+                        view.getClass().getMethod("setStatusBarScrimColor", int.class).invoke(view, scrimColor);
                     } catch (Throwable ignored) {}
                     try {
                         view.getClass().getMethod("setExpandedTitleColor", int.class).invoke(view, palette.textPrimary);
@@ -1809,7 +2593,7 @@ public final class GboardM3Helper {
                         try {
                             java.lang.reflect.Field sf = view.getClass().getDeclaredField(scrimField);
                             sf.setAccessible(true);
-                            sf.set(view, new ColorDrawable(palette.windowBackground));
+                            sf.set(view, new ColorDrawable(scrimColor));
                         } catch (Throwable ignored) {
                         }
                     }
@@ -1819,7 +2603,7 @@ public final class GboardM3Helper {
 
             // 2. Toolbar & its navigation / menu action orb buttons + title TextView
             if (className.contains("Toolbar")) {
-                view.setBackgroundColor(palette.windowBackground);
+                view.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
                 try {
                     view.getClass().getMethod("setTitleTextColor", int.class).invoke(view, palette.textPrimary);
                 } catch (Throwable ignored) {
@@ -1830,6 +2614,21 @@ public final class GboardM3Helper {
                         View child = toolbarVg.getChildAt(i);
                         if (child instanceof TextView tv && !(child.getClass().getName().contains("ActionMenu"))) {
                             tv.setTextColor(palette.textPrimary);
+                            if (nothingUi) {
+                                Typeface dotTf = getNothingDotTypeface(ctx);
+                                if (dotTf != null) {
+                                    tv.setTypeface(dotTf);
+                                }
+                                tv.setBackground(null);
+                            } else if (glassUi) {
+                                CharSequence tc = tv.getText();
+                                if (tc != null && tc.length() > 0) {
+                                    tv.setBackground(createGlassmorphismPillDrawable(ctx, palette, 999));
+                                    tv.setPaddingRelative(dp(ctx, 18), dp(ctx, 6), dp(ctx, 18), dp(ctx, 6));
+                                }
+                            } else {
+                                tv.setBackground(null);
+                            }
                             CharSequence titleCs = tv.getText();
                             if (titleCs != null && titleCs.toString().startsWith("Gboard Pro")) {
                                 applyGoogleGLogoTitle(tv, titleCs.toString());
@@ -1837,16 +2636,21 @@ public final class GboardM3Helper {
                         } else if (child instanceof ImageButton) {
                             if (liquidGlass) {
                                 styleToolbarOrbButton(child, palette);
+                            } else if (glassUi) {
+                                child.setBackground(createGlassmorphismClickablePillDrawable(ctx, palette, 999));
+                            } else if (UI_STYLE_CLASSIC.equals(uiStyle)) {
+                                child.setBackground(createM3ETonalCircleDrawable(ctx, palette));
                             } else {
                                 child.setBackground(null);
                             }
-                            int navTint = palette.isNight ? 0xFFF2F5FF : 0xFF1A2033;
+                            int navTint = nothingUi ? 0xFFFFFFFF : (palette.isNight ? 0xFFF2F5FF : 0xFF1A2033);
                             ((ImageButton) child).setImageTintList(ColorStateList.valueOf(navTint));
                             ((ImageButton) child).setColorFilter(new PorterDuffColorFilter(navTint, PorterDuff.Mode.SRC_IN));
                         } else if (child.getClass().getName().contains("ActionMenuView") && child instanceof ViewGroup) {
                             ViewGroup menuVg = (ViewGroup) child;
                             for (int m = 0; m < menuVg.getChildCount(); m++) {
                                 View menuItem = menuVg.getChildAt(m);
+                                int menuTint = nothingUi ? 0xFFFFFFFF : (palette.isNight ? 0xFFF2F5FF : 0xFF1A2033);
                                 if (menuItem instanceof TextView) {
                                     TextView tvMenu = (TextView) menuItem;
                                     Drawable[] cds = tvMenu.getCompoundDrawablesRelative();
@@ -1854,12 +2658,16 @@ public final class GboardM3Helper {
                                     for (Drawable d : cds) {
                                         if (d != null) {
                                             hasIcon = true;
-                                            d.setTint(palette.isNight ? 0xFFF2F5FF : 0xFF1A2033);
+                                            d.setTint(menuTint);
                                         }
                                     }
                                     if (hasIcon && (tvMenu.getText() == null || tvMenu.getText().length() == 0)) {
                                         if (liquidGlass) {
                                             styleToolbarOrbButton(tvMenu, palette);
+                                        } else if (glassUi) {
+                                            tvMenu.setBackground(createGlassmorphismClickablePillDrawable(ctx, palette, 999));
+                                        } else if (UI_STYLE_CLASSIC.equals(uiStyle)) {
+                                            tvMenu.setBackground(createM3ETonalCircleDrawable(ctx, palette));
                                         } else {
                                             tvMenu.setBackground(null);
                                         }
@@ -1869,11 +2677,15 @@ public final class GboardM3Helper {
                                 } else if (menuItem instanceof ImageView) {
                                     if (liquidGlass) {
                                         styleToolbarOrbButton(menuItem, palette);
+                                    } else if (glassUi) {
+                                        menuItem.setBackground(createGlassmorphismClickablePillDrawable(ctx, palette, 999));
+                                    } else if (UI_STYLE_CLASSIC.equals(uiStyle)) {
+                                        menuItem.setBackground(createM3ETonalCircleDrawable(ctx, palette));
                                     } else {
                                         menuItem.setBackground(null);
                                     }
                                     ((ImageView) menuItem).setColorFilter(new PorterDuffColorFilter(
-                                            palette.isNight ? 0xFFF2F5FF : 0xFF1A2033, PorterDuff.Mode.SRC_IN));
+                                            menuTint, PorterDuff.Mode.SRC_IN));
                                 }
                             }
                         }
@@ -1881,7 +2693,27 @@ public final class GboardM3Helper {
                 }
             }
 
-            // 2b. Preference rows inside RecyclerView/ListView -> Frosted Liquid Glass Cards
+            // 2b. Preference rows & MainSwitchBar inside RecyclerView/ListView
+            if (glassUi && className.contains("MainSwitchBar")) {
+                String msTag = "glass_mainswitch_v1_" + hierarchyTag;
+                if (!msTag.equals(sStyledViews.get(view))) {
+                    sStyledViews.put(view, msTag);
+                    GradientDrawable banner = new GradientDrawable();
+                    banner.setShape(GradientDrawable.RECTANGLE);
+                    banner.setCornerRadius(dpF(ctx, 28f));
+                    banner.setColor(blendAlpha(palette.accentContainer, palette.isNight ? 0.72f : 0.85f));
+                    banner.setStroke(dp(ctx, 1), blendAlpha(palette.accent, 0.48f));
+                    view.setBackground(banner);
+                    if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp) {
+                        int side = dp(ctx, 16);
+                        mlp.leftMargin = side;
+                        mlp.rightMargin = side;
+                        mlp.topMargin = dp(ctx, 6);
+                        mlp.bottomMargin = dp(ctx, 10);
+                        view.setLayoutParams(mlp);
+                    }
+                }
+            }
             if (view instanceof ViewGroup && view.getParent() != null
                     && view.getParent().getClass().getName().contains("RecyclerView")
                     && view.isClickable()) {
@@ -1920,6 +2752,12 @@ public final class GboardM3Helper {
                     if (liquidGlass) {
                         pillBg = createLiquidGlassPillButtonDrawable(ctx, palette);
                         btnTint = palette.isNight ? palette.textPrimary : blendColor(0xFF1D2C5E, palette.accent, 0.35f);
+                    } else if (nothingUi) {
+                        pillBg = createNothingPillButtonDrawable(ctx, true);
+                        btnTint = Color.WHITE;
+                    } else if (glassUi) {
+                        pillBg = createGlassmorphismAccentPillDrawable(ctx, palette);
+                        btnTint = colorLuminance(palette.accent) > 0.58f ? 0xFF121318 : Color.WHITE;
                     } else {
                         GradientDrawable m3Pill = new GradientDrawable();
                         m3Pill.setShape(GradientDrawable.RECTANGLE);
@@ -1942,7 +2780,8 @@ public final class GboardM3Helper {
                     if (view instanceof TextView tv) {
                         tv.setTextColor(btnTint);
                         tv.setAllCaps(false);
-                        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+                        Typeface dotTf = nothingUi ? getNothingDotTypeface(ctx) : null;
+                        tv.setTypeface(dotTf != null ? dotTf : Typeface.create("sans-serif-medium", Typeface.BOLD));
                         Drawable[] cds = tv.getCompoundDrawablesRelative();
                         for (Drawable d : cds) {
                             if (d != null) {
@@ -1982,6 +2821,8 @@ public final class GboardM3Helper {
                     sStyledViews.put(view, tag);
                     if (liquidGlass) {
                         view.setBackground(createLiquidGlassCardDrawable(ctx, palette, 20, true));
+                    } else if (glassUi) {
+                        view.setBackground(createGlassmorphismCardDrawable(ctx, palette, 20));
                     } else {
                         GradientDrawable flatCard = new GradientDrawable();
                         flatCard.setColor(palette.surfaceAlt);
@@ -2027,6 +2868,8 @@ public final class GboardM3Helper {
                     view.setBackgroundTintList(null);
                     if (liquidGlass) {
                         view.setBackground(createLiquidGlassOrbWithRipple(ctx, palette));
+                    } else if (glassUi) {
+                        view.setBackground(createGlassmorphismClickablePillDrawable(ctx, palette, 999));
                     } else {
                         GradientDrawable flatPill = new GradientDrawable();
                         flatPill.setColor(palette.surfaceAlt);
@@ -2048,12 +2891,16 @@ public final class GboardM3Helper {
 
             // 5. Preferences Section Pill Buttons ("Use device font size", "Use default" -> 0x7f0b29ff)
             if (vid == 0x7f0b29ff) {
-                String tag = "pref_pill_v2_" + hierarchyTag;
+                String tag = "pref_pill_v4_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
                     view.setBackgroundTintList(null);
                     if (liquidGlass) {
                         view.setBackground(createLiquidGlassPillButtonDrawable(ctx, palette));
+                    } else if (nothingUi) {
+                        view.setBackground(createNothingPillButtonDrawable(ctx, false));
+                    } else if (glassUi) {
+                        view.setBackground(createGlassmorphismClickablePillDrawable(ctx, palette, 999));
                     } else {
                         GradientDrawable flatBtn = new GradientDrawable();
                         flatBtn.setColor(palette.surfaceAlt);
@@ -2063,16 +2910,23 @@ public final class GboardM3Helper {
                     }
                     if (view instanceof TextView) {
                         TextView tv = (TextView) view;
-                        tv.setTextColor(palette.isNight ? palette.textPrimary : 0xFF586076);
+                        tv.setTextColor(nothingUi ? Color.WHITE : (glassUi ? palette.textPrimary : (palette.isNight ? palette.textPrimary : 0xFF586076)));
+                        if (nothingUi) {
+                            Typeface dotTf = getNothingDotTypeface(ctx);
+                            if (dotTf != null) {
+                                tv.setTypeface(dotTf);
+                            }
+                        }
                         tv.setAllCaps(false);
                         tv.setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), dp(ctx, 10));
                     }
                 }
             }
 
-            // 5b. All Buttons in Liquid Glass UI (Glisse .lg-button.lg-glass[data-rim])
-            if (liquidGlass && view instanceof Button && !(view instanceof CompoundButton) && vid != 0x7f0b29a1 && vid != 0x7f0b29ff) {
-                String btnTag = "glisse_btn_v2_" + hierarchyTag;
+            // 5b. All Buttons in Liquid Glass / Glassmorphism UI
+            if ((liquidGlass || glassUi) && view instanceof Button && !(view instanceof CompoundButton)
+                    && vid != 0x7f0b29a1 && vid != 0x7f0b29ff && vid != 0x7f0b07da) {
+                String btnTag = "glisse_btn_v3_" + hierarchyTag;
                 if (!btnTag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, btnTag);
                     view.setBackgroundTintList(null);
@@ -2084,7 +2938,9 @@ public final class GboardM3Helper {
                         view.setStateListAnimator(null);
                         view.setElevation(0f);
                     }
-                    view.setBackground(createLiquidGlassPillButtonDrawable(ctx, palette));
+                    view.setBackground(liquidGlass
+                            ? createLiquidGlassPillButtonDrawable(ctx, palette)
+                            : createGlassmorphismClickablePillDrawable(ctx, palette, 999));
                     Button btn = (Button) view;
                     btn.setAllCaps(false);
                     btn.setTextColor(palette.textPrimary);
@@ -2093,12 +2949,12 @@ public final class GboardM3Helper {
 
             // 6. Sliders (Font size, Emoji size)
             if (className.contains("com.google.android.material.slider.Slider")) {
-                String tag = "slider_v3_" + hierarchyTag;
+                String tag = "slider_v5_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
-                    int activeColor = palette.isNight ? palette.accent : 0xFF5A6175;
-                    int inactiveColor = palette.isNight ? 0xFF252A3C : 0xFFE3E6F4;
-                    int tickColor = palette.isNight ? blendAlpha(palette.accent, 0.45f) : 0xFF9EA5B8;
+                    int activeColor = nothingUi ? 0xFFE82226 : (glassUi ? palette.accent : (palette.isNight ? palette.accent : 0xFF5A6175));
+                    int inactiveColor = nothingUi ? 0xFF222226 : (glassUi ? (palette.isNight ? 0x33FFFFFF : 0x30000000) : (palette.isNight ? 0xFF252A3C : 0xFFE3E6F4));
+                    int tickColor = nothingUi ? 0xFF686870 : (glassUi ? blendAlpha(palette.accent, 0.55f) : (palette.isNight ? blendAlpha(palette.accent, 0.45f) : 0xFF9EA5B8));
                     ColorStateList activeCsl = ColorStateList.valueOf(activeColor);
                     ColorStateList inactiveCsl = ColorStateList.valueOf(inactiveColor);
                     ColorStateList tickCsl = ColorStateList.valueOf(tickColor);
@@ -2139,33 +2995,64 @@ public final class GboardM3Helper {
                 }
             }
 
-            // 7. Native Switch & SwitchCompat / MaterialSwitch (Glisse animated liquid glass lens switch across all modes)
+            // 7. Native Switch & SwitchCompat / MaterialSwitch
+            final boolean m3eClassic = UI_STYLE_CLASSIC.equals(uiStyle);
             if (view instanceof Switch) {
-                String tag = "glisse_switch_v5_" + hierarchyTag;
+                String tag = "glisse_switch_v7_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
                     Switch sw = (Switch) view;
                     sw.setThumbTintList(null);
                     sw.setTrackTintList(null);
-                    sw.setSwitchMinWidth(dp(ctx, 58));
                     sw.setThumbTextPadding(0);
-                    sw.setTrackDrawable(createLiquidGlassSwitchTrackDrawable(ctx, palette));
-                    sw.setThumbDrawable(createLiquidGlassSwitchThumbDrawable(ctx, palette, false));
-                    attachGlisseSwitchTouchPhysics(sw);
+                    if (nothingUi) {
+                        sw.setOnTouchListener(null);
+                        sw.setSwitchMinWidth(dp(ctx, 52));
+                        sw.setTrackDrawable(createNothingSwitchTrackDrawable(ctx));
+                        sw.setThumbDrawable(createNothingSwitchThumbDrawable(ctx));
+                    } else if (glassUi) {
+                        sw.setOnTouchListener(null);
+                        sw.setSwitchMinWidth(dp(ctx, 54));
+                        sw.setTrackDrawable(createGlassmorphismSwitchTrackDrawable(ctx, palette));
+                        sw.setThumbDrawable(createGlassmorphismSwitchThumbDrawable(ctx, palette));
+                    } else if (m3eClassic) {
+                        sw.setOnTouchListener(null);
+                        sw.setSwitchMinWidth(dp(ctx, 52));
+                        sw.setTrackDrawable(createM3ESwitchTrackDrawable(ctx, palette));
+                        sw.setThumbDrawable(createM3ESwitchThumbDrawable(ctx, palette));
+                    } else {
+                        sw.setSwitchMinWidth(dp(ctx, 58));
+                        sw.setTrackDrawable(createLiquidGlassSwitchTrackDrawable(ctx, palette));
+                        sw.setThumbDrawable(createLiquidGlassSwitchThumbDrawable(ctx, palette, false));
+                        attachGlisseSwitchTouchPhysics(sw);
+                    }
                 }
             } else if (className.contains("SwitchCompat") || className.contains("MaterialSwitch")) {
-                String tag = "glisse_switchcompat_v5_" + hierarchyTag;
+                String tag = "glisse_switchcompat_v8_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
-                    Drawable track = createLiquidGlassSwitchTrackDrawable(ctx, palette);
-                    Drawable thumb = createLiquidGlassSwitchThumbDrawable(ctx, palette, false);
+                    Drawable track = nothingUi
+                            ? createNothingSwitchTrackDrawable(ctx)
+                            : (glassUi ? createGlassmorphismSwitchTrackDrawable(ctx, palette)
+                                       : (m3eClassic ? createM3ESwitchTrackDrawable(ctx, palette)
+                                                     : createLiquidGlassSwitchTrackDrawable(ctx, palette)));
+                    Drawable thumb = nothingUi
+                            ? createNothingSwitchThumbDrawable(ctx)
+                            : (glassUi ? createGlassmorphismSwitchThumbDrawable(ctx, palette)
+                                       : (m3eClassic ? createM3ESwitchThumbDrawable(ctx, palette)
+                                                     : createLiquidGlassSwitchThumbDrawable(ctx, palette, false)));
                     track.setCallback(view);
                     thumb.setCallback(view);
                     try {
-                        view.getClass().getMethod("setSwitchMinWidth", int.class).invoke(view, dp(ctx, 58));
+                        view.getClass().getMethod("setSwitchMinWidth", int.class).invoke(
+                                view, dp(ctx, nothingUi || m3eClassic ? 52 : (glassUi ? 54 : 58)));
                         view.getClass().getMethod("setThumbTextPadding", int.class).invoke(view, 0);
                     } catch (Throwable ignored) {}
-                    attachGlisseSwitchTouchPhysics(view);
+                    if (nothingUi || glassUi || m3eClassic) {
+                        view.setOnTouchListener(null);
+                    } else {
+                        attachGlisseSwitchTouchPhysics(view);
+                    }
                     try {
                         view.getClass().getMethod("setTrackTintList", ColorStateList.class).invoke(view, (Object) null);
                         view.getClass().getMethod("setThumbTintList", ColorStateList.class).invoke(view, (Object) null);
@@ -2215,15 +3102,43 @@ public final class GboardM3Helper {
             if (view instanceof TextView) {
                 TextView tv = (TextView) view;
                 if (vid == android.R.id.title) {
-                    boolean isCategoryHeader = view.getParent() != null
-                            && view.getParent().getClass().getName().contains("RecyclerView")
-                            || (view.getParent() instanceof ViewGroup pvg
-                            && pvg.findViewById(android.R.id.summary) == null
-                            && pvg.findViewById(android.R.id.icon_frame) == null
-                            && pvg.findViewById(android.R.id.widget_frame) == null
-                            && pvg.getParent() != null
-                            && pvg.getParent().getClass().getName().contains("RecyclerView"));
-                    tv.setTextColor(isCategoryHeader ? palette.accent : palette.textPrimary);
+                    View p1 = view.getParent() instanceof View ? (View) view.getParent() : null;
+                    View p2 = p1 != null && p1.getParent() instanceof View ? (View) p1.getParent() : null;
+                    boolean directRvChild = p1 != null && p1.getClass().getName().contains("RecyclerView");
+                    View rvItem = null;
+                    if (p1 != null && p1.getParent() != null
+                            && p1.getParent().getClass().getName().contains("RecyclerView")) {
+                        rvItem = p1;
+                    } else if (p2 != null && p2.getParent() != null
+                            && p2.getParent().getClass().getName().contains("RecyclerView")) {
+                        rvItem = p2;
+                    }
+                    boolean hasVisibleExtra = false;
+                    if (rvItem != null) {
+                        View sumV = rvItem.findViewById(android.R.id.summary);
+                        View icV = rvItem.findViewById(android.R.id.icon_frame);
+                        View wV = rvItem.findViewById(android.R.id.widget_frame);
+                        hasVisibleExtra = (sumV != null && sumV.getVisibility() == View.VISIBLE)
+                                || (icV != null && icV.getVisibility() == View.VISIBLE)
+                                || (wV != null && wV.getVisibility() == View.VISIBLE);
+                    }
+                    boolean isCategoryHeader = directRvChild
+                            || (rvItem != null && !rvItem.isClickable() && !hasVisibleExtra);
+                    tv.setTextColor(isCategoryHeader
+                            ? (nothingUi ? 0xFFE2E2E8 : palette.accent)
+                            : palette.textPrimary);
+                    if (nothingUi) {
+                        Typeface dotTf = getNothingDotTypeface(ctx);
+                        if (isCategoryHeader && dotTf != null) {
+                            tv.setTypeface(dotTf);
+                        } else if (!isCategoryHeader) {
+                            tv.setTypeface(Typeface.DEFAULT);
+                        }
+                    } else {
+                        tv.setTypeface(isCategoryHeader
+                                ? Typeface.create("sans-serif-medium", Typeface.BOLD)
+                                : Typeface.DEFAULT);
+                    }
                 } else if (vid == android.R.id.summary) {
                     tv.setTextColor(palette.textSecondary);
                     tv.setLinkTextColor(palette.accent);
@@ -2734,17 +3649,22 @@ public final class GboardM3Helper {
     }
 
     public static View createToolbar(final Activity activity, String titleText, final Palette palette) {
+        boolean glassUi = isGlassmorphismUiEnabled(activity);
         LinearLayout toolbar = new LinearLayout(activity);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 16), dp(activity, 10));
-        toolbar.setBackgroundColor(palette.windowBackground);
+        toolbar.setBackgroundColor(glassUi ? Color.TRANSPARENT : palette.windowBackground);
 
         ImageView backBtn = new ImageView(activity);
         backBtn.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
         backBtn.setImageDrawable(createBackArrowDrawable(activity, palette.textPrimary));
         if (isLiquidGlassUiEnabled(activity)) {
             backBtn.setBackground(createLiquidGlassOrbWithRipple(activity, palette));
+        } else if (glassUi) {
+            backBtn.setBackground(createGlassmorphismClickablePillDrawable(activity, palette, 999));
+        } else if (isM3EClassicUiEnabled(activity)) {
+            backBtn.setBackground(createM3ETonalCircleDrawable(activity, palette));
         } else {
             GradientDrawable mask = new GradientDrawable();
             mask.setShape(GradientDrawable.OVAL);
@@ -2767,12 +3687,21 @@ public final class GboardM3Helper {
         TextView title = new TextView(activity);
         title.setText(titleText);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        Typeface dotTf = isNothingUiEnabled(activity) ? getNothingDotTypeface(activity) : null;
+        title.setTypeface(dotTf != null ? dotTf : Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setTextColor(palette.textPrimary);
-        title.setPadding(dp(activity, 14), 0, 0, 0);
-
-        toolbar.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        if (glassUi) {
+            title.setBackground(createGlassmorphismPillDrawable(activity, palette, 999));
+            title.setPadding(dp(activity, 18), dp(activity, 6), dp(activity, 18), dp(activity, 6));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.leftMargin = dp(activity, 12);
+            toolbar.addView(title, tlp);
+        } else {
+            title.setPadding(dp(activity, 14), 0, 0, 0);
+            toolbar.addView(title, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        }
 
         return toolbar;
     }
@@ -2887,6 +3816,81 @@ public final class GboardM3Helper {
     }
 
     // =========================================================================
+    // NOTHING DOT-MATRIX FONT & WORDMARK HELPERS
+    // =========================================================================
+
+    private static volatile Typeface sNothingDotTypeface;
+    private static volatile boolean sNothingDotLookupAttempted;
+    private static final int[] NOTHING_GBOARD_LETTER_COLORS = new int[] {
+            0xFFEA4335, // G - Red
+            0xFFFBBC05, // b - Yellow
+            0xFF34A853, // o - Green
+            0xFF4285F4, // a - Blue
+            0xFFEA4335, // r - Red
+            0xFF4285F4  // d - Blue
+    };
+
+    public static Typeface getNothingDotTypeface(Context ctx) {
+        Typeface cached = sNothingDotTypeface;
+        if (cached != null) {
+            return cached;
+        }
+        Context lookup = ctx != null ? ctx : GboardPatchesSettings.resolveApplicationContext();
+        if (lookup == null || sNothingDotLookupAttempted) {
+            return null;
+        }
+        try {
+            Typeface tf = Typeface.createFromAsset(lookup.getAssets(), "fonts/nothing_dot.ttf");
+            if (tf != null) {
+                sNothingDotTypeface = tf;
+                return tf;
+            }
+        } catch (Throwable ignored) {
+        }
+        sNothingDotLookupAttempted = true;
+        return null;
+    }
+
+    public static CharSequence buildNothingGboardTitle(String fullText) {
+        if (fullText == null) return "";
+        if (!fullText.startsWith("Gboard")) {
+            return fullText;
+        }
+        SpannableString ss = new SpannableString(fullText);
+        int limit = Math.min(6, fullText.length());
+        for (int i = 0; i < limit; i++) {
+            ss.setSpan(new ForegroundColorSpan(NOTHING_GBOARD_LETTER_COLORS[i]),
+                    i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (fullText.length() > limit) {
+            ss.setSpan(new ForegroundColorSpan(0xFFFFFFFF),
+                    limit, fullText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return ss;
+    }
+
+    private static void drawNothingColoredString(
+            Canvas canvas, String fullLine, int start, int end, float x, float baselineY,
+            Paint paint, boolean colorizeGboard) {
+        if (!colorizeGboard || start != 0 || !fullLine.startsWith("Gboard")) {
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawText(fullLine, start, end, x, baselineY, paint);
+            return;
+        }
+        float cursorX = x;
+        int limit = Math.min(end, NOTHING_GBOARD_LETTER_COLORS.length);
+        for (int i = start; i < limit; i++) {
+            paint.setColor(NOTHING_GBOARD_LETTER_COLORS[i]);
+            canvas.drawText(fullLine, i, i + 1, cursorX, baselineY, paint);
+            cursorX += paint.measureText(fullLine, i, i + 1);
+        }
+        if (end > limit) {
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawText(fullLine, limit, end, cursorX, baselineY, paint);
+        }
+    }
+
+    // =========================================================================
     // GOOGLE 2025 'G' WORDMARK HELPER (Gboard Pro Settings / About / Updates)
     // =========================================================================
 
@@ -2980,6 +3984,15 @@ public final class GboardM3Helper {
         if (tv == null || fullText == null || !fullText.startsWith("G")) {
             return;
         }
+        if (isNothingUiEnabled(tv.getContext())) {
+            Typeface dotTf = getNothingDotTypeface(tv.getContext());
+            if (dotTf != null) {
+                tv.setTypeface(dotTf);
+            }
+            tv.setText(buildNothingGboardTitle(fullText));
+            tv.setContentDescription(fullText);
+            return;
+        }
         Bitmap bmp = getGoogleLogoBitmap(tv.getContext());
         if (bmp == null) {
             tv.setText(fullText);
@@ -2997,12 +4010,73 @@ public final class GboardM3Helper {
         }
         CharSequence raw = layout.getText();
         String s = raw != null ? raw.toString() : "";
+        Context ctx = GboardPatchesSettings.resolveApplicationContext();
+        if (ctx != null && isNothingUiEnabled(ctx)) {
+            Typeface dotTf = getNothingDotTypeface(ctx);
+            if (dotTf != null) {
+                Paint paint = layout.getPaint();
+                Typeface origTf = paint.getTypeface();
+                float origSize = paint.getTextSize();
+                float origSpacing = paint.getLetterSpacing();
+                int origColor = paint.getColor();
+                paint.setTypeface(dotTf);
+                paint.setLetterSpacing(0f);
+                boolean isGboard = s.startsWith("Gboard");
+                int lineCount = layout.getLineCount();
+                int cWidth = canvas.getWidth();
+                for (int line = 0; line < lineCount; line++) {
+                    int lStart = layout.getLineStart(line);
+                    int lEnd = layout.getLineEnd(line);
+                    float lx = layout.getLineLeft(line);
+                    float ly = layout.getLineBaseline(line);
+                    float measured = paint.measureText(s, lStart, lEnd);
+                    float avail = (cWidth > 0 ? cWidth - lx - dpF(ctx, 18f) : measured);
+                    if (avail > 40f && measured > avail) {
+                        paint.setTextSize(origSize * (avail / measured));
+                    } else {
+                        paint.setTextSize(origSize);
+                    }
+                    drawNothingColoredString(canvas, s, lStart, lEnd, lx, ly, paint, isGboard && line == 0);
+                }
+                paint.setTypeface(origTf);
+                paint.setTextSize(origSize);
+                paint.setLetterSpacing(origSpacing);
+                paint.setColor(origColor);
+                return;
+            }
+        }
         if (!s.startsWith("Gboard Pro Settings")) {
+            if (ctx != null && isGlassmorphismUiEnabled(ctx) && layout.getLineCount() > 0) {
+                Paint p = layout.getPaint();
+                Paint.FontMetrics fm = p.getFontMetrics();
+                float lx = layout.getLineLeft(0);
+                float ly = layout.getLineBaseline(0);
+                float w = p.measureText(s, layout.getLineStart(0), layout.getLineEnd(0));
+                float padH = dpF(ctx, 18f);
+                float padV = dpF(ctx, 7f);
+                drawGlassmorphismCapsuleForText(
+                        canvas, ctx, Palette.forContext(ctx),
+                        lx - padH, ly + fm.ascent - padV,
+                        lx + w + padH, ly + fm.descent + padV);
+            }
             layout.draw(canvas);
             return;
         }
         Bitmap bmp = getGoogleLogoBitmap(null);
         if (bmp == null || bmp.isRecycled()) {
+            if (ctx != null && isGlassmorphismUiEnabled(ctx) && layout.getLineCount() > 0) {
+                Paint p = layout.getPaint();
+                Paint.FontMetrics fm = p.getFontMetrics();
+                float lx = layout.getLineLeft(0);
+                float ly = layout.getLineBaseline(0);
+                float w = p.measureText(s, layout.getLineStart(0), layout.getLineEnd(0));
+                float padH = dpF(ctx, 18f);
+                float padV = dpF(ctx, 7f);
+                drawGlassmorphismCapsuleForText(
+                        canvas, ctx, Palette.forContext(ctx),
+                        lx - padH, ly + fm.ascent - padV,
+                        lx + w + padH, ly + fm.descent + padV);
+            }
             layout.draw(canvas);
             return;
         }
@@ -3014,9 +4088,24 @@ public final class GboardM3Helper {
             float lx = layout.getLineLeft(line);
             float ly = layout.getLineBaseline(line);
             if (line == 0 && lStart == 0 && lEnd >= 1 && s.charAt(0) == 'G') {
-                float[] metrics = measureAndDrawGoogleG(canvas, lx, ly, paint, null);
+                boolean glassCollapsed = ctx != null && isGlassmorphismUiEnabled(ctx)
+                        && paint.getTextSize() < dpF(ctx, 25f);
+                float shiftX = glassCollapsed ? dpF(ctx, 18f) : 0f;
+                float drawLx = lx + shiftX;
+                float[] metrics = measureAndDrawGoogleG(null, drawLx, ly, paint, ctx);
+                if (ctx != null && isGlassmorphismUiEnabled(ctx)) {
+                    Paint.FontMetrics fm = paint.getFontMetrics();
+                    float restW = lEnd > 1 ? paint.measureText(s, 1, lEnd) : 0f;
+                    float padH = glassCollapsed ? dpF(ctx, 14f) : dpF(ctx, 18f);
+                    float padV = dpF(ctx, 7f);
+                    drawGlassmorphismCapsuleForText(
+                            canvas, ctx, Palette.forContext(ctx),
+                            drawLx - padH, ly + fm.ascent - padV,
+                            drawLx + metrics[2] + restW + padH, ly + fm.descent + padV);
+                }
+                measureAndDrawGoogleG(canvas, drawLx, ly, paint, ctx);
                 if (lEnd > 1) {
-                    canvas.drawText(raw, 1, lEnd, lx + metrics[2], ly, paint);
+                    canvas.drawText(raw, 1, lEnd, drawLx + metrics[2], ly, paint);
                 }
             } else {
                 canvas.drawText(raw, lStart, lEnd, lx, ly, paint);
@@ -3029,15 +4118,66 @@ public final class GboardM3Helper {
         if (canvas == null || text == null || paint == null) {
             return;
         }
-        if (start == 0 && end > 1 && text.toString().startsWith("Gboard Pro Settings")) {
-            Bitmap bmp = getGoogleLogoBitmap(null);
-            if (bmp != null && !bmp.isRecycled()) {
-                float[] metrics = measureAndDrawGoogleG(canvas, x, y, paint, null);
-                canvas.drawText(text, 1, end, x + metrics[2], y, paint);
+        String s = text.toString();
+        Context ctx = GboardPatchesSettings.resolveApplicationContext();
+        if (ctx != null && isNothingUiEnabled(ctx)) {
+            Typeface dotTf = getNothingDotTypeface(ctx);
+            if (dotTf != null) {
+                Typeface origTf = paint.getTypeface();
+                float origSize = paint.getTextSize();
+                float origSpacing = paint.getLetterSpacing();
+                int origColor = paint.getColor();
+                paint.setTypeface(dotTf);
+                paint.setLetterSpacing(0f);
+                float measured = paint.measureText(s, start, end);
+                int cWidth = canvas.getWidth();
+                float avail = (cWidth > 0 ? cWidth - x - dpF(ctx, 18f) : measured);
+                if (avail > 40f && measured > avail) {
+                    paint.setTextSize(origSize * (avail / measured));
+                }
+                drawNothingColoredString(canvas, s, start, end, x, y, paint, s.startsWith("Gboard"));
+                paint.setTypeface(origTf);
+                paint.setTextSize(origSize);
+                paint.setLetterSpacing(origSpacing);
+                paint.setColor(origColor);
                 return;
             }
         }
-        canvas.drawText(text, start, end, x, y, paint);
+        boolean glassUi = ctx != null && isGlassmorphismUiEnabled(ctx);
+        float drawX = x;
+        if (glassUi && x > dpF(ctx, 28f)) {
+            drawX = Math.max(x, dpF(ctx, 74f));
+        }
+        if (start == 0 && end > 1 && s.startsWith("Gboard Pro Settings")) {
+            Bitmap bmp = getGoogleLogoBitmap(ctx);
+            if (bmp != null && !bmp.isRecycled()) {
+                float[] metrics = measureAndDrawGoogleG(null, drawX, y, paint, ctx);
+                if (glassUi) {
+                    Paint.FontMetrics fm = paint.getFontMetrics();
+                    float restW = paint.measureText(s, 1, end);
+                    float padH = x > dpF(ctx, 28f) ? dpF(ctx, 14f) : dpF(ctx, 18f);
+                    float padV = dpF(ctx, 7f);
+                    drawGlassmorphismCapsuleForText(
+                            canvas, ctx, Palette.forContext(ctx),
+                            drawX - padH, y + fm.ascent - padV,
+                            drawX + metrics[2] + restW + padH, y + fm.descent + padV);
+                }
+                measureAndDrawGoogleG(canvas, drawX, y, paint, ctx);
+                canvas.drawText(text, 1, end, drawX + metrics[2], y, paint);
+                return;
+            }
+        }
+        if (glassUi) {
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float w = paint.measureText(s, start, end);
+            float padH = x > dpF(ctx, 28f) ? dpF(ctx, 14f) : dpF(ctx, 18f);
+            float padV = dpF(ctx, 7f);
+            drawGlassmorphismCapsuleForText(
+                    canvas, ctx, Palette.forContext(ctx),
+                    drawX - padH, y + fm.ascent - padV,
+                    drawX + w + padH, y + fm.descent + padV);
+        }
+        canvas.drawText(text, start, end, drawX, y, paint);
     }
 
     public static void drawCollapsingStringWithGoogleG(

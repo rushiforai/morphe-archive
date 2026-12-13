@@ -43,9 +43,9 @@ final class Player {
     private static final String STOCK_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
     private static final String STOCK_SPOTIFY = "com.spotify.music";
 
-    /** Spotify, the original (com.spotify.*) or renamed by "Rename Spotify" (app.morphe.spotify.music). */
+    /** Spotify (com.spotify.*: the original or BYD Multi Patcher's com.spotify.musia). */
     private static boolean isSpotify(String pkg) {
-        return pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music");
+        return pkg.startsWith("com.spotify.");
     }
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
@@ -158,6 +158,11 @@ final class Player {
     private void connect() {
         main.removeCallbacks(retry);
         if (!wanted) return;
+        // No card turned on (and no music apps set in the patch's options): nothing to look for, and no asking again.
+        if (!NowPlayingSettings.LiveApps.anyOn(NowPlayingSettings.prefs(context)) && NowPlaying.musicApps().length == 0) {
+            Log.i(NowPlaying.TAG, "no Live card turned on: not looking for music apps");
+            return;
+        }
         List<ComponentName> services = findServices();
         if (services.isEmpty()) {
             String[] apps = NowPlaying.musicApps();
@@ -491,6 +496,28 @@ final class Player {
     void next() {
         MediaController c = controller();
         if (c != null) c.getTransportControls().skipToNext();
+    }
+
+    /** One of the music app's own actions (like, shuffle, repeat: its PlaybackState custom actions, or compat's). */
+    void sendCustomAction(String action, Bundle args) {
+        MediaController c = controller();
+        if (c == null || action == null) return;
+        try {
+            c.getTransportControls().sendCustomAction(action, args);
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not send " + action, t);
+        }
+    }
+
+    /** Rates the song (a thumb up or not), for apps that take ratings instead of a like action. */
+    void rate(android.media.Rating rating) {
+        MediaController c = controller();
+        if (c == null || rating == null) return;
+        try {
+            c.getTransportControls().setRating(rating);
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not rate the song", t);
+        }
     }
 
     void seekTo(long ms) {

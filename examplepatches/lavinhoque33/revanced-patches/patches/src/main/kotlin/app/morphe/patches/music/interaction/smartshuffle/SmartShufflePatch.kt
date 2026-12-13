@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-15.
  */
 package app.morphe.patches.music.interaction.smartshuffle
@@ -15,7 +16,7 @@ import app.morphe.patches.music.video.information.videoInformationPatch
 import app.morphe.patches.shared.misc.request.authHeadersPatch
 import app.morphe.util.Utils.printWarn
 
-internal fun supportsSmartShuffle(version: String) = version in setOf("9.15.51", "9.40.51", "9.45.51")
+internal fun supportsSmartShuffle(version: String) = version in setOf("9.15.51", "9.40.51", "9.45.51", "9.50.51")
 
 /** Resolving one prerequisite may fail; no installer is invoked until every prerequisite has resolved. */
 internal fun preflightSmartShuffle(vararg resolvers: () -> (() -> Unit)): () -> Unit {

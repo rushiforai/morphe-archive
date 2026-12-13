@@ -22,7 +22,8 @@ internal const val SETTINGS_ACTIVITY_NAME = "app.morphe.extension.reddit.MorpheS
 val morpheSettingsPatch = patch(
     name = "Morphe settings",
     description = "Adds a redditpatch page with its switches and a crash log viewer: inside Morphe's settings when " +
-        "MorpheApp/morphe-patches is applied, otherwise as its own screen.",
+        "MorpheApp/morphe-patches is applied, otherwise as its own screen. With MorpheApp/morphe-patches it also " +
+        "turns on Morphe's Home feed tabs on first launch and adds an Apply recommended Morphe settings button.",
     default = true,
 ) {
     compatibleWith(AppCompatibility.Reddit)

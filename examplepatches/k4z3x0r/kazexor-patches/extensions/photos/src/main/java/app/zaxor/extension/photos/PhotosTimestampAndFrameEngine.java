@@ -524,7 +524,7 @@ public final class PhotosTimestampAndFrameEngine {
 
         String cameraText = (meta != null && !meta.cameraLabel().isEmpty())
                 ? meta.cameraLabel()
-                : "PHOTOS X0R CAMERA";
+                : "PHOTOS Aurora CAMERA";
         String opticsText = (meta != null && !meta.formatExposureSummary().isEmpty())
                 ? meta.formatExposureSummary()
                 : (srcW + "×" + srcH);

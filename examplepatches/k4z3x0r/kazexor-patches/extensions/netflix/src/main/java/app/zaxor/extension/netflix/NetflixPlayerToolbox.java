@@ -365,13 +365,13 @@ public final class NetflixPlayerToolbox {
         }
         if (NetflixRuntime.isSleepAtEndOfEpisode()) {
             int epRem = NetflixRuntime.getSleepRemainingEpisodes();
-            return epRem > 1 ? ("X0R · " + epRem + " Ep") : "X0R · EndEp";
+            return epRem > 1 ? ("Hub · " + epRem + " Ep") : "Hub · EndEp";
         }
         int sleepRem = NetflixRuntime.getSleepTimerRemainingMinutes();
         if (sleepRem > 0) {
-            return "X0R · " + sleepRem + "m";
+            return "Hub · " + sleepRem + "m";
         }
-        return "X0R";
+        return "Hub";
     }
 
     public static int computeNightOverlayColor() {
@@ -844,7 +844,7 @@ public final class NetflixPlayerToolbox {
             lp.gravity = Gravity.TOP | Gravity.END;
             lp.setMargins(0, Math.round(54 * d), Math.round(16 * d), 0);
             root.addView(pill, lp);
-            NetflixLogger.info("Attached in-player X0R Quick Toolbox pill");
+            NetflixLogger.info("Attached in-player Aurora Quick Toolbox pill");
         } catch (Throwable t) {
             NetflixLogger.error("refreshToolboxPill failed", t);
         }
@@ -889,7 +889,7 @@ public final class NetflixPlayerToolbox {
                 container.removeAllViews();
 
                 TextView hdr = new TextView(activity);
-                hdr.setText("Netflix X0R  •  " + NetflixI18n.t("Hộp Công Cụ Nhanh", "Quick Toolbox"));
+                hdr.setText("Netflix Aurora  •  " + NetflixI18n.t("Hộp Công Cụ Nhanh", "Quick Toolbox"));
                 hdr.setTextColor(Color.WHITE);
                 hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
                 hdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1063,11 +1063,20 @@ public final class NetflixPlayerToolbox {
                         sActions.add(new Runnable() { @Override public void run() { NetflixExternalSubtitles.adjustSyncOffsetMs(500); rebuildRef[0].run(); } });
                         sLabels.add((NetflixSettings.isStripSdhSubtitles() ? "● " : "") + NetflixI18n.t("🔇 Lọc [CC/SDH]", "🔇 Strip [CC/SDH]"));
                         sActions.add(new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); NetflixSettings.setStripSdhSubtitles(!NetflixSettings.isStripSdhSubtitles()); rebuildRef[0].run(); } });
+                        int capCount = NetflixSubtitleTranscript.getCapturedCount();
+                        sLabels.add((NetflixSettings.isCaptureSubtitleTranscript() ? "● " : "")
+                                + NetflixI18n.t("📝 Ghi & Xuất Sub", "📝 Export Subs")
+                                + (capCount > 0 ? " (" + capCount + ")" : ""));
+                        sActions.add(new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixSubtitleTranscript.openExporterDialog(activity, null); } });
                         addChipRow(activity, container, sLabels.toArray(new String[0]), sActions.toArray(new Runnable[0]));
                     } else {
+                        int capCount = NetflixSubtitleTranscript.getCapturedCount();
                         addChipRow(activity, container, new String[]{
                                 NetflixI18n.t("📂 Nạp file .srt / .vtt", "📂 Load .srt / .vtt"),
                                 NetflixI18n.t("📋 Dán SRT từ Clipboard", "📋 Paste SRT"),
+                                (NetflixSettings.isCaptureSubtitleTranscript() ? "● " : "")
+                                        + NetflixI18n.t("📝 Ghi & Xuất Sub", "📝 Export Subs")
+                                        + (capCount > 0 ? " (" + capCount + ")" : ""),
                                 (NetflixSettings.isStripSdhSubtitles() ? "● " : "") + NetflixI18n.t("🔇 Lọc [CC/SDH]", "🔇 Strip [CC/SDH]"),
                                 NetflixI18n.t("🔎 Tìm SubDL", "🔎 Find SubDL"),
                         }, new Runnable[]{
@@ -1083,6 +1092,7 @@ public final class NetflixPlayerToolbox {
                                         rebuildRef[0].run();
                                     }
                                 },
+                                new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixSubtitleTranscript.openExporterDialog(activity, null); } },
                                 new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true); NetflixSettings.setStripSdhSubtitles(!NetflixSettings.isStripSdhSubtitles()); rebuildRef[0].run(); } },
                                 new Runnable() { @Override public void run() { dismissActiveDialog(); NetflixMediaLookup.openLookupDialog(activity, ""); } },
                         });
@@ -1350,7 +1360,7 @@ public final class NetflixPlayerToolbox {
                 // 5. IMDb / TMDB / SubDL Lookup & Full Settings shortcut
                 addChipRow(activity, container, new String[]{
                         NetflixI18n.t("🔎 IMDb / TMDB / SubDL", "🔎 IMDb / TMDB / SubDL"),
-                        NetflixI18n.t("⚙ Mở toàn bộ Cài đặt Netflix X0R", "⚙ Open Full Netflix X0R Settings"),
+                        NetflixI18n.t("⚙ Mở toàn bộ Cài đặt Netflix Aurora", "⚙ Open Full Netflix Aurora Settings"),
                 }, new Runnable[]{
                         new Runnable() {
                             @Override
@@ -1377,11 +1387,11 @@ public final class NetflixPlayerToolbox {
         rebuildRef[0].run();
         app.zaxor.aurora.AuroraConfig acfg = app.zaxor.aurora.AuroraConfig.load(activity);
         app.zaxor.aurora.AuroraTokens.BrandSpec nBrand = new app.zaxor.aurora.AuroraTokens.BrandSpec(
-                "Netflix X0R", "Aurora X0R v5.0", BuildConfig.BUNDLE_VERSION, "",
+                "Netflix Aurora", "Aurora v5.0", BuildConfig.BUNDLE_VERSION, "",
                 0xFFE50914, 0xFFF43F5E, 0xFFF59E0B, "https://github.com/K4Z3X0R/kazexor-patches", new String[0]);
         app.zaxor.aurora.AuroraTokens.AuroraPalette apal = app.zaxor.aurora.AuroraTokens.resolve(activity, true, acfg, nBrand);
         android.app.Dialog dialog = app.zaxor.aurora.AuroraComponents.createGlassBottomSheet(activity, apal, acfg,
-                NetflixI18n.t("Hộp Công Cụ X0R", "X0R Quick Toolbox"),
+                NetflixI18n.t("Hộp Công Cụ Aurora", "Aurora Quick Toolbox"),
                 NetflixI18n.t("A-B Loop • Bookmark • Âm thanh • Màn hình", "A-B Loop • Bookmarks • Audio • Screen"),
                 scroll, null);
         holder[0] = dialog;

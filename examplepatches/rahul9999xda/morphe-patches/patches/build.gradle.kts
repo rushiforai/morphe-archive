@@ -61,6 +61,11 @@ tasks.named("sourcesJar") {
 val patchListGeneratorClasspath: Configuration by configurations.creating
 
 dependencies {
+    // Match Morphe Patcher 2.9.0's compile-time API and dependency graph.
+    compileOnly(libs.morphe.patcher)
+    compileOnly(libs.arsclib)
+    implementation(libs.guava)
+
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
 }

@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the fork's patcher 1.15 helpers; proto
  * serialisation in the queue and router bridges is skipped while Jam queue sharing is off.
@@ -595,6 +596,7 @@ private fun BytecodePatchContext.installAutoplayUi(abi: AutoplayUiAbi) {
           move-result v0
           if-eqz v0, :local
           const/4 v${abi.headerIndexRegister}, 0x0
+          ${abi.headerSetup.joinToString("\n          ")}
           goto :header
           :local
           nop

@@ -109,7 +109,7 @@ class PhoneIdSyncTest {
     @Test fun eachProfileHooksOneRequestersListAndSync() {
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), SYNTHETIC_PROFILE.hooks.getValue(PHONE_ID_SYNC))
         // Each release renames the requester.
-        assertEquals(setOf("LX/1Jp;->A03(LX/1Jp;)Ljava/util/ArrayList;", "LX/1Jp;->A06(Ljava/lang/String;)V"),
+        assertEquals(setOf("LX/1Ii;->A03(LX/1Ii;)Ljava/util/ArrayList;", "LX/1Ii;->A06(Ljava/lang/String;)V"),
             BASE_PROFILE.hooks.getValue(PHONE_ID_SYNC))
     }
 

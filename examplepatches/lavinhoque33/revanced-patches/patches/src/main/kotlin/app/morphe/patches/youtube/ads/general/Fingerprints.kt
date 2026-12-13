@@ -6,6 +6,8 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.ads.general
@@ -82,14 +84,14 @@ internal object PlayerOverlayTimelyShelfFingerprint : Fingerprint(
 )
 
 // YouTube 21.39: the timely shelf handler was split up; "player_overlay_timely_shelf" is now
-// compared inside a switch-lambda (Object)V that also contains "menu_item_stable_volume".
+// compared inside a switch-lambda (Object)V. It also contains "menu_item_stable_volume" until 21.48,
+// but 21.49 has that string in another method.
 internal val playerOverlayTimelyShelfSwitchFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Ljava/lang/Object;"),
     strings = listOf(
-        string("player_overlay_timely_shelf", StringComparisonType.CONTAINS),
-        string("menu_item_stable_volume", StringComparisonType.CONTAINS)
+        string("player_overlay_timely_shelf", StringComparisonType.CONTAINS)
     ),
 )
 

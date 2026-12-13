@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-11.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.patches.music.misc.androidauto
 
@@ -151,20 +152,43 @@ internal fun BytecodePatchContext.installAutoQueue() {
         invoke-virtual/range {p0 .. p2}, $OBSERVER->onChanged(Ljava/lang/Object;Ljava/lang/Object;)V
         return-void
     """)
-    for ((name, reference) in listOf("rvxAutoObserve" to subscription.add,
-        "rvxAutoStopObserving" to subscription.remove)) {
-        manager.addBridge(name, listOf(OBSERVER), "V", 3, body = """
-            iget-object v0, p0, ${queue.storage.field}
-            check-cast p1, ${reference.parameterTypes.single()}
-            ${invokeKind(reference)} {v0, p1}, $reference
-            return-void
-        """)
-    }
+    manager.addBridge("rvxAutoObserve", listOf(OBSERVER), "V", 3, body = """
+        iget-object v0, p0, ${queue.storage.field}
+        check-cast p1, ${subscription.add.parameterTypes.single()}
+        ${invokeKind(subscription.add)} {v0, p1}, ${subscription.add}
+        return-void
+    """)
+    val remove = subscription.remove
+    manager.addBridge("rvxAutoStopObserving", listOf(OBSERVER), "V", 4, body = if (remove != null) """
+        iget-object v0, p0, ${queue.storage.field}
+        check-cast p1, ${remove.parameterTypes.single()}
+        ${invokeKind(remove)} {v0, p1}, $remove
+        return-void
+    """ else """
+        iget-object v0, p0, ${queue.storage.field}
+        check-cast p1, ${subscription.add.parameterTypes.single()}
+        iget-object v1, v0, ${subscription.observers}
+        invoke-interface {v1, p1}, Ljava/util/Set;->remove(Ljava/lang/Object;)Z
+        iget-object v0, v0, ${subscription.delegate}
+        invoke-interface {v0, p1}, ${subscription.delegateRemove}
+        return-void
+    """)
     mutableClassDefBy(QUEUE).methods.single { it.name == "supported" }.returnEarly(true)
     printInfo("Android Auto saved queue: session ${controller.type}, owner ${queue.managerType}, model $model")
 }
 
-private data class CurrentItemSubscription(val add: Method, val remove: Method, val callback: Method)
+/**
+ * [remove] is null when the storage has no wrapper for it (Music 9.50). The observer is then removed from the
+ * [observers] set that [add] fills, and from the [delegate] that [add] forwards it to, through [delegateRemove].
+ */
+private data class CurrentItemSubscription(
+    val add: Method,
+    val remove: Method?,
+    val callback: Method,
+    val observers: FieldReference?,
+    val delegate: FieldReference?,
+    val delegateRemove: MethodReference?,
+)
 
 private fun Method.callsSet(operation: String): Boolean = implementation?.instructions?.any {
     it.getReference<MethodReference>()?.let { call ->
@@ -181,14 +205,25 @@ private fun BytecodePatchContext.resolveCurrentItemSubscription(type: String): C
                             it.parameterTypes[0] == "Ljava/lang/Object;"
                 } == true
     }
-    val remove = methods.single {
+    val remove = methods.singleOrNull {
         it.parameterTypes == add.parameterTypes && it.returnType == "V" && it.callsSet("remove")
     }
     val callback = classDefBy(add.parameterTypes.single().toString()).methods.single {
         it.implementation == null && it.returnType == "V" && it.parameterTypes.size == 2 &&
                 it.parameterTypes[0] == "Ljava/lang/Object;"
     }
-    return CurrentItemSubscription(add, remove, callback)
+    if (remove != null) return CurrentItemSubscription(add, remove, callback, null, null, null)
+
+    val addCode = add.implementation!!.instructions.toList()
+    val observers = addCode.mapNotNull { it.getReference<FieldReference>() }.single { it.type == "Ljava/util/Set;" }
+    val forward = addCode.mapNotNull { it.getReference<MethodReference>() }.single {
+        it.definingClass != "Ljava/util/Set;" && it.parameterTypes == add.parameterTypes
+    }
+    val delegate = addCode.mapNotNull { it.getReference<FieldReference>() }.single { it.type == forward.definingClass }
+    val delegateRemove = classDefBy(forward.definingClass).methods.single {
+        it.name != forward.name && it.parameterTypes == add.parameterTypes && it.returnType == "V"
+    }
+    return CurrentItemSubscription(add, null, callback, observers, delegate, delegateRemove)
 }
 
 private fun BytecodePatchContext.resolveNativePlayNext(queue: JamQueueAbi): FieldReference {

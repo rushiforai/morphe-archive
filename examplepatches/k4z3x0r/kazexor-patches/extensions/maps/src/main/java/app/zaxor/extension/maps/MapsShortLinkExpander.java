@@ -59,7 +59,73 @@ public final class MapsShortLinkExpander {
         void zaxorOpenMapsLink(Intent intent, Uri referrer, String mapsUrl);
     }
 
+    private static final String EXTRA_SHORT_LINK_EXPANDED = "zaxor_short_link_expanded";
+
     private MapsShortLinkExpander() {}
+
+    /**
+     * Activity-lifecycle entry point for expanding incoming {@code https://maps.app.goo.gl/...}
+     * VIEW intents off the main thread without relying on Firebase Dynamic Links.
+     */
+    public static boolean maybeExpandActivityIntent(final Activity activity) {
+        if (activity == null) return false;
+        return maybeExpandNewIntent(activity, activity.getIntent());
+    }
+
+    /**
+     * Expands an incoming {@code onNewIntent} or launch {@code Intent} carrying a
+     * {@code https://maps.app.goo.gl/...} short link off the main thread.
+     */
+    public static boolean maybeExpandNewIntent(final Activity activity, final Intent intent) {
+        if (activity == null || intent == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        try {
+            if (!ZaxorMapsPrefs.shortLinkExpandPatched() || ZaxorMapsPrefs.isMasterPaused()
+                    || !ZaxorMapsPrefs.SHORT_LINK_EXPAND) {
+                return false;
+            }
+            if (MapsAppLock.isLockedOrUnauthenticated(activity)) return false;
+            if (intent.getBooleanExtra(EXTRA_SHORT_LINK_EXPANDED, false)) return false;
+            String action = intent.getAction();
+            if (!Intent.ACTION_VIEW.equals(action) && !"android.nfc.action.NDEF_DISCOVERED".equals(action)) {
+                return false;
+            }
+            final String link = intent.getDataString();
+            if (!isShortLinkUrl(link)) return false;
+            final InFlight entry = startExpanding(IN_FLIGHT, link, SystemClock.elapsedRealtime());
+            if (entry == null) return true;
+            intent.putExtra(EXTRA_SHORT_LINK_EXPANDED, true);
+            final String pkg = activity.getPackageName();
+            final java.lang.ref.WeakReference<Activity> actRef = new java.lang.ref.WeakReference<>(activity);
+            worker().execute(() -> {
+                entry.since = SystemClock.elapsedRealtime();
+                String expanded = null;
+                try {
+                    expanded = resolveRedirect(link);
+                } catch (Throwable ignored) {}
+                final String resolved = expanded;
+                mainHandler().post(() -> {
+                    finishExpanding(IN_FLIGHT, link, entry);
+                    if (resolved == null) return;
+                    Activity targetAct = actRef.get();
+                    if (targetAct == null || targetAct.isFinishing() || targetAct.isDestroyed()) return;
+                    try {
+                        Intent out = new Intent(Intent.ACTION_VIEW, Uri.parse(resolved));
+                        out.setPackage(pkg);
+                        out.putExtra(EXTRA_SHORT_LINK_EXPANDED, true);
+                        out.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        ZaxorMapsPrefs.recordHit("short_link.expanded");
+                        targetAct.startActivity(out);
+                    } catch (Throwable err) {
+                        Log.w(TAG, "Failed to re-dispatch expanded short link", err);
+                    }
+                });
+            });
+            return true;
+        } catch (Throwable err) {
+            Log.w(TAG, "Activity short link expand skipped", err);
+            return false;
+        }
+    }
 
     /**
      * Hook invoked just before Google Maps calls FirebaseDynamicLinks.getDynamicLink(Intent).

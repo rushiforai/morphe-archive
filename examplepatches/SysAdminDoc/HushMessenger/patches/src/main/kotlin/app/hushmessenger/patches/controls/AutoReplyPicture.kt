@@ -40,7 +40,9 @@ private const val PICTURE_ENUM = "Ljava/lang/Enum;"
  * [session] is the static account getter and [sender], [send], [sendKind], [trigger] with [triggerName] and [flag] the
  * notification Reply action's send. [parse] turns a thread key string back into the chat. [builder] fills a media
  * resource through its [builderUri], [builderType] and [builderThread] fields, with [photo] as the type. [factory] is
- * Messenger's media message factory and [emptyMap] its empty map.
+ * Messenger's media message factory and [emptyMap] its empty map. The factory is static and takes its own instance up
+ * to 588; [factoryStatic] is false for 590's instance method, which also drops the app attribution and the second
+ * String.
  */
 internal data class AutoReplyPictureRecipe(
     val session: String,
@@ -58,6 +60,7 @@ internal data class AutoReplyPictureRecipe(
     val photo: String,
     val factory: String,
     val emptyMap: String,
+    val factoryStatic: Boolean = true,
 )
 
 internal var autoReplyPictureRecipe: AutoReplyPictureRecipe? = null
@@ -86,14 +89,17 @@ private fun ReadFlow.pictureSource(at: Int, register: Int): Int? = definitionsAt
  * when any of them moved. Every class, method and field the generated code names is public, since it runs from the
  * extension's package.
  */
-internal fun resolveAutoReplyPictureRecipe(classes: Iterable<ClassDef>): AutoReplyPictureRecipe? = try {
-    resolvePictureRecipe(classes.associateBy { it.type })
+internal fun resolveAutoReplyPictureRecipe(
+    classes: Iterable<ClassDef>,
+    tables: Map<String, Map<Int, String>> = activeStringTables,
+): AutoReplyPictureRecipe? = try {
+    resolvePictureRecipe(classes.associateBy { it.type }, tables)
 } catch (_: PatchException) {
     // ReadFlow refuses a branch that lands between instructions.
     null
 }
 
-private fun resolvePictureRecipe(byType: Map<String, ClassDef>): AutoReplyPictureRecipe? {
+private fun resolvePictureRecipe(byType: Map<String, ClassDef>, tables: Map<String, Map<Int, String>>): AutoReplyPictureRecipe? {
     fun method(id: String) = byType[id.substringBefore("->")]?.methods?.singleOrNull { it.hookId() == id }
     fun publicMethod(id: String, static: Boolean): Boolean {
         val owner = byType[id.substringBefore("->")] ?: return false
@@ -130,6 +136,8 @@ private fun resolvePictureRecipe(byType: Map<String, ClassDef>): AutoReplyPictur
     val session = sessionCall.toString()
     val triggerName = serviceFlow.pictureSource(replyAt, replyArgs[4])?.let { i ->
         (serviceCode[i].pictureRef() as? StringReference)?.takeIf { serviceCode[i].opcode in PICTURE_STRINGS }?.string
+            // 590 looks the name up in a Redex string table and moves the answer in.
+            ?: serviceCode.takeIf { serviceCode[i].opcode == Opcode.MOVE_RESULT_OBJECT }?.tableLookupAt(i - 1, tables)
     } ?: return null
     val flag = serviceFlow.pictureSource(replyAt, replyArgs[5])?.let { i ->
         (serviceCode[i] as? NarrowLiteralInstruction)?.takeIf { serviceCode[i].opcode == Opcode.CONST_4 }?.narrowLiteral
@@ -167,8 +175,15 @@ private fun resolvePictureRecipe(byType: Map<String, ClassDef>): AutoReplyPictur
         (insn.pictureRef() as? MethodReference)?.takeIf { insn.opcode in PICTURE_STATIC_CALLS && it.pictureParams() == params && it.returnType == returns }?.toString()
     }.distinct()
     val trigger = staticCalls(replyCode, listOf(PICTURE_STRING), triggerType).singleOrNull() ?: return null
-    // The chat comes back from the reply intent's thread key string, the same way the reply reads it.
-    val reader = staticCalls(replyCode, listOf(PICTURE_INTENT), THREAD_KEY_TYPE).singleOrNull()?.let(::method) ?: return null
+    // The chat comes back from the reply intent's thread key string, the same way the reply reads it. 590's reader is an
+    // instance method of the sender.
+    val readers = replyCode.mapNotNull { insn ->
+        (insn.pictureRef() as? MethodReference)?.takeIf {
+            insn.opcode in PICTURE_STATIC_CALLS + PICTURE_VIRTUAL_CALLS && it.pictureParams() == listOf(PICTURE_INTENT) &&
+                it.returnType == THREAD_KEY_TYPE
+        }?.toString()
+    }.distinct()
+    val reader = readers.singleOrNull()?.let(::method) ?: return null
     val parse = staticCalls(reader.pictureCode(), listOf(PICTURE_STRING), THREAD_KEY_TYPE).singleOrNull() ?: return null
     val sender = sendRef.definingClass
     if (method("$sender-><init>($FB_USER_SESSION)V") == null) return null
@@ -219,29 +234,37 @@ private fun resolvePictureRecipe(byType: Map<String, ClassDef>): AutoReplyPictur
         }.distinct().singleOrNull()
     } ?: return null
 
-    // The factory: given the chat, the kind and the list of resources, it builds the messages to send.
+    // The factory: given the chat, the kind and the list of resources, it builds the messages to send. Up to 588 it's a
+    // static that takes the factory itself; 590 has an instance method without the app attribution and second String.
     val factoryClass = byType[AUTO_REPLY_FACTORY] ?: return null
     if (method("$AUTO_REPLY_FACTORY-><init>($PICTURE_CONTEXT)V") == null) return null
-    val factory = factoryClass.methods.filter { m ->
+    val maps = listOf(AUTO_REPLY_CAPABILITIES, PICTURE_MAP, PICTURE_MAP)
+    val factories = factoryClass.methods.mapNotNull { m ->
         val p = m.parameterTypes.map(CharSequence::toString)
-        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType.startsWith("L") && p.size == 14 && p[0] == PICTURE_CONTEXT &&
-            p[1] == FB_USER_SESSION && p[2] == kindType && p[3] == AUTO_REPLY_FACTORY && p[4] == THREAD_KEY_TYPE &&
-            p[5].startsWith("L") && p[6].startsWith("L") && p[7] == AUTO_REPLY_CAPABILITIES && p[8] == PICTURE_MAP && p[9] == PICTURE_MAP &&
-            p[10] == PICTURE_STRING && p[11] == PICTURE_STRING && p[12] == "Ljava/util/List;" && p[13] == "I"
-    }.singleOrNull()?.hookId() ?: return null
+        val static = AccessFlags.STATIC.isSet(m.accessFlags)
+        val shaped = m.returnType.startsWith("L") && if (static) {
+            p.size == 14 && p.subList(0, 5) == listOf(PICTURE_CONTEXT, FB_USER_SESSION, kindType, AUTO_REPLY_FACTORY, THREAD_KEY_TYPE) &&
+                p[5].startsWith("L") && p[6].startsWith("L") && p.subList(7, 14) == maps + listOf(PICTURE_STRING, PICTURE_STRING, "Ljava/util/List;", "I")
+        } else {
+            p.size == 11 && p.subList(0, 4) == listOf(PICTURE_CONTEXT, FB_USER_SESSION, kindType, THREAD_KEY_TYPE) &&
+                p[4].startsWith("L") && p.subList(5, 11) == maps + listOf(PICTURE_STRING, "Ljava/util/List;", "I")
+        }
+        if (shaped) m.hookId() to static else null
+    }
+    val (factory, factoryStatic) = factories.singleOrNull() ?: return null
     if (method("$AUTO_REPLY_CAPABILITIES-><init>(Ljava/util/BitSet;)V") == null) return null
     val emptyMap = byType[AUTO_REPLY_EMPTY_MAPS]?.fields?.singleOrNull { it.type == PICTURE_MAP && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?.let { "$AUTO_REPLY_EMPTY_MAPS->${it.name}:${it.type}" } ?: return null
 
     val methods = listOf(session to true, "$sender-><init>($FB_USER_SESSION)V" to false, sendRef.toString() to false, trigger to true,
         parse to true, "$builder-><init>()V" to false, "$AUTO_REPLY_MEDIA-><init>($builder)V" to false,
-        "$AUTO_REPLY_FACTORY-><init>($PICTURE_CONTEXT)V" to false, factory to true, "$AUTO_REPLY_CAPABILITIES-><init>(Ljava/util/BitSet;)V" to false)
+        "$AUTO_REPLY_FACTORY-><init>($PICTURE_CONTEXT)V" to false, factory to factoryStatic, "$AUTO_REPLY_CAPABILITIES-><init>(Ljava/util/BitSet;)V" to false)
     val fields = listOf(sendKind to true, uriField.pictureId() to false, typeField.pictureId() to false, threadField to false,
         photo to true, emptyMap to true)
     if (methods.any { (id, static) -> !publicMethod(id, static) } || fields.any { (id, static) -> !publicField(id, static) }) return null
     if (byType[MESSAGE]?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) return null
     return AutoReplyPictureRecipe(session, sender, sendRef.toString(), sendKind, trigger, triggerName, flag, parse, builder,
-        uriField.pictureId(), typeField.pictureId(), threadField, photo, factory, emptyMap)
+        uriField.pictureId(), typeField.pictureId(), threadField, photo, factory, emptyMap, factoryStatic)
 }
 
 /** One of the extension's picture stubs as shipped: static, not private, and returning null or false. */
@@ -266,6 +289,50 @@ internal fun autoReplyMessagesBuilder(stub: MutableMethod, recipe: AutoReplyPict
     stub.validateAutoReplyPictureStub(AUTO_REPLY_PICTURE_MESSAGES)
     // Fourteen locals for the factory's range call, then the three parameters.
     val built = stub.pictureCopy(17)
+    if (!recipe.factoryStatic) {
+        // 590: the factory, then the context, account, kind, chat, no summary, capabilities, both maps, no caption, the
+        // list and the orientation, all in v0 to v11. v12 and v13 hold the BitSet and the builder on the way.
+        built.addInstructionsWithLabels(0, """
+            move-object/from16 v1, p0
+            invoke-static {}, ${recipe.session}
+            move-result-object v2
+            if-eqz v2, :none
+            sget-object v3, ${recipe.sendKind}
+            new-instance v0, $AUTO_REPLY_FACTORY
+            invoke-direct {v0, v1}, $AUTO_REPLY_FACTORY-><init>($PICTURE_CONTEXT)V
+            move-object/from16 v4, p1
+            invoke-static {v4}, ${recipe.parse}
+            move-result-object v4
+            if-eqz v4, :none
+            const/4 v5, 0x0
+            new-instance v6, $AUTO_REPLY_CAPABILITIES
+            new-instance v12, Ljava/util/BitSet;
+            invoke-direct {v12}, Ljava/util/BitSet;-><init>()V
+            invoke-direct {v6, v12}, $AUTO_REPLY_CAPABILITIES-><init>(Ljava/util/BitSet;)V
+            sget-object v7, ${recipe.emptyMap}
+            move-object v8, v7
+            const/4 v9, 0x0
+            new-instance v12, ${recipe.builder}
+            invoke-direct {v12}, ${recipe.builder}-><init>()V
+            move-object/from16 v13, p2
+            iput-object v13, v12, ${recipe.builderUri}
+            sget-object v13, ${recipe.photo}
+            iput-object v13, v12, ${recipe.builderType}
+            iput-object v4, v12, ${recipe.builderThread}
+            new-instance v13, $AUTO_REPLY_MEDIA
+            invoke-direct {v13, v12}, $AUTO_REPLY_MEDIA-><init>(${recipe.builder})V
+            invoke-static {v13}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+            move-result-object v10
+            const/4 v11, 0x1
+            invoke-virtual/range {v0 .. v11}, ${recipe.factory}
+            move-result-object v0
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent())
+        return built
+    }
     built.addInstructionsWithLabels(0, """
         move-object/from16 v0, p0
         invoke-static {}, ${recipe.session}

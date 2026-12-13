@@ -86,4 +86,34 @@ public class DanmakuPreviewTest {
         // The video below the danmaku's area is dimmed, each frame.
         verify(canvas, atLeast(4)).drawRect(anyFloat(), anyFloat(), anyFloat(), anyFloat(), any(Paint.class));
     }
+
+    @Test
+    public void previewReflectsFilterColorAndTranslationStyle() {
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "black");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, "emoji_only");
+        DanmakuPreview en = spy(new DanmakuPreview(context, Palette.of(context), TwitchStyle.of(context), false));
+        doReturn(resources).when(en).getResources();
+        RectF box = mock(RectF.class);
+        when(box.width()).thenReturn(1000f);
+        when(box.height()).thenReturn(560f);
+        Canvas canvas = mock(Canvas.class);
+        long[] clock = {20_000};
+        try (MockedStatic<SystemClock> time = mockStatic(SystemClock.class)) {
+            time.when(SystemClock::uptimeMillis).thenAnswer(call -> clock[0]);
+            en.draw(canvas, box);
+            // Switch to text_only with danmaku.translate enabled in both EN and JA previews.
+            Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, "text_only");
+            Switches.set(Features.DANMAKU_TRANSLATE, true);
+            Switches.choose(Features.CHOICE_DANMAKU_TRANSLATE_STYLE, "original_first");
+            clock[0] += 450;
+            en.draw(canvas, box);
+            DanmakuPreview ja = spy(new DanmakuPreview(context, Palette.of(context), TwitchStyle.of(context), true));
+            doReturn(resources).when(ja).getResources();
+            clock[0] += 450;
+            ja.draw(canvas, box);
+            clock[0] += 450;
+            ja.draw(canvas, box);
+        }
+        verify(canvas, atLeast(4)).drawText(any(String.class), anyFloat(), anyFloat(), any(Paint.class));
+    }
 }

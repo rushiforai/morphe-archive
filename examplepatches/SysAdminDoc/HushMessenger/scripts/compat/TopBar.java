@@ -206,7 +206,7 @@ final class TopBar {
 
     /**
      * The top bar keeps its first TOP_BAR_BUTTONS buttons: the one reaching definition of the subList end is that
-     * constant, handed to the cut directly with no move before it.
+     * constant, handed to the cut directly or through one move (589's armv7 bars move it down from a high register).
      */
     static boolean topBarCapMatches(Method bar) {
         var code = instructions(bar);
@@ -218,7 +218,7 @@ final class TopBar {
         if (cut < 1) return false;
         var args = callArgs(code.get(cut));
         if (args.size() != 3) return false;
-        Integer cap = narrowConstantAt(bar, code, cut, args.get(2), 0);
+        Integer cap = narrowConstantAt(bar, code, cut, args.get(2), 1);
         return cap != null && cap == TOP_BAR_BUTTONS;
     }
 
@@ -282,7 +282,7 @@ final class TopBar {
         int list = callArgs(c.get(add)).get(0);
         var qr = byType.get(QR_BUTTON);
         if (qr == null) return List.of();
-        String builder = null, mig = null, builderScheme = null, tagField = null, listenerField = null, iconProvider = null, listener = null, spec = null;
+        String builder = null, mig = null, builderScheme = null, tagField = null, listenerField = null, iconProvider = null, listener = null, spec = null, iconCast = null;
         FieldReference iconRead = null;
         Integer listenerCase = null;
         int listenerRegister = -1;
@@ -302,8 +302,17 @@ final class TopBar {
                 if (THREAD_SCHEME.equals(f.getDefiningClass()) && MIG_SCHEME.equals(f.getType())) mig = f.toString();
                 if (QR_BUTTON.equals(f.getDefiningClass()) && !THREAD_SCHEME.equals(f.getType()) && !"Landroid/content/Context;".equals(f.getType())) iconRead = f;
             } else if (insn.getOpcode() == Opcode.INVOKE_STATIC && r instanceof MethodReference m && iconRead != null && iconProvider == null &&
-                refParams(m).equals(List.of(iconRead.getType())) && m.getReturnType().startsWith("L")) {
-                if (c.get(i - 1).getOpcode() == Opcode.IGET_OBJECT && ((TwoRegisterInstruction) c.get(i - 1)).getRegisterA() == callArgs(insn).get(0)) iconProvider = m.toString();
+                refParams(m).size() == 1 && m.getReturnType().startsWith("L")) {
+                // 590's provider takes the field's interface and returns an Object the block casts right after. Mirrors MarkBlockScan.
+                String cast = null;
+                if (i + 2 < c.size() && c.get(i + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && c.get(i + 2).getOpcode() == Opcode.CHECK_CAST &&
+                    register(c.get(i + 1)) == register(c.get(i + 2))) cast = typeOf(c.get(i + 2));
+                if (c.get(i - 1).getOpcode() == Opcode.IGET_OBJECT && iconRead.toString().equals(ref(c.get(i - 1))) &&
+                    ((TwoRegisterInstruction) c.get(i - 1)).getRegisterA() == callArgs(insn).get(0) &&
+                    (refParams(m).equals(List.of(iconRead.getType())) || cast != null)) {
+                    iconProvider = m.toString();
+                    if (cast != null && !cast.equals(m.getReturnType())) iconCast = cast;
+                }
             } else if (insn.getOpcode() == Opcode.IPUT_OBJECT && r instanceof FieldReference f && builder.equals(f.getDefiningClass())) {
                 int value = ((TwoRegisterInstruction) insn).getRegisterA();
                 if (MIG_SCHEME.equals(f.getType())) builderScheme = f.toString();
@@ -333,7 +342,7 @@ final class TopBar {
                 if (ic.get(k).getOpcode() == Opcode.IPUT_OBJECT && ic.get(k) instanceof ReferenceInstruction store && store.getReference() instanceof FieldReference f &&
                     f.getName().equals(iconField.getName()) && ic.get(k - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && ic.get(k - 2).getOpcode() == Opcode.INVOKE_STATIC &&
                     ic.get(k - 2) instanceof ReferenceInstruction src && src.getReference() instanceof MethodReference m && m.getParameterTypes().isEmpty() &&
-                    m.getReturnType().equals(iconField.getType())) sources.add(m.toString());
+                    m.getReturnType().startsWith("L")) sources.add(m.toString()); // 590 returns a subtype of the field's lazy
             }
         }
         if (sources.size() != 1) return List.of();
@@ -341,7 +350,7 @@ final class TopBar {
         // The builder keeps its icon in an int field, which a public static helper fills from the provider's result. A
         // build can carry copies of it on other public classes: every copy must resolve the same icon into the same
         // field, and the first by name is used. Mirrors resolveMarkReadRecipe.
-        String providerType = iconProvider.substring(iconProvider.indexOf(')') + 1);
+        String providerType = iconCast != null ? iconCast : iconProvider.substring(iconProvider.indexOf(')') + 1);
         var setters = new TreeMap<String, Method>();
         String setterSteps = null;
         for (var cls : classes) {
@@ -745,20 +754,53 @@ final class TopBar {
         if (details < 0) return false;
         var reached = reachableFrom(factory, details);
         if (reached == null) return false;
-        int site = -1;
-        for (int i : reached) if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT) {
-            if (site >= 0) return false;
-            site = i;
-        }
-        if (site < 0) return false;
-        int list = ((OneRegisterInstruction) code.get(site)).getRegisterA();
-        int build = -1;
-        for (int i = site - 1; i >= 0 && build < 0; i--) if (LIST_BUILD.equals(ref(code.get(i))) || listBuildHelper(code.get(i), byType)) build = i;
-        if (build < 0 || code.get(build + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT || ((OneRegisterInstruction) code.get(build + 1)).getRegisterA() != list) return false;
-        for (int i = build + 2; i < site; i++) if (writesRegister(code.get(i), list) || code.get(i) instanceof OffsetInstruction) return false;
+        var returns = new TreeSet<Integer>();
+        for (int i : reached) if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT) returns.add(i);
+        if (returns.isEmpty()) return false;
         var edges = edges(factory);
         if (edges == null) return false;
-        for (var e : edges) if (e[1] > build && e[1] <= site) return false;
+        var outs = new ArrayList<Integer>();
+        int list;
+        if (returns.size() == 1) {
+            int site = returns.first();
+            list = ((OneRegisterInstruction) code.get(site)).getRegisterA();
+            int build = -1;
+            for (int i = site - 1; i >= 0 && build < 0; i--) if (LIST_BUILD.equals(ref(code.get(i))) || listBuildHelper(code.get(i), byType)) build = i;
+            if (build < 0 || code.get(build + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT || ((OneRegisterInstruction) code.get(build + 1)).getRegisterA() != list) return false;
+            for (int i = build + 2; i < site; i++) if (writesRegister(code.get(i), list) || code.get(i) instanceof OffsetInstruction) return false;
+            for (var e : edges) if (e[1] > build && e[1] <= site) return false;
+            outs.add(list);
+        } else {
+            // 590 builds the list once and returns it whole or cut to the buttons the bar shows. Mirrors markReadFactorySite.
+            int build = -1;
+            for (int i : reached) if (LIST_BUILD.equals(ref(code.get(i))) || listBuildHelper(code.get(i), byType)) {
+                if (build >= 0) return false;
+                build = i;
+            }
+            if (build < 0 || build + 1 >= code.size() || code.get(build + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return false;
+            list = ((OneRegisterInstruction) code.get(build + 1)).getRegisterA();
+            var after = reachableFrom(factory, build + 1);
+            if (after == null || after.contains(build)) return false;
+            var afterReturns = new TreeSet<Integer>();
+            for (int i : after) if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT) afterReturns.add(i);
+            if (!afterReturns.equals(returns)) return false;
+            for (var e : edges) if (after.contains(e[1]) && !after.contains(e[0])) return false;
+            for (int i : after) if (i != build + 1 && writesRegister(code.get(i), list)) return false;
+            for (int r : returns) {
+                int out = ((OneRegisterInstruction) code.get(r)).getRegisterA();
+                if (out != list) {
+                    int cut = -1;
+                    for (int i = r - 1; i >= build + 2 && cut < 0; i--)
+                        if (code.get(i).getOpcode() == Opcode.MOVE_RESULT_OBJECT && ((OneRegisterInstruction) code.get(i)).getRegisterA() == out) cut = i;
+                    if (cut < 0 || code.get(cut - 1).getOpcode() != Opcode.INVOKE_VIRTUAL || !(code.get(cut - 1) instanceof ReferenceInstruction ci) ||
+                        !(ci.getReference() instanceof MethodReference cutRef) || !IMMUTABLE_LIST.equals(cutRef.getReturnType()) ||
+                        callArgs(code.get(cut - 1)).isEmpty() || callArgs(code.get(cut - 1)).get(0) != list) return false;
+                    for (int i = cut + 1; i < r; i++) if (writesRegister(code.get(i), out) || code.get(i) instanceof OffsetInstruction) return false;
+                    for (var e : edges) if (e[1] >= cut && e[1] <= r) return false;
+                }
+                outs.add(out);
+            }
+        }
         var types = params(factory);
         int self = AccessFlags.STATIC.isSet(factory.getAccessFlags()) ? 0 : 1;
         int words = self;
@@ -777,10 +819,11 @@ final class TopBar {
             if (at < 0) return false;
             registers.add(at);
         }
-        for (var i : code) for (int r : registers) if (writesRegister(i, r)) return false;
+        // The hook hands the parameters over on entry, since 590 reuses their registers before it builds the list.
         int scratch = 0;
-        for (int r = 0; r < Math.min(16, first); r++) if (r != list) scratch++;
-        return list <= 15 && scratch >= 3;
+        for (int r = 0; r < Math.min(16, first); r++) if (!outs.contains(r)) scratch++;
+        for (int out : outs) if (out > 15) return false;
+        return scratch >= 3;
     }
 
     /**

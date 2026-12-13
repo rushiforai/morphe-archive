@@ -240,6 +240,11 @@ public final class LokiRows {
         };
     }
 
+    /** Opens the Loki Patches menu from any context; null falls back to the application context. */
+    public static void openMenu(Context from) {
+        open(from);
+    }
+
     private static void open(Context from) {
         try {
             Activity activity = activityOf(from);

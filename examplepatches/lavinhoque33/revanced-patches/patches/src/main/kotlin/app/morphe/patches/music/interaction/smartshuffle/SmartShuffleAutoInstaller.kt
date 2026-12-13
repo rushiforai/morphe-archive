@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-15.
  */
 package app.morphe.patches.music.interaction.smartshuffle
@@ -98,18 +99,19 @@ private fun BytecodePatchContext.verifyAutoOccurrence(builder: Method, persisten
     }
     check(constructorIndex >= 3) { "Smart Shuffle Auto occurrence construction is incomplete" }
 
-    val identity = instructions[constructorIndex - 3].getReference<MethodReference>()
+    // The result of the native getter ends in the constructor's long argument. Newer versions no longer
+    // keep an instruction between them, so look for it instead of relying on a fixed distance.
+    val constructor = instructions[constructorIndex] as ReferenceInstruction
+    val resultIndex = (constructorIndex - 1 downTo constructorIndex - 3).firstOrNull {
+        instructions[it].opcode == Opcode.MOVE_RESULT_WIDE &&
+            (instructions[it] as OneRegisterInstruction).registerA == constructor.registerAt(3)
+    } ?: error("Smart Shuffle Auto occurrence is not passed unchanged to the compat queue item")
+
+    val identity = instructions[resultIndex - 1].getReference<MethodReference>()
         ?: error("Smart Shuffle Auto has no native occurrence getter")
     check(identity.name == persistentId.name && identity.returnType == "J" && identity.parameterTypes.isEmpty() &&
         implementsType(identity.definingClass, persistentId.definingClass)) {
         "Smart Shuffle Auto queue IDs do not match native persistent occurrences"
-    }
-
-    val result = instructions[constructorIndex - 2]
-    val constructor = instructions[constructorIndex] as ReferenceInstruction
-    check(result.opcode == Opcode.MOVE_RESULT_WIDE &&
-        (result as OneRegisterInstruction).registerA == constructor.registerAt(3)) {
-        "Smart Shuffle Auto occurrence is not passed unchanged to the compat queue item"
     }
 }
 

@@ -76,7 +76,7 @@ internal val customAppFontPatch = patch {
             "Bold Display" to "sans_black",
         ),
         title = "Default app font",
-        description = "Initial custom font family (also live-previewable and customizable with .ttf/.otf files in Locket X0R Font Studio).",
+        description = "Initial custom font family (also live-previewable and customizable with .ttf/.otf files in Locket Aurora Font Studio).",
         required = false,
     ) { it in ALLOWED_FONT_PRESETS }
 

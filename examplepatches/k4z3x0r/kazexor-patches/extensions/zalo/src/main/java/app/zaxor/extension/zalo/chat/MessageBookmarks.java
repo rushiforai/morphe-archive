@@ -423,7 +423,7 @@ public final class MessageBookmarks {
                     ? (vi ? count + " tin nhắn đã đánh dấu cục bộ" : count + " locally bookmarked messages")
                     : (vi ? "Chưa có tin nhắn nào — nhấn giữ tin nhắn để đánh dấu" : "None yet — long-press a message to bookmark");
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Tin nhắn đã đánh dấu (X0R)" : "Bookmarked messages (X0R)", sub, null));
+                    vi ? "Tin nhắn đã đánh dấu (Aurora)" : "Bookmarked messages (Aurora)", sub, null));
             }
 
             @Override

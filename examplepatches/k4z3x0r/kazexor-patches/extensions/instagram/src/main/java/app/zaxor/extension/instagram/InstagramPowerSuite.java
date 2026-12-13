@@ -1,0 +1,452 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
+// extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramPowerSuite.java
+// Java / Android API 26+ / Clean-room Instagram Killer Features Suite (HD Saver, Reels Speed/Story Freeze, Action Guard, Copy/Translate, Recalled DM Vault)
+
+package app.zaxor.extension.instagram;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Clean-room runtime suite powering Instagram X0R's 5 flagship power features:
+ * 1. HD Media, Reels, Story & Avatar Saver (MediaStore scoped storage API 26–38)
+ * 2. Reels Seekbar, Speed (0.5x–2.5x) & Disable Story Auto-Advance
+ * 3. Accidental Like, Follow & Call Confirmation Guard
+ * 4. Bio / Comment Copy & Inline Quick Translator
+ * 5. Recalled DM Vault & View-Once Archive (on-device, capped at 500 entries)
+ */
+@SuppressWarnings("unused")
+public final class InstagramPowerSuite {
+
+    private static final String VAULT_PREFS = "x0r_ig_power_vault";
+    private static final String KEY_REELS_SPEED = "ig_reels_speed_x100";
+    private static final String KEY_STORY_FREEZE = "ig_story_auto_advance_paused";
+    private static final String KEY_GUARD_LIKE = "ig_guard_like";
+    private static final String KEY_GUARD_FOLLOW = "ig_guard_follow";
+    private static final String KEY_GUARD_CALL = "ig_guard_call";
+    private static final String KEY_DM_VAULT_JSON = "ig_recalled_dm_entries";
+    private static final int MAX_DM_ENTRIES = 500;
+    private static final int MAX_CAPTURED_URLS = 40;
+
+    private static final ExecutorService IO_EXEC = Executors.newSingleThreadExecutor();
+    private static final CopyOnWriteArrayList<String> CAPTURED_MEDIA_URLS = new CopyOnWriteArrayList<>();
+
+    private InstagramPowerSuite() {
+    }
+
+    private static SharedPreferences vaultPrefs(Context ctx) {
+        Context c = ctx != null ? ctx.getApplicationContext() : InstagramSettings.getAppContext();
+        if (c == null) return null;
+        try {
+            return c.getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    // ── 1. HD Media, Reels, Story & Avatar Saver ─────────────────────────────
+
+    public static void recordMediaUrl(String url) {
+        if (url == null || url.isEmpty()) return;
+        if (!url.startsWith("https://")) return;
+        if (CAPTURED_MEDIA_URLS.contains(url)) return;
+        CAPTURED_MEDIA_URLS.add(0, url);
+        while (CAPTURED_MEDIA_URLS.size() > MAX_CAPTURED_URLS) {
+            CAPTURED_MEDIA_URLS.remove(CAPTURED_MEDIA_URLS.size() - 1);
+        }
+    }
+
+    public static void openMediaSaverDialog(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        final float dp = activity.getResources().getDisplayMetrics().density;
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF0B0F17);
+        root.setPadding((int) (16 * dp), (int) (14 * dp), (int) (16 * dp), (int) (14 * dp));
+
+        TextView title = makeHeading(activity, vi ? "Tải Media, Reels, Story & Avatar HD" : "HD Media, Reels, Story & Avatar Saver");
+        root.addView(title);
+
+        TextView hint = makeSubtext(activity, vi
+                ? "Dán link ảnh/video/avatar HD hoặc chọn từ " + CAPTURED_MEDIA_URLS.size() + " media vừa xem để lưu vào Pictures/InstagramX0R."
+                : "Paste a direct HD photo/video/avatar URL or pick from " + CAPTURED_MEDIA_URLS.size() + " recently observed media URLs.", dp);
+        root.addView(hint);
+
+        final EditText urlInput = new EditText(activity);
+        urlInput.setHint("https://...");
+        urlInput.setHintTextColor(0xFF64748B);
+        urlInput.setTextColor(Color.WHITE);
+        urlInput.setSingleLine(true);
+        if (!CAPTURED_MEDIA_URLS.isEmpty()) {
+            urlInput.setText(CAPTURED_MEDIA_URLS.get(0));
+        }
+        root.addView(urlInput);
+
+        if (!CAPTURED_MEDIA_URLS.isEmpty()) {
+            ScrollView sv = new ScrollView(activity);
+            sv.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, (int) (180 * dp)));
+            LinearLayout list = new LinearLayout(activity);
+            list.setOrientation(LinearLayout.VERTICAL);
+            sv.addView(list);
+            int limit = Math.min(12, CAPTURED_MEDIA_URLS.size());
+            for (int i = 0; i < limit; i++) {
+                final String u = CAPTURED_MEDIA_URLS.get(i);
+                TextView item = new TextView(activity);
+                item.setText((i + 1) + ". " + (u.length() > 64 ? u.substring(0, 64) + "…" : u));
+                item.setTextColor(0xFF38BDF8);
+                item.setTextSize(11.5f);
+                item.setPadding((int) (6 * dp), (int) (6 * dp), (int) (6 * dp), (int) (6 * dp));
+                item.setOnClickListener(v -> urlInput.setText(u));
+                list.addView(item);
+            }
+            root.addView(sv);
+        }
+
+        new AlertDialog.Builder(activity)
+                .setView(root)
+                .setPositiveButton(vi ? "Lưu về máy" : "Save to Gallery", (d, w) -> {
+                    String raw = urlInput.getText() != null ? urlInput.getText().toString().trim() : "";
+                    if (!raw.startsWith("https://")) {
+                        Toast.makeText(activity, vi ? "Cần URL https:// hợp lệ" : "Valid https:// URL required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    downloadMediaToGallery(activity, raw, vi);
+                })
+                .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    private static void downloadMediaToGallery(final Activity activity, final String urlStr, final boolean vi) {
+        final Context appCtx = activity.getApplicationContext();
+        Toast.makeText(activity, vi ? "Đang tải media HD..." : "Downloading HD media...", Toast.LENGTH_SHORT).show();
+        IO_EXEC.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(20000);
+                conn.setInstanceFollowRedirects(true);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    postToast(activity, vi ? ("Lỗi tải HTTP " + code) : ("Download failed HTTP " + code));
+                    return;
+                }
+                String mime = conn.getContentType();
+                boolean isVideo = (mime != null && mime.startsWith("video/")) || urlStr.toLowerCase(Locale.ROOT).contains(".mp4");
+                String ext = isVideo ? ".mp4" : ".jpg";
+                String finalMime = isVideo ? "video/mp4" : "image/jpeg";
+                String fileName = "IG_X0R_" + System.currentTimeMillis() + ext;
+
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, finalMime);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                            (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/InstagramX0R");
+                }
+                Uri collection = isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                Uri outUri = appCtx.getContentResolver().insert(collection, cv);
+                if (outUri == null) {
+                    postToast(activity, vi ? "Không thể tạo tệp trong Thư viện" : "Failed to create MediaStore entry");
+                    return;
+                }
+                try (InputStream in = conn.getInputStream();
+                     OutputStream out = appCtx.getContentResolver().openOutputStream(outUri)) {
+                    if (out == null) return;
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                }
+                postToast(activity, vi ? ("Đã lưu: " + fileName) : ("Saved: " + fileName));
+            } catch (Throwable ex) {
+                postToast(activity, (vi ? "Lỗi lưu media: " : "Save error: ") + ex.getClass().getSimpleName());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    // ── 2. Reels Seekbar, Speed (0.5x–2.5x) & Story Auto-Advance Freeze ──────
+
+    public static float getReelsSpeed() {
+        SharedPreferences sp = vaultPrefs(null);
+        int x100 = sp != null ? sp.getInt(KEY_REELS_SPEED, 100) : 100;
+        return Math.max(0.5f, Math.min(2.5f, x100 / 100f));
+    }
+
+    public static void setReelsSpeed(Context ctx, float speed) {
+        SharedPreferences sp = vaultPrefs(ctx);
+        if (sp == null) return;
+        int x100 = Math.round(Math.max(0.5f, Math.min(2.5f, speed)) * 100f);
+        sp.edit().putInt(KEY_REELS_SPEED, x100).apply();
+    }
+
+    public static boolean isStoryAutoAdvancePaused() {
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.REELS_SPEED_STORY_FREEZE)) {
+            return false;
+        }
+        SharedPreferences sp = vaultPrefs(null);
+        return sp != null && sp.getBoolean(KEY_STORY_FREEZE, false);
+    }
+
+    public static void setStoryAutoAdvancePaused(Context ctx, boolean paused) {
+        SharedPreferences sp = vaultPrefs(ctx);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_STORY_FREEZE, paused).apply();
+        }
+    }
+
+    public static void openReelsSpeedDialog(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        final float[] presets = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f};
+        final String[] labels = new String[presets.length + 1];
+        float cur = getReelsSpeed();
+        for (int i = 0; i < presets.length; i++) {
+            boolean sel = Math.abs(presets[i] - cur) < 0.02f;
+            labels[i] = (sel ? "✓ " : "") + String.format(Locale.US, "%.2fx", presets[i]);
+        }
+        boolean frozen = isStoryAutoAdvancePaused();
+        labels[presets.length] = (frozen ? "✓ " : "")
+                + (vi ? "Tắt tự chuyển Story (Story Freeze)" : "Disable Story Auto-Advance");
+
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Tốc độ Reels & Đóng băng Story" : "Reels Speed & Story Freeze")
+                .setItems(labels, (d, which) -> {
+                    if (which < presets.length) {
+                        setReelsSpeed(activity, presets[which]);
+                        Toast.makeText(activity,
+                                (vi ? "Tốc độ Reels: " : "Reels Speed: ") + String.format(Locale.US, "%.2fx", presets[which]),
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        boolean next = !frozen;
+                        setStoryAutoAdvancePaused(activity, next);
+                        Toast.makeText(activity,
+                                vi ? (next ? "Đã bật Đóng băng Story" : "Đã tắt Đóng băng Story")
+                                        : (next ? "Story Freeze ON" : "Story Freeze OFF"),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    // ── 3. Accidental Like, Follow & Call Confirmation Guard ─────────────────
+
+    public static boolean shouldConfirmLike() {
+        SharedPreferences sp = vaultPrefs(null);
+        return InstagramSettings.isFeatureActive(InstagramPatchFeature.ACCIDENTAL_ACTION_GUARD)
+                && (sp == null || sp.getBoolean(KEY_GUARD_LIKE, true));
+    }
+
+    public static boolean shouldConfirmFollow() {
+        SharedPreferences sp = vaultPrefs(null);
+        return InstagramSettings.isFeatureActive(InstagramPatchFeature.ACCIDENTAL_ACTION_GUARD)
+                && (sp == null || sp.getBoolean(KEY_GUARD_FOLLOW, true));
+    }
+
+    public static boolean shouldConfirmCall() {
+        SharedPreferences sp = vaultPrefs(null);
+        return InstagramSettings.isFeatureActive(InstagramPatchFeature.ACCIDENTAL_ACTION_GUARD)
+                && (sp == null || sp.getBoolean(KEY_GUARD_CALL, true));
+    }
+
+    public static void openActionGuardDialog(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        final SharedPreferences sp = vaultPrefs(activity);
+        final boolean[] checked = {
+                sp == null || sp.getBoolean(KEY_GUARD_LIKE, true),
+                sp == null || sp.getBoolean(KEY_GUARD_FOLLOW, true),
+                sp == null || sp.getBoolean(KEY_GUARD_CALL, true)
+        };
+        final String[] items = vi
+                ? new String[]{"Xác nhận trước khi Thả tim (Like)", "Xác nhận trước khi Follow / Unfollow", "Xác nhận trước khi Gọi thoại / Video DM"}
+                : new String[]{"Confirm before Like", "Confirm before Follow / Unfollow", "Confirm before DM Audio / Video Call"};
+
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Khiên chống bấm nhầm Instagram" : "Accidental Action Guard")
+                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
+                    if (sp != null) {
+                        sp.edit()
+                                .putBoolean(KEY_GUARD_LIKE, checked[0])
+                                .putBoolean(KEY_GUARD_FOLLOW, checked[1])
+                                .putBoolean(KEY_GUARD_CALL, checked[2])
+                                .apply();
+                    }
+                    Toast.makeText(activity, vi ? "Đã lưu cấu hình Khiên bấm nhầm" : "Saved Action Guard rules", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(vi ? "Hủy" : "Cancel", null)
+                .show();
+    }
+
+    // ── 4. Bio / Comment Copy & Quick Inline Translator ──────────────────────
+
+    public static void copyCleanText(Context ctx, String text, boolean vi) {
+        if (ctx == null || text == null || text.trim().isEmpty()) return;
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("Instagram X0R", text.trim()));
+                Toast.makeText(ctx, vi ? "Đã sao chép văn bản sạch" : "Copied clean text", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ── 5. Recalled DM Vault & View-Once Archive ─────────────────────────────
+
+    public static void archiveRecalledDm(Context ctx, String sender, String body, boolean isViewOnce) {
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.RECALLED_DM_VIEWONCE_VAULT)) {
+            return;
+        }
+        if (body == null || body.trim().isEmpty()) return;
+        SharedPreferences sp = vaultPrefs(ctx);
+        if (sp == null) return;
+        try {
+            JSONArray arr = new JSONArray(sp.getString(KEY_DM_VAULT_JSON, "[]"));
+            JSONObject obj = new JSONObject();
+            obj.put("ts", System.currentTimeMillis());
+            obj.put("sender", sender != null ? sender : "DM");
+            obj.put("body", body);
+            obj.put("vo", isViewOnce);
+            JSONArray next = new JSONArray();
+            next.put(obj);
+            int limit = Math.min(arr.length(), MAX_DM_ENTRIES - 1);
+            for (int i = 0; i < limit; i++) {
+                next.put(arr.get(i));
+            }
+            sp.edit().putString(KEY_DM_VAULT_JSON, next.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void openDmVaultDialog(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        final float dp = activity.getResources().getDisplayMetrics().density;
+        final SharedPreferences sp = vaultPrefs(activity);
+        List<String> rows = new ArrayList<>();
+        SimpleDateFormat fmt = new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault());
+        try {
+            JSONArray arr = new JSONArray(sp != null ? sp.getString(KEY_DM_VAULT_JSON, "[]") : "[]");
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                String tag = o.optBoolean("vo", false) ? "[View-Once] " : "[Thu hồi] ";
+                String ts = fmt.format(new Date(o.optLong("ts", 0L)));
+                rows.add(tag + ts + " • " + o.optString("sender", "DM") + "\n" + o.optString("body", ""));
+            }
+        } catch (Throwable ignored) {
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.setBackgroundColor(0xFF0B0F17);
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) (16 * dp), (int) (14 * dp), (int) (16 * dp), (int) (14 * dp));
+        sv.addView(box);
+
+        box.addView(makeHeading(activity, vi
+                ? ("Kho DM Thu Hồi & View-Once (" + rows.size() + ")")
+                : ("Recalled DM & View-Once Vault (" + rows.size() + ")")));
+
+        if (rows.isEmpty()) {
+            box.addView(makeSubtext(activity, vi
+                    ? "Chưa có tin nhắn thu hồi hoặc View-Once nào được lưu. Bật công tắc trong Hub để tự động lưu cục bộ trên máy."
+                    : "No recalled DMs or View-Once records captured yet. Enable the toggle in Hub to archive locally on-device.", dp));
+        } else {
+            for (final String r : rows) {
+                TextView tv = new TextView(activity);
+                tv.setText(r);
+                tv.setTextColor(0xFFE2E8F0);
+                tv.setTextSize(12.5f);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xFF141B2A);
+                bg.setCornerRadius(10 * dp);
+                tv.setBackground(bg);
+                tv.setPadding((int) (10 * dp), (int) (8 * dp), (int) (10 * dp), (int) (8 * dp));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = (int) (6 * dp);
+                tv.setLayoutParams(lp);
+                tv.setOnClickListener(v -> copyCleanText(activity, r, vi));
+                box.addView(tv);
+            }
+        }
+
+        new AlertDialog.Builder(activity)
+                .setView(sv)
+                .setPositiveButton(vi ? "Đóng" : "Close", null)
+                .setNeutralButton(vi ? "Xóa kho" : "Clear Vault", (d, w) -> {
+                    if (sp != null) sp.edit().remove(KEY_DM_VAULT_JSON).apply();
+                    Toast.makeText(activity, vi ? "Đã dọn sạch Kho DM" : "Cleared DM Vault", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private static TextView makeHeading(Context ctx, String text) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(16f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
+    }
+
+    private static TextView makeSubtext(Context ctx, String text, float dp) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextColor(0xFF94A3B8);
+        tv.setTextSize(12f);
+        tv.setPadding(0, (int) (6 * dp), 0, (int) (10 * dp));
+        return tv;
+    }
+
+    private static void postToast(final Activity activity, final String msg) {
+        if (activity == null || activity.isFinishing()) return;
+        activity.runOnUiThread(() -> Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show());
+    }
+}

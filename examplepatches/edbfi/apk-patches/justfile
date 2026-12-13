@@ -35,6 +35,10 @@ aosp_test_cert_sha256 := "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823
 default:
     @just --list
 
+# Install this repository's Git hooks
+hooks-install:
+    prek install
+
 # Run the local checks that CI runs, including the offline release-feed fixture
 check: && morphe::check reseam::check
     prek run --all-files --hook-stage manual
@@ -140,21 +144,35 @@ device-reset:
             rm -rf "/parent/$(basename "$data")"
     fi
 
-# Install this checkout's rea pin where every worktree finds it, vendor its skill and check Ghidra and JADX
+# Preview morphe-device-test updates with --check or review and apply interactively
+[no-exit-message]
+[positional-arguments]
+skills-update *args:
+    @python3 scripts/dev/skills_update.py "$@"
+
+# Restore this worktree's skills and Claude links without installing the shared rea server
+skills-install:
+    # The published rea-agents tarball exceeds the default download, extraction and file limits.
+    DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
+        SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 install --frozen-lockfile -a codex claude-code
+
+# Install this checkout's rea pin where every worktree finds it, restore project skills and check Ghidra and JADX
 setup-rea:
     #!/usr/bin/env bash
     set -euo pipefail
+    # Check the skill before replacing the runtime shared by all worktrees.
+    archive=$(jq -er '.packages["node_modules/rea-agents"].resolved' .rea/package-lock.json)
+    if [[ $(jq -er '.skills["reverse-engineer-anything"].sourceUrl' skills-lock.json) != "$archive" ]]; then
+        echo "REA archive mismatch between skills-lock.json and .rea/package-lock.json" >&2
+        exit 1
+    fi
+    just skills-install
     install=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/.rea/install
     mkdir -p "$install"
     cp .rea/package.json .rea/package-lock.json "$install/"
     npm ci --prefix "$install" --no-audit --no-fund
     just _fetch https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar "$install/jadx-headless-mcp-0.8.0-all.jar" {{ jadx_sha256 }}
-    # The skill must match the installed server, so it comes from the package, never from rea's main branch.
-    skills=.agents/skills
-    rm -rf "$skills/reverse-engineer-anything"
-    mkdir -p "$skills"
-    cp -R "$install/node_modules/rea-agents/skills/reverse-engineer-anything" "$skills/"
-    cp "$install/node_modules/rea-agents/LICENSE" "$skills/reverse-engineer-anything.LICENSE"
+    diff -r "$install/node_modules/rea-agents/skills/reverse-engineer-anything" .agents/skills/reverse-engineer-anything
     scripts/dev/rea.sh doctor --provider ghidra --provider jadx --json \
         | jq -e '[.scope_checks[] | select(.ok | not)] as $failed | if $failed == [] then "rea: Ghidra and JADX ready" else ($failed | error) end'
 

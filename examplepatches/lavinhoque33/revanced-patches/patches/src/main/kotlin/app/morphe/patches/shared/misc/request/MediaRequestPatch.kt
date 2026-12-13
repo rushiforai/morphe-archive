@@ -11,6 +11,7 @@ package app.morphe.patches.shared.misc.request
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -19,6 +20,7 @@ import app.morphe.util.Utils.printWarn
 import app.morphe.util.updatePatchStatus
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -37,6 +39,8 @@ internal val mediaRequestPatch = bytecodePatch(
     description = "mediaRequestPatch",
 ) {
     execute {
+        useOwnMediaRequestImplementation()
+
         mutableClassDefBy(HTTP_REQUEST_CLASS_TYPE).apply {
             interfaces.add(EXTENSION_MEDIA_HTTP_REQUEST_INTERFACE)
 
@@ -138,6 +142,21 @@ internal val mediaRequestPatch = bytecodePatch(
                 }
             )
         }
+    }
+}
+
+/**
+ * Since 21.46 a config of the server can make the media requests with a native implementation,
+ * whose requests never reach the hooks of the app's own implementation.
+ * The factory of the native one then gives none, so the app uses its own one,
+ * as it does without the config. Older versions and YouTube Music do not have it.
+ */
+context(patchContext: BytecodePatchContext)
+private fun useOwnMediaRequestImplementation() {
+    NativeNetFetchFingerprint.matchOrNull()?.let { match ->
+        val moveResult = match.instructionMatches.last()
+        val register = moveResult.getInstruction<OneRegisterInstruction>().registerA
+        match.method.addInstruction(moveResult.index + 1, "const/4 v$register, 0x0")
     }
 }
 

@@ -204,7 +204,10 @@ class BubbleKeyboardTest {
             validateControls(mapOf(BUBBLE_KEYBOARD to hooks), setOf(BUBBLE_KEYBOARD))
             val step = MutableMethod(hooks.single())
             val before = step.keyboardCode()
-            assertEquals(KEYBOARD_AT, step.bubbleKeyboardSite()!!.at, code)
+            // The hook lands on the stock read of the frame's top, right after the screen height comes back. 590's Kotlin
+            // null check on the context moves it one instruction down from 588's.
+            val top = before.indices.single { (before[it] as? ReferenceInstruction)?.reference?.toString() == "Landroid/graphics/Rect;->top:I" }
+            assertEquals(top, step.bubbleKeyboardSite()!!.at, code)
             val branches = before.keyboardBranches()
             step.injectBubbleKeyboard()
             assertKeyboardHook(step, before, branches, code)

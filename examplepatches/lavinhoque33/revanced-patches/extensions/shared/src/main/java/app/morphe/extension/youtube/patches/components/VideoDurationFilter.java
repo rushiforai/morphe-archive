@@ -46,8 +46,18 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
      */
     private static final int MAX_DURATION_PARTS = 3;
 
+    /**
+     * If the videos of the rows of a list are also read, as the search results of the oldest app versions are.
+     */
+    private final boolean includeListVideos;
+
     public VideoDurationFilter() {
+        this(false);
+    }
+
+    VideoDurationFilter(boolean includeListVideos) {
         super(true); // Also the videos of the card layout.
+        this.includeListVideos = includeListVideos;
     }
 
     @Override
@@ -75,7 +85,7 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
         }
 
         try {
-            ElementModel model = FeedVideoElements.findVideoModel(Element.parseFrom(buffer.get()));
+            ElementModel model = FeedVideoElements.findVideoModel(Element.parseFrom(buffer.get()), includeListVideos);
             if (model == null) {
                 return null;
             }
@@ -114,6 +124,11 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
      * @return The duration of the video in seconds, or 0 if the model is not a video or has no duration.
      */
     static long getDurationSeconds(ElementModel model) {
+        if (model.hasCompactVideoModel()) {
+            return parseDurationSeconds(model.getCompactVideoModel().getData().getVideoInfo()
+                    .getThumbnail().getTimestampText());
+        }
+
         if (model.hasVideoWithContextModel()) {
             return parseDurationSeconds(model.getVideoWithContextModel().getData().getVideoData()
                     .getThumbnail().getTimestampText());

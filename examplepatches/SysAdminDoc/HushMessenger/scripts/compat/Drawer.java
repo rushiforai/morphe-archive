@@ -458,15 +458,21 @@ final class Drawer {
                 if (!(reference(iconCode.get(builds.get(0))) instanceof MethodReference iconCtor)) throw changed("settings icon constructor changed");
                 var iconArgs = callArgs(iconCode.get(builds.get(0)));
                 var ctorParams = params(iconCtor);
+                // 589 gives the icon a third, nullable Integer, which the factory loads as a zero before anything else.
+                boolean padded = ctorParams.size() == 3;
+                int from = padded ? 1 : 0;
+                if (padded && (iconCode.get(0).getOpcode() != Opcode.CONST_4 || ((NarrowLiteralInstruction) iconCode.get(0)).getNarrowLiteral() != 0 ||
+                    !"Ljava/lang/Integer;".equals(ctorParams.get(2)) || iconArgs.size() != 4 || iconArgs.get(3) != register(iconCode.get(0)) ||
+                    new HashSet<>(iconArgs).size() != 4)) throw changed("settings icon is not freshly constructed");
                 // 584.1's second arm64 family keeps the factory on the icon's parent type (G7K.A00 returns a new G7P).
                 if (!subtype(icon.getReturnType(), icon.getDefiningClass()) || !iconCtor.getDefiningClass().equals(icon.getReturnType()) ||
-                    !"<init>".equals(iconCtor.getName()) || ctorParams.size() != 2 || !ctorParams.get(0).equals(glyph.getType()) ||
-                    iconArgs.size() != 3 || iconArgs.get(1) != iconFactory.getImplementation().getRegisterCount() - 1 ||
-                    iconCode.size() != 4 || iconCode.get(0).getOpcode() != Opcode.SGET_OBJECT || iconCode.get(1).getOpcode() != Opcode.NEW_INSTANCE ||
-                    !icon.getReturnType().equals(ref(iconCode.get(1))) || register(iconCode.get(1)) != iconArgs.get(0) ||
-                    iconCode.get(3).getOpcode() != Opcode.RETURN_OBJECT || register(iconCode.get(3)) != iconArgs.get(0) ||
-                    register(iconCode.get(0)) != iconArgs.get(2)) throw changed("settings icon is not freshly constructed");
-                if (!(reference(iconCode.get(0)) instanceof FieldReference color)) throw changed("settings icon color changed");
+                    !"<init>".equals(iconCtor.getName()) || ctorParams.size() != 2 + from || !ctorParams.get(0).equals(glyph.getType()) ||
+                    iconArgs.size() != 3 + from || iconArgs.get(1) != iconFactory.getImplementation().getRegisterCount() - 1 ||
+                    iconCode.size() != 4 + from || iconCode.get(from).getOpcode() != Opcode.SGET_OBJECT || iconCode.get(from + 1).getOpcode() != Opcode.NEW_INSTANCE ||
+                    !icon.getReturnType().equals(ref(iconCode.get(from + 1))) || register(iconCode.get(from + 1)) != iconArgs.get(0) ||
+                    iconCode.get(from + 3).getOpcode() != Opcode.RETURN_OBJECT || register(iconCode.get(from + 3)) != iconArgs.get(0) ||
+                    register(iconCode.get(from)) != iconArgs.get(2)) throw changed("settings icon is not freshly constructed");
+                if (!(reference(iconCode.get(from)) instanceof FieldReference color)) throw changed("settings icon color changed");
                 if (!subtype(color.getType(), ctorParams.get(1))) throw changed("settings icon color type changed");
                 field(color, true);
                 iconType = icon.getReturnType();
@@ -474,7 +480,7 @@ final class Drawer {
                 iconCtorPublic = false;
                 settingsGlyph = glyph;
             }
-            constructor(iconType, iconCtorParams, List.of("A00", "A01"), Set.of(0, 1), iconCtorPublic, true);
+            constructor(iconType, iconCtorParams, List.of("A00", "A01", "A02").subList(0, iconCtorParams.size()), Set.of(0, 1), iconCtorPublic, true);
             // Obfuscated glyph names move between versions; the enum's own name for the Settings gear doesn't.
             if (!"SETTINGS".equals(enumName(settingsGlyph))) throw changed("settings glyph is not the Settings gear");
             field(settingsGlyph, true);
@@ -523,7 +529,7 @@ final class Drawer {
             if (!(reference(sectionCode.get(kindAt)) instanceof FieldReference kind)) throw changed("native section kind changed");
             if (!(reference(sectionCode.get(stateAt)) instanceof FieldReference state)) throw changed("native section state changed");
             if (sectionCode.get(kindAt).getOpcode() != Opcode.SGET_OBJECT || sectionCode.get(stateAt).getOpcode() != Opcode.SGET_OBJECT ||
-                !"A1P".equals(kind.getName()) || !"A01".equals(state.getName()) || !INTEGER.equals(kind.getType()) ||
+                !"A1M".equals(kind.getName()) || !"A01".equals(state.getName()) || !INTEGER.equals(kind.getType()) ||
                 !INTEGER.equals(state.getType()) || !kind.getDefiningClass().equals(state.getDefiningClass()))
                 throw changed("native section constants changed");
             field(kind, true);

@@ -204,17 +204,25 @@ val commentsAndScrollPatch = bytecodePatch(
         ReelsCommentStateFingerprint.method.apply {
             val insns = instructions.toList()
             val log = insns.indexOfFirst { it.getReference<StringReference>()?.string == "ReelsCommentButton" }
+            val hiddenAt = (log until insns.size).first { insns[it].opcode == Opcode.SGET_OBJECT }
+            val hidden = insns[hiddenAt].getReference<FieldReference>()!!
+            if (hidden.type != hidden.definingClass) throw PatchException("Reels comment state: not a singleton load")
+            val stateReg = (insns[hiddenAt] as OneRegisterInstruction).registerA
             val built = insns.withIndex().firstOrNull { (i, insn) ->
-                i > log + 5 && insn.opcode == Opcode.NEW_INSTANCE &&
-                    insns[i - 2].opcode == Opcode.SGET_OBJECT &&
+                i > hiddenAt + 1 && insn.opcode == Opcode.NEW_INSTANCE &&
+                    (insn as OneRegisterInstruction).registerA == stateReg &&
+                    i + 2 < insns.size &&
                     insns[i + 1].opcode == Opcode.INVOKE_DIRECT &&
                     (insns[i + 1].getReference<MethodReference>()?.parameterTypes?.size ?: 9) == 1 &&
                     insns[i + 2].let { it.opcode == Opcode.GOTO || it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32 }
             }
             if (built != null) {
                 val (newAt, newInsn) = built
-                val stateReg = (newInsn as OneRegisterInstruction).registerA
-                val singleton = insns[newAt - 2].getReference<FieldReference>()!!
+                val countLessAt = (newAt - 1 downTo hiddenAt + 1).firstOrNull { i ->
+                    insns[i].opcode == Opcode.SGET_OBJECT &&
+                        (insns[i] as OneRegisterInstruction).registerA == stateReg
+                } ?: throw PatchException("Reels comment state: count-less singleton load not found")
+                val singleton = insns[countLessAt].getReference<FieldReference>()!!
                 if (singleton.type != singleton.definingClass) {
                     throw PatchException("Reels comment state: not a singleton load")
                 }
@@ -228,11 +236,9 @@ val commentsAndScrollPatch = bytecodePatch(
                 // 454 branches straight to the new-instance (count <= 0 and others), and labels
                 // stay on the instruction they point at: the new-instance itself becomes the
                 // hook's first instruction and is re-emitted after it. 454 also changed which
-                // singleton is which: the one just before the new-instance is the count-less
-                // button (count <= 0), the hidden state is the one the log line is followed by.
+                // singleton is which: the one before the new-instance is the count-less button
+                // (count <= 0), the hidden state is the one the log line is followed by.
                 // Cover both: the new-instance, then (lower index, so second) the count-less load.
-                val hiddenAt = (log until newAt).first { insns[it].opcode == Opcode.SGET_OBJECT }
-                val hidden = insns[hiddenAt].getReference<FieldReference>()!!
                 val stateType = newInsn.getReference<TypeReference>()!!.type
                 replaceInstruction(newAt, "invoke-static { }, $CONFIG_CLASS->isCommentsBlocked()Z")
                 addInstructionsWithLabels(
@@ -247,9 +253,9 @@ val commentsAndScrollPatch = bytecodePatch(
                     """,
                     ExternalLabel("oxbow_merge", insns[mergeIdx]),
                 )
-                replaceInstruction(newAt - 2, "invoke-static { }, $CONFIG_CLASS->isCommentsBlocked()Z")
+                replaceInstruction(countLessAt, "invoke-static { }, $CONFIG_CLASS->isCommentsBlocked()Z")
                 addInstructionsWithLabels(
-                    newAt - 1,
+                    countLessAt + 1,
                     """
                         move-result v$stateReg
                         if-eqz v$stateReg, :oxbow_count_less
@@ -258,13 +264,9 @@ val commentsAndScrollPatch = bytecodePatch(
                         :oxbow_count_less
                         sget-object v$stateReg, $singleton
                     """,
-                    ExternalLabel("oxbow_after", insns[newAt - 1]),
+                    ExternalLabel("oxbow_after", insns[countLessAt + 1]),
                 )
             } else {
-                val hiddenAt = (log until insns.size).first { insns[it].opcode == Opcode.SGET_OBJECT }
-                val hidden = insns[hiddenAt].getReference<FieldReference>()!!
-                if (hidden.type != hidden.definingClass) throw PatchException("Reels comment state: not a singleton load")
-                val stateReg = (insns[hiddenAt] as OneRegisterInstruction).registerA
                 val mergeAt = hiddenAt + 1
                 val merge = insns[mergeAt]
                 if (merge.opcode != Opcode.CONST_4) throw PatchException("Reels comment state: merge point moved")

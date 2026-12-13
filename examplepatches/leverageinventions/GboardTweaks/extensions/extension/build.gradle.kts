@@ -1,7 +1,7 @@
 extension {
-    name = "extensions/gboard-custom-actions.mpe"
+    name = "extensions/gboard-tweaks.mpe"
 }
 
 android {
-    namespace = "com.custom.gboard.extension"
+    namespace = "com.leverageinventions.gboardtweaks.extension"
 }

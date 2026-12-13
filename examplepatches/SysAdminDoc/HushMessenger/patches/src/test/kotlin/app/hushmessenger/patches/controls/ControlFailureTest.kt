@@ -62,7 +62,7 @@ class ControlFailureTest {
                 fixtureMethod("LX/2Wl;->A03()Z", pluginBody(listEnd)),
                 peopleJewelMethod(),
                 peopleTabMethod(),
-                peopleTabFetchMethod(),
+                peopleTabLoadMoreInit(),
                 peopleSearchMethod(),
                 peopleStoryMethod(),
             ).groupBy { it.definingClass }.map { (type, methods) -> fixtureClass(type, methods) }

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-14.
@@ -113,6 +114,7 @@ internal fun BytecodePatchContext.preparePlayerFallback(
 
 private fun BytecodePatchContext.prepareWatchProvenance(request: String, response: ClassDef): (() -> Unit)? {
     val manager = when (packageMetadata.versionName) {
+        "9.50.51" -> "Labyv;"
         "9.45.51" -> "Labrl;"
         "9.40.51" -> "Labll;"
         else -> return null

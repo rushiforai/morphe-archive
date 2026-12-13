@@ -13,10 +13,11 @@ import dev.hyzor.patches.sparkle.shared.Constants.MAIN_ACTIVITY
  * purchase-prompt string for the matching flag — so returning `true` at method entry opens all
  * of them, whatever the flag bits are.
  *
- * In 2.3.1 this lived in `ph.b0`; in 2.4.0 it moved to `kh.x`. The class name is obfuscated and
- * will move again, so it is found by shape: the signature alone is unique in the APK, and the
- * `and-int` is there to keep it that way. `kh.x.H(Context)Z` (the device check) has a different
- * signature and is matched separately.
+ * In 2.3.1 this lived in `ph.b0`; in 2.4.0 it moved to `kh.x` and in 2.4.1 to `kh.y`. The class
+ * name is obfuscated and will move again, so it is found by shape: the signature alone is unique
+ * in the APK, and the `and-int` is there to keep it that way. The device check in the same class
+ * (`kh.y.I(Context)Z` in 2.4.1, `kh.x.H` in 2.4.0) has a different signature and is matched
+ * separately.
  */
 internal object GatekeeperFingerprint : Fingerprint(
     isStatic = true,
@@ -43,16 +44,16 @@ internal object DeviceCheckFingerprint : Fingerprint(
 )
 
 /**
- * `MainActivity.K(int)` — the sync-mask distributor.
+ * `MainActivity.I(int)` — the sync-mask distributor (2.4.1; `K(int)` in 2.4.0, `H(int)` in 2.3.1).
  *
- * The billing wrapper (`lh/f`) computes the mask with `LibUtils.h(context, purchases)` and hands
- * it to `MainActivity$…u0(mask, purchases)`, which calls this method. It puts the value into the
- * intent extra `sync_internal`, into every fragment bundle it builds, and into the
- * `TaskReceiver` broadcast — and all of that is what the fragments and the gatekeeper read.
+ * The billing wrapper computes the mask with `LibUtils.h(context, purchases)` and hands it to
+ * this method. It puts the value into the intent extra `sync_internal`, into every fragment
+ * bundle it builds, and into the `TaskReceiver` broadcast — and all of that is what the fragments
+ * and the gatekeeper read.
  *
- * 2.3.1 called this `H(int)`; 2.4.0 renamed it and reused `H()` for a navigation helper, so the
- * method is pinned by the one `sync_internal` literal in `MainActivity` rather than by name.
- * (It is also the only `(I)V` method in the class.)
+ * Each release renamed it and reused the old name for a navigation helper, so the method is
+ * pinned by the `sync_internal` literals in `MainActivity` rather than by name. (It is also the
+ * only `(I)V` method in the class.)
  */
 internal object SyncMaskFingerprint : Fingerprint(
     definingClass = MAIN_ACTIVITY,

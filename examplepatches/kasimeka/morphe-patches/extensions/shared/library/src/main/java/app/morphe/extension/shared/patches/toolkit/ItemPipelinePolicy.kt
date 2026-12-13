@@ -1,5 +1,24 @@
 package app.morphe.extension.shared.patches.toolkit
 
+/** Resolved timestamp source for an exported item. */
+internal sealed interface MediaDate {
+    data class Taken(val millis: Long) : MediaDate
+
+    data class FromModified(val millis: Long) : MediaDate
+
+    data class FromUpload(val millis: Long) : MediaDate
+
+    data object Unknown : MediaDate
+
+    fun millisOrZero(): Long =
+        when (this) {
+            is Taken -> millis
+            is FromModified -> millis
+            is FromUpload -> millis
+            Unknown -> 0L
+        }
+}
+
 /**
  * The decisions `processEntry` makes about where an item comes from and whether its copy is good
  * enough.
@@ -8,6 +27,27 @@ internal object ItemPipelinePolicy {
     private const val FILE_SCHEME = "file://"
     private const val MIN_COPY_PERCENT = 90L
     private const val PERCENT = 100L
+    // 1990-01-01T00:00:00Z; timestamps earlier than this are treated as epoch/corrupt sentinels.
+    private const val MIN_PLAUSIBLE_MILLIS = 631_152_000_000L
+    private const val MAX_FUTURE_SKEW_MILLIS = 86_400_000L
+
+    /** Picks the best plausible timestamp: taken date, then local mtime, then cloud upload date. */
+    @JvmStatic
+    fun pickDate(
+        captureMillis: Long,
+        localMtimeMillis: Long,
+        uploadMillis: Long,
+        nowMillis: Long,
+    ): MediaDate =
+        when {
+            captureMillis > 0L -> MediaDate.Taken(captureMillis)
+            isPlausible(localMtimeMillis, nowMillis) -> MediaDate.FromModified(localMtimeMillis)
+            isPlausible(uploadMillis, nowMillis) -> MediaDate.FromUpload(uploadMillis)
+            else -> MediaDate.Unknown
+        }
+
+    private fun isPlausible(millis: Long, nowMillis: Long): Boolean =
+        millis >= MIN_PLAUSIBLE_MILLIS && millis <= nowMillis + MAX_FUTURE_SKEW_MILLIS
 
     /** The on-device path a remote URL points at, or null when it is not a local file reference. */
     @JvmStatic

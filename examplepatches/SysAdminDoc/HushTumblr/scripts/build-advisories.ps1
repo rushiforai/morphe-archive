@@ -43,24 +43,24 @@ function Assert-ReviewedGradleWrapper {
     # GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x and GHSA-4mf6-7pm2-6wm8 (fixed in 9.9.2), and
     # GHSA-57jm-8cq8-3rhh covers only releases before 6.7. These affect the build tool, not the
     # extension runtime. A newer distribution needs a review and its official checksums too.
-    if ($version -cne '9.9.3') {
-        throw ("Unreviewed Gradle wrapper $version. Use the reviewed 9.9.3 distribution before starting Gradle " +
+    if ($version -cne '9.9.4') {
+        throw ("Unreviewed Gradle wrapper $version. Use the reviewed 9.9.4 distribution before starting Gradle " +
             '(GHSA-3cfg-jpcr-gfp3, GHSA-gqrr-4j89-5267, GHSA-pcp8-98xm-c6pr, GHSA-7f7r-77ff-fr6f, ' +
             'GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x, GHSA-4mf6-7pm2-6wm8).')
     }
-    # https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256
-    if ($properties['distributionSha256Sum'] -cne '4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b') {
-        throw "The Gradle 9.9.3 distribution checksum is missing or differs from the reviewed official checksum: $path"
+    # https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256
+    if ($properties['distributionSha256Sum'] -cne 'b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b') {
+        throw "The Gradle 9.9.4 distribution checksum is missing or differs from the reviewed official checksum: $path"
     }
     if ($properties['validateDistributionUrl'] -cne 'true') {
         throw "The Gradle wrapper must keep validateDistributionUrl=true: $path"
     }
     $jar = Join-Path $Root 'gradle/wrapper/gradle-wrapper.jar'
     if (-not (Test-Path -LiteralPath $jar -PathType Leaf)) { throw "The Gradle wrapper JAR is missing: $jar" }
-    # https://services.gradle.org/distributions/gradle-9.9.3-wrapper.jar.sha256
+    # https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256 (the same JAR 9.9.3 shipped)
     if ((Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash -ine
             '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8') {
-        throw "The Gradle wrapper JAR differs from the reviewed official 9.9.3 checksum: $jar"
+        throw "The Gradle wrapper JAR differs from the reviewed official 9.9.4 checksum: $jar"
     }
     return [pscustomobject]@{ Path = $path; GradleVersion = $version }
 }

@@ -152,7 +152,7 @@ public final class FcensorApi {
         if (colon <= 0 || value.length() - colon < 17) return value;
         String album = value.substring(colon + 1);
         try {
-            if (Long.parseLong(album) > Fcensor.SYNTHETIC_ALBUM_BASE) return value.substring(0, colon);
+            if (Long.parseLong(album) >= FcensorCatalog.ALBUM_ID) return value.substring(0, colon);
         } catch (NumberFormatException ignored) {
         }
         return value;

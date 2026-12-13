@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /** The profile header's picture, yours or someone else's. Its real name is kept on 47.1.4. */
 internal const val PROFILE_AVATAR_ASSEM = "Lcom/ss/android/ugc/profile/business/avatar/ProfileAvatarAssem;"
@@ -52,19 +53,32 @@ internal object ProfileAvatarViewCreatedFingerprint : Fingerprint(
  * profile picture's note binding. With true it opens a spacer above the picture, moves the
  * header down and logs the bubble as shown, all of which reads that third argument. Its class is
  * renamed on every build, so it is found by its log line and by holding the profile picture.
+ *
+ * <p>Up to 48.0.4 it is the lambda's own `invoke(Object, Object, Object)`. 48.2.3 merges the
+ * lambda into an R8 group, and the body is then the group's static `invoke$n(group, Object,
+ * Object, Object)`, which holds the profile picture in an Object field it casts. The group's own
+ * `invoke` only switches on the lambda's number and loads no log line. The third argument is p3
+ * in both shapes, since the static body takes the group where `this` was.
  */
 internal object ThoughtVisibilityCallbackFingerprint : Fingerprint(
-    name = "invoke",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     strings = listOf(THOUGHT_VISIBILITY_LOG),
     custom = { method, _ -> isThoughtVisibilityCallback(method) },
 )
 
 internal fun isThoughtVisibilityCallback(method: Method): Boolean {
-    if (AccessFlags.STATIC.isSet(method.accessFlags)) return false
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    val three = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;")
+    val shaped = if (AccessFlags.STATIC.isSet(method.accessFlags)) {
+        parameters == listOf(method.definingClass) + three
+    } else {
+        method.name == "invoke" && parameters == three
+    }
+    if (!shaped) return false
     return method.implementation?.instructions?.any { instruction ->
-        instruction.getReference<FieldReference>()?.type == PROFILE_AVATAR_ASSEM
+        instruction.getReference<FieldReference>()?.type == PROFILE_AVATAR_ASSEM ||
+            instruction.opcode == Opcode.CHECK_CAST &&
+            instruction.getReference<TypeReference>()?.type == PROFILE_AVATAR_ASSEM
     } == true
 }
 
@@ -139,8 +153,9 @@ internal fun MutableMethod.hideThoughtBubble(store: ThoughtBubbleStore) = addIns
 /**
  * Puts the switch in front of the visibility callback. With Thoughts hidden, the third argument,
  * whether the bubble shows, becomes false before anything reads it, so the spacer above the
- * picture stays closed and the header keeps its place. The question lands in v0, a local here
- * (the callback has six), and requireLocals checks that before anything is written.
+ * picture stays closed and the header keeps its place. That argument is p3 in both of the
+ * callback's shapes. The question lands in v0, a local here (the lambda's own invoke has six,
+ * 48.2.3's group body seventeen), and requireLocals checks that before anything is written.
  */
 internal fun MutableMethod.keepThoughtSpaceClosed(patch: String) {
     requireLocals(patch, 1)

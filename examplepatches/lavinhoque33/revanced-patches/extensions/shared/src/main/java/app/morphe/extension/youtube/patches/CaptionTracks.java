@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -161,8 +162,7 @@ public final class CaptionTracks {
      * The native selection is applied again, but a cached original track may not load again.
      */
     static void setDualCaptionsEnabled(boolean enabled) {
-        long playbackTime = Utils.isCurrentlyOnMainThread()
-                ? CaptionTimingPatch.sourceTime(VideoInformation.getVideoTime()) : -1;
+        final long videoTime = Utils.isCurrentlyOnMainThread() ? VideoInformation.getVideoTime() : -1;
         Map<StableCaptionBlocks.State, Long> cached = new LinkedHashMap<>();
         synchronized (CaptionTracks.class) {
             if (!enabled && translatedSession != null && source != null
@@ -174,6 +174,7 @@ public final class CaptionTracks {
             for (WeakReference<StableCaptionBlocks.State> reference : translatedStates) {
                 StableCaptionBlocks.State state = reference.get();
                 if (state != null && state.captured != null && state.translation != null) {
+                    long playbackTime = CaptionTimingPatch.sourceTime(videoTime, state.automatic);
                     cached.put(state, playbackTime >= 0 ? playbackTime : state.translation.playbackTime());
                 }
             }
@@ -268,7 +269,9 @@ public final class CaptionTracks {
             if (key == null) return null;
 
             var parameters = AutoTranslateCaptionsPatch.captionParameters(track.patch_getUrl());
-            final boolean translated = parameters.containsKey("tlang");
+            // A machine translated track, such as an auto dubbed language, is a translation of the speech.
+            final boolean translated = parameters.containsKey("tlang")
+                    || AutoTranslateCaptionsPatch.isMachineTranslatedTrack(track);
             String secondary = secondaryLanguage();
             // A single language keeps the text and clock of the track. A translated response
             // must never become the source of a translation to a second language.

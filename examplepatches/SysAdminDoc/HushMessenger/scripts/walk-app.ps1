@@ -47,15 +47,17 @@
     puts it back after the walk, with its overlay and notification grants as they were. Without
     -Serial the walk takes the first free device on HushMessenger's walk list in HUSH_RELEASE_CONFIG,
     with that device's key, model, chat and restore choice from the same file. It passes over one
-    whose Messenger build has no stock APK in HUSH_NATIVE_FIXTURES and says so. -ListedSerial walks
-    one device off that list.
+    whose Messenger build has no stock APK in HUSH_NATIVE_FIXTURES and says so, except a device with
+    no restore choice whose build is older than every fixture (a retarget left it behind): that one
+    gets the newest fixture, installed over its build in place. -ListedSerial walks one device off
+    that list.
 
 .EXAMPLE
     scripts/walk-app.ps1 -Serial <adb serial> -ExpectedModel SM-S908U1 -Keystore <key the installed app uses> -Thread <user id>
 
 .EXAMPLE
     # The release walk, of the bundle the build stage staged:
-    scripts/walk-app.ps1 -Serial emulator-5596 -ExpectedModel sdk_gphone64_arm64 -Keystore <key> -Thread <user id> -Bundle build/release/0.26.0/assets/patches-0.26.0.mpp
+    scripts/walk-app.ps1 -Serial emulator-5596 -ExpectedModel sdk_gphone64_x86_64 -Keystore <key> -Thread <user id> -Bundle build/release/0.26.0/assets/patches-0.26.0.mpp
 #>
 [CmdletBinding()]
 param(
@@ -65,7 +67,8 @@ param(
     # The bundle to patch with, named in the receipt. Unset, the one Gradle built for this checkout's version.
     [string]$Bundle,
     # Stock Messenger to patch. Unset, the messenger-*-<code>.apk in HUSH_NATIVE_FIXTURES of the build the
-    # device has installed (Select-WalkFixtureApk), or the newest one when Messenger isn't installed.
+    # device has installed (Select-WalkFixtureApk), or the newest one when Messenger isn't installed or,
+    # without -RestoreApp, is on a build older than every fixture.
     [string]$Apk,
     # The user id of a chat on the signed-in account. Without it the chat isn't walked and the walk is PARTIAL.
     [string]$Thread = $env:HUSHMESSENGER_WALK_THREAD,
@@ -347,8 +350,13 @@ function Select-WalkDevice {
             try { $installed = [string](& $ReadInstalledCode $candidate $model) }
             catch { $reasons.Add("$candidate couldn't be read ($($_.Exception.Message))"); continue }
             if ($installed -and $FixtureCodes -cnotcontains $installed) {
-                $reasons.Add("$candidate has Messenger build $installed, which has no stock APK in the fixtures ($(@($FixtureCodes | Sort-Object) -join ', '))")
-                continue
+                # A device left on an older build by a retarget moves up in place, unless its own build goes back on after.
+                $restores = @($entry.restore) -ccontains $candidate
+                if ($restores -or -not (Test-WalkOlderThanFixtures -InstalledCode $installed -FixtureCodes $FixtureCodes)) {
+                    $why = if ($restores) { ', and its own build goes back on after the walk, so it is not moved up' } else { '' }
+                    $reasons.Add("$candidate has Messenger build $installed, which has no stock APK in the fixtures ($(@($FixtureCodes | Sort-Object) -join ', '))$why")
+                    continue
+                }
             }
         }
         $key = if ($entry.keys.$candidate) { $entry.keys.$candidate } else { $entry.keys.default }
@@ -409,21 +417,31 @@ function Read-WalkVersionCode([string[]]$Lines) {
     return ''
 }
 
+function Test-WalkOlderThanFixtures([AllowEmptyString()][string]$InstalledCode, [string[]]$FixtureCodes) {
+    # Whether build -InstalledCode is older than every fixture, as on a device the last retarget left behind.
+    $codes = @($FixtureCodes | Where-Object { $_ -cmatch '^\d+$' })
+    if ($InstalledCode -cnotmatch '^\d+$' -or $codes.Count -eq 0) { return $false }
+    foreach ($code in $codes) { if ([long]$code -le [long]$InstalledCode) { return $false } }
+    return $true
+}
+
 function Select-WalkFixtureApk {
     <#
     .SYNOPSIS
         The stock APK in -Directory to patch for a device that has build -InstalledCode: the
         messenger-<version>-<code>.apk of that same build, so the install neither downgrades it
         (INSTALL_FAILED_VERSION_DOWNGRADE) nor swaps its ABI or density. With nothing installed, the
-        newest fixture by name. Throws when no fixture is that build.
+        newest fixture by name. -AllowUpgrade also takes the newest one for a build older than every
+        fixture, moving a device a retarget left behind up in place. Throws when no fixture fits.
     #>
-    param([string]$Directory, [AllowEmptyString()][string]$InstalledCode)
+    param([string]$Directory, [AllowEmptyString()][string]$InstalledCode, [switch]$AllowUpgrade)
     $fixtures = @(Get-ChildItem -LiteralPath $Directory -File -Filter 'messenger-*.apk' | Sort-Object Name -Descending)
     if ($fixtures.Count -eq 0) { throw "$Directory has no messenger-*.apk. Pass -Apk." }
     if (-not $InstalledCode) { return $fixtures[0].FullName }
     $same = @($fixtures | Where-Object { $_.Name -cmatch ('^messenger-[\d.]+-' + [regex]::Escape($InstalledCode) + '\.apk\z') })
     if ($same.Count -eq 1) { return $same[0].FullName }
     $codes = @($fixtures | ForEach-Object { if ($_.Name -cmatch '-(\d+)\.apk\z') { $Matches[1] } } | Sort-Object)
+    if ($AllowUpgrade -and (Test-WalkOlderThanFixtures -InstalledCode $InstalledCode -FixtureCodes $codes)) { return $fixtures[0].FullName }
     throw "The device has Messenger build $InstalledCode, and $Directory has no messenger-*-$InstalledCode.apk (it has $($codes -join ', ')). Pass -Apk with the stock APK to install."
 }
 
@@ -1049,8 +1067,10 @@ if ($MyInvocation.InvocationName -ne '.') {
         $installedCode = if ($Serial -and $ExpectedModel) {
             Get-WalkInstalledVersionCode -AdbExe $Adb -Serial $Serial -ExpectedModel $ExpectedModel -Package $Package -LeaseDirectory $LeaseDirectory
         } else { '' }
-        $Apk = Select-WalkFixtureApk -Directory $env:HUSH_NATIVE_FIXTURES -InstalledCode $installedCode
-        Write-Host "[walk] the device has build $(if ($installedCode) { $installedCode } else { 'none' }), so patching $(Split-Path -Leaf $Apk)"
+        $Apk = Select-WalkFixtureApk -Directory $env:HUSH_NATIVE_FIXTURES -InstalledCode $installedCode -AllowUpgrade:(-not $RestoreApp)
+        $stockName = Split-Path -Leaf $Apk
+        $moved = $installedCode -and $stockName -cnotlike "*-$installedCode.apk"
+        Write-Host "[walk] the device has build $(if ($installedCode) { $installedCode } else { 'none' }), so $(if ($moved) { 'moving it up to' } else { 'patching' }) $stockName"
     }
     $receiptPath = Invoke-WalkApp -Serial $Serial -ExpectedModel $ExpectedModel -Package $Package -BundlePath $Bundle -StockApk $Apk `
         -Thread $Thread -Visit $Visit -SkipPatch:$SkipPatch -SkipSettings:$SkipSettings -SettleSeconds $SettleSeconds `

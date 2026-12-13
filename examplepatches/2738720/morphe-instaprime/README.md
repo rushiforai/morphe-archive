@@ -2,6 +2,12 @@
 
 Morphe patches for **InstaPrime** (`com.instaprime.android`), a modded Instagram client.
 
+<div align="center">
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20Development-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/ovi33)
+
+</div>
+
 > **Ban risk.** Modified apps can violate the terms of service of the app and its platform.
 > Warnings, restrictions or account bans are possible. Use at your own risk. This project is not
 > responsible for account actions, data loss or other consequences.
@@ -81,6 +87,24 @@ Tags `v*` trigger `.github/workflows/release.yml`, which builds the bundle, sign
 release keystore, and attaches it to a GitHub release. The workflow needs these repository secrets:
 `CIPHER_TABLE`, `GPR_TOKEN` (read:packages), `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
 `KEY_PASSWORD`.
+
+## Support the Project
+
+Reverse-engineering obfuscated APKs, tracing encrypted code assets, and maintaining working patches whenever new builds drop takes hours of manual decompilation and testing—all maintained solo in my free time with **zero paywalls, no shady link shorteners, and no hidden adware**.
+
+If these patches saved you from annoying ads, trackers, or broken update prompts, consider buying me a coffee. Even **$3 or $5** directly supports late-night reverse-engineering sessions and keeps these open-source Morphe patches free and updated for everyone.
+
+<div align="center">
+
+<a href="https://buymeacoffee.com/ovi33" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="64" />
+</a>
+
+<br/>
+
+**Direct link:** [buymeacoffee.com/ovi33](https://buymeacoffee.com/ovi33) · No account required
+
+</div>
 
 ## Credits and licence
 

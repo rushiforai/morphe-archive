@@ -59,11 +59,18 @@ private fun serviceBody(trigger: String = "const-string v7, \"direct_reply_inten
 """.trimIndent()
 
 /** The reply: reads the chat from the intent, then hands it on. */
-private fun replyBody(read: String = S_READ) = """
-    invoke-static {v8}, $read
+private fun replyBody(read: String = S_READ, invoke: String = "invoke-static {v8}") = """
+    $invoke, $read
     move-result-object v0
     return-object v0
 """.trimIndent()
+
+/** 590 looks the trigger name up in a Redex string table (19d.A00 on 348023523) by a constant key. */
+private const val S_TABLE = "LX/19d;->A00(I)$S_STRING"
+private val S_TABLES = mapOf(S_TABLE to mapOf(0x1a3 to "direct_reply_intent"))
+private const val S_TABLE_TRIGGER = "const/16 v0, 0x1a3\ninvoke-static {v0}, $S_TABLE\nmove-result-object v7"
+/** 590's reply reads the chat through an instance method of the object that sends (1mE.A01). */
+private const val S_READ_590 = "$S_READER->A01($S_INTENT)$THREAD_KEY_TYPE"
 
 /** 588's 1gr.A00: the chat from the intent's thread key text. */
 private fun readerBody(extra: String = SCHEDULED_THREAD_EXTRA) = """
@@ -86,6 +93,8 @@ private fun sendClasses(
     reader: String = readerBody(),
     sessionFlags: Int = S_STATIC,
     serviceSend: String = S_REPLY_SEND,
+    readId: String = S_READ,
+    readerFlags: Int = S_STATIC,
 ): List<ClassDef> {
     val replyMethods = listOfNotNull(
         fixtureMethod(replySend, if (replySend.endsWith(")V")) "return-void" else reply, 14, replyFlags),
@@ -95,7 +104,7 @@ private fun sendClasses(
         fixtureClass(AUTO_REPLY_SERVICE, listOf(fixtureMethod("$AUTO_REPLY_SERVICE->A03($S_INTENT)V",
             service.replace(S_REPLY_SEND, serviceSend), 11, S_PUBLIC))),
         fixtureClass(S_REPLY, replyMethods, flags = replierFlags),
-        fixtureClass(S_READER, listOf(fixtureMethod(S_READ, reader, 3, S_STATIC))),
+        fixtureClass(S_READER, listOf(fixtureMethod(readId, reader, 3, readerFlags))),
         fixtureClass(THREAD_KEY_TYPE, listOf(fixtureMethod(S_PARSE, S_NULL, 2, S_STATIC))),
         fixtureClass(S_SESSIONS, listOf(fixtureMethod(S_SESSION_GET, S_NULL, 1, sessionFlags))),
     )
@@ -111,6 +120,22 @@ class ScheduledSendTest {
         assertEquals(recipe, resolveScheduledSendRecipe(sendClasses()))
         assertEquals(recipe.copy(triggerName = "wear_reply", flag = 0),
             resolveScheduledSendRecipe(sendClasses(service = serviceBody("const-string v7, \"wear_reply\"", "const/4 v8, 0x0"))))
+    }
+
+    @Test fun the590ReplyIsReadThroughItsStringTableAndItsSendersReader() {
+        val classes590 = sendClasses(service = serviceBody(trigger = S_TABLE_TRIGGER),
+            reply = replyBody(read = S_READ_590, invoke = "invoke-virtual {v9, v8}"), readId = S_READ_590, readerFlags = S_PUBLIC)
+        assertEquals(recipe, resolveScheduledSendRecipe(classes590, S_TABLES))
+        // Without the table the name is unknown, and a key the table doesn't hold names nothing.
+        assertNull(resolveScheduledSendRecipe(classes590, emptyMap()))
+        assertNull(resolveScheduledSendRecipe(sendClasses(service = serviceBody(trigger = S_TABLE_TRIGGER.replace("0x1a3", "0x1a4"))), S_TABLES))
+        // The answer has to come straight from the lookup.
+        assertNull(resolveScheduledSendRecipe(sendClasses(service = serviceBody(
+            trigger = S_TABLE_TRIGGER.replace("move-result-object v7", "move-result-object v7\nmove-object/from16 v7, p1"))), S_TABLES))
+        // An instance reader still has to read the extension's thread key text.
+        assertNull(resolveScheduledSendRecipe(sendClasses(service = serviceBody(trigger = S_TABLE_TRIGGER),
+            reply = replyBody(read = S_READ_590, invoke = "invoke-virtual {v9, v8}"), readId = S_READ_590, readerFlags = S_PUBLIC,
+            reader = readerBody("thread_key")), S_TABLES))
     }
 
     @Test fun aReplyThatMovedLeavesSchedulingOut() {
@@ -181,7 +206,8 @@ class ScheduledSendTest {
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val found = resolveScheduledSendRecipe(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val found = resolveScheduledSendRecipe(classes, redexStringTables(classes))
             assertNotNull(found, code)
             assertEquals("direct_reply_intent" to 1, found.triggerName to found.flag, code)
             scheduledSendBuilder(scheduledSendStub(), found)

@@ -700,11 +700,11 @@ final class Tabs {
                 refParams(target).equals(List.of("Landroid/content/res/Resources;", "I")));
     }
 
-    /** 588's numbering of the @ list row flags. Meta renumbers them with each release. Mirrors AiMentionRows.kt. */
+    /** 589's numbering of the @ list row flags. Meta renumbers them with each release. Mirrors AiMentionRows.kt. */
     record AiRowFlags(Set<Long> row, Set<Long> chat, long shared, long encrypted, long imagine, long imagineYourself) {}
     static final AiRowFlags AI_ROW_FLAGS =
-        new AiRowFlags(Set.of(0x8105fd011b2d32L, 0x8105fd01042d2bL), Set.of(0x8105fd011b2d32L, 0x8105fd00042ce8L),
-            0x8105fd011b2d32L, 0x8105fd00052ce9L, 0x8105fd00402cf9L, 0x8105fd00f92d27L);
+        new AiRowFlags(Set.of(0x8105f2011b2d0eL, 0x8105f201042d08L), Set.of(0x8105f2011b2d0eL, 0x8105f200042cc6L),
+            0x8105f2011b2d0eL, 0x8105f200052cc7L, 0x8105f200402cd6L, 0x8105f200f92d04L);
     static final String CAPABILITIES = "Lcom/facebook/xapp/messaging/capability/vector/Capabilities;";
     static final String FB_SESSION_TYPE = "Lcom/facebook/auth/usersession/FbUserSession;";
 
@@ -946,7 +946,7 @@ final class Tabs {
     }
 
     /** The server flag that gives an account the Menu tab instead of the side menu. Mirrors MenuTab.kt. */
-    static final long MENU_TAB_FLAG = 0x101010e00001612L;
+    static final long MENU_TAB_FLAG = 0x101010d000015ecL;
 
     static boolean readsMenuTabFlag(Instruction i) {
         return i.getOpcode() == Opcode.CONST_WIDE && ((WideLiteralInstruction) i).getWideLiteral() == MENU_TAB_FLAG;

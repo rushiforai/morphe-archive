@@ -365,7 +365,7 @@ public final class PhotosUniversalMetadataEngine {
     public static byte[] buildXmpPacketBytes(CaptureGeoMetadata meta) {
         StringBuilder sb = new StringBuilder(1024);
         sb.append("<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
-        sb.append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"KazeXor Photos X0R\">\n");
+        sb.append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"KazeXor Photos Aurora\">\n");
         sb.append(" <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
         sb.append("  <rdf:Description rdf:about=\"\"\n");
         sb.append("    xmlns:exif=\"http://ns.adobe.com/exif/1.0/\"\n");
@@ -411,7 +411,7 @@ public final class PhotosUniversalMetadataEngine {
         if (!meta.placeName.isEmpty()) {
             sb.append("    Iptc4xmpCore:Location=\"").append(escapeXml(meta.placeName)).append("\"\n");
         }
-        sb.append("    xmp:CreatorTool=\"KazeXor Photos X0R\"/>\n");
+        sb.append("    xmp:CreatorTool=\"KazeXor Photos Aurora\"/>\n");
         sb.append(" </rdf:RDF>\n");
         sb.append("</x:xmpmeta>\n");
         sb.append("<?xpacket end=\"w\"?>");

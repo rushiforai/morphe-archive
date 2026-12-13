@@ -33,6 +33,28 @@ internal object LocalMediaPath {
     fun inDb(db: SQLiteDatabase, dedupKey: String): String? =
         fromLocalMedia(db, dedupKey) ?: fromSyncedFolders(db, dedupKey)
 
+    /** Cloud upload timestamp (`server_creation_timestamp`) from `remote_media`, or 0 if absent. */
+    fun resolveUploadTimestamp(account: AccountInfo?, dedupKey: String?): Long {
+        val file = account?.let { File(it.dbPath) }?.takeIf { it.exists() }
+        if (file == null || dedupKey.isNullOrEmpty()) return 0L
+        return runCatching {
+                PhotosDb.read(file) { db ->
+                    if (
+                        !PhotosDb.hasTable(db, REMOTE_MEDIA) ||
+                            !PhotosDb.hasColumn(db, REMOTE_MEDIA, "server_creation_timestamp")
+                    ) {
+                        return@read 0L
+                    }
+                    db.rawQuery(
+                            "SELECT server_creation_timestamp FROM $REMOTE_MEDIA WHERE dedup_key = ? LIMIT 1",
+                            arrayOf(dedupKey),
+                        )
+                        .use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+                }
+            }
+            .getOrDefault(0L)
+    }
+
     /**
      * Ordered, bounded list of local copies to try before downloading from the cloud:
      * 1. Exact `dedup_key` matches in `local_media` (all present URI/path columns).

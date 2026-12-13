@@ -86,6 +86,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -766,9 +767,19 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Cuts long posts with a Read more row, at the length below. Tap it to open the whole post."),
                     SettingsIcons.POSTS);
             if (build.contains(PatchFamily.COLLAPSE_LONG_POSTS)) posts.addPreference(mark(longPostSizeRow(context), SettingsIcons.POSTS));
+            // An option of the switch above, read with each post (LongPosts).
+            patchToggle(posts, context, build, PatchFamily.COLLAPSE_LONG_POSTS, Settings.LONG_POSTS_SKIP_PHOTOS,
+                    L10n.t("Don't count photos"),
+                    L10n.t("When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone."),
+                    SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.UNFOLD_LONG_TEXT, Settings.UNFOLD_LONG_TEXT,
                     L10n.t("Unfold long text"),
                     L10n.t("Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews."),
+                    SettingsIcons.POSTS);
+            // Read as each notes screen opens (ReplyKeyboard), so it needs no restart.
+            patchToggle(posts, context, build, PatchFamily.NO_REPLY_KEYBOARD, Settings.NO_REPLY_KEYBOARD,
+                    L10n.t("Open replies without the keyboard"),
+                    L10n.t("Opens a post's replies with the keyboard down. Tap the reply box when you want to type."),
                     SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.REVEAL_ALLOWED_MATURE_CONTENT,
                     Settings.REVEAL_ALLOWED_MATURE_CONTENT, L10n.t("Reveal allowed mature content"),
@@ -812,8 +823,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         // read once a run, so its change gets the page's shared restart line and toast (rebootApp in
         // Settings) instead of a sentence of its own. Skip review prompts is read each time the prompt
         // would open, so it needs none.
+        // The page is in every build: the menu on Tumblr's launcher icon is the settings entry's own,
+        // and its two switches come last here.
+        PreferenceCategory ui = category(screen, L10n.t("Interface"));
         if (!Collections.disjoint(build, PatchFamily.INTERFACE_PAGE)) {
-            PreferenceCategory ui = category(screen, L10n.t("Interface"));
             patchToggle(ui, context, build, PatchFamily.HIDE_TUMBLR_TV, Settings.HIDE_TUMBLR_TV, L10n.t("Hide Tumblr TV"),
                     L10n.t("Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there."),
                     SettingsIcons.BLOCK);
@@ -825,6 +838,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Hide the Explore tab"), L10n.t("Takes the Explore and search button off the bottom bar."), SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.HIDE_NOTIFICATIONS_TAB, Settings.HIDE_NOTIFICATIONS_TAB,
                     L10n.t("Hide the Notifications tab"), L10n.t("Takes the Notifications button off the bottom bar."), SettingsIcons.BLOCK);
+            // The dashboard's tabs are read as it starts (DashboardTabs), so this shows after a restart.
+            patchToggle(ui, context, build, PatchFamily.HIDE_FOR_YOU_TAB, Settings.HIDE_FOR_YOU_TAB,
+                    L10n.t("Hide the For you tab"), L10n.t("Takes For you out of the tabs at the top of your dashboard."), SettingsIcons.BLOCK);
             // Flag-backed, and the menu's rows are built with the header, so both show after a restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_SIDE_MENU, Settings.HIDE_SIDE_MENU,
                     L10n.t("Hide the side menu"), L10n.t("Keeps the dashboard's classic header in place of the new one "
@@ -906,7 +922,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     SettingsIcons.INTERFACE);
             patchToggle(ui, context, build, PatchFamily.FIX_HARD_TO_READ_TEXT, Settings.FIX_HARD_TO_READ_TEXT,
                     L10n.t("Fix hard-to-read text"),
-                    L10n.t("Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header."),
+                    L10n.t("Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header."),
                     SettingsIcons.INTERFACE);
             // Explore keeps its screen, so the two bar switches show after a restart. A blog reads its switch as it opens.
             patchToggle(ui, context, build, PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, Settings.DARK_SEARCH_BAR,
@@ -933,6 +949,14 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                         + "included, and moves the avatar and name up. The page's color shows there, black with Dark "
                         + "background color on."), SettingsIcons.INTERFACE);
         }
+        // The settings entry's own (SettingsEntry), which Pause turns off with the rest: a paused
+        // Tumblr gets its whole menu back.
+        ui.addPreference(mark(toggle(context, Settings.HIDE_LAUNCHER_SHORTCUT, L10n.t("Hide the HushTumblr shortcut"),
+                L10n.t("Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. "
+                    + "The Tumblr logo, the Home tab and Tumblr's settings still open this screen.")), SettingsIcons.BLOCK));
+        ui.addPreference(mark(toggle(context, Settings.HIDE_PEOPLE_SHORTCUTS, L10n.t("Hide people shortcuts"),
+                L10n.t("Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. "
+                    + "They leave the share sheet's suggestions too.")), SettingsIcons.BLOCK));
 
         if (!Collections.disjoint(build, PatchFamily.PRIVACY_PAGE)) {
             PreferenceCategory privacy = category(screen, L10n.t("Privacy"));
@@ -1851,18 +1875,17 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     }
 
     /**
-     * The row that picks how much of a long post Collapse long posts keeps. A tap saves the next
-     * length at once, back to the shortest after the longest, and its summary names the one saved.
+     * The row that picks how much of a long post Collapse long posts keeps. A tap opens the list of
+     * lengths with the saved one marked, and its summary names the one saved.
      */
     private Preference longPostSizeRow(Context context) {
         Row row = new Row(context);
-        row.actsAtOnce = true;
         row.setKey(LONG_POST_SIZE_ROW);
         row.setTitle(L10n.t("Collapsed post length"));
         row.setPersistent(false);
         row.setSummary(longPostSizeSummary(TextSettings.LONG_POST_SIZE.savedValue()));
         row.setOnPreferenceClickListener(p -> {
-            saveNextLongPostSize();
+            showLongPostSizes(context);
             return true;
         });
         return row;
@@ -1881,26 +1904,46 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return L10n.t("About a screen");
     }
 
-    /** The length after [saved], back to the shortest after the longest. One its row never offers reads as the default. */
-    static String nextLongPostSize(String saved) {
-        List<String> sizes = TextSettings.LONG_POST_SIZES;
+    /** Where [saved] sits in [sizes]. One its row never offers reads as [fallback], the default. */
+    static int choiceOf(List<String> sizes, String saved, String fallback) {
         int at = sizes.indexOf(saved);
-        if (at < 0) at = sizes.indexOf(TextSettings.LONG_POST_SIZE.defaultValue);
-        return sizes.get((at + 1) % sizes.size());
+        return at >= 0 ? at : sizes.indexOf(fallback);
     }
 
     /**
-     * Saves the length after the saved one. The next length is read as the save runs, so taps in a
-     * row each move it on. The new summary shows once the save is done.
+     * Shows [labels] as a list where one is marked, [marked]. A pick closes the list and hands its
+     * place to [picked]. Cancel and a tap outside change nothing. Answers the list, or null when
+     * none showed.
      */
-    private void saveNextLongPostSize() {
+    @Nullable
+    private AlertDialog showChoices(Context context, CharSequence title, CharSequence[] labels, int marked, IntConsumer picked) {
+        return show(new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setSingleChoiceItems(labels, marked, (dialog, which) -> {
+                    dialog.dismiss();
+                    picked.accept(which);
+                })
+                .setNegativeButton(L10n.t("Cancel"), null));
+    }
+
+    /** The lengths as a list, shortest first, with the saved one marked. A pick saves it at once. */
+    @Nullable
+    AlertDialog showLongPostSizes(Context context) {
+        List<String> sizes = TextSettings.LONG_POST_SIZES;
+        CharSequence[] labels = new CharSequence[sizes.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = longPostSizeShown(sizes.get(i));
+        int marked = choiceOf(sizes, TextSettings.LONG_POST_SIZE.savedValue(), TextSettings.LONG_POST_SIZE.defaultValue);
+        return showChoices(context, L10n.t("Collapsed post length"), labels, marked, which -> saveLongPostSize(sizes.get(which)));
+    }
+
+    /** Saves [size] as the collapsed length. The new summary shows once the save is done. */
+    private void saveLongPostSize(String size) {
         rowResult(LONG_POST_SIZE_ROW, null);
         boolean[] saved = new boolean[1];
         if (!submitEdit(() -> {
             try {
                 synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
-                    saved[0] = SettingsBackup.saveText(TextSettings.LONG_POST_SIZE,
-                            nextLongPostSize(TextSettings.LONG_POST_SIZE.savedValue()));
+                    saved[0] = SettingsBackup.saveText(TextSettings.LONG_POST_SIZE, size);
                 }
             } catch (SettingsBackup.Rejected | RuntimeException failure) {
                 Logger.printInfo(() -> "Could not save the collapsed post length: " + failure.getClass().getSimpleName());
@@ -1913,19 +1956,18 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     }
 
     /**
-     * The row that picks how big Text size makes Tumblr's text. A tap saves the next size at once,
-     * back to the smallest after the largest, and its summary names the one saved. While the
-     * switch is on, a new size waits for a restart, so every screen draws at one size.
+     * The row that picks how big Text size makes Tumblr's text. A tap opens the list of sizes with
+     * the saved one marked, and its summary names the one saved. While the switch is on, a new
+     * size waits for a restart, so every screen draws at one size.
      */
     private Preference textSizeRow(Context context) {
         Row row = new Row(context);
-        row.actsAtOnce = true;
         row.setKey(TEXT_SIZE_ROW);
         row.setTitle(L10n.t("Size"));
         row.setPersistent(false);
         row.setSummary(textSizeSummary(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
         row.setOnPreferenceClickListener(p -> {
-            saveNextTextSize();
+            showTextSizes(context);
             return true;
         });
         return row;
@@ -1942,27 +1984,25 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return scale == null ? size : scale.label();
     }
 
-    /** The size after [saved], back to the smallest after the largest. One its row never offers reads as the default. */
-    static String nextTextSize(String saved) {
+    /** The sizes as a list, smallest first, with the saved one marked. A pick saves it at once. */
+    @Nullable
+    AlertDialog showTextSizes(Context context) {
         List<String> sizes = TextSettings.TEXT_SIZES;
-        int at = sizes.indexOf(saved);
-        if (at < 0) at = sizes.indexOf(TextSettings.TEXT_SIZE_PERCENT.defaultValue);
-        return sizes.get((at + 1) % sizes.size());
+        CharSequence[] labels = new CharSequence[sizes.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = textSizeShown(sizes.get(i));
+        int marked = choiceOf(sizes, TextSettings.TEXT_SIZE_PERCENT.savedValue(), TextSettings.TEXT_SIZE_PERCENT.defaultValue);
+        return showChoices(context, L10n.t("Text size"), labels, marked, which -> saveTextSize(sizes.get(which)));
     }
 
-    /**
-     * Saves the size after the saved one. The next size is read as the save runs, so taps in a row
-     * each move it on. With the switch on, the restart it waits for is said under the row.
-     */
-    private void saveNextTextSize() {
+    /** Saves [size] as the text size. With the switch on, the restart it waits for is said under the row. */
+    private void saveTextSize(String size) {
         rowResult(TEXT_SIZE_ROW, null);
         boolean[] saved = new boolean[1];
         if (!submitEdit(() -> {
             try {
                 synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
                     String before = TextSettings.TEXT_SIZE_PERCENT.persistedValue();
-                    saved[0] = SettingsBackup.saveText(TextSettings.TEXT_SIZE_PERCENT,
-                            nextTextSize(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
+                    saved[0] = SettingsBackup.saveText(TextSettings.TEXT_SIZE_PERCENT, size);
                     if (saved[0] && Settings.TEXT_SIZE.savedValue()) {
                         recordRestartPendingChanges(Collections.singletonMap(TextSettings.TEXT_SIZE_PERCENT, before));
                     }
@@ -2722,6 +2762,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                             saved = setting.save((Boolean) value);
                             if (saved) recordRestartPendingChanges(Collections.singletonMap(setting, before));
                         }
+                        // The launcher icon's menu follows its two switches now, on this worker.
+                        if (saved) SettingsEntry.switchSaved(setting, getContext());
                     } catch (RuntimeException failure) {
                         Logger.printInfo(() -> "Settings switch save failed", failure);
                     }

@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Messenger 584.1's account switcher Log out (346816973's KEQ.A00), the shape every supported build has. */
 private const val LAUNCHER = "LX/KEQ;->A00(Landroid/content/Context;)V"
@@ -29,6 +30,25 @@ private val LAUNCHER_BODY = """
     invoke-static {p0, v0}, LX/0cO;->A09(Landroid/content/Context;Landroid/content/Intent;)Z
     return-void
 """.trimIndent()
+
+/** 590's launcher (348023523's XSI.A00): the builder takes a third String and a flag, passed as null and false. */
+private const val LAUNCHER_590 = "LX/XSI;->A00(Landroid/content/Context;)V"
+private val LAUNCHER_BODY_590 = """
+    const/4 v3, 0x0
+    sget-object v1, LX/Lda;->A01:LX/Lda;
+    sget-object v0, LX/0PP;->A0N:Ljava/lang/Integer;
+    invoke-virtual {v1, v0}, LX/Lda;->A00(Ljava/lang/Integer;)V
+    const/4 v2, 0x0
+    const-string v1, "entry_point_logout"
+    const-string v0, "ACCOUNT_SWITCHER"
+    invoke-static {p0, v1, v0, v2, v3}, $ACCOUNT_LOGIN_ACTIVITY->A1K(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Landroid/content/Intent;
+    move-result-object v0
+    invoke-static {p0, v0}, LX/0Yb;->A09(Landroid/content/Context;Landroid/content/Intent;)Z
+    return-void
+""".trimIndent()
+
+private fun launcher590(body: String = LAUNCHER_BODY_590) =
+    fixtureMethod(LAUNCHER_590, body, 5, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value)
 
 private fun launcher(body: String = LAUNCHER_BODY, id: String = LAUNCHER,
     flags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value) = fixtureMethod(id, body, 3, flags)
@@ -46,6 +66,18 @@ class LogoutTest {
             return-void
         """.trimIndent(), 2, AccessFlags.STATIC.value)
         assertEquals(LAUNCHER, findLogoutRoute(listOf(fixtureClass("LX/JlY;", listOf(expired)), fixtureClass("LX/KEQ;", listOf(launcher())))))
+    }
+
+    @Test fun the590LauncherPassesNullAndFalseForItsNewArguments() {
+        assertEquals(LAUNCHER_590, findLogoutRoute(listOf(fixtureClass("LX/XSI;", listOf(launcher590())))))
+        for ((case, body) in listOf(
+            "a third String that isn't null" to LAUNCHER_BODY_590.replace("const/4 v2, 0x0", "const-string v2, \"SETTINGS\""),
+            "the flag on" to LAUNCHER_BODY_590.replace("const/4 v3, 0x0", "const/4 v3, 0x1"),
+            "the flag read from a field" to LAUNCHER_BODY_590.replace("const/4 v2, 0x0", "const/4 v2, 0x0\nsget-boolean v3, LX/Lda;->A02:Z"),
+        )) {
+            assertTrue(body != LAUNCHER_BODY_590, case)
+            assertNull(findLogoutRoute(listOf(fixtureClass("LX/XSI;", listOf(launcher590(body))))), case)
+        }
     }
 
     @Test fun aLauncherThatMovedIsNoRoute() {
@@ -109,7 +141,9 @@ class LogoutTest {
             val built = launcher.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                 .single { it.definingClass == ACCOUNT_LOGIN_ACTIVITY }
             // Redex names the login screen's intent builder differently from build to build, so its shape is what's pinned.
-            val shape = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;")
+            // 590 adds a third String and a flag.
+            val shape = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;") +
+                (if (code.startsWith("348")) listOf("Ljava/lang/String;", "Z") else emptyList())
             assertEquals(shape, built.parameterTypes.map { it.toString() }, code)
             assertEquals("Landroid/content/Intent;", built.returnType, code)
             val defined = classes.single { it.type == ACCOUNT_LOGIN_ACTIVITY }.methods

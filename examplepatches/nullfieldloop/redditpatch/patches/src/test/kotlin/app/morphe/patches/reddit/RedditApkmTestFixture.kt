@@ -14,25 +14,28 @@ import java.nio.file.Files
 import java.util.zip.ZipFile
 
 /**
- * Shared test fixture that loads DEX class definitions from the target Reddit `2026.49.0` `.apkm`
- * (or merged `.apk`) when `REDDIT_APKM` is set in the environment.
+ * Shared test fixture that loads DEX class definitions from a Reddit `2026.49.0` `.apkm` (or merged `.apk`):
+ * build 2649050 from `REDDIT_APKM`, build 2649001 (obfuscated differently) from `REDDIT_APKM_2649001`, and the
+ * 2026.50.0 build 2650001 from `REDDIT_APKM_2650001`.
  *
  * Tests using this fixture are automatically skipped in CI when the proprietary APKM is unavailable,
- * and run locally whenever `REDDIT_APKM=/path/to/reddit.apkm` is provided.
+ * and run locally whenever the variable points at the file.
  */
 object RedditApkmTestFixture {
-    private var cachedPath: String? = null
-    private var cachedClasses: List<ClassDef>? = null
+    const val BUILD_2649050 = "REDDIT_APKM"
+    const val BUILD_2649001 = "REDDIT_APKM_2649001"
+    const val BUILD_2650001 = "REDDIT_APKM_2650001"
 
-    fun loadStockClasses(): List<ClassDef> {
-        val path = System.getenv("REDDIT_APKM")
-        assumeTrue("Set REDDIT_APKM to the target com.reddit.frontpage 2026.49.0 .apkm or .apk", !path.isNullOrBlank())
+    private val cache = mutableMapOf<String, List<ClassDef>>()
+
+    fun loadStockClasses(): List<ClassDef> = loadClasses(BUILD_2649050)
+
+    fun loadClasses(envVar: String): List<ClassDef> {
+        val path = System.getenv(envVar)
+        assumeTrue("Set $envVar to a com.reddit.frontpage .apkm or .apk", !path.isNullOrBlank())
         val file = File(checkNotNull(path))
-        assumeTrue("REDDIT_APKM file does not exist: ${file.absolutePath}", file.isFile)
-
-        if (cachedPath == file.absolutePath && cachedClasses != null) {
-            return checkNotNull(cachedClasses)
-        }
+        assumeTrue("$envVar file does not exist: ${file.absolutePath}", file.isFile)
+        cache[file.absolutePath]?.let { return it }
 
         val apkFile = if (file.name.endsWith(".apkm", ignoreCase = true)) {
             val tmpApk = Files.createTempFile("redditpatch-base-", ".apk").toFile().apply {
@@ -55,8 +58,7 @@ object RedditApkmTestFixture {
         val classes = container.dexEntryNames.flatMap { entryName ->
             checkNotNull(container.getEntry(entryName)).dexFile.classes
         }
-        cachedPath = file.absolutePath
-        cachedClasses = classes
+        cache[file.absolutePath] = classes
         return classes
     }
 }

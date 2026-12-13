@@ -21,16 +21,21 @@ build_extension() {
   # Keep raw extension DEX as an opaque resource so D8 does not treat it as patcher code.
   cp "$work/dex/classes.dex" "$extension_dir/resources/extensions/$output"
 }
-build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/MicrogUpdates.java"
+"$ROOT/scripts/lib/generate-labels.sh" "$extension_dir/labels"
+build_extension DriveSelection.java drive-selection.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveAccess.java" "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveCatalog.java" "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveStyle.java" "$extension_dir/labels/DriveText.java"
+drive_cp="$extension_dir/drive-selection.bin/classes"
+javac -cp "$drive_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyDriveAccess.java"
+"$JAVA" -cp "$extension_dir/tests:$drive_cp" app.geminipatch.extension.VerifyDriveAccess
+build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/"{MicrogUpdates,AccountRefresh}.java "$extension_dir/labels/AccountText.java"
 # Run against the compiled extension without packaging test classes in its DEX.
 update_cp="$extension_dir/microg-permissions.bin/classes:$android_jar"
 javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMicrogUpdates.java"
 "$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyMicrogUpdates
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
-build_extension GeminiHaptics.java gemini-haptics.bin
+build_extension GeminiHaptics.java gemini-haptics.bin "$extension_dir/labels/HapticText.java"
 build_extension GeminiLocationFallback.java gemini-location.bin
 build_extension GeminiTaskHistory.java gemini-task-history.bin
-build_extension PatchPair.java patch-pair.bin
+build_extension PatchPair.java patch-pair.bin "$extension_dir/labels/PairText.java"
 pair_cp="$extension_dir/patch-pair.bin/classes:$android_jar"
 javac -cp "$pair_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchPair.java"
 "$JAVA" -cp "$extension_dir/tests:$pair_cp" app.geminipatch.extension.VerifyPatchPair

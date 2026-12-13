@@ -43,6 +43,16 @@ object Constants {
         )
     )
 
+    val BEAKYNEWS_COMPATIBILITY = Compatibility(
+        name = "Beaky News",
+        packageName = "net.smartlauncher.beakynews",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x4D658B,
+        targets = listOf(
+            AppTarget(version = "6.6 build 026")
+        )
+    )
+
     val COMPATIBILITY_EXAMPLE = Compatibility(
         name = "XYZ app", // App name as it appears in the Android launcher.
         packageName = "com.example.app",

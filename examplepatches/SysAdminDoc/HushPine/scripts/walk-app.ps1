@@ -266,7 +266,7 @@ function Close-WalkKeyboard {
     }
 }
 
-# A top tab: starts in the top strip and ends close by. 48.0.4's top tabs reach 252 of 1,600
+# A top tab: starts in the top strip and ends close by. 48.2.3's top tabs reach 252 of 1,600
 # pixels, past the strip's 240, and the full-screen video view (labeled Video) starts at 0.
 function Test-WalkTopTab($Node, [int]$Height) {
     $Node.Top -lt $Height * 0.15 -and $Node.Bottom -lt $Height * 0.2
@@ -565,7 +565,7 @@ try {
     $nodes = Get-WalkScreen 'before search' -AllowPause
     $search = @(Find-UiNode -Nodes $nodes -Label $WalkLabels.Search | Where-Object { $_.Top -lt $H * 0.15 }) | Select-Object -First 1
     if (-not $search) {
-        # 48.0.4's search button has no text or description: it's the unlabeled button at the
+        # 48.2.3's search button has no text or description: it's the unlabeled button at the
         # top right, beside the top tabs. The search page's text field below confirms it.
         $search = @($nodes | Where-Object {
                 $_.Clickable -and -not $_.Text -and -not $_.Desc -and $_.Top -lt $H * 0.15 -and $_.Left -ge $W * 0.8

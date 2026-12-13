@@ -2,7 +2,8 @@
 One pass over every tracked code line that names no build but the one being left (--old):
   1. member refs written Lowner;->name(desc) / Lowner;->name:type get the tracer's new member name
      (the owner's M/F row with that exact descriptor, or the only row for that name),
-  2. then every LX/LY class token (and dotted X.name / Y.name) gets its new class name.
+  2. then every LX/LY class token (dotted X.name / Y.name too, and the bare LX/name a comment writes
+     without its semicolon) gets its new class name.
 Members first, classes second, in the same substitution, so nothing is renamed twice.
 --extra adds "old new" class pairs (ClassMatch picks) on top of the tracer's accepted and seed rows.
 Prints the counts, history lines skipped, lines naming the old build, unmapped names, unresolved member refs,
@@ -54,7 +55,11 @@ EXT = (".kt", ".kts", ".java", ".json", ".txt", ".py", ".ps1", ".md", ".smali", 
 # Any build named on the line, v47.8.3 and a sentence-final 47.8.3. included.
 BUILD = re.compile(r"(?<![\d.])\d{2,3}\.\d{1,2}\.\d{1,2}(?!\d|\.\d)")
 OLD_WHOLE = re.compile(r"(?<![\d.])" + re.escape(OLD_BUILD) + r"(?!\d|\.\d)")
-TOKEN = re.compile(r"L([XY])/([A-Za-z0-9_$]+);|(?<![\w.$/])([XY])\.([0-9A-Za-z_$]{2,})(?![\w$])")
+# Three forms: the descriptor (LX/name;), the dotted name (X.name) and the bare descriptor a comment
+# writes without its semicolon (LX/name). The descriptor comes first, so the bare form only takes a
+# name no semicolon follows.
+TOKEN = re.compile(r"L([XY])/([A-Za-z0-9_$]+);|(?<![\w.$/])([XY])\.([0-9A-Za-z_$]{2,})(?![\w$])"
+                   r"|(?<![\w.$/])L([XY])/([A-Za-z0-9_$]+)(?![\w$;])")
 ARROW = re.compile(r"(L[XY]/[A-Za-z0-9_$]+;)->([A-Za-z0-9_$]+)(\([^)\s]*\)\[*(?:L[^;\s]+;|[VZBSCIJFD])|:\[*(?:L[^;\s]+;|[ZBSCIJFD]))?")
 QUOTED = re.compile(r'"([A-Za-z0-9_$]{1,24})"')
 
@@ -128,13 +133,20 @@ for rel in files:
         out = ARROW.sub(arrow, line)
 
         def sub(m):
-            old = f"L{m.group(1)}/{m.group(2)};" if m.group(1) else f"L{m.group(3)}/{m.group(4)};"
+            if m.group(1):
+                old = f"L{m.group(1)}/{m.group(2)};"
+            elif m.group(3):
+                old = f"L{m.group(3)}/{m.group(4)};"
+            else:
+                old = f"L{m.group(5)}/{m.group(6)};"
             new = cmap.get(old)
             if new is None:
-                if m.group(1):
+                if m.group(1) or m.group(5):
                     unmapped.setdefault(old, []).append(f"{rel}:{i + 1}")
                 return m.group(0)
-            return new if m.group(1) else new[1:-1].replace("/", ".")
+            if m.group(1):
+                return new
+            return new[:-1] if m.group(5) else new[1:-1].replace("/", ".")
 
         out = TOKEN.sub(sub, out)
         if OLD_BUILD in builds:

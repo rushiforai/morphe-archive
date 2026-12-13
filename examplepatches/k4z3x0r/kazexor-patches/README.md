@@ -6,7 +6,7 @@
 
 [![Thêm vào Morphe](https://img.shields.io/badge/%E2%9E%95_TH%C3%8AM_V%C3%80O_MORPHE_(1_CH%E1%BA%A0M)-FFB000?style=for-the-badge&logo=android&logoColor=111111)](https://morphe.software/add-source?github=k4z3x0r/kazexor-patches)
 [![GPL-3.0 + §7(b)(c)](https://img.shields.io/badge/LICENSE-GPL--3.0_%2B_%C2%A77(b)(c)-1F6FEB?style=for-the-badge)](LICENSE)
-![280 Patches · 5 Apps](https://img.shields.io/badge/280_B%E1%BA%A3n_V%C3%A1-5_%E1%BB%A8ng_D%E1%BB%A5ng-10B981?style=for-the-badge)
+![463 Patches · 8 Apps](https://img.shields.io/badge/463_B%E1%BA%A3n_V%C3%A1-8_%E1%BB%A8ng_D%E1%BB%A5ng-10B981?style=for-the-badge)
 ![100% Non-Root](https://img.shields.io/badge/Non--Root-Android_7--18_(API_24--38)-8B5CF6?style=for-the-badge)
 ![222 Languages](https://img.shields.io/badge/Aurora_X0R-222_Ng%C3%B4n_Ng%E1%BB%AF-0EA5E9?style=for-the-badge)
 
@@ -22,7 +22,7 @@
 > https://github.com/k4z3x0r/kazexor-patches
 > ```
 
-**KazeXor Patches** là kho **nghiên cứu kỹ thuật dịch ngược & bản vá Android không cần root** do **k4z3x0r** phát triển, tập trung chuyên sâu vào **5 ứng dụng chủ lực** (**`280` bản vá mô-đun Studio/Tính năng · `400+` công tắc bật/tắt sống**). Mọi công tắc đều bật/tắt trực tiếp trong ứng dụng, tự ẩn phần chưa chọn lúc patch (`Zero Dead Hub Controls`) và không hardcode ký hiệu làm rối mã (`Zero Hardcoded R8`).
+**KazeXor Patches** là kho **nghiên cứu kỹ thuật dịch ngược & bản vá Android không cần root 100% Clean-Room** do **k4z3x0r** phát triển độc lập, tập trung chuyên sâu vào **8 ứng dụng chủ lực** (**`463` bản vá độc quyền không trùng tên · `0` file nguồn ngoài · `550+` công tắc bật/tắt sống**). Mọi công tắc đều bật/tắt trực tiếp trong ứng dụng, tự ẩn phần chưa chọn lúc patch (`Zero Dead Hub Controls`) và không hardcode ký hiệu làm rối mã (`Zero Hardcoded R8`).
 
 ---
 
@@ -30,14 +30,17 @@
 
 ## 🔬 Những Công Trình Nghiên Cứu Vá Độc Quyền
 
-| Mảng nghiên cứu | Đột phá kỹ thuật & bản vá nổi bật của KazeXor |
+| Mảng nghiên cứu | Đột phá độc quyền nổi bật nhất của KazeXor |
 | :--- | :--- |
-| **🧊 Nền tảng chung (`shared-ui`)** | **Aurora X0R v5.1 Spatial Glass** (`0.25x` AGSL + Window Blur API 31+), thẻ giải thích kép `Khi BẬT / Khi TẮT`, **222 ngôn ngữ (248 locale / 17 RTL)**, **3 Vũ Khí Pro** (*Safe Mode 1 chạm · Hook Health & Crash Flight Recorder lọc PII qua `AuroraRedactor` · Backup `.kxprof` CRC-32*), giáp bytecode **`ReturnVoidSafety` / `ReturnHookSafety` / `AArch64ElfScanner`** |
-| **🗺️ Google Maps (`48` bản vá)** | **100% nghiên cứu clean-room:** **5 Phòng Lab Apex** (*Chiếu gương kính lái OLED `Windshield HUD`* · *G-Force / Góc nghiêng / Auto-SOS va chạm `>= 2.8g`* · *Tối ưu lộ trình `TSP 2-Opt` 25 điểm offline* · *Báo thức `Geo-Fence` offline* · *Radar vệ tinh `GNSS L5` + dẫn đường hầm `Dead-Reckoning`*), **AMOLED `#000000` + Material 3 Dynamic**, **Bản đồ Offline chống hết hạn (`+10` năm `OfflineManifest`)**, Co-Pilot TTS, Radar Camera `±45°`, cầu nối **VIETMAP LIVE**, **Smart GMS Location Router** + **MicroG-RE** & vượt chặn Play Protect Uncertified (`#84`, `#85`) |
-| **💬 Zalo (`60` bản vá)** | **8 Xưởng Việt Nam ngoại tuyến:** Tạo thẻ **VietQR 45+ ngân hàng NAPAS (CRC-16)**, **Chia tiền nhóm**, **Máy tính tiền ngay trong ô chat** (`=150k*3+30k` → 1 chạm xuất VietQR), **Ghi âm cuộc gọi 100% thuần Java** (`JavaAudioCaptureSession`, 0 JNI hook), kính **PrismGlass Cauchy-Dispersion AGSL**, **Chống lừa đảo Punycode & Đóng dấu CCCD**, **Két AES-256 `.kxv` (PIN Chim Mồi)**, **Bắt lịch họp 0 quyền**, **Anti-Recall Vault** & MicroG Drive/Maps |
-| **🖼️ Google Photos (`36` bản vá)** | **`PhotosMicroGMddBridge`** giải quyết triệt để lỗi **`0 MB` tải model AI** (*Portrait Blur, Unblur...*) trên máy không root dùng MicroG-RE; **`Auto 4K XL`** cô lập hardware codec tránh văng video 4K HDR; bộ phân tích từ vựng SQLite (`PhotosTimelineSqlRewriter`); tẩy EXIF/GPS không suy hao **ITU-T T.81**; dọn ảnh trùng SHA-256 + ảnh mờ dHash; **Soi lộ GPS Nhà**, Scan PDF & **`26` Quick Studios** |
-| **📸 Locket Widget (`65` bản vá · `2.2.3`)** | Kiến trúc **Pure Native Kotlin `2.2.3` (`671`)** với **`LocketNative223ConfigBridge` (`O(1)`)** điều khiển 35+ cờ Remote Config, hook structural **`GoldAccess` / `hit_friend_limit` / `Adsbynimbus` / `viewed_moment`**, vá treo login `OkHttp Dispatcher`, nút nổi **`X0R` Pill** mở **Aurora X0R Hub (`138` công tắc)**, chuyển mã tải lên **HEVC → AVC**, đăng ảnh Thư viện 1 chạm & **`22` Studio sáng tạo** (*15 bộ lọc GPU · Custom `.cube` 3D LUT · Dual-Cam PiP · 35mm Half-Frame · 4-Shot Photobooth · H.264 Boomerang · Story Card 9:16 · 35 Icon*) |
-| **🎬 Netflix (`71` bản vá)** | Thư viện native AArch64 W^X **`libkxguard.so`** tự viết (`16 KB`, `BTI/PAC`, 0 trang `RWX`, giữ nguyên **Widevine L1 / Dolby Vision**), **Phụ đề ngoài `.srt/.vtt` & Song ngữ**, **Lọc `[CC/SDH]` + Chống tối sub HyperOS + HDR Soft Gray**, **Chống spoil tập phim (Blur/Ẩn mô tả)**, **Chip nổi `⭐ IMDb · Fansub` tự lấy tên phim**, **5-Band Cinema EQ Studio**, **Chống chạm nhầm thanh tua Compose**, **1-Tap Soft Reload**, **382 mã thể loại ẩn**, Lặp A-B + Anki `.csv`, X0R HUD & Proxy SOCKS5/HTTP |
+| **🧊 Nền tảng `shared-ui`** | **Aurora X0R v5.1 Spatial Glass** (`120Hz` + Blur API 31+), **Thẻ Settings độc quyền** (nút nổi `X0R` mặc định TẮT), **222 ngôn ngữ (17 RTL)**, **Safe Mode 1 chạm & Backup `.kxprof`** *...và còn nữa!* |
+| **💬 Zalo (`61` bản vá)** | **VietQR 45+ ngân hàng + Chia tiền & Máy tính trong chat**, **Ghi âm cuộc gọi 100% thuần Java**, **Kính lỏng PrismGlass AGSL**, **Chống lừa đảo Punycode + Đóng dấu CCCD**, **Két AES-256 `.kxv` & Anti-Recall Vault** *...và còn nữa!* |
+| **💙 Messenger (`111` bản vá)** | **Aurora Glass Engine** (`RenderNode` API 31+), **Chế độ Bóng Ma** (ẩn Đã xem / Đang nhập / Story), **Tẩy sạch Meta AI**, **Két tin nhắn thu hồi**, **Gửi ảnh/video gốc không nén** *...và còn nữa!* |
+| **🎬 Netflix (`71` bản vá)** | Thư viện native AArch64 **`libkxguard.so`** tự viết (giữ nguyên **Widevine L1 / Dolby Vision**), **Phụ đề ngoài `.srt/.vtt` & Song ngữ**, **Chống spoil tập phim**, **382 mã thể loại ẩn & 5-Band Cinema EQ** *...và còn nữa!* |
+| **📸 Locket Widget (`65` bản vá)** | **Pure Native Kotlin `2.2.3` (`O(1)` Remote Config)**, **Đăng ảnh Thư viện 1 chạm + chuyển mã HEVC → AVC**, **22 Studio sáng tạo** (*Custom `.cube` 3D LUT · Dual-Cam PiP · 4-Shot Photobooth*) *...và còn nữa!* |
+| **🗺️ Google Maps (`48` bản vá)** | **5 Phòng Lab Apex** (*Chiếu gương kính lái OLED HUD · G-Force & Auto-SOS · Tối ưu lộ trình 25 điểm · Radar vệ tinh GNSS L5*), **AMOLED `#000000`**, **Offline Maps `+10` năm**, **VIETMAP LIVE & MicroG-RE** *...và còn nữa!* |
+| **🎵 Spotify (`40` bản vá)** | **Chặn kệ promo & quảng cáo Esperanto**, **Smart Sleep Timer Pro** (lắc để gia hạn), **Profile âm lượng riêng từng tai nghe Bluetooth**, **5-Band EQ & True Black OLED** *...và còn nữa!* |
+| **🖼️ Google Photos (`36` bản vá)** | **`PhotosMicroGMddBridge`** sửa triệt để lỗi **`0 MB` tải model AI** trên MicroG-RE, **`Auto 4K XL`**, **Tẩy EXIF/GPS không suy hao**, **Dọn ảnh trùng SHA-256 / ảnh mờ & 26 Quick Studios** *...và còn nữa!* |
+| **📷 Instagram (`31` bản vá)** | **Ghost Story / Ghost DM / Stealth Typing**, **Lọc sạch quảng cáo & gợi ý Feed/Reels**, **Tẩy link tracking (`igsh`/`utm_*`)**, **AMOLED Dark & Khóa PIN PBKDF2** *...và còn nữa!* |
 
 ---
 
@@ -46,15 +49,18 @@
 ## 📱 Ứng Dụng Hỗ Trợ
 
 <!-- PATCHES_START_VI -->
-> **[v1.117.0](https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.117.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**280 bản vá** trên **5 ứng dụng**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Xem chi tiết](PATCHES.md)
+> **[v1.136.0](https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.136.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**515 bản vá** trên **8 ứng dụng**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Xem chi tiết](PATCHES.md)
 
 | # | Ứng dụng | Số bản vá | Phiên bản | Tên gói |
 |---|---|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="24" height="24" align="absmiddle" alt=""> [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 48 | `26.49.00.1032234246` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
-| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 36 | `8.4.0.1038368332`, `8.3.0.1035852144` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
-| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 65 | `2.2.3` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 4 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 71 | `9.95.0 build 3 74836` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
-| 5 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 60 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="24" height="24" align="absmiddle" alt=""> [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 49 | `26.49.00.1032234246` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 37 | `8.4.0.1038368332`, `8.3.0.1035852144` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 3 | <img src="https://publicmetadata.co.uk/com.instagram.android" width="24" height="24" align="absmiddle" alt=""> [**Instagram**](PATCHES.md#instagram-cominstagramandroid) | 37 | `458.0.0.58.163` | [`com.instagram.android`](https://play.google.com/store/apps/details?id=com.instagram.android) |
+| 4 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 65 | `2.2.3` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 5 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 151 | `590.0.0.61.199` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
+| 6 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 72 | `9.95.0 build 3 74836` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
+| 7 | <img src="https://publicmetadata.co.uk/com.spotify.music" width="24" height="24" align="absmiddle" alt=""> [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 43 | `9.2.8.2987` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
+| 8 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 61 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END_VI -->
 
 <a id="huong-dan-cai-dat"></a>
@@ -114,7 +120,7 @@
 
 [![Add to Morphe](https://img.shields.io/badge/%E2%9E%95_ADD_TO_MORPHE_(1--TAP)-FFB000?style=for-the-badge&logo=android&logoColor=111111)](https://morphe.software/add-source?github=k4z3x0r/kazexor-patches)
 [![GPL-3.0 + §7(b)(c)](https://img.shields.io/badge/LICENSE-GPL--3.0_%2B_%C2%A77(b)(c)-1F6FEB?style=for-the-badge)](LICENSE)
-![280 Patches · 5 Apps](https://img.shields.io/badge/280_Patches-5_Apps-10B981?style=for-the-badge)
+![463 Patches · 8 Apps](https://img.shields.io/badge/463_Patches-8_Apps-10B981?style=for-the-badge)
 ![100% Non-Root](https://img.shields.io/badge/Non--Root-Android_7--18_(API_24--38)-8B5CF6?style=for-the-badge)
 ![222 Languages](https://img.shields.io/badge/Aurora_X0R-222_Languages-0EA5E9?style=for-the-badge)
 
@@ -130,7 +136,7 @@
 > https://github.com/k4z3x0r/kazexor-patches
 > ```
 
-**KazeXor Patches** is an independent **non-root Android reverse-engineering & patching suite** authored by **k4z3x0r**, laser-focused on **5 flagship apps** (**`280` Modular Studio & Feature Patches · `400+` live switches**). Every feature toggles live inside the app, hides unselected controls cleanly (`Zero Dead Hub Controls`), and avoids hardcoded obfuscation (`Zero Hardcoded R8`).
+**KazeXor Patches** is an independent **100% Clean-Room non-root Android reverse-engineering & patching suite** authored by **k4z3x0r**, laser-focused on **8 flagship apps** (**`463` Unique Modular Patches · `0` third-party source files · `550+` live switches**). Every feature toggles live inside the app, hides unselected controls cleanly (`Zero Dead Hub Controls`), and avoids hardcoded obfuscation (`Zero Hardcoded R8`).
 
 ---
 
@@ -138,14 +144,17 @@
 
 ## 🔬 Signature Original Patch Research
 
-| Research Area | Key KazeXor Innovations & Patch Engineering |
+| Research Area | Top Exclusive KazeXor Highlights |
 | :--- | :--- |
-| **🧊 Shared Platform (`shared-ui`)** | **Aurora X0R v5.1 Spatial Glass** (`0.25x` AGSL + API 31+ Window Blur), Dual `When ON / When OFF` cards, **222 languages (248 locales / 17 RTL)**, **3 Pro Weapons** (*1-Tap Safe Mode · Live Hook Health & PII-redacted Crash Recorder via `AuroraRedactor` · `.kxprof` CRC-32 Backup*), and **`ReturnVoidSafety` / `ReturnHookSafety` / `AArch64ElfScanner`** bytecode armor |
-| **🗺️ Google Maps (`48` patches)** | **100% clean-room research:** **5 Apex Labs** (*OLED `Windshield HUD`* · *G-Force / Lean-Angle / `>= 2.8g` Impact Auto-SOS* · *Offline `TSP 2-Opt` 25-stop route optimizer* · *Offline `Geo-Fence` wake alarm* · *`GNSS L5` polar skyplot + tunnel `Dead-Reckoning`*), **True `#000000` AMOLED + Material 3 Dynamic**, **Better Offline Maps (`+10y` `OfflineManifest` guard)**, Offline Co-Pilot TTS, `±45°` Speed Camera Radar, **VIETMAP LIVE**, **Smart GMS Location Router** + **MicroG-RE** & Play Protect Uncertified bypass (`#84`, `#85`) |
-| **💬 Zalo (`60` patches)** | **8 Offline VN Studios:** Scannable **45-bank NAPAS VietQR PNG invoices (CRC-16)**, **Group Bill Splitter**, **Inline chat calculator** (`=150k*3+30k` → 1-tap VietQR), **100% pure-Java call recorder** (`JavaAudioCaptureSession`, zero JNI hooks), **PrismGlass Cauchy-Dispersion AGSL**, **Punycode Anti-Phishing & CCCD Watermark**, **AES-256 `.kxv` Vault (Decoy PIN)**, **Zero-Perm Meeting Extractor**, **Anti-Recall Vault** & MicroG Drive/Maps |
-| **🖼️ Google Photos (`36` patches)** | **`PhotosMicroGMddBridge`** fixing the **`0 MB` AI model download failure** (*Portrait Blur, Unblur...*) on non-root MicroG-RE; wait-free **`Auto 4K XL`** hardware-codec isolation; lexical SQLite rewriter (`PhotosTimelineSqlRewriter`); lossless **ITU-T T.81** EXIF/GPS scrubber; SHA-256 duplicate + dHash blur cleaner; **GPS Home-Leak Auditor**, PDF Scanner & **`26` Quick Studios** |
-| **📸 Locket Widget (`65` patches · `2.2.3`)** | **Pure Native Kotlin `2.2.3` (`671`)** architecture featuring **`LocketNative223ConfigBridge` (`O(1)`)** controlling 35+ Remote Config flags, structural hooks on **`GoldAccess` / `hit_friend_limit` / `Adsbynimbus` / `viewed_moment`**, `OkHttp Dispatcher` login-hang fix, floating **`X0R` Pill** opening **Aurora X0R Hub (`138` live toggles)**, empirical **HEVC → AVC** upload transcoding, 1-tap Gallery upload & **`22` Creative Studios** |
-| **🎬 Netflix (`71` patches)** | Clean-room AArch64 W^X **`libkxguard.so`** (`16 KB`, `BTI/PAC`, zero `RWX`, **Widevine L1 / Dolby Vision** intact), **External `.srt/.vtt` & Dual Subtitles**, **Native `[CC/SDH]` Cleaner + Xiaomi HyperOS Anti-Dim + OLED HDR Soft Gray**, **Anti-Spoiler Episode Blur/Mask**, **Auto-Title `⭐ IMDb · Fansub` Details Chip**, **5-Band Cinema EQ Studio**, **Compose SeekBar Tap-Guard**, **1-Tap Soft Reload**, **382 hidden genre codes**, A-B Loop + Anki `.csv`, Live X0R HUD & per-app SOCKS5/HTTP Proxy |
+| **🧊 Shared `shared-ui`** | **Aurora X0R v5.1 Spatial Glass** (`120Hz` + API 31+ Blur), **Exclusive In-App Settings Entry** (Floating `X0R` Pill default OFF), **222 Languages (17 RTL)**, **1-Tap Safe Mode & `.kxprof` Backup** *...and more!* |
+| **💬 Zalo (`61` patches)** | **45-Bank NAPAS VietQR + Bill Splitter & Inline Chat Calc**, **100% Pure-Java Call Recorder**, **PrismGlass AGSL**, **Punycode Anti-Phishing & ID Watermark**, **AES-256 `.kxv` Vault & Anti-Recall Vault** *...and more!* |
+| **💙 Messenger (`111` patches)** | **Aurora Glass Engine** (`RenderNode` API 31+), **Full Ghost Suite** (Read/Delivery/Typing/Story), **Purge Meta AI**, **Recalled Message Vault**, **Lossless Original Photo & Zero-Reencode Video** *...and more!* |
+| **🎬 Netflix (`71` patches)** | Clean-room AArch64 **`libkxguard.so`** (**Widevine L1 / Dolby Vision** intact), **External `.srt/.vtt` & Dual Subtitles**, **Anti-Spoiler Blur**, **382 Hidden Genre Codes & 5-Band Cinema EQ** *...and more!* |
+| **📸 Locket Widget (`65` patches)** | **Pure Native Kotlin `2.2.3` (`O(1)` Remote Config)**, **1-Tap Gallery Upload + HEVC → AVC Transcode**, **22 Creative Studios** (*Custom `.cube` 3D LUT · Dual-Cam PiP · 4-Shot Photobooth*) *...and more!* |
+| **🗺️ Google Maps (`48` patches)** | **5 Apex Labs** (*OLED Windshield HUD · G-Force & Auto-SOS · 25-Stop TSP Route Optimizer · GNSS L5 Radar*), **True `#000000` AMOLED**, **`+10y` Offline Maps**, **VIETMAP LIVE & MicroG-RE** *...and more!* |
+| **🎵 Spotify (`40` patches)** | **Esperanto & Home/Browse Promo Blocker**, **Smart Sleep Timer Pro** (shake-to-extend), **Per-Device Bluetooth Volume Profiles**, **5-Band EQ & True Black OLED** *...and more!* |
+| **🖼️ Google Photos (`36` patches)** | **`PhotosMicroGMddBridge`** fixing **`0 MB` AI downloads** on MicroG-RE, **`Auto 4K XL`**, **Lossless EXIF/GPS Scrubber**, **SHA-256 Duplicate / Blur Cleaner & 26 Quick Studios** *...and more!* |
+| **📷 Instagram (`31` patches)** | **Ghost Story / Ghost DM / Stealth Typing**, **Feed/Reels Ad & Declutter Filters**, **Clean Share Tracking URLs (`igsh`/`utm_*`)**, **AMOLED Dark & PBKDF2 PIN Lock** *...and more!* |
 
 ---
 
@@ -154,15 +163,18 @@
 ## 📱 Supported Applications
 
 <!-- PATCHES_START -->
-> **[v1.117.0](https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.117.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**280 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.136.0](https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.136.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**515 patches** across **8 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="24" height="24" align="absmiddle" alt=""> [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 48 | `26.49.00.1032234246` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
-| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 36 | `8.4.0.1038368332`, `8.3.0.1035852144` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
-| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 65 | `2.2.3` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 4 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 71 | `9.95.0 build 3 74836` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
-| 5 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 60 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="24" height="24" align="absmiddle" alt=""> [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 49 | `26.49.00.1032234246` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 37 | `8.4.0.1038368332`, `8.3.0.1035852144` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 3 | <img src="https://publicmetadata.co.uk/com.instagram.android" width="24" height="24" align="absmiddle" alt=""> [**Instagram**](PATCHES.md#instagram-cominstagramandroid) | 37 | `458.0.0.58.163` | [`com.instagram.android`](https://play.google.com/store/apps/details?id=com.instagram.android) |
+| 4 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 65 | `2.2.3` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 5 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 151 | `590.0.0.61.199` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
+| 6 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 72 | `9.95.0 build 3 74836` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
+| 7 | <img src="https://publicmetadata.co.uk/com.spotify.music" width="24" height="24" align="absmiddle" alt=""> [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 43 | `9.2.8.2987` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
+| 8 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 61 | `26.12.01` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END -->
 
 <a id="installation"></a>

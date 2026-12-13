@@ -33,9 +33,9 @@ no-call Landroid/content/pm/ShortcutManager;->removeAllDynamicShortcuts()V outsi
 # installed flag is checked against the selected patches, and a mutation rule may name that flag in
 # its capability column when the family changes bytecode too (Change package name does).
 family|hideAds|Hide ads|feedAds,adViews,googleAds,metaAds,interstitialAds
-family|hideAiPins|Hide AI-labeled pins|feedAiPins,aiLabel,aiLabelFirst
+family|hideAiPins|Hide AI-labeled pins|feedAiPins,aiLabel,aiLabelFirst,blurAiPins
 family|hideShopping|Hide shopping and product pins|feedShopping,closeupShopping
-family|filterFeed|Filter feed|feedVideoPins,feedMutedWords,feedSavedPins,feedSavedSearch,feedSavedRelated,feedSeenPins,feedHomeSuggestions,feedbackFlyout,feedBlockedPeople
+family|filterFeed|Filter feed|feedVideoPins,feedMutedWords,feedSavedPins,feedSavedSearch,feedSavedRelated,feedSeenPins,feedHomeSuggestions,feedbackFlyout,feedBlockedPeople,boardsOpenOnSaves,blurFilteredPins
 family|keepHomeFeed|Keep Home feed|homeFeed,homeBack,refreshPill
 family|disableAnalytics|Disable analytics|analyticsTasks,analyticsUploads
 family|stripLinkTracking|Strip link tracking|linkTracking,plainPinLinks
@@ -53,9 +53,9 @@ family|systemShare|System share sheet|pinShare
 family|hideScreenshotShare|No screenshot share menu|screenshotShare
 family|hideAssistant|Hide Assistant|assistantEntries
 family|hideSearchHistory|Hide search history|searchHistory,recentSearchRows,recentSearchHeading,searchLanding,searchSuggestions
-family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge
+family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab
 family|hideHeaderButtons|Hide header buttons|headerButtons,creatorHub
-family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar
+family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar,pinUnderStatusBar
 family|hideCloseupButtons|Hide closeup buttons|closeupButtons,closeupSearchLabel,closeupActionBar,closeupRemix,closeupShuffles,closeupRemixedFrom,closeupVisitSite,closeupSaveButton
 family|hidePinMenuItems|Filter pin menu|pinMenuItems,pinMenuRows
 family|hideComments|Hide comments|comments,suggestedReplies,commentPreviews
@@ -69,7 +69,7 @@ family|hideCreatorName|Hide creator name on pins|creatorName
 family|hidePinAuthor|Hide pin author|pinAuthor
 family|hidePinDescription|Hide pin title and description|pinDescription,gridTitles,gridMenuButton
 family|showImageSize|Show image size|imageSize
-family|swipeToClosePins|Swipe down to close pins|pullToDismiss,pinPageArrows
+family|swipeToClosePins|Swipe down to close pins|pullToDismiss,pinPageArrows,volumeKeys
 family|fullSizeProfilePhotos|Full-size profile photos|profilePhotoSheet
 family|bestVideoQuality|Best video quality|videoSizeCap
 family|hideHighlightRing|Hide blue highlight ring|highlightRing
@@ -85,7 +85,7 @@ family|originalImages|Original-quality images|imageChooser,closeupImage,pageImag
 family|showPostedDate|Show posted date|postedDate
 family|hideSuggestedBoards|Hide suggested boards|suggestedBoards
 family|expandBoardList|Expand board list|boardListHeight,boardSavePause
-family|boardOrderWhenSaving|Board order when saving|boardPickerSort
+family|boardOrderWhenSaving|Board order when saving|boardPickerSort,alwaysAskForBoard
 family|pinVideoPlayback|Pin video playback|pinVideoAutoplay,pinVideoSound
 family|pinchToZoomOnly|Pinch to zoom only|pinchZoomViewer
 family|disableUpdateNag|Disable update nag|updateNag
@@ -140,6 +140,10 @@ mutation|suggestedBoards|suggestedBoard|Lapp/hushpinterest/extension/pinterest/u
 mutation|boardListHeight|boardListHeight|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveSheetHeight(I)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSheetState(Ljava/lang/Object;I)I
 mutation|boardSavePause|boardSavePause|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSavePause(J)J
 mutation|boardPickerSort|boardOrder|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardPickerSort(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->profileBoardSort(Ljava/lang/String;)V
+# Always ask for a board: the save router hands the Save to sheet's opener to the extension in front of its
+# two profile-save flags, the grid's save asks in front of its board-restrict test, and the experience check
+# asks first about the quick save experience. All three or none.
+mutation|alwaysAskForBoard|alwaysAsk|Lapp/hushpinterest/extension/pinterest/ui/SaveToBoard;->opensPicker(Ljava/lang/Object;)Z|Lapp/hushpinterest/extension/pinterest/ui/SaveToBoard;->asksForBoard()Z|Lapp/hushpinterest/extension/pinterest/ui/SaveToBoard;->declinesQuicksave(Ljava/lang/Object;)Z|Lapp/hushpinterest/extension/pinterest/ui/SaveToBoard;->skipsHolidaySave()Z
 mutation|pinVideoAutoplay|pinVideoAutoplay|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->pinVideoWaits()I
 mutation|pinVideoSound|pinVideoSound|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->pinVideoStartsMuted()I
 mutation|pinchZoomViewer|pinchZoom|Lapp/hushpinterest/extension/pinterest/actions/PinchZoom;->pinch(Ljava/lang/Object;)I
@@ -182,8 +186,12 @@ mutation|feedSeenPins|seenPins|Lapp/hushpinterest/extension/pinterest/ads/SeenPi
 mutation|feedBlockedPeople|blockedPeople|Lapp/hushpinterest/extension/pinterest/ads/BlockedPeople;->changed(Ljava/lang/Object;Ljava/lang/String;I)V|Lapp/hushpinterest/extension/pinterest/ads/BlockedPeople;->reported(Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/ads/BlockedPeople;->listed(Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/ads/BlockedPeople;->creatorOf(Ljava/lang/Object;)Ljava/lang/String;
 mutation|feedSavedSearch,feedSavedRelated|savedElsewhere|Lapp/hushpinterest/extension/pinterest/ads/SavedPins;->elsewhereFields(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushpinterest/extension/pinterest/ads/SavedPins;->searchPage(Ljava/util/List;)Ljava/util/List;|Lapp/hushpinterest/extension/pinterest/ads/SavedPins;->dropRelated(Ljava/lang/Object;)Z
 mutation|feedbackFlyout|feedbackFlyout|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->feedbackFlyout(Ljava/lang/Boolean;)Ljava/lang/Boolean;|show_feedback_flyout
+# Open boards on All saves: the board's tab select hands the tab to the extension at its start and returns on
+# a yes, before Pinterest moves an open board to its recommendations tab.
+mutation|boardsOpenOnSaves|savesFirst|Lapp/hushpinterest/extension/pinterest/ads/SavesFirst;->staysOnSaves(Ljava/lang/Object;)Z
 mutation|aiLabel|aiLabel|Lapp/hushpinterest/extension/pinterest/ads/AiPins;->label(Ljava/lang/String;)Ljava/lang/String;
 mutation|aiLabelFirst|aiLabelFirst|Lapp/hushpinterest/extension/pinterest/ads/AiPins;->labelFirst()Z
+mutation|blurAiPins,blurFilteredPins|blurredPins|Lapp/hushpinterest/extension/pinterest/ads/BlurredPins;->draw(Ljava/lang/Object;Landroid/graphics/Canvas;)Z|Lapp/hushpinterest/extension/pinterest/ads/BlurredPins;->touch(Ljava/lang/Object;Landroid/view/MotionEvent;)Z|Lapp/hushpinterest/extension/pinterest/ads/BlurredPins;->click(Ljava/lang/Object;)Z|Lapp/hushpinterest/extension/pinterest/ads/BlurredPins;->pinOf(Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/ads/BlurredPins;->drawPin(Ljava/lang/Object;Landroid/graphics/Canvas;)V
 mutation|firebaseCertificate|firebaseCertificate|Lapp/hushpinterest/extension/pinterest/notifications/PushNotifications;->certificateHeader(Ljava/net/URLConnection;Ljava/lang/String;)Ljava/lang/String;
 mutation|downloadToasts|downloadToasts|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->isDownloadToast(Ljava/lang/Object;)Z
 mutation|blackToasts|blackToasts|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->toast(Landroid/view/View;)V
@@ -195,6 +203,7 @@ mutation|homeTabs|homeTabs|Lapp/hushpinterest/extension/pinterest/ui/InterfaceCo
 mutation|searchLanding|searchLanding|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchLanding(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchBarBelow(I)I
 mutation|pullToDismiss,profilePhotoSheet,videoSizeCap,transparentGestureBar|experimentGroup|Lapp/hushpinterest/extension/pinterest/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;
 mutation|pinPageArrows|pinPageArrows|Lapp/hushpinterest/extension/pinterest/ui/PinPageArrows;->pager(Landroid/view/View;)V|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;
+mutation|volumeKeys|volumeKeys|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->down(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->up(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lcom/pinterest/activityLibrary/activity/task/activity/MainActivity;
 mutation|searchSuggestions|searchSuggestions|Lapp/hushpinterest/extension/pinterest/ui/SearchSuggestions;->drop(Ljava/lang/Object;)Z
 mutation|searchKeyboard|searchKeyboard|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchTabPress(Landroid/view/View;Landroid/view/View;)I
 mutation|pinMenuRows|pinMenuRows|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->pinMenuRows(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->pinMenuSheet(Landroid/view/View;)V
@@ -212,12 +221,17 @@ mutation|customFont|fontResource|Lapp/hushpinterest/extension/pinterest/ui/Custo
 # Custom splash logo hands each answer of Pinterest's holiday launch check to the extension right
 # at its return, which answers no while the switch is on, so the holiday animation never plays.
 mutation|customSplashLogo|holidayLaunch|Lapp/hushpinterest/extension/pinterest/ui/SplashLogo;->holidayLaunch(I)I
-# Transparent status bar changes no bytecode: AMOLED black's start-up, which the settings entry
-# already runs, watches each activity as it starts and clears the bar there.
-mutation|transparentStatusBar|windowWatch|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->install(Landroid/content/Context;)V
+# Transparent status bar clears the bar from AMOLED black's start-up, which the settings entry
+# already runs and which watches each activity as it starts. Each pin page hands its view over
+# first thing in its own onViewCreated, before Pinterest pads it for the status bar, so the pin
+# can scroll up under the clock.
+mutation|transparentStatusBar,pinUnderStatusBar|windowWatch|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->install(Landroid/content/Context;)V|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->pinPage(Landroid/view/View;)V|Lcom/pinterest/feature/pin/closeup/view/OrganicPinCloseupFragment;|Lcom/pinterest/feature/pin/closeup/view/PromotedPinCloseupFragment;
 # Hide Notifications dot hands each GestaltIndicator state update's indicator and its new visibility
 # to the extension right before the update returns.
 mutation|navBadge|navBadge|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->navigationBadge(Landroid/view/View;I)V
+# Opening tab hands the main screen and its intent to the extension first thing in the screen's
+# pending tab reader, so a start from the icon can name the chosen tab there.
+mutation|landingTab|landingTab|Lapp/hushpinterest/extension/pinterest/ui/LandingTab;->beforePendingTab(Landroid/app/Activity;Landroid/content/Intent;)V
 # Hide tips and tooltips passes every model the experience store hands out through kept(), and the
 # code that shows an experience asks decline() first. Hide Save button hint rides the same two hooks,
 # so its flag is expected only where the experience enum names ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP.

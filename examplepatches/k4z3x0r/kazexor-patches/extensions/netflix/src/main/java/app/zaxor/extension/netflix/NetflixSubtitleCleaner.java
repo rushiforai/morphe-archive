@@ -126,6 +126,7 @@ public final class NetflixSubtitleCleaner {
         boolean customOn = NetflixSettings.isActive(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE);
         boolean fixDim = customOn && NetflixSettings.isFixSubtitleHyperOsDim();
         boolean stripSdh = customOn && NetflixSettings.isStripSdhSubtitles();
+        boolean captureTranscript = customOn && NetflixSettings.isCaptureSubtitleTranscript();
 
         if (fixDim && subtitleView != null) {
             try {
@@ -136,38 +137,62 @@ public final class NetflixSubtitleCleaner {
             }
         }
 
-        if (!stripSdh || cues == null || cues.isEmpty()) {
+        if (cues == null || cues.isEmpty()) {
+            if (captureTranscript) {
+                NetflixSubtitleTranscript.onNativeCuesCleared(NetflixPlayerToolbox.getCurrentPosMs());
+            }
+            return cues;
+        }
+
+        if (!stripSdh && !captureTranscript) {
             return cues;
         }
 
         try {
-            ArrayList filtered = new ArrayList(cues.size());
+            ArrayList filtered = stripSdh ? new ArrayList(cues.size()) : null;
+            StringBuilder transcriptBuf = captureTranscript ? new StringBuilder() : null;
             boolean modified = false;
             for (Object cue : cues) {
                 if (cue == null) continue;
                 Field textField = resolveCueTextField(cue.getClass());
                 if (textField == null) {
-                    filtered.add(cue);
+                    if (filtered != null) filtered.add(cue);
                     continue;
                 }
                 Object rawVal = textField.get(cue);
                 if (!(rawVal instanceof CharSequence)) {
-                    filtered.add(cue);
+                    if (filtered != null) filtered.add(cue);
                     continue;
                 }
                 String orig = rawVal.toString();
-                String cleaned = stripSdhNoise(orig);
-                if (cleaned.isEmpty()) {
-                    modified = true;
-                    continue;
+                String effective = orig;
+                if (stripSdh) {
+                    String cleaned = stripSdhNoise(orig);
+                    if (cleaned.isEmpty()) {
+                        modified = true;
+                        continue;
+                    }
+                    if (!cleaned.equals(orig)) {
+                        textField.set(cue, cleaned);
+                        modified = true;
+                    }
+                    effective = cleaned;
                 }
-                if (!cleaned.equals(orig)) {
-                    textField.set(cue, cleaned);
-                    modified = true;
+                if (transcriptBuf != null && !effective.trim().isEmpty()) {
+                    if (transcriptBuf.length() > 0) transcriptBuf.append('\n');
+                    transcriptBuf.append(effective.trim());
                 }
-                filtered.add(cue);
+                if (filtered != null) {
+                    filtered.add(cue);
+                }
             }
-            return modified ? filtered : cues;
+            if (transcriptBuf != null && transcriptBuf.length() > 0) {
+                NetflixSubtitleTranscript.recordNativeCue(
+                        NetflixPlayerToolbox.getCurrentPosMs(), transcriptBuf.toString());
+            } else if (captureTranscript) {
+                NetflixSubtitleTranscript.onNativeCuesCleared(NetflixPlayerToolbox.getCurrentPosMs());
+            }
+            return (filtered != null && modified) ? filtered : cues;
         } catch (Throwable t) {
             NetflixLogger.warn("filterNativeCues skipped: " + t.getMessage());
             return cues;

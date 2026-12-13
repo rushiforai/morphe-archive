@@ -3,7 +3,7 @@
  * https://github.com/springfurst/morphe-patches
  *
  * Ported from the Nova Launcher 8.9.7 privacy patches in springfurst/morphe-patches (GPLv3)
- * and re-resolved for 9.0.5.
+ * and re-resolved for 9.0.7.
  */
 
 package dev.hyzor.patches.nova.privacy
@@ -21,12 +21,13 @@ import dev.hyzor.patches.util.returnEarlyVoid
  *
  * Four hooks, in the order they matter:
  *
- * 1. **The consent gate** (`db.t.k0(Context)`) is forced to `true`, i.e. "consent not granted".
- *    Up to 9.0.2 that predicate returned "consented" and the patch forced it to `false`; 9.0.5
- *    inverted it and inlined the positive form at its two collection sites, so the hook now
- *    returns `true` and the effect is the same: the app applies its own declined state
- *    (`db.t.r(Context)` turns GA4, Crashlytics, Amplitude and the reporting flag off). It does
- *    *not* rely on the network being blocked, which is why the two patches are independent.
+ * 1. **The consent gate** (`g40.x2.k0(Context)`) is forced to `true`, i.e. "consent not
+ *    granted". Up to 9.0.2 that predicate returned "consented" and the patch forced it to
+ *    `false`; 9.0.5 inverted it, and 9.0.7 factored the positive form into `l(Context)`
+ *    (`optIn && !k0`), which every collection site now calls. Forcing `k0()` to `true` makes
+ *    `l()` permanently `false`, so the app applies its own declined state (`g40.x2.m(Context)`
+ *    turns GA4, Crashlytics, Amplitude and the reporting flag off). It does *not* rely on the
+ *    network being blocked, which is why the two patches are independent.
  * 2. **Amplitude is never initialised** — the initialiser returns before it creates the
  *    instance, so no Session Replay plugin is loaded even if something else re-enables consent.
  * 3. **The Novalytics raw upload** returns `true` without a request. That value means "the
@@ -45,15 +46,17 @@ import dev.hyzor.patches.util.returnEarlyVoid
  * plumbing still runs: `FirebaseInitProvider` initialises `FirebaseApp`, and the Remote Config
  * fetch plus its Firebase Installations registration still reach Google. Those are
  * infrastructure calls, not analytics: GA4 and Crashlytics collection stay off because
- * `db.t.r()` writes `zzq(false)` and `setCrashlyticsCollectionEnabled(false)`, and because the
- * `uy.c.b`/`uy.c.d` clients are only created in `onCreate`'s Korea-only branch.
+ * `g40.x2.m()` writes the declined state, and because the GA4/Crashlytics clients
+ * (`u10/c.b`/`u10/c.d`) are only created behind `l()` — in `NovaApplication.onCreate` and in
+ * `m()` itself — so with `k0()` forced they are never created at all.
  *
- * 9.0.5 also has a third collection-enable site, `uw.y.a(Context)`, which reads the raw opt-in
- * preference and re-applies it. It is left alone for the same reason as in 9.0.2 — it is the
- * launcher's own consent application, not a reporter — and it stays inert for GA4 because the
- * `uy.c.b`/`uy.c.d` clients it would touch are only created inside `onCreate`'s Korea-only
- * branch. On a Korea-configured device that branch can create them (and enable collection)
- * before `db.t.r()` disables it again; the remaining hooks above do not depend on either.
+ * 9.0.7 also has a third collection-enable site, `vz/w.a(Context)` (called at the tail of the
+ * applier `m()`), which reads the raw opt-in preference and re-applies it to the GA4 and
+ * Crashlytics singletons. It is left alone for the same reason as in 9.0.5's `uw.y.a` — it is
+ * the launcher's own consent application, not a reporter — and it stays inert because both
+ * writes are null-guarded and the clients they would touch are only created behind `l()`.
+ * Its Amplitude-initialiser argument, by contrast, does use `l()`, so it is covered by the
+ * consent hook directly (and by the Amplitude hook regardless).
  *
  * The bundled Sentry SDK is left alone: the APK ships it but never calls `Sentry.init`.
  */

@@ -1075,7 +1075,7 @@ public final class PhotosStorageHygieneEngine {
                 }
                 requestSystemTrash(activity, toTrash);
             } else {
-                PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R Hygiene", formatSummaryReport(res, vi));
+                PhotosRuntime.copySensitiveToClipboard(activity, "Photos Aurora Hygiene", formatSummaryReport(res, vi));
                 Toast.makeText(activity, PhotosI18n.t("Report copied", "Đã sao chép báo cáo"), Toast.LENGTH_SHORT).show();
             }
         });

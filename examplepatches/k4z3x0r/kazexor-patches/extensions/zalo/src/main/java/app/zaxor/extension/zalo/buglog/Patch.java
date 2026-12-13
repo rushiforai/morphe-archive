@@ -57,7 +57,8 @@ public enum Patch {
     NATIVE_SIGNATURE_FIX("native-signature-fix"),
     OPEN_LINKS_IN_EXTERNAL_BROWSER("open-links-in-external-browser", "chat.ExternalLinks", "chat.UrlCleaner"),
     PASSCODE_RELOCK_GRACE("passcode-relock-grace", "passcode."),
-    RICH_TEXT_FORMATTING("rich-text-formatting", "chat.richtext.", "chat.ChatOptions#isRichTextEnabled"),
+    RICH_TEXT_FORMATTING("rich-text-formatting", "chat.richtext.", "chat.ChatOptions#isRichTextEnabled",
+        "chat.ZaloSlashSnippets", "chat.ZaloSlashSnippetBar"),
     SAVE_MEDIA("save-media", "media."),
     SEND_PHOTOS_IN_ORIGINAL_QUALITY("send-photos-in-original-quality",
         "chat.ChatOptions#normalizePhotoQualityMode",
@@ -310,12 +311,13 @@ public enum Patch {
     OLED_NIGHT_DIMMER("oled-night-dimmer", "ui.OledNightDimmer"),
     RECALLED_MESSAGE_VAULT("recalled-message-vault",
         "chat.ZaloRecalledMessageKeeper", "chat.ZaloRecalledVaultStore", "chat.ZaloRecalledVaultStudio"),
-    CHAT_PEEK_PREVIEW("chat-peek-preview", "chat.ChatPeekPreview"),
+    CHAT_PEEK_PREVIEW("chat-peek-preview", "chat.ChatPeekPreview", "chat.StealthUnreadDigest"),
     PROTECTED_CHAT_FREEDOM("protected-chat-freedom", "chat.ProtectedChatFreedom"),
     SHARE_SHEET_PINNED_CHATS("share-sheet-pinned-chats", "chat.ShareSheetPinnedChats"),
     DUAL_PANE_FOLDABLE_LAYOUT("dual-pane-foldable-layout", "ui.DualPaneFoldableLayout"),
     COMPACT_INBOX_LAYOUT("compact-inbox-layout", "messages.CompactInboxLayout"),
-    HIDE_QUICK_MEDIA_BUTTONS("hide-quick-media-buttons", "chat.MinimalMediaButtons");
+    HIDE_QUICK_MEDIA_BUTTONS("hide-quick-media-buttons", "chat.MinimalMediaButtons"),
+    HIDDEN_ZALO_FEATURES("hidden-zalo-features", "extras.ZaloRemoteConfig");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 

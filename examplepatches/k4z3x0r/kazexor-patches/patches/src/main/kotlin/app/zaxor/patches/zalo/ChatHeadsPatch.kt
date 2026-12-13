@@ -17,6 +17,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
@@ -608,6 +609,22 @@ internal val chatHeadsPatch = patch {
             // 8) Mini Chat composer right above the keyboard.
             SoftKeyboardHeightFingerprint.methodOrNull?.let { m ->
                 if (hookMiniChatKeyboardHeight(m) && m !in wmHookedMethods) wmHookedMethods.add(m)
+            }
+
+            // 9) Prevent server config from hiding the Bubble Chat settings entry point.
+            val bubbleHideFp = Fingerprint(
+                filters = listOf(
+                    string("features@bubble_chat@hide_entry_point"),
+                    methodCall(parameters = listOf("Ljava/lang/String;"), returnType = "I"),
+                    opcode(Opcode.MOVE_RESULT),
+                ),
+            )
+            bubbleHideFp.matchAll(0..4).forEach { match ->
+                val method = match.method
+                val moveIndex = match.instructionMatches[2].index
+                val reg = (method.implementation!!.instructions.toList()[moveIndex] as OneRegisterInstruction).registerA
+                method.addInstructions(moveIndex + 1, ZaloPolicyKernel.emitZeroIntRegister(reg))
+                if (method !in wmHookedMethods) wmHookedMethods.add(method)
             }
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, router, *wmHookedMethods.toTypedArray())

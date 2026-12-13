@@ -285,4 +285,33 @@ public class InboxSwipeRobolectricTest {
         assertEquals(InboxFilter.Mode.ALL, InboxFilter.activeMode());
         assertNull(InboxFilter.activeTagId());
     }
+
+    @Test
+    public void emptyTabAndWhitespaceSwipeWorksWhenOnInterceptMoveIsSkipped() {
+        // Remove all rows to simulate an empty classifier tab / empty space (mFirstTouchTarget == null).
+        recycler.removeAllViews();
+        assertTrue(InboxFilter.attachSwipeTabSwitcher(recycler));
+        assertEquals(InboxFilter.Mode.ALL, InboxFilter.activeMode());
+
+        // Simulate real Android ViewGroup with mFirstTouchTarget == null:
+        // ACTION_DOWN hits onInterceptTouchEvent, then ACTION_MOVE/UP go straight to OnTouchListener.
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 800f, 1400f, 0);
+        recycler.dispatchSimulatedTouch(down);
+        recycler.dispatchTouchEvent(down);
+        down.recycle();
+        assertTrue("ViewPager must stay blocked on empty-space ACTION_DOWN", pager.disallowIntercept);
+
+        for (int step = 1; step <= 6; step++) {
+            float x = 800f + (200f - 800f) * (step / 6f);
+            MotionEvent move = MotionEvent.obtain(downTime, downTime + step * 16L, MotionEvent.ACTION_MOVE, x, 1400f, 0);
+            recycler.dispatchTouchEvent(move);
+            move.recycle();
+        }
+        MotionEvent up = MotionEvent.obtain(downTime, downTime + 112L, MotionEvent.ACTION_UP, 200f, 1400f, 0);
+        recycler.dispatchTouchEvent(up);
+        up.recycle();
+
+        assertEquals("Empty-space swipe left must switch ALL -> Quan trọng", "imp", InboxFilter.activeTagId());
+    }
 }

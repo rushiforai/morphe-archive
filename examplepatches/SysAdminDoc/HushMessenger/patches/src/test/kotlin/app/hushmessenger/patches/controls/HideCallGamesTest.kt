@@ -26,7 +26,7 @@ private const val GAMES_HOST = "LX/CallGames;"
 internal const val SYNTHETIC_HIDE_CALL_GAMES = "$GAMES_HOST->A00()Z"
 private const val GAMES_SIBLING = "$GAMES_HOST->A01()Z"
 private const val GAMES_CAPABILITY_LOAD = "const/16 v0, 0x71"
-private const val GAMES_SECOND_FLAG = "const-wide v0, 0x8101ee000c14c8L"
+private const val GAMES_SECOND_FLAG = "const-wide v0, 0x8101ed000c147cL"
 private const val GAMES_CONVERTER = "sget-object v0, Lcom/facebook/rsys/call/gen/CallModel;->CONVERTER:LX/656;"
 private val GAMES_TABLES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
 
@@ -56,7 +56,7 @@ private val GAMES_GATE_BODY = """
     if-eqz v0, :answer
     invoke-static {}, LX/1B2;->A09()LX/5k2;
     move-result-object v2
-    const-wide v0, 0x8101ee000114c7L
+    const-wide v0, 0x8101ed0001147bL
     invoke-static {v2, v0, v1}, LX/18k;->A1Y(Ljava/lang/Object;J)Z
     move-result v0
     if-eqz v0, :second

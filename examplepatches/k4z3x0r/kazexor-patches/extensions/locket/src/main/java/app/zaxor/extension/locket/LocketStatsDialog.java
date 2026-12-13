@@ -620,7 +620,7 @@ final class LocketStatsDialog extends Dialog {
         footPaint.setColor(0x88FFFFFF);
         footPaint.setTextSize(24f);
         footPaint.setTextAlign(Paint.Align.CENTER);
-        c.drawText("LOCKET X0R • KAZEXOR PATCHES", size * 0.5f, 972f, footPaint);
+        c.drawText("LOCKET Aurora • KAZEXOR PATCHES", size * 0.5f, 972f, footPaint);
         return bmp;
     }
 

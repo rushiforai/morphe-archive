@@ -1,10 +1,12 @@
 package app.template.patches.shared.installer
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -105,7 +107,7 @@ private val ApplicationOnCreateFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val spoofInstallSourcePatch = bytecodePatch(
+val spoofInstallSourcePatch = patch(
     name = "Spoof install source",
     description = """
         Makes the app think it was installed from a specific store (default: Google Play).

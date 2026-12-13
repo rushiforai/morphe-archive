@@ -431,7 +431,7 @@ public final class PerContactSounds extends Fragment {
                     ? (vi ? "Đang dùng âm báo riêng (chạm để đổi hoặc đặt lại)" : "Custom alert sound active (tap to change or reset)")
                     : (vi ? "Đang dùng âm báo chung của Zalo" : "Using default Zalo notification sound");
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Âm báo tin nhắn riêng (X0R)" : "Custom alert sound (X0R)", sub, null));
+                    vi ? "Âm báo tin nhắn riêng (Aurora)" : "Custom alert sound (Aurora)", sub, null));
             }
 
             @Override

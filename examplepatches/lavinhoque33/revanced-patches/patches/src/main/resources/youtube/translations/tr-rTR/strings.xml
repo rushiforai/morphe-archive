@@ -68,8 +68,15 @@ Raporlar herkese açıktır ve bir kanal listeye eklenmeden önce incelenir. Kal
     <string name="morphe_auto_translate_additional_languages_title">Ek otomatik çeviri dilleri</string>
     <string name="morphe_caption_block_translation_failed">Bazı altyazı çevirileri kullanılamıyor. Kullanılabilir altyazılar gösteriliyor</string>
     <string name="morphe_caption_blocks_too_large">Her iki altyazı dili bu oynatıcıya sığmıyor. Birincil dil gösteriliyor</string>
+    <string name="morphe_caption_custom_provider_not_configured">Özel altyazı çevirisi açık, ancak özel sağlayıcı için geçerli bir taban URL ve model adı gerekiyor. Google Çeviri kullanılıyor</string>
+    <string name="morphe_caption_custom_provider_summary">Sabit altyazı bloklarını ve iki dilli altyazıları Google Çeviri yerine yukarıdaki özel sağlayıcıyla çevirir. Bir sonraki videoda geçerli olur. Taban URL ve model adı gerektirir</string>
+    <string name="morphe_caption_custom_provider_title">Altyazıları özel sağlayıcıyla çevir</string>
     <string name="morphe_caption_scale_summary">Tek ve iki dilli altyazılara uygulanır</string>
     <string name="morphe_caption_scale_title">Altyazı boyutu</string>
+    <string name="morphe_caption_timing_apply_all_summary">Yaratıcının yüklediği altyazıları da kaydırır. Kapalıyken yalnızca otomatik altyazılar ve çevirileri kayar, yüklenen altyazılar kendi zamanlamasını korur. Değiştirdikten sonra uygulamayı yeniden başlatın</string>
+    <string name="morphe_caption_timing_apply_all_title">Zamanlama kaymasını tüm altyazılara uygula</string>
+    <string name="morphe_caption_timing_offset_summary">Otomatik altyazıları milisaniye cinsinden daha erken veya daha geç gösterir. Negatif değer altyazıları daha erken, pozitif değer daha geç gösterir. Sabit altyazı bloklarına ve çift dilli altyazılara da uygulanır. 0, özgün zamanlamayı korur. Yaratıcının yüklediği altyazılar, aşağıdaki seçeneği açmadıkça zamanlamasını korur. YouTube 20.21 öncesi sürümlerde yüklenen ve otomatik altyazılar ayırt edilemez; kayma orada tüm altyazılara uygulanır ve aşağıdaki seçenek gizlenir</string>
+    <string name="morphe_caption_timing_offset_title">Altyazı zamanlama kayması</string>
     <string name="morphe_captions_screen_summary">Otomatik altyazıları ve altyazı çerezlerini yönetin</string>
     <string name="morphe_captions_screen_title">Altyazılar</string>
     <string name="morphe_custom_branding_apply_to_rvx_settings_summary">RVX ayarları girişi için, mevcut olduğunda seçili uygulama simgesini kullanın</string>
@@ -256,6 +263,8 @@ Sınırlamalar:
     <string name="morphe_hide_videos_by_duration_search_title">Arama sonuçlarını süreye göre gizle</string>
     <string name="morphe_hide_videos_by_duration_subscriptions_title">Abonelikler videolarını süreye göre gizle</string>
     <string name="morphe_hide_videos_by_duration_toast_broad">Süre filtresi tüm videoları gizleyecek</string>
+    <string name="morphe_hide_watched_videos_summary">İzleme ilerlemesi seçilen yüzdeye ulaşan videoları gizler</string>
+    <string name="morphe_hide_watched_videos_title">İzlenen videoları gizle</string>
     <string name="morphe_hide_youtube_create_menu_title">YouTube Oluştur menüsünü gizle</string>
     <string name="morphe_hide_youtube_kids_menu_title">YouTube Kids menüsünü gizle</string>
     <string name="morphe_hide_youtube_music_menu_title">YouTube Music menüsünü gizle</string>
@@ -515,6 +524,23 @@ Sınırlamalar: 'Eski video eylem çubuğunu geri yükle' kapatılırsa, 'Daha f
     <string name="morphe_theme_entry_pale_yellow">Soluk Sarı</string>
     <string name="morphe_theme_entry_white">Beyaz</string>
     <string name="morphe_theme_settings_title">Tema ayarları</string>
+    <string name="morphe_unwatched_videos_about_summary">"Videolar, küçük resimlerindeki izleme ilerleme çubuğuna göre gizlenir
+İlerleme çubuğu olmayan videolar her zaman gösterilir. Shorts, çalma listeleri, karışımlar ve canlı yayınlar asla gizlenmez
+Seçilen sayfalar filtrelenir ve araç çubuğu düğmesi gösterilir
+Araç çubuğu düğmesi sayfayı yeniden yükler. Burada filtreyi değiştirdikten sonra tekrar uygulamak için sayfayı yenileyin veya yeniden açın"</string>
+    <string name="morphe_unwatched_videos_about_title">İzlenen video filtreleme hakkında</string>
+    <string name="morphe_unwatched_videos_button_summary">Araç çubuğundan tüm videolar ile izlenmemiş videolar arasında geçiş yapın</string>
+    <string name="morphe_unwatched_videos_button_title">Araç çubuğu düğmesini göster</string>
+    <string name="morphe_unwatched_videos_category_title">İzlenen video filtresi</string>
+    <string name="morphe_unwatched_videos_channels_title">Kanal sayfaları</string>
+    <string name="morphe_unwatched_videos_chip">İzlenmemiş</string>
+    <string name="morphe_unwatched_videos_home_title">Ana sayfa</string>
+    <string name="morphe_unwatched_videos_refresh">Video filtresini uygulamak için bu sayfayı yenileyin veya yeniden açın</string>
+    <string name="morphe_unwatched_videos_screens_title">Düğme ve filtreyi şu sayfalarda göster</string>
+    <string name="morphe_unwatched_videos_search_title">Arama sonuçları</string>
+    <string name="morphe_unwatched_videos_show_all">Tüm videoları göster</string>
+    <string name="morphe_unwatched_videos_show_unwatched">İzlenmemiş videoları göster</string>
+    <string name="morphe_unwatched_videos_subscriptions_title">Abonelikler</string>
     <string name="morphe_video_quality_prioritize_dialog">Bu ayar devre dışı bırakılırsa, eski videolar için video kalitesi seçenekleri görüntülenmeyebilir</string>
     <string name="morphe_video_quality_prioritize_summary">Kodek verimliliğinden ziyade en yüksek video kalitesine öncelik verir</string>
     <string name="morphe_video_quality_prioritize_title">Video kalitesine öncelik ver</string>
@@ -544,6 +570,7 @@ MyMemory.translated.net'i açmak için buraya dokunun"</string>
     <string name="morphe_vot_mymemory_quota_message_with_email">Bugünün MyMemory çeviri kotasını (50.000 karakter) kullandınız. Farklı bir çeviri hizmetine geçin veya yarın tekrar deneyin</string>
     <string name="morphe_vot_mymemory_quota_next_available">Sonraki kullanım %s\'de</string>
     <string name="morphe_vot_mymemory_quota_title">MyMemory günlük limiti aşıldı</string>
+    <string name="morphe_vot_no_captions">Bu videoda çevrilecek altyazı yok</string>
     <string name="morphe_vot_openrouter_api_key_summary">OpenRouter API anahtarınız. OpenRouter.ai &gt; Çalışma Alanı &gt; API Anahtarları\'nda bir anahtar oluşturun</string>
     <string name="morphe_vot_openrouter_api_key_title">OpenRouter API anahtarı</string>
     <string name="morphe_vot_openrouter_credits_message">OpenRouter kredi limitiniz aşıldı. Bakiyenizi artırın veya OpenRouter.ai adresinde anahtar harcama limitinizi artırın</string>
@@ -557,6 +584,8 @@ OpenRouter.ai'yi açmak için buraya dokunun"</string>
     <string name="morphe_vot_openrouter_not_configured_title">OpenRouter yapılandırılmadı</string>
     <string name="morphe_vot_openrouter_open_website">OpenRouter.ai\'ı aç</string>
     <string name="morphe_vot_original_audio_volume_summary">Çeviri konuşurken orijinal YouTube sesi seviyesi</string>
+    <string name="morphe_vot_provider_failure">%1$s çevirisi başarısız oldu: %2$s</string>
+    <string name="morphe_vot_same_language">Altyazılar zaten çeviri dilinde, bu nedenle çeviri sağlayıcısına hiçbir şey gönderilmiyor</string>
     <string name="morphe_vot_translation_service_title">Çeviri sağlayıcısı</string>
     <string name="morphe_vot_translation_volume_summary">Dublaj yapılan çeviri sesinin seviyesi</string>
     <string name="morphe_vot_tts_sample">Dönüşüm zamanı!</string>
@@ -824,6 +853,9 @@ Ayarlar → Otomatik Oynatma / Oynatma → Sonraki videoyu otomatik oynat"</stri
     <string name="revanced_disable_resuming_miniplayer_summary_off">&lt;b&gt;İzlemeye devam et&lt;/b&gt; özelliği, uygulama başlangıcında devam edecektir.&lt;br&gt;&lt;br&gt;Bilgi:&lt;br&gt;• &lt;b&gt;İzlemeye devam et&lt;/b&gt;, YouTube Premium özelliğidir.&lt;br&gt;• Bu ayar, &lt;b&gt;İzlemeye devam et&lt;/b&gt; özelliğinin etkinleştirilmesini zorlamaz</string>
     <string name="revanced_disable_resuming_miniplayer_summary_on">&lt;b&gt;İzlemeye devam et&lt;/b&gt; özelliği, uygulama başlangıcında devam etmeyecektir</string>
     <string name="revanced_disable_resuming_miniplayer_title">Mini oynatıcıyı sürdürmeyi devre dışı bırak</string>
+    <string name="revanced_miniplayer_restore_session_summary_off">Son izlenen video, uygulama açılışında yeniden açılmaz.</string>
+    <string name="revanced_miniplayer_restore_session_summary_on">Uygulama başladığında son izlenen video, miniplayer içinde &lt;b&gt;duraklatılmış&lt;/b&gt; olarak açılır.&lt;br&gt;&lt;br&gt;Bilgi:&lt;br&gt;• Video, konum ve çalma listesi yalnızca bu cihazda kaydedilir&lt;br&gt;• Oynat tuşuna basana veya miniplayer\'ı genişletene kadar hiçbir şey oynatılmaz&lt;br&gt;• Shorts, canlı yayınlar, indirilen dosyalar, Hayalet modu ve gizli mod kaydedilmez&lt;br&gt;• Bir bağlantı veya bildirim açmak ya da miniplayer\'ı kapatmak bunu geçersiz kılar&lt;br&gt;• YouTube 21.13 ve daha eski sürümlerde kullanılamaz</string>
+    <string name="revanced_miniplayer_restore_session_title">Açılışta izlemeye devam et</string>
     <string name="revanced_disable_resuming_shorts_player_summary_off">Shorts oynatıcı uygulama açıldığında devam edecek</string>
     <string name="revanced_disable_resuming_shorts_player_summary_on">Shorts oynatıcı uygulama açıldığında devam etmeyecek</string>
     <string name="revanced_disable_resuming_shorts_player_title">Shorts oynatıcıya devam edilmesini devre dışı bırak</string>
@@ -2588,12 +2620,24 @@ Shorts kontrollerini gizlemek için buna dokunun; Shorts menüsündeki Ekranı t
     <string name="revanced_shorts_double_tap_to_like_animation_entry_4">Kalp</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_5">Kalp (Renk Tonlu)</string>
     <string name="revanced_shorts_double_tap_to_like_animation_title">Çift tıklama animasyonu</string>
+    <string name="revanced_shorts_download_button_label">İndir</string>
+    <string name="revanced_shorts_download_button_summary_off">İndir butonu Shorts butonlarına eklenmez</string>
+    <string name="revanced_shorts_download_button_summary_on">"İndir butonu Shorts’un Beğen butonunun üstüne eklenir
+
+Short’u indirmek için buna dokunun; indirme ayarlarında seçilen indirici kullanılır"</string>
+    <string name="revanced_shorts_download_button_title">İndir butonu</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_invalid_toast">Yükseklik yüzdesi 0-100 (%) arasında olmalıdır</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_summary">Gezinme çubuğu gizlendiğinde kalan boş alanın yükseklik yüzdesini 0 ile 100 (%) arasında yapılandırın</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_title">Boş alanın yükseklik yüzdesi</string>
     <string name="revanced_shorts_player_type_regular_player">Normal oynatıcı</string>
     <string name="revanced_shorts_player_type_regular_player_fullscreen">Normal oynatıcı tam ekran</string>
     <string name="revanced_shorts_player_type_title">Shorts\'u şununla aç</string>
+    <string name="revanced_shorts_quality_button_label">Kalite</string>
+    <string name="revanced_shorts_quality_button_summary_off">Kalite butonu Shorts butonlarına eklenmez</string>
+    <string name="revanced_shorts_quality_button_summary_on">"Kalite butonu Shorts’un Beğen butonunun üstüne eklenir
+
+Short’un video kalitesini değiştirmek için buna dokunun; Shorts menüsündeki Kalite ile aynıdır"</string>
+    <string name="revanced_shorts_quality_button_title">Kalite butonu</string>
     <string name="revanced_show_search_button_title">Arama düğmesini göster</string>
     <string name="revanced_show_settings_button_title">Ayarlar düğmesini göster</string>
     <string name="revanced_show_settings_button_type_title">Ayarlar düğmesi işlevi</string>
@@ -3776,6 +3820,8 @@ Yapay zekadan daha kısa kod isteyin veya kodu parçalar halinde yapıştırın.
     <string name="morphe_video_action_bar_layout_entry_3">Klasik İki Satır</string>
     <string name="morphe_video_action_bar_layout_entry_4">Minimal</string>
     <string name="morphe_video_action_bar_layout_user_dialog_message">Sınır: Klasik düzenler eski tarz \'Daha fazla video\' katmanına döner.</string>
+    <string name="morphe_watched_video_percentage_summary">Bir videonun izlendi sayılması için gereken minimum izleme ilerlemesi</string>
+    <string name="morphe_watched_video_percentage_title">İzlenme yüzdesi</string>
     <string name="revanced_ryd_morphe_dislike_pill_title">Morphe tarzı beğenmeme rozeti</string>
     <string name="revanced_ryd_morphe_dislike_pill_summary_on">Beğenmeme sayısı, tek bir ayırıcıyla beğenmeme simgesinin yanında gösterilir</string>
     <string name="revanced_ryd_morphe_dislike_pill_summary_off">Beğenmeme sayısı, nokta ayırıcıyla beğeni sayısının yanında gösterilir</string>
@@ -3832,6 +3878,12 @@ Yapay zekadan daha kısa kod isteyin veya kodu parçalar halinde yapıştırın.
     <string name="revanced_shorts_custom_actions_voice_over_translation_summary_off">Sesli çeviri menüsü gizli. Shorts ayarlarındaki özel işlemler etkinleştirilmiş olmalı</string>
     <string name="revanced_shorts_custom_actions_voice_over_translation_summary_on">Sesli çeviri menüsü gösteriliyor. Shorts ayarlarındaki özel işlemler etkinleştirilmiş olmalı</string>
     <string name="revanced_shorts_custom_actions_voice_over_translation_title">Shorts\'ta sesli çeviri</string>
+    <string name="revanced_shorts_description_button_label">Açıklama</string>
+    <string name="revanced_shorts_description_button_summary_off">Açıklama butonu Shorts butonlarına eklenmez</string>
+    <string name="revanced_shorts_description_button_summary_on">"Açıklama butonu Shorts’un Beğen butonunun üstüne eklenir
+
+Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Açıklama ile aynıdır"</string>
+    <string name="revanced_shorts_description_button_title">Açıklama butonu</string>
     <string name="revanced_show_search_button_summary_off">Arama düğmesi gösterilmiyor</string>
     <string name="revanced_show_settings_button_summary_off">Ayarlar düğmesi gösterilmiyor</string>
     <string name="revanced_show_settings_button_summary_on">Ayarlar düğmesi gösteriliyor</string>
@@ -4023,6 +4075,58 @@ Yapay zekadan daha kısa kod isteyin veya kodu parçalar halinde yapıştırın.
     <string name="morphe_ghost_play_channels_recent_videos">Son videolar</string>
     <string name="morphe_ghost_play_channels_loading_details">Son videolar yükleniyor…</string>
     <string name="morphe_ghost_play_channels_no_recent_videos">Son video bulunamadı. Yeniden denemek için dokunun</string>
+    <string name="morphe_hold_gesture_screen_title">Basılı tutma hareketi</string>
+    <string name="morphe_hold_gesture_screen_summary">Videoya dokunup basılı tutup sonra sürükleyerek oynatma hızını değiştirin ve kilitleyin, eylemleri çalıştırın</string>
+    <string name="morphe_hold_gesture_title">Basılı tutma hareketini etkinleştir</string>
+    <string name="morphe_hold_gesture_summary">Videoya dokunup basılı tutmanın ardından sürükleme yapılabilir. Basılı tutarkenki hız, dokunma ve basılı tutma oynatma hızıdır. \"Videoya basılı tutarak hızlandırmayı kapat\" açıkken kullanılamaz</string>
+    <string name="morphe_hold_gesture_press_to_swipe_summary">Basılı tutup kaydırma açıkken kullanılmaz. Değiştirmek için dokunun</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_title">Basılı tutup kaydırma açık</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_message">Basılı tutma hareketi ve kaydırma kontrollerindeki basılı tutup kaydırma hareketi ikisi de dokunup basılı tutma ile başlar, bu yüzden yalnızca biri açık olabilir.</string>
+    <string name="morphe_hold_gesture_press_to_swipe_dialog_turn_off">Basılı tutup kaydırmayı kapat</string>
+    <string name="morphe_hold_gesture_press_to_swipe_toast">Basılı tutup kaydırma açıkken basılı tutma hareketi kullanılmaz</string>
+    <string name="morphe_hold_gesture_dialog_title">Basılı tutma hareketi açık</string>
+    <string name="morphe_hold_gesture_dialog_turn_off">Basılı tutma hareketini kapat</string>
+    <string name="morphe_hold_gesture_haptic_feedback_title">Titreşimi etkinleştir</string>
+    <string name="morphe_hold_gesture_haptic_feedback_summary">Hız değiştiğinde ve hız kilitlendiğinde titreşir</string>
+    <string name="morphe_hold_gesture_speed_swipe_title">Hızı değiştirmek için yana sürükleyin</string>
+    <string name="morphe_hold_gesture_speed_swipe_summary">Dokunup basılı tuttuktan sonra sola sürükleyerek daha yavaş, sağa sürükleyerek daha hızlı oynatın. Uzağa sürükleyince hız, parmak geri gelene kadar değişmeye devam eder</string>
+    <string name="morphe_hold_gesture_speed_step_title">Hız adımı</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_title">Sürükleme hassasiyeti</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_1">Düşük</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_2">Normal</string>
+    <string name="morphe_hold_gesture_speed_sensitivity_entry_3">Yüksek</string>
+    <string name="morphe_hold_gesture_speed_min_title">En düşük hız</string>
+    <string name="morphe_hold_gesture_speed_min_summary">Bir sürüklemenin ulaşabileceği en düşük hız</string>
+    <string name="morphe_hold_gesture_speed_max_title">En yüksek hız</string>
+    <string name="morphe_hold_gesture_speed_max_summary">Bir sürüklemenin ulaşabileceği en yüksek hız (en fazla 8)</string>
+    <string name="morphe_hold_gesture_lock_title">Hızı kilitlemek için aşağı sürükleyin</string>
+    <string name="morphe_hold_gesture_lock_summary">Parmağınızı kaldırdığınızda hızı korumak için videoya basılı tutup aşağı sürükleyin. Kilidi açmak için rozete dokunun veya tekrar basılı tutun</string>
+    <string name="morphe_hold_gesture_lock_badge_always_title">Kilit rozetini her zaman göster</string>
+    <string name="morphe_hold_gesture_lock_badge_always_summary">Kilitli hızın rozeti, oynatıcı kontrolleri gizliyken görünür kalır</string>
+    <string name="morphe_hold_gesture_unlock_on_video_change_title">Video değiştiğinde kilidi aç</string>
+    <string name="morphe_hold_gesture_unlock_on_video_change_summary">Kilitli hız, başka bir video başladığında sona erer</string>
+    <string name="morphe_hold_gesture_lock_hint">Kilitlemek için aşağı çekin</string>
+    <string name="morphe_vot_custom_base_url_invalid">Özel taban URL adresi geçerli değil. https:// veya http:// ile başlamalıdır</string>
+    <string name="morphe_hold_gesture_lock_release">Kilitlemek için bırakın: %s</string>
+    <string name="morphe_vot_custom_model_missing">Özel model adı ayarlanmamış</string>
+    <string name="morphe_hold_gesture_launcher_title">Başlatıcıyı açmak için yukarı sürükleyin</string>
+    <string name="morphe_hold_gesture_launcher_summary">Dokunup basılı tuttuktan sonra parmağın etrafında eylemleri göstermek için yukarı sürükleyin. Bir eylemin üzerinde parmağınızı kaldırarak çalıştırın, başka bir yerde bırakarak iptal edin</string>
+    <string name="morphe_hold_gesture_launcher_slot_count_title">Eylem sayısı</string>
+    <string name="morphe_hold_gesture_launcher_slot_1_title">Eylem 1</string>
+    <string name="morphe_hold_gesture_launcher_slot_2_title">Eylem 2</string>
+    <string name="morphe_hold_gesture_launcher_slot_3_title">Eylem 3</string>
+    <string name="morphe_hold_gesture_launcher_slot_4_title">Eylem 4</string>
+    <string name="morphe_hold_gesture_launcher_slot_5_title">Eylem 5</string>
+    <string name="morphe_hold_gesture_launcher_action_screen_lock">Ekranı kilitle</string>
+    <string name="morphe_hold_gesture_launcher_action_loop">Her zaman tekrarla</string>
+    <string name="morphe_hold_gesture_launcher_action_loop_off">Tekrarlamayı durdur</string>
+    <string name="morphe_hold_gesture_launcher_action_screenshot">Kareyi kaydet</string>
+    <string name="morphe_hold_gesture_launcher_action_timestamp_url">Geçerli zamandaki bağlantıyı kopyala</string>
+    <string name="morphe_hold_gesture_launcher_loop_toast_on">Her zaman tekrarla açık</string>
+    <string name="morphe_hold_gesture_launcher_loop_toast_off">Her zaman tekrarla kapalı</string>
+    <string name="morphe_hold_gesture_screen_unlock">Kilidi açmak için dokunun</string>
+    <string name="morphe_hold_gesture_frame_saved">Kare kaydedildi: %s</string>
+    <string name="morphe_hold_gesture_frame_failed">Kare kaydedilemedi</string>
     <string name="rvx_export_bytes">%1$s / %2$s</string>
     <string name="rvx_export_cancelled">Dışa aktarma iptal edildi. Hedef konumda %2$d kayıttan %1$d tanesi korundu.</string>
     <string name="rvx_export_cancelling">İptal ediliyor… %2$d kayıttan %1$d işlendi · %3$d dışa aktarıldı</string>

@@ -82,6 +82,9 @@ internal fun BytecodePatchContext.installBufferedSeekbar() {
         "21.45.90" -> BufferedPainterLayout(
             "jta", "jtg", "jti", "jtb", "jue", "jsw", "hY", "Q", "asdt", "r", "jth", sharedFadeRead = true,
         )
+        "21.49.128" -> BufferedPainterLayout(
+            "jsi", "jso", "jsq", "jsj", "jtm", "jse", "iv", "Q", "atej", "s", "jsp", sharedFadeRead = true,
+        )
         else -> null
     }
 

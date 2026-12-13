@@ -97,8 +97,9 @@ public class BlockAdFlagsTest {
         assertEquals("feurstagram_blocked", Block.replaceFeedItemType("ad4ad"));
         assertEquals("feurstagram_blocked", Block.replaceFeedItemType("stories_netego"));
         assertEquals("feurstagram_blocked", Block.replaceFeedItemType("vibes_in_feed_unit"));
-        assertEquals("media_or_ad", Block.replaceFeedItemType("media_or_ad")); // dropping it would empty the feed
-        assertEquals("media", Block.replaceFeedItemType("media"));
+        // Default config has block_feed=true, so the parse-level fallback also drops feed items.
+        assertEquals("feurstagram_blocked", Block.replaceFeedItemType("media_or_ad"));
+        assertEquals("feurstagram_blocked", Block.replaceFeedItemType("media"));
         assertNull(Block.replaceFeedItemType(null));
     }
 }

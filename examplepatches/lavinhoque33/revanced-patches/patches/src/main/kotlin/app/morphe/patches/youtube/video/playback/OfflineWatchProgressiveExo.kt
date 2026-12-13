@@ -71,15 +71,21 @@ internal fun installOfflineWatchProgressiveExo() {
         }
 
         // Just before constructing the adapter, the stock controller checks the request flag,
-        // the experiment flag, and finally the presence of a video ID on the FormatStreamModel.
-        val requestFlagIndex = allocation - 10
-        val firstBranch = allocation - 6
+        // the experiment flag (until 21.48), and finally the presence of a video ID on the FormatStreamModel.
+        val requestChecks = listOf(
+            Opcode.IGET_BOOLEAN, Opcode.IGET_WIDE, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_WIDE, Opcode.IF_EQZ,
+        )
+        val videoIdChecks = listOf(Opcode.IGET_OBJECT, Opcode.IF_EQZ)
+        val experimentChecks = listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ)
+        val selectionShape = listOf(requestChecks + experimentChecks + videoIdChecks, requestChecks + videoIdChecks)
+            .firstOrNull { shape ->
+                allocation >= shape.size && code.subList(allocation - shape.size, allocation).map { it.opcode } == shape
+            }
+        checkNotNull(selectionShape) { "Progressive player selection changed" }
+
+        val requestFlagIndex = allocation - selectionShape.size
+        val firstBranch = requestFlagIndex + requestChecks.lastIndex
         val videoIdIndex = allocation - 2
-        check(code.subList(requestFlagIndex, allocation).map { it.opcode } == listOf(
-            Opcode.IGET_BOOLEAN, Opcode.IGET_WIDE, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_WIDE,
-            Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT,
-            Opcode.IF_EQZ,
-        )) { "Progressive player selection changed" }
 
         val requestFlag = code[requestFlagIndex] as TwoRegisterInstruction
         val flagRegister = (code[firstBranch] as OneRegisterInstruction).registerA
@@ -194,8 +200,12 @@ private fun resolveProgressiveLocalTransport(
     val createSource = factoryContract.methods.single()
     val sourceType = createSource.returnType
     val defaultSource = requireNotNull(context.classDefByOrNull { candidate ->
+        // The scheme dispatcher. Its asset scheme is removed in 21.49.
         sourceType in candidate.interfaces && candidate.methods.any { method ->
-            method.containsString("/android_asset/") && method.containsString("content")
+            method.containsString("content") && method.containsString("rawresource")
+        } && candidate.methods.any { method ->
+            method.name == "<init>" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(ANDROID_CONTEXT, sourceType)
         }
     }) { "Stock local data source is unavailable" }
     val defaultConstructor = defaultSource.methods.single {

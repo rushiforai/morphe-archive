@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.patches.instagram.reels.time.ShowReelTimeHookTest.Companion.assertNothingElseChanged
 import app.morphe.patches.instagram.reels.time.ShowReelTimeHookTest.Companion.assertPickHook
@@ -43,6 +43,7 @@ class NativeShowReelTimeTest {
         val bundles = declared() + Fixtures.otherBuilds()
         val checked = mutableListOf<String>()
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = bundle.absolutePath
             val classes = load(bundle) { types -> FixtureDex.classes(bundle, types) }
             val extension = listOf(ExtensionDex.classDef(REEL_POST_TIME), ExtensionDex.classDef(REEL_TIME_LINE))
@@ -65,7 +66,7 @@ class NativeShowReelTimeTest {
             assertRenderHook(name, titleMethods.single { it.toString() == render.toString() }, render.code(), sites)
             assertTimeLineMaker(name, titleMethods.filter { it.name == TIME_LINE_MAKER }, maker, sites)
             assertPickHook(name, context.mutableClassDefBy(sites.subtitle).methods.single { it.toString() == pick.toString() }, pick.code(), sites)
-            assertStubsFilled(name, context, sites)
+            assertStubsFilled(name, context, sites, MEDIA)
             assertEquals("$name: the line is a subtitle state", listOf(sites.state), context.mutableClassDefBy(REEL_TIME_LINE).interfaces.toList())
             assertNothingElseChanged(name, before, context, sites)
 
@@ -101,12 +102,12 @@ class NativeShowReelTimeTest {
             assertRenderHook(name, titleMethods.single { it.toString() == sites.render.toString() }, render, sites)
             assertTimeLineMaker(name, titleMethods.filter { it.name == TIME_LINE_MAKER }, sites.maker, sites)
             assertPickHook(name, context.mutableClassDefBy(sites.subtitle).methods.single { it.toString() == sites.pick.toString() }, pick, sites)
-            assertStubsFilled(name, context, sites)
+            assertStubsFilled(name, context, sites, FixtureDex.models(bundle).media)
         }
     }
 
     private companion object {
-        val BUILDS = listOf(386314341, 386314297, 386314340, 386314286)
+        val BUILDS = listOf(386421780)
 
         /** The Reels title's render among [classes]: the one method loading [TITLE_COMPONENT], however Redex pooled it. */
         fun renderOf(classes: List<ClassDef>): Method {
@@ -176,6 +177,7 @@ class NativeShowReelTimeTest {
          * with any pool it asks, the item it answers, the subtitle text's superclasses, and Media.
          */
         fun load(bundle: File, read: (Set<String>) -> Map<String, ClassDef>): Map<String, ClassDef> {
+            val MEDIA = FixtureDex.models(bundle).media
             val supers = HashMap<String, String?>()
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) supers.putIfAbsent(classDef.type, classDef.superclass)

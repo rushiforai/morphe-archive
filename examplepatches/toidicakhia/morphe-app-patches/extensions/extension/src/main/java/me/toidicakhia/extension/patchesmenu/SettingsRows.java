@@ -30,10 +30,22 @@ public final class SettingsRows {
 
     private final Context context;
     private final SettingsStyle style;
+    private final ColorStateList switchThumbTint;
+    private final ColorStateList switchTrackTint;
 
     public SettingsRows(Context context, SettingsStyle style) {
         this.context = context;
         this.style = style;
+        // Switch tints are identical for every row; build them once instead
+        // of allocating two ColorStateLists per switch.
+        switchThumbTint = new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{style.accent, 0xFF8E8E93}
+        );
+        switchTrackTint = new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{SettingsStyle.withAlpha(style.accent, 0.55f), 0x33FFFFFF}
+        );
     }
 
     public TextView sectionHeader(String title) {
@@ -81,14 +93,8 @@ public final class SettingsRows {
         toggle.setChecked(checked);
         toggle.setMinWidth(style.dp(SettingsStyle.BACK_TOUCH_TARGET_DP));
         toggle.setMinHeight(style.dp(SettingsStyle.BACK_TOUCH_TARGET_DP));
-        toggle.setThumbTintList(new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{style.accent, 0xFF8E8E93}
-        ));
-        toggle.setTrackTintList(new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{SettingsStyle.withAlpha(style.accent, 0.55f), 0x33FFFFFF}
-        ));
+        toggle.setThumbTintList(switchThumbTint);
+        toggle.setTrackTintList(switchTrackTint);
         toggle.setContentDescription(title + ". " + description);
         toggle.setOnCheckedChangeListener((button, isChecked) -> listener.onChanged(isChecked));
 

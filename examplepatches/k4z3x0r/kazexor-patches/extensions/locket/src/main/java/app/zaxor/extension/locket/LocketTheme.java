@@ -62,20 +62,20 @@ final class LocketTheme {
         String hostVer = AuroraHubChrome.resolveHostVersion(context);
         String[] changelog = vi
                 ? new String[]{
-                        "Aurora X0R v5.0 Spatial Glass: 18 Gói Tinh Hoa (gọt từ 132 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
+                        "Aurora v5.0 Spatial Glass: 18 Gói Tinh Hoa (gọt từ 132 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
                         "Chế Độ An Toàn 1 Chạm, Khám Bệnh Hook & Sao lưu hồ sơ .kxprof xuyên thiết bị",
                         "Thẻ giải thích kép Khi BẬT / Khi TẮT trực tiếp trên từng công tắc, hỗ trợ 222+ ngôn ngữ chuẩn RTL",
-                        "Hệ sinh thái Locket X0R toàn diện: Gold/VIP, Chống thu hồi, Studio Bộ lọc LUT, Đa Camera & Khóa sinh trắc"
+                        "Hệ sinh thái Locket Aurora toàn diện: Gold/VIP, Chống thu hồi, Studio Bộ lọc LUT, Đa Camera & Khóa sinh trắc"
                 }
                 : new String[]{
-                        "Aurora X0R v5.0 Spatial Glass: 18 Curated Flagship Suites (consolidated from 132, zero feature loss) & API 31+ Blur",
-                        "1-Tap X0R Safe Mode, Live Hook Health & CrashGuard Telemetry, and Portable .kxprof Profile Backup",
+                        "Aurora v5.0 Spatial Glass: 18 Curated Flagship Suites (consolidated from 132, zero feature loss) & API 31+ Blur",
+                        "1-Tap Aurora Safe Mode, Live Hook Health & CrashGuard Telemetry, and Portable .kxprof Profile Backup",
                         "Inline When ON / When OFF dual behavior cards on every toggle across 222+ languages & RTL",
-                        "Full Locket X0R suite: Gold/VIP, Anti-Unsend, LUT & Caption Studios, Dual Cam & Biometric Lock"
+                        "Full Locket Aurora suite: Gold/VIP, Anti-Unsend, LUT & Caption Studios, Dual Cam & Biometric Lock"
                 };
         return new AuroraTokens.BrandSpec(
-                "Locket X0R",
-                vi ? "Aurora X0R v5.0 • 18 Gói Tinh Hoa • Không cần Root" : "Aurora X0R v5.0 • 18 Flagship Suites • Non-Root",
+                "Locket Aurora",
+                vi ? "Aurora v5.0 • 18 Gói Tinh Hoa • Không cần Root" : "Aurora v5.0 • 18 Flagship Suites • Non-Root",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
                 0xFFFFB800,

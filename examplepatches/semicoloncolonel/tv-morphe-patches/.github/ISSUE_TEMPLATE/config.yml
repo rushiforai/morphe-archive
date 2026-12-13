@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: 💡 Suggest or vote on an idea
+    url: https://github.com/semicoloncolonel/tv-stream-patches/discussions/categories/ideas
+    about: Suggest a new app or patch, or upvote one that someone else suggested.
+  - name: 💬 Ask a question
+    url: https://github.com/semicoloncolonel/tv-stream-patches/discussions/categories/q-a
+    about: Ask how to use the patches, or about the documentation.
   - name: 📺 Android TV
     url: https://github.com/semicoloncolonel/tv-stream-patches/blob/main/docs/apps.md
     about: The Android TV apps, and how to get the Android TV build of each.

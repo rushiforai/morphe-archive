@@ -45,7 +45,7 @@ This collection adds the small things the official patches ([MorpheApp/morphe-pa
 
 | App | Supported versions | Patches |
 |---|---|---|
-| YouTube | 21.30.216 / 20.26.46 | 2 |
+| YouTube | 21.35.448 / 20.26.46 | 2 |
 
 </details>
 
@@ -59,7 +59,7 @@ Use the button above to add this repository as a patch source in Morphe, then se
 
 ⚠️ **Match the target versions exactly** (each patch is verified per version, and cannot be applied to other versions).
 
-- YouTube "Hide live chat clutter" → **21.30.216**
+- YouTube "Hide live chat clutter" → **21.35.448**
 - YouTube "Live latency keeper" → **20.26.46**
 
 ## Patch details
@@ -84,9 +84,11 @@ Example use: an old Android 8.0 device (e.g. SOV34) left playing live streams al
 
 | | |
 |---|---|
-| Target | YouTube **21.30.216** (the latest stable version recommended upstream; for recent Android) |
+| Target | YouTube **21.35.448** (the latest stable version recommended upstream; for recent Android) |
 | What it does | Hides visual clutter in live chat, such as the pinned message banner and poll cards, that gets in the way while reading chat |
 | Adjusting | Each item can be selected individually when applying the patch. After patching, a dedicated "Ayufa patch settings" screen appears in Morphe settings, where "Hide pinned message banner" and "Hide live chat polls" can be toggled without re-patching (applied the next time you open chat) |
+
+Applying this patch also builds in a workaround for an upstream bug where resuming a video from the watch history leaves the picture frozen at the starting position while the audio plays. The workaround is not a patch or a setting and is always on; it will be removed once upstream fixes the bug.
 
 </details>
 

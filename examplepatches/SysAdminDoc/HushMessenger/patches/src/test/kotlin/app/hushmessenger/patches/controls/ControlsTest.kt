@@ -7,6 +7,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -116,17 +117,32 @@ class ControlsTest {
         )) assertEquals(false to false, taken, name)
     }
 
-    @Test fun unsentLabelHookReadsTheRowStraightFromTheWrapperList() {
+    @Test fun unsentLabelHookReadsTheRowFromTheWrapperListOrItsOwnHelper() = withCqlRowNames {
         messageWrapperFixture().methods.single { it.name == "BWo" }.validateUnsentIndicator()
-        // Older releases went through a static helper instead, a shape no supported build has.
-        val helper = fixtureMethod("Lfixture/MessageWrapper;->BWo(I)Ljava/lang/String;", """
-            invoke-static {p0, p1}, Lfixture/MessageWrapper;->A00(Lfixture/MessageWrapper;I)Lfixture/KKn;
+        // 589 (LX/Xna;->DVs on 347826075) fetches the row through the wrapper's own static (wrapper, int) helper again.
+        fun helper(call: String = "invoke-static {p0, p1}, Lfixture/MessageWrapper;->A00(Lfixture/MessageWrapper;I)Lfixture/KKn;",
+                   registers: Int = 3) = fixtureMethod("Lfixture/MessageWrapper;->BWo(I)Ljava/lang/String;", """
+            $call
             move-result-object v0
             invoke-interface {v0}, Lfixture/KKn;->BWn()Ljava/lang/String;
             move-result-object v0
             return-object v0
-        """.trimIndent(), registers = 3)
-        assertFailsWith<PatchException> { helper.validateUnsentIndicator() }
+        """.trimIndent(), registers = registers)
+        assertFalse(helper().validateUnsentIndicator())
+        val hooked = helper()
+        hooked.injectUnsentIndicator()
+        val code = hooked.implementation!!.instructions.toList()
+        // The id is read with p0 and p1 as the getter got them, after the helper's call.
+        assertEquals("Lfixture/MessageWrapper;->B9d(I)Ljava/lang/String;", (code[4] as ReferenceInstruction).reference.toString())
+        assertEquals(listOf(1, 2), (code[4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals(Opcode.RETURN_OBJECT, code.last().opcode)
+        // Another class's helper, a helper handed anything but {p0, p1}, or a getter with room for more isn't that row read.
+        for ((name, method) in listOf(
+            "another class's helper" to helper("invoke-static {p0, p1}, Lfixture/Other;->A00(Lfixture/MessageWrapper;I)Lfixture/KKn;"),
+            "another parameter list" to helper("invoke-static {p0, p1}, Lfixture/MessageWrapper;->A00(Ljava/lang/Object;I)Lfixture/KKn;"),
+            "the index first" to helper("invoke-static {p1, p0}, Lfixture/MessageWrapper;->A01(ILfixture/MessageWrapper;)Lfixture/KKn;"),
+            "a fourth register" to helper("invoke-static {p0, p1}, Lfixture/MessageWrapper;->A00(Lfixture/MessageWrapper;I)Lfixture/KKn;", registers = 4),
+        )) assertFailsWith<PatchException>(name) { method.validateUnsentIndicator() }
         val otherRegister = fixtureMethod("Lfixture/MessageWrapper;->BWo(I)Ljava/lang/String;", """
             iget-object v0, p0, Lfixture/MessageWrapper;->A00:Ljava/util/List;
             invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -156,6 +172,37 @@ class ControlsTest {
         assertFailsWith<PatchException> { flag(stock, registers = 4).validateDeltaUnsent() }
         val static = stock.replace("{p0, p1}", "{p0, v1}")
         assertFailsWith<PatchException> { flag(static, flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value).validateDeltaUnsent() }
+    }
+
+    /** 590's newer encrypted chat rows (LX/jp6; and two more) ask a static helper of their CQL base for the flag. */
+    @Test fun aRowThatAsksItsBaseForTheFlagIsHookedAfterTheAnswer() = withCqlRowNames {
+        fun flag(body: String, registers: Int = 3, flags: Int = AccessFlags.PUBLIC.value) =
+            fixtureMethod("Lfixture/CqlRow;->Btd(I)Z", body.trimIndent(), registers, flags)
+        val stock = """
+            invoke-static {p0, p1}, Lfixture/CqlBase;->A1Q(Lfixture/CqlBase;I)Z
+            move-result v0
+            return v0
+        """
+        flag(stock).validateDeltaUnsent()
+        for ((name, body) in listOf(
+            "the answer in v1" to stock.replace("move-result v0", "move-result v1").replace("return v0", "return v1"),
+            "the row and index swapped" to stock.replace("{p0, p1}", "{p1, p0}"),
+            "a helper without the index" to stock.replace("{p0, p1}", "{p0}").replace("(Lfixture/CqlBase;I)Z", "(Lfixture/CqlBase;)Z"),
+            "a helper taking a number first" to stock.replace("(Lfixture/CqlBase;I)Z", "(II)Z"),
+        )) assertFailsWith<PatchException>(name) { flag(body).validateDeltaUnsent() }
+        assertFailsWith<PatchException>("a fourth register") { flag(stock, registers = 4).validateDeltaUnsent() }
+        assertFailsWith<PatchException>("a static getter") {
+            flag(stock.replace("{p0, p1}", "{v1, p0}"), flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value).validateDeltaUnsent()
+        }
+        // The row's id is read after the answer is in v0, and both go to the extension before the stock return.
+        val hooked = flag(stock)
+        hooked.injectDeltaUnsent()
+        val code = hooked.implementation!!.instructions.toList()
+        assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), code.map { it.opcode })
+        assertEquals("Lfixture/CqlRow;->B9d(I)Ljava/lang/String;", ((code[2] as ReferenceInstruction).reference as MethodReference).toString())
+        assertEquals("$SETTINGS->suppressUnsent(ZLjava/lang/String;)Z", ((code[4] as ReferenceInstruction).reference as MethodReference).toString())
+        assertEquals(0, (code[6] as OneRegisterInstruction).registerA)
     }
 
     /** Runs [block] with the row getter names 587's 5hn-shaped fixture rows serve, putting the found ones back after. */
@@ -447,22 +494,28 @@ class ControlsTest {
         }
     }
 
-    @Test fun peopleTabListenerGetsEmptySuggestionsOnlyWhileTheSwitchIsOn() {
+    @Test fun peopleTabFlowGetsEmptySuggestionsOnlyWhileTheSwitchIsOn() {
         val publish = peopleTabMethod()
         val original = publish.implementation!!.instructions.toList()
         publish.injectPeopleTab()
         val code = publish.implementation!!.instructions.toList()
         fun ref(index: Int) = (code[index] as ReferenceInstruction).reference.toString()
+        fun args(index: Int) = (code[index] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD) }
         assertEquals("$SETTINGS->enabled(Ljava/lang/String;)Z", ref(1))
         assertEquals(Opcode.IF_EQZ, code[3].opcode)
-        assertEquals(11, code.branchTarget(3))
-        assertEquals(original, code.drop(11))
-        assertEquals("LX/JZ6;->A09:LX/KIH;", ref(4))
-        assertEquals("$IMMUTABLE_LIST->of()$IMMUTABLE_LIST", ref(5))
-        assertEquals("Ljava/util/Collections;->emptyMap()Ljava/util/Map;", ref(7))
-        assertEquals("LX/KIH;->CbW(${IMMUTABLE_LIST}Ljava/util/Map;)V", ref(9))
-        assertEquals(listOf(3, 2, 1, 0), (code[9] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD, it.registerE) })
-        assertEquals(Opcode.RETURN_VOID, code[10].opcode)
+        assertEquals(14, code.branchTarget(3))
+        assertEquals(original, code.drop(14))
+        assertEquals("LX/JZ6;->A08:LX/QIc;", ref(4))
+        assertEquals(listOf(1, 3), (code[4] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("LX/QIc;->A0C:LX/Bwq;", ref(5))
+        assertEquals(listOf(1, 1), (code[5] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$IMMUTABLE_LIST->of()$IMMUTABLE_LIST", ref(6))
+        assertEquals("Ljava/util/Collections;->emptyMap()Ljava/util/Map;", ref(8))
+        assertEquals("LX/030;->A00(Ljava/lang/Object;Ljava/lang/Object;)LX/030;", ref(10))
+        assertEquals(listOf(2, 2, 0), args(10))
+        assertEquals("LX/BiH;->A1X(Ljava/lang/Object;Ljava/lang/Object;)V", ref(12))
+        assertEquals(listOf(2, 1, 0), args(12))
+        assertEquals(Opcode.RETURN_VOID, code[13].opcode)
     }
 
     @Test fun searchSuggestionsSourceReturnsNoSectionsOnlyWhileTheSwitchIsOn() {
@@ -508,9 +561,9 @@ class ControlsTest {
         assertEquals(setOf("SomethingElse"), caller("const/4 v1, 0x6").tableStrings(tables))
         // A key loaded into another register, a key that is not in the table, or another table gives no anchor.
         assertEquals(emptySet(), caller("const/4 v2, 0x7").tableStrings(tables))
-        assertEquals(emptySet(), caller("const/4 v1, 0x9").tableStrings(tables))
+        assertEquals(emptySet(), caller("const/4 v1, 0x5").tableStrings(tables))
         assertEquals(emptySet(), caller("const/4 v1, 0x7", "invoke-static {v1}, LX/Other;->A00(I)Ljava/lang/String;").tableStrings(tables))
-        assertEquals(-1, caller("const/4 v1, 0x9").implementation!!.instructions.toList().indexOfAnchor(STORY_SUGGESTIONS_QUERY, tables))
+        assertEquals(-1, caller("const/4 v1, 0x5").implementation!!.instructions.toList().indexOfAnchor(STORY_SUGGESTIONS_QUERY, tables))
     }
 
     @Test fun storyViewerSkipsItsSuggestionsRequestOnlyWhileTheSwitchIsOn() {
@@ -547,9 +600,10 @@ class ControlsTest {
     @Test fun changedPeopleTabPublishFailsBeforeEditing() {
         for (changed in listOf(
             peopleTabMethod(flags = AccessFlags.PUBLIC.value),
-            peopleTabMethod(listenerRegister = "v1"),
-            peopleTabMethod(listener = "LX/JZ6;->A08:Landroid/content/Context;"),
-            peopleTabMethod(call = "LX/KIH;->CbW(${IMMUTABLE_LIST}Ljava/util/List;)V"),
+            peopleTabMethod(setRegister = "v2"),
+            peopleTabMethod(state = "LX/JZ6;->A08:Landroid/content/Context;"),
+            peopleTabMethod(list = "LX/JZ6;->A09:Ljava/util/List;"),
+            peopleTabMethod(pair = "LX/030;->A00(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
         )) {
             val before = changed.implementation!!.instructions.toList()
             assertFailsWith<PatchException> { changed.injectPeopleTab() }

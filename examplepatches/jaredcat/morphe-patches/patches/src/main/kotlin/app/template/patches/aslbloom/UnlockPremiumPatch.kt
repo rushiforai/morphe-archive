@@ -1,20 +1,21 @@
 package app.template.patches.aslbloom
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.COMPATIBILITY_ASL_BLOOM
 import java.security.MessageDigest
 
 /**
  * Forces ASL Bloom's JavaScript subscription checks to treat the user as premium.
  *
- * ASL Bloom 1.36.63 stores its lesson, collection, and subscription gates in a
- * Hermes v96 bundle. Every literal `isPremium` read compiles to a six-byte
+ * ASL Bloom 1.36.92 stores its lesson, collection, and subscription gates in a
+ * Hermes v99 bundle. Every literal `isPremium` read compiles to a six-byte
  * `GetById` instruction. Replace those reads with `LoadConstTrue` while keeping
  * the bytecode layout unchanged.
  */
 @Suppress("unused")
-val unlockPremiumPatch = rawResourcePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks ASL Bloom Premium lessons and features.",
     default = true,
@@ -23,7 +24,7 @@ val unlockPremiumPatch = rawResourcePatch(
 
     execute {
         val bundlePath = "assets/index.android.bundle"
-        val bundle = get(bundlePath)
+        val bundle = resourceFile(bundlePath)
         if (!bundle.exists()) {
             throw PatchException(
                 "$bundlePath missing. Use the APKPure XAPK containing the Hermes bundle.",
@@ -38,8 +39,8 @@ val unlockPremiumPatch = rawResourcePatch(
         val premiumReads = bytes.findPremiumReads()
         if (premiumReads.size != EXPECTED_PREMIUM_READS) {
             throw PatchException(
-                "Expected $EXPECTED_PREMIUM_READS isPremium reads in ASL Bloom 1.36.63 " +
-                    "(Hermes v96), found ${premiumReads.size}; refusing to patch.",
+                "Expected $EXPECTED_PREMIUM_READS isPremium reads in ASL Bloom 1.36.92 " +
+                    "(Hermes v99), found ${premiumReads.size}; refusing to patch.",
             )
         }
 
@@ -58,7 +59,7 @@ val unlockPremiumPatch = rawResourcePatch(
             ).copyInto(bytes, destinationOffset = instructionAt)
         }
 
-        // Hermes v96 stores SHA-1(file without its final 20 bytes) in the footer.
+        // Hermes v99 stores SHA-1(file without its final 20 bytes) in the footer.
         val footerAt = bytes.size - HERMES_FOOTER_SIZE
         val digest = MessageDigest.getInstance("SHA-1").digest(bytes.copyOf(footerAt))
         digest.copyInto(bytes, destinationOffset = footerAt)
@@ -67,17 +68,18 @@ val unlockPremiumPatch = rawResourcePatch(
     }
 }
 
-private const val EXPECTED_PREMIUM_READS = 63
+private const val EXPECTED_PREMIUM_READS = 92
 private const val HERMES_FOOTER_SIZE = 20
-private const val GET_BY_ID: Byte = 0x37
-private const val LOAD_CONST_TRUE: Byte = 0x78
-private const val ASYNC_BREAK_CHECK: Byte = 0x62
-private const val IS_PREMIUM_ID_LOW: Byte = 0xF4.toByte()
-private const val IS_PREMIUM_ID_HIGH: Byte = 0xF4.toByte()
+private const val GET_BY_ID: Byte = 0x45
+private const val LOAD_CONST_TRUE: Byte = 0x95.toByte()
+private const val ASYNC_BREAK_CHECK: Byte = 0x7E
+private const val IS_PREMIUM_ID_LOW: Byte = 0x4A
+private const val IS_PREMIUM_ID_HIGH: Byte = 0xF7.toByte()
 
 /**
- * Finds Hermes v96 `GetById <dst>, <object>, <cache>, 62708` instructions.
- * String identifier 62708 (`isPremium`) is encoded little-endian as F4 F4.
+ * Finds Hermes v99 `GetById <dst>, <object>, <cache>, 63306` instructions.
+ * String identifier 63306 (`isPremium`) is encoded little-endian as 4A F7.
+ * Opcode 0x45 is GetById in bytecode version 99 (it was 0x37 in version 96).
  */
 private fun ByteArray.findPremiumReads(): List<Int> {
     val matches = mutableListOf<Int>()

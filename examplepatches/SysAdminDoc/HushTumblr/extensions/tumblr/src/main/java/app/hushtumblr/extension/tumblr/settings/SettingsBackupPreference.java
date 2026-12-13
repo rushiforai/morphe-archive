@@ -561,7 +561,9 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_tap_to_play_feed_videos": return L10n.t("Tap to play feed videos");
             case "hushtumblr_sharper_images": return L10n.t("Sharper images");
             case "hushtumblr_collapse_long_posts": return L10n.t("Collapse long posts");
+            case "hushtumblr_long_posts_skip_photos": return L10n.t("Don't count photos");
             case "hushtumblr_unfold_long_text": return L10n.t("Unfold long text");
+            case "hushtumblr_no_reply_keyboard": return L10n.t("Open replies without the keyboard");
             case "hushtumblr_mute_root_posts": return L10n.t("Mute posts locally");
             case "hushtumblr_reveal_allowed_mature_content": return L10n.t("Reveal allowed mature content");
             case "hushtumblr_show_mutual_markers": return L10n.t("Show mutual markers");
@@ -577,6 +579,9 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_blog_header_images": return L10n.t("Hide blog header images");
             case "hushtumblr_hide_explore_tab": return L10n.t("Hide the Explore tab");
             case "hushtumblr_hide_notifications_tab": return L10n.t("Hide the Notifications tab");
+            case "hushtumblr_hide_for_you_tab": return L10n.t("Hide the For you tab");
+            case "hushtumblr_hide_launcher_shortcut": return L10n.t("Hide the HushTumblr shortcut");
+            case "hushtumblr_hide_people_shortcuts": return L10n.t("Hide people shortcuts");
             case "hushtumblr_hide_menu_drawer": return L10n.t("Hide the side menu");
             case "hushtumblr_reorder_tabs": return L10n.t("Reorder the bottom bar");
             case "hushtumblr_fix_push_notifications": return L10n.t("Fix push notifications");
@@ -585,6 +590,8 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
     }
 
     private static boolean available(BooleanSetting setting) {
+        // The settings entry's own switches, the launcher menu's two, are in every build.
+        if (PatchFamily.ENTRY_SWITCHES.contains(setting)) return true;
         for (PatchFamily family : PatchFamily.values()) {
             if (family.switches.contains(setting)) {
                 return family.inBuild() && !family.installedCapabilities().isEmpty();

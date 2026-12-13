@@ -214,16 +214,29 @@ private fun Method.menuTapSite(): MenuTapSite? {
 private class MoreSheetSite(val at: Int, val builder: Int, val hold: Int, val builderType: String)
 
 /**
- * The held message's More sheet: an instance method of four parameters that names [MORE_SHEET_TAG] and makes the one builder
+ * The More sheet's own shape: an instance method returning nothing with five parameters, the fourth a HeterogeneousMap,
+ * which 589 added ahead of what's being held (588 took four).
+ */
+internal fun Method.isMoreSheetShape(): Boolean {
+    if (returnType != "V" || AccessFlags.STATIC.isSet(accessFlags)) return false
+    val types = parameterTypes.map { it.toString() }
+    return types.size == 5 && types[3] == DRAWER_METADATA
+}
+
+/**
+ * The held message's More sheet: the one method of [isMoreSheetShape] that names [MORE_SHEET_TAG] and makes the one builder
  * it hands to MenuDialogParams. Just after the builder's constructor the sheet is still empty. The last parameter, what's
  * being held, was copied to a low register before then, and that copy must still hold it there.
  */
 private fun Method.moreSheetSite(): MoreSheetSite? {
-    if (returnType != "V" || AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.size != 4) return null
+    if (!isMoreSheetShape()) return null
     val code = menuCode()
     if (code.none { it.menuString() == MORE_SHEET_TAG }) return null
-    val params = code.filter { it.opcode == Opcode.INVOKE_DIRECT && it.menuCall()?.definingClass == MENU_PARAMS && it.menuCall()?.name == "<init>" }
-        .singleOrNull()?.menuCall() ?: return null
+    val direct = code.filter { it.opcode == Opcode.INVOKE_DIRECT && it.menuCall()?.definingClass == MENU_PARAMS && it.menuCall()?.name == "<init>" }
+    // 590 hands the builder to one static that makes the MenuDialogFragment, MenuDialogParams included.
+    val params = (direct.ifEmpty {
+        code.filter { it.opcode == Opcode.INVOKE_STATIC && it.menuCall()?.let { c -> c.returnType == MENU_FRAGMENT && c.menuParams().size == 1 } == true }
+    }).singleOrNull()?.menuCall() ?: return null
     val builderType = params.menuParams().singleOrNull() ?: return null
     val made = code.indices.singleOrNull { code[it].opcode == Opcode.NEW_INSTANCE && code[it].menuRef()?.toString() == builderType } ?: return null
     if (made + 2 >= code.size) return null
@@ -243,8 +256,9 @@ private fun Method.moreSheetSite(): MoreSheetSite? {
 }
 
 /**
- * A More sheet's tap method: an instance (item, extra) method that reads the row's id and hands the tap on to a listener of
- * four parameters. It has a local to spare for the answer, and the local holds nothing at the method's start.
+ * A More sheet's tap method: an instance (item, extra) method that reads the row's id and hands the tap on to the sheet's
+ * listener, which takes the sheet's own five parameters with the HeterogeneousMap fourth (589 calls it through a range; 588's
+ * took four). It has a local to spare for the answer, and the local holds nothing at the method's start.
  */
 private fun Method.sheetTapFirstParameter(): Int? {
     if (returnType != "Z" || AccessFlags.STATIC.isSet(accessFlags) || menuParams() != listOf(MENU_ITEM, OBJECT)) return null
@@ -252,7 +266,11 @@ private fun Method.sheetTapFirstParameter(): Int? {
     if (first < 1) return null
     val code = menuCode()
     val readsId = code.any { it.opcode == Opcode.IGET && it.menuField()?.definingClass == MENU_ITEM && it.menuField()?.type == "I" }
-    val handsOn = code.any { it.opcode == Opcode.INVOKE_INTERFACE && it.menuCall()?.returnType == "V" && it.menuCall()?.parameterTypes?.size == 4 }
+    val listenerCalls = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
+    val handsOn = code.any { insn ->
+        val call = insn.menuCall()
+        insn.opcode in listenerCalls && call != null && call.returnType == "V" && call.menuParams().let { it.size == 5 && it[3] == DRAWER_METADATA }
+    }
     return first.takeIf { readsId && handsOn }
 }
 
@@ -306,7 +324,7 @@ internal fun resolveSaveVoiceMenu(classes: Iterable<ClassDef>): SaveVoiceMenuRec
     if (listOf(builderId, builderIcon, builderTitle, builderTag).any { !openField(it, write = true) } || !openField(idStore.menuField()!!)) return null
 
     // The icon is the constant Save video's row stores in the builder's icon field.
-    val saveRow = saveVideoRows.methods(classes).singleOrNull() ?: return null
+    val saveRow = saveVideoRow(classes) ?: return null
     val saveCode = saveRow.menuCode()
     val iconStore = saveCode.indexOfFirst { it.opcode == Opcode.IPUT && it.menuRef()?.toString() == builderIcon.toString() }
     if (iconStore < 1) return null
@@ -378,7 +396,7 @@ internal fun resolveSaveVoiceMenu(classes: Iterable<ClassDef>): SaveVoiceMenuRec
             tapCode[it + 1].menuRef()?.toString() == type && (tapCode[it + 1] as OneRegisterInstruction).registerA == (tapCode[it] as TwoRegisterInstruction).registerA
     }.map { tapCode[it].menuField()!! }.distinctBy { it.toString() }.singleOrNull()
     val sheetField = tapFieldCastTo(sheet.definingClass) ?: return null
-    val heldField = tapFieldCastTo(sheet.menuParams()[3]) ?: return null
+    val heldField = tapFieldCastTo(sheet.menuParams().last()) ?: return null
     if (!openField(sheetField) || !openField(heldField)) return null
 
     // The one place that takes a held message as a voice message says which row model that is, and the model's Uri is the sound.
@@ -425,7 +443,8 @@ private fun Method.isAudioPrefetch(): Boolean {
     val get = code[1].menuCall() ?: return false
     val read = code[5].menuCall() ?: return false
     val reader = code[3].menuRef().toString()
-    return get.definingClass == holder && get.menuParams() == listOf(holder) && get.returnType == OBJECT &&
+    // 590 gets the reader through a shared static that takes the lazy's interface, so only the one argument counts.
+    return get.menuParams().size == 1 && (get.definingClass != holder || get.menuParams() == listOf(holder)) && get.returnType == OBJECT &&
         read.definingClass == reader && read.returnType == MENU_AUDIO_DATA && read.menuParams() == listOf(MESSAGE, "Ljava/lang/String;") &&
         code[8].menuField()?.definingClass == MENU_AUDIO_DATA && code[8].menuField()?.type == MENU_URI
 }
@@ -433,7 +452,15 @@ private fun Method.isAudioPrefetch(): Boolean {
 /** The older menu's taps, before the pool each one reads its row's message from is looked at. */
 internal val menuTaps = methodCheck { _, m -> m.returnType == "Z" && m.menuTapSite() != null }
 
-internal val saveVideoRows = methodCheck { _, m -> m.returnType == MENU_ITEM && m.menuCode().any { it.menuString() == MENU_SAVE_VIDEO } }
+/**
+ * The menu rows, which [saveVideoRow] narrows to Save video's. The shared walk answers this before findControls reads
+ * the build's string tables, so the check itself stays off the tag, which 590 looks up in one.
+ */
+internal val saveVideoRows = methodCheck { _, m -> m.returnType == MENU_ITEM }
+
+/** Save video's row: the one menu row that names its tag, the literal or (590) its string table lookup. */
+private fun saveVideoRow(classes: Iterable<ClassDef>) =
+    saveVideoRows.methods(classes).filter { it.menuCode().indexOfAnchor(MENU_SAVE_VIDEO) >= 0 }.singleOrNull()
 
 internal val moreSheets = methodCheck { _, m -> m.moreSheetSite() != null }
 

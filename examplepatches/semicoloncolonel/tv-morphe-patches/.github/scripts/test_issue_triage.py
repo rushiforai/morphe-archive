@@ -183,24 +183,6 @@ class CommentTest(unittest.TestCase):
         self.assertIn("Device", bug)
         self.assertIn("Screenshots or video", bug)
         self.assertNotIn("Crash log", bug)
-        enhancement = [label for label, _ in t.required_fields("2-enhancement.yml")]
-        self.assertEqual(enhancement[:2], ["App", "Patch"])
-        self.assertNotIn("Anything else", enhancement)
-
-    def test_issue_33_is_incomplete(self):
-        """Issue 33 came in through the Enhancement form with only the description filled in;
-        GitHub writes "None" for a dropdown left empty."""
-        body = ("### App\n\nNone\n\n### Patch\n\n_No response_\n\n### App version\n\n_No response_\n\n"
-                "### Phone or Android TV build\n\nNone\n\n### Patches version\n\n_No response_\n\n"
-                "### What could be better\n\nYou are missing a trailing 0\n")
-        fields = t.parse_form(body)
-        self.assertEqual(t.form_of(fields), "2-enhancement.yml")
-        gaps = t.missing(body, fields, "2-enhancement.yml")
-        # The Android TV forms have no "Phone or Android TV build" question.
-        for label in ("App", "Patch", "App version", "Patches version", "Device"):
-            self.assertIn(label, gaps)
-        self.assertIn("- App\n", t.incomplete_comment(gaps))
-        self.assertIn("closes after 7 days", t.incomplete_comment(gaps))
 
     def test_a_complete_bug_report_has_no_gaps(self):
         values = {"App": "Disney+", "App version": "26.20.0+rc3-2026.11.02",

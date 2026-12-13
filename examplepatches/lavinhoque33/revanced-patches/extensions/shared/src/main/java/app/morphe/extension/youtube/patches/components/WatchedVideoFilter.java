@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -21,6 +22,7 @@ import app.morphe.extension.youtube.innertube.WatchProgress.LockupViewModel;
 import app.morphe.extension.youtube.innertube.WatchProgress.ThumbnailBadge;
 import app.morphe.extension.youtube.innertube.WatchProgress.ThumbnailOverlay;
 import app.morphe.extension.youtube.innertube.WatchProgress.VideoThumbnail;
+import app.morphe.extension.youtube.innertube.WatchProgress.VideoWithContextData;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
@@ -166,6 +168,30 @@ public final class WatchedVideoFilter extends BufferPhraseFilter {
         } catch (InvalidProtocolBufferException ex) {
             return false;
         }
+    }
+
+    /**
+     * Used by {@link ChannelGridReflow}, which drops the watched cards of the grid of the channel Videos tab.
+     * A card of that grid is the data of a classic video, which holds the thumbnail with the progress.
+     *
+     * @return If the card is a video that is watched to the percentage or more. A card that is not a video,
+     *         such as a Short, a playlist or a live stream, is never watched.
+     */
+    static boolean isWatchedGridCard(byte[] card, int percentage) {
+        try {
+            return isWatched(getProgress(VideoWithContextData.parseFrom(card).getVideoData().getThumbnail()),
+                    percentage);
+        } catch (InvalidProtocolBufferException ex) {
+            // The card is not built like a video, which is not an error: it is shown.
+            return false;
+        }
+    }
+
+    /**
+     * @return If the filter is on for the channel pages, which is by the settings only, not by the screen.
+     */
+    static boolean isHidingWatchedOnChannelPages() {
+        return Settings.HIDE_WATCHED_VIDEOS.get() && Settings.UNWATCHED_VIDEOS_CHANNELS.get();
     }
 
     private static boolean isActiveOnCurrentScreen() {

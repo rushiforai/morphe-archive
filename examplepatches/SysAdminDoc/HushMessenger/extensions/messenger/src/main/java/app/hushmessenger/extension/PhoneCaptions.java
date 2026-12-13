@@ -1,17 +1,21 @@
 package app.hushmessenger.extension;
 
 import android.annotation.TargetApi;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.icu.util.ULocale;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
 import android.speech.RecognitionSupport;
 import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
@@ -53,11 +57,16 @@ final class PhoneCaptions implements CallCaptions.Parts {
     /** A translator that hasn't answered by now never will. */
     private static final long TRANSLATOR_WAIT_MILLIS = 15000;
 
+    /**
+     * For a language the phone's default recognizer turned down, the recognizer app that took it instead (#244): the
+     * language, the app's service and the tag that app knows the language by, one to a line. It names an app on this
+     * phone, so saved choices leave it out.
+     */
+    static final String RECOGNIZER = "call_captions_recognizer";
+    /** Another recognizer app that hasn't said which languages it has by now is passed over. */
+    static final long ELSEWHERE_MILLIS = 3000;
+
     @Override public CallCaptions.Listening listen(Context context, CallCaptions.Feed feed, String language) {
-        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-            CallCaptions.note("call_captions_no_recognizer");
-            return null;
-        }
         Captioner captioner = new Captioner(context, feed, language);
         captioner.start();
         return captioner;
@@ -135,9 +144,21 @@ final class PhoneCaptions implements CallCaptions.Parts {
     }
 
     @Override public void download(Context context, String language) {
-        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return;
-        SpeechRecognizer fetching = SpeechRecognizer.createOnDeviceSpeechRecognizer(context);
-        fetching.triggerModelDownload(recognizing(language));
+        Elsewhere other = remembered(context, language);
+        if (other == null && !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return;
+        SpeechRecognizer fetching;
+        try {
+            fetching = other == null ? SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                : SpeechRecognizer.createSpeechRecognizer(context, other.service);
+        } catch (RuntimeException error) {
+            Settings.hookFailedPrivately(CallCaptions.KEY, "Couldn't reach the recognizer for a download", error);
+            return;
+        }
+        try {
+            fetching.triggerModelDownload(recognizing(other == null ? language : other.tag));
+        } catch (RuntimeException error) {
+            Settings.hookFailedPrivately(CallCaptions.KEY, "Couldn't ask for the language's download", error);
+        }
         // Letting go at once can cancel the request before the recognizer has it.
         MAIN.postDelayed(fetching::destroy, 10000);
     }
@@ -152,9 +173,189 @@ final class PhoneCaptions implements CallCaptions.Parts {
      */
     @Override public void tryHearing(Context context, String language, IntConsumer answer) {
         if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-            answer.accept(CallCaptions.HEARS_NEVER);
+            lookElsewhere(context, language, answer);
             return;
         }
+        trySession(context, null, language, heard -> {
+            if (heard == CallCaptions.HEARS_NEVER) {
+                lookElsewhere(context, language, answer);
+                return;
+            }
+            // The phone's own recognizer does it, so an app found for it before steps aside.
+            forget(language);
+            answer.accept(heard);
+        });
+    }
+
+    /**
+     * The default recognizer turned [language] down, so the phone's other recognizer apps get asked (#244). One that has
+     * it or can fetch it, and takes it the way a call asks, is saved for the language.
+     */
+    private static void lookElsewhere(Context context, String language, IntConsumer answer) {
+        new Search(context, language, true, found -> {
+            if (found == null) {
+                answer.accept(CallCaptions.HEARS_NEVER);
+                return;
+            }
+            remember(language, found);
+            answer.accept(found.ready ? CallCaptions.HEARS : CallCaptions.HEARS_AFTER_DOWNLOAD);
+        }).next();
+    }
+
+    /** Another recognizer app on the phone, the tag it knows a language by, and whether it has that language already. */
+    static final class Elsewhere {
+        final ComponentName service;
+        final String tag;
+        final boolean ready;
+
+        Elsewhere(ComponentName service, String tag, boolean ready) {
+            this.service = service;
+            this.tag = tag;
+            this.ready = ready;
+        }
+    }
+
+    /**
+     * Goes through the phone's recognizer apps one at a time (Samsung phones carry their own beside Google's) and hands
+     * back the first that says it has the language on the phone or can fetch it, or null. Only what an app keeps on the
+     * phone counts, so captions stay on the phone. With [trying] set, one also has to take the language when a session
+     * asks for it, the way 0.32.0 checks the default recognizer before a pick is saved. On the main thread.
+     */
+    private static final class Search {
+        private final Context context;
+        private final String language;
+        private final boolean trying;
+        private final Consumer<Elsewhere> found;
+        private final List<ComponentName> services;
+        private int asked;
+
+        Search(Context context, String language, boolean trying, Consumer<Elsewhere> found) {
+            this.context = context;
+            this.language = language;
+            this.trying = trying;
+            this.found = found;
+            services = recognizers(context);
+        }
+
+        void next() {
+            if (asked >= services.size()) {
+                found.accept(null);
+                return;
+            }
+            ComponentName service = services.get(asked++);
+            SpeechRecognizer asking;
+            try {
+                asking = SpeechRecognizer.createSpeechRecognizer(context, service);
+            } catch (RuntimeException error) {
+                said(service, "couldn't be reached");
+                next();
+                return;
+            }
+            AtomicBoolean answered = new AtomicBoolean();
+            Runnable[] waiting = new Runnable[1];
+            Consumer<Elsewhere> done = match -> {
+                if (!answered.compareAndSet(false, true)) return;
+                MAIN.removeCallbacks(waiting[0]);
+                asking.destroy();
+                if (match == null) next();
+                else if (!trying) found.accept(match);
+                else trySession(context, service, match.tag, heard -> {
+                    said(service, "answered a session in " + match.tag + " with " + heard);
+                    if (heard == CallCaptions.HEARS_NEVER) next();
+                    else found.accept(new Elsewhere(service, match.tag, match.ready && heard == CallCaptions.HEARS));
+                });
+            };
+            waiting[0] = () -> {
+                said(service, "didn't say which languages it has");
+                done.accept(null);
+            };
+            MAIN.postDelayed(waiting[0], ELSEWHERE_MILLIS);
+            try {
+                asking.checkRecognitionSupport(recognizing(language), ON_MAIN, new RecognitionSupportCallback() {
+                    @Override public void onSupportResult(RecognitionSupport support) {
+                        String ready = matching(support.getInstalledOnDeviceLanguages(), language);
+                        List<String> fetchable = new ArrayList<>(support.getPendingOnDeviceLanguages());
+                        fetchable.addAll(support.getSupportedOnDeviceLanguages());
+                        String later = ready != null ? null : matching(fetchable, language);
+                        said(service, ready != null ? "has " + ready : later != null ? "can fetch " + later : "doesn't have " + language);
+                        done.accept(ready != null ? new Elsewhere(service, ready, true) : later != null ? new Elsewhere(service, later, false) : null);
+                    }
+
+                    @Override public void onError(int error) {
+                        said(service, "can't say which languages it has, error " + error);
+                        done.accept(null);
+                    }
+                });
+            } catch (RuntimeException error) {
+                said(service, "couldn't be asked");
+                done.accept(null);
+            }
+        }
+
+        private static void said(ComponentName service, String what) {
+            android.util.Log.i("HushMessenger", "call_captions: recognizer " + service.flattenToShortString() + " " + what);
+        }
+    }
+
+    /**
+     * The tag in [listed] for [language]: the same tag first, then the same language, so "fil" finds "fil-PH". Android
+     * carries Tagalog as Filipino (#159), so an app that lists "tl" counts for it too.
+     */
+    static String matching(List<String> listed, String language) {
+        if (listed == null || language == null) return null;
+        for (String tag : listed) if (tag != null && tag.equalsIgnoreCase(language)) return tag;
+        String wanted = baseLanguage(language);
+        for (String tag : listed) if (tag != null && !tag.isEmpty() && baseLanguage(tag).equals(wanted)) return tag;
+        return null;
+    }
+
+    private static String baseLanguage(String tag) {
+        String base = Locale.forLanguageTag(tag).getLanguage();
+        return "tl".equals(base) ? "fil" : base;
+    }
+
+    /** The app saved for [language] (#244), while it's still on the phone, or null. */
+    static Elsewhere remembered(Context context, String language) {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(RECOGNIZER, null);
+        if (saved == null || language == null) return null;
+        String[] parts = saved.split("\n");
+        if (parts.length != 3 || !parts[0].equalsIgnoreCase(language)) return null;
+        ComponentName service = ComponentName.unflattenFromString(parts[1]);
+        return service != null && recognizers(context).contains(service) ? new Elsewhere(service, parts[2], true) : null;
+    }
+
+    /** The phone's speech recognizer apps that Messenger can see, which the patch's manifest queries allow. */
+    private static List<ComponentName> recognizers(Context context) {
+        List<ComponentName> services = new ArrayList<>();
+        try {
+            for (ResolveInfo info : context.getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0)) {
+                if (info.serviceInfo == null) continue;
+                ComponentName service = new ComponentName(info.serviceInfo.packageName, info.serviceInfo.name);
+                if (!services.contains(service)) services.add(service);
+            }
+        } catch (RuntimeException error) {
+            Settings.hookFailedPrivately(CallCaptions.KEY, "Couldn't list the phone's recognizer apps", error);
+        }
+        return services;
+    }
+
+    private static void remember(String language, Elsewhere found) {
+        if (Settings.preferences == null) return;
+        android.util.Log.i("HushMessenger", "call_captions: " + language + " goes to " + found.service.flattenToShortString() + " as " + found.tag);
+        Settings.preferences.edit().putString(RECOGNIZER, language + "\n" + found.service.flattenToString() + "\n" + found.tag).apply();
+    }
+
+    private static void forget(String language) {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(RECOGNIZER, null);
+        if (saved == null || !saved.split("\n")[0].equalsIgnoreCase(language)) return;
+        Settings.preferences.edit().remove(RECOGNIZER).apply();
+    }
+
+    /**
+     * Starts the session a call would start, through [service] or the default on-device recognizer when that's null, on
+     * a pipe nothing is written to, and listens for the recognizer's answer about the language.
+     */
+    private static void trySession(Context context, ComponentName service, String language, IntConsumer answer) {
         ParcelFileDescriptor[] pipe;
         try {
             pipe = ParcelFileDescriptor.createPipe();
@@ -162,7 +363,16 @@ final class PhoneCaptions implements CallCaptions.Parts {
             answer.accept(CallCaptions.HEARS);
             return;
         }
-        SpeechRecognizer trying = SpeechRecognizer.createOnDeviceSpeechRecognizer(context);
+        SpeechRecognizer trying;
+        try {
+            trying = service == null ? SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                : SpeechRecognizer.createSpeechRecognizer(context, service);
+        } catch (RuntimeException error) {
+            close(pipe[0]);
+            close(pipe[1]);
+            answer.accept(service == null ? CallCaptions.HEARS : CallCaptions.HEARS_NEVER);
+            return;
+        }
         AtomicBoolean answered = new AtomicBoolean();
         Runnable[] waiting = new Runnable[1];
         IntConsumer done = result -> {
@@ -191,8 +401,11 @@ final class PhoneCaptions implements CallCaptions.Parts {
             @Override public void onEndOfSpeech() {}
 
             @Override public void onError(int error) {
+                // Another app only counts once it's shown it would listen: anything but silence turns it down.
+                boolean listened = service == null || error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
                 done.accept(error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ? CallCaptions.HEARS_NEVER
-                    : error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? CallCaptions.HEARS_AFTER_DOWNLOAD : CallCaptions.HEARS);
+                    : error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? CallCaptions.HEARS_AFTER_DOWNLOAD
+                    : listened ? CallCaptions.HEARS : CallCaptions.HEARS_NEVER);
             }
 
             @Override public void onResults(Bundle results) {
@@ -211,7 +424,7 @@ final class PhoneCaptions implements CallCaptions.Parts {
         try {
             trying.startListening(callSession(language, pipe[0]));
         } catch (RuntimeException error) {
-            done.accept(CallCaptions.HEARS);
+            done.accept(service == null ? CallCaptions.HEARS : CallCaptions.HEARS_NEVER);
         }
     }
 
@@ -225,6 +438,33 @@ final class PhoneCaptions implements CallCaptions.Parts {
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, CallMix.RATE)
             .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
+    }
+
+    /**
+     * Has the recognizer tell which of [languages] they speak and switch to it (#311), all of them ones it has on the
+     * phone. Balanced waits for a sure answer without holding captions up for long.
+     */
+    @TargetApi(34)
+    static Intent detect(Intent session, List<String> languages) {
+        ArrayList<String> allowed = new ArrayList<>(languages);
+        return session.putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
+            .putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, allowed)
+            .putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
+            .putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, allowed);
+    }
+
+    /**
+     * The language the recognizer switched to, as the list has it, or null when it didn't switch. Detecting alone
+     * doesn't change what it writes, so only a switch moves the captions' language.
+     */
+    @TargetApi(34)
+    static String switchedTo(Bundle results, List<String> languages) {
+        if (results.getInt(SpeechRecognizer.LANGUAGE_SWITCH_RESULT, SpeechRecognizer.LANGUAGE_SWITCH_RESULT_NOT_ATTEMPTED)
+                != SpeechRecognizer.LANGUAGE_SWITCH_RESULT_SUCCEEDED) return null;
+        String detected = results.getString(SpeechRecognizer.DETECTED_LANGUAGE);
+        if (detected == null || detected.isEmpty()) return null;
+        String listed = matching(languages, detected);
+        return listed != null ? listed : detected;
     }
 
     private static TranslationSpec spec(String language) {
@@ -258,25 +498,76 @@ final class PhoneCaptions implements CallCaptions.Parts {
         private final String language;
         private final Runnable again = this::session;
         private SpeechRecognizer recognizer;
+        /** The recognizer app saved for this language (#244), or null for the phone's default on-device one. */
+        private ComponentName service;
+        /** The language as the recognizer knows it, which moves with the language it detects (#311). */
+        private String tag;
         /** This session's read end, ours until the recognizer has its own copy. */
         private ParcelFileDescriptor reading;
         private int failures;
-        private boolean ended;
+        private boolean ended, lookedElsewhere;
 
         Captioner(Context context, CallCaptions.Feed feed, String language) {
             this.context = context;
             this.feed = feed;
             this.language = language;
+            this.tag = language;
         }
 
         void start() {
-            recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context);
+            Elsewhere saved = remembered(context, language);
+            if (saved != null) use(saved.service, saved.tag);
+            else if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) use(null, language);
+            else lookElsewhere("call_captions_no_recognizer");
+        }
+
+        private void use(ComponentName service, String tag) {
+            this.service = service;
+            this.tag = tag;
+            try {
+                recognizer = service == null ? SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                    : SpeechRecognizer.createSpeechRecognizer(context, service);
+            } catch (RuntimeException error) {
+                CallCaptions.stopped("call_captions_stopped", error);
+                return;
+            }
             recognizer.setRecognitionListener(this);
+            if (service != null) android.util.Log.i("HushMessenger", "call_captions: listening through " + service.flattenToShortString() + " in " + tag);
             session();
         }
 
+        /** The default recognizer can't do this language: the phone's other recognizer apps get one look (#244). */
+        private void lookElsewhere(String why) {
+            if (lookedElsewhere) {
+                CallCaptions.stopped(why, null);
+                return;
+            }
+            lookedElsewhere = true;
+            new Search(context, language, false, found -> {
+                if (ended) return;
+                if (found == null) {
+                    CallCaptions.stopped(why, null);
+                    return;
+                }
+                remember(language, found);
+                use(found.service, found.tag);
+            }).next();
+        }
+
+        /** Lets the recognizer go without ending the call's captions. */
+        private void drop() {
+            if (recognizer == null) return;
+            try {
+                recognizer.cancel();
+            } catch (RuntimeException ignored) {
+                // Going anyway.
+            }
+            recognizer.destroy();
+            recognizer = null;
+        }
+
         private void session() {
-            if (ended) return;
+            if (ended || recognizer == null) return;
             ParcelFileDescriptor[] pipe;
             try {
                 pipe = ParcelFileDescriptor.createPipe();
@@ -287,7 +578,8 @@ final class PhoneCaptions implements CallCaptions.Parts {
             close(reading);
             reading = pipe[0];
             feed.into(new PipeSink(pipe[1]));
-            Intent intent = callSession(language, pipe[0]);
+            Intent intent = callSession(tag, pipe[0]);
+            if (service == null && Build.VERSION.SDK_INT >= 34 && CallCaptions.detecting()) detect(intent, CallCaptions.detectLanguages());
             try {
                 recognizer.startListening(intent);
             } catch (RuntimeException error) {
@@ -309,14 +601,21 @@ final class PhoneCaptions implements CallCaptions.Parts {
                 case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
                     // Not on the phone yet. Ask for it so a later call has it.
                     try {
-                        recognizer.triggerModelDownload(recognizing(language));
+                        recognizer.triggerModelDownload(recognizing(tag));
                     } catch (RuntimeException ignored) {
                         // Settings can still download it.
                     }
                     CallCaptions.stopped("call_captions_downloading", null);
                     return;
                 case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
-                    CallCaptions.stopped("call_captions_unavailable", null);
+                    if (service != null) {
+                        // The app saved for it turned it down after all, so the next call asks again.
+                        forget(language);
+                        CallCaptions.stopped("call_captions_unavailable", null);
+                        return;
+                    }
+                    drop();
+                    lookElsewhere("call_captions_unavailable");
                     return;
                 case SpeechRecognizer.ERROR_NO_MATCH:
                 case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
@@ -339,14 +638,7 @@ final class PhoneCaptions implements CallCaptions.Parts {
             feed.into(null);
             close(reading);
             reading = null;
-            if (recognizer == null) return;
-            try {
-                recognizer.cancel();
-            } catch (RuntimeException ignored) {
-                // Going anyway.
-            }
-            recognizer.destroy();
-            recognizer = null;
+            drop();
         }
 
         @Override public void onReadyForSpeech(Bundle params) {
@@ -390,6 +682,18 @@ final class PhoneCaptions implements CallCaptions.Parts {
         }
 
         @Override public void onEvent(int type, Bundle params) {}
+
+        /**
+         * Android 14 and newer, with Detect the language on (#311). Once the recognizer has switched to the language it
+         * heard, captions are translated from that one, and the next session starts in it.
+         */
+        @Override public void onLanguageDetection(Bundle results) {
+            if (ended || results == null || Build.VERSION.SDK_INT < 34) return;
+            String switched = switchedTo(results, CallCaptions.detectLanguages());
+            if (switched == null || switched.equalsIgnoreCase(tag)) return;
+            tag = switched;
+            CallCaptions.spokenIn(switched);
+        }
 
         private static String first(Bundle results) {
             List<String> heard = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);

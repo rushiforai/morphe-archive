@@ -261,7 +261,8 @@ Couldn't save the size. Try again.	Boyut kaydedilemedi. Tekrar dene.
 More images per post	Gönderi başına daha fazla görsel
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Tumblr'ın web sitesinde olduğu gibi bir gönderiye 10 yerine en fazla 30 görsel eklemeni sağlar.
 Fix hard-to-read text	Okunması zor metni düzelt
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and shades the box you type in when you search a blog so the words show over a bright header.	Trend bir konunun altındaki ilgili etiketleri, Tumblr'ın yarıdan kestiği büyük metin boyutlarında sığdırır ve bir blogda arama yaparken yazdığın kutuya zemin ekler, böylece yazı açık renkli bir başlığın üzerinde de okunur.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Trend bir konunun altındaki ilgili etiketleri, Tumblr'ın yarıdan kestiği büyük metin boyutlarında sığdırır ve bir gönderinin altındaki sayıları tek satırda tutar, yer yoksa biraz küçültür, böylece son rakamlar ikinci satıra kaymaz. Ayrıca bir blogda arama yaparken yazdığın kutuya zemin ekler, böylece yazı açık renkli bir başlığın üzerinde de okunur.
 Dark search bar and Follow button	Koyu arama çubuğu ve Takip et düğmesi
 Dark search bar	Koyu arama çubuğu
 Turns the white search bar on Explore dark.	Keşfet'teki beyaz arama çubuğunu koyu yapar.
@@ -546,6 +547,8 @@ Couldn't save the video	Video kaydedilemedi
 ad networks at launch	açılışta reklam ağları
 Explore's sponsored header	Keşfet'teki sponsorlu başlık
 long reblog trail entries	yeniden bloglama zincirindeki uzun girdiler
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	bir gönderinin altındaki sayılar
 opening a cut post in place	kısaltılmış gönderileri yerinde açma
 LiveRamp at launch	açılışta LiveRamp
 Crashlytics at launch	açılışta Crashlytics
@@ -630,3 +633,13 @@ Coffee Ko-fi donate	Kahve Ko-fi bağış
 Tumblr can see this.	Tumblr bunu görebilir.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+Don't count photos	Fotoğrafları sayma
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Uzun gönderiler kısaltılırken fotoğraflar uzunluğa sayılmaz, yani bir gönderi yalnızca metni yüzünden kesilir.
+Open replies without the keyboard	Yanıtları klavye olmadan aç
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Bir gönderinin yanıtlarını klavyeyi açmadan gösterir. Yazmak istediğinde yanıt kutusuna dokun.
+Hide the For you tab	Senin için sekmesini gizle
+Takes For you out of the tabs at the top of your dashboard.	Senin için sekmesini panonun üstündeki sekmelerden kaldırır.
+Hide the HushTumblr shortcut	HushTumblr kısayolunu gizle
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Tumblr simgesine uzun bastığında açılan menüden HushTumblr ayarlarını kaldırır. Tumblr logosu, Ana sayfa sekmesi ve Tumblr'ın ayarları bu ekranı açmaya devam eder.
+Hide people shortcuts	Kişi kısayollarını gizle
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Tumblr'ın eklediği kişileri, Tumblr simgesine uzun bastığında açılan menüden kaldırır. Paylaşım menüsündeki önerilerden de çıkarlar.

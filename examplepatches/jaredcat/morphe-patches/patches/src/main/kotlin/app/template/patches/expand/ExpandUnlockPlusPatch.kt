@@ -1,25 +1,27 @@
 package app.template.patches.expand
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.COMPATIBILITY_EXPAND
 import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * Forces Expand's `usePremiumStatus` hook to report an active Plus subscription.
+ * Forces Expand's subscription gates to report an active Plus subscription.
  *
- * Expand 2.1.1 keeps this gate in its Hermes v96 bundle. The first edit changes
- * the hook's initial `isPremium` state to true. The second edits
- * `getSubscriptionStatus`: it forces the "active entitlement exists" flag true
- * and prevents the empty-entitlements branch, while leaving the optional
- * entitlement reads intact (they safely produce a null plan).
+ * Expand 2.5.0 keeps these gates in its Hermes v96 bundle. The edits:
+ * - set `usePremiumStatus`'s initial state to true
+ * - force `getSubscriptionStatus` to return `isPremium=true` when entitlements are empty
+ * - force `useEventExperienceAccess` to return `hasEventAccess=true`
+ * - keep every `usePremiumStatus().isPremium` read true
+ * - keep server `locked` / `isLocked` props at their false default
+ * - suppress the Expand Plus and course-preview purchase cards
  *
- * The signatures include registers, property IDs, and surrounding instructions
- * from `decompiled/expand-hasm/instruction.hasm`; offsets are never hard-coded.
+ * Registers and string ids are from the 2.5.0 bundle. Offsets are never hard-coded.
  */
 @Suppress("unused")
-val unlockPlusPatch = rawResourcePatch(
+val unlockPlusPatch = patch(
     name = "Unlock Plus",
     description = "Unlocks Expand Plus without a subscription.",
     default = true,
@@ -28,7 +30,7 @@ val unlockPlusPatch = rawResourcePatch(
 
     execute {
         val bundlePath = "assets/index.android.bundle"
-        val bundle = get(bundlePath)
+        val bundle = resourceFile(bundlePath)
         if (!bundle.exists()) {
             throw PatchException(
                 "$bundlePath missing. Use a base/merged APK that includes the Hermes bundle.",
@@ -38,47 +40,39 @@ val unlockPlusPatch = rawResourcePatch(
         val bytes = bundle.readBytes()
 
         // usePremiumStatus:
-        //   GetByIdShort r3, r2, 1, "useState"
-        //   LoadConstUndefined r8
-        //   LoadConstFalse r2                  <- initial isPremium
-        //   Call2 r3, r3, r8, r2
-        val initialPremiumSignature = byteArrayOf(
-            0x36, 0x03, 0x02, 0x01, 0xF9.toByte(),
-            0x76, 0x08,
-            0x79, 0x02,
-            0x53, 0x03, 0x03, 0x08, 0x02,
-        )
+        //   GetByIdShort r2, r2, 1, "useState" (string id 248)
+        //   LoadConstUndefined r9
+        //   LoadConstFalse r3                  <- initial isPremium
+        //   Call2 r4, r2, r9, r3
         val initialPremiumAt = bytes.findUnique(
-            initialPremiumSignature,
+            byteArrayOf(
+                0x36, 0x02, 0x02, 0x01, 0xF8.toByte(),
+                0x76, 0x09,
+                0x79, 0x03,
+                0x53, 0x04, 0x02, 0x09, 0x03,
+            ),
             "usePremiumStatus initial state",
-        ) ?: throw PatchException(
-            "usePremiumStatus initial-state signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
         )
 
-        // LoadConstFalse (0x79) -> LoadConstTrue (0x78), retaining destination r2.
+        // LoadConstFalse (0x79) -> LoadConstTrue (0x78), retaining destination r3.
         bytes[initialPremiumAt + 7] = 0x78
 
-        // getSubscriptionStatus:
-        //   GetById r9, r2, 2, "active" (string id 29576 / 0x7388)
-        //   Not r2, r9
-        //   Not r7, r2                       <- r7 = Boolean(active)
-        //   JmpTrue +46, r2                  <- skips to non-premium result when empty
-        val activeEntitlementSignature = byteArrayOf(
-            0x37, 0x09, 0x02, 0x02, 0x88.toByte(), 0x73,
-            0x0B, 0x02, 0x09,
-            0x0B, 0x07, 0x02,
-            0x90.toByte(), 0x2E, 0x02,
-        )
+        // getSubscriptionStatus generator:
+        //   GetById r5, r2, 2, "active" (string id 27344)
+        //   Not r2, r5
+        //   Not r7, r2                       <- r7 = Boolean(active), later stored as isPremium
+        //   JmpTrue +11, r2                  <- skips to the non-premium result when empty
         val activeEntitlementAt = bytes.findUnique(
-            activeEntitlementSignature,
+            byteArrayOf(
+                0x37, 0x05, 0x02, 0x02, 0xD0.toByte(), 0x6A,
+                0x0B, 0x02, 0x05,
+                0x0B, 0x07, 0x02,
+                0x90.toByte(), 0x0B, 0x02,
+            ),
             "getSubscriptionStatus active-entitlement gate",
-        ) ?: throw PatchException(
-            "getSubscriptionStatus entitlement signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
         )
 
-        // Keep both three-byte instruction slots valid:
+        // Keep both three-byte instruction slots valid. The original JmpTrue stays in place:
         //   LoadConstFalse r2; AsyncBreakCheck  -> do not take the empty-result jump
         //   LoadConstTrue  r7; AsyncBreakCheck  -> return isPremium=true
         byteArrayOf(
@@ -86,268 +80,69 @@ val unlockPlusPatch = rawResourcePatch(
             0x78, 0x07, 0x62,
         ).copyInto(bytes, destinationOffset = activeEntitlementAt + 6)
 
-        // Explore's experience cards and detail page use a separate GraphQL gate:
-        // `useEventExperienceAccess` returns hasEventAccess by comparing the server response
-        // with true. This is what controls the lock badges, "Subscribe to" button, and paywall
-        // shown in the experience UI.
+        // useEventExperienceAccess returns hasEventAccess by comparing the server response
+        // with true. That flag controls lock badges and the subscribe button.
         //
         //   Call3 r1, r5, r6, r1, r0
         //   NewObject r0
         //   StrictEq r3, r3, r4              <- hasEventAccess
-        //   PutNewOwnById r0, r3, 62436      <- "hasEventAccess"
-        val eventAccessSignature = byteArrayOf(
-            0x54, 0x01, 0x05, 0x06, 0x01, 0x00,
-            0x03, 0x00,
-            0x0F, 0x03, 0x03, 0x04,
-            0x40, 0x00, 0x03, 0xE4.toByte(), 0xF3.toByte(),
-        )
+        //   PutNewOwnById r0, r3, 62028      <- "hasEventAccess"
         val eventAccessAt = bytes.findUnique(
-            eventAccessSignature,
+            byteArrayOf(
+                0x54, 0x01, 0x05, 0x06, 0x01, 0x00,
+                0x03, 0x00,
+                0x0F, 0x03, 0x03, 0x04,
+                0x40, 0x00, 0x03, 0x4C, 0xF2.toByte(),
+            ),
             "useEventExperienceAccess result",
-        ) ?: throw PatchException(
-            "Experience-access signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
         )
 
         // StrictEq occupies four bytes. Force its destination r3 true and fill the remaining
-        // two bytes with operand-free AsyncBreakCheck instructions to preserve bytecode layout.
+        // two bytes with operand-free AsyncBreakCheck instructions.
         byteArrayOf(
             0x78, 0x03, 0x62, 0x62,
         ).copyInto(bytes, destinationOffset = eventAccessAt + 8)
 
-        // ExperienceCard receives a separate `locked` prop from its parent list query. Force
-        // the normalized local value false so card badges and locked press handling are disabled.
-        //
-        //   GetById r2, r1, 5, 30457            <- "locked"
-        //   LoadConstFalse r29
-        //   JStrictEqual +7, r2, r3
-        //   Mov r29, r2                         <- overwrite default with server value
-        val experienceCardLockSignature = byteArrayOf(
-            0x37, 0x02, 0x01, 0x05, 0xF9.toByte(), 0x76,
-            0x79, 0x1D,
-            0xBC.toByte(), 0x07, 0x02, 0x03,
-            0x08, 0x1D, 0x02,
-        )
-        val experienceCardLockAt = bytes.findUnique(
-            experienceCardLockSignature,
-            "ExperienceCard locked prop",
-        ) ?: throw PatchException(
-            "Experience-card lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
+        val premiumReads = bytes.forcePremiumHookReads()
+        if (premiumReads != EXPECTED_PREMIUM_HOOK_READS) {
+            throw PatchException(
+                "Expected $EXPECTED_PREMIUM_HOOK_READS usePremiumStatus().isPremium reads in " +
+                    "Expand 2.5.0 (Hermes v96), found $premiumReads; refusing to patch.",
+            )
+        }
 
-        byteArrayOf(
-            0x79, 0x1D, 0x62,
-        ).copyInto(bytes, destinationOffset = experienceCardLockAt + 12)
+        val lockedProps = bytes.keepLockedPropsFalse()
+        if (lockedProps != EXPECTED_LOCKED_PROPS) {
+            throw PatchException(
+                "Expected $EXPECTED_LOCKED_PROPS locked-prop normalizations in " +
+                    "Expand 2.5.0 (Hermes v96), found $lockedProps; refusing to patch.",
+            )
+        }
 
-        // ExperienceDetailComponent independently normalizes its own `locked` prop. This value
-        // selects the "Subscribe to Play" button instead of the normal play action.
-        //
-        //   GetById r4, r1, 20, 30457           <- "locked"
-        //   LoadConstFalse r36
-        //   JStrictEqual +7, r4, r3
-        //   Mov r36, r4                         <- overwrite default with computed lock
-        val experienceDetailLockSignature = byteArrayOf(
-            0x37, 0x04, 0x01, 0x14, 0xF9.toByte(), 0x76,
-            0x79, 0x24,
-            0xBC.toByte(), 0x07, 0x04, 0x03,
-            0x08, 0x24, 0x04,
-        )
-        val experienceDetailLockAt = bytes.findUnique(
-            experienceDetailLockSignature,
-            "ExperienceDetailComponent locked prop",
-        ) ?: throw PatchException(
-            "Experience-detail lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x24, 0x62,
-        ).copyInto(bytes, destinationOffset = experienceDetailLockAt + 12)
-
-        // TimerSoundscapesSection reads `isPremium` independently before deciding whether to
-        // place TimerUiLocked over each soundscape. Force that local hook result true.
-        val timerPremiumSignature = byteArrayOf(
-            0x37, 0x07, 0x06, 0x0E, 0x70, 0xF7.toByte(),
-            0x2A, 0x08, 0x07, 0x07,
-            0x36, 0x06, 0x06, 0x0F, 0xAF.toByte(),
-        )
-        val timerPremiumAt = bytes.findUnique(
-            timerPremiumSignature,
-            "TimerSoundscapesSection premium status",
-        ) ?: throw PatchException(
-            "Timer-soundscape premium signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x78, 0x07, 0x62, 0x62, 0x62, 0x62,
-        ).copyInto(bytes, destinationOffset = timerPremiumAt)
-
-        // JourneyFeature has its own usePremiumStatus read. Its derived `locked` value chooses
-        // the journey's subscription CTA and redirects experience presses to the paywall.
-        val journeyPremiumSignature = byteArrayOf(
-            0x37, 0x04, 0x07, 0x09, 0x70, 0xF7.toByte(),
-            0x36, 0x0E, 0x07, 0x0A, 0xAF.toByte(),
-        )
-        val journeyPremiumAt = bytes.findUnique(
-            journeyPremiumSignature,
-            "JourneyFeature premium status",
-        ) ?: throw PatchException(
-            "Journey premium signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x78, 0x04, 0x62, 0x62, 0x62, 0x62,
-        ).copyInto(bytes, destinationOffset = journeyPremiumAt)
-
-        // The Timer screen also derives and stores `isLocked` on each soundscape card.
-        // Override that final value directly so the card cannot be disabled or open a paywall.
-        val timerCardLockSignature = byteArrayOf(
-            0x36, 0x03, 0x01, 0x05, 0xDE.toByte(),
-            0x73, 0x02, 0x83.toByte(), 0x7A,
-            0x0F, 0x02, 0x03, 0x02,
-            0x92.toByte(), 0x0D, 0x02,
-            0x29, 0x03, 0x01,
-            0x2E, 0x03, 0x03, 0x03,
-            0x0B, 0x02, 0x03,
-            0x40, 0x00, 0x02, 0x2A, 0xF7.toByte(),
-        )
-        val timerCardLockAt = bytes.findUnique(
-            timerCardLockSignature,
-            "Timer soundscape isLocked result",
-        ) ?: throw PatchException(
-            "Timer-card lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x02, 0x62,
-        ).copyInto(bytes, destinationOffset = timerCardLockAt + 23)
-
-        // TimerCardUi independently normalizes the `isLocked` prop supplied by both the
-        // soundscape-section cards and the main timer carousel. Clear it at the shared UI
-        // boundary so every card variant is rendered and pressed as unlocked.
-        val timerCardUiLockSignature = byteArrayOf(
-            0x37, 0x02, 0x00, 0x04, 0x2A, 0xF7.toByte(),
-            0x79, 0x05,
-            0xBC.toByte(), 0x07, 0x02, 0x03,
-            0x08, 0x05, 0x02,
-        )
-        val timerCardUiLockAt = bytes.findUnique(
-            timerCardUiLockSignature,
-            "TimerCardUi isLocked prop",
-        ) ?: throw PatchException(
-            "Timer-card UI lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x05, 0x62,
-        ).copyInto(bytes, destinationOffset = timerCardUiLockAt + 12)
-
-        // The full Timer screen derives a separate selected-soundscape lock (`r47`) and uses
-        // it to replace the Start controls with a subscription button. Force that final value
-        // false as well; this path is separate from TimerSoundscapesSection and TimerCardUi.
-        val timerSelectedLockSignature = byteArrayOf(
-            0x36, 0x12, 0x26, 0x18, 0xDE.toByte(),
-            0x73, 0x10, 0x83.toByte(), 0x7A,
-            0x0F, 0x2F, 0x12, 0x10,
-            0x92.toByte(), 0x06, 0x2F,
-            0x0B, 0x2F, 0x0D,
-        )
-        val timerSelectedLockAt = bytes.findUnique(
-            timerSelectedLockSignature,
-            "Timer selected-soundscape lock",
-        ) ?: throw PatchException(
-            "Timer selected-soundscape lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x2F, 0x62,
-        ).copyInto(bytes, destinationOffset = timerSelectedLockAt + 16)
-
-        // Journey's presentation component normalizes a separate `locked` prop and uses it to
-        // choose between the normal Begin/Start action and its subscription button.
-        val journeyLockSignature = byteArrayOf(
-            0x37, 0x01, 0x00, 0x02, 0xF9.toByte(), 0x76,
-            0x76, 0x03,
-            0x79, 0x0D,
-            0xBC.toByte(), 0x07, 0x01, 0x03,
-            0x08, 0x0D, 0x01,
-            0x2A, 0x0C, 0x00, 0x0D,
-        )
-        val journeyLockAt = bytes.findUnique(
-            journeyLockSignature,
-            "Journey locked prop",
-        ) ?: throw PatchException(
-            "Journey lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x0D, 0x62,
-        ).copyInto(bytes, destinationOffset = journeyLockAt + 14)
-
-        // Explore's Multi-day Journeys carousel derives one more visual-only `locked` value
-        // before constructing JourneyCard. Clear it to remove the "Premium content" badge and
-        // lock icon now that the underlying journey is accessible.
-        val exploreJourneyCardLockSignature = byteArrayOf(
-            0x2E, 0x01, 0x09, 0x00,
-            0x0B, 0x08, 0x01,
-            0x29, 0x02, 0x01,
-            0x2E, 0x01, 0x02, 0x03,
-            0x36, 0x07, 0x01, 0x04, 0xA9.toByte(),
-        )
-        val exploreJourneyCardLockAt = bytes.findUnique(
-            exploreJourneyCardLockSignature,
-            "Explore journey-card lock",
-        ) ?: throw PatchException(
-            "Explore journey-card lock signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
-        byteArrayOf(
-            0x79, 0x08, 0x62,
-        ).copyInto(bytes, destinationOffset = exploreJourneyCardLockAt + 4)
-
-        // The Explore tab's Gateway Voyage panel is a purchase/subscription promotion rendered
-        // by CoursePreviewCtaCard. Return null before constructing the card.
-        val gatewayPromotionSignature = byteArrayOf(
-            0x6C, 0x04, 0x01,
-            0x36, 0x07, 0x04, 0x01, 0xEC.toByte(),
-            0x37, 0x01, 0x04, 0x02, 0x0F, 0x87.toByte(),
-        )
-        val gatewayPromotionAt = bytes.findUnique(
-            gatewayPromotionSignature,
-            "CoursePreviewCtaCard Gateway promotion",
-        ) ?: throw PatchException(
-            "Gateway-promotion signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
-        )
-
+        // CoursePreviewCtaCard renders the Gateway Voyage purchase panel.
         // LoadConstNull r0; Ret r0. The remainder of the component is unreachable.
+        val gatewayPromotionAt = bytes.findUnique(
+            byteArrayOf(
+                0x6C, 0x04, 0x01,
+                0x36, 0x0B, 0x04, 0x01, 0xEA.toByte(),
+                0x37, 0x07, 0x04, 0x02, 0x49, 0xC2.toByte(),
+            ),
+            "CoursePreviewCtaCard Gateway promotion",
+        )
         byteArrayOf(
             0x77, 0x00, 0x5C, 0x00,
         ).copyInto(bytes, destinationOffset = gatewayPromotionAt)
 
-        // The bottom "Unlock Expand Plus" / "Get it Now" promotion is ExpandPlusCard.
-        // Premium users should not see it, so suppress the component entirely.
-        val expandPlusPromotionSignature = byteArrayOf(
-            0x6C, 0x00, 0x01,
-            0x37, 0x01, 0x00, 0x01, 0x62, 0xFB.toByte(),
-            0x73, 0x13, 0x0B, 0x41,
-        )
+        // ExpandPlusCard is the "Unlock Expand Plus" promotion. It does not check
+        // isPremium itself, so hide it for everyone.
         val expandPlusPromotionAt = bytes.findUnique(
-            expandPlusPromotionSignature,
+            byteArrayOf(
+                0x6C, 0x00, 0x01,
+                0x37, 0x01, 0x00, 0x01, 0x9F.toByte(), 0xFA.toByte(),
+                0x73, 0x13, 0xA1.toByte(), 0x39,
+            ),
             "ExpandPlusCard promotion",
-        ) ?: throw PatchException(
-            "Expand Plus promotion signature not found in $bundlePath. " +
-                "This patch only supports Expand 2.1.1 (Hermes v96).",
         )
-
         byteArrayOf(
             0x77, 0x00, 0x5C, 0x00,
         ).copyInto(bytes, destinationOffset = expandPlusPromotionAt)
@@ -367,7 +162,7 @@ val unlockPlusPatch = rawResourcePatch(
         // unpatched bundle copied by an earlier install. Give this modified embedded update a
         // deterministic ID based on its digest and a fresh commit time so Expo imports it.
         val manifestPath = "assets/app.manifest"
-        val manifest = get(manifestPath)
+        val manifest = resourceFile(manifestPath)
         if (!manifest.exists()) {
             throw PatchException("$manifestPath missing; cannot refresh the Expo update identity.")
         }
@@ -390,9 +185,116 @@ val unlockPlusPatch = rawResourcePatch(
     }
 }
 
-/** Returns one match, null for none, and rejects signatures that are not unique. */
-private fun ByteArray.findUnique(pattern: ByteArray, label: String): Int? {
-    if (pattern.isEmpty() || pattern.size > size) return null
+private const val EXPECTED_PREMIUM_HOOK_READS = 15
+private const val EXPECTED_LOCKED_PROPS = 10
+
+/**
+ * `const { isPremium } = usePremiumStatus()` compiles to GetById of string 39576,
+ * Call1, then GetById of string 63044. Replace that second read with LoadConstTrue
+ * into the original destination register.
+ */
+private fun ByteArray.forcePremiumHookReads(): Int {
+    var count = 0
+    val last = size - 16
+    var i = 0
+    while (i <= last) {
+        val callsLoadedHook = this[i] == GET_BY_ID &&
+            this[i + 4] == USE_PREMIUM_STATUS_LOW &&
+            this[i + 5] == USE_PREMIUM_STATUS_HIGH &&
+            this[i + 6] == CALL1 &&
+            this[i + 8] == this[i + 1] &&
+            this[i + 9] == UNDEFINED_REGISTER
+        if (callsLoadedHook) {
+            val callResult = this[i + 7]
+            val readAt = i + 10
+            val readsPremium = this[readAt] == GET_BY_ID &&
+                this[readAt + 2] == callResult &&
+                this[readAt + 4] == IS_PREMIUM_LOW &&
+                this[readAt + 5] == IS_PREMIUM_HIGH
+            if (readsPremium) {
+                val destination = this[readAt + 1]
+                byteArrayOf(
+                    LOAD_CONST_TRUE,
+                    destination,
+                    ASYNC_BREAK_CHECK,
+                    ASYNC_BREAK_CHECK,
+                    ASYNC_BREAK_CHECK,
+                    ASYNC_BREAK_CHECK,
+                ).copyInto(this, destinationOffset = readAt)
+                count++
+            }
+        }
+        i++
+    }
+    return count
+}
+
+/**
+ * Cards copy a server `locked` or `isLocked` value over a local false default:
+ *
+ *   GetById <value>, ...
+ *   LoadConstFalse <local>            (or LoadConstUndefined r3, then LoadConstFalse)
+ *   JStrictEqual +7, <value>, r3
+ *   Mov <local>, <value>
+ *
+ * Replace the Mov with LoadConstFalse of the same local so the server value is ignored.
+ */
+private fun ByteArray.keepLockedPropsFalse(): Int {
+    var count = 0
+    val last = size - 17
+    var i = 0
+    while (i <= last) {
+        if (this[i] == GET_BY_ID && isLockString(i + 4)) {
+            val serverValue = this[i + 1]
+            val movAt = when {
+                isDirectLockNormalization(i, serverValue) -> i + 12
+                isUndefinedLockNormalization(i, serverValue) -> i + 14
+                else -> -1
+            }
+            if (movAt >= 0) {
+                val local = this[movAt + 1]
+                this[movAt] = LOAD_CONST_FALSE
+                this[movAt + 1] = local
+                this[movAt + 2] = ASYNC_BREAK_CHECK
+                count++
+            }
+        }
+        i++
+    }
+    return count
+}
+
+private fun ByteArray.isLockString(at: Int): Boolean {
+    val isLockedProp = this[at] == LOCKED_LOW && this[at + 1] == LOCKED_HIGH
+    val isIsLockedProp = this[at] == IS_LOCKED_LOW && this[at + 1] == IS_LOCKED_HIGH
+    return isLockedProp || isIsLockedProp
+}
+
+private fun ByteArray.isDirectLockNormalization(at: Int, serverValue: Byte): Boolean =
+    this[at + 6] == LOAD_CONST_FALSE &&
+        this[at + 8] == JSTRICT_EQUAL &&
+        this[at + 9] == JSTRICT_EQUAL_OFFSET &&
+        this[at + 10] == serverValue &&
+        this[at + 11] == UNDEFINED_REGISTER &&
+        this[at + 12] == MOV &&
+        this[at + 14] == serverValue
+
+private fun ByteArray.isUndefinedLockNormalization(at: Int, serverValue: Byte): Boolean =
+    this[at + 6] == LOAD_CONST_UNDEFINED &&
+        this[at + 7] == UNDEFINED_REGISTER &&
+        this[at + 8] == LOAD_CONST_FALSE &&
+        this[at + 10] == JSTRICT_EQUAL &&
+        this[at + 11] == JSTRICT_EQUAL_OFFSET &&
+        this[at + 12] == serverValue &&
+        this[at + 13] == UNDEFINED_REGISTER &&
+        this[at + 14] == MOV &&
+        this[at + 16] == serverValue
+
+/** Returns one match and rejects signatures that are missing or not unique. */
+private fun ByteArray.findUnique(pattern: ByteArray, label: String): Int {
+    if (pattern.isEmpty() || pattern.size > size) {
+        throw PatchException("$label signature not found. $ONLY_250")
+    }
 
     var found: Int? = null
     val last = size - pattern.size
@@ -405,5 +307,28 @@ private fun ByteArray.findUnique(pattern: ByteArray, label: String): Int? {
         }
         found = i
     }
-    return found
+    return found ?: throw PatchException("$label signature not found. $ONLY_250")
 }
+
+private const val ONLY_250 = "This patch only supports Expand 2.5.0 (Hermes v96)."
+
+private const val GET_BY_ID: Byte = 0x37
+private const val CALL1: Byte = 0x51
+private const val MOV: Byte = 0x08
+private const val LOAD_CONST_UNDEFINED: Byte = 0x76
+private const val LOAD_CONST_TRUE: Byte = 0x78
+private const val LOAD_CONST_FALSE: Byte = 0x79
+private const val ASYNC_BREAK_CHECK: Byte = 0x62
+private const val JSTRICT_EQUAL: Byte = 0xBC.toByte()
+private const val JSTRICT_EQUAL_OFFSET: Byte = 0x07
+private const val UNDEFINED_REGISTER: Byte = 0x03
+
+// Little-endian string ids from the 2.5.0 bundle.
+private const val USE_PREMIUM_STATUS_LOW: Byte = 0x98.toByte()
+private const val USE_PREMIUM_STATUS_HIGH: Byte = 0x9A.toByte()
+private const val IS_PREMIUM_LOW: Byte = 0x44
+private const val IS_PREMIUM_HIGH: Byte = 0xF6.toByte()
+private const val LOCKED_LOW: Byte = 0x9E.toByte()
+private const val LOCKED_HIGH: Byte = 0x6E
+private const val IS_LOCKED_LOW: Byte = 0xF7.toByte()
+private const val IS_LOCKED_HIGH: Byte = 0xF5.toByte()

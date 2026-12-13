@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-14.
@@ -41,6 +42,9 @@ private data class TransportAbi(
 
 internal fun BytecodePatchContext.preparePlayerTransport(selector: ClassDef, request: String): () -> Unit {
     val abi = when (packageMetadata.versionName) {
+        "9.50.51" -> TransportAbi("Lavzl;", "S", "Lawbh;", "B", "Lacaz;", "Lahah;", "Lahwr;", "j", "g",
+            "Labyr;", "Lacak;", null, "b", "l", "Luaj;", "b", "Lavzx;", "Ladbc;", "i",
+            "Laijk;", "m", listOf(request, "Lxlp;"))
         "9.45.51" -> TransportAbi("Lavtg;", "Q", "Lavvc;", "A", "Labtn;", "Lagqz;", "Lahnk;", "f", "h",
             "Labri;", "Labsx;", null, "b", "h", "Ltyj;", "c", "Lavts;", "Lacst;", "i",
             "Lahzu;", "m", listOf(request, "Lxjg;"))
@@ -79,9 +83,12 @@ internal fun BytecodePatchContext.preparePlayerTransport(selector: ClassDef, req
         it.returnType == FUTURE && it.parameterTypes.size == 5 && it.parameterTypes[0] == request &&
             it.parameterTypes[1] == STRING && it.parameterTypes[2] == "I"
     }
-    val producer = normal.implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() }.single {
-        it.returnType == FUTURE && it.parameterTypes.size == 7 && it.parameterTypes[0] == request
-    }
+    // 9.50 appended an integer flag to the URL producer, and its normal path calls the producer twice.
+    val producerArity = if (packageMetadata.versionName == "9.50.51") 8 else 7
+    val producer = normal.implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() }
+        .distinctBy(MethodReference::toString).single {
+            it.returnType == FUTURE && it.parameterTypes.size == producerArity && it.parameterTypes[0] == request
+        }
     val installOnesieGuards = prepareOnesieGuards(producer, paired.parameterTypes[2].toString())
     val installOnesieTransport = prepareOnesieTransport()
     val installStreamRace = preparePlayerStreamRace(abi.observable)
@@ -97,14 +104,14 @@ internal fun BytecodePatchContext.preparePlayerTransport(selector: ClassDef, req
         // These versions' URL dispatcher also has an independent early failed-future exit.
         classDefBy(producer.definingClass).methods.filter {
             it.returnType == FUTURE && it.parameterTypes.firstOrNull() == request &&
-                it.parameterTypes.size in setOf(5, 7)
+                it.parameterTypes.size in setOf(5, producerArity)
         }.also { check(it.size == 3) { "player fallback: scalar/URL coverage" } }
     } else listOf(producer, alternate).map { call ->
         method(call.definingClass, call.name, call.parameterTypes.map(CharSequence::toString), FUTURE)
     }
     val next = method(abi.nextOwner, abi.nextMethod, abi.nextParameters, FUTURE)
     val nextOnlyName = when (packageMetadata.versionName) {
-        "9.45.51" -> "j"
+        "9.50.51", "9.45.51" -> "j"
         "9.40.51" -> "n"
         else -> "c"
     }
@@ -114,7 +121,7 @@ internal fun BytecodePatchContext.preparePlayerTransport(selector: ClassDef, req
     val error = method(abi.observable, abi.error, listOf("Ljava/lang/Throwable;"), abi.observable)
     val convert = method(abi.converter, abi.convert, listOf(FUTURE), abi.single)
     val observableMethod = when {
-        packageMetadata.versionName == "9.45.51" -> "l"
+        packageMetadata.versionName in setOf("9.50.51", "9.45.51") -> "l"
         packageMetadata.versionName.startsWith("9.") -> "k"
         else -> "j"
     }
@@ -125,7 +132,7 @@ internal fun BytecodePatchContext.preparePlayerTransport(selector: ClassDef, req
     method(abi.builder, "<init>", listOf(abi.holder), "V")
     method(abi.function, "a", listOf(OBJECT), OBJECT)
     val holder = classDefBy(abi.holder)
-    val mapRead = if (abi.holder in setOf("Labtn;", "Labnk;")) {
+    val mapRead = if (abi.holder in setOf("Lacaz;", "Labtn;", "Labnk;")) {
         val field = holder.fields.single { it.name == abi.mapRead && it.type == abi.map }
         "iget-object v2, p0, $field"
     } else {

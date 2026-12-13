@@ -1652,10 +1652,10 @@
           "builds": [
             "458.0.0.54.164"
           ],
-          "receipt": null
+          "receipt": "https://github.com/SysAdminDoc/HushThreads/releases/download/v0.0.20/release-receipt-0.0.20.json"
         }
       },
-      "reason": "KazeXor Patches, a bundle for many apps whose Threads X0R suite (5879b0b, 2026-12-06) starts from HushThreads: its Threads files keep HushThreads' notices under app.zaxor names, and its NOTICE credits HushThreads, Hushfacebook and HushGram. 69 Threads patches for 457.0.0.57.74, 37 of them not in HushThreads. Read on 2026-12-08 for leads: Custom share domain, the DM read receipt and typing switches and Hide Meta AI prompts are already on HushThreads' roadmap. Hide feed trends & promo cards, Filter feed posts, Default home feed, Strip photo EXIF & GPS on upload and High-quality photo uploads are new leads. Most of the rest are app-wide display and system tweaks with no Threads boundary of their own. Its patch names are recorded with a colon where it uses a dash. Adopted 2026-12-09: Disable video looping is ported from it at ffe474f, with its rule in provenance.json, and NOTICE names it. The receipt that proves it on 458's fixtures is the next release's, the first to carry it, so it's filled in then.",
+      "reason": "KazeXor Patches, a bundle for many apps whose Threads X0R suite (5879b0b, 2026-12-06) starts from HushThreads: its Threads files keep HushThreads' notices under app.zaxor names, and its NOTICE credits HushThreads, Hushfacebook and HushGram. 69 Threads patches for 457.0.0.57.74, 37 of them not in HushThreads. Read on 2026-12-08 for leads: Custom share domain, the DM read receipt and typing switches and Hide Meta AI prompts are already on HushThreads' roadmap. Hide feed trends & promo cards, Filter feed posts, Default home feed, Strip photo EXIF & GPS on upload and High-quality photo uploads are new leads. Most of the rest are app-wide display and system tweaks with no Threads boundary of their own. Its patch names are recorded with a colon where it uses a dash. Adopted 2026-12-09: Disable video looping is ported from it at ffe474f, with its rule in provenance.json, and NOTICE names it. The v0.0.20 release receipt, the first release to carry it, proves it on all ten Threads 458 variants.",
       "archived": false,
       "forks": [
         "XuanKyUEL/kazexor-patches",
@@ -1792,12 +1792,12 @@
         "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
         "fixtures": {
           "builds": [
-            "457.0.0.57.74"
+            "458.0.0.54.164"
           ],
-          "receipt": "https://github.com/SysAdminDoc/HushThreads/releases/download/v0.0.19/release-receipt-0.0.19.json"
+          "receipt": "https://github.com/SysAdminDoc/HushThreads/releases/download/v0.0.20/release-receipt-0.0.20.json"
         }
       },
-      "reason": "HushThreads' Instagram sibling, by the same maintainer. It patches Instagram only, and it's here because HushThreads ships code ported from it, each port with its own rule in provenance.json: the save engine and its Downloads rows (539b646), Change version code (b0a3eca), the crash report (19c6709), the settings screen's category cards, tiles, page hero and description sheet (5641a2a), and Don't save recent searches (da5815b). The watched paths are the HushGram files those ports came from, so a change there is one to look at for HushThreads. Fixture evidence is the v0.0.19 release receipt, which applied every patch to all ten Threads 457 variants.",
+      "reason": "HushThreads' Instagram sibling, by the same maintainer. It patches Instagram only, and it's here because HushThreads ships code ported from it, each port with its own rule in provenance.json: the save engine and its Downloads rows (539b646), Change version code (b0a3eca), the crash report (19c6709), the settings screen's category cards, tiles, page hero and description sheet (5641a2a), and Don't save recent searches (da5815b). The watched paths are the HushGram files those ports came from, so a change there is one to look at for HushThreads. Fixture evidence is the v0.0.20 release receipt, which applied every patch to all ten Threads 458 variants.",
       "archived": false,
       "forks": [
         "ayush-xyton/HushGram",

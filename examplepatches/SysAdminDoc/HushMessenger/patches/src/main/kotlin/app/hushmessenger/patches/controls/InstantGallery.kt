@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Document
@@ -23,11 +24,8 @@ import org.w3c.dom.Element
 internal const val INSTANT_GALLERY = "instant_gallery"
 internal const val INSTANT_PICK_ACTIVITY = "app.hushmessenger.extension.InstantPickActivity"
 
-/** What the capture callback logs when copying the photo runs out of memory. Nothing else in Messenger logs it. */
+/** What the capture helper logs when copying the photo runs out of memory. Nothing else in Messenger logs it. */
 internal const val INSTANT_PHOTO_COPY = "photo_copy"
-
-/** The recipe the capture callback builds for the Instant it sends. */
-internal const val INSTANT_CAPTURE_RECIPE = "Lcom/facebook/messaging/quicksnap/creation/engine/model/MsgrQuicksnapCaptureRecipe;"
 
 private const val INSTANT_BITMAP = "Landroid/graphics/Bitmap;"
 private const val INSTANT_EXCEPTION = "Ljava/lang/Exception;"
@@ -35,6 +33,7 @@ private const val INSTANT_CAPTURE_CALL = "Lapp/hushmessenger/extension/InstantGa
 private const val INSTANT_FRAME_CALL = "Lapp/hushmessenger/extension/InstantGallery;->frame(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"
 private val INSTANT_STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val INSTANT_INSTANCE_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
+private val INSTANT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 private fun instantChanged(detail: String): Nothing =
     throw PatchException("Messenger controls: the Instants camera moved ($detail)")
@@ -45,35 +44,77 @@ private fun Instruction.instantArguments(): List<Int> = when (this) {
     else -> emptyList()
 }
 
+private fun Method.instantParams() = parameterTypes.map { it.toString() }
+
 /**
- * The Instants camera's capture callback: an instance method, void, handed one object (the camera's result), that
- * builds the capture recipe for the Instant and logs "photo_copy" when copying the photo runs out of memory.
+ * The capture callback's call into its helper. 589's Instants camera hands its result to an instance method, void and
+ * taking that one object, which hands the result and itself on to a static helper of its own class, (result, owner,
+ * boolean). 590 drops the boolean. The callback is where the gallery asks first, and what the extension runs again once
+ * something is picked.
  */
-internal fun Method.isInstantCapture(): Boolean {
-    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.size != 1 ||
-        !parameterTypes.single().toString().startsWith("L")) return false
-    val code = implementation?.instructions ?: return false
-    var copy = false
-    var recipe = false
-    for (instruction in code) {
-        val reference = (instruction as? ReferenceInstruction)?.reference
-        if (reference is StringReference && reference.string == INSTANT_PHOTO_COPY) copy = true
-        if (reference is MethodReference && reference.definingClass == INSTANT_CAPTURE_RECIPE && reference.name == "<init>") recipe = true
-    }
-    return copy && recipe
+internal fun Method.instantHelperCall(): MethodReference? {
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.size != 1) return null
+    val resultType = instantParams().single()
+    if (!resultType.startsWith("L")) return null
+    val code = implementation?.instructions ?: return null
+    val handed = listOf(parameterRegister(1), parameterRegister(0))
+    return code.mapNotNull { call ->
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference
+        method?.takeIf {
+            call.opcode in INSTANT_STATIC_CALLS && it.definingClass == definingClass &&
+                it.parameterTypes.map { type -> type.toString() }.let { types -> types == listOf(resultType, definingClass, "Z") || types == listOf(resultType, definingClass) } &&
+                call.instantArguments().take(2) == handed
+        }
+    }.distinctBy { it.toString() }.singleOrNull()
 }
+
+/**
+ * The helper's call into the frame builder. The helper is static, logs "photo_copy" when copying the photo runs out of
+ * memory, and hands the result, first, to one static method returning an object, inside a try whose handler takes an
+ * Exception: Messenger's own drop of a capture it couldn't use, where a gallery back-out lands from the builder's read.
+ */
+internal fun Method.instantBuilderCall(): MethodReference? {
+    val params = instantParams()
+    if (!AccessFlags.STATIC.isSet(accessFlags) || params.size !in 2..3 || params[1] != definingClass || params.getOrNull(2).let { it != null && it != "Z" }) return null
+    val code = implementation?.instructions?.toList() ?: return null
+    if (code.none { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == INSTANT_PHOTO_COPY }) return null
+    val result = parameterRegister(0)
+    val addresses = IntArray(code.size + 1).also { for (i in code.indices) it[i + 1] = it[i] + code[i].codeUnits }
+    return code.indices.mapNotNull { at ->
+        val call = code[at]
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference
+        if (call.opcode !in INSTANT_STATIC_CALLS || method == null || !method.returnType.startsWith("L") ||
+            method.parameterTypes.firstOrNull()?.toString() != params[0]) return@mapNotNull null
+        val first = call.instantArguments().firstOrNull() ?: return@mapNotNull null
+        // Redex copies the result into the call's range on the instruction before it.
+        val previous = code.getOrNull(at - 1)
+        val handed = first == result || (previous != null && previous.opcode in INSTANT_MOVES &&
+            (previous as TwoRegisterInstruction).registerA == first && previous.registerB == result)
+        val caught = implementation!!.tryBlocks.any { block ->
+            addresses[at] in block.startCodeAddress until block.startCodeAddress + block.codeUnitCount &&
+                block.exceptionHandlers.any { it.exceptionType == INSTANT_EXCEPTION || it.exceptionType == null }
+        }
+        method.takeIf { handed && caught }
+    }.distinctBy { it.toString() }.singleOrNull()
+}
+
+/** The frame builder's shape: static, handed an object first, returning one. */
+private fun Method.isInstantFrameBuilder() = AccessFlags.STATIC.isSet(accessFlags) && implementation != null &&
+    returnType.startsWith("L") && instantParams().firstOrNull()?.startsWith("L") == true
 
 /** Where a frame read ends, so the swap goes in at [at], and the register the frame is in there. */
 internal data class InstantFrameRead(val at: Int, val register: Int)
 
 /**
- * Each place the callback reads the camera's photo out of its result. Most builds call a static getter handed only the
- * result that returns a Bitmap; armv7 calls the result's own no-argument getter and casts what it hands back to a Bitmap.
+ * Each place the frame builder reads the camera's photo out of the result it was handed. Every 589 build calls the
+ * result's own no-argument getter and casts what it hands back to a Bitmap; 588's arm64 builds called a static getter
+ * handed only the result that returns a Bitmap, which Redex may bring back.
  */
 internal fun Method.instantFrameReads(): List<InstantFrameRead> {
-    val code = implementation?.instructions?.toList() ?: return emptyList()
-    val result = parameterRegister(1)
-    val resultType = parameterTypes.single().toString()
+    if (!isInstantFrameBuilder()) return emptyList()
+    val code = implementation!!.instructions.toList()
+    val result = parameterRegister(0)
+    val resultType = instantParams().first()
     val reads = mutableListOf<InstantFrameRead>()
     for ((index, call) in code.withIndex()) {
         val method = (call as? ReferenceInstruction)?.reference as? MethodReference ?: continue
@@ -95,53 +136,66 @@ internal fun Method.instantFrameReads(): List<InstantFrameRead> {
     return reads
 }
 
-internal fun findInstantGallery(classes: Iterable<ClassDef>): List<Method> = instantCaptures.methods(classes)
-
-internal val instantCaptures = methodCheck { _, method -> method.isInstantCapture() }
+/** The capture callbacks whose own class holds the helper they call. */
+internal val instantCaptures = methodCheck { cls, method ->
+    method.instantHelperCall()?.toString()?.let { helper -> cls.methods.any { it.hookId() == helper && it.instantBuilderCall() != null } } == true
+}
 
 /**
- * The callback, its frame reads, and that each read sits in a try block whose handler takes an Exception: a gallery
- * back-out throws from the first read, and that handler is Messenger's own drop of a capture it couldn't use.
+ * The capture callbacks and the frame builder their helpers call. Nothing when a builder isn't in [classes]: the
+ * gallery needs both ends, the ask at the callback and the swap at the read.
+ */
+internal fun findInstantGallery(classes: Iterable<ClassDef>): List<Method> {
+    val captures = instantCaptures.sites(classes)
+    if (captures.isEmpty()) return emptyList()
+    val builders = captures.map { (cls, capture) ->
+        val helper = capture.instantHelperCall().toString()
+        cls.methods.first { it.hookId() == helper }.instantBuilderCall().toString()
+    }.distinct()
+    val owners = builders.map { it.substringBefore("->") }.toSet()
+    val found = classes.filter { it.type in owners }.flatMap { it.methods }.filter { it.hookId() in builders }
+    return if (found.size == builders.size) captures.map { it.second } + found else emptyList()
+}
+
+/**
+ * The callback takes the entry check: three locals it hasn't used yet when it starts, and nothing landing on its first
+ * instruction. The frame builder takes a swap after each of its 1 to 4 photo reads, none of them a landing. Each read
+ * is a frame builder's (the static hook) and is returned; the callback returns none.
  */
 internal fun MutableMethod.validateInstantGallery(): List<InstantFrameRead> {
-    if (!isInstantCapture()) instantChanged("${hookId()} isn't the capture callback")
+    if (AccessFlags.STATIC.isSet(accessFlags)) {
+        val reads = instantFrameReads()
+        if (reads.isEmpty() || reads.size > 4) instantChanged("${reads.size} photo reads in ${hookId()}")
+        val size = implementation!!.instructions.count()
+        val landings = jumpTargets()
+        for (read in reads) if (read.at in landings || read.at >= size) instantChanged("a branch to a photo read in ${hookId()}")
+        return reads
+    }
+    if (instantHelperCall() == null) instantChanged("${hookId()} isn't the capture callback")
     validateScratch()
     // Three locals for the entry check, which runs before the method has put anything in them.
     if (implementation!!.registerCount - 2 < 3) instantChanged("too few registers in ${hookId()}")
-    val reads = instantFrameReads()
-    if (reads.isEmpty() || reads.size > 4) instantChanged("${reads.size} photo reads in ${hookId()}")
-    val code = implementation!!.instructions.toList()
-    val addresses = IntArray(code.size + 1)
-    for (i in code.indices) addresses[i + 1] = addresses[i] + code[i].codeUnits
-    val landings = jumpTargets()
-    if (0 in landings) instantChanged("a branch to the start of ${hookId()}")
-    for (read in reads) {
-        if (read.at in landings || read.at >= code.size) instantChanged("a branch to a photo read in ${hookId()}")
-        // The read and the instruction after it both sit in one block that catches Exception.
-        val caught = implementation!!.tryBlocks.any { block ->
-            val range = block.startCodeAddress until block.startCodeAddress + block.codeUnitCount
-            addresses[read.at - 1] in range && addresses[read.at] in range &&
-                block.exceptionHandlers.any { it.exceptionType == INSTANT_EXCEPTION || it.exceptionType == null }
-        }
-        if (!caught) instantChanged("a photo read outside the capture's try block in ${hookId()}")
-    }
-    return reads
+    if (0 in jumpTargets()) instantChanged("a branch to the start of ${hookId()}")
+    return emptyList()
 }
 
 /**
  * With the switch on, a capture first asks the extension, which holds it and opens the gallery, then runs the callback
- * again once something is picked. Each photo read then goes through the extension, which hands back the pick on the
- * first read of that run (and throws on a back-out, into Messenger's own drop). Off, Pause and safe mode run the
- * callback as it is, and every read hands back the camera's own photo.
+ * again once something is picked. Each photo read in the frame builder then goes through the extension, which hands
+ * back the pick on the first read of that run (and throws on a back-out, into the helper's own drop). Off, Pause, safe
+ * mode and every other thread run as Messenger wrote it, and every read hands back the camera's own photo.
  */
 internal fun MutableMethod.injectInstantGallery() {
     val reads = validateInstantGallery()
-    // Bottom up, so the earlier indexes stay where they were read.
-    for (read in reads.sortedByDescending { it.at }) {
-        addInstructions(read.at, """
-            invoke-static/range {v${read.register} .. v${read.register}}, $INSTANT_FRAME_CALL
-            move-result-object v${read.register}
-        """.trimIndent())
+    if (AccessFlags.STATIC.isSet(accessFlags)) {
+        // Bottom up, so the earlier indexes stay where they were read.
+        for (read in reads.sortedByDescending { it.at }) {
+            addInstructions(read.at, """
+                invoke-static/range {v${read.register} .. v${read.register}}, $INSTANT_FRAME_CALL
+                move-result-object v${read.register}
+            """.trimIndent())
+        }
+        return
     }
     addInstructionsWithLabels(0, """
         move-object/from16 v0, p0

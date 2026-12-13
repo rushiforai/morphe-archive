@@ -35,7 +35,7 @@ private val TELEMETRY_META_DATA = mapOf(
     "firebase_analytics_collection_deactivated" to "false",
     "firebase_crashlytics_collection_enabled" to "false",
     "firebase_performance_collection_enabled" to "false",
-    // Locket 2.2.0 gates its third-party SDKs behind these manifest flags.
+    // Locket 2.2.3 gates its third-party SDKs behind these manifest flags.
     "com.locket.sdk.amplitude" to "false",
     "com.locket.sdk.sentry" to "false",
     "com.locket.sdk.nimbus" to "false",
@@ -204,7 +204,8 @@ private fun MutableMethod.prependTelemetryGuard(
 val locketDisableTelemetryPatch = bytecodePatch(
     name = "Disable all telemetry",
     description = "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, " +
-        "Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on.",
+        "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
+        "telemetry back on; the third-party SDKs stay off while this patch is applied.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

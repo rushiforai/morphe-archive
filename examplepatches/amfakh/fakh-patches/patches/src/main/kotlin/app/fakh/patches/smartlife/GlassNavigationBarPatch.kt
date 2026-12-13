@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
@@ -109,7 +110,12 @@ val glassNavigationBarPatch = patch(
         // R8 binds the call to View.setPadding, so the listener is the method that pads and names the root's class.
         fun listener(method: Method) = method.implementation?.instructions?.let { instructions ->
             instructions.any(::pads) && (method.definingClass == ROOT_LAYOUT || ROOT_LAYOUT in method.parameterTypes ||
-                instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == ROOT_LAYOUT })
+                instructions.any {
+                    val reference = (it as? ReferenceInstruction)?.reference
+                    reference?.toString() == ROOT_LAYOUT || (reference as? FieldReference)?.let { field ->
+                        field.type == ROOT_LAYOUT || field.definingClass == ROOT_LAYOUT
+                    } == true
+                })
         } == true
         var pads = 0
         classDefForEach { classDef ->

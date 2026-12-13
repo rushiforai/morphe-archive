@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          target="$(grep -oP 'AppTarget\(version = "\K[^"]+' patches/Selection.kt)"
+          target="$(grep -oP 'AppTarget\(version = "\K[^"]+' patches/Selection.kt | sort -V | tail -1)"
           latest="$(curl -fsSL --retry 3 -A 'Mozilla/5.0' \
             'https://play.google.com/store/apps/details?id=com.Slack&hl=en_US&gl=US' |
             grep -oP '\[\[\["\K[0-9]+(\.[0-9]+){3}(?="\]\])' | head -1)"
@@ -29,6 +29,6 @@ jobs:
             echo "Issue already exists"
             exit 0
           fi
-          gh issue create --title "$title" --body "Google Play has Slack $latest; the patches target $target.
+          gh issue create --title "$title" --body "Google Play has Slack $latest; the newest supported version is $target.
 
-          Check the patches against the new APK, then update \`AppTarget\` in \`patches/Selection.kt\`."
+          Check the patches against the new APK, then replace the older target in \`patches/Selection.kt\`. Update the private CI fixtures, pinned commit and fixture checksums together."

@@ -3,7 +3,7 @@
  * https://github.com/HSlightsteel/slight-patches
  *
  * Ported from the Sparkle TV "Unlock Plus" patch in slight-patches (GPLv3),
- * re-resolved for 2.4.0.
+ * re-resolved for 2.4.1.
  */
 
 package dev.hyzor.patches.sparkle.premium
@@ -17,6 +17,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -37,11 +38,11 @@ import dev.hyzor.patches.sparkle.shared.Constants.STARTUP_TIME
  * `sync_internal` intent extra / fragment argument:
  *
  * ```
- * lh/f (billing) -> MainActivity.K(int) -> fragment bundles (SetupActivity$*.g1)
+ * lh/g (billing) -> MainActivity.I(int) -> fragment bundles (SetupActivity$* arguments hooks)
  *                                       -> TaskReceiver broadcast
  * ```
  *
- * and every gate calls `kh.x.e(context, mask, required, prompt)`, which is
+ * and every gate calls `kh.y.e(context, mask, required, prompt)` (`kh.x.e` in 2.4.0), which is
  * `(mask & required) == required`, falling through to a switch that only chooses the purchase
  * prompt for the matching flag. Returning `true` there opens all of them (49 call sites across
  * 37 classes in 2.4.0).
@@ -49,16 +50,15 @@ import dev.hyzor.patches.sparkle.shared.Constants.STARTUP_TIME
  * ### What this patch does
  *
  * 1. Forces the gatekeeper to `true` — covers the UI gates and the players.
- * 2. Forces `MainActivity.K`'s mask to `0xFF` and `LibUtils.h` to `0xFF`, so the fragments and
- *    `TaskReceiver` receive "everything" even with no purchases. 2.3.1 called the distributor
- *    `H(int)`; 2.4.0 renamed it and moved the per-fragment `iput`s out of the fragments — the
- *    mask is now read back from the bundle. `MainActivity.K` feeds the bundles it builds, but
- *    the separate setup wizard has its own root. Its mask is seeded in the root's `g1` and
- *    re-asserted in its `e2` updater, because the billing callbacks also write the field (the
+ * 2. Forces the sync-mask distributor's mask to `0xFF` (`MainActivity.I` in 2.4.1, `K` in 2.4.0,
+ *    `H(int)` in 2.3.1) and `LibUtils.h` to `0xFF`, so the fragments and `TaskReceiver` receive
+ *    "everything" even with no purchases. The distributor feeds the bundles it builds, but the
+ *    separate setup wizard has its own root. Its mask is seeded in the root's arguments hook and
+ *    re-asserted in its static updater, because the billing callbacks also write the field (the
  *    failure one stores 0); see [forceSetupFragmentMasks].
  * 3. Forces the per-feature `LibUtils` constants. Those getters do **not** return the user's
  *    state: they return the feature's own bit, and the gatekeeper compares `required` against
- *    them to pick a prompt string. 2.4.0's own prompt resources confirm the upstream mapping:
+ *    them to pick a prompt string. 2.4.1's own prompt resources confirm the upstream mapping:
  *    `u()` timeshift `0x8`, `a()` recordings `0x10`, `v()` VOD `0x20`, `g()` multiview `0x40`.
  *    They are still worth pinning — the native library returns 0 for them once it distrusts the
  *    build, which would make `required == 0` and change what the gates compare.
@@ -160,7 +160,7 @@ val enablePlusPatch = patch(
 
 /**
  * The feature bits `LibUtils` reports, in the order the upstream patch documents them. The four
- * used by the gatekeeper's prompt switch (`u`, `a`, `v`, `g`) are re-confirmed against 2.4.0's
+ * used by the gatekeeper's prompt switch (`u`, `a`, `v`, `g`) are re-confirmed against 2.4.1's
  * `notification_purchase_*` resources; the rest keep the upstream values, which the native
  * library also returns for those getters.
  */
@@ -206,7 +206,7 @@ private fun returnConstant(value: Boolean): String = returnConstant(if (value) 1
  * the anti-tamper readers require; the value is otherwise unused.
  *
  * The injected code uses `v0`–`v3` (the `long` needs a register pair), so the method needs four
- * locals on top of `this` and the `Bundle`. `onCreate` has `.locals 7` in 2.4.0; check the frame
+ * locals on top of `this` and the `Bundle`. `onCreate` has `.locals 7` in 2.4.1; check the frame
  * anyway so a future build fails here instead of clobbering `p0`/`p1` and crashing at runtime.
  */
 private fun seedStartupTime() {
@@ -243,7 +243,7 @@ private val STARTUP_TIME_SEED = """
 
 /**
  * Picks one `LibUtils` method by its JNI-pinned name and exact signature. The names are stable
- * (2.3.1 and 2.4.0 agree on all 25), but a rename or an overload would otherwise silently hook
+ * (2.3.1 through 2.4.1 agree on all 25), but a rename or an overload would otherwise silently hook
  * the wrong thing, so an unexpected shape fails the patch with the signature it looked for.
  */
 private fun MutableClass.libUtilsMethod(
@@ -279,16 +279,20 @@ private class MaskStore(val classType: String, val index: Int, val register: Int
  * Pins the setup wizard's root mask to `0xFF`.
  *
  * The wizard's fragments cache the `sync_internal` mask in an `int` field, read from their
- * arguments in `g1(Bundle)`. The arguments are built from the parent fragment's copy, and the
- * root (`SetupActivity$j`) gets its copy from the Play Billing callback. On a device where Play
- * is missing — or present but rejecting the re-signed build, so billing reports an error — the
- * tree can stay at 0 and the setup screens stay locked even though the gatekeeper returns true.
+ * arguments in their `(Bundle)V` arguments hook (`i1` in 2.4.1, `g1` in 2.4.0 — R8 renames it
+ * between builds, so it is found by shape; the caching fragments' hooks are the ones that read
+ * `sync_internal`).
+ * The arguments are built from the parent fragment's copy, and the root (`SetupActivity$j`) gets
+ * its copy from the Play Billing callback. On a device where Play is missing — or present but
+ * rejecting the re-signed build, so billing reports an error — the tree can stay at 0 and the
+ * setup screens stay locked even though the gatekeeper returns true.
  *
  * Three things keep it open:
- * 1. The root's `g1` seeds the field before the billing helper is created.
- * 2. Its `e2` updater re-asserts `0xFF` on entry. That matters because `SetupActivity$j$c.z0(I)`
- *    (the billing failure callback) stores `0` and then calls `e2`; a seed alone is not durable,
- *    and `e2` is the method that renders the setup rows.
+ * 1. The root's arguments hook seeds the field before the billing helper is created.
+ * 2. Its static `(itself)V` updater (`g2` in 2.4.1, `e2` in 2.4.0) re-asserts `0xFF` on entry.
+ *    That matters because the billing-failure callback stores `0` into the field and then calls
+ *    the updater; a seed alone is not durable, and the updater is the method that renders the
+ *    setup rows.
  * 3. Every fragment that stores the extra into an `int` field gets the store clamped to `0xFF`.
  *    The fragments that merely read the extra and discard it are left alone (their first field
  *    store after the read is an object field, which is how they are told apart).
@@ -300,11 +304,11 @@ private fun forceSetupFragmentMasks() {
     classDefForEach { classDef ->
         if (!classDef.type.startsWith(SETUP_FRAGMENT_PREFIX)) return@classDefForEach
 
-        // The overview fragment owns a static `e2(itself)` updater and is the only fragment that
+        // The overview fragment owns a static `(itself)V` updater and is the only fragment that
         // does; it is the root that builds the child bundles.
         if (
             classDef.methods.any { method ->
-                method.name == "e2" &&
+                AccessFlags.STATIC.isSet(method.accessFlags) &&
                     method.returnType == "V" &&
                     method.parameterTypes.map { it.toString() } == listOf(classDef.type)
             }
@@ -313,13 +317,7 @@ private fun forceSetupFragmentMasks() {
         }
 
         classDef.methods.forEach { method ->
-            if (
-                method.name != "g1" ||
-                method.returnType != "V" ||
-                method.parameterTypes.map { it.toString() } != listOf(BUNDLE)
-            ) {
-                return@forEach
-            }
+            if (!method.isSetupMaskReader()) return@forEach
 
             val instructions = method.implementation?.instructions?.toList() ?: return@forEach
             val readIndex = instructions.indexOfFirst { instruction ->
@@ -348,7 +346,7 @@ private fun forceSetupFragmentMasks() {
     val overview = overviews.singleOrNull()
         ?: throw PatchException(
             "Sparkle: expected exactly one setup overview fragment (a class with a static " +
-                "e2(itself) updater), found ${overviews.size}" +
+                "(itself)V updater), found ${overviews.size}" +
                 (if (overviews.isEmpty()) "" else " (${overviews.joinToString { it.first }})") +
                 ". The setup wizard was restructured; re-derive the mask seeding.",
         )
@@ -362,21 +360,21 @@ private fun forceSetupFragmentMasks() {
         )
 
     val overviewReader = mutableClassDefBy(overviewClass).methods.setupMaskReader()
-    overviewReader.requireInjectedLocal("$overviewClass.g1")
+    overviewReader.requireInjectedLocal("$overviewClass(Bundle)V reader")
     overviewReader.addInstructions(0, forceOverviewMask(overviewClass, overviewMaskField))
 
     val overviewUpdater = mutableClassDefBy(overviewClass)
         .methods
         .singleOrNull { method ->
-            method.name == "e2" &&
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "V" &&
                 method.parameterTypes.map { it.toString() } == listOf(overviewClass)
         }
         ?: throw PatchException(
-            "Sparkle: $overviewClass has no e2(itself) updater to re-assert the sync mask. " +
+            "Sparkle: $overviewClass has no static (itself)V updater to re-assert the sync mask. " +
                 "The setup wizard was restructured; re-derive the mask seeding.",
         )
-    overviewUpdater.requireInjectedLocal("$overviewClass.e2")
+    overviewUpdater.requireInjectedLocal("$overviewClass(itself)V updater")
     overviewUpdater.addInstructions(0, forceOverviewMask(overviewClass, overviewMaskField))
 
     if (stores.size != SETUP_MASK_STORE_COUNT) {
@@ -397,9 +395,9 @@ private fun forceSetupFragmentMasks() {
 
 /**
  * Moves the overview into a low register, then writes `0xFF` into its mask field. `iput` uses
- * 4-bit register operands, and `e2` has 46 locals, so its `p0` is `v46` and cannot be addressed
- * directly; `move-object/from16` can. `v0`/`v1` exist in both hooked methods (`g1` has `.locals
- * 2`, `e2` has `.locals 46`), and both are dead at method entry.
+ * 4-bit register operands, and the updater has 46 locals, so its `p0` is `v46` and cannot be
+ * addressed directly; `move-object/from16` can. `v0`/`v1` exist in both hooked methods (the
+ * reader has `.locals 2`, the updater `.locals 46` in 2.4.1), and both are dead at method entry.
  */
 private fun forceOverviewMask(classType: String, field: String): String = """
     move-object/from16 v0, p0
@@ -409,8 +407,8 @@ private fun forceOverviewMask(classType: String, field: String): String = """
 
 /**
  * Fails when the hook's method has no locals for the injected `v0`/`v1`. Both hooked methods
- * take one argument; the instance `g1` has two parameter registers (`this` + `Bundle`), the
- * static `e2` one.
+ * take one argument; the instance reader has two parameter registers (`this` + `Bundle`), the
+ * static updater one.
  */
 private fun MutableMethod.requireInjectedLocal(description: String) {
     val registers = implementation?.registerCount
@@ -427,12 +425,29 @@ private fun MutableMethod.requireInjectedLocal(description: String) {
     }
 }
 
+/**
+ * Whether this is a fragment's arguments hook that reads the mask: the `(Bundle)V` method
+ * containing the `sync_internal` literal. Used to locate the six caching fragments' stores.
+ * The overview root's hook does not read the extra (its field comes from the billing callback),
+ * so [setupMaskReader] selects by shape alone.
+ */
+private fun Method.isSetupMaskReader(): Boolean =
+    returnType == "V" &&
+        parameterTypes.map { it.toString() } == listOf(BUNDLE) &&
+        implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                "sync_internal"
+        } == true
+
+/**
+ * The fragment's arguments hook, by shape alone: R8 renames it between builds (`g1` in 2.4.0,
+ * `i1` in 2.4.1), and it is the only `(Bundle)V` method in each setup fragment.
+ */
 private fun Iterable<MutableMethod>.setupMaskReader(): MutableMethod =
     singleOrNull {
-        it.name == "g1" &&
-            it.returnType == "V" &&
+        it.returnType == "V" &&
             it.parameterTypes.map { type -> type.toString() } == listOf(BUNDLE)
     } ?: throw PatchException(
-        "Sparkle: expected exactly one g1(Bundle) setup hook in this class. Re-derive the " +
+        "Sparkle: expected exactly one (Bundle)V setup hook in this class. Re-derive the " +
             "setup-screen mask forcing.",
     )

@@ -125,7 +125,6 @@ A port is a whole number from 1 to 65535,端口是 1 到 65535 之间的整数
 "A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.",信息流上的一个小标签显示了今天预算剩余的分钟或视频，以接近耗尽的为准.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.,当“为你推荐”显示时，点击“主页”或“为你推荐”选项卡不再重新加载它。你正在观看的视频将保留.
 A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,当你返回应用程序而不是重新开始时，你暂停的视频将保持暂停状态。你留下的游戏将照常开始。它适用于 Android 10 及更高版本.
-AI Self,人工智能自我
 AI-generated posts,AI 生成的帖子
 About %1$s of storage at this limit,在此限制下大约有 %1$s 的存储空间
 About HushPine,关于HushPine
@@ -1908,20 +1907,8 @@ Hide CAPTCHA popups,隐藏验证码弹出窗口
 "Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.",在浏览时跳过 PineDrama 显示的谜题。在你点赞、关注或评论后，谜题仍然会显示，登录、SMS 和两步检查也是如此。如果某些东西停止工作，请将其关闭.
 Hide CAPTCHA popups in HushPine skips these,HushPine 的“隐藏验证码弹出窗口”可跳过此类验证
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.,已隐藏 CAPTCHA，卡住请关闭“隐藏验证码弹出窗口”.
-Unsent messages,已撤回的消息
-Keep unsent messages,保留已撤回的消息
-"When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.",有人撤回消息时，该消息会保留在你的聊天中，而不是消失。你自己撤回的消息仍会被删除.
-Kept so far: %1$d,目前已保留：%1$d
-Mark kept messages,标记保留的消息
-"Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.",在保留的消息文字后面加上（已撤回），方便你把它和其他消息区分开.
-(unsent),(已撤回)
-Clear kept messages,清除保留的消息
-Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.,删除所有保留的消息。每个聊天都会显示 PineDrama 惯常的“消息已撤回”提示.
-Nothing has been kept,没有保留任何消息
-Removing the kept messages,正在删除保留的消息
-Removed: %1$d,已删除：%1$d
-"Some are still there. Open your Inbox, then try again.",有些仍在。请打开收件箱，然后重试.
-PineDrama isn't ready. Open your Inbox first.,PineDrama 尚未准备好。请先打开收件箱.
 TikTok can see this. Using it might get your account banned.,TikTok 能看到这一点。使用它可能会让你的账号被封禁.
 Hide the share prompt after a like,点赞后隐藏分享提示
 Stop the bubble that asks you to share a video with friends after you like it.,停止要求你在喜欢视频后与朋友分享的气泡.
+Clean full screen,纯净全屏
+"In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.",全屏时隐藏下一个视频的倒计时和每集开头的标题。在显示清晰模式下，底部栏只在点按视频后出现，Android 的状态栏和导航栏也会隐藏.

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-14.
  */
@@ -28,6 +29,7 @@ private const val REQUEST = $$"Lapp/morphe/extension/music/patches/downloads/Pla
 /** Follow the sequencer's effective-request copies, never arbitrary uses of the stock request builder. */
 internal fun BytecodePatchContext.preparePlaybackRequestIdentity(requestType: String): () -> Unit {
     val (factoryType, nextCopy) = when (packageMetadata.versionName) {
+        "9.50.51" -> "Ladbc;" to "d"
         "9.45.51" -> "Lacst;" to "d"
         "9.40.51" -> "Lacmb;" to "d"
         "9.15.51" -> "Lazqv;" to "a"
@@ -36,15 +38,21 @@ internal fun BytecodePatchContext.preparePlaybackRequestIdentity(requestType: St
         "8.12.54" -> "Lauar;" to "a"
         else -> error("No playback request identity ABI for ${packageMetadata.versionName}")
     }
+    // The playback-session copies take the request and this per-version session type.
+    val sessionType = when (packageMetadata.versionName) {
+        "9.50.51" -> "Lwmd;"
+        "9.45.51" -> "Lwjt;"
+        else -> null
+    }
     val factory = classDefBy(factoryType)
     val next = factory.methods.single {
         it.name == nextCopy && it.parameterTypes.size == 3 && it.parameterTypes[1] == requestType &&
             it.returnType == requestType
     }
-    val playback = if (packageMetadata.versionName == "9.45.51") {
+    val playback = if (sessionType != null) {
         listOf("e", "f").map { name ->
             factory.methods.single {
-                it.name == name && it.parameterTypes == listOf(requestType, "Lwjt;") &&
+                it.name == name && it.parameterTypes == listOf(requestType, sessionType) &&
                     it.returnType == requestType
             }
         }

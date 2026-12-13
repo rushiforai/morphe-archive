@@ -6,14 +6,16 @@ package app.hushmessenger.patches.controls
  */
 internal object ExpectedTotals {
     /** Settings controls, each its own patch. */
-    const val CONTROLS = 133
+    const val CONTROLS = 134
     /** Controls whose description sends people to HushMessenger settings > Controls. */
-    const val DIRECTED_CONTROLS = 132
+    const val DIRECTED_CONTROLS = 133
     /** Controls declared through controlPatch, whose injection HookInjectionReplayTest replays on the real builds. */
-    const val REPLAYED_CONTROLS = 128
+    const val REPLAYED_CONTROLS = 129
     /**
-     * Hook methods per 588 build, armv7 included (587: 324, with five AI mention rows to 588's six). Three of them read
-     * the emoji drawer flag (586: seven), three hold back the active status (#243), one picks how a sent video
+     * Hook methods per 590 build (589: 380). 590 reads the emoji drawer flag in one instance getter the renderer calls
+     * straight (589: three readers). 589 read the inbox search icon flag in one shared getter (588: five readers), added
+     * a static builder to the instant capture (588: one hook) and hooked six message row classes for each of the two
+     * unsent marks, its constructor-less rows included (588: three each), as 590 does. Three hold back the active status (#243), one picks how a sent video
      * draws (#104), one opens the chat sounds (#224), five send the words before a photo the editor sends by itself
      * or hands back, the attachment chip's editor included (#236), two send a preview card's TikTok and Instagram links past the link player (#246), one holds the first send to someone who isn't a friend (#207), eight hand
      * Remove contact the four contact menus' rows and taps (#253), four read the flags that move the chat bar's
@@ -25,9 +27,10 @@ internal object ExpectedTotals {
      * Unsend dialog: its params, its middle button, and the unsend's success and failure (#207), and one answers the
      * games gate a video call asks before it offers games (#265), and one hands the keyboard check a bubble's own
      * height (#249), and one hands the log an encrypted chat's looked-up media address (#239), and one hands the log
-     * Messenger's queued lookup of an encrypted chat's new media (#70).
+     * Messenger's queued lookup of an encrypted chat's new media (#70), and the Message storage page's render method a
+     * second time, for the flag that hides Turn off and Delete secure storage (#197).
      */
-    const val HOOKS_588 = 377
+    const val HOOKS_590 = 379
     /** The complete synthetic discovery fixture, one method per expected hook. */
-    const val DISCOVERY_FIXTURE_HOOKS = 345
+    const val DISCOVERY_FIXTURE_HOOKS = 347
 }

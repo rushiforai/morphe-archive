@@ -145,10 +145,12 @@ public final class FeatureDexFixture {
     private static final Map<String, String[]> FAMILIES = new LinkedHashMap<>();
     private static final Map<String, Boolean> FLAGS = new LinkedHashMap<>();
     /**
-     * No fixture dex carries Explore's header presenter, the reblog trail entry or the Read more
-     * binder, so the patch leaves those capabilities off.
+     * No fixture dex carries Explore's header presenter, the reblog trail entry, the Read more
+     * binder, the footer's count, the dashboard's tabs or a notes screen's arguments, so those
+     * capabilities are off.
      */
-    private static final Set<String> ABSENT = Set.of("exploreHeaderAd", "longTrailRows", "longPostExpand");
+    private static final Set<String> ABSENT = Set.of("exploreHeaderAd", "longTrailRows", "longPostExpand", "readableCounts",
+            "forYouTab", "replyKeyboard");
     private static final List<String> SMALL_CASES = new ArrayList<>();
     private static final String WRAPPED_TAGS = "Lcom/tumblr/ui/widget/PostCardWrappedTags;";
     private static final String TAG_LISTENER = "Lcom/tumblr/ui/widget/t$b;";
@@ -1693,6 +1695,12 @@ public final class FeatureDexFixture {
             // With no bytecode of its own, a manifest-only family installed and selected is complete,
             // and the same flag installed without the patch selected is the failure to catch.
             boolean manifestOnly = capabilities(family).isEmpty();
+            // The case is a capability claimed with its hook missing. A family whose every
+            // capability no fixture dex carries (ABSENT) would claim none and be a safe state, so it
+            // claims them all here.
+            if (!manifestOnly && ABSENT.containsAll(capabilities(family))) {
+                for (String cap : capabilities(family)) FLAGS.put(cap, true);
+            }
             write(root, (manifestOnly ? "feature-installed-only-" : "feature-installed-missing-") + family,
                     new LinkedHashMap<>(settings), true, family);
             if (manifestOnly) write(root, "feature-installed-unselected-" + family, new LinkedHashMap<>(settings), true);

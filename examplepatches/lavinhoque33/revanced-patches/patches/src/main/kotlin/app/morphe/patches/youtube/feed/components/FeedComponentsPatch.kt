@@ -50,6 +50,7 @@ import app.morphe.patches.youtube.utils.patch.PatchList.HIDE_FEED_COMPONENTS
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_02_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_10_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_20_21_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_22_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_26_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_28_or_greater
@@ -123,6 +124,8 @@ private const val PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/PremiumExclusiveVideoFilter;"
 private const val CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/ChannelGridReflow;"
+private const val LEGACY_ELEMENT_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/LegacyElementFilter;"
 private const val WATCHED_VIDEO_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/WatchedVideoFilter;"
 private const val UNWATCHED_VIDEOS_BUTTON_CLASS_DESCRIPTOR =
@@ -155,6 +158,7 @@ private class StyleFields(val props: String, val propsType: String, val style: S
 private val SUBSCRIPTIONS_RAIL_STYLE_FIELDS = mapOf(
     "21.39.525" to StyleFields("n", "Lhco;", "d", "Lhcm;"),
     "21.45.90" to StyleFields("m", "Lhgm;", "d", "Lhgk;"),
+    "21.49.128" to StyleFields("n", "Lhdx;", "d", "Lhdv;"),
 )
 
 /**
@@ -190,7 +194,9 @@ private class ListCapPlan(
 context(context: BytecodePatchContext)
 private fun narrowSubscriptionsRail() {
     val styleFields = SUBSCRIPTIONS_RAIL_STYLE_FIELDS[context.packageMetadata.versionName]
-        ?: return skipSubscriptionsRail("Only YouTube 21.39.525 and 21.45.90 can limit the list of channels.")
+        ?: return skipSubscriptionsRail(
+            "Only YouTube 21.39.525, 21.45.90 and 21.49.128 can limit the list of channels."
+        )
 
     if (!hasResourceId(ResourceType.DIMEN, "parent_view_width_in_wide_mode")) {
         return skipSubscriptionsRail("The app has no rail width for the wide layout.")
@@ -381,22 +387,45 @@ private fun installSubscriptionsListCap(plan: ListCapPlan) {
 /**
  * Regroups the cards of the grid of the channel Videos tab when 'Hide Members only videos' hides some, so the
  * public cards fill the freed places. The rows are rewritten in the response, which needs the bytes of the
- * elements before they are decoded, a hook that only YouTube 20.22+ has. Before that the hidden cards leave
- * empty places in the grid.
+ * elements before they are decoded, a hook that only YouTube 20.22+ has. Before that the app reads the
+ * elements of a list in a loop, so the list is read once before it, to have all the rows of a page together.
  */
+context(context: BytecodePatchContext)
 private fun addChannelGridReflow() {
-    val hooked = is_20_22_or_greater &&
-            hookElementDecode("$CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR->rewrite([B)[B")
+    if (!is_20_22_or_greater) {
+        if (!addLegacyGridPrefetch()) {
+            printWarn(
+                "Hide Members only videos does not hide the cards of the grid of the channel Videos tab: " +
+                        "the list of the rows of the grid was not found."
+            )
+        }
+        return
+    }
 
-    if (!hooked) {
+    if (!hookElementDecode("$CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR->rewrite([B)[B")) {
         printWarn(
             "Hidden Members only videos leave empty places in the grid of the channel Videos tab: " +
-                    "filling them needs YouTube 20.22 or newer."
+                    "the hook that fills them was not found."
         )
         return
     }
 
     hookElement("$CHANNEL_GRID_REFLOW_CLASS_DESCRIPTOR->recordElement([B)[B")
+}
+
+/**
+ * Hides the Premium videos, the videos by duration and the videos and comments by keywords before YouTube 20.21.
+ * The buffers of the Litho components are not protocol buffers there and hold no texts of a video, so the filters
+ * of the newer versions cannot read them. The same filters read the element of the video instead, which has them.
+ */
+private fun addLegacyElementFilter() {
+    hookElement("$LEGACY_ELEMENT_FILTER_CLASS_DESCRIPTOR->filterElement([B)[B")
+    addLithoFilter(LEGACY_ELEMENT_FILTER_CLASS_DESCRIPTOR)
+
+    printWarn(
+        "Before YouTube 20.21 the filters skip Shorts inside shelves, Premium badges in search results " +
+                "and comment author names."
+    )
 }
 
 /**
@@ -944,10 +973,16 @@ val feedComponentsPatch = bytecodePatch(
         addSearchResultsHook("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->clearBrowseId()V")
 
         addLithoFilter(FEED_VIDEO_VIEWS_FILTER_CLASS_DESCRIPTOR)
-        addLithoFilter(KEYWORD_FILTER_CLASS_DESCRIPTOR)
+        if (is_20_21_or_greater) {
+            addLithoFilter(KEYWORD_FILTER_CLASS_DESCRIPTOR)
+        }
         addLithoFilter(AISLIST_FILTER_CLASS_DESCRIPTOR)
-        addLithoFilter(VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR)
-        addLithoFilter(PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR)
+        if (is_20_21_or_greater) {
+            addLithoFilter(VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR)
+            addLithoFilter(PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR)
+        } else {
+            addLegacyElementFilter()
+        }
         addWatchedVideosFilter()
 
         // region add settings

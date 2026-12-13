@@ -1,12 +1,18 @@
 package app.morphe.extension.chmate;
 
 import android.text.method.MovementMethod;
+import android.text.Selection;
+import android.text.Spannable;
 import android.view.MotionEvent;
 import android.view.ActionMode;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.TextView;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.text.BreakIterator;
 import java.util.WeakHashMap;
 
 /** Opt-in framework selection on response bodies, never headers or editing fields. */
@@ -53,6 +59,9 @@ public final class DirectBodySelection {
         final Method nativeDispatch;
         MotionEvent down;
         boolean moved, selectedAtDown, nativeAnchor, preparing, dispatching;
+        WeakReference<ActionMode> fallbackMode;
+        WeakReference<Spannable> fallbackText;
+        int rangeAnchor = -1;
         State(TextView view) throws ReflectiveOperationException {
             selectable = view.isTextSelectable();
             focusable = view.isFocusable();
@@ -81,6 +90,8 @@ public final class DirectBodySelection {
             State previous = STATES.remove(view);
             if (previous != null) {
                 previous.cancel();
+                ActionMode mode = previous.fallbackMode == null ? null : previous.fallbackMode.get();
+                if (mode != null) mode.finish();
                 CardTextSelection.end(view);
                 view.clearFocus();
                 view.setTextIsSelectable(previous.selectable);
@@ -124,6 +135,28 @@ public final class DirectBodySelection {
         state.dispatching=true;
         try{
         int action = event.getActionMasked();
+        ActionMode fallback = state.fallbackMode == null ? null : state.fallbackMode.get();
+        if (fallback != null && (state.fallbackText == null || state.fallbackText.get() != view.getText())) {
+            fallback.finish();
+            fallback = null;
+        }
+        if (fallback != null && view.getText() instanceof Spannable) {
+            Spannable text = (Spannable) view.getText();
+            if (action == MotionEvent.ACTION_DOWN) {
+                state.rangeAnchor = offsetAt(view, event);
+                if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (action == MotionEvent.ACTION_MOVE && state.rangeAnchor >= 0) {
+                int end = offsetAt(view, event);
+                if (end >= 0 && end != state.rangeAnchor) {
+                    Selection.setSelection(text, Math.min(end, state.rangeAnchor), Math.max(end, state.rangeAnchor));
+                    fallback.invalidateContentRect();
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                state.rangeAnchor = -1;
+                if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return true;
+        }
         if (action == MotionEvent.ACTION_DOWN)
             state.nativeAnchor = Haiagaru.directCopyAnchorsEnabled() && !view.hasSelection() && anchorAt(view,event);
         if (state.nativeAnchor) {
@@ -181,13 +214,76 @@ public final class DirectBodySelection {
         view.onTouchEvent(event);
         // A recycled/rebound row can lose its scheduled framework long press. Retry only
         // when this stationary long press produced no selection, never during handle drags.
-        if(retrySelection && !view.hasSelection())view.performLongClick();
+        if (retrySelection && !view.hasSelection()) {
+            view.performLongClick(event.getX(), event.getY());
+            if (!view.hasSelection()) startFallbackSelection(view, state, event);
+        }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             state.cancel();
             if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(false);
         }
         return true;
         }finally{state.dispatching=false;}
+    }
+
+    private static void startFallbackSelection(TextView view, State state, MotionEvent event) {
+        if (!(view.getText() instanceof Spannable) || !view.isAttachedToWindow()
+                || ResponseMultiSelection.nativeToolsRequested()) return;
+        Spannable text = (Spannable) view.getText();
+        int offset = offsetAt(view, event);
+        if (offset < 0 || text.length() == 0) return;
+        offset = Math.min(offset, text.length() - 1);
+        BreakIterator words = BreakIterator.getWordInstance(view.getTextLocale());
+        words.setText(text.toString());
+        int start = words.isBoundary(offset) ? offset : words.preceding(offset);
+        int end = words.following(offset);
+        if (start < 0 || end <= start) return;
+        CardTextSelection.beginDirect(view);
+        Selection.setSelection(text, start, end);
+        WeakReference<TextView> target = new WeakReference<>(view);
+        WeakReference<Spannable> selectedText = new WeakReference<>(text);
+        ActionMode mode = view.startActionMode(new ActionMode.Callback2() {
+            @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                menu.add(0, android.R.id.copy, 0, android.R.string.copy);
+                menu.add(0, android.R.id.selectAll, 1, android.R.string.selectAll);
+                return true;
+            }
+            @Override public boolean onPrepareActionMode(ActionMode mode, Menu menu) { return false; }
+            @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                TextView body = target.get();
+                if (body == null || selectedText.get() != body.getText()
+                        || !(body.getText() instanceof Spannable)) return false;
+                if (item.getItemId() == android.R.id.selectAll) {
+                    Selection.selectAll((Spannable) body.getText());
+                    return true;
+                }
+                if (item.getItemId() != android.R.id.copy || !body.hasSelection()) return false;
+                android.content.ClipboardManager clipboard = body.getContext().getSystemService(android.content.ClipboardManager.class);
+                if (clipboard == null) return false;
+                int from = Math.min(body.getSelectionStart(), body.getSelectionEnd());
+                int to = Math.max(body.getSelectionStart(), body.getSelectionEnd());
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ChMate", body.getText().subSequence(from, to)));
+                mode.finish();
+                return true;
+            }
+            @Override public void onDestroyActionMode(ActionMode mode) {
+                state.fallbackMode = null;
+                state.fallbackText = null;
+                state.rangeAnchor = -1;
+                Spannable original = selectedText.get();
+                if (original != null) Selection.removeSelection(original);
+            }
+        }, ActionMode.TYPE_FLOATING);
+        if (mode != null) {
+            state.fallbackMode = new WeakReference<>(mode);
+            state.fallbackText = selectedText;
+        }
+        else Selection.removeSelection(text);
+    }
+
+    private static int offsetAt(TextView view, MotionEvent event) {
+        if (view.getLayout() == null) return -1;
+        return view.getOffsetForPosition(event.getX(), event.getY());
     }
 
     private static boolean anchorAt(TextView view,MotionEvent event) {

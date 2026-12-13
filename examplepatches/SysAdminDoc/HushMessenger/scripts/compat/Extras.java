@@ -120,7 +120,8 @@ final class Extras {
     /**
      * quiet_call_ring: the app's only method naming "Maybe start ringing", an instance run()V that also names
      * ringtone_disabled and notifications_blocked once each. The flag the log entry pairs with ringtone_disabled has
-     * exactly one if-nez before "Maybe start ringing" that lands after it and at or before that log, and nothing jumps
+     * exactly one if-nez before "Maybe start ringing" that lands after it and at or before that log (589, whose log comes
+     * first: before both, landing forward at or before the log), and nothing jumps
      * to the instruction after that branch. Ahead of that branch sits the call's one chat lookup, an invoke-static/range
      * (ThreadKey, ?, ImmutableList, String, long, boolean)V nothing jumps to. Mirrors QuietCalls.kt.
      */
@@ -137,10 +138,11 @@ final class Extras {
         int flag = loggedFlag(code, logged);
         if (flag < 0) return List.of();
         var branches = new ArrayList<Integer>();
-        for (int i = 0; i < ring; i++) {
+        // Up to 588 the skip block (and its log) sits past the ringing; 589 puts it ahead, so the branch only goes forward.
+        for (int i = 0; i < Math.min(ring, logged); i++) {
             if (code.get(i).getOpcode() != Opcode.IF_NEZ || register(code.get(i)) != flag) continue;
             int target = mediaTarget(code, i);
-            if (target > ring && target <= logged) branches.add(i);
+            if (target > i && target <= logged && (ring > logged || target > ring)) branches.add(i);
         }
         if (branches.size() != 1 || mediaTargets(decider).contains(branches.get(0) + 1)) return List.of();
         var lookups = new ArrayList<Integer>();
@@ -251,7 +253,7 @@ final class Extras {
         return List.of(method);
     }
 
-    static final long CAR_EXTENSION_FLAG = 0x0081026b0001184aL;
+    static final long CAR_EXTENSION_FLAG = 0x00810269000117ffL;
     static final String CAR_EXTENSION_STEP = "add_android_auto_extension";
 
     /**
@@ -470,7 +472,7 @@ final class Extras {
     }
 
     static final String GAMES_CALL_MODEL = "Lcom/facebook/rsys/call/gen/CallModel;";
-    static final Set<Long> GAMES_FLAGS = Set.of(0x8101ee000114c7L, 0x8101ee000c14c8L);
+    static final Set<Long> GAMES_FLAGS = Set.of(0x8101ed0001147bL, 0x8101ed000c147cL);
 
     /**
      * HideCallGames.kt's callGamesGate: an instance method with no parameters answering Z that reads CallModel's
@@ -777,13 +779,13 @@ final class Extras {
     }
 
     /** One side of a picked row in Message storage. Mirrors RecoveryArm in RecoveryCodeRow.kt. */
-    private record RecoveryArm(int title, String label, int owner, int text) { }
+    private record RecoveryArm(int title, String label, int owner, int text, int action, int self) { }
 
     private static final Set<List<Integer>> RECOVERY_ROW_TITLES =
-        Set.of(List.of(0x7f14179e, 0x7f1417a0), List.of(0x7f1417a0, 0x7f1417a2));
+        Set.of(List.of(0x7f1417c5, 0x7f1417c7), List.of(0x7f1417c8, 0x7f1417ca));
 
     private static List<Integer> recoveryArguments(Instruction i) {
-        if (i.getOpcode() != Opcode.INVOKE_STATIC || !(i instanceof FiveRegisterInstruction call)) return null;
+        if (!(i instanceof FiveRegisterInstruction call)) return null;
         int[] all = {call.getRegisterC(), call.getRegisterD(), call.getRegisterE(), call.getRegisterF(), call.getRegisterG()};
         var used = new ArrayList<Integer>();
         for (int n = 0; n < call.getRegisterCount(); n++) used.add(all[n]);
@@ -794,19 +796,30 @@ final class Extras {
         return i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference m ? m : null;
     }
 
-    /** The four instructions of a side, or null. Mirrors recoveryArm in RecoveryCodeRow.kt. */
+    private static List<String> recoveryTypes(MethodReference m) {
+        return m.getParameterTypes().stream().map(Object::toString).toList();
+    }
+
+    /** The six instructions of a side, or null. Mirrors recoveryArm in RecoveryCodeRow.kt. */
     private static RecoveryArm recoveryArm(List<Instruction> code, int at, int flag) {
-        if (at < 0 || at + 3 >= code.size()) return null;
+        if (at < 0 || at + 5 >= code.size()) return null;
         var title = code.get(at); var lookup = code.get(at + 1); var result = code.get(at + 2); var rowCode = code.get(at + 3);
+        var action = code.get(at + 4); var init = code.get(at + 5);
         if (title.getOpcode() != Opcode.CONST || ((OneRegisterInstruction) title).getRegisterA() != flag) return null;
         if (rowCode.getOpcode() != Opcode.CONST_16 || ((OneRegisterInstruction) rowCode).getRegisterA() != flag) return null;
-        if (result.getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
+        if (result.getOpcode() != Opcode.MOVE_RESULT_OBJECT || action.getOpcode() != Opcode.NEW_INSTANCE) return null;
         int text = ((OneRegisterInstruction) result).getRegisterA();
-        var label = recoveryCall(lookup); var arguments = recoveryArguments(lookup);
+        int actionRegister = ((OneRegisterInstruction) action).getRegisterA();
+        var label = recoveryCall(lookup); var arguments = lookup.getOpcode() == Opcode.INVOKE_STATIC ? recoveryArguments(lookup) : null;
         if (label == null || arguments == null || text == flag || arguments.size() != 2 || arguments.get(1) != flag) return null;
         var types = label.getParameterTypes();
         if (!"Ljava/lang/String;".equals(label.getReturnType()) || types.isEmpty() || !"I".equals(types.get(types.size() - 1).toString())) return null;
-        return new RecoveryArm(((NarrowLiteralInstruction) title).getNarrowLiteral(), label.toString(), arguments.get(0), text);
+        String actionType = ((ReferenceInstruction) action).getReference().toString();
+        var made = recoveryCall(init); var madeWith = init.getOpcode() == Opcode.INVOKE_DIRECT ? recoveryArguments(init) : null;
+        if (made == null || madeWith == null || !made.getDefiningClass().equals(actionType) || !"<init>".equals(made.getName())
+            || !recoveryTypes(made).equals(List.of("Ljava/lang/Object;", "I")) || madeWith.size() != 3 || madeWith.get(0) != actionRegister
+            || madeWith.get(2) != flag || actionRegister == flag || actionRegister == text) return null;
+        return new RecoveryArm(((NarrowLiteralInstruction) title).getNarrowLiteral(), label.toString(), arguments.get(0), text, actionRegister, madeWith.get(1));
     }
 
     /** Whether this is the Message storage page's render method. Mirrors recoveryCodeSite in RecoveryCodeRow.kt. */
@@ -819,21 +832,35 @@ final class Extras {
             if (code.get(at).getOpcode() != Opcode.IF_EQZ) continue;
             int flag = ((OneRegisterInstruction) code.get(at)).getRegisterA();
             var chosen = recoveryArm(code, at + 1, flag);
-            int addAt = at + 5;
-            if (chosen == null || addAt >= code.size()) continue;
-            var call = recoveryCall(code.get(addAt)); var arguments = recoveryArguments(code.get(addAt));
-            if (call == null || arguments == null || !call.getDefiningClass().equals(method.getDefiningClass()) || !"V".equals(call.getReturnType())) continue;
-            var types = call.getParameterTypes().stream().map(Object::toString).toList();
-            if (types.size() != 4 || !"Ljava/lang/String;".equals(types.get(2)) || !"I".equals(types.get(3)) || arguments.size() != 4
-                || arguments.get(2) != chosen.text() || arguments.get(3) != flag) continue;
+            int joinAt = at + 7;
+            if (chosen == null || joinAt + 3 >= code.size()) continue;
+            var none = code.get(joinAt); var built = code.get(joinAt + 1); var row = code.get(joinAt + 2); var added = code.get(joinAt + 3);
+            if (none.getOpcode() != Opcode.CONST_4 || ((NarrowLiteralInstruction) none).getNarrowLiteral() != 0) continue;
+            int nothing = ((OneRegisterInstruction) none).getRegisterA();
+            var build = recoveryCall(built); var buildWith = built.getOpcode() == Opcode.INVOKE_STATIC ? recoveryArguments(built) : null;
+            if (build == null || buildWith == null || !build.getDefiningClass().equals(method.getDefiningClass()) || "V".equals(build.getReturnType())
+                || !recoveryTypes(build).equals(List.of("Ljava/lang/String;", "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;", "Z"))
+                || buildWith.size() != 4 || buildWith.get(0) != chosen.text() || buildWith.get(1) != nothing || buildWith.get(2) != chosen.action()) continue;
+            int enabled = buildWith.get(3);
+            if (row.getOpcode() != Opcode.MOVE_RESULT_OBJECT) continue;
+            int made = ((OneRegisterInstruction) row).getRegisterA();
+            var add = recoveryCall(added); var addWith = added.getOpcode() == Opcode.INVOKE_VIRTUAL ? recoveryArguments(added) : null;
+            if (add == null || addWith == null || !"V".equals(add.getReturnType()) || !recoveryTypes(add).equals(List.of(build.getReturnType()))
+                || addWith.size() != 2 || addWith.get(1) != made) continue;
+            int list = addWith.get(0);
+            // The hook writes what the flag's side writes before reading it; none of that may be a register the side only reads.
+            var written = new HashSet<>(List.of(flag, chosen.text(), chosen.action(), nothing, made));
+            var readOnly = List.of(chosen.owner(), chosen.self(), enabled, list);
+            if (readOnly.stream().anyMatch(written::contains) || nothing == chosen.text() || nothing == chosen.action()) continue;
             int elseAt = mediaTarget(code, at);
             var otherwise = recoveryArm(code, elseAt, flag);
-            if (otherwise == null || !otherwise.label().equals(chosen.label()) || otherwise.owner() != chosen.owner() || otherwise.text() != chosen.text()) continue;
-            int backAt = elseAt + 4;
+            if (otherwise == null || !otherwise.label().equals(chosen.label()) || otherwise.owner() != chosen.owner() || otherwise.text() != chosen.text()
+                || otherwise.action() != chosen.action() || otherwise.self() != chosen.self()) continue;
+            int backAt = elseAt + 6;
             if (backAt >= code.size()) continue;
             var back = code.get(backAt).getOpcode();
             if (back != Opcode.GOTO && back != Opcode.GOTO_16 && back != Opcode.GOTO_32) continue;
-            if (mediaTarget(code, backAt) != addAt) continue;
+            if (mediaTarget(code, backAt) != joinAt) continue;
             picks.add(new int[] {at + 1, otherwise.title()});
         }
         return picks.size() == 2 && RECOVERY_ROW_TITLES.contains(List.of(picks.get(0)[1], picks.get(1)[1]))
@@ -844,6 +871,82 @@ final class Extras {
     static List<Method> recoveryCodeRow(List<ClassDef> classes) {
         var found = new ArrayList<Method>();
         for (var cls : classes) for (var method : cls.getMethods()) if (isRecoveryCodeRender(method)) found.add(method);
+        return found.size() == 1 ? found : List.of();
+    }
+
+    /** Manage, Turn off and Delete secure storage titles; 348023504's three higher. Mirrors SECURE_STORAGE_TITLES. */
+    private static final Set<List<Integer>> SECURE_STORAGE_TITLES =
+        Set.of(List.of(0x7f1417b2, 0x7f1417cf, 0x7f1417a3), List.of(0x7f1417b5, 0x7f1417d2, 0x7f1417a6));
+
+    private static boolean isGoto(Instruction i) {
+        return i.getOpcode() == Opcode.GOTO || i.getOpcode() == Opcode.GOTO_16 || i.getOpcode() == Opcode.GOTO_32;
+    }
+
+    /** A boolean field read of the object in owner into a register other than not, or -1. Mirrors storageFlagRead. */
+    private static int storageFlagRead(Instruction i, int owner, int not) {
+        if (i.getOpcode() != Opcode.IGET_BOOLEAN) return -1;
+        var read = (TwoRegisterInstruction) i;
+        int register = read.getRegisterA();
+        return read.getRegisterB() == owner && register != not && register != owner ? register : -1;
+    }
+
+    /** A section title, the call that sets it, then the row's title, as {section, row}, or null. Mirrors storageTitles. */
+    private static int[] storageTitles(List<Instruction> code, int at) {
+        if (at < 0 || at + 2 >= code.size()) return null;
+        var title = code.get(at); var set = code.get(at + 1); var row = code.get(at + 2);
+        if (title.getOpcode() != Opcode.CONST || row.getOpcode() != Opcode.CONST) return null;
+        int register = ((OneRegisterInstruction) title).getRegisterA();
+        if (((OneRegisterInstruction) row).getRegisterA() != register || set.getOpcode() != Opcode.INVOKE_VIRTUAL) return null;
+        var call = recoveryCall(set);
+        var args = (FiveRegisterInstruction) set;
+        if (call == null || !"V".equals(call.getReturnType()) || !recoveryTypes(call).equals(List.of("I")) || args.getRegisterCount() != 2
+            || args.getRegisterD() != register || args.getRegisterC() == register) return null;
+        return new int[] {((NarrowLiteralInstruction) title).getNarrowLiteral(), ((NarrowLiteralInstruction) row).getNarrowLiteral()};
+    }
+
+    /** The flag read's index in the page's render method, or -1. Mirrors secureStorageSite in SecureStorageRows.kt. */
+    static int secureStorageRead(Method method) {
+        if (!"render".equals(method.getName()) || AccessFlags.STATIC.isSet(method.getAccessFlags()) || "V".equals(method.getReturnType())
+            || method.getParameterTypes().size() != 1 || method.getImplementation() == null) return -1;
+        var code = instructions(method);
+        var reads = new ArrayList<Integer>();
+        for (int at = 0; at + 4 < code.size(); at++) {
+            if (code.get(at).getOpcode() != Opcode.IGET_BOOLEAN) continue;
+            int owner = ((TwoRegisterInstruction) code.get(at)).getRegisterB();
+            int flag = storageFlagRead(code.get(at), owner, -1);
+            if (flag < 0) continue;
+            var onFlag = code.get(at + 1); var onOther = code.get(at + 3);
+            if (onFlag.getOpcode() != Opcode.IF_EQZ || ((OneRegisterInstruction) onFlag).getRegisterA() != flag) continue;
+            int second = storageFlagRead(code.get(at + 2), owner, flag);
+            if (second < 0 || onOther.getOpcode() != Opcode.IF_NEZ || ((OneRegisterInstruction) onOther).getRegisterA() != second
+                || !isGoto(code.get(at + 4))) continue;
+            int section = mediaTarget(code, at + 1);
+            if (section < 0 || mediaTarget(code, at + 3) != section || section + 3 >= code.size()) continue;
+            int past = mediaTarget(code, at + 4);
+            if (storageFlagRead(code.get(section), owner, flag) < 0) continue;
+            int state = ((OneRegisterInstruction) code.get(section)).getRegisterA();
+            var onState = code.get(section + 1); var again = code.get(section + 2);
+            if (onState.getOpcode() != Opcode.IF_EQZ || ((OneRegisterInstruction) onState).getRegisterA() != state) continue;
+            if (again.getOpcode() != Opcode.IF_NEZ || ((OneRegisterInstruction) again).getRegisterA() != flag || mediaTarget(code, section + 2) != past) continue;
+            var turnOff = storageTitles(code, section + 3);
+            int delete = mediaTarget(code, section + 1);
+            if (turnOff == null || delete < 0) continue;
+            int[] deleteTitles = null;
+            for (int i = delete; i <= Math.min(delete + 16, code.size() - 1) && deleteTitles == null; i++) {
+                var t = storageTitles(code, i);
+                if (t != null && t[0] == turnOff[0]) deleteTitles = t;
+            }
+            if (deleteTitles == null || !SECURE_STORAGE_TITLES.contains(List.of(turnOff[0], turnOff[1], deleteTitles[1]))) continue;
+            reads.add(at);
+        }
+        if (reads.size() != 1 || mediaTargets(method).contains(reads.get(0) + 1)) return -1;
+        return reads.get(0);
+    }
+
+    /** secure_storage_rows: the page's render method, only while exactly one method has its shape. Mirrors findSecureStorageRows. */
+    static List<Method> secureStorageRows(List<ClassDef> classes) {
+        var found = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) if (secureStorageRead(method) >= 0) found.add(method);
         return found.size() == 1 ? found : List.of();
     }
 
@@ -932,9 +1035,9 @@ final class Extras {
     /** Mirrors searchItemsSite in SearchSections.kt. */
     private static boolean isSearchSectionConstructor(Method m, String type) {
         if (!"<init>".equals(m.getName()) || AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType())) return false;
-        // 588's constructor takes a second Integer after 587's one.
+        // 589's constructor takes a Set before the flag, after the two Integers 588's took.
         if (!searchTypes(m).equals(List.of(type, SEARCH_LIST, "Lcom/google/common/collect/ImmutableMap;", "Ljava/lang/Integer;",
-            "Ljava/lang/Integer;", "Ljava/lang/String;", "Z"))) return false;
+            "Ljava/lang/Integer;", "Ljava/lang/String;", "Ljava/util/Set;", "Z"))) return false;
         if (m.getImplementation() == null || mediaTargets(m).contains(0)) return false;
         int first = searchParameter(m, 0);
         return first >= 0 && searchParameter(m, 1) == first + 1;
@@ -999,24 +1102,33 @@ final class Extras {
         "Lcom/facebook/messaging/inbox/units/StaticUnitConfig;", "Lcom/facebook/messaging/montage/model/MontageBucketPreview;",
         "Lcom/facebook/presence/api/model/NoteWithUserInfo;");
 
-    /** Mirrors storyCreateTileRegister in StoryCreateTile.kt. */
+    /**
+     * Mirrors storyCreateTileRegister in StoryCreateTile.kt: five lists last, the own tile two arguments before them
+     * (first of seven in 589, second of eight up to 588).
+     */
     private static boolean isStoryTrayBuilder(Method m) {
         if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !SEARCH_LIST.equals(m.getReturnType()) || m.getImplementation() == null) return false;
         var params = searchTypes(m);
-        if (params.size() != 8 || !params.get(1).startsWith("L")) return false;
-        for (int n = 3; n < 8; n++) if (!SEARCH_LIST.equals(params.get(n))) return false;
-        return !mediaTargets(m).contains(0) && searchParameter(m, 1) >= 0;
+        int n = params.size();
+        if (n < 7 || n > 8) return false;
+        for (int i = 0; i < n; i++) {
+            boolean list = SEARCH_LIST.equals(params.get(i));
+            if (i >= n - 5 ? !list : list || !params.get(i).startsWith("L")) return false;
+        }
+        return !mediaTargets(m).contains(0) && searchParameter(m, n - 7) >= 0;
     }
 
     /** story_create_tile: the stories row builder that logs its presence check. Mirrors findStoryCreateTile. */
     static List<Method> storyCreateTile(List<ClassDef> classes) {
         var found = new ArrayList<Method>();
         for (var cls : classes) for (var method : cls.getMethods()) {
-            if (!SEARCH_LIST.equals(method.getReturnType()) || method.getParameterTypes().size() != 8 || method.getImplementation() == null) continue;
+            int n = method.getParameterTypes().size();
+            if (!SEARCH_LIST.equals(method.getReturnType()) || n < 7 || n > 8 || method.getImplementation() == null) continue;
             if (stringsOf(method).contains("invalid_facebook_user_presence") && isStoryTrayBuilder(method)) found.add(method);
         }
         if (found.size() != 1) return List.of();
-        String tile = found.get(0).getParameterTypes().get(1).toString();
+        var builder = found.get(0);
+        String tile = builder.getParameterTypes().get(builder.getParameterTypes().size() - 7).toString();
         for (var cls : classes) {
             if (!cls.getType().equals(tile)) continue;
             for (var method : cls.getMethods())

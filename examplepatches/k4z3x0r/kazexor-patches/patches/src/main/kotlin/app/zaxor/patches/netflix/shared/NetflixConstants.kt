@@ -134,4 +134,5 @@ internal object NetflixFeatureId {
     // Wave V Original Non-Root Innovations (2 distinct; Night DRC, Binge Timer & Timecode Vault unified into canonical owners)
     const val NF_HIGH_CONTRAST_SUBTITLE_BOX = "nf_high_contrast_subtitle_box"
     const val NF_THERMAL_PLAYBACK_GOVERNOR = "nf_thermal_playback_governor"
+    const val EXPERIMENTS_FLAG_LAB = "experiments_flag_lab"
 }

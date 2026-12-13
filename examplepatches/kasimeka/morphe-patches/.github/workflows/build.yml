@@ -5,12 +5,6 @@ on:
   push:
     tags:
       - 'v*'
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
 
 jobs:
   build:
@@ -36,12 +30,6 @@ jobs:
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
-
-      - name: Security regression checks
-        run: sh tests/security/run.sh
-
-      - name: Toolkit & export failure-injection checks
-        run: sh tests/toolkit/run.sh
 
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3

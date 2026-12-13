@@ -686,7 +686,7 @@ public final class PhotosSettingsActivity extends Activity {
                     boolean ok = PhotosSettings.importJson(new String(raw, StandardCharsets.UTF_8));
                     Toast.makeText(this,
                             ok ? PhotosI18n.t("Settings restored", "Đã khôi phục cài đặt")
-                                    : PhotosI18n.t("Invalid Photos X0R JSON backup", "Tệp JSON sao lưu không hợp lệ"),
+                                    : PhotosI18n.t("Invalid Photos Aurora JSON backup", "Tệp JSON sao lưu không hợp lệ"),
                             Toast.LENGTH_SHORT).show();
                     if (ok && dialog != null) {
                         dialog.rebuildUi();

@@ -315,10 +315,6 @@ public final class Archive {
                 activity
                     ? "Latest observed message activity (not last online).\n\n"
                     : "Latest 100 local text records.\n\n");
-        if (!activity && lastError != null)
-          text.append("Latest capture/storage error (may contain sensitive text):\n")
-              .append(lastError)
-              .append("\n\n");
         String sql =
             activity
                 ? "SELECT user,seen FROM activity WHERE scope=? ORDER BY seen DESC LIMIT 100"
@@ -347,7 +343,7 @@ public final class Archive {
         callback.accept(text.toString());
       } catch (RuntimeException e) {
         failed(e);
-        callback.accept("Could not read local history.\n\n" + lastError);
+        callback.accept("Could not read local history.");
       }
     });
   }
@@ -391,10 +387,7 @@ public final class Archive {
     });
   }
 
-  private static volatile String lastError;
-
   static void failed(Exception e) {
-    lastError = Log.getStackTraceString(e);
-    Log.e("Slick", "Local history operation failed", e);
+    Log.e("Slick", "Local history operation failed (" + e.getClass().getSimpleName() + ")");
   }
 }

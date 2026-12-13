@@ -11,7 +11,7 @@ package app.morphe.extension.pinedrama.featuregatelab;
  * Do not edit: ./gradlew :patches:generateGateCatalog writes it again.
  */
 final class GeneratedGateCatalogBuilds {
-    static final String[] BUILDS = {"48.0.4"};
+    static final String[] BUILDS = {"48.2.3"};
 
     private GeneratedGateCatalogBuilds() {
     }

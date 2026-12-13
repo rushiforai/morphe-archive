@@ -140,8 +140,36 @@ code, patching stops with a "Saved Home and Work" message.
   YouTube Music doesn't give its player the video id.
 - If Third-party lyrics' "lyrics in media session" setting is on, the card still shows the real title and artist.
 - Other music apps only work if their player lets Maps connect, and show no lyrics: only YouTube Music has them.
-- If the card never shows, turn on [Patch log](../README.md#patch-log) for Maps and look for `MapsNowPlaying` (for
+- If the card never shows, turn on [Patch log](../README.md#patch-log) and look for `MapsNowPlaying` (for
   example "refused the connection": YouTube Music was not patched with Live card: Now playing support).
+
+**Using the card**
+
+- **Tap** it to switch between large and small (Card size picks the sizes; Tap to change size turns tapping off).
+- **Drag** the small card up or down to put it at the top, middle or bottom of the screen; it remembers where.
+- **Swipe** the large card sideways to switch between apps' cards (for example a paused YouTube Music and a playing
+  Spotify). The pill at the top shows how many there are.
+- The **layout button** switches the large card between **Backdrop** (album art fills the card) and **Cover** (a
+  square cover, lyrics under it). The **lyrics button** hides or shows the lyrics; the **X** closes the card.
+- Closed, the card is a slim **bar** at the edge of the screen: pull it toward the map (or tap it) to open the card,
+  and pull the open card's bar toward the edge to close it.
+- Lyrics: Morphe's **Third-party lyrics** in YouTube Music when it has them, else YouTube Music's own. Spotify sends no
+  lyrics: the card shows the song's picture instead.
+
+**Settings → Morphe BYD Settings → Live cards** (in Maps)
+
+| Setting | Default | |
+|---|---|---|
+| Cards shown | None | Which apps' cards may appear. Maps only looks for, and connects to, the apps turned on here. |
+| Card size | Small and large | Which sizes a tap on the card switches between. |
+| Tap to change size | On | Off: a tap on the card never changes its size. |
+| Move the map aside | On | The map moves so the car stays in view beside the open card. |
+| Layouts (per app) | Backdrop and Cover, opens in Backdrop | Which layouts the layout button switches between, and the one the card opens in. |
+| Lyrics (YouTube Music) | Best available | Third-party lyrics, else YouTube Music's; or only one of them. |
+
+**Patch options:** **Lyrics** (on; off removes lyrics and the lyrics button) and **Music apps** (empty: YouTube Music
+and Spotify; otherwise package names separated by commas, such as `com.google.android.apps.youtube.music,
+com.spotify.musia`).
 
 ## BYD GPS stability (Google Maps Automotive)
 
@@ -167,6 +195,13 @@ If the player refuses it, Maps' own call runs, and later calls skip stream 14. L
 
 With fangkampanat's own versions of these patches selected too, this one fails (his already changed the calls): select
 one or the other.
+
+## Display size (Google Maps Automotive)
+
+Based on fangkampanat's **UI density**. Maps gets its own display density, for Maps only: other apps and the system
+keep theirs. A lower density makes Maps' text and buttons smaller and gives the map more room. **Morphe BYD Settings →
+Display size**: **System**, **200 dpi**, **180 dpi** or **160 dpi** (Maps restarts). With nothing chosen: 200 dpi on a
+1920x1080 screen at 240 dpi (the BYD Dolphin's), the system's size elsewhere.
 
 ## MicroG-RE support (Google Maps Automotive)
 
@@ -217,41 +252,9 @@ below, so Maps calls Android 11 and 12 members directly and uses classes Android
 mapscompat is generated from what Maps 26.11 uses and built outside Gradle (Gradle can't compile `android.*` class
 names): see `prebuilt/mapscompat/HANDOVER.md`; `build.sh` writes `patches/src/main/resources/extensions/mapscompat.mpe`.
 
-## MicroG-RE support (Files by Google)
+## Files by Google
 
-Files by Google stops at start-up without Google Play services. This patch points it at MicroG-RE
-(`app.revanced.android.gms`) instead. The app keeps its own name, so the patched app replaces the original.
-
-## USB drives (Files by Google)
-
-Files by Google only lists USB drives on Android 12 and newer, and on older Android also leaves them out of the SD
-card entry. This patch removes that Android 12 check; when Files still finds no USB drive, it falls back to the
-system's mounts.
-
-Files also shows its "USB storage" entry only when Android's USB device list has a mass storage device with a product
-name. On head units the drive is often behind the car's USB hub or listed without a name, so Files hid a drive it had
-found. Now, while a USB drive is mounted, that check returns the drive's name (its label) and the entry shows. The
-[Patch log](../README.md#patch-log) shows what the USB device list holds (`FilesUsb: USB devices`) and the entry
-(`FilesUsb: USB storage entry`).
-
-**Limits.** No eject button (only system apps can unmount a drive): eject it from the car's settings, or unplug it.
-Checked against Files by Google 1.13298.
-
-## Disable Recents (Files by Google)
-
-Browse adds its Recents row as a fragment ("QUICK_ACCESS_FRAGMENT") when it isn't there yet. The patch jumps past
-that, so neither of Recents' designs is added. Off by default. Checked against Files by Google 1.13298.
-
-## Disable Safe folder (Files by Google)
-
-- **Browse**: Collections builds its list (Favorites, Safe folder); the patch drops the Safe folder card from it and
-  keeps the rest of that code as it is.
-- **Settings**: the "Safe folder" row in the Browse section is no longer added.
-- **Menus**: every menu inflate and every `MenuItem.setVisible` in Files goes through the extension (`FilesHide`),
-  which keeps "Move to Safe folder", "Move out of Safe folder" and "Show/Hide Safe folder" hidden.
-
-Files already in Safe folder are not touched or deleted, but there is no way to open Safe folder any more: move them
-out first. Off by default. Checked against Files by Google 1.13298.
+Moved to [files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer).
 
 ## Assistant autoplay (YouTube Music)
 
@@ -269,6 +272,18 @@ plays the song itself for Google's own apps (Google Assistant, Android Auto); fo
 - If the player can't be reached at all, YouTube Music opens the search as before.
 
 **Limits.** Needs a recent BYD Destroyer Assistant. In the backup way, YouTube Music shows for about a second.
+
+## Spotify (BYD Multi Patcher)
+
+Only Spotify as patched for BYD head units by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher)
+(`com.spotify.musia`, **9.1.82.2161** or **8.9.76.538**) is supported: patch Spotify in BYD Multi Patcher first, then
+patch the `.apkm` it saves in Morphe Manager.
+
+- **Live card: Now playing support**: Spotify only lets apps on its own list connect to its player, checked by name
+  and signature. Google Maps is on it, but a patched Maps has another name and signature, so Spotify ignored it. The
+  patch lets the patched Maps in, as Google Maps; no other app is let in.
+- **Assistant autoplay**: lets the BYD Destroyer Assistant connect, as Google Assistant, so songs play in the
+  background with no Spotify screen. No other app is let in.
 
 ## Patch log
 
@@ -299,11 +314,11 @@ Patches: `patches/src/main/kotlin/app/mapsvoice/patches/`. The code they add to 
 - `maps/display/`: Display size (Maps): `DisplaySize`, based on fangkampanat's UI density.
 - `maps/byd/`: BYD GPS stability and BYD navigation voice volume (Maps). `BydCar` says whether the head unit is a
   BYD and which DiLink.
-- `maps/microg/` and `maps/android10/` (patches only): MicroG-RE support and Android 10 support (Maps); `maps/MapsCode.kt`
+- `maps/microg/` and `maps/android10/` (patches only): MicroG-RE support (with `GmsCoreNames.kt`, Play services' names) and Android 10 support (Maps); `maps/MapsCode.kt`
   holds what Maps' patches share. In the extension, `maps/MapsSupport` is MicroG-RE support's runtime side. Android 10
   support's code is the separate mapscompat extension in `prebuilt/mapscompat/`.
 - `patchlog/`: Patch log.
 
-Not in folders yet: patches in `files/` (Files by Google) and `music/` (Assistant autoplay; `SpotifyRenamePatch.kt`: Rename Spotify; `SpotifyPlayerAccess.kt`: letting an app into Spotify's player, shared with Live card: Now playing support), Maps' voice and Home/Work
-patches at the top; in the extension, `FilesHide`, `FilesUsb`, `AssistantAutoplay`, `VoiceEngine*` and `SavedPlaces`
+Not in folders yet: patches in `music/` (Assistant autoplay; `SpotifyPlayerAccess.kt`: letting an app into Spotify's player, shared with Live card: Now playing support), Maps' voice and Home/Work
+patches at the top; in the extension, `AssistantAutoplay`, `VoiceEngine*` and `SavedPlaces`
 at the top.

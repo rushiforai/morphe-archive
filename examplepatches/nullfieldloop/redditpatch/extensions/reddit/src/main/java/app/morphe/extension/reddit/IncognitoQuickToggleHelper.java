@@ -36,6 +36,30 @@ public final class IncognitoQuickToggleHelper {
 
     private IncognitoQuickToggleHelper() {}
 
+    /**
+     * Reddit's session event factory (builds InternalSessionEvent for "enter_incognito" and "login"). Its obfuscated
+     * name differs per Reddit build (tko0 in 2649050, elo0 in 2649001); the Quick anonymous toggle patch replaces
+     * this body with the name it found in the APK.
+     */
+    static String sessionEventFactoryClass() {
+        return "tko0";
+    }
+
+    /** The factory's static (String, boolean) builder of the "enter_incognito" event: d in 2649050, b in 2650001. */
+    static String enterIncognitoBuilderName() {
+        return "d";
+    }
+
+    /** The factory's static builder of the "login" event, which switches back to an account. */
+    static String loginBuilderName() {
+        return "e";
+    }
+
+    /** RedditSessionManager's dispatch(InternalSessionEvent) method. */
+    static String sessionDispatchMethodName() {
+        return "D";
+    }
+
     public static void init(Context context) {
         if (context == null) return;
         SharedPreferences sp = context.getApplicationContext()
@@ -186,7 +210,7 @@ public final class IncognitoQuickToggleHelper {
 
     /**
      * Triggers a genuine one-tap Incognito enter/exit via Reddit's RedditSessionManager
-     * (com.reddit.session.h.D(InternalSessionEvent)). When exiting Incognito, switches
+     * (its dispatch(InternalSessionEvent) method). When exiting Incognito, switches
      * directly back to the saved logged-in username instead of logging out.
      */
     public static boolean triggerQuickToggle() {
@@ -210,15 +234,15 @@ public final class IncognitoQuickToggleHelper {
         boolean currentlyIncognito = isIncognitoActive();
         try {
             ClassLoader cl = sessionManager.getClass().getClassLoader();
-            Class<?> eventFactory = Class.forName("tko0", false, cl);
+            Class<?> eventFactory = Class.forName(sessionEventFactoryClass(), false, cl);
             Class<?> eventClass = Class.forName("com.reddit.session.mode.event.InternalSessionEvent", false, cl);
-            Method dispatchEvent = sessionManager.getClass().getMethod("D", eventClass);
+            Method dispatchEvent = sessionManager.getClass().getMethod(sessionDispatchMethodName(), eventClass);
 
             Object event;
             if (!currentlyIncognito) {
                 captureCurrentUsernameIfLoggedIn();
                 IncognitoPersistenceHelper.setUserIncognitoEnabled(true);
-                Method enterBuilder = eventFactory.getMethod("d", String.class, boolean.class);
+                Method enterBuilder = eventFactory.getMethod(enterIncognitoBuilderName(), String.class, boolean.class);
                 event = enterBuilder.invoke(null, null, false);
                 INCOGNITO_ACTIVE.set(true);
             } else {
@@ -228,10 +252,10 @@ public final class IncognitoQuickToggleHelper {
                 }
                 IncognitoPersistenceHelper.markExplicitExit();
                 IncognitoPersistenceHelper.setUserIncognitoEnabled(false);
-                // tko0.e builds InternalSessionEvent("login", username, ...) which switches
+                // The login builder (tko0.e in 2649050) builds InternalSessionEvent("login", username, ...) which switches
                 // cleanly back to the user's logged-in account without signing out.
                 Method switchBuilder = eventFactory.getMethod(
-                    "e",
+                    loginBuilderName(),
                     String.class,
                     String.class,
                     boolean.class,

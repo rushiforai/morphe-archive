@@ -177,8 +177,8 @@ import app.zaxor.patches.locket.widget.widgetProAndEncryptedBackupPatch
 
 @Suppress("unused")
 val locketCoreHubSuitePatch = patch(
-    name = "Locket X0R Core & Aurora Hub",
-    description = "Firebase Release Signature Compatibility + Aurora X0R v5.1 Spatial Glass Hub (222+ languages, Dual When ON/OFF cards, 1-Tap Scenarios & Undo, Safe Mode, Live Hook Health, Crash Flight Recorder & Portable .kxprof Backup).",
+    name = "Locket Core & Aurora Hub",
+    description = "Firebase Release Signature Compatibility + Aurora v5.1 Spatial Glass Hub (222+ languages, Dual When ON/OFF cards, 1-Tap Scenarios & Undo, Safe Mode, Live Hook Health, Crash Flight Recorder & Portable .kxprof Backup).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -206,7 +206,7 @@ val locketUpdatesEmailLoginPatch = patch(
 @Suppress("unused")
 val locketRemoteConfigInspectorPatch = patch(
     name = "Live Remote Config Flag Explorer",
-    description = "Inspects and experiments with live Firebase Remote Config feature flags directly inside Locket X0R Settings.",
+    description = "Inspects and experiments with live Firebase Remote Config feature flags directly inside Locket Aurora Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -1255,7 +1255,7 @@ val locketHomeWidgetRefreshVipPatch = patch(
 
 @Suppress("unused")
 val locketWidgetBlurShortcutsBackupPatch = patch(
-    name = "Widget Privacy Blur, Quick Tiles & .zaxor Backup",
+    name = "Widget Privacy Blur, Quick Tiles & Encrypted Backup",
     description = "Adds tap-to-shuffle & privacy blur on home widgets, Quick Settings tiles, launcher shortcuts, and encrypted .zaxor backup.",
     default = true,
 ) {

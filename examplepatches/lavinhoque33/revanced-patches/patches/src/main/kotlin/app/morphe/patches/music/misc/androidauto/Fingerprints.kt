@@ -11,6 +11,7 @@
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
  * Modified by lavinhoque33, 2026-11-14.
  * Modified by lavinhoque33, 2026-12-02: For You card, Settings tab, startup Home and tab fingerprints.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.music.misc.androidauto
@@ -105,7 +106,7 @@ internal object StockSettingsTemplateFingerprint : Fingerprint(
             name = "getString",
             parameters = listOf("I"),
             returnType = "Ljava/lang/String;",
-            location = MatchAfterWithin(3)
+            location = MatchAfterWithin(6)
         ),
         // The settings controller, which reads the settings and creates the toggle listeners.
         fieldAccess(

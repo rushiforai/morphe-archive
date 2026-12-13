@@ -46,8 +46,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -71,6 +73,8 @@ public final class ChatExporter {
     public static final int MAX_EXPORT_LIMIT = 5000;
     public static final long MAX_ZIP_TOTAL_BYTES = 100L * 1024L * 1024L; // 100 MB safety cap
     public static final int MAX_ZIP_MEDIA_FILES = 300;
+    public static final int MAX_BULK_MEDIA_FILES = 500;
+    private static final long MAX_SINGLE_BULK_FILE_BYTES = 100L * 1024L * 1024L;
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "zaxor-chat-export");
@@ -141,7 +145,7 @@ public final class ChatExporter {
     public static String renderPlainText(String title, List<Record> records) {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         StringBuilder sb = new StringBuilder(Math.max(256, records.size() * 64));
-        sb.append("=== Zalo X0R Offline Chat Export ===\n");
+        sb.append("=== Zalo Aurora Offline Chat Export ===\n");
         sb.append("Conversation: ").append(title == null ? "" : title).append('\n');
         sb.append("Exported: ").append(fmt.format(new Date())).append('\n');
         sb.append("Messages: ").append(records.size()).append("\n\n");
@@ -160,7 +164,7 @@ public final class ChatExporter {
         sb.append("<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\">")
             .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
             .append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';\">")
-            .append("<title>").append(safeTitle).append(" - Zalo X0R Export</title>")
+            .append("<title>").append(safeTitle).append(" - Zalo Aurora Export</title>")
             .append("<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f1115;color:#e8ecf1;}")
             .append(".hdr{position:sticky;top:0;background:#161a22;padding:14px 16px;border-bottom:1px solid #262c38;z-index:2;}")
             .append(".hdr h1{margin:0 0 6px;font-size:16px;}#q{width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid #303846;background:#0f1115;color:#fff;}")
@@ -264,6 +268,69 @@ public final class ChatExporter {
         return "jpg";
     }
 
+    /**
+     * Pure-JVM validator for Bulk Chat Media Downloader: returns the normalized safe file
+     * extension (lowercase, no leading dot) for supported photo/video/audio/document types,
+     * or {@code null} for unsafe/traversal/unsupported paths.
+     */
+    public static String resolveSafeBulkMediaExtension(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty() || rawPath.contains("..")) return null;
+        int slash = Math.max(rawPath.lastIndexOf('/'), rawPath.lastIndexOf('\\'));
+        String name = slash >= 0 ? rawPath.substring(slash + 1) : rawPath;
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0 || dot >= name.length() - 1) return null;
+        String ext = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        switch (ext) {
+            case "jpg": case "jpeg": case "png": case "webp": case "gif":
+            case "mp4": case "mov": case "webm":
+            case "m4a": case "aac": case "mp3": case "ogg": case "opus": case "wav":
+            case "pdf": case "doc": case "docx": case "xls": case "xlsx": case "ppt": case "pptx":
+            case "txt": case "csv": case "zip": case "rar": case "7z":
+                return ext;
+            default:
+                return null;
+        }
+    }
+
+    /** Maps a validated bulk-media extension to a clean MIME type for MediaStore indexing. */
+    public static String mimeForBulkExtension(String ext) {
+        if (ext == null) return "application/octet-stream";
+        switch (ext.toLowerCase(Locale.ROOT)) {
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "png": return "image/png";
+            case "webp": return "image/webp";
+            case "gif": return "image/gif";
+            case "mp4": return "video/mp4";
+            case "mov": return "video/quicktime";
+            case "webm": return "video/webm";
+            case "m4a": case "aac": return "audio/mp4";
+            case "mp3": return "audio/mpeg";
+            case "ogg": case "opus": return "audio/ogg";
+            case "wav": return "audio/wav";
+            case "pdf": return "application/pdf";
+            case "txt": return "text/plain";
+            case "csv": return "text/csv";
+            case "zip": return "application/zip";
+            default: return "application/octet-stream";
+        }
+    }
+
+    /** Returns the canonical Downloads relative subfolder for bulk-saved conversation media. */
+    public static String bulkFolderRelativePath(String chatLabel) {
+        return Environment.DIRECTORY_DOWNLOADS + "/ZaloX0R/" + sanitizeFilename(chatLabel);
+    }
+
+    private static File resolveSafeBulkMediaFile(String rawPath) {
+        if (resolveSafeBulkMediaExtension(rawPath) == null) return null;
+        try {
+            File f = new File(rawPath).getCanonicalFile();
+            if (!f.isFile() || f.length() <= 0L || f.length() > MAX_SINGLE_BULK_FILE_BYTES) return null;
+            return f;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /** Public package-shared read-only local message reader used by {@link ChatPeekPreview} (zero read receipts). */
     public static List<Record> loadRecentRecordsForPeek(Context context, String convId, int limit, boolean vi) throws Exception {
         int clamped = Math.max(1, Math.min(limit, 30));
@@ -309,7 +376,7 @@ public final class ChatExporter {
                 int icon = MessageMenuRegistry.resolveDrawableId(context, "zds_ic_my_documents_line_24", "zds_ic_download_line_24");
                 int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
-                    vi ? "Xuất lịch sử chat (X0R)" : "Export chat history (X0R)",
+                    vi ? "Xuất lịch sử chat (Aurora)" : "Export chat history (Aurora)",
                     vi ? "Lưu ngoại tuyến ra HTML / TXT trong Downloads/ZaloExports"
                         : "Offline HTML or TXT transcript to Downloads/ZaloExports", null));
             }
@@ -375,6 +442,10 @@ public final class ChatExporter {
         addOption(activity, box, darkMode,
             vi ? "Gói ZIP kèm ảnh cục bộ (.zip) — 1000 tin" : "Portable ZIP + Local Photos (.zip) — 1000 msgs",
             () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 2, alreadyAuthorized); });
+        addOption(activity, box, darkMode,
+            vi ? "Tải hàng loạt Ảnh / Video / File vào thư mục riêng (Downloads/ZaloAurora)"
+                : "Bulk save Photos / Videos / Files to folder (Downloads/ZaloAurora)",
+            () -> { dialog.dismiss(); bulkSaveMediaAsync(activity.getApplicationContext(), convId, label, 2000, alreadyAuthorized); });
         addOption(activity, box, darkMode,
             vi ? "Văn bản thuần (.txt) — 1000 tin gần nhất" : "Plain text (.txt) — last 1000 messages",
             () -> { dialog.dismiss(); exportAsync(activity.getApplicationContext(), convId, label, 1000, 0, alreadyAuthorized); });
@@ -500,7 +571,8 @@ public final class ChatExporter {
             String body = (text != null && !text.trim().isEmpty())
                 ? text.trim()
                 : describeNonTextType(msgType, vi);
-            String localPhoto = (msgType == 3 || msgType == 4) ? MessageMenuRegistry.extractLocalMediaPath(m) : null;
+            String localPhoto = (msgType == 3 || msgType == 4 || msgType == 6 || msgType == 19 || msgType == 22)
+                ? MessageMenuRegistry.extractLocalMediaPath(m) : null;
             out.add(new Record(sender, outgoing, ts, body, localPhoto));
         }
         Collections.sort(out, (a, b) -> Long.compare(a.timestamp, b.timestamp));
@@ -516,6 +588,115 @@ public final class ChatExporter {
             case 19: return vi ? "[Video]" : "[Video]";
             case 22: return vi ? "[Tệp đính kèm]" : "[File attachment]";
             default: return vi ? "[Đa phương tiện / Hệ thống]" : "[Media / System message]";
+        }
+    }
+
+    /**
+     * Bulk Chat Media Downloader: scans local cached media from the conversation store and copies
+     * individual ready-to-view photos, videos, voice notes, and documents into
+     * {@code Downloads/ZaloX0R/<SanitizedContactName>/}.
+     */
+    private static void bulkSaveMediaAsync(Context appContext, String convId, String label, int limit, boolean alreadyAuthorized) {
+        if (!alreadyAuthorized && BiometricLock.locksChats(appContext) && BiometricLock.isChatLocked(appContext, convId)) {
+            return;
+        }
+        boolean vi = ZaloEnv.isVietnamese(Patch.OFFLINE_CHAT_EXPORTER, appContext);
+        Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> Toast.makeText(appContext,
+            vi ? "Đang quét & lưu toàn bộ ảnh/video/file cục bộ..." : "Scanning & saving cached chat media...",
+            Toast.LENGTH_SHORT).show());
+        IO_EXECUTOR.execute(() -> {
+            try {
+                int clamped = Math.max(1, Math.min(limit, MAX_EXPORT_LIMIT));
+                List<Record> records = loadRecordsFromZaloStore(appContext, convId, clamped, vi);
+                String folderName = sanitizeFilename(label);
+                String relDir = Environment.DIRECTORY_DOWNLOADS + "/ZaloX0R/" + folderName;
+                Set<String> seenCanonical = new HashSet<>();
+                int savedCount = 0;
+                int index = 0;
+                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                for (Record r : records) {
+                    if (r == null || r.localPhotoPath == null || r.localPhotoPath.isEmpty()) continue;
+                    String ext = resolveSafeBulkMediaExtension(r.localPhotoPath);
+                    if (ext == null) continue;
+                    File src = resolveSafeBulkMediaFile(r.localPhotoPath);
+                    if (src == null) continue;
+                    String canon = src.getAbsolutePath();
+                    if (!seenCanonical.add(canon)) continue;
+                    index++;
+                    String outName = String.format(Locale.US, "Zalo_%s_%04d.%s", stamp, index, ext);
+                    if (copyFileToDownloadsSubfolder(appContext, src, relDir, outName, mimeForBulkExtension(ext))) {
+                        savedCount++;
+                    }
+                    if (savedCount >= MAX_BULK_MEDIA_FILES) break;
+                }
+                final int totalSaved = savedCount;
+                if (totalSaved > 0) Hits.offlineChatExporter();
+                main.post(() -> Toast.makeText(appContext,
+                    totalSaved > 0
+                        ? (vi ? "Đã lưu " + totalSaved + " tệp → Downloads/ZaloX0R/" + folderName
+                            : "Saved " + totalSaved + " files → Downloads/ZaloX0R/" + folderName)
+                        : (vi ? "Không tìm thấy ảnh/video/file đã tải cục bộ trong hội thoại này"
+                            : "No locally cached photos/videos/files found in this chat"),
+                    Toast.LENGTH_LONG).show());
+            } catch (Throwable failure) {
+                ZaxorLog.e(Patch.OFFLINE_CHAT_EXPORTER, TAG, "bulk media save failed", failure);
+                main.post(() -> Toast.makeText(appContext,
+                    vi ? "Tải hàng loạt thất bại: " + failure.getClass().getSimpleName()
+                        : "Bulk media save failed: " + failure.getClass().getSimpleName(),
+                    Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private static boolean copyFileToDownloadsSubfolder(Context context, File src, String relDir, String fileName, String mime) {
+        try {
+            byte[] buf = new byte[16384];
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = context.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relDir);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                boolean ok = false;
+                try (FileInputStream in = new FileInputStream(src); OutputStream out = cr.openOutputStream(uri)) {
+                    if (out != null) {
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                        }
+                        ok = true;
+                    }
+                } finally {
+                    if (ok) {
+                        ContentValues done = new ContentValues();
+                        done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        cr.update(uri, done, null, null);
+                    } else {
+                        cr.delete(uri, null, null);
+                    }
+                }
+                return ok;
+            }
+            String sub = relDir.startsWith(Environment.DIRECTORY_DOWNLOADS + "/")
+                ? relDir.substring((Environment.DIRECTORY_DOWNLOADS + "/").length())
+                : "ZaloX0R";
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub);
+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
+            File outFile = new File(dir, fileName);
+            try (FileInputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(outFile)) {
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            }
+            return outFile.isFile() && outFile.length() > 0L;
+        } catch (Exception failure) {
+            ZaxorLog.swallowedOnce(Patch.OFFLINE_CHAT_EXPORTER, TAG, "bulk media file copy failed", failure);
+            return false;
         }
     }
 

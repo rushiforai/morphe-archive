@@ -109,7 +109,7 @@ public class SettingPicturesTest {
      */
     @Test public void theNewerVisualSwitchesHavePictures() {
         for (BooleanSetting setting : new BooleanSetting[] {Settings.HIDE_JOIN_BUTTONS, Settings.HIDE_BLOG_HEADER_IMAGES,
-                Settings.HIDE_SIDE_MENU, Settings.UNFOLD_LONG_TEXT}) {
+                Settings.HIDE_SIDE_MENU, Settings.UNFOLD_LONG_TEXT, Settings.HIDE_FOR_YOU_TAB}) {
             assertTrue(setting.key + " has no picture", SettingPictures.has(setting.key));
             AlertDialog sheet = DescriptionInfo.show(activity(), "Title", DESCRIPTION, setting.key);
             assertTrue(setting.key + ": no picture in its sheet", DescriptionInfo.picture(sheet) instanceof PicturePair);

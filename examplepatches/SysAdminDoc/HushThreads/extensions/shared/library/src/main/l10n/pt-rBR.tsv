@@ -268,6 +268,20 @@ Smallest	A menor
 Video file name	Nome do arquivo de vídeo
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Os vídeos serão nomeados como %1$s. As fotos sempre recebem o nome %2$s seguido da data e da hora.
 Videos go to %1$s and photos to %2$s.	Os vídeos vão para %1$s e as fotos para %2$s.
+Save the author with a video	Salvar o autor com o vídeo
+Save the post's text with a video	Salvar o texto da publicação com o vídeo
+Saving a video also writes the poster's username into a text file.	Ao salvar um vídeo, o nome de usuário de quem o publicou também é gravado em um arquivo de texto.
+Saving a video also writes the post's text and caption into a text file.	Ao salvar um vídeo, o texto e a legenda da publicação também são gravados em um arquivo de texto.
+The text file goes to %1$s and takes the video's name.	O arquivo de texto vai para %1$s e recebe o nome do vídeo.
+Save replies with a video	Salvar as respostas com o vídeo
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	Ao salvar um vídeo, as respostas que o Threads já carregou também são gravadas em um arquivo de texto. Abra a publicação antes de salvá-la, para que as respostas sejam carregadas.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	Precisa de %1$s, que não está nesta build. Faça o patch de novo com ele selecionado para salvar as respostas.
+Maximum replies	Máximo de respostas
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	O arquivo de texto lista no máximo %1$s das respostas que o Threads já carregou, na ordem do Threads.
+Reply depth	Profundidade das respostas
+Replies to the post only	Só as respostas à publicação
+Only replies to the post go in the text file.	Só as respostas à publicação vão para o arquivo de texto.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	As respostas à publicação e as que estão abaixo delas até o nível %1$s. As respostas de uma resposta só aparecem se você a abriu no Threads.
 Version code raised	Código de versão aumentado
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	O número da versão está no máximo que o Android permite, então o Google Play não oferece as atualizações da Meta sobre esta versão. O Threads continua vendo sua versão real. Para voltar ao Threads original, desinstale este primeiro, o que apaga os dados do Threads neste celular. As próximas versões do HushThreads também precisam de Change version code, ou não serão instaladas sobre esta.
 the raised version code	o código de versão aumentado
@@ -418,6 +432,9 @@ Hide interest prompts	Ocultar perguntas de interesse
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Remove os cards que perguntam se você tem interesse em um post ou se os resultados da pesquisa foram relevantes. Nada é respondido por você.
 Hide the Activity badge	Ocultar o selo de Atividade
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Tira o ponto vermelho ou o número da aba Atividade, para que novas respostas e curtidas não mostrem um selo. As mensagens mantêm o delas. Reinicie o Threads para ver a mudança.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	Ocultar pedidos de notificações
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	O Threads para de pedir que você ative as notificações, na Atividade e nas suas mensagens. Suas configurações de notificação ficam como estão.
 Floating tab bar	Barra de abas flutuante
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	A barra de abas flutua sobre o seu feed como uma barra arredondada e translúcida, com a aba em que você está destacada. Ela some quando você rola para baixo e volta quando você rola para cima. Reinicie o Threads para ver a mudança.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.

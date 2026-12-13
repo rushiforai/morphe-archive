@@ -102,6 +102,7 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_INSTAGRAM_BUTTON, "Hide the Instagram button");
         ROW_TITLES.put(PatchFamily.HIDE_CREATE_GROUP_BUTTON, "Hide the Create group button");
         ROW_TITLES.put(PatchFamily.HIDE_ACTIVITY_BADGE, "Hide the Activity badge");
+        ROW_TITLES.put(PatchFamily.HIDE_NOTIFICATION_PROMPTS, "Hide notification prompts");
         ROW_TITLES.put(PatchFamily.FLOATING_TAB_BAR, "Floating tab bar");
         ROW_TITLES.put(PatchFamily.HIDE_INTEREST_PROMPTS, "Hide interest prompts");
         ROW_TITLES.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, "Hide ghost post bubbles");
@@ -237,6 +238,7 @@ public class HushThreadsPreferenceFragmentTest {
                         || build.contains(PatchFamily.CUSTOM_FONT) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
                         || build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)
                         || build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)
+                        || build.contains(PatchFamily.HIDE_NOTIFICATION_PROMPTS)
                         || build.contains(PatchFamily.FLOATING_TAB_BAR)
                         || build.contains(PatchFamily.HIDE_GHOST_POST_BUBBLES)
                         || build.contains(PatchFamily.FULL_SIZE_PROFILE_PICTURES)) {
@@ -367,6 +369,12 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Takes the red dot or number off the Activity tab, so new replies and likes don't show a "
                 + "badge. Messages keep theirs. Restart Threads to see the change.",
                     String.valueOf(page.findPreference(Settings.HIDE_ACTIVITY_BADGE.key).getSummary()));
+            // Read each time Threads decides on a prompt, so its summary carries no restart line.
+            assertEquals("Hide notification prompts",
+                    String.valueOf(page.findPreference(Settings.HIDE_NOTIFICATION_PROMPTS.key).getTitle()));
+            assertEquals("Threads stops asking you to turn on notifications, in Activity and in your messages. "
+                + "Your notification settings stay as they are.",
+                    String.valueOf(page.findPreference(Settings.HIDE_NOTIFICATION_PROMPTS.key).getSummary()));
             assertEquals("Floating tab bar",
                     String.valueOf(page.findPreference(Settings.FLOATING_TAB_BAR.key).getTitle()));
             assertEquals("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on "
@@ -433,7 +441,7 @@ public class HushThreadsPreferenceFragmentTest {
             // Floating tab bar, Hide ghost post bubbles,
             // Disable swipe to Search, Show exact post times, Full size profile pictures, the post
             // buttons and Don't save recent searches, which came after, Play videos once, Remove
-            // location from photos and Hold to repost.
+            // location from photos, Hold to repost and Hide notification prompts.
             for (BooleanSetting setting : Arrays.asList(Settings.BLOCK_RETURN_REFRESH, Settings.DISABLE_VIDEO_AUTOPLAY,
                     Settings.DISABLE_VIDEO_LOOPING,
                     Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.STRIP_PHOTO_METADATA,
@@ -443,7 +451,7 @@ public class HushThreadsPreferenceFragmentTest {
                     Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES, Settings.DISABLE_SWIPE_TO_SEARCH,
                     Settings.EXACT_POST_TIMES, Settings.FULL_SIZE_PROFILE_PICTURES, Settings.HIDE_LIKE_BUTTON,
                     Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON, Settings.HIDE_SHARE_BUTTON,
-                    Settings.HIDE_SAVE_BUTTON, Settings.HOLD_TO_REPOST)) {
+                    Settings.HIDE_SAVE_BUTTON, Settings.HOLD_TO_REPOST, Settings.HIDE_NOTIFICATION_PROMPTS)) {
                 assertFalse(setting.key, ((SwitchPreference) page.findPreference(setting.key)).isChecked());
             }
             // The time limit holds until someone lifts it.

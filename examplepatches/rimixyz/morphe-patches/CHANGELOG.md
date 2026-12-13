@@ -1,3 +1,17 @@
+# 🚀 v1.15.0 (2026-12-12)
+
+## ✨ New Features
+
+- 📱 **Action Notch** `v1.7.3` — Unlock Pro & disable PairIP license check
+- 🔋 **AmpereFlow** `v2.3.4` — Unlock Pro, remove ads & disable PairIP license check
+- 🩸 **Period Calendar** `v1.80.371` — Unlock premium & remove ads
+- 🌙 **Sleep Cycle** `v4.26.48` — Unlock premium
+- 🏝️ **TheNotch** `v0.1.52` — Unlock Pro and disable PairIP license check
+
+---
+
+🔗 **Full Changelog:** [`v1.14.0...v1.15.0`](https://github.com/rimixyz/morphe-patches/compare/v1.14.0...v1.15.0)
+
 # 🚀 v1.14.0 (2026-12-11)
 
 ## ✨ New Features

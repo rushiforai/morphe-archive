@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * BetterPlayer accepts a VAST tag through the "attachAds" platform-channel
@@ -22,10 +23,10 @@ internal object BetterPlayerAttachAdsFingerprint : Fingerprint(
 /**
  * IMA AdsLoader.requestAds implementation used by the interactive_media_ads
  * Flutter plugin. It is called from the Pigeon handler, which catches the
- * "yr1" platform exception and returns it to Dart.
+ * "wr1" platform exception and returns it to Dart.
  */
 internal object ImaAdsLoaderRequestAdsFingerprint : Fingerprint(
-    definingClass = "Lfz5;",
+    definingClass = "Lez5;",
     name = "c",
     parameters = listOf("Lt8;"),
     returnType = "V",
@@ -44,9 +45,9 @@ internal object ImaAdsLoaderRequestAdsFingerprint : Fingerprint(
  * IMA AdsLoader.requestStreamAds implementation for live streams.
  */
 internal object ImaAdsLoaderRequestStreamAdsFingerprint : Fingerprint(
-    definingClass = "Lfz5;",
+    definingClass = "Lez5;",
     name = "d",
-    parameters = listOf("Lhj4;"),
+    parameters = listOf("Lgj4;"),
     returnType = "Ljava/lang/String;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, _ ->
@@ -67,7 +68,7 @@ internal object ImaAdsLoaderRequestStreamAdsFingerprint : Fingerprint(
  * even when Dart explicitly enables them.
  */
 internal object FirebaseCollectionToggleFingerprint : Fingerprint(
-    definingClass = "Lcs1;",
+    definingClass = "Las1;",
     name = "run",
     parameters = emptyList(),
     returnType = "V",
@@ -76,7 +77,7 @@ internal object FirebaseCollectionToggleFingerprint : Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
                 (instruction.reference as? FieldReference)?.let { reference ->
-                    reference.definingClass == "Lcs1;" &&
+                    reference.definingClass == "Las1;" &&
                         reference.name == "I" &&
                         reference.type == "Z"
                 } == true
@@ -142,4 +143,57 @@ internal object MainFlutterActivityOnResumeFingerprint : Fingerprint(
     name = "onResume",
     parameters = emptyList(),
     returnType = "V"
+)
+
+/**
+ * package_info_plus plugin, obfuscated to Lsg3; in 12.12.10. Its onMethodCall
+ * "getAll" branch builds the result map Dart reads as PackageInfo: "version"
+ * from PackageInfo.versionName and "buildNumber" from getLongVersionCode() /
+ * versionCode, then hands the map to MethodChannel.Result.success. The string
+ * literals pin this method even though the class name is obfuscated.
+ */
+internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
+    definingClass = "Lsg3;",
+    name = "onMethodCall",
+    parameters = listOf(
+        "Lio/flutter/plugin/common/MethodCall;",
+        "Lio/flutter/plugin/common/MethodChannel\$Result;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val strings = method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+        }
+        strings != null && "getAll" in strings && "version" in strings && "buildNumber" in strings
+    }
+)
+
+/**
+ * The single producer of the signing-certificate SHA-1 digest in 12.12.10
+ * (GMS/Firebase common util, obfuscated to Lx25;). Every consumer (Firebase
+ * Installations, Remote Config fetch, FCM, Firebase Auth) reads the digest
+ * from this method and hex-encodes it into the X-Android-Cert header, so
+ * replacing its result covers all of them. Pinned by the "SHA1" digest
+ * algorithm literal and the PackageInfo.signatures field read.
+ */
+internal object FirebaseCertDigestFingerprint : Fingerprint(
+    definingClass = "Lx25;",
+    name = "c",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "[B",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        val hasSha1Literal = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "SHA1"
+        } == true
+        val readsSignatures = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
+                    reference.name == "signatures"
+            } == true
+        } == true
+        hasSha1Literal && readsSignatures
+    }
 )

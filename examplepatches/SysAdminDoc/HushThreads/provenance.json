@@ -455,6 +455,17 @@
     },
     {
       "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/notifications/NotificationPrompts.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/notifications/HideNotificationPromptsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide notification prompts: Activity's check and the pacing filter of Threads' notification promotions hand the reachability pacer's answer to the extension right before Threads acts on it, and while the switch is on a yes becomes a no. Found by reading Threads' reachability pacer, its Activity check and its promotion filter in 458, with no outside code."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/profile/ProfileSuggestions.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/ads/ProfileSuggestedUsers.kt"
       ],
@@ -814,6 +825,7 @@
       "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/MediaConnection.java",
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/PostSave.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/PostTextFile.java",
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/SaveMediaRow.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/download/SaveMediaPatch.kt",
         "patches/src/main/kotlin/app/morphe/patches/threads/download/TreeModels.kt"

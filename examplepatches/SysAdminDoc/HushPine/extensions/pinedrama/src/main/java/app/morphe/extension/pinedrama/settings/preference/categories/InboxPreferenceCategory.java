@@ -11,10 +11,8 @@ import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.inbox.AutoStreak;
-import app.morphe.extension.pinedrama.inbox.KeepUnsent;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
-import app.morphe.extension.pinedrama.settings.preference.ClearKeptMessagesPreference;
 import app.morphe.extension.pinedrama.settings.preference.ClockTimePreference;
 import app.morphe.extension.pinedrama.settings.preference.InputTextPreference;
 import app.morphe.extension.pinedrama.settings.preference.SectionHeadingPreference;
@@ -36,8 +34,7 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.expandActivityListEnabled
                 || SettingsStatus.notificationControlsEnabled
                 || SettingsStatus.suggestedVideoPushBlockEnabled
-                || SettingsStatus.autoStreakEnabled
-                || SettingsStatus.keepUnsentEnabled;
+                || SettingsStatus.autoStreakEnabled;
     }
 
     @Override
@@ -181,9 +178,6 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     Settings.TURN_OFF_CHAT_SWIPE_REPLY
             ));
         }
-        if (SettingsStatus.keepUnsentEnabled) {
-            addKeepUnsentRows(context);
-        }
         if (SettingsStatus.notificationControlsEnabled || SettingsStatus.expandActivityListEnabled
                 || SettingsStatus.suggestedVideoPushBlockEnabled) {
             addPreference(new SectionHeadingPreference(context, "Controls"));
@@ -237,28 +231,6 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
         if (SettingsStatus.autoStreakEnabled) {
             addStreakRows(context);
         }
-    }
-
-    private void addKeepUnsentRows(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Unsent messages"));
-        TogglePreference keep = new TogglePreference(
-                context,
-                "Keep unsent messages",
-                "When someone unsends a message, it stays in your chat instead of disappearing. "
-                        + "Messages you unsend yourself are still removed.",
-                Settings.KEEP_UNSENT_MESSAGES
-        );
-        Runnable refresh = () -> keep.showExtraLine(KeepUnsent.statusLine());
-        refresh.run();
-        addPreference(keep);
-        addPreference(new TogglePreference(
-                context,
-                "Mark kept messages",
-                "Adds (unsent) after the text of a message that was kept, so you can tell it apart "
-                        + "from the rest.",
-                Settings.MARK_KEPT_UNSENT_MESSAGES
-        ));
-        addPreference(new ClearKeptMessagesPreference(context, refresh));
     }
 
     private void addStreakRows(Context context) {

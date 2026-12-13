@@ -401,7 +401,7 @@ public final class MapsLocalPlacesVault {
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
         StringBuilder sb = new StringBuilder(512);
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<gpx version=\"1.1\" creator=\"KazeXor Maps X0R\">\n  <trk>\n    <name>Local Visit Timeline</name>\n    <trkseg>\n");
+        sb.append("<gpx version=\"1.1\" creator=\"Maps Aurora\">\n  <trk>\n    <name>Local Visit Timeline</name>\n    <trkseg>\n");
         if (visits != null) {
             for (VisitEntry v : visits) {
                 if (v == null || !isValidCoord(v.lat, v.lng)) continue;

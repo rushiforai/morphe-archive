@@ -6,6 +6,8 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.video.playback
@@ -144,13 +146,13 @@ internal object QualityFormatsFeatureFlagFingerprint : Fingerprint(
  * if the parameter is true.
  */
 internal object PlaybackControllerSetVideoFormatsFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;",
     accessFlags = listOf(AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf("Z"),
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
             type = "Lcom/google/android/libraries/youtube/media/interfaces/PlaybackController;"
         ),
         opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
@@ -167,7 +169,6 @@ internal object PlaybackControllerSetVideoFormatsFingerprint : Fingerprint(
  * if the boolean parameter is true.
  */
 internal object AsyncMediaFetchControllerSetVideoFormatsFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/AsyncMediaFetchControllerWrapper;",
     returnType = "V",
     parameters = listOf("L", "Z"),
     filters = listOf(

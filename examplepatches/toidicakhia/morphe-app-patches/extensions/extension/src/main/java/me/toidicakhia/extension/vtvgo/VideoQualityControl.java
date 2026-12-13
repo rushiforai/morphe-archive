@@ -91,6 +91,9 @@ public final class VideoQualityControl {
             }
             installTouchCallback(activity);
             keepSemanticsAlive(activity);
+            if (dismissPrompts) {
+                maybeDismissPrompts(activity);
+            }
             HANDLER.postDelayed(this, 1000);
         }
     };
@@ -119,6 +122,18 @@ public final class VideoQualityControl {
     private static int dismissAttempts;
     private static boolean loginPrompt;
     private static boolean premiumPrompt;
+
+    private static volatile boolean dismissPrompts;
+    private static final Rect errorDismiss = new Rect();
+    private static boolean errorPopover;
+    private static final Rect modalClose = new Rect();
+    private static final Rect modalBounds = new Rect();
+    private static boolean modalPresent;
+    private static final Rect lastDismissedModal = new Rect();
+    private static long lastModalDismissAt;
+    private static long lastPromptDismissAt;
+    private static final long PROMPT_DISMISS_THROTTLE_MS = 2500;
+    private static final long MODAL_REDISMISS_QUIET_MS = 10000;
 
     private VideoQualityControl() {
     }
@@ -150,17 +165,21 @@ public final class VideoQualityControl {
      * untouched, so every row keeps behaving the way it did before the patch.
      * Only "Tự động" (no limits at all) needs a decision, because an upgraded
      * VTV live stream would otherwise settle on its highest rendition. It stays
-     * capped at 720p until the FullHD row is chosen.
+     * capped at 720p until the FullHD row is chosen. VOD shares the automatic
+     * rule (explicit VOD picks pass through): when the on-demand master
+     * carries a 1080p rendition, the FullHD tap can pin it the same way.
      */
     public static int[] resolve(Object player, int width, int height, int bitrate) {
         boolean unconstrained = width == 0 && height == 0 && bitrate == 0;
         boolean auto = unconstrained || recentlyPickedAuto();
         boolean live = isLive(player);
-        if (!live) {
-            return new int[]{width, height, bitrate};
-        }
         if (!auto) {
-            applyCap(player, width, height);
+            // Explicit picks keep passing through untouched for VOD. Live
+            // picks additionally pin the track group, because media3 keeps
+            // renditions above the requested maximum eligible there.
+            if (live) {
+                applyCap(player, width, height);
+            }
             return new int[]{width, height, bitrate};
         }
         // The app follows the "Tự động" selection with the size of the row it
@@ -192,6 +211,82 @@ public final class VideoQualityControl {
             enableSemantics(activity);
             HANDLER.postDelayed(KEEP_CALLBACK, 1000);
         });
+    }
+
+    /**
+     * Starts the heartbeat in prompt-dismissal mode: the Hide upgrade prompts
+     * patch calls this from onResume. Sticky — once enabled it stays enabled
+     * for the process, matching install() being called from the same hook.
+     */
+    public static void installDismissal(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        dismissPrompts = true;
+        activityRef = new WeakReference<>(activity);
+        semanticsBridge = null;
+        lastSemanticsAttempt = 0;
+        HANDLER.removeCallbacks(KEEP_CALLBACK);
+        HANDLER.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            installTouchCallback(activity);
+            enableSemantics(activity);
+            HANDLER.postDelayed(KEEP_CALLBACK, 1000);
+        });
+    }
+
+    /**
+     * Dismisses premium/login upgrade sheets (by their own labelled dismiss
+     * button, or Back when there is none) and centred popup dialogs (by an
+     * unlabelled close icon in the dialog's top-right corner, or a labelled
+     * close button inside the dialog). Server-side entitlements are not
+     * affected — this only closes the sheet.
+     */
+    private static void maybeDismissPrompts(Activity activity) {
+        readNodes(activity);
+        long now = SystemClock.elapsedRealtime();
+        boolean prompt = loginPrompt || premiumPrompt;
+        Rect target = null;
+        boolean fromModal = false;
+        if (prompt) {
+            target = upsellDismiss.isEmpty() ? null : upsellDismiss;
+        } else if (errorPopover && !errorDismiss.isEmpty()) {
+            // Error popovers (e.g. catch-up window expired) are bottom-anchored
+            // cards, outside the centred-modal heuristic above.
+            target = errorDismiss;
+        } else if (modalPresent) {
+            fromModal = true;
+            if (!modalClose.isEmpty()) {
+                target = modalClose;
+            } else if (!upsellDismiss.isEmpty()
+                && modalBounds.contains(upsellDismiss.centerX(), upsellDismiss.centerY())) {
+                target = upsellDismiss;
+            }
+        }
+        if (target != null) {
+            if (fromModal && modalBounds.equals(lastDismissedModal)
+                && now - lastModalDismissAt < MODAL_REDISMISS_QUIET_MS) {
+                return;
+            }
+            if (now - lastPromptDismissAt < PROMPT_DISMISS_THROTTLE_MS) {
+                return;
+            }
+            lastPromptDismissAt = now;
+            if (fromModal) {
+                lastDismissedModal.set(modalBounds);
+                lastModalDismissAt = now;
+            }
+            tap(activity, target.centerX(), target.centerY());
+            return;
+        }
+        // Back only closes a floating dialog. A full-screen login page can
+        // mention the same prompt texts and must stay reachable.
+        if (prompt && modalPresent && now - lastPromptDismissAt >= PROMPT_DISMISS_THROTTLE_MS) {
+            lastPromptDismissAt = now;
+            sendBack(activity);
+        }
     }
 
     private static void markLive(Object player) {
@@ -587,6 +682,11 @@ public final class VideoQualityControl {
         upsellDismiss.setEmpty();
         loginPrompt = false;
         premiumPrompt = false;
+        modalClose.setEmpty();
+        modalPresent = false;
+        modalBounds.setEmpty();
+        errorDismiss.setEmpty();
+        errorPopover = false;
         ensureSemantics(activity);
         if (semanticsBridge == null) {
             return;
@@ -600,6 +700,13 @@ public final class VideoQualityControl {
             Method create = semanticsBridge.getClass().getMethod(
                 "createAccessibilityNodeInfo", int.class
             );
+            android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+            int screenW = metrics.widthPixels;
+            int screenH = metrics.heightPixels;
+            int screenArea = screenW * screenH;
+            Rect largestModal = new Rect();
+            int largestModalArea = 0;
+            List<Rect> unlabeledClickables = new ArrayList<>();
             Rect rect = new Rect();
             for (Object key : nodes.keySet()) {
                 AccessibilityNodeInfo node = null;
@@ -610,7 +717,28 @@ public final class VideoQualityControl {
                     if (node == null) {
                         continue;
                     }
+                    node.getBoundsInScreen(rect);
+                    // Track centred floating dialogs (margins on all sides,
+                    // containing the screen centre) for popup dismissal.
+                    // Edge-to-edge containers (player, settings, drawer)
+                    // are excluded so their corner controls are never tapped.
+                    if (screenArea > 0 && !rect.isEmpty()) {
+                        int area = rect.width() * rect.height();
+                        boolean touchesEdge = rect.left <= screenW * 3 / 100
+                            || rect.top <= screenH * 3 / 100
+                            || rect.right >= screenW * 97 / 100
+                            || rect.bottom >= screenH * 97 / 100;
+                        if (!touchesEdge
+                            && rect.contains(screenW / 2, screenH / 2)
+                            && area > largestModalArea) {
+                            largestModalArea = area;
+                            largestModal.set(rect);
+                        }
+                    }
                     String text = labelOf(node);
+                    if (node.isClickable() && (text == null || text.isEmpty())) {
+                        unlabeledClickables.add(new Rect(rect));
+                    }
                     if (text == null) {
                         continue;
                     }
@@ -633,6 +761,12 @@ public final class VideoQualityControl {
                         || text.equals("Close")) {
                         upsellDismiss.set(rect);
                     }
+                    if (text.contains("ErrorPopoverDialog")) {
+                        errorPopover = true;
+                    }
+                    if (text.equals("Đã hiểu")) {
+                        errorDismiss.set(rect);
+                    }
                     if (!node.isClickable()) {
                         continue;
                     }
@@ -648,6 +782,21 @@ public final class VideoQualityControl {
                 } finally {
                     if (node != null) {
                         node.recycle();
+                    }
+                }
+            }
+            if (screenArea > 0
+                && largestModalArea > screenArea / 6
+                && largestModalArea < screenArea * 9 / 10) {
+                modalPresent = true;
+                modalBounds.set(largestModal);
+                for (Rect candidate : unlabeledClickables) {
+                    if (candidate.width() <= 180 && candidate.height() <= 180
+                        && candidate.centerX() > largestModal.left + largestModal.width() * 2 / 3
+                        && candidate.centerY() < largestModal.top + largestModal.height() / 4
+                        && largestModal.contains(candidate.centerX(), candidate.centerY())) {
+                        modalClose.set(candidate);
+                        break;
                     }
                 }
             }

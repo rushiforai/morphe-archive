@@ -21,7 +21,7 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * 2.4.0 only ships `firebase_crashlytics_collection_enabled=false`; everything else is added.
+ * 2.4.1 only ships `firebase_crashlytics_collection_enabled=false`; everything else is added.
  * Google Analytics for Firebase is initialised on every start by `FirebaseInitProvider` ->
  * `AnalyticsConnectorRegistrar`, and it reports `first_open`, `session_start`,
  * `user_engagement`, screen views and the advertising ID by itself, whatever the app logs
@@ -60,7 +60,7 @@ private val PERMISSIONS_TO_REMOVE = listOf(
 /**
  * Google Analytics' upload paths and the Firebase Sessions lifecycle service.
  *
- * They are disabled rather than removed so the manifest stays valid. 2.4.0 already declares
+ * They are disabled rather than removed so the manifest stays valid. 2.4.1 already declares
  * `SessionLifecycleService` with `android:enabled="false"`; setting the flag again is harmless
  * and keeps a future build that re-enables it from starting it.
  */
@@ -165,7 +165,7 @@ internal val trackingManifestPatch = patch(
  *
  * ### What the app actually reports
  *
- * 2.4.0 has no ad SDK and no Amplitude, Sentry, Segment, AppsFlyer, Datadog, Facebook or
+ * 2.4.1 has no ad SDK and no Amplitude, Sentry, Segment, AppsFlyer, Datadog, Facebook or
  * OneSignal SDK. The telemetry is Google's:
  *
  * - **Google Analytics for Firebase** — no app code calls `FirebaseAnalytics`; the SDK is

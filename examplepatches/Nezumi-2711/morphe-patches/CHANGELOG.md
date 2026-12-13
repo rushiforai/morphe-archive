@@ -1,3 +1,21 @@
+## [2.0.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.12.0-dev.1...v2.0.0-dev.1) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* **Zalo:** the "Conversation folders" patch is removed and merged
+into "Conversation labels"; local folders become server-synced labels.
+
+### ✨ New Features
+
+* **Zalo:** pick media from a chosen gallery app ([6448165](https://github.com/Nezumi-2711/morphe-patches/commit/64481657966fc3cc9cbf260d1fab3f2d65d05c2a)), closes [#90](https://github.com/Nezumi-2711/morphe-patches/issues/90)
+* **Zalo:** replace conversation folders with Zalo's conversation labels ([0f121e9](https://github.com/Nezumi-2711/morphe-patches/commit/0f121e9f7dbf4d825db367a93185c540705106da)), closes [#89](https://github.com/Nezumi-2711/morphe-patches/issues/89)
+* **Zalo:** use Hugeicons in Nezumi's Settings ([96c464b](https://github.com/Nezumi-2711/morphe-patches/commit/96c464b777234ac5ca6fda1a83b234e8113e5378))
+
+### 🐛 Bug Fixes
+
+* **Zalo:** keep the chat picker's action bar above the Modern UI header ([4b6227a](https://github.com/Nezumi-2711/morphe-patches/commit/4b6227ae2cae5aa79e7117560a44b2afd5ed12b6))
+* **Zalo:** remove glass header option ([91cb198](https://github.com/Nezumi-2711/morphe-patches/commit/91cb198d94a964e630971f0fa49af62e128ac3cb))
+
 ## [1.12.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-12)
 
 ### ✨ New Features

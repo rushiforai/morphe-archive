@@ -45,6 +45,29 @@ private const val SEND_KIND_READ = "sget-object v0, LX/5GM;->A0x:LX/5GM;"
 private const val RESULT_SEND_CALL = "invoke-virtual {v4, v0, v1}, $RESULT_SEND"
 private const val DATA_CHECK = "if-nez v11, :message"
 
+/** 590's Redex string table the result reads the extra's name from, cut down to two names under 0x2e6 and 0x2e7. */
+private const val EXTRA_NAMES = "LX/8Uu;->A00(I)Ljava/lang/String;"
+
+private fun extraNames() = fixtureClass("LX/8Uu;", listOf(fixtureMethod(EXTRA_NAMES, """
+    packed-switch p0, :keys
+    const-string v0, ""
+    return-object v0
+    :media
+    const-string v0, "extra_media"
+    return-object v0
+    :message
+    const-string v0, "extra_message"
+    return-object v0
+    :keys
+    .packed-switch 0x2e6
+        :media
+        :message
+    .end packed-switch
+""".trimIndent(), 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+
+/** The extra's name as 590 loads it: the key, the table lookup and its move-result, into the same register. */
+private fun tableKey(key: Int) = "const/16 v0, $key\ninvoke-static {v0}, $EXTRA_NAMES\nmove-result-object v0"
+
 /**
  * The compose fragment's activity result as 588 writes it (12 registers here, p0 is v8 and the intent p3 is v11), cut
  * down to the editor's request: a result with data reads the message out of it and sends it through the fragment's
@@ -159,6 +182,7 @@ private fun List<Instruction>.landing(at: Int) = this[(this[at] as BuilderOffset
 class MediaCaptionResultTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
+        activeStringTables = emptyMap()
     }
 
     private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION_RESULT).map { it.hookId() }.toSet()
@@ -187,6 +211,26 @@ class MediaCaptionResultTest {
         val ranged = mediaCaptionResultMethod(rangeResultBody(14), 24)
         assertEquals(listOf(14, 16, 15), assertNotNull(ranged.validateMediaCaptionResult()).let { listOf(it.fragment, it.message, it.scratch) })
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_RESULT), found(composer(mediaCaptionResultMethod(rangeResultBody(14), 24))))
+    }
+
+    // 590 (LX/6si;->onActivityResult) loads "extra_message" from a Redex string table, and the data check lands on its key.
+    @Test fun aMessageExtraNamedThroughAStringTableIsFoundAndKeepsItsLanding() {
+        assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_RESULT), found(composer(resultChanged(MESSAGE_KEY, tableKey(0x2e7))) + extraNames()))
+        // Another key names another extra, and with no table the key names nothing.
+        assertTrue(found(composer(resultChanged(MESSAGE_KEY, tableKey(0x2e6))) + extraNames()).isEmpty())
+        assertTrue(found(composer(resultChanged(MESSAGE_KEY, tableKey(0x2e7)))).isEmpty())
+        activeStringTables = redexStringTables(listOf(extraNames()))
+        val result = resultChanged(MESSAGE_KEY, tableKey(0x2e7))
+        val before = result.code()
+        val site = assertNotNull(result.validateMediaCaptionResult())
+        assertEquals(listOf(4, 1, 0), listOf(site.fragment, site.message, site.scratch))
+        assertEquals(Opcode.CONST_16, before[site.at - 7].opcode)
+        assertEquals("extra_message", before.tableLookupAt(site.at - 6, activeStringTables))
+        result.injectMediaCaptionResult()
+        val code = result.code()
+        assertEquals(RESULT_KIND_CALL, code[site.at].called())
+        assertTrue(code[site.at + 3] === before[site.at])
+        assertTrue(code.landing(code.indexOfFirst { it.opcode == Opcode.IF_NEZ }) === before[site.at - 7])
     }
 
     // #236: the editor a chat opens from the "Attachment 1 of 1 selected" chip hands the photo back as a result, and the
@@ -320,6 +364,8 @@ class MediaCaptionResultTest {
             activeProfile = controlProfileFor(code)
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            // 590 loads the extra's name from a Redex string table, which findControls reads before the finders run.
+            activeStringTables = redexStringTables(classes)
             val editors = findMediaCaptionEditor(classes, findMediaCaption(classes))
             val results = findMediaCaptionResult(classes, editors)
             assertEquals(activeProfile.hooks.getValue(MEDIA_CAPTION_RESULT), results.map { it.hookId() }.toSet(), code)
@@ -330,8 +376,9 @@ class MediaCaptionResultTest {
             val result = MutableMethod(results.single())
             val before = result.code()
             val site = assertNotNull(result.validateMediaCaptionResult(), code)
-            val key = site.at - 5
-            assertEquals("extra_message", before[key].loaded(), code)
+            // A literal, or (590) a key, its table lookup and the move-result that leaves the name in its register.
+            val key = if (before[site.at - 5].loaded() != null) site.at - 5 else site.at - 7
+            assertEquals("extra_message", before[key].loaded() ?: before.tableLookupAt(key + 1, activeStringTables), code)
             assertEquals(Opcode.CHECK_CAST, before[site.at - 1].opcode, code)
             assertEquals(Opcode.SGET_OBJECT, before[site.at].opcode, code)
             assertEquals((before[site.at] as OneRegisterInstruction).registerA, site.scratch, code)

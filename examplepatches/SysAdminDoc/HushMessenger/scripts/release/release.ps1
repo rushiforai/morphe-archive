@@ -49,11 +49,11 @@ foreach ($name in $fromUser + 'BUILD_QUEUE_PRIORITY', 'MORPHE_SIGNING_KEY', 'GIT
 }
 function Restore-Environment { foreach ($name in $savedEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process') } }
 trap { Restore-Environment; break }
-# A shell started before these were set still finds them.
+# The User values win: a shell opened before a retarget or a tool update still holds the old ones (0.33.0's
+# first gate ran every native test against the 588 fixtures that way). A name with no User value keeps the shell's.
 foreach ($name in $fromUser) {
-    if (-not [Environment]::GetEnvironmentVariable($name, 'Process')) {
-        [Environment]::SetEnvironmentVariable($name, [Environment]::GetEnvironmentVariable($name, 'User'), 'Process')
-    }
+    $userValue = [Environment]::GetEnvironmentVariable($name, 'User')
+    if ($userValue) { [Environment]::SetEnvironmentVariable($name, $userValue, 'Process') }
 }
 if (-not $DesktopJar) { $DesktopJar = $env:HUSHMESSENGER_DESKTOP_JAR }
 if (-not $CompatClasspath) { $CompatClasspath = $env:HUSHMESSENGER_COMPAT_CLASSPATH }

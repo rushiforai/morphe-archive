@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -39,9 +40,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.hushthreads.comments.RepliesForTests;
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.shared.L10nTablesForTests;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -65,6 +68,8 @@ public class PostSaveTest {
     private final CountDownLatch release = new CountDownLatch(1);
     /** What the gallery received, by the row's id. */
     private final Map<Long, ByteArrayOutputStream> files = new HashMap<>();
+    /** What the gallery's Files table received, the text files saved with videos, by the row's id. */
+    private final Map<Long, ByteArrayOutputStream> texts = new HashMap<>();
     private final List<String> paths = new ArrayList<>();
 
     @Before public void setUp() throws Exception {
@@ -78,12 +83,16 @@ public class PostSaveTest {
             }
         };
         gallery = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
-        for (long id = 1; id <= 4; id++) {
+        for (long id = 1; id <= 12; id++) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             files.put(id, bytes);
             Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(id), bytes);
             Shadows.shadowOf(context.getContentResolver()).registerOutputStream(
                     ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), bytes);
+            ByteArrayOutputStream text = new ByteArrayOutputStream();
+            texts.put(id, text);
+            Shadows.shadowOf(context.getContentResolver()).registerOutputStream(
+                    ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id), text);
         }
         SaveLeftovers.forgetSweepForTests();
         PostSave.reader = FAKE;
@@ -100,6 +109,11 @@ public class PostSaveTest {
         MediaSave.policyForTests = null;
         MediaSave.detailsForTests = null;
         Settings.SAVE_MEDIA.resetToDefault();
+        Settings.SAVE_POST_AUTHOR.resetToDefault();
+        Settings.SAVE_POST_TEXT.resetToDefault();
+        Settings.SAVE_POST_REPLIES.resetToDefault();
+        SaveSettings.REPLY_LIMIT.resetToDefault();
+        RepliesForTests.forget();
         PauseForTests.resume();
         Utils.awaitBackgroundTasksForTests();
         SaveLeftovers.forgetSweepForTests();
@@ -373,6 +387,219 @@ public class PostSaveTest {
         assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith("Saved to "));
     }
 
+    /**
+     * A saved video's text file holds what its switches ask for and nothing else: the poster, the
+     * post's text, and its caption when it says something the text doesn't. With both off there's
+     * no file. Each save writes its own, in Documents under the save folder's name, named like the
+     * video it went with.
+     */
+    @Test public void aSavedVideosTextFileHoldsWhatTheSwitchesAskFor() throws Exception {
+        Post post = video("4101_77", "/told.mp4");
+        post.owner = "poster";
+        post.text = "Look at this";
+        post.caption = "Look at this";
+
+        assertNull("both switches start off, and off writes no file", saveAndReadText(post));
+        Settings.SAVE_POST_AUTHOR.save(true);
+        assertEquals("Author\n@poster\n", saveAndReadText(post));
+        Settings.SAVE_POST_AUTHOR.save(false);
+        Settings.SAVE_POST_TEXT.save(true);
+        assertEquals("Post\nLook at this\n", saveAndReadText(post));
+        post.caption = "A caption of its own";
+        Settings.SAVE_POST_AUTHOR.save(true);
+        assertEquals("Author\n@poster\n\nPost\nLook at this\n\nA caption of its own\n", saveAndReadText(post));
+        post.owner = null;
+        post.text = null;
+        post.caption = null;
+        assertNull("a post with nothing to write gets no file", saveAndReadText(post));
+        assertEquals("a save leaves nothing on the list of pending rows", Collections.emptySet(), pendingRows());
+    }
+
+    /**
+     * With Save replies with a video on, the file lists the replies Threads already loaded for the
+     * post, after the post's own parts and as many as the row allows. Nothing loaded is no Replies
+     * part, and the words never reach the diagnostic report.
+     */
+    @Test public void aSavedVideosTextFileListsTheRepliesThreadsLoaded() throws Exception {
+        Post post = video("4201_77", "/answered.mp4");
+        post.text = "What do you think";
+        Settings.SAVE_POST_REPLIES.save(true);
+        assertNull("nothing loaded is nothing to write", saveAndReadText(post));
+
+        RepliesForTests.keep("4201", "alice", "Nice", "bob", "Agreed");
+        assertEquals("Replies\n- @alice: Nice\n- @bob: Agreed\n", saveAndReadText(post));
+        Settings.SAVE_POST_TEXT.save(true);
+        SaveSettings.REPLY_LIMIT.save(1);
+        assertEquals("Post\nWhat do you think\n\nReplies\n- @alice: Nice\n", saveAndReadText(post));
+        String report = LogBufferManager.buildExportText();
+        assertFalse(report, report.contains("Nice") || report.contains("alice") || report.contains("What do you think"));
+
+        Settings.SAVE_POST_REPLIES.save(false);
+        assertEquals("Post\nWhat do you think\n", saveAndReadText(post));
+        assertEquals(Collections.emptySet(), pendingRows());
+    }
+
+    /**
+     * Threads keeps replies under the post that was opened. A video that post links from Instagram,
+     * or shares from another post, takes the opened post's replies, while the poster stays the
+     * video's own.
+     */
+    @Test public void aLinkedVideosTextFileListsTheOpenedPostsReplies() throws Exception {
+        Post linked = video("4301_9", "/linked-answered.mp4");
+        linked.owner = "instagram_poster";
+        Post post = text("4302_77").linking(linked);
+        post.owner = "threads_poster";
+        Settings.SAVE_POST_AUTHOR.save(true);
+        Settings.SAVE_POST_REPLIES.save(true);
+        RepliesForTests.keep("4302", "alice", "Nice", "bob", "Agreed");
+
+        assertEquals("Author\n@instagram_poster\n\nReplies\n- @alice: Nice\n- @bob: Agreed\n", saveAndReadText(post));
+        Post reposted = video("4304_9", "/reposted-answered.mp4");
+        reposted.owner = "reposted_poster";
+        Post shared = text("4303_77").sharing(null, reposted, null);
+        RepliesForTests.keep("4303", "carol", "Same here");
+        assertEquals("Author\n@reposted_poster\n\nReplies\n- @carol: Same here\n", saveAndReadText(shared));
+    }
+
+    /** A page of a carousel that's a video gets the post's text file; a photo never does. */
+    @Test public void onlyTheVideosOfACarouselGetTheTextFile() throws Exception {
+        Settings.SAVE_POST_AUTHOR.save(true);
+        Settings.SAVE_POST_TEXT.save(true);
+        Post post = carousel("4151_77", photo("4152_77", "/page-a.jpg"), video("4153_77", "/page-b.mp4"));
+        post.text = "Two pages";
+
+        PostSave.save(context, post);
+        waitForSaves();
+
+        List<ContentValues> textRows = new ArrayList<>();
+        ContentValues video = null;
+        for (ContentValues row : gallery.rows.values()) {
+            String type = row.getAsString(MediaStore.MediaColumns.MIME_TYPE);
+            if ("text/plain".equals(type)) textRows.add(row);
+            else if ("video/mp4".equals(type)) video = row;
+        }
+        assertNotNull(video);
+        assertEquals(gallery.rows.toString(), 1, textRows.size());
+        assertEquals(name(video).substring(0, name(video).lastIndexOf('.')) + ".txt", name(textRows.get(0)));
+        assertEquals("Saved 2. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** A photo, a save that fails and a save that's cancelled write no text file, whatever the switches say. */
+    @Test public void aPhotoOrASaveThatDoesntFinishWritesNoTextFile() throws Exception {
+        Settings.SAVE_POST_AUTHOR.save(true);
+        Settings.SAVE_POST_TEXT.save(true);
+        Post photo = photo("4201_77", "/still.jpg");
+        photo.owner = "poster";
+        photo.text = "words";
+        PostSave.save(context, photo);
+        waitForSaves();
+        assertEquals("the photo alone", 1, gallery.rows.size());
+
+        Post missing = new Post("4202_77");
+        missing.owner = "poster";
+        missing.text = "words";
+        missing.videos = Collections.singletonList(new MediaSave.Rendition(server.origin() + "/gone.mp4", 720, 1280, 0));
+        PostSave.save(context, missing);
+        waitForSaves();
+        assertEquals("a failed save leaves nothing", 1, gallery.rows.size());
+
+        Post held = new Post("4203_77");
+        held.owner = "poster";
+        held.text = "words";
+        held.videos = Collections.singletonList(new MediaSave.Rendition(server.origin() + "/held.mp4", 720, 1280, 0));
+        server.serveHeld("/held.mp4", "video/mp4", body(true, "/held.mp4"), 256 * 1024, 64 * 1024, release);
+        PostSave.save(context, held);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        SaveControl.Running running = null;
+        while (running == null || running.done < 64 * 1024) {
+            assertTrue("the held save never got going", System.nanoTime() < deadline);
+            Thread.sleep(10);
+            running = SaveControl.running().isEmpty() ? null : SaveControl.running().get(0);
+        }
+        assertTrue(SaveControl.cancel(running.id));
+        waitForSaves();
+        assertEquals("a cancelled save leaves nothing", 1, gallery.rows.size());
+        for (ContentValues row : gallery.rows.values()) {
+            assertFalse("text/plain".equals(row.getAsString(MediaStore.MediaColumns.MIME_TYPE)));
+        }
+        assertEquals(Collections.emptySet(), pendingRows());
+    }
+
+    /**
+     * A text file the gallery turns down costs the video nothing: it stays saved and published,
+     * the toast says where it went, and nothing is left on the list of pending rows. The report
+     * says the kind of failure and none of the post's words.
+     */
+    @Test public void aTextFileTheGalleryTurnsDownLeavesTheVideoSaved() throws Exception {
+        Settings.SAVE_POST_AUTHOR.save(true);
+        Settings.SAVE_POST_TEXT.save(true);
+        gallery.refuseFiles = true;
+        Post post = video("4301_77", "/kept.mp4");
+        post.owner = "poster";
+        post.text = "still here";
+
+        PostSave.save(context, post);
+        waitForSaves();
+
+        assertEquals(1, gallery.rows.size());
+        ContentValues video = gallery.rows.get(1L);
+        assertEquals("video/mp4", video.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+        assertEquals(Integer.valueOf(0), video.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+        assertArrayEquals(body(true, "/kept.mp4"), files.get(1L).toByteArray());
+        assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith("Saved to "));
+        assertEquals(Collections.emptySet(), pendingRows());
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("its text file isn't (IOException)"));
+        assertFalse(report, report.contains("still here") || report.contains("poster"));
+    }
+
+    /**
+     * Android 9 writes the text file the way it writes the video: a hidden file on the list of
+     * pending rows, renamed when it's done, in Documents under the save folder's name. A second save
+     * of the same post keeps the first one's file.
+     */
+    @Test @Config(sdk = 28)
+    public void onAndroid9TheTextFileGoesToDocumentsAndKeepsEarlierOnes() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
+                android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        Settings.SAVE_POST_AUTHOR.save(true);
+        Settings.SAVE_POST_TEXT.save(true);
+        Post post = video("4401_77", "/old.mp4");
+        post.owner = "poster";
+        post.text = "On an old phone";
+        java.io.File movies = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_MOVIES), "Threads");
+        java.io.File documents = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOCUMENTS), "Threads");
+
+        PostSave.save(context, post);
+        waitForSaves();
+
+        String[] videos = movies.list();
+        String[] saved = documents.list();
+        assertEquals(1, videos == null ? 0 : videos.length);
+        assertEquals("one text file and no hidden one left", 1, saved == null ? 0 : saved.length);
+        assertEquals(videos[0].substring(0, videos[0].lastIndexOf('.')) + ".txt", saved[0]);
+        assertEquals("Author\n@poster\n\nPost\nOn an old phone\n", new String(java.nio.file.Files.readAllBytes(
+                new java.io.File(documents, saved[0]).toPath()), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(Collections.emptySet(), pendingRows());
+
+        post.text = "Saved again";
+        PostSave.save(context, post);
+        waitForSaves();
+        String[] again = documents.list();
+        assertEquals(2, movies.list().length);
+        assertEquals("the second save took the first one's text file", 2, again == null ? 0 : again.length);
+        Set<String> said = new HashSet<>();
+        for (String name : again) {
+            said.add(new String(java.nio.file.Files.readAllBytes(new java.io.File(documents, name).toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertEquals(new HashSet<>(Arrays.asList("Author\n@poster\n\nPost\nOn an old phone\n",
+                "Author\n@poster\n\nPost\nSaved again\n")), said);
+        assertEquals(Collections.emptySet(), pendingRows());
+    }
+
     @Test public void aCarouselOverTheLimitIsTurnedDownBeforeAnythingMoves() throws Exception {
         Post[] pages = new Post[MediaSave.MAX_BATCH_PAGES + 1];
         for (int i = 0; i < pages.length; i++) pages[i] = photo(String.valueOf(3900 + i), "/page" + i + ".jpg");
@@ -390,6 +617,52 @@ public class PostSaveTest {
             Thread.sleep(10);
         }
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * Saves [post] as a tap does and answers what the one text file the save wrote says, or null
+     * when it wrote none. The video's row and the text file's row are the save's only new rows,
+     * the text file in the Files table, in Documents under the save folder's name, published, and
+     * named like the video.
+     */
+    private String saveAndReadText(Post post) throws Exception {
+        Set<Long> before = new HashSet<>(gallery.rows.keySet());
+        int inserts = gallery.inserts.size();
+        PostSave.save(context, post);
+        waitForSaves();
+        ContentValues video = null, text = null;
+        long textId = -1;
+        for (Map.Entry<Long, ContentValues> row : gallery.rows.entrySet()) {
+            if (before.contains(row.getKey())) continue;
+            if ("text/plain".equals(row.getValue().getAsString(MediaStore.MediaColumns.MIME_TYPE))) {
+                assertNull("two text files for one video", text);
+                text = row.getValue();
+                textId = row.getKey();
+            } else {
+                assertNull("two videos for one save", video);
+                video = row.getValue();
+            }
+        }
+        assertNotNull("the video wasn't saved", video);
+        assertEquals(android.os.Environment.DIRECTORY_MOVIES + "/Threads",
+                video.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+        assertEquals("a row was inserted and taken out again", gallery.rows.size() - before.size(),
+                gallery.inserts.size() - inserts);
+        if (text == null) return null;
+        String videoName = name(video);
+        assertEquals(videoName.substring(0, videoName.lastIndexOf('.')) + ".txt", name(text));
+        assertEquals(android.os.Environment.DIRECTORY_DOCUMENTS + "/Threads",
+                text.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+        assertEquals(Integer.valueOf(0), text.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+        assertTrue(gallery.inserts.toString(), gallery.inserts.contains(
+                ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), textId)));
+        return new String(texts.get(textId).toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** The rows and hidden files the save list still holds, which every finished save crosses off. */
+    private Set<String> pendingRows() {
+        return new HashSet<>(context.getSharedPreferences("hushthreads_saves", Context.MODE_PRIVATE)
+                .getStringSet("pending_rows", Collections.emptySet()));
     }
 
     private static void await(CountDownLatch latch) {
@@ -458,6 +731,8 @@ public class PostSaveTest {
     static final class Post {
         final String id;
         String owner;
+        String text;
+        String caption;
         Long takenAt;
         List<Post> pages;
         List<MediaSave.Rendition> videos;
@@ -509,6 +784,10 @@ public class PostSaveTest {
         @Override public Object owner(Object media) { return ((Post) media).owner; }
         @Override public Long takenAt(Object media) { return ((Post) media).takenAt; }
         @Override public String username(Object user) { return (String) user; }
+        @Override public Object postText(Object media) { return ((Post) media).text == null ? null : media; }
+        @Override public String textBody(Object text) { return ((Post) text).text; }
+        @Override public Object postCaption(Object media) { return ((Post) media).caption == null ? null : media; }
+        @Override public String captionText(Object caption) { return ((Post) caption).caption; }
         @Override public Object textPostInfo(Object media) { return ((Post) media).hasInfo ? media : null; }
         @Override public Object linkedInlineMedia(Object info) { return ((Post) info).linked; }
         @Override public Object shareInfo(Object info) { return ((Post) info).hasShare ? info : null; }

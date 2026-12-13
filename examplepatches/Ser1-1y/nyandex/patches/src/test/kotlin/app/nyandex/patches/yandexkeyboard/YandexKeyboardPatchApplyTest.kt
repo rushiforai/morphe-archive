@@ -12,6 +12,7 @@ import app.morphe.patcher.PatcherConfig
 import app.nyandex.patches.yandexkeyboard.misc.account.isolateKeyboardPassportAccountPatch
 import app.nyandex.patches.yandexkeyboard.misc.branding.nyandexKeyboardLogoPatch
 import app.nyandex.patches.yandexkeyboard.misc.themes.deleteKeyboardThemesPatch
+import app.nyandex.patches.yandexkeyboard.misc.typing.improveKeyboardTypingPatch
 import app.nyandex.patches.yandexkeyboard.misc.features.ACCOUNT_ENDPOINTS
 import app.nyandex.patches.yandexkeyboard.misc.features.AI_ENDPOINTS
 import app.nyandex.patches.yandexkeyboard.misc.features.ALICE_ENDPOINTS
@@ -59,7 +60,7 @@ private val REMOVED_URLS = listOf(
     "https://api.browser.yandex.ru/uma_proto",
 )
 
-private val FORCED_FLAGS = listOf("n23g", "session_history_tracking_enabled", "s14r", "s14g", "s15s", "ai_assistant_fix_promo_on_input_changed", "alice_chat_in_suggest_panel")
+private val FORCED_FLAGS = listOf("n23g", "session_history_tracking_enabled", "s14r", "s14g", "s15s", "ai_assistant_fix_promo_on_input_changed", "alice_chat_in_suggest_panel", "c11n", "t22e")
 
 class YandexKeyboardPatchApplyTest {
     @Test
@@ -91,6 +92,7 @@ class YandexKeyboardPatchApplyTest {
                 disableDownloadsPatch,
                 nyandexKeyboardLogoPatch,
                 deleteKeyboardThemesPatch,
+                improveKeyboardTypingPatch,
             )
             runBlocking { patcher().toList() }.forEach { result ->
                 result.exception?.let { throw AssertionError("${result.patch.name} failed", it) }

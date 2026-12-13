@@ -53,6 +53,26 @@ repos:
 
   - repo: local
     hooks:
+      - id: skills-lock
+        name: Validate project skill pins and ignore rules offline
+        language: python
+        entry: python scripts/dev/skills_update.py --validate
+        pass_filenames: false
+        always_run: true
+
+      - id: just-check
+        name: Check just recipes and formatting
+        language: python
+        # Keep just in sync with the Reseam job in .github/workflows/ci.yml.
+        additional_dependencies: [just-bin==1.59.0]
+        entry: >-
+          sh -ec 'just --list >/dev/null;
+          for file in justfile ecosystems/*/recipes.just; do
+            just --fmt --check --justfile "$file";
+          done'
+        files: '^(justfile|ecosystems/[^/]+/recipes\.just)$'
+        pass_filenames: false
+
       - id: bash-syntax
         name: Bash syntax
         language: system

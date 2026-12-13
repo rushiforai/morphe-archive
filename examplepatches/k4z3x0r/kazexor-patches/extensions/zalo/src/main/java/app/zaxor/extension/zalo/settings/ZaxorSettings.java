@@ -544,4 +544,8 @@ public final class ZaxorSettings {
     public static void attachHideQuickMediaButtons(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIDE_QUICK_MEDIA_BUTTONS);
     }
+
+    public static void attachHiddenZaloFeatures(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIDDEN_ZALO_FEATURES);
+    }
 }

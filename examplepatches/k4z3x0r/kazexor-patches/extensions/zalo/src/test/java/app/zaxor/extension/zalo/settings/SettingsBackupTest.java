@@ -291,7 +291,7 @@ public class SettingsBackupTest {
         assertEquals(25, parsed.entries.get(ZaxorPrefs.MESSAGE_INPUT_LINES));
         assertEquals(0, parsed.entries.get(ZaxorPrefs.BACKUP_INTERVAL_HOURS));
         assertEquals(0, parsed.entries.get(ZaxorPrefs.LIQUID_GLASS_BLUR_DP));
-        assertEquals(2, parsed.entries.get(ZaxorPrefs.CALL_RECORDING_VIDEO_QUALITY));
+        assertEquals(7, parsed.entries.get(ZaxorPrefs.CALL_RECORDING_VIDEO_QUALITY));
         assertEquals(6, parsed.entries.get(ZaxorPrefs.AVATAR_COMET_COLOR));
         assertEquals(0, parsed.entries.get(ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC));
         assertEquals(0, parsed.entries.get(ZaxorPrefs.APP_FONT_SCALE_PERCENT));

@@ -163,6 +163,8 @@ internal fun MutableMethod.validateHook(hook: String) {
         "ai_sticker_cell" -> validateAiStickerCell()
         "ai_sticker_grid" -> validateAiStickerGrid()
         "screenshot_viewers" -> validateScreenshotViewer()
+        "allow_screenshot" -> if (isMergedRecordingAccept() && recordingDetectorEntry() == null)
+            throw PatchException("Messenger controls: ${hookId()} is a merged recording Consumer with no detector case") else validateSwitch()
         "subtabs" -> validateSubtabs()
         "browser" -> validateBrowserPreference()
         "people_jewel" -> validatePeopleSection()
@@ -232,6 +234,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         PHONE_ID_SYNC -> validatePhoneIdSync()
         PASSKEY_LOGIN -> validatePasskeyLogin()
         RECOVERY_CODE_ROW -> validateRecoveryCodeRow()
+        SECURE_STORAGE_ROWS -> validateSecureStorageRows()
         SEARCH_SECTIONS -> validateSearchSections()
         SEARCH_ITEMS -> validateSearchItems()
         AI_CHAT_OPEN -> validateAiChatOpen()
@@ -344,8 +347,11 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             "typing" -> method.injectSwitch("$SETTINGS->suppressTyping()Z", "0x0")
             "bubbles" -> method.injectSwitch("$SETTINGS->enableBubbles()Z", "0x1")
             "bubble_mode" -> method.injectNativeBubbleMode()
-            "allow_screenshot" -> if (method.isProtectedViewerWindow()) method.injectProtectedViewerWindow()
-                else method.injectSwitch("$SETTINGS->allowScreenshot()Z", "0x0")
+            "allow_screenshot" -> when {
+                method.isProtectedViewerWindow() -> method.injectProtectedViewerWindow()
+                method.isMergedRecordingAccept() -> method.injectMergedRecordingAccept()
+                else -> method.injectSwitch("$SETTINGS->allowScreenshot()Z", "0x0")
+            }
             HIDE_READ_RECEIPTS -> method.injectChatSeen()
             REPLY_READ -> method.injectReplyRead()
             DELIVERY_RECEIPT -> method.injectDeliveryReceipt()
@@ -409,6 +415,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             PHONE_ID_SYNC -> method.injectPhoneIdSync()
             PASSKEY_LOGIN -> method.injectPasskeyLogin()
             RECOVERY_CODE_ROW -> method.injectRecoveryCodeRow()
+            SECURE_STORAGE_ROWS -> method.injectSecureStorageRows()
             SEARCH_SECTIONS -> method.injectSearchSections()
             SEARCH_ITEMS -> method.injectSearchItems()
             AI_CHAT_OPEN -> method.injectAiChatOpen()
@@ -1070,6 +1077,10 @@ val skipPasskeyLoginPatch = controlPatch("passkey_login", "Skip passkey sign-in"
 val recoveryCodeRowPatch = controlPatch("recovery_code_row", "Show the 40-character code option",
     "Bring back the 40-character recovery code row in Message storage.", "Privacy", RECOVERY_CODE_ROW)
 @Suppress("unused")
+val secureStorageRowsPatch = controlPatch("secure_storage_rows", "Show turn off and delete for secure storage",
+    "Bring back Turn off secure storage, and Delete secure storage once it's off, in Message storage. Messenger asks before either one changes anything.",
+    "Privacy", SECURE_STORAGE_ROWS)
+@Suppress("unused")
 val hideReadReceiptsPatch = controlPatch("hide_read_receipts", "Hide read receipts", "Opening a chat no longer tells people you read their message, and the chat stays unread on this phone. Marking it read yourself, replying in it or reacting to a message marks it read and shows Seen, like Messenger does. Group chats aren't tested. Hide Delivered, under it, also holds back the Delivered tick in ordinary chats. Messenger's own Read receipts setting under Privacy & safety marks chats read without showing Seen.", "Privacy", HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, REACTION_READ)
 @Suppress("unused")
 val readChatsLocallyPatch = controlPatch("read_chats_locally", "Mark chats read on this phone", "Clears the unread look of a chat you've opened while Hide read receipts is on, so the chat list stops showing it bold with a count. Nothing goes to Messenger, so the other person still isn't told you read it. A new message in the chat brings the unread look back.", "Privacy", LOCAL_READ, UNREAD_BADGE)
@@ -1227,7 +1238,7 @@ val saveStoriesPatch = patch(
     description = "Adds Save to the More options menu on other people's stories, so you can keep their photo or video on your phone. Starts off. Turn it on in HushMessenger settings > Controls.",
     default = true,
 ) {
-    category("Privacy")
+    category("Photos and videos")
     compatibleWith(MessengerTarget.COMPATIBILITY)
     dependsOn(settingsExtension, saveStoriesResources)
     execute {

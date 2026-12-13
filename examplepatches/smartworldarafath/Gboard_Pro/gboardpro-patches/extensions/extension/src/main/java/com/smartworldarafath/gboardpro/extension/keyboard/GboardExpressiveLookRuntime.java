@@ -662,7 +662,7 @@ public final class GboardExpressiveLookRuntime {
                 || button.getVisibility() != View.VISIBLE) {
             return;
         }
-        if (!voiceToolbar && com.smartworldarafath.gboardpro.extension.settings.GboardM3Helper.isLiquidGlassUiEnabled(button.getContext())) {
+        if (!voiceToolbar && com.smartworldarafath.gboardpro.extension.settings.GboardM3Helper.isCustomUiStyleActive(button.getContext())) {
             return;
         }
         int[] colors = sunburstColors(button, voiceToolbar);

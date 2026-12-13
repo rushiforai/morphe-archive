@@ -26,6 +26,27 @@ internal fun Document.addMetaData(name: String, value: String) {
     application.appendChild(metaData)
 }
 
+/** Adds a `uses-permission` entry unless one with [name] already exists. */
+internal fun Document.addPermission(name: String) {
+    val permissions = getElementsByTagName("uses-permission")
+    for (index in 0 until permissions.length) {
+        val permission = permissions.item(index)
+        if (permission.attributes?.getNamedItem("android:name")?.nodeValue == name) {
+            return
+        }
+    }
+
+    val rooted = documentElement ?: throw PatchException("$ANDROID_MANIFEST has no root element")
+    val usesPermission = createElement("uses-permission")
+    usesPermission.setAttribute("android:name", name)
+    val application = getElementsByTagName("application").item(0)
+    if (application != null) {
+        rooted.insertBefore(usesPermission, application)
+    } else {
+        rooted.appendChild(usesPermission)
+    }
+}
+
 /** Removes the `uses-permission` entries named in [names]. */
 internal fun Document.removePermissions(names: Set<String>) {
     val permissions = getElementsByTagName("uses-permission")

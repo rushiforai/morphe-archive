@@ -135,6 +135,15 @@
       "menu": "Loki Patches in the app list",
       "highlights": "✨🎨📋",
       "blurb": "Pixel features and look on any phone, installs next to your Gboard"
+    },
+    "com.cricbuzz.android": {
+      "name": "Cricbuzz",
+      "slug": "cricbuzz",
+      "category": "Sports",
+      "file": "APK",
+      "menu": "More tab",
+      "highlights": "🏏 🚫",
+      "blurb": "Ads removed from every screen, scores load faster"
     }
   }
 }

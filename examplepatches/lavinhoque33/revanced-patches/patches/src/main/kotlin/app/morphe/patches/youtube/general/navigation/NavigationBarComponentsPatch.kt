@@ -14,6 +14,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  */
 
@@ -69,6 +70,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_28_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_31_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_46_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_30_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.newContentCount
 import app.morphe.patches.youtube.utils.resourceid.newContentDot
@@ -316,12 +318,15 @@ val navigationBarComponentsPatch = bytecodePatch(
         if (is_19_25_or_greater) {
             // Follow every use of a flag literal, including reads reused across layout branches.
             injectOnCreateMethodCall("$PATCHES_PATH/HideStatusBarPatch;", "initialize")
-            EdgeToEdgeTopBarFeatureFlagFingerprint.matchAll().forEach { match ->
-                match.method.apply {
-                    overrideNavigationFeatureFlag(
-                        45400535L,
-                        "$PATCHES_PATH/theme/StatusBarPatch;->useEdgeToEdgeTopBar(Z)Z"
-                    )
+            // 21.49+ always uses the edge to edge top bar.
+            if (!is_21_49_or_greater) {
+                EdgeToEdgeTopBarFeatureFlagFingerprint.matchAll().forEach { match ->
+                    match.method.apply {
+                        overrideNavigationFeatureFlag(
+                            45400535L,
+                            "$PATCHES_PATH/theme/StatusBarPatch;->useEdgeToEdgeTopBar(Z)Z"
+                        )
+                    }
                 }
             }
 
@@ -501,7 +506,12 @@ val navigationBarComponentsPatch = bytecodePatch(
                 // navigation buttons. If the navigation bar is hidden in the Shorts player, nothing makes
                 // that room, so the Shorts player makes it itself. The first parameter is the layout
                 // of the Shorts player fragment.
-                ShortsBottomBarContainerFingerprint.method.apply {
+                val shortsBottomBarContainer = if (is_21_49_or_greater) {
+                    ShortsBottomBarContainerWithoutHeightFingerprint
+                } else {
+                    ShortsBottomBarContainerFingerprint
+                }
+                shortsBottomBarContainer.method.apply {
                     addInstruction(
                         0,
                         "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->setShortsPlayerBottomInset(Landroid/view/View;)V"
@@ -510,10 +520,22 @@ val navigationBarComponentsPatch = bytecodePatch(
                     // The height of the navigation bar is passed to the object that reserves that room below
                     // the Shorts player, right after the view. Other patches can change the height after
                     // it's read, so the room is replaced where it's passed.
-                    val getHeightIndex = indexOfFirstInstructionOrThrow {
-                        getReference<MethodReference>()?.name == "getHeight"
+                    // 21.49+ reads the height in another method, so the search starts at the beginning.
+                    val getHeightIndex = if (is_21_49_or_greater) {
+                        0
+                    } else {
+                        indexOfFirstInstructionOrThrow {
+                            getReference<MethodReference>()?.name == "getHeight"
+                        }
                     }
-                    val reserveRoomIndex = indexOfFirstInstructionOrThrow(getHeightIndex, Opcode.INVOKE_DIRECT_RANGE)
+                    val reserveRoomIndex = indexOfFirstInstructionOrThrow(getHeightIndex) {
+                        opcode == Opcode.INVOKE_DIRECT_RANGE && getReference<MethodReference>()!!
+                            .parameterTypes.map { it.toString() }.let { types ->
+                                types.indices.any {
+                                    types[it] == "Landroid/view/View;" && types.getOrNull(it + 1) == "I"
+                                }
+                            }
+                    }
                     val reserveRoomInstruction = getInstruction<RegisterRangeInstruction>(reserveRoomIndex)
                     val parameterTypes = reserveRoomInstruction.getReference<MethodReference>()!!
                         .parameterTypes.map { it.toString() }

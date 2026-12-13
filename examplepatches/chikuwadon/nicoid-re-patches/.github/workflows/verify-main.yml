@@ -43,7 +43,13 @@ jobs:
       - name: Verify version, metadata and immutable release sources
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.4.7-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.4.7-prepared-release.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.4.6-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.4.6-prepared-release.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.4.5-mpp.sh
             python3 -m py_compile .github/scripts/verify-v2.4.5-prepared-release.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
@@ -131,7 +137,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
+            NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.4.7-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then
+            NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.4.6-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.4.5-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.4.4-mpp.sh
@@ -180,7 +190,11 @@ jobs:
       - name: Verify release candidate MPP and regressions
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.7-prepared-release.py 2.4.7 --candidate patches/build/libs/patches-2.4.7.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.6-prepared-release.py 2.4.6 --candidate patches/build/libs/patches-2.4.6.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.5-prepared-release.py 2.4.5
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.4-prepared-release.py 2.4.4
@@ -247,7 +261,11 @@ jobs:
           python3 porting/tests/tap-region-ui-regression.py
       - name: Validate staged official runtime DEX
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.7-prepared-release.py 2.4.7 --candidate patches/build/libs/patches-2.4.7.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.6-prepared-release.py 2.4.6 --candidate patches/build/libs/patches-2.4.6.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.5-prepared-release.py 2.4.5
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.4.4-prepared-release.py 2.4.4

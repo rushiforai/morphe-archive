@@ -26,6 +26,8 @@ private const val MEMORY_TRACKER_KEY = "platform.memory_tracker.enable"
 private const val GALLERY_LOC_KEY = "platform.location.enable_gallery_submit_device_location"
 private const val CPU_TRACKER_KEY = "platform.cpu_tracker.enable"
 private const val SOCIAL_DATA_SHARING_KEY = "social@data_sharing@enabled"
+private const val VOIP_NATIVE_CALL_LOG_KEY = "features@voip@log_for_native_call"
+private const val SYNC_DAILY_LOG_KEY = "features@sync_messages@logging@enable_daily_log"
 
 private object StartupPassiveLocationFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -58,14 +60,23 @@ private object SocialDataSharingFingerprint : Fingerprint(
     filters = listOf(string(SOCIAL_DATA_SHARING_KEY)),
 )
 
+private object VoipNativeCallLogFingerprint : Fingerprint(
+    filters = listOf(string(VOIP_NATIVE_CALL_LOG_KEY)),
+)
+
+private object SyncDailyLogFingerprint : Fingerprint(
+    filters = listOf(string(SYNC_DAILY_LOG_KEY)),
+)
+
 internal val blockBackgroundTrackersPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, zaloRemoteConfigPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.BLOCK_BACKGROUND_TRACKERS, selfReportedHook = true)
+        registerRemoteConfigCapability(RemoteConfigCap.TRACKERS)
         check(StartupPassiveLocationFingerprint.matchAll(1..1).size == 1)
         check(MemoryAndGalleryLocationFingerprint.matchAll(1..1).size == 1)
         check(CpuTrackerFingerprint.matchAll(1..1).size == 1)
@@ -122,6 +133,15 @@ internal val blockBackgroundTrackersPatch = patch {
         registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m2)
         registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m3)
         registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m4)
+
+        VoipNativeCallLogFingerprint.matchAll(0..4).forEach { match ->
+            patchIntKeys(match.method, listOf(VOIP_NATIVE_CALL_LOG_KEY))
+            registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, match.method)
+        }
+        SyncDailyLogFingerprint.matchAll(0..4).forEach { match ->
+            patchIntKeys(match.method, listOf(SYNC_DAILY_LOG_KEY))
+            registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, match.method)
+        }
         attachZaxorSettings("attachBlockBackgroundTrackers")
     }
 }

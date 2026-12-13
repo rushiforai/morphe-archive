@@ -17,7 +17,7 @@ const config = JSON.parse(fs.readFileSync('.releaserc','utf8'));
 assert.ok(!config.plugins.some(p => (Array.isArray(p) ? p[0] : p) === 'gradle-semantic-release-plugin'));
 assert.ok(!config.plugins.some(p => (Array.isArray(p) ? p[0] : p) === '@semantic-release/npm'));
 delete pkg.devDependencies['gradle-semantic-release-plugin'];
-pkg.devDependencies['semantic-release'] = '26.0.1';
+pkg.devDependencies['semantic-release'] = '26.0.2';
 fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n');
 const path = '.github/stubs/semantic-release-npm-disabled/package.json';
 const stub = JSON.parse(fs.readFileSync(path,'utf8'));
@@ -38,9 +38,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import semanticRelease from 'semantic-release';
 assert.equal(typeof semanticRelease,'function');
-assert.equal(JSON.parse(fs.readFileSync('node_modules/semantic-release/package.json','utf8')).version,'26.0.1');
+assert.equal(JSON.parse(fs.readFileSync('node_modules/semantic-release/package.json','utf8')).version,'26.0.2');
 NODE
 cp package.json package-lock.json "$out/"
 mkdir -p "$out/.github/stubs/semantic-release-npm-disabled"
 cp .github/stubs/semantic-release-npm-disabled/package.json "$out/.github/stubs/semantic-release-npm-disabled/"
-printf '%s\n' 'PASS: isolated semantic-release 26.0.1 candidate; no publishing invoked' > "$out/verification.txt"
+printf '%s\n' 'PASS: isolated semantic-release 26.0.2 candidate; no publishing invoked' > "$out/verification.txt"

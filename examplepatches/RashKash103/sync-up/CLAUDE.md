@@ -4237,6 +4237,39 @@ was asked for and did not arrive; **no log line at all** naming the address mean
 no and nothing ever considered it. Grep the capture for the media id before reading anything
 into which message appeared.
 
+### A comment's width is worked out from the screen, which is wrong on every tablet layout
+
+**`CommentsHtmlTextView.J` sizes a comment's text as `t7.y0.b()` less the row's paddings, and
+`y0.b()` is `Display.getWidth()`.** `HtmlTableView.h`, which a body holding a table goes through,
+does the same. Everything built to that width follows it: a picture drawn where it sits, a
+website preview card, and a giphy. That is right while the comments have the screen to
+themselves and wrong in both of a tablet's other layouts, which is issue #72:
+
+| Layout | What the rows really get, at 2560x1600 |
+| --- | --- |
+| Dual pane | the second pane, `TabletSecondPaneFrameLayout` (`id/second_pane`), 1280 |
+| A thread opened on its own, landscape | 1708: `CommentsFragment.O3` pads the list by `y0.b() / 6` each side |
+| Portrait, or a phone | the screen, so nothing changes |
+
+So a picture at *same width* was built for 2560 less the paddings and cut off on the right, as
+a flat edge where its rounded corners should be. `commentColumnPatch` answers the question with
+the width of the list the row is in, **less the list's own padding**. A row is filled before it
+is added to the list, so it cannot be found by walking up from the row. Instead each of the four
+builders that make a thread's rows (`CommentHolder.W` and `X`, `CardSelftextHolder.I`, and
+`pb.a.B`, each a static handed the list as a `ViewGroup`) notes the list before its `inflate`,
+and the row after it. The note goes before the inflate because the `move-result-object`
+overwrites the list's register with the row.
+
+Measured at the reporter's 2560x1600 at 400dpi: `drawing text 1280 wide` in dual pane, `1708` in
+the standalone thread, and nothing logged in portrait or on a phone, where the answer is the
+screen's as before. Reproduce it with `wm size 2560x1600`, `wm density 400`, and `tablet_mode` in
+the app-wide settings file.
+
+**Two things in tablet mode look wrong while a sheet is up, and both are Sync's.** A light band
+runs along the bottom of the whole screen, and a sliver shows to the right of a sheet in the
+second pane. A control build carrying only `Spoof client` and `Enable Android debugging` draws
+both identically.
+
 ### Collapsing a comment ghosts because Sync animates it, and the animator is Sync's own
 
 **`CommentsFragment.R()` and `->u0()` swap a custom `ItemAnimator` onto the comments recycler

@@ -420,7 +420,7 @@ public final class NetflixAppLock {
             promptInFlight = true;
             final CancellationSignal cancel = new CancellationSignal();
             BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
-                    .setTitle(NetflixI18n.t("Mở khóa Netflix X0R", "Unlock Netflix X0R"))
+                    .setTitle(NetflixI18n.t("Mở khóa Netflix Aurora", "Unlock Netflix Aurora"))
                     .setSubtitle(NetflixI18n.t("Xác thực sinh trắc học hoặc mã PIN thiết bị",
                             "Authenticate with biometrics or device PIN"));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -558,7 +558,7 @@ public final class NetflixAppLock {
             }
 
             TextView title = new TextView(activity);
-            title.setText("Netflix X0R");
+            title.setText("Netflix Aurora");
             title.setTextColor(0xFFE50914);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
             title.setTypeface(Typeface.DEFAULT_BOLD);
