@@ -881,6 +881,7 @@ pablobaro/pablobaro-morphe-patches
 paparei/qq-english-patches
 pardhu23/morphe-patches
 patapon888/morphe-patches
+pengusto/penguin-gboard
 pengusto/penguin-patches
 phamleduy04/duy-patches
 pholcroft/brother-morphe-patches
@@ -960,6 +961,7 @@ semi-column/window-shopper
 semicoloncolonel/mobile-enhancement-patches
 semicoloncolonel/mobile-morphe-patches
 semicoloncolonel/tv-morphe-patches
+semicoloncolonel/tv-stream-patches
 seo-rii/morphe-wireguard-patches
 serajr/x-twitter-patches
 sevenzip2/books-piko

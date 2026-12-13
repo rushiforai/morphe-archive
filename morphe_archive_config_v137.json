@@ -7484,14 +7484,6 @@
             },
             {
                 "name": "morphe-patches",
-                "source": "https://raw.githubusercontent.com/gunhol/morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1072,
-                "createdAt": 1796997478789,
-                "updatedAt": 1796997478789
-            },
-            {
-                "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/kaveet/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
                 "sortOrder": 1073,
@@ -7617,6 +7609,22 @@
                 "sortOrder": 1088,
                 "createdAt": 1797084240641,
                 "updatedAt": 1797084240641
+            },
+            {
+                "name": "penguin-gboard",
+                "source": "https://raw.githubusercontent.com/pengusto/penguin-gboard/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1089,
+                "createdAt": 1797163626333,
+                "updatedAt": 1797163626333
+            },
+            {
+                "name": "tv-stream-patches",
+                "source": "https://raw.githubusercontent.com/semicoloncolonel/tv-stream-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1090,
+                "createdAt": 1797163628172,
+                "updatedAt": 1797163628172
             }
         ]
     }
